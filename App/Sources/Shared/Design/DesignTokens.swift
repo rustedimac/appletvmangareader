@@ -113,6 +113,10 @@ enum Radius {
     static let poster: CGFloat = 8
     static let card: CGFloat = 12
     static let panel: CGFloat = 20
+    /// Cards and floating panels in the Look (docs/DESIGN_GUIDE.md §5
+    /// "Shapes and corner radii"): the reader's Pages panel and its
+    /// chapter-finished card.
+    static let group: CGFloat = 22
 }
 
 enum Size {

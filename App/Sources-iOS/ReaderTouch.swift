@@ -61,6 +61,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// While annotating: Undo, Redo and Layers, in the bookmark's place
     /// (John, 2026-12-05). Grouped bar buttons (`AnnotationBarButtons`).
     var annotationButtons: AnyView? = nil
+    /// iPhone while annotating (the Look): Undo and Redo at the bar's start
+    /// and Layers at its end, instead of `annotationButtons` beside the title.
+    var compactAnnotationButtons: (leading: AnyView, trailing: AnyView)? = nil
     let onClose: () -> Void
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
@@ -79,6 +82,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
+    @Environment(\.horizontalSizeClass) var sizeClass
 
     var body: some View {
         ZStack {
@@ -94,91 +98,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 
     private var bars: some View {
         VStack(spacing: 0) {
-            // Buttons sit edge to edge (each is a 44 pt target with its own
-            // slack), so the bar is no wider or taller than they need.
-            HStack(spacing: 0) {
-                barButton("xmark", label: "Close", id: "reader.chrome.close", action: onClose)
-                // Tap for the whole title and chapter in a small popover
-                // under it (John, 2026-11-29: long titles end in "…").
-                // Not a Button: a button merges its label for accessibility,
-                // and the time left needs to stay its own element.
-                VStack(spacing: 0) {
-                    Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityHint("Shows the full title")
-                        .accessibilityAction { showsFullTitle = true }
-                    if let subtitle {
-                        // Primary, not secondary: grey was faint on glass
-                        // over a white page; the smaller size sets it apart.
-                        // A long chapter title truncates; the time left stays.
-                        HStack(spacing: 0) {
-                            Text(subtitle).lineLimit(1)
-                            if let subtitleDetail {
-                                Text(" · \(subtitleDetail)")
-                                    .lineLimit(1)
-                                    .fixedSize()
-                                    .layoutPriority(1)
-                                    .accessibilityIdentifier("reader.chrome.timeLeft")
-                            }
-                        }
-                        .textStyle(.readerSubtitle)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
-                .onTapGesture { showsFullTitle = true }
+            topBar
+                .padding(.top, Glass.isAvailable ? Space.xs : 0)
                 .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("reader.chrome.title")
-                .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        Text(title).font(.headline)
-                        if let subtitle {
-                            Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 320, alignment: .leading)
-                    .padding(Space.l)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("reader.chrome.fullTitle")
-                    .presentationCompactAdaptation(.popover)
-                    .preferredColorScheme(.dark)
-                }
-                // Two short lines fit the 44 pt row even at large text sizes.
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .padding(.horizontal, Space.xs)
-                if let annotationButtons {
-                    annotationButtons
-                } else if let isBookmarked {
-                    barButton(isBookmarked ? "bookmark.fill" : "bookmark",
-                              label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
-                              id: "reader.chrome.bookmark", grouped: true, action: onBookmark)
-                }
-                if let isAnnotating {
-                    // A plain outline like the bookmark and options glyphs; filled
-                    // when on, as the bookmark is.
-                    barButton(isAnnotating ? "pencil.circle.fill" : "pencil",
-                              label: isAnnotating ? "Stop Annotating" : "Annotate",
-                              id: "reader.chrome.annotate", grouped: true, action: onAnnotate)
-                        .accessibilityAddTraits(isAnnotating ? .isSelected : [])
-                        .disabled(!annotateEnabled)
-                }
-                if !optionsAtBottom { optionsButton }
-            }
-            // The trailing group's buttons are narrower than Close, so the
-            // capsule's end gets the difference: the last glyph sits as far
-            // from its end as Close's from the other. Ending in the title
-            // (no buttons there), the text's own end inset.
-            // Before iOS 26 (edge-to-edge bars) the same holds against the
-            // page bar's ends: Close's glyph over Play's, the last button's
-            // over Options' (on iOS 18 Close sat 4 pt left of Play and the
-            // last button 8 pt right of Options).
-            .readerBarSurface(trailing: endsInButton ? ReaderBarMetrics.groupedEndInset : ReaderBarMetrics.textTrailing,
-                              fallback: EdgeInsets(top: 0, leading: ReaderBarMetrics.fallbackFullEnd, bottom: Space.xs,
-                                                   trailing: endsInButton ? ReaderBarMetrics.fallbackEnd : Space.s))
-            .padding(.top, Glass.isAvailable ? Space.xs : 0)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("reader.chrome")
+                .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
             if let panel {
                 panel
@@ -211,6 +134,196 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         // On glass the system picks the label's vibrancy over the page.
         .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
         .transition(.opacity)
+    }
+
+    /// The top bar. iOS 26 (the Look, like the system's own bars): three
+    /// glass shapes 10 pt apart, Close in a circle, the chapter and series
+    /// in a capsule, and the buttons in a capsule. Close's glyph sits over
+    /// Play's and the last button's over Options', as before. Older: one
+    /// edge-to-edge bar.
+    @ViewBuilder
+    private var topBar: some View {
+        if Glass.isAvailable, isAnnotating == true, sizeClass == .compact, let compactAnnotationButtons {
+            // iPhone while annotating: the page needs the room, so no title
+            // and no Close (Done first); Undo and Redo at the start,
+            // Layers and Options, then Done at the end.
+            HStack(spacing: ReaderBarMetrics.shapeGap) {
+                compactAnnotationButtons.leading
+                    .padding(.vertical, ReaderBarMetrics.inset)
+                    .padding(.horizontal, ReaderBarMetrics.groupedEndInset)
+                    .glassChrome(in: Capsule())
+                Spacer(minLength: 0)
+                HStack(spacing: 0) {
+                    compactAnnotationButtons.trailing
+                    if !optionsAtBottom { optionsButton }
+                }
+                .padding(.vertical, ReaderBarMetrics.inset)
+                .padding(.horizontal, ReaderBarMetrics.groupedEndInset)
+                .glassChrome(in: Capsule())
+                Button(action: onAnnotate) {
+                    Text("Done") // save-button-ok: ends annotating (a mode), saves nothing; the Look mockup's "Annotating" frame
+                        .font(TextStyle.detail.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .padding(.horizontal, Space.l)
+                        .frame(minHeight: ReaderBarMetrics.height)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .glassChrome(in: Capsule())
+                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+                .accessibilityLabel("Stop Annotating")
+                .accessibilityAddTraits(.isSelected)
+                .accessibilityIdentifier("reader.chrome.annotate")
+            }
+            .glassGroup(spacing: 0)
+            .modifier(ReaderBarSideInset())
+        } else if Glass.isAvailable {
+            HStack(spacing: ReaderBarMetrics.shapeGap) {
+                closeButton
+                    .padding(ReaderBarMetrics.inset)
+                    .glassChrome(in: Circle())
+                titleBlock(leading: true)
+                    .padding(.horizontal, Space.l)
+                    .frame(maxWidth: .infinity, minHeight: ReaderBarMetrics.height)
+                    .glassChrome(in: Capsule())
+                if hasTrailingButtons {
+                    HStack(spacing: 0) { trailingButtons }
+                        .padding(.vertical, ReaderBarMetrics.inset)
+                        .padding(.horizontal, ReaderBarMetrics.groupedEndInset)
+                        .glassChrome(in: Capsule())
+                }
+            }
+            // Its own group with no blending distance: the three shapes stay
+            // apart instead of melting into the page bar's group.
+            .glassGroup(spacing: 0)
+            .modifier(ReaderBarSideInset())
+        } else {
+            // Buttons sit edge to edge (each is a 44 pt target with its own
+            // slack), so the bar is no wider or taller than they need.
+            HStack(spacing: 0) {
+                closeButton
+                titleBlock(leading: false)
+                    .padding(.horizontal, Space.xs)
+                trailingButtons
+            }
+            // Before iOS 26 (edge-to-edge bars) the trailing group's
+            // buttons are narrower than Close, so the bar's end gets the
+            // difference: Close's glyph over Play's, the last button's over
+            // Options' (on iOS 18 Close sat 4 pt left of Play and the last
+            // button 8 pt right of Options).
+            .readerBarSurface(trailing: endsInButton ? ReaderBarMetrics.groupedEndInset : ReaderBarMetrics.textTrailing,
+                              fallback: EdgeInsets(top: 0, leading: ReaderBarMetrics.fallbackFullEnd, bottom: Space.xs,
+                                                   trailing: endsInButton ? ReaderBarMetrics.fallbackEnd : Space.s))
+        }
+    }
+
+    private var closeButton: some View {
+        barButton("xmark", label: "Close", id: "reader.chrome.close", action: onClose)
+    }
+
+    private var hasTrailingButtons: Bool {
+        annotationButtons != nil || isBookmarked != nil || isAnnotating != nil || !optionsAtBottom
+    }
+
+    /// Bookmark (or Undo, Redo and Layers while annotating), Annotate, and
+    /// Options when it isn't in the bottom bar.
+    @ViewBuilder
+    private var trailingButtons: some View {
+        if let annotationButtons {
+            annotationButtons
+        } else if let isBookmarked {
+            barButton(isBookmarked ? "bookmark.fill" : "bookmark",
+                      label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
+                      id: "reader.chrome.bookmark", grouped: true, action: onBookmark)
+        }
+        if let isAnnotating {
+            // A plain outline like the bookmark and options glyphs; filled
+            // when on, as the bookmark is.
+            barButton(isAnnotating ? "pencil.circle.fill" : "pencil",
+                      label: isAnnotating ? "Stop Annotating" : "Annotate",
+                      id: "reader.chrome.annotate", grouped: true, action: onAnnotate)
+                .accessibilityAddTraits(isAnnotating ? .isSelected : [])
+                .disabled(!annotateEnabled)
+        }
+        if !optionsAtBottom { optionsButton }
+    }
+
+    /// The chapter and, smaller, the series and time left. Tap for both in
+    /// full in a small popover under it (John, 2026-11-29: long titles end
+    /// in "…"). Not a Button: a button merges its label for accessibility,
+    /// and the time left needs to stay its own element. On iPad the two
+    /// share one line when they fit (the Look mockup); otherwise, and on
+    /// iPhone, two lines. `leading`: lined up on the capsule's start.
+    private func titleBlock(leading: Bool) -> some View {
+        Group {
+            if sizeClass == .regular {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                        titleText
+                        subtitleLine
+                    }
+                    twoLineTitle(leading: leading)
+                }
+            } else {
+                twoLineTitle(leading: leading)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: leading ? .leading : .center)
+        .contentShape(Rectangle())
+        .onTapGesture { showsFullTitle = true }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reader.chrome.title")
+        .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(title).font(.headline)
+                if let subtitle {
+                    Text(subtitle).font(TextStyle.detail).foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 320, alignment: .leading)
+            .padding(Space.l)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("reader.chrome.fullTitle")
+            .presentationCompactAdaptation(.popover)
+            .preferredColorScheme(.dark)
+        }
+        // Two short lines fit the 44 pt row even at large text sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func twoLineTitle(leading: Bool) -> some View {
+        VStack(alignment: leading ? .leading : .center, spacing: 0) {
+            titleText
+            subtitleLine
+        }
+    }
+
+    private var titleText: some View {
+        Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Shows the full title")
+            .accessibilityAction { showsFullTitle = true }
+    }
+
+    /// Primary, not secondary: grey was faint on glass over a white page;
+    /// the smaller size sets it apart. A long title truncates; the time
+    /// left stays.
+    @ViewBuilder
+    private var subtitleLine: some View {
+        if let subtitle {
+            HStack(spacing: 0) {
+                Text(subtitle).lineLimit(1)
+                if let subtitleDetail {
+                    Text(" · \(subtitleDetail)")
+                        .lineLimit(1)
+                        .fixedSize()
+                        .layoutPriority(1)
+                        .accessibilityIdentifier("reader.chrome.timeLeft")
+                }
+            }
+            .textStyle(.readerSubtitle)
+        }
     }
 
     /// How far the panel slides as it comes and goes: about the gap and
@@ -315,14 +428,24 @@ extension View {
         }
     }
 
-    /// The options popover / sheet: the system's glass on iOS 26, else solid.
+    /// The options popover / sheet: the system's glass on iOS 26 with the
+    /// reader's dark plate inside it, else solid. Values there are white,
+    /// not tinted (`menuValueStyle`): on glass over a white page the tinted
+    /// values nearly vanished (critique batch 2).
     @ViewBuilder
     func readerOptionsBackground() -> some View {
         if Glass.isAvailable {
-            self
+            background(ReaderBarMetrics.plate.ignoresSafeArea())
+                .environment(\.menuValueStyle, .plain)
         } else {
             presentationBackground(Color(uiColor: .systemGroupedBackground))
         }
+    }
+
+    /// The reader's dark plate under text on glass (the Pages panel, the
+    /// options), so it reads over the brightest page.
+    func readerPlate<S: Shape>(in shape: S) -> some View {
+        background(ReaderBarMetrics.plate, in: shape)
     }
 }
 
@@ -359,6 +482,13 @@ enum ReaderBarMetrics {
     /// Bar glyphs grow with Dynamic Type up to here, then stay inside
     /// their 44 pt targets.
     static let largestGlyphSize: DynamicTypeSize = .xxLarge
+    /// Between the top bar's shapes (Close, the title, the buttons) and
+    /// between the Return to page capsule and the page bar.
+    static let shapeGap: CGFloat = 10
+    /// The dark plate inside reader glass that holds text (options, Pages):
+    /// glass over a white page is nearly white, and this keeps white text
+    /// above 4.5:1 there.
+    static let plate = Color.black.opacity(0.62)
 }
 
 /// iOS 26 glass: the bottom bar sits just above the home indicator instead

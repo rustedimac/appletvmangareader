@@ -313,7 +313,11 @@ struct ReaderPagePanel: View {
                            onHeaderDrag: { drag = max(0, $0) },
                            onHeaderDragEnd: { end($0, predicted: $1) })
         }
-        .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+        // A dark plate under the thumbnails and their numbers, inside the
+        // glass, so they read over a white page as well as a black one
+        // (critique batch 2: the strip floated on clear glass).
+        .readerPlate(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
+        .glassChrome(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
         .modifier(ReaderBarSideInset())
         .offset(y: drag)
         .accessibilityAction(.escape) { close() }
