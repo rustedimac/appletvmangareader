@@ -32,7 +32,6 @@ struct AlphabetJumpBar: View {
     @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
     /// True while a drag is on the index; resets on lift and when the
     /// system cancels the touch (which skips `onEnded`).
-    @GestureState private var dragging = false
 
     private var layout: AlphabetJumpLayout {
         AlphabetJumpLayout(letters: letters, height: available - 2 * Space.xs, scale: textScale)
@@ -123,21 +122,20 @@ struct AlphabetJumpBar: View {
         .frame(width: max(AlphabetJumpMetrics.touchWidth,
                           AlphabetJumpMetrics.letterWidth * textScale + AlphabetJumpMetrics.edgeInset),
                alignment: .trailing)
-        // The touches go to a clear layer over the whole strip, not to the
-        // letters' column: with the column padded off the edge, the iPad
-        // 13" passed touches over the letters to the grid behind (only the
-        // strip's empty leading 2 pt caught them; 2026-12-06). The layer's
-        // frame is the strip's, so `y` is the same as the column's.
+        // The touches go to a UIKit view over the whole strip, not to a
+        // SwiftUI gesture. On the iPad Pro 13" (iOS 27.2) a touch at
+        // exactly x = 1024 in portrait, the centre of the letters' column,
+        // went to the poster grid's scroll view under the index: SwiftUI's
+        // touch-time hit test picked the scroll view's UIKit content there,
+        // though a plain hit test at the same point picked the index
+        // (logged 2026-12-07). A real UIView in the overlay sits above
+        // the scroll view in UIKit's own hit test, at every point. The
+        // view's frame is the strip's, so `y` is the same as the column's.
         .overlay {
-            Color.clear
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .updating($dragging) { _, state, _ in state = true }
-                    .onChanged { touch(at: $0.location.y) })
-                .accessibilityHidden(true)
-        }
-        .onChange(of: dragging) { _, isDragging in
-            if !isDragging { touched = nil; onTouch(nil) }
+            AlphabetTouchSurface { y in
+                if let y { touch(at: y) } else { touched = nil; onTouch(nil) }
+            }
+            .accessibilityHidden(true)
         }
         .onDisappear { onTouch(nil) }
         .sensoryFeedback(trigger: touched) { _, letter in letter == nil ? nil : .selection }
@@ -320,6 +318,43 @@ private struct LetterButtonStyle: ButtonStyle {
                 .scaleEffect(isFocused ? 1.3 : (configuration.isPressed ? 0.95 : 1))
                 .animation(.easeOut(duration: 0.12), value: isFocused)
         }
+    }
+}
+#endif
+
+#if os(iOS)
+/// A clear UIKit view that reports where a finger is on it, from touch-down
+/// (no minimum distance) until it lifts: `nil` on lift or cancel.
+/// See the comment where `AlphabetJumpBar` uses it.
+private struct AlphabetTouchSurface: UIViewRepresentable {
+    let onTouch: (CGFloat?) -> Void
+
+    func makeUIView(context: Context) -> SurfaceView {
+        let view = SurfaceView()
+        view.backgroundColor = .clear
+        view.isAccessibilityElement = false
+        view.onTouch = onTouch
+        return view
+    }
+
+    func updateUIView(_ view: SurfaceView, context: Context) {
+        view.onTouch = onTouch
+    }
+
+    final class SurfaceView: UIView {
+        var onTouch: (CGFloat?) -> Void = { _ in }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            if let touch = touches.first { onTouch(touch.location(in: self).y) }
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            if let touch = touches.first { onTouch(touch.location(in: self).y) }
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { onTouch(nil) }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { onTouch(nil) }
     }
 }
 #endif
