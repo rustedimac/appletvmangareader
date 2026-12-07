@@ -111,7 +111,11 @@ final class AnnotatingHoldsPageUITests: XCTestCase {
         }
         setAnnotating(false)
         expectPage("1 / 6")
+        // The reader takes the keys back from the ink canvas: one press,
+        // one page (a press caught mid-handover once ran on to page 3).
         app.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
+        expectPage("2 / 6")
+        sleep(1)
         expectPage("2 / 6")
     }
 
