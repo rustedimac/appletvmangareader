@@ -139,6 +139,7 @@ private struct ReaderPageMenu: ViewModifier {
         holdTask?.cancel()
         let current = Press()
         press = current
+        let hold = LookupSession.holdDuration
         holdTask = Task { @MainActor in
             // A move, or a lift before the hold passed, cancels this task (`cancelPress`).
             let hit = await session.lookup.read(at: spot)
@@ -147,30 +148,36 @@ private struct ReaderPageMenu: ViewModifier {
             guard let hit, !Task.isCancelled else { return }
             if current.lifted {
                 // Held, then let go before the read finished: open now.
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                session.lookup.select(hit)
+                open(hit, after: current, consumesRelease: false)
                 return
             }
             current.hit = hit
-            let remaining = max(0.25, LookupSession.holdDuration - current.elapsed)
-            session.lookup.beginPress(hit, duration: remaining)
+            // The panel opens as soon as both the hold and the read are
+            // done: no extra wait after a read that outlasted the hold.
+            if hold - current.elapsed > 0.02 {
+                session.lookup.beginPress(hit, duration: hold - current.elapsed, start: current.elapsed / hold)
+            }
             // Past the page hold, the finger's moves are Look Up's (hold then drag).
             let untilOwned = max(0, ReaderTouch.holdDuration - current.elapsed)
             if untilOwned > 0 { try? await Task.sleep(for: .seconds(untilOwned)) }
-            guard !Task.isCancelled, session.lookup.pressing == hit else { return }
+            guard !Task.isCancelled, session.lookup.pressing == hit || session.lookup.pressing == nil else { return }
             current.owns = true
             session.lookup.holdTouch()
-            try? await Task.sleep(for: .seconds(max(0, remaining - untilOwned)))
-            guard !Task.isCancelled, session.lookup.pressing == hit else { return }
-            open(hit)
+            let rest = hold - current.elapsed
+            if rest > 0.02 {
+                try? await Task.sleep(for: .seconds(rest))
+                guard !Task.isCancelled, session.lookup.pressing == hit else { return }
+            }
+            open(hit, after: current)
         }
     }
 
-    /// The hold on text opens Look Up: a tap of feedback, and its release
-    /// doesn't count as a tap on the page.
-    private func open(_ hit: LookupSession.Hit) {
+    /// The hold on text opens Look Up: a tap of feedback, and (with the
+    /// finger still down) its release doesn't count as a tap on the page.
+    private func open(_ hit: LookupSession.Hit, after press: Press, consumesRelease: Bool = true) {
+        Self.log.debug("hold: Look Up opens \(Int(press.elapsed * 1000)) ms after the finger came down")
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        session.holdConsumesRelease = true
+        if consumesRelease { session.holdConsumesRelease = true }
         session.lookup.select(hit)
     }
 
@@ -181,7 +188,7 @@ private struct ReaderPageMenu: ViewModifier {
         if session.lookup.pressing != nil, let hit = press.hit {
             holdTask?.cancel()
             holdTask = nil
-            open(hit)
+            open(hit, after: press)
         }
         guard session.lookup.selection != nil, let spot = lookupSpot(at: point) else { return }
         if session.lookup.drag(to: spot) { UISelectionFeedbackGenerator().selectionChanged() }
