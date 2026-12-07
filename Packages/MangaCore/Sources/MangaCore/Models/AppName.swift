@@ -15,10 +15,12 @@ public enum AppName {
     /// "Ato Reader": what VoiceOver and Siri say.
     public static let spoken = "Ato Reader"
 
-    /// `text` with the written name swapped for the spoken one, for an
-    /// accessibility label. Text without the name comes back unchanged.
+    /// `text` with the written name, or the mark on its own, swapped for
+    /// "Ato Reader", for an accessibility label (John: wherever "ato。" or
+    /// "ato。Reader" shows, VoiceOver says "Ato Reader"). Text without the
+    /// name comes back unchanged.
     public static func spoken(_ text: String) -> String {
         text.replacingOccurrences(of: written, with: spoken)
-            .replacingOccurrences(of: mark, with: "Ato")
+            .replacingOccurrences(of: mark, with: spoken)
     }
 }

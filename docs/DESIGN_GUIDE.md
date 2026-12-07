@@ -1220,10 +1220,12 @@ mixed the theme with system platters. Section labels use
 - **Written:** always lowercase "ato" with the Japanese full stop. With
   "Reader" it takes no space: "ato。Reader" (`AppName.written`); the mark on
   its own is "ato。" (`AppName.mark`). Never "Ato。", "ATO", "ato Reader" or
-  "Manga Reader". Code uses the constants, not the literal.
-- **Heard:** "Ato Reader" (`AppName.spoken`). Wherever the name shows, the
-  accessibility label says "Ato Reader" (`AppName.spoken(text)` swaps it in
-  a whole string), so VoiceOver never reads the full stop.
+  "Manga Reader". Code uses the constants, not the literal. Where the
+  mark alone is enough, use it: the Welcome title is "Welcome to ato。".
+- **Heard:** "Ato Reader" (`AppName.spoken`). Wherever the name or the
+  mark shows, the accessibility label says "Ato Reader"
+  (`AppName.spoken(text)` swaps it into a whole string), so VoiceOver never
+  reads the full stop.
   `SettingsFooter` and the `settingsPage` title do this by themselves.
   Siri answers use `AppName.spoken`.
 - **Siri phrases** keep `\(.applicationName)`; the Info.plist gives

@@ -10,7 +10,7 @@ final class AppNameTests: XCTestCase {
 
     func testSpokenSwapsTheWrittenName() {
         XCTAssertEqual(AppName.spoken("Welcome to ato。Reader"), "Welcome to Ato Reader")
-        XCTAssertEqual(AppName.spoken("ato。"), "Ato")
+        XCTAssertEqual(AppName.spoken("Welcome to ato。"), "Welcome to Ato Reader")
         XCTAssertEqual(AppName.spoken("Library"), "Library")
     }
 }

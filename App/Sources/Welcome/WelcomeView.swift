@@ -24,7 +24,9 @@ struct WelcomeView: View {
         }
     }
 
-    static let title = "Welcome to \(AppName.written)"
+    /// "Welcome to ato。": the mark alone reads better here (John,
+    /// 2026-12-07); VoiceOver says "Welcome to Ato Reader".
+    static let title = "Welcome to \(AppName.mark)"
 
     static let explanation = """
         Read from your own Kavita, Komga, Suwayomi or OPDS server, or start right away with the Free Library: \
