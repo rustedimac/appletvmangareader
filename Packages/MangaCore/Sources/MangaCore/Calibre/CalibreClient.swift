@@ -357,6 +357,10 @@ extension CalibreClient: DownloadsBookFiles {
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         try await download(chapter).section(index)
     }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        try await download(chapter).document(index)
+    }
 }
 
 // MARK: - Ids and the index

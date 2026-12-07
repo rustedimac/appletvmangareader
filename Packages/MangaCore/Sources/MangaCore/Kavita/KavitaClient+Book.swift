@@ -32,6 +32,16 @@ extension KavitaClient: BookProviding {
         return parser.parse(html, section: index)
     }
 
+    /// The page as Kavita serves it. Its pictures and stylesheets point at
+    /// Kavita's `book-resources`, which load signed in.
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        let data: Data = try await withAuth { client in
+            try await client.send(try client.request("GET", "api/Book/\(chapter.id)/book-page",
+                                                     query: ["page": String(index)]))
+        }
+        return BookDocument(section: index, source: .html(Self.decodeBookPage(data), base: config.baseURL))
+    }
+
     static func tocEntries(_ items: [KavitaBookChapterItemDTO], sectionCount: Int) -> [BookTOCEntry] {
         items.map { item in
             let title = item.title?.trimmingCharacters(in: .whitespacesAndNewlines)
