@@ -11,7 +11,15 @@ public struct FacetReading: Hashable, Identifiable, Sendable {
     public var reading: ReadingDay
     /// How many of the series read carry it.
     public var series: Int
-    public var id: String { "\(kind.rawValue)." + GenreVocabulary.key(name) }
+    /// "genre.mystery", "demographic.seinen", "tag.timetravel".
+    public var id: String {
+        let prefix = switch kind {
+        case .genre: "genre"
+        case .demographic: "demographic"
+        case .tag: "tag"
+        }
+        return prefix + "." + GenreVocabulary.key(name)
+    }
 }
 
 /// What the profile read by genre and by tag over some days, most time
