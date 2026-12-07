@@ -14,11 +14,11 @@ struct WelcomeView: View {
     @State private var picked: Set<String>?
 
     enum Route: Hashable {
-        case addServer, backup
+        case addServer, addFolder, backup
 
         var action: Welcome.Action {
             switch self {
-            case .addServer: return .addServer
+            case .addServer, .addFolder: return .addServer
             case .backup: return .restoreBackup
             }
         }
@@ -34,34 +34,12 @@ struct WelcomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Form {
+                #if os(iOS)
+                iosSections
+                #else
                 Section {
-                    #if os(iOS)
-                    // iPhone/iPad: the title is part of the page, centered
-                    // under the emblem and wrapping onto a second line, the
-                    // way system welcome screens look. No navigation title:
-                    // a large one was cut off ("Welcome to Manga Re…") and
-                    // then turned into a separate bar on scroll (John,
-                    // 2026-11-28).
-                    VStack(spacing: Space.m) {
-                        WelcomeEmblem()
-                            .accessibilityHidden(true)
-                        Text(Self.title)
-                            .font(.largeTitle.bold())
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("welcome.title")
-                        explanation
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, heroTopPadding)
-                    .listRowBackground(Color.clear)
-                    #else
                     explanation
-                    #endif
                 }
-
                 Section {
                     ForEach(choices) { choice in
                         row(choice)
@@ -94,6 +72,7 @@ struct WelcomeView: View {
                     }
                     .accessibilityIdentifier("welcome.restore")
                 }
+                #endif
             }
             #if os(iOS)
             .formStyle(.grouped)
@@ -112,6 +91,7 @@ struct WelcomeView: View {
                 PINGate(reason: route.action.pinReason) {
                     switch route {
                     case .addServer: ServerEditorView(editing: nil)
+                    case .addFolder: ServerEditorView(editing: nil, kind: .folder)
                     case .backup:
                         #if os(tvOS)
                         WiFiBackupView()
@@ -132,6 +112,94 @@ struct WelcomeView: View {
     }
 
     #if os(iOS)
+    /// iPhone and iPad (the Look update, mockup frame "Welcome", John
+    /// 2026-12-07): the lockup the splash ends on, the name, one line on
+    /// how to start, the Free Library first with Start Reading as the one
+    /// filled button, then the other ways in.
+    @ViewBuilder private var iosSections: some View {
+        Section {
+            VStack(spacing: 0) {
+                Image("WelcomeLockup")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: WelcomeMetrics.lockup)
+                    .accessibilityHidden(true)
+                Text(Self.title)
+                    .font(AppFont.title(.title, for: Self.title))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, WelcomeMetrics.titleGap)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("welcome.title")
+                Text("Start with free books, or bring your own server.")
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Space.s)
+                    .accessibilityIdentifier("welcome.explanation")
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, heroTopPadding)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
+
+        Section {
+            ForEach(choices) { choice in
+                row(choice)
+            }
+        } header: {
+            SettingsHeader(collectionsHeader)
+        } footer: {
+            SettingsFooter(selection.isEmpty
+                 ? "Pick at least one collection, or add your own server below."
+                 : "Change these any time in Settings → Servers → Free Library.")
+        }
+
+        Section {
+            Button {
+                model.finishWelcome(collections: selection, allCollections: Set(choices.map(\.id)))
+            } label: {
+                Label("Start Reading", panelImage: "book")
+                    .frame(maxWidth: .infinity)
+            }
+            .filledButtonStyle()
+            .controlSize(.large)
+            .disabled(selection.isEmpty)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .accessibilityIdentifier("welcome.start")
+        }
+
+        Section(settingsHeader: "Your Own Server") {
+            NavigationLink(value: Route.addServer) {
+                Label {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text("Add Server").foregroundStyle(.tint)
+                        Text("Kavita, Komga, Suwayomi or OPDS")
+                            .font(TextStyle.fineDetail)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(panelName: "server.rack").foregroundStyle(.tint)
+                }
+            }
+            .accessibilityIdentifier("welcome.addServer")
+        }
+
+        Section(settingsHeader: "On This Device") {
+            NavigationLink(value: Route.addFolder) {
+                RowActionLabel("Add a Folder of Books", systemImage: "folder")
+            }
+            .accessibilityIdentifier("welcome.addFolder")
+            NavigationLink(value: Route.backup) {
+                RowActionLabel("Restore from a Backup", systemImage: "arrow.down.circle")
+            }
+            .accessibilityIdentifier("welcome.restore")
+        }
+    }
+
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -240,3 +308,13 @@ private struct WelcomeEmblem: View {
         .frame(height: height)
     }
 }
+
+#if os(iOS)
+/// The welcome's hero on iPhone and iPad (mockup frame "Welcome").
+enum WelcomeMetrics {
+    /// The lockup's height (its square canvas, brackets included).
+    static let lockup: CGFloat = 120
+    /// Between the lockup and the title.
+    static let titleGap: CGFloat = 14
+}
+#endif
