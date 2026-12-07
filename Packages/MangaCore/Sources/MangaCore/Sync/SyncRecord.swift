@@ -43,6 +43,9 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     /// One device's reading on one day (Collection > Stats). Each device
     /// writes only its own, so these never conflict.
     public static let readingDay = SyncKind("readingDay")
+    /// One device's sittings on one day, per series (Collection > Stats).
+    /// Like `readingDay`, each device writes only its own.
+    public static let readingSessions = SyncKind("readingSessions")
     /// A series removed from Collection > History, with when.
     public static let historyHidden = SyncKind("historyHidden")
     /// When History & Stats were last cleared.

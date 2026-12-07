@@ -157,6 +157,7 @@ private struct SeriesDetailContent: View {
         }
         .sheet(isPresented: $showsTracking) {
             SeriesTrackingView(series: summary)
+                .outsideTabMenu()
         }
         .listNamePrompt($listPrompt)
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {

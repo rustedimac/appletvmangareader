@@ -21,8 +21,8 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Bookmarks (each page with its note; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
 | Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | |
 | Removing the built-in Free Library (so another device doesn't add it back) | |
-| Lists (Collection > Lists, coming; storage only so far): each list with its name, series, order and sort, plus the default sort. A list changed on two devices at once keeps the later version whole | |
-| Reading log (time, pages and chapters per day; one record per day and device, so devices add up), series removed from History, when History & Stats were cleared | This device's id in the reading log |
+| Lists (Collection > Lists): each list with its name, series, order and sort, plus the default sort. A list changed on two devices at once keeps the later version whole | |
+| Reading log (time, pages and chapters per day, and the sittings that say which series; one record per day and device, so devices add up), series removed from History, when History & Stats were cleared | This device's id in the reading log |
 
 Logins stay on each device on purpose: the Keychain is the only safe place
 for them, and iCloud Keychain sync would need its own opt-in. On a new

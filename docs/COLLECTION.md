@@ -42,7 +42,7 @@ Wi-Fi backup and restore carry the same records.
 | Bookmarks | `ProfileData.bookmarks` | none |
 | Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
-| Stats | progress (chapters read, series started and finished), favorites, bookmarks | `activity.days` (the reading log) |
+| Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings) |
 
 `ProfileData.activity` (`ReadingActivity`, MangaCore/Storage) is nil until the
 profile first reads after the update.
@@ -63,6 +63,42 @@ profile first reads after the update.
   (`readingDay` records, one per profile, day and device) and backups add
   devices up instead of overwriting each other. `deviceID` itself never syncs.
 - Book reader (EPUB/text) time isn't timed yet; its chapters count.
+
+### Sittings: what was read, and when
+
+The day log has no series in it, so next to it the log keeps **sittings**
+(`ReadingSession`): one stretch of reading one series. They are what per-series
+stats are built from (most-read series, what you read on a day, longest
+sitting); no screen shows them yet.
+
+- `AppState.recordReading(_:series:…)` adds the same reading to the day and to
+  a sitting. Reading the same series again within `sessionGap` (10 minutes)
+  extends the last sitting; anything else starts a new one. Reading recorded
+  without a series only counts toward the day.
+- Saved compactly, because the whole `AppState` sits in UserDefaults (about
+  1 MB on Apple TV): `seriesKeys` lists each series once and never reorders,
+  and a sitting is a short list, `[series index, start minute, end minute,
+  seconds, pages, chapters]`, under `sessions[day][deviceID]`. A year of heavy
+  reading stays under 120 KB (`testAHeavyYearOfSittingsStaysSmall`). Older
+  sittings will be rolled up into per-series day totals in a later change.
+- A sitting stays inside its local day; one that runs past midnight continues
+  as a new sitting on the next day.
+- **Content levels.** Totals count everything. Anything that *names* a series
+  goes through `AppState.nameableSeries`, the same rule as History (the
+  profile's servers and libraries, then `ContentVisibility` up to Visible, so
+  it fails closed until a server's hidden list loads). `readingBreakdown` and
+  `daySessions` return the rest as an unnamed remainder: a hidden or blurred
+  series adds to the time and is named nowhere. New stats must use these two
+  and never read `sessions` directly.
+- A sitting this build can't read is dropped on load. One that points past
+  the end of `seriesKeys` (the list was lost) keeps its time as a forgotten
+  series.
+- Removing a server blanks its entries in `seriesKeys`: the time stays, the
+  series is forgotten. Clear History & Stats empties the sittings with the
+  day log.
+- Sync and backups: `readingSessions` records, one per profile, day and
+  device, like `readingDay`. A record names series by their keys, not by
+  index, so each device keeps its own `seriesKeys`.
 
 ## Profiles and guests
 

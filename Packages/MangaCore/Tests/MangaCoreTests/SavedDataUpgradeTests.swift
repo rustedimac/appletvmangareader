@@ -142,12 +142,15 @@ enum SavedFormats {
         // newest covers everything.
         "appstate-v1-2026-12-05-page-tint",
         // Adds `continueReadingStyle` to the Home layout (Continue Reading as
-        // posters or cards). Built on the page-tint fixture, so the newest
-        // covers everything.
+        // posters or cards). Built on the page-tint fixture.
         "appstate-v1-2026-12-06-continue-style",
+        // Adds the reading log's per-series sittings (`seriesKeys`,
+        // `sessions`) to a profile's `activity`. Built on the
+        // continue-style fixture, so the newest covers everything.
+        "appstate-v1-2026-12-06-reading-sessions",
         // Adds a profile's `readingLists` (Collection > Lists: two lists,
         // one shuffled, the saved titles of their series and a default
-        // sort). Built on the continue-style fixture, so the newest covers
+        // sort). Built on the reading-sessions fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-04-reading-lists",
     ]
@@ -299,6 +302,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(activity.total.chapters, 4)
         XCTAssertEqual(activity.hiddenFromHistory[lantern.storageKey], Date(timeIntervalSinceReferenceDate: 786100000))
         XCTAssertEqual(activity.historyClearedAt, Date(timeIntervalSinceReferenceDate: 786000000))
+        XCTAssertEqual(activity.seriesKeys.count, 2)
+        XCTAssertEqual(activity.sessions(on: "2026-11-30").map(\.start), [480, 1210, 1325])
+        XCTAssertEqual(activity.readingBySeries()[activity.seriesKeys[0]], ReadingDay(seconds: 670, pages: 34, chapters: 1))
 
         let browse = try XCTUnwrap(data.browse)
         XCTAssertEqual(browse.home.serverRows, .perServer)
