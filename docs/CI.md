@@ -27,6 +27,16 @@ Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on min
 - Merges to main keep tvOS and MangaCore on the Mac; their iOS job runs on GitHub's `xcode-27` image (since 2026-12-04; before, it ran on `macos-15` with Xcode 16 and iOS 18, where the iPad layout tests fail). Since 2026-12-06 the nightly and manual runs take the same path as merges (MangaCore and tvOS on the Mac, iOS on `xcode-27`), and fork PRs use `xcode-27`. Before that they ran on `macos-15` with Xcode 16, where the iOS app stopped compiling on 2026-12-04 and the full tvOS suite ran into the 3-hour limit, so the nightly checked nothing. If the job count can't be read, everything stays on the Mac.
 - The runner counts are `CI_MAC_CAP` (3) and `CI_HOSTED_CAP` (5), and the typical minutes are `MINUTES`, all in `tools/ci_route.py` (`--self-test` checks the rules). Update `MINUTES` when job times change a lot. The Mac's simulator slot limit (`_ci/slots`) stays John's call.
 
+### iOS UI tests on GitHub's runners (CI plan step 3)
+
+GitHub's `xcode-27` VMs run UI tests 3 to 9 times slower than the Mac, and on 2026-12-06 9 of 15 PR iOS jobs there failed on timing, not on bugs. On GitHub (not on the Mac) the iOS job now:
+
+- **Scales waits by 3.** CI sets `TEST_RUNNER_CI_SLOW=3`; xcodebuild passes it to the tests as `CI_SLOW`. iOS UI tests wait with `waitForExistence(slow: seconds)` (`App/UITests-iOS/UITestSupport.swift`), never `waitForExistence(timeout:)`, so every wait stretches on slow machines and stays the same on the Mac. `XCTWaiter` / `wait(for:timeout:)` waits multiply their timeout by `ciSlow` too. Write new waits the same way. Fixed `sleep`s don't scale: prefer waiting for an element.
+- **Warms up the simulator.** It boots, installs the app and launches it once before each pass, so the first test doesn't pay for the cold start.
+- **Retries only failed tests, once** (`-retry-tests-on-failure -test-iterations 2`). A test that fails twice still fails the job. A test that passes only on its retry is listed as **flaky** in the job summary and as a warning: fix it, don't ignore it.
+
+PR iOS jobs go to GitHub only when the repo variable `CI_IOS_ON_GITHUB` is `on`; until then the router keeps them on the Mac.
+
 ### Which macOS jobs a PR runs
 
 The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the macOS jobs a PR's files can't affect. Since 2026-12-02 merges to main do the same, against the previous main, so a docs-only merge takes no macOS runner (a push whose previous main isn't in the shallow clone runs every job). Nightly and manual runs always run every job. A merge that ran no macOS job neither opens nor closes the "CI is red on main" issue.

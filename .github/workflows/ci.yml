@@ -84,6 +84,8 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.MAC_RUNNER == 'on'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # "on" lets PR iOS jobs go to GitHub (CI plan step 3, docs/CI.md).
+          CI_IOS_ON_GITHUB: ${{ vars.CI_IOS_ON_GITHUB }}
         run: |
           python3 tools/ci_route.py --self-test
           # A full UI suite (select_ui_tests.py prints no class list) stays
@@ -522,19 +524,50 @@ jobs:
           # time; the first failure stops the rest, as before.
           cat > "$RUNNER_TEMP/ios-passes.sh" <<'SH'
           set -e
+          # On GitHub's slower VMs (CI plan step 3, docs/CI.md): waits in the
+          # UI tests scale by CI_SLOW, the app is launched once before the
+          # tests, and only failed tests get one retry. A test that passes
+          # only on its retry is listed as flaky in the job summary.
+          EXTRA=()
+          if [ -z "$MAC" ]; then
+            export TEST_RUNNER_CI_SLOW=3
+            EXTRA=(-retry-tests-on-failure -test-iterations 2)
+          fi
+          warm_up() {
+            local sim=$1 app
+            app=$(ls -d "$DD"/Build/Products/Debug-iphonesimulator/MangaReaderiOS.app 2>/dev/null | head -1)
+            [ -n "$app" ] || return 0
+            xcrun simctl install "$sim" "$app" 2>/dev/null || return 0
+            xcrun simctl launch "$sim" com.rustedimac.MangaReader > /dev/null 2>&1 || true
+            sleep 15
+            xcrun simctl terminate "$sim" com.rustedimac.MangaReader 2>/dev/null || true
+          }
+          flaky() {
+            local log=$1
+            # Tests with both a failed and a passed line: passed on the retry.
+            grep -oE "Test Case '-\[[^]]+\]' (passed|failed)" "$log" 2>/dev/null \
+              | sed -E "s/Test Case '-\[([^]]+)\]' (passed|failed)/\2 \1/" | sort -u \
+              | awk '{s[$2" "$3]=s[$2" "$3]" "$1} END {for (t in s) if (s[t] ~ /passed/ && s[t] ~ /failed/) print t}' \
+              | while read -r t; do
+                  echo "::warning::Flaky (passed only on its retry): $t"
+                  echo "- Flaky, passed only on its retry: \`$t\`" >> "$GITHUB_STEP_SUMMARY"
+                done
+          }
           run_tests() {
             local sim=$1 res=$2 log=$3; shift 3
             set +e
             xcrun simctl bootstatus "$sim" -b > /dev/null
+            [ -z "$MAC" ] && warm_up "$sim"
             # Stops a pass that prints nothing for 15 minutes (a hung test).
             python3 "$GITHUB_WORKSPACE/tools/hang_guard.py" -- xcodebuild test-without-building \
               -project MangaReader.xcodeproj -scheme MangaReaderiOS \
               -destination "id=$sim" -derivedDataPath "$DD" \
-              -resultBundlePath "$res" "$@" CODE_SIGNING_ALLOWED=NO \
+              -resultBundlePath "$res" "${EXTRA[@]}" "$@" CODE_SIGNING_ALLOWED=NO \
               2>&1 | tee "$log" \
               | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
             local status=${PIPESTATUS[0]}
             set -e
+            [ -z "$MAC" ] && flaky "$log"
             xcrun simctl shutdown "$sim" 2>/dev/null || true
             if [ $status -ne 0 ]; then tail -80 "$log"; fi
             return $status
@@ -552,7 +585,7 @@ jobs:
           done
           SH
           ONLY="${{ steps.tests.outputs.only }}"
-          export UDID IPADS DD ONLY
+          export UDID IPADS DD ONLY MAC
           if [ -n "$MAC" ]; then
             # One slot in the shared simulator queue (tools/mac_slot.py) for
             # all three passes. Queuing each pass on its own paid the queue
