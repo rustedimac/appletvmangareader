@@ -56,6 +56,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         FolderTransport(handler: { [weak self] url in
             guard let self else { throw MangaError.notFound }
             return try await self.data(for: url)
+        }, downloader: { [weak self] url, file in
+            guard let self else { throw MangaError.notFound }
+            try await self.download(url, to: file)
         }, inner: URLSessionTransport())
     }
 
@@ -179,8 +182,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let info = try? await metadata(for: series)
         var people = Set<String>()
         let authors = ((info?.writers ?? []) + (info?.artists ?? [])).filter { people.insert($0.lowercased()).inserted }
-        var seen = Set<String>()
-        let genres = ((info?.genres ?? []) + (info?.tags ?? [])).filter { seen.insert(ContentFilter.normalize($0)).inserted }
+        let genres = GenreVocabulary.chipOrder((info?.genres ?? []) + (info?.tags ?? []))
         var head = summary(series)
         head.chapterCount = chapters.count
         var detail = SeriesDetail(summary: head, synopsis: info?.summary, authors: authors, genres: genres,
@@ -527,6 +529,16 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         case .cover(let seriesID):
             guard let id = FolderItemID(seriesID) else { throw MangaError.notFound }
             return try await cover(of: try await findSeries(id))
+        }
+    }
+
+    /// Saves one of this server's `mangafolder://` files to `file` on this
+    /// device, streamed from the source, so a book of any size opens.
+    func download(_ url: URL, to file: URL) async throws {
+        guard let (server, target) = FolderURL.parse(url), server == config.id else { throw MangaError.notFound }
+        switch target {
+        case .file(let path): try await source.download(path, to: file)
+        case .cover: try await data(for: url).write(to: file)
         }
     }
 

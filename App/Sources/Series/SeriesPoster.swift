@@ -550,6 +550,8 @@ struct SeriesShelf: View {
     var caption: ((SeriesSummary) -> String?)? = nil
     /// Lets the page move focus to a poster (the first search result).
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// When set, the header has See All, which opens the row as a grid.
+    var onSeeAll: (() -> Void)? = nil
 
     @Environment(\.isLargeCanvas) private var isLargeCanvas
 
@@ -558,9 +560,7 @@ struct SeriesShelf: View {
         // as it's picked (Customize Home or a library's Sort & View).
         let density = model.gridDensity
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.headline).foregroundStyle(.secondary)
-                .accessibilityIdentifier("shelf.\(identifier ?? title)")
+            ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: density.spacingPoints) {
                     ForEach(series) { item in
@@ -584,6 +584,94 @@ struct SeriesShelf: View {
         .accessibilityIdentifier("shelfRow.\(identifier ?? title)")
     }
 }
+
+/// A row's title over its posters or cards, and, when the row can open
+/// full screen, See All at the trailing edge, on the same line as the title
+/// and ending on the screen margin like the posters below (Home rows, John
+/// 2026-12-06: "a button that expands that into a full screen grid view").
+struct ShelfHeader: View {
+    let title: String
+    let identifier: String
+    var onSeeAll: (() -> Void)? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            Text(title)
+                .font(.headline).foregroundStyle(.secondary)
+                .accessibilityIdentifier("shelf.\(identifier)")
+            if let onSeeAll {
+                Spacer(minLength: 0)
+                seeAll(onSeeAll)
+            }
+        }
+    }
+
+    @ViewBuilder private func seeAll(_ action: @escaping () -> Void) -> some View {
+        let label = HStack(spacing: Space.xs) {
+            Text("See All")
+            Image(systemName: "chevron.right") // row-ok: a See All link on a row header, not a list row
+                .imageScale(.small)
+                .fontWeight(.semibold)
+        }
+        .font(TextStyle.detail)
+        .lineLimit(1)
+        .fixedSize()
+        #if os(tvOS)
+        // Up from the posters under it reaches it.
+        Button(action: action) { label }
+            .buttonStyle(SeeAllButtonStyle())
+            .accessibilityLabel("See All \(title)")
+            .accessibilityIdentifier("shelf.seeAll.\(identifier)")
+        #else
+        Button(action: action) {
+            label
+                .foregroundStyle(.tint)
+                // A 44 pt tap target without making the header taller.
+                .padding(.vertical, Self.touchSlop)
+                .padding(.leading, Space.m)
+                .contentShape(Rectangle())
+                .padding(.vertical, -Self.touchSlop)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("See All \(title)")
+        .accessibilityIdentifier("shelf.seeAll.\(identifier)")
+        #endif
+    }
+
+    /// The tap area added above and below See All's text on touch screens.
+    private static let touchSlop: CGFloat = 12
+}
+
+#if os(tvOS)
+/// See All on Apple TV: plain text on the header line until it takes
+/// focus, then a white capsule around the whole "See All ›" that reaches
+/// past the text, so unfocused the text still ends on the screen margin and
+/// the header keeps its height (the borderless style lit only the chevron).
+private struct SeeAllButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        SeeAllBody(configuration: configuration)
+    }
+
+    private struct SeeAllBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(isFocused ? Color.black : Color.secondary)
+                .background(
+                    Capsule()
+                        .fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear))
+                        .padding(.horizontal, -Space.s)
+                        .padding(.vertical, -Space.xs)
+                        .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0,
+                                y: isFocused ? Space.xs : 0))
+                .scaleEffect(isFocused ? 1.05 : (configuration.isPressed ? 0.97 : 1), anchor: .trailing)
+                .animation(.easeOut(duration: 0.15), value: isFocused)
+        }
+    }
+}
+#endif
 
 enum PosterGridMetrics {
     /// How a poster grid fills `available` points. iPhone and iPad: as many
@@ -635,6 +723,9 @@ struct SeriesGrid: View {
     /// Fill rows right to left (manga order).
     var rightToLeft = false
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// The server and library under each title, as on Home's rows (a Home
+    /// row opened with See All).
+    var showsPlace = false
     /// The library's own layout; nil uses the profile's.
     var display: GridDensity? = nil
     var onShow: (Int) -> Void = { _ in }
@@ -657,8 +748,8 @@ struct SeriesGrid: View {
                                         spacing: density.spacingPoints)
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
-                SeriesPoster(series: item, showsServer: showsServer, showsAuthor: model.browsePreferences.showsAuthor,
-                             focus: focus)
+                SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
+                             showsAuthor: model.browsePreferences.showsAuthor, focus: focus)
                     .id(item.ref)
                     .onAppear { onShow(index) }
             }

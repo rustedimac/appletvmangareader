@@ -56,6 +56,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// webtoon, the book reader).
     var isAnnotating: Bool? = nil
     var onAnnotate: () -> Void = {}
+    /// Off while the chapter loads: the button holds its place, dimmed.
+    var annotateEnabled = true
     /// While annotating: Undo, Redo and Layers, in the bookmark's place
     /// (John, 2026-12-05). Grouped bar buttons (`AnnotationBarButtons`).
     var annotationButtons: AnyView? = nil
@@ -159,6 +161,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                               label: isAnnotating ? "Stop Annotating" : "Annotate",
                               id: "reader.chrome.annotate", grouped: true, action: onAnnotate)
                         .accessibilityAddTraits(isAnnotating ? .isSelected : [])
+                        .disabled(!annotateEnabled)
                 }
                 if !optionsAtBottom { optionsButton }
             }
@@ -179,18 +182,43 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             Spacer(minLength: 0)
             if let panel {
                 panel
+                    // Its own glass group: in the bars' group the glass
+                    // ignored the fade and cut out in one frame.
+                    .glassGroup()
                     .padding(.bottom, Space.s)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    // Its glass fades in and out with it. In the bars' glass
+                    // group the default morph merged it into the page bar on
+                    // closing, so it vanished at once (John, 2026-12-04),
+                    // and the glass ignored an animated opacity.
+                    .glassMaterializes()
+                    // A short slide, so it has faded before reaching the
+                    // page bar rather than passing over it; under the bar
+                    // either way.
+                    .zIndex(-1)
+                    // The animation rides on the transition only: an
+                    // .animation on the bars also animated the strip's
+                    // first layout, so it opened a few pages off and
+                    // jumped to the current one (2026-12-05).
+                    .transition((reduceMotion ? AnyTransition.opacity
+                                              : .offset(y: Self.panelTravel).combined(with: .opacity))
+                                    .animation(panelAnimation))
             }
             bottom(AnyView(optionsButton))
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0), value: panel != nil)
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
         // On glass the system picks the label's vibrancy over the page.
         .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
         .transition(.opacity)
+    }
+
+    /// How far the panel slides as it comes and goes: about the gap and
+    /// half the page bar under it.
+    private static var panelTravel: CGFloat { Space.s + Size.minTarget / 2 }
+
+    private var panelAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
     }
 
     private var endsInButton: Bool {

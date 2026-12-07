@@ -107,6 +107,20 @@ public struct WebDAVSource: FolderSource {
         }
     }
 
+    /// A download task straight to `file` (`HTTPTransport.download`), so
+    /// the book never sits in memory.
+    public func download(_ path: String, to file: URL) async throws {
+        var request = URLRequest(url: try url(for: path, directory: false))
+        request.timeoutInterval = 60
+        let response = try await transport.download(request, to: file)
+        switch response.statusCode {
+        case 200..<300: return
+        case 401, 403: try? FileManager.default.removeItem(at: file); throw MangaError.unauthorized
+        case 404: try? FileManager.default.removeItem(at: file); throw MangaError.notFound
+        default: try? FileManager.default.removeItem(at: file); throw MangaError.http(status: response.statusCode, body: "")
+        }
+    }
+
     public func size(of path: String) async throws -> Int {
         var request = URLRequest(url: try url(for: path, directory: false))
         request.httpMethod = "HEAD"
