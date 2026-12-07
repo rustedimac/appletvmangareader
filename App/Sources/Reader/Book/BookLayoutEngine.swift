@@ -381,7 +381,7 @@ enum BookLayoutEngine {
                     }
                     for (column, cell) in row.enumerated() {
                         if column > 0 {
-                            text.append(runs([TextRun("  ·  ")], fontSize: size, paragraph: rowStyle, color: settings.theme.secondaryColor))
+                            text.append(runs([TextRun("  ·  ")], fontSize: size, paragraph: rowStyle, color: secondaryColor))
                         }
                         let line = cell.runs.map { run -> TextRun in
                             var run = run
@@ -397,7 +397,7 @@ enum BookLayoutEngine {
                 let kind = media.kind == .audio ? "Audio" : "Video"
                 let label = media.title.map { "\(kind): \($0)" } ?? kind
                 piece = runs([TextRun(label, style: .italic)], fontSize: size * 0.85,
-                             paragraph: paragraphStyle(alignment: .center), color: settings.theme.secondaryColor)
+                             paragraph: paragraphStyle(alignment: .center), color: secondaryColor)
             }
             guard piece.length > 0 else {
                 offsets.append(out.length)
