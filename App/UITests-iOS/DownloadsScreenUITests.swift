@@ -38,29 +38,29 @@ final class DownloadsScreenUITests: XCTestCase {
         let inBar = app.tabBars.buttons[title]
         let button = app.buttons.matching(label).firstMatch
         let cell = app.cells.matching(label).firstMatch
-        _ = inBar.waitForExistence(timeout: 5) || button.exists || cell.waitForExistence(timeout: 2)
+        _ = inBar.waitForExistence(slow: 5) || button.exists || cell.waitForExistence(slow: 2)
         if inBar.exists { inBar.tap() } else if button.exists { button.tap() } else { cell.tap() }
     }
 
     private func openDownloads() {
         tab("Collection")
         let button = app.buttons["collection.downloads"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "No Downloads button in the Collection bar")
+        XCTAssertTrue(button.waitForExistence(slow: 10), "No Downloads button in the Collection bar")
         button.tap()
-        XCTAssertTrue(element("downloads.storage").waitForExistence(timeout: 10), "The Downloads screen didn't open")
+        XCTAssertTrue(element("downloads.storage").waitForExistence(slow: 10), "The Downloads screen didn't open")
     }
 
     private func expectGone(_ element: XCUIElement, timeout: TimeInterval = 5,
                             file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed, "\(element) is still there",
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed, "\(element) is still there",
                        file: file, line: line)
     }
 
     private func expectValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 5,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(value)\", got \"\(element.exists ? String(describing: element.value ?? "") : "<missing>")\"",
                        file: file, line: line)
     }
@@ -70,7 +70,7 @@ final class DownloadsScreenUITests: XCTestCase {
     func testDownloadsSitsInTheCollectionBar() {
         tab("Collection")
         let downloads = app.buttons["collection.downloads"]
-        XCTAssertTrue(downloads.waitForExistence(timeout: 10))
+        XCTAssertTrue(downloads.waitForExistence(slow: 10))
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(downloads.frame.midX, window.midX, "Not on the trailing side of the bar")
         // A system bar button: 44 pt on iOS 18, a 36 pt glass button on
@@ -78,7 +78,7 @@ final class DownloadsScreenUITests: XCTestCase {
         // other buttons, whatever the system makes them.
         XCTAssertGreaterThanOrEqual(downloads.frame.height, 36 - 1, "Smaller than a bar button")
         let sections = element("collection.sections")
-        XCTAssertTrue(sections.waitForExistence(timeout: 5))
+        XCTAssertTrue(sections.waitForExistence(slow: 5))
         // iPad: the section segments sit in the bar too; they aren't icons.
         let sectionsFrame: CGRect = sections.frame
         let siblings = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex
@@ -106,7 +106,7 @@ final class DownloadsScreenUITests: XCTestCase {
         // A small sheet (iPad) builds rows below the fold only when scrolled to.
         let list = element("downloads.list")
         for _ in 0..<4 where !(one.exists && one.isHittable) { list.swipeUp() }
-        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        XCTAssertTrue(three.waitForExistence(slow: 5))
         XCTAssertLessThan(three.frame.minY, two.frame.minY, "Newest first")
         XCTAssertLessThan(two.frame.minY, one.frame.minY)
         XCTAssertTrue(two.label.contains("3 chapters"), two.label)
@@ -114,7 +114,7 @@ final class DownloadsScreenUITests: XCTestCase {
 
         // A series opens its page.
         three.tap()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 10), "The series page didn't open")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 10), "The series page didn't open")
     }
 
     /// Pause All pauses the queue; Resume All starts it again; the ring
@@ -124,7 +124,7 @@ final class DownloadsScreenUITests: XCTestCase {
         app.buttons["downloads.pauseAll"].tap()
         expectValue(element("downloads.queue.5-3"), "paused")
         expectValue(element("downloads.queue.5-4"), "paused")
-        XCTAssertTrue(app.buttons["downloads.resumeAll"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["downloads.resumeAll"].waitForExistence(slow: 5))
         app.buttons["downloads.resumeAll"].tap()
         expectValue(element("downloads.queue.5-3"), "queued")
         // The failed one wasn't paused; its ring retries it.
@@ -138,7 +138,7 @@ final class DownloadsScreenUITests: XCTestCase {
     func testSwipeDeleteEditDeleteAndEmptyState() {
         openDownloads()
         let three = element("downloads.series.3")
-        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        XCTAssertTrue(three.waitForExistence(slow: 5))
         three.swipeLeft()
         app.buttons["Delete"].firstMatch.tap()
         expectGone(three)
@@ -154,7 +154,7 @@ final class DownloadsScreenUITests: XCTestCase {
         element("downloads.series.2").tap()
         element("downloads.series.5").tap()
         app.buttons["downloads.deleteSelected"].tap()
-        XCTAssertTrue(element("downloads.empty").waitForExistence(timeout: 5), "No empty state")
+        XCTAssertTrue(element("downloads.empty").waitForExistence(slow: 5), "No empty state")
         XCTAssertFalse(app.buttons["downloads.edit"].exists)
     }
 
@@ -164,14 +164,14 @@ final class DownloadsScreenUITests: XCTestCase {
     func testSettingsDownloadsGroup() {
         tab("Settings")
         let row = app.buttons["settings.downloads"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "No Downloads row in Settings")
+        XCTAssertTrue(row.waitForExistence(slow: 5), "No Downloads row in Settings")
         XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].exists,
                       "Downloads isn't with the reading settings")
         XCTAssertFalse(app.switches["settings.downloads.cellular"].exists,
                        "Download settings are still inline on the Settings root")
         row.tap()
         let cellular = app.switches["settings.downloads.cellular"]
-        XCTAssertTrue(cellular.waitForExistence(timeout: 5), "No Downloads page")
+        XCTAssertTrue(cellular.waitForExistence(slow: 5), "No Downloads page")
         XCTAssertEqual(cellular.value as? String, "0")
 
         let remove = app.buttons["settings.downloads.removeAfterReading"]
@@ -187,18 +187,18 @@ final class DownloadsScreenUITests: XCTestCase {
         app.buttons.matching(identifier: "settings.downloads.deleteAllConfirm").firstMatch.tap()
         let storage = app.descendants(matching: .any)["settings.downloads.storage"]
         let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '0 KB used'"), object: storage)
-        XCTAssertEqual(XCTWaiter().wait(for: [emptied], timeout: 5), .completed, storage.label)
+        XCTAssertEqual(XCTWaiter().wait(for: [emptied], timeout: 5 * ciSlow), .completed, storage.label)
 
         // A series follows the new default.
         tab("Home")
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 15))
+        XCTAssertTrue(poster.waitForExistence(slow: 15))
         poster.tap()
         let menu = app.buttons["series.download"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.waitForExistence(slow: 10))
         menu.tap()
         let rule = menuItem("series.download.removeAfterReading", "Remove After Reading")
-        XCTAssertTrue(rule.waitForExistence(timeout: 5), "No Remove After Reading:\n\(app.debugDescription)")
+        XCTAssertTrue(rule.waitForExistence(slow: 5), "No Remove After Reading:\n\(app.debugDescription)")
         XCTAssertTrue(shown(rule).contains("Default (1 Day After)"), shown(rule))
     }
 }

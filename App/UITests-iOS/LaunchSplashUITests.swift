@@ -22,7 +22,7 @@ final class LaunchSplashUITests: XCTestCase {
     private func waitUntilGone(_ element: XCUIElement, timeout: TimeInterval,
                                file: StaticString = #filePath, line: UInt = #line) {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: timeout * ciSlow), .completed,
                        "The splash stayed up", file: file, line: line)
     }
 
@@ -44,7 +44,7 @@ final class LaunchSplashUITests: XCTestCase {
         // the splash goes away.
         if splash(app).exists { attachScreenshot(app, name: "Splash") }
         let row = app.staticTexts["shelf.recentlyUpdated"]
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "Home never loaded")
+        XCTAssertTrue(row.waitForExistence(slow: 15), "Home never loaded")
         // Whole: the other server feed is in at the same time.
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].exists, "Home showed one row before the rest")
         // Gone soon after Home is whole. 10 s, not 3, for GitHub's xcode-27
@@ -61,7 +61,7 @@ final class LaunchSplashUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-splash", "-splashReduceMotion", "-demoLatency", "2000"]
         app.launch()
         if splash(app).exists { attachScreenshot(app, name: "Splash, Reduce Motion") }
-        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15), "Home never loaded")
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(slow: 15), "Home never loaded")
         waitUntilGone(splash(app), timeout: 10)
         attachScreenshot(app, name: "Home after the Reduce Motion splash")
     }
@@ -79,16 +79,16 @@ final class LaunchSplashUITests: XCTestCase {
         // comes in with a note naming the server (John 2026-12-07).
         waitUntilGone(splash(app), timeout: 10)
         let banner = app.descendants(matching: .any)["slowServersBanner"]
-        XCTAssertTrue(banner.waitForExistence(timeout: 3), "No note about the server that didn't answer")
+        XCTAssertTrue(banner.waitForExistence(slow: 3), "No note about the server that didn't answer")
         XCTAssertTrue(banner.label.contains("Demo Kavita"), "The note doesn't name the server: \(banner.label)")
         attachScreenshot(app, name: "Home with no server in time")
-        XCTAssertTrue(library.waitForExistence(timeout: 5))
+        XCTAssertTrue(library.waitForExistence(slow: 5))
         library.tap()
         let row = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")
+        XCTAssertTrue(row.waitForExistence(slow: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")
         let flagged = NSPredicate(format: "value BEGINSWITH %@", "Can't connect")
         let wait = XCTNSPredicateExpectation(predicate: flagged, object: row)
-        XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 15), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 15 * ciSlow), .completed,
                        "the row doesn't flag the server: \(row.value ?? "nil")")
         attachScreenshot(app, name: "Library with the servers flagged")
     }
