@@ -263,10 +263,15 @@ public struct AppState: Codable, Hashable, Sendable {
     /// only in states made in code; reading a state saved before it
     /// existed fills it from the profiles' own filters (`migratedRules`).
     public var contentRules: ContentRules?
+    /// The genres and tags of series someone here has read, as their
+    /// server last listed them, keyed by `SeriesRef.storageKey`
+    /// (`ReadingFacets.swift`). A cache for the Stats tally, refilled
+    /// whenever a series page loads; stays on this device. Nil while empty.
+    public var seriesFacets: [String: [String]]?
 
     private enum CodingKeys: String, CodingKey {
         case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
-             contentRules
+             contentRules, seriesFacets
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -282,6 +287,8 @@ public struct AppState: Codable, Hashable, Sendable {
         profileData = try c.decodeIfPresent([String: ProfileData].self, forKey: .profileData) ?? [:]
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
+        let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
+        seriesFacets = facets.isEmpty ? nil : facets
         if c.contains(.contentRules) {
             // Damaged rules fall back to the strictest of the profiles'
             // own filters rather than to "everything shown".
@@ -396,6 +403,9 @@ public struct AppState: Codable, Hashable, Sendable {
         servers.removeAll { $0.id == id }
         contentRules?.removeServer(id)
         let prefix = id.uuidString + "|"
+        if let facets = seriesFacets?.filter({ !$0.key.hasPrefix(prefix) }) {
+            seriesFacets = facets.isEmpty ? nil : facets
+        }
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }
             data.serverSettings[id.uuidString] = nil

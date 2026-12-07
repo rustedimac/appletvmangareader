@@ -148,6 +148,9 @@ enum SavedFormats {
         // `sessions`) to a profile's `activity`. Built on the
         // continue-style fixture, so the newest covers everything.
         "appstate-v1-2026-12-06-reading-sessions",
+        // Adds `seriesFacets`: the genres and tags of series that were
+        // read, for the Stats tally. Built on the reading-sessions fixture.
+        "appstate-v1-2026-12-07-series-facets",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
