@@ -25,11 +25,11 @@ extension AppModel {
     }
 
     /// The value of Settings' "Servers" row: "2 connected", "1 of 2
-    /// connected". The Free Library needs no connection, so it only counts
-    /// when it's all there is.
+    /// reachable". The Free Library needs no connection, so it only counts
+    /// when it's all there is; folders have their own row.
     var serversSummary: String {
-        let remote = settingsServers.filter { $0.kind != .freeLibrary }
-        if remote.isEmpty, !settingsServers.isEmpty { return "Free Library" }
+        let remote = settingsServers.filter { $0.kind != .freeLibrary && $0.kind != .folder }
+        if remote.isEmpty, settingsServers.contains(where: { $0.kind == .freeLibrary }) { return "Free Library" }
         return ServerConnectionStatus.summary(remote.map { connectionStatus(for: $0) })
     }
 

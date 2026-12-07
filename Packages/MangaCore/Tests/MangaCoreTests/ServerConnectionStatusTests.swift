@@ -31,8 +31,8 @@ final class ServerConnectionStatusTests: XCTestCase {
         XCTAssertEqual(ServerConnectionStatus.summary([.turnedOff]), "Off")
         XCTAssertEqual(ServerConnectionStatus.summary([.connected]), "Connected")
         XCTAssertEqual(ServerConnectionStatus.summary([.connected, .connected, .turnedOff]), "2 connected")
-        XCTAssertEqual(ServerConnectionStatus.summary([.connected, .problem(down)]), "1 of 2 connected")
-        XCTAssertEqual(ServerConnectionStatus.summary([.notSignedIn]), "0 of 1 connected")
+        XCTAssertEqual(ServerConnectionStatus.summary([.connected, .problem(down)]), "1 of 2 reachable")
+        XCTAssertEqual(ServerConnectionStatus.summary([.notSignedIn]), "0 of 1 reachable")
         XCTAssertEqual(ServerConnectionStatus.summary([.checking]), "1 server")
         XCTAssertEqual(ServerConnectionStatus.summary([.connected, .checking]), "2 servers")
     }

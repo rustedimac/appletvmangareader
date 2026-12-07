@@ -233,7 +233,7 @@ private struct ProfileCardRow: View {
                 ProfileAvatarView(profile: model.activeProfile, size: ProfileCardMetrics.avatar)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(model.activeProfile.name)
-                        .fontWeight(.medium)
+                        .font(AppFont.ui(.body, weight: .medium))
                         .lineLimit(1)
                         .foregroundStyle(Color(uiColor: .label))
                     Text(subtitle)

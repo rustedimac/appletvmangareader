@@ -51,14 +51,14 @@ public enum ServerConnectionStatus: Hashable, Sendable {
 
     /// The value of Settings' one "Servers" row, from the statuses of the
     /// servers that are turned on (the Free Library left out: it needs no
-    /// connection). "None", "Connected", "3 connected", "1 of 2 connected",
+    /// connection). "None", "Connected", "3 connected", "1 of 2 reachable",
     /// or just the count while nothing is known yet.
     public static func summary(_ statuses: [ServerConnectionStatus]) -> String {
         let active = statuses.filter { $0 != .turnedOff }
         guard !active.isEmpty else { return statuses.isEmpty ? "None" : "Off" }
         let connected = active.filter(\.isConnected).count
         if active.contains(where: \.needsAttention) {
-            return "\(connected) of \(active.count) connected"
+            return "\(connected) of \(active.count) reachable"
         }
         if connected == active.count {
             return active.count == 1 ? "Connected" : "\(connected) connected"

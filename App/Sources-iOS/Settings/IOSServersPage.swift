@@ -91,7 +91,7 @@ private struct IOSServerRow: View {
         Label {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.s) {
-                    Text(server.name).fontWeight(.medium).lineLimit(2)
+                    Text(server.name).font(AppFont.ui(.body, weight: .medium)).lineLimit(2)
                     ServerScopeBadge(server: server, evenWithoutProfiles: true)
                     if status == .turnedOff { ServerTurnedOffBadge() }
                 }
@@ -181,15 +181,14 @@ struct ServersSummaryValue: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let statuses = model.remoteServers.map { model.connectionStatus(for: $0) }
         HStack(spacing: Space.s) {
-            if statuses.contains(where: \.needsAttention) {
+            if model.settingsServers.contains(where: { model.connectionStatus(for: $0).needsAttention && $0.kind != .folder }) {
                 Circle()
                     .fill(.red)
                     .frame(width: StatusDotMetrics.size, height: StatusDotMetrics.size)
                     .accessibilityHidden(true)
             }
-            Text(ServerConnectionStatus.summary(statuses))
+            Text(model.serversSummary)
                 .font(TextStyle.value)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -211,7 +210,7 @@ private struct AwayFromHomeNote: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text("\(serverName) is on your home network")
-                            .fontWeight(.medium)
+                            .font(AppFont.ui(.body, weight: .medium))
                         Text("It can't be reached from here. Tailscale is a free app that lets this \(Platform.deviceName) reach your servers from anywhere, without changing your router.")
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
