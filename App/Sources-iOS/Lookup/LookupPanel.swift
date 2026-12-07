@@ -859,7 +859,6 @@ struct LookupKanjiDetail: View {
                     HStack(alignment: .center, spacing: Space.m) {
                         Text(info.literal)
                             .font(.system(size: glyphSize)) // design-ok: the kanji itself, scaled with Dynamic Type
-                            .accessibilityIdentifier("lookup.kanjiDetail.literal")
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(info.meanings.joined(separator: ", "))
                                 .font(.title3)
@@ -872,6 +871,7 @@ struct LookupKanjiDetail: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("lookup.kanjiDetail.literal")
                 } footer: {
                     if text.language != "en" { Text(text(.kanjiInEnglish)) }
                 }
@@ -940,7 +940,6 @@ struct LookupKanjiDetail: View {
             }
         }
         .presentationDragIndicator(.visible)
-        .accessibilityIdentifier("lookup.kanjiDetail")
         .task { words = await lookup.kanjiWords(info.literal) }
         .task(id: model.hasStrokes) {
             guard let character = info.literal.first else { return }
