@@ -270,8 +270,9 @@ so once they're up they stay up until you tap the middle again (John,
 
 **Swipe to turn** (page reader). The page follows the finger as soon as it
 moves (about a millimetre, the same start the swipe down to close has), with
-the next page beside it a 20 pt gap away, so the reader's background shows
-between them at any speed. Let go past a fifth of the width, or flick, and the
+the next page's picture right against the current one's, with no gap at any
+speed, even when the pages are narrower than the screen (John, 2026-12-06:
+seamless, like the vertical reader). Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,
