@@ -101,6 +101,8 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
+            // A day of the Stats calendar: what was read on it.
+            .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
@@ -214,7 +216,7 @@ struct CollectionView: View {
             FavoritesSection()
             #endif
         case .history: HistorySection(path: $path)
-        case .stats: StatsSection()
+        case .stats: StatsSection(path: $path)
         }
     }
 }
