@@ -77,7 +77,9 @@ struct CollectionView: View {
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
             }
-            .screenMargins()
+            // iPad: the reading column, centered (the look update's iPad
+            // shell); iPhone: the screen margins.
+            .iPadReadingScrollColumn()
             .groupedPageBackground(section == .bookmarks || section == .wordList || section == .history)
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
@@ -100,6 +102,9 @@ struct CollectionView: View {
             #else
             .browseBar("Collection")
             #endif
+            // iPad: the bar's title follows the column (outside the bar, inside
+            // the pages pushed from here).
+            .onIPadReadingColumn()
             .seriesNavigation(path: $path)
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }

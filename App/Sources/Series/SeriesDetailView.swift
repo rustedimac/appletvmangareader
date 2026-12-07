@@ -123,7 +123,9 @@ private struct SeriesDetailContent: View {
             // Apple TV: Back scrolls up from the chapters before it leaves.
             .backScrollsToTop()
         }
-        .screenMargins()
+        // iPad: the whole page on the reading column, centered; iPhone and
+        // compact iPad windows: the screen margins.
+        .iPadReadingScrollColumn()
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

@@ -37,13 +37,16 @@ struct SearchView: View {
             .searchable(text: $query, prompt: Self.prompt)
             #endif
             .characterLimit(.search, text: $query)
-            .screenMargins()
+            // iPad: the reading column, centered; iPhone: the screen margins.
+            .iPadReadingScrollColumn()
             #if os(iOS)
             .browseBar("Search") { microphone }
             .voiceSearchAlert(voice)
             #else
             .browseBar("Search")
             #endif
+            // iPad: the bar's title follows the column.
+            .onIPadReadingColumn()
             .seriesNavigation(path: $path)
         }
         #if os(iOS)

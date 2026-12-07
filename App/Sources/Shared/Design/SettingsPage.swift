@@ -41,9 +41,11 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .environment(\.isTabRoot, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
-            .readableFormColumn()
+            .iPadReadingFormColumn()
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
+            // iPad: the title sits on the reading column's edge.
+            .onIPadReadingColumn()
             .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif

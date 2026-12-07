@@ -134,7 +134,7 @@ struct BrowseSettingsView: View {
         }
         .formStyle(.grouped)
         .formRowTrailingLine()
-        .readableFormColumn()
+        .iPadReadingFormColumn()
         // Small, like every page pushed from Settings (`SettingsTitleMode`):
         // a large title here opened small and jumped on scroll.
         .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
