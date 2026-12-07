@@ -33,7 +33,11 @@ struct WordLookupSheet: View {
                 .controlSize(.large)
                 .padding(.horizontal, LookupPanel.defaultMargin)
                 .padding(.vertical, Space.m)
-                .background(Color(.systemGroupedBackground))
+                // A bar the panel scrolls under, so a card cut off at it
+                // reads as more below, and the button stands apart from
+                // the cards in Light as well as Dark.
+                .background(.bar)
+                .overlay(alignment: .top) { Divider() }
                 .accessibilityIdentifier("wordList.lookup.openPage")
             }
         }
