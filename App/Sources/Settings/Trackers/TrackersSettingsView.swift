@@ -38,7 +38,7 @@ struct TrackersSettingsView: View {
                             Label(service.displayName, panelImage: TrackerSymbol.name(service))
                             Spacer()
                             Text(Self.status(model.trackerAccount(service)))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Self.statusColor(model.trackerAccount(service)))
                                 .lineLimit(1)
                         }
                     }
@@ -65,6 +65,13 @@ struct TrackersSettingsView: View {
     static func status(_ account: TrackerAccount?) -> String {
         guard let account else { return "Not Signed In" }
         return account.needsSignIn ? "Sign In Again" : account.userName
+    }
+
+    /// Signed in green, "Sign In Again" red, not signed in grey (a
+    /// tracker is optional, so that isn't a warning). John, 2026-12-06.
+    static func statusColor(_ account: TrackerAccount?) -> Color {
+        guard let account else { return .secondary }
+        return account.needsSignIn ? AppColor.errorText : AppColor.successText
     }
 }
 

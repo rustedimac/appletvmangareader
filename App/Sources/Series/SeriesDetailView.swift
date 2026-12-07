@@ -556,7 +556,7 @@ private struct SeriesDetailContent: View {
         // phone; the rest sit under it as bordered buttons.
         VStack(alignment: .leading, spacing: Space.m) {
             continueButton
-                .buttonStyle(.borderedProminent)
+                .filledButtonStyle()
                 .controlSize(.large)
                 .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
             HStack(spacing: Space.m) {
@@ -1204,7 +1204,7 @@ private struct ChapterRow: View {
         let onDevice = download?.state.isOnDevice ?? false
         return ChapterSwipeAction(title: onDevice ? "Delete Download" : "Download",
                                   systemImage: onDevice ? "trash" : "arrow.down.circle",
-                                  tint: onDevice ? .red : .accentColor,
+                                  tint: onDevice ? .red : AppColor.tintFill,
                                   isEnabled: download.map { onDevice || $0.canDownload } ?? false,
                                   lastSwipe: $lastSwipe,
                                   action: { onDevice ? download?.delete() : download?.download() })

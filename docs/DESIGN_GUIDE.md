@@ -632,7 +632,7 @@ the server editor and category picker) uses the tvOS Settings layout:
 ```swift
 Form { … }
     .settingsPage("Default Reader Settings", systemImage: "book")
-    // The hero draws the Panel glyph for "book" (PanelSymbol).
+    // Panel: the hero takes the Panel image once the AppIcon enum lands.
 ```
 
 - The page title sits under the symbol in the hero column, **not** in
@@ -966,8 +966,9 @@ step. Focus and press effects are the system's and need nothing.
 - Primary action first (leading), then secondary, destructive last.
 - Labels are verbs in Title Case ("Add Server", "Test Connection"), short
   enough to fit without truncation at `Size.buttonMaxWidth`.
-- Icons in buttons go through `Label`, never a manual HStack:
-  `Label(_, panelImage:)` (§9, Icons).
+- Icons in buttons go through `Label`, never a manual HStack: `Label(_, image:)`
+  for a Panel icon, `Label(_, systemImage:)` only for the marks that stay
+  Apple's (§9, Icons).
 
 ### No Save buttons
 
@@ -1179,51 +1180,53 @@ is the App Color System and the Panel icon set; the protections stay:
 Dynamic Type, bold text, minimum sizes, VoiceOver labels, contrast, Reduce
 Transparency, Increase Contrast and Reduce Motion.
 
-- **Icons: Panel.** Our own icon set, 97 glyphs (24 grid, 1.75 pt stroke,
-  square ends, mitred joins, true circles; the 45° panel cut only on the
-  outer frame of single-shape glyphs). They ship as SF Symbols custom
-  templates in `App/Resources/PanelIcons.xcassets`, so they follow Dynamic
-  Type, `.font`, `.fontWeight`, `.imageScale`, bold text and the tint.
-  - Code names an icon by its SF Symbol name and draws it through the
-    router: `Image(panelName: "house")`, `Label("Home", panelImage: "house")`,
-    `UIImage(panelName:)`. `PanelSymbol.map` (Shared/Design/PanelSymbols.swift)
-    turns 138 SF names into Panel glyphs, one meaning per glyph; a name it
-    doesn't list draws Apple's symbol. A glyph that replaces no SF Symbol is
-    named directly: `Label("Dictionary Sources", panelImage: "panel.dictionary")`.
-    The app's own views that take `systemImage:` (settingsPage,
-    SettingsPicker, IPadTabItem, RowActionLabel, …) route it the same way.
-    iOS tabs use `Tab(value:) { … } label: { Label("Home", panelImage: "house") }`.
-  - Icon trial: launch with `-panelIcons NO` and every icon draws Apple's
-    symbol again (`PanelSymbol.isEnabled`), so one build shows both looks.
-  - Apple's symbols stay only for system marks: checkmarks, chevrons,
-    warning, share/download arrows, plain arrows, minus, `person.*` (except
-    person.2 and person.badge.key), the series status set, profile avatars,
-    the launch splash, and hardware pictures (the Apple TV remote, Apple
-    Pencil, game controllers, devices; John 2026-12-06). A deliberate
-    system symbol ends its line with `// system-symbol: <reason>`.
-  - `tools/check_panel_icons.py` (CI) fails on `Image(systemName:)`,
-    `UIImage(systemName:)` or a SwiftUI `Label`/`Button`/`Tab`/`Toggle`/`Menu`
-    built with `systemImage:`, and on a `"panel.…"` name with no symbolset.
-  - One style per bar or row group: never Panel and SF Symbols side by
-    side, except the system marks above. Every icon sits in a `Label` with
-    a title, or has an accessibility label. Toggles (Bookmark, Favorite,
-    speaker, saved word, lock) have an outline and a filled form; a filled
-    glyph means on/selected or transport (play, pause, stop). A selected
-    tab keeps the outline in the tint.
-  - New glyphs: drawn in the Panel source (project files
-    `design/icons/panel-v2.1/`, README "Style rules"), then the symbolset
-    and a map entry here. Don't draw a new icon with an SF Symbol that has a
-    Panel meaning.
+- **Icons: Panel.** Our own icon set (24 grid, 2 pt stroke, square ends,
+  mitred joins, one 45° panel cut), shipped as custom SF Symbol templates
+  so they follow Dynamic Type, weights and bold text. Apple's SF Symbols stay
+  only for system marks: checkmarks, chevrons, warning, share, plain
+  arrows, minus, profile avatars and server kinds (the full list arrives
+  with the AppIcon PR). One style per bar or row group: never Panel and
+  SF Symbols side by side. Every icon sits in a `Label` with a title.
+  Toggles (Bookmark, Favorite, speaker, saved word, lock) have an outline
+  and a filled form; a selected tab keeps the outline in the tint.
+- **Until the AppIcon PR lands**, the Panel symbols and the `AppIcon` enum
+  aren't in the repo yet, so new icons use SF Symbols as before and get
+  listed for Panel in the PR description (and on the tracker row
+  T-icon-directions). The Panel rules apply from that PR on.
 - **Color: the App Color System.** Violet is the accent and means
   tappable; orange means reading progress only (progress bars, unread
   counts, current page), and nothing tappable is orange. "Accent" in this
   guide means the violet tint. Text keeps 4.5:1 and glyphs 3:1 against
-  their ground. The code moves from the system accent to these tokens in
-  follow-up PRs. That PR re-measures two spots: a label on the white
-  Apple TV focus platter, and a value plus chevron drawn in the tint.
-- **Focus.** The system focus engine (lift, scale) stays. The brand focus
-  is the lift plus a violet ring (prototype; Apple TV colour direction not
-  final).
+  their ground. John, 2026-12-06: Quiet tint on iPhone and iPad (Apple's
+  grounds, labels and status colours, violet tint), Brand surfaces on
+  Apple TV, no gradients in the interface.
+  - **Where the values live.** `docs/colors/tokens.json` is the source.
+    `python3 tools/make_color_assets.py` writes one colour set per role
+    (Any + Dark) into each platform's own asset catalog (`Brand/` in
+    `App/Sources-iOS/Assets.xcassets` and `App/Resources/Assets.xcassets`)
+    and the Swift namespace `AppColor` (`Shared/Design/AppColor.swift`).
+    Never edit those by hand; CI runs the script with `--check`.
+  - **The tint** is the catalog's AccentColor (#6F459C Light, #BB97E8
+    Dark on iPhone and iPad; #D1B5F6 on Apple TV), so `.tint`,
+    `Color.accentColor` and system controls follow it.
+  - **A filled button** uses `filledButtonStyle()`: `AppColor.tintFill`
+    (#6F459C Light, #8B5DBD Dark) with a white label. A white label on the
+    tint itself fails in Dark, so never fill with the tint; a selected chip
+    uses the same pair.
+  - **Orange** is `AppColor.progress` on covers, the reader slider and the
+    current page, `AppColor.progressOnPage` on a plain page (deeper in
+    Light), and `AppColor.badge` / `AppColor.onBadge` for unread counts.
+  - **Status colours** stay Apple's (`.green`, `.red`, `.yellow`). John,
+    2026-12-06: a good status (signed in, up to date) is green and a
+    warning or failure (not signed in, failed download) is red, never
+    orange. Text uses `AppColor.successText` / `AppColor.errorText`
+    (deepened in Light for 4.5:1); glyphs use `.green` / `.red`.
+  - Rule 9 (colour) in `tools/check_design_tokens.py` rejects literal
+    colours, system blue and orange, a bare `.borderedProminent` and a
+    literal hue as a tint.
+- **Focus.** The system focus engine (lift, scale) stays. On Apple TV a
+  focused cover also gets a violet ring (`focusRing(_:in:)`,
+  `AppColor.focus`); system buttons keep the system's focused platter.
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
   "Light and dark" below. The reader is always dark-backed, with its own

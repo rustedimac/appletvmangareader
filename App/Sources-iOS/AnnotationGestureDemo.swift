@@ -79,7 +79,7 @@ struct AnnotationGestureDemo: View {
             Button(index == steps.count - 1 ? "Got It" : "Next") {
                 if index == steps.count - 1 { onClose() } else { index += 1 }
             }
-            .buttonStyle(.borderedProminent)
+            .filledButtonStyle()
             .accessibilityIdentifier("reader.annotations.demo.next")
         }
         .frame(minHeight: Size.minTarget)

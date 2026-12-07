@@ -525,7 +525,7 @@ extension View {
 #if os(iOS)
 /// A chip in a horizontally scrolling strip (a server's libraries, the
 /// library's Sort & View and list buttons): a capsule that reads as a
-/// control. The open one is filled with the accent color, the others with
+/// control. The open one is filled with the filled-button violet (AppColor.tintFill), the others with
 /// the secondary fill. 36 pt tall on screen, 44 pt to touch.
 struct ChipButtonStyle: ButtonStyle {
     let isSelected: Bool
@@ -540,10 +540,10 @@ struct ChipButtonStyle: ButtonStyle {
         configuration.label
             .font(.callout.weight(isSelected ? .semibold : .regular))
             .lineLimit(1)
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .foregroundStyle(isSelected ? AppColor.onTintFill : Color.primary)
             .padding(.horizontal, Space.l - Space.xxs)
             .frame(minHeight: ChipMetrics.height)
-            .background(Capsule().fill(isSelected ? AnyShapeStyle(Color.accentColor)
+            .background(Capsule().fill(isSelected ? AnyShapeStyle(AppColor.tintFill)
                                                   : tint.map { AnyShapeStyle($0.opacity(0.2)) }
                                                     ?? AnyShapeStyle(Color(uiColor: .secondarySystemFill))))
             .overlay {
