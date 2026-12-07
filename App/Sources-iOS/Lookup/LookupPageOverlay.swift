@@ -129,7 +129,8 @@ struct LookupPageOverlay: View {
 /// the hold's length (a plain tint with Reduce Motion).
 struct LookupPressFill: View {
     let duration: Double
-    /// How full it starts (0...1), in step with the ring under the finger.
+    /// How full it starts (0...1): the part of the hold that passed while
+    /// its text was read.
     var start: Double = 0
     let reduceMotion: Bool
     @State private var progress: Double?

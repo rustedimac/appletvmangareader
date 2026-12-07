@@ -29,10 +29,10 @@ instead of the Siri Remote. Status of each step is in section 9.
 ## 2. Navigation
 
 - **iPhone**: bottom tab bar with Home, Library, Collection, Settings, Search (Search uses the iOS 18 search tab role, so it sits on its own). Each tab is a `NavigationStack` with large titles.
-- **iPad**: the same `TabView` with its tab bar hidden in regular width; the tabs are a floating glass menu in the bottom right corner (`IPadTabMenu`), horizontal (default) or stacked, chosen in Settings > iPad > Menu. No sidebar, no top tab bar; servers open from the Library tab, and Collection's sections sit centered in its top bar. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
+- **iPad**: the same `TabView` with its tab bar hidden in regular width; the tabs are a floating glass menu in the bottom right corner (`IPadTabMenu`), in one row; every page ends with room to scroll its last row clear of it. No sidebar, no top tab bar; servers open from the Library tab, and Collection's sections sit centered in its top bar. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
 - The reader opens as a `fullScreenCover` from series detail on both (it already does on tvOS). On iPad the cover takes the whole window, never a sheet.
 - Swipe back works everywhere (no custom back buttons). Swipe down on the reader's chrome-hidden page does nothing (no accidental dismiss); the close button and the chrome's back arrow close it.
-- Hardware keyboards, Bluetooth page turners and foot pedals in the readers: arrows, Page Up / Page Down, Space, Enter and Esc, with key repeat (docs/CONTROLS.md, "Keyboards and page turners"; `ReaderKeyMapping`, caught by `ReaderKeyCatcher`). ⌘F opens Search, ⌘, Settings (`.keyboardShortcut`).
+- Hardware keyboards, Bluetooth page turners and foot pedals in the readers: arrows, Page Up / Page Down, Space, Enter and Esc, with key repeat (docs/CONTROLS.md, "Keyboards and page turners"; `ReaderKeyMapping`, caught by `ReaderKeyCatcher`). ⌘F for Search and ⌘, for Settings are not built yet (docs/HIG_AUDIT.md D3).
 
 ## 3. Reader on touch
 
@@ -44,7 +44,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Slide up / down | on the left or right quarter of the page: screen brightness, up brighter, down dimmer, with a level pill in the middle of the screen; in the middle half a swipe down closes the reader (pans instead while zoomed or in Fit Width) | scroll | — |
-| Pinch | zoom 1x to 4x into the spot between the fingers, panning with them, rubber band past the limits and edges (`PinchZoom`, docs/CONTROLS.md); page pans while zoomed, turns disabled until back at 1x | not yet (see below) | text size |
+| Pinch | zoom 1x to 4x into the spot between the fingers, panning with them, rubber band past the limits and edges (`PinchZoom`, docs/CONTROLS.md); page pans while zoomed, turns disabled until back at 1x | zoom the column 1x to 4x the same way; one finger scrolls and pans sideways while zoomed (swipe right closes only at fit) | text size |
 | Double tap (by Double Tap to Zoom: Center Only, the default, = the Menu zones and anywhere while zoomed; Everywhere; Off) | zoom to Zoom Level (2x) / back to fit | — | — |
 | Long-press a page | Look Up on Japanese text under the finger, read only then ([LOOKUP.md](LOOKUP.md)); elsewhere nothing (no hold to bookmark, John 2026-12-02: the top bar's bookmark button does that) | same | — |
 | Hold Japanese text (0.5 s) | Look Up panel for that bubble, at any time ([LOOKUP.md](LOOKUP.md)); a tap on text is still a tap | same | — |
@@ -90,7 +90,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - Options: the same `ReaderMenu` / `BookReaderMenu` panels in a popover from the chrome's options button, a sheet (medium / large) on iPhone. No Done button: drag the sheet down or tap outside the sheet or popover to close.
 - Polish (after step 6): a hold on text for Look Up (`ReaderPageMenu`; no hold to bookmark since 2026-12-02); Share Page (system share sheet with the page image) is the reader options header's share button (`ReaderShareButton`, 2026-11-30); `ReaderSettings.orientationLock` (Follow Device / Portrait / Landscape, per series with its default in Default Reader Settings, snapshot `appstate-v1-2026-11-27-orientation`; iPhone only, since an iPad app that supports Split View can't lock its orientation; `OrientationGate` + the app delegate); the vertical reader's column fills a portrait window (`ReaderTouch.effectiveWebtoonWidth`, Column Width applies in landscape).
 - iPad: servers open from the Library tab, the same as iPhone (one server opens its library directly). The page slider shows a thumbnail of the page under the finger while it moves.
-- Not yet: pinch in the vertical and book readers (the vertical reader fills the width in portrait instead).
+- Not yet: pinch in the book reader.
 
 ## 4. Layout
 
