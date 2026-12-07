@@ -55,6 +55,17 @@ final class LaunchSplashUITests: XCTestCase {
         attachScreenshot(app, name: "Home after the splash")
     }
 
+    func testReduceMotionShowsTheLastFrameThenHome() {
+        let app = XCUIApplication()
+        // The Reduce Motion path without changing the simulator's setting.
+        app.launchArguments = ["-uiTesting", "-demoServers", "-splash", "-splashReduceMotion", "-demoLatency", "2000"]
+        app.launch()
+        if splash(app).exists { attachScreenshot(app, name: "Splash, Reduce Motion") }
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15), "Home never loaded")
+        waitUntilGone(splash(app), timeout: 10)
+        attachScreenshot(app, name: "Home after the Reduce Motion splash")
+    }
+
     func testServerThatDoesNotAnswerInTimeIsFlaggedInLibrary() {
         let app = XCUIApplication()
         // Every demo call takes 6 s, Home and its quiet recheck wait 1 s
@@ -64,9 +75,14 @@ final class LaunchSplashUITests: XCTestCase {
                                "-homeServerTimeout", "1", "-serverSettleSeconds", "0"]
         app.launch()
                 let library = tabButton("Library", in: app)
-        waitUntilGone(splash(app), timeout: 8)
-        XCTAssertTrue(library.waitForExistence(timeout: 5))
+        // The splash still plays when Home stops waiting, and the app
+        // comes in with a note naming the server (John 2026-12-07).
+        waitUntilGone(splash(app), timeout: 10)
+        let banner = app.descendants(matching: .any)["slowServersBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 3), "No note about the server that didn't answer")
+        XCTAssertTrue(banner.label.contains("Demo Kavita"), "The note doesn't name the server: \(banner.label)")
         attachScreenshot(app, name: "Home with no server in time")
+        XCTAssertTrue(library.waitForExistence(timeout: 5))
         library.tap()
         let row = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")

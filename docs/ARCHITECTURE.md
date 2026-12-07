@@ -630,10 +630,16 @@ hold the accessors.
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
   spinner (Favorites and Up to Date wait too); a background reload keeps
-  the old rows until the new set is in. `LaunchSplash` (RootView) covers
-  the first load at launch and after a profile is picked, starting as the
-  launch screen's `LaunchBackground` color; it never stays past the
-  timeout plus 3.5 s. UI tests get it only with `-splash`;
+  the old rows until the new set is in. On Apple TV `LaunchSplash`
+  (RootView) covers the first load at launch and after a profile is
+  picked, starting as the launch screen's `LaunchBackground` color. On
+  iPhone and iPad `LaunchMotionSplash` (App/Sources-iOS/Launch) starts as
+  the launch screen (`LaunchScreen.storyboard`: the logo motion's first
+  frame, `LaunchMark` on `LaunchBackdrop`), holds while Home loads, plays
+  the logo motion (`LaunchSplashMark`) once per cold launch and lets the
+  app in; after a profile pick it shows the finished lockup, still.
+  `SlowServersBanner` then names any server Home stopped waiting for
+  (`SlowServersNotice`). Neither stays past the timeout plus 3.5 s. UI tests get it only with `-splash`;
   `-homeServerTimeout <s>` shortens the limit. Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
