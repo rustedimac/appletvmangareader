@@ -129,6 +129,9 @@ final class ScreenMarginsUITests: XCTestCase {
         checkForm(title: "Default Reader Settings", pushed: true)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
+        let servers = app.descendants(matching: .any)["settings.servers"]
+        XCTAssertTrue(scrollTo(servers), "No Servers row")
+        servers.tap()
         let add = app.descendants(matching: .any)["settings.addServer"]
         XCTAssertTrue(scrollTo(add), "No Add Server row")
         add.tap()

@@ -48,7 +48,12 @@ final class SettingsRowLayoutUITests: XCTestCase {
     /// Add Server: the segmented server type row, the Sync Reading Progress
     /// toggle (one line on every iPhone), the value rows and link rows.
     func testServerEditorRowsShareHeightAndTrailingEdge() {
-        openSettingsPage("settings.addServer", title: nil)
+        // The server list is its own page: Settings > Servers > Add Server.
+        openSettingsPage("settings.servers", title: nil)
+        let add = app.descendants(matching: .any)["settings.addServer"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "No Add Server row on the Servers page:\n\(app.debugDescription)")
+        add.tap()
+        sleep(1)
         // Server Type is a menu row on an iPhone in portrait, where six
         // segments don't fit (#161), and segments everywhere else.
         let typeRow: Kind = UIDevice.current.userInterfaceIdiom == .phone ? .picker : .segmented

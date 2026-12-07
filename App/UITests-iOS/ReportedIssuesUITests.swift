@@ -100,6 +100,11 @@ final class ReportedIssuesUITests: XCTestCase {
         // builds rows once they scroll near the screen.
         XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 15),
                       "Settings didn't open:\n\(app.debugDescription)")
+        let servers = app.descendants(matching: .any)["settings.servers"]
+        for _ in 0..<6 where !servers.exists { app.swipeUp() }
+        XCTAssertTrue(servers.waitForExistence(timeout: 5), "No Servers row:\n\(app.debugDescription)")
+        for _ in 0..<6 where !servers.isHittable { app.swipeUp() }
+        servers.tap()
         for _ in 0..<6 where !addServer.exists { app.swipeUp() }
         XCTAssertTrue(addServer.waitForExistence(timeout: 5), "No Add Server row:\n\(app.debugDescription)")
         for _ in 0..<6 where !addServer.isHittable { app.swipeUp() }

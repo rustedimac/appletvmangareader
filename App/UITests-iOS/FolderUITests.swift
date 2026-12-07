@@ -81,6 +81,9 @@ final class FolderUITests: XCTestCase {
         // tree, and the Downloads group pushed Add Server below the fold.
         XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
                       "Settings didn't open:\n\(app.debugDescription)")
+        let servers = app.descendants(matching: .any)["settings.servers"]
+        XCTAssertTrue(scrollTo(servers), "Servers row not reachable:\n\(app.debugDescription)")
+        servers.tap()
         XCTAssertTrue(scrollTo(add), "Add Server row not reachable:\n\(app.debugDescription)")
         add.tap()
         XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(timeout: 5), "Add Server didn't open")
