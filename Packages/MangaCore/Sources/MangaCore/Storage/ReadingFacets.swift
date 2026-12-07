@@ -23,6 +23,11 @@ public struct ReadingFacetTally: Hashable, Sendable {
     /// Every other name.
     public var tags: [FacetReading]
 
+    public init(genres: [FacetReading] = [], tags: [FacetReading] = []) {
+        self.genres = genres
+        self.tags = tags
+    }
+
     public var isEmpty: Bool { genres.isEmpty && tags.isEmpty }
 }
 
