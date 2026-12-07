@@ -17,6 +17,7 @@ struct LookupPanel: View {
     /// says how to download one (John, 2026-12-02).
     @State private var showsVoiceSetup = false
     @State private var savedWords = WordListModel.shared
+    @AppStorage(LookupChipColors.key) private var chipColors = LookupChipColors.standard
 
     private var text: LookupText { lookup.text }
 
@@ -185,6 +186,18 @@ struct LookupPanel: View {
             ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
                 if token.isWord || token.isUnknownJapanese {
                     let level = lookup.jlptLevel(token)
+                    let kind = token.match.flatMap { LookupWordKind.of($0.entry.senses.first?.partsOfSpeech ?? []) }
+                    let tint: Color? = switch chipColors {
+                    case .jlpt: level.map(LookupWordColors.color)
+                    case .partOfSpeech: kind.map(LookupWordColors.color)
+                    case .none: nil
+                    }
+                    // Never colour alone: VoiceOver says what the colour means.
+                    let meaning: String? = switch chipColors {
+                    case .jlpt: level.map { lookup.text(.jlpt, String($0)) }
+                    case .partOfSpeech: kind.map { lookup.text($0.label) }
+                    case .none: nil
+                    }
                     let isSaved = token.match.map { saved.contains($0.entry.id) } ?? false
                     Button { lookup.selectToken(index) } label: {
                         HStack(spacing: Space.xs) {
@@ -197,17 +210,15 @@ struct LookupPanel: View {
                         }
                     }
                         .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord,
-                                   tint: level.map(LookupWordColors.color))
+                                   tint: tint)
                         .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
-                        // Never colour alone: VoiceOver says the level too.
-                        .accessibilityValue([level.map { lookup.text(.jlpt, String($0)) }
-                                             ?? (token.isWord ? nil : lookup.text(.notInDictionaryShort)),
+                        .accessibilityValue([meaning ?? (token.isWord ? nil : lookup.text(.notInDictionaryShort)),
                                              isSaved ? lookup.text(.saved) : nil]
                                             .compactMap { $0 }.joined(separator: ", "))
                         .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
                 }
             }
-            LookupWordColorsButton(text: lookup.text)
+            LookupWordColorsButton(text: lookup.text, colors: chipColors)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.words")
@@ -837,11 +848,23 @@ enum LookupWordColors {
         default: return .pink
         }
     }
+
+    /// Part-of-speech hues: cool ones only, so orange keeps meaning
+    /// progress and red problems.
+    static func color(_ kind: LookupWordKind) -> Color {
+        switch kind {
+        case .noun: return .blue
+        case .verb: return .green
+        case .adjective: return .purple
+        case .adverb: return .teal
+        }
+    }
 }
 
 /// The ⓘ after the word chips: what the colours and the dashed outline mean.
 struct LookupWordColorsButton: View {
     let text: LookupText
+    var colors = LookupChipColors.standard
     @State private var showsLegend = false
 
     var body: some View {
@@ -873,15 +896,17 @@ struct LookupWordColorsButton: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text(text(.wordColors))
                 .font(.headline)
-            ForEach(LookupWordColors.levels, id: \.self) { level in
-                HStack(spacing: Space.s) {
-                    Capsule().fill(LookupWordColors.color(level).opacity(0.2))
-                        .overlay(Capsule().strokeBorder(LookupWordColors.color(level).opacity(0.75), lineWidth: 1)) // chrome-ok: sample chip in its legend
-                        .frame(width: 28, height: 16)
-                    Text(text(.jlpt, String(level)))
-                        .font(.callout)
+            switch colors {
+            case .jlpt:
+                ForEach(LookupWordColors.levels, id: \.self) { level in
+                    swatch(LookupWordColors.color(level), text(.jlpt, String(level)))
                 }
-                .accessibilityElement(children: .combine)
+            case .partOfSpeech:
+                ForEach(LookupWordKind.allCases, id: \.self) { kind in
+                    swatch(LookupWordColors.color(kind), text(kind.label))
+                }
+            case .none:
+                EmptyView()
             }
             HStack(spacing: Space.s) {
                 Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) // chrome-ok: sample chip in its legend
@@ -898,13 +923,26 @@ struct LookupWordColorsButton: View {
                     .font(.callout)
             }
             .accessibilityElement(children: .combine)
-            Text(text(.jlptNote))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if colors == .jlpt {
+                Text(text(.jlptNote))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(width: 280, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .padding()
+    }
+
+    private func swatch(_ color: Color, _ label: String) -> some View {
+        HStack(spacing: Space.s) {
+            Capsule().fill(color.opacity(0.2))
+                .overlay(Capsule().strokeBorder(color.opacity(0.75), lineWidth: 1)) // chrome-ok: sample chip in its legend
+                .frame(width: 28, height: 16)
+            Text(label)
+                .font(.callout)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

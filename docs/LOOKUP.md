@@ -137,6 +137,15 @@ Words without a level stay grey. Colour is never the only cue: VoiceOver
 reads the level as the chip's value, and the ⓘ at the end of the row
 explains the colours, the dashed outline, and where the levels come from.
 
+**Word Colors** (Settings > Default Reader Settings > Japanese Look Up, one
+setting for the whole app; John, 2026-12-07) picks what the tint means: JLPT
+Level (the default, above), Part of Speech (`LookupWordKind`, from the
+entry's first meaning: noun blue, verb green, adjective purple, adverb teal;
+particles and expressions stay grey; cool hues only, since orange means
+progress and red problems), or None (every chip grey). The chip's VoiceOver
+value and the ⓘ legend follow the choice; the card names the level and the
+part of speech in text either way.
+
 **Saved words.** A word already in the Word List carries its book
 (`character.book.closed.fill`) after the text, in any colour or state,
 matched by dictionary entry so another spelling of it counts too.

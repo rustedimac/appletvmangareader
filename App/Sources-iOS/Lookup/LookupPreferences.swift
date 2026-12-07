@@ -30,6 +30,52 @@ enum LookupHold {
     }
 }
 
+/// What colours Look Up's word chips (John, 2026-12-07): the JLPT level,
+/// the part of speech, or nothing. One setting for the whole app: it styles
+/// a reading aid, not a book. The legend behind the ⓘ follows it, and the
+/// chip's VoiceOver value says what its colour means.
+enum LookupChipColors: String, CaseIterable, Identifiable {
+    case jlpt, partOfSpeech, none
+
+    static let key = "lookup.chipColors"
+    static let standard = LookupChipColors.jlpt
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .jlpt: "JLPT Level"
+        case .partOfSpeech: "Part of Speech"
+        case .none: "None"
+        }
+    }
+}
+
+/// The part of speech a word chip is coloured by (`LookupChipColors.partOfSpeech`),
+/// from its entry's first meaning. Particles, expressions and the rest stay grey.
+enum LookupWordKind: CaseIterable {
+    case noun, verb, adjective, adverb
+
+    /// JMdict tags: v1, v5k, vk, vs-i … are verbs (a bare "vs", a noun that
+    /// takes する, isn't); adj-i, adj-na …; adv, adv-to; n, pn, num, ctr.
+    static func of(_ tags: [String]) -> LookupWordKind? {
+        if tags.contains(where: { $0.hasPrefix("v") && $0 != "vs" && !$0.hasPrefix("vs-c") }) { return .verb }
+        if tags.contains(where: { $0.hasPrefix("adj") }) { return .adjective }
+        if tags.contains(where: { $0.hasPrefix("adv") }) { return .adverb }
+        if tags.contains(where: { $0 == "n" || $0.hasPrefix("n-") || $0 == "pn" || $0 == "num" || $0 == "ctr" }) { return .noun }
+        return nil
+    }
+
+    var label: LookupText.Key {
+        switch self {
+        case .noun: .posNoun
+        case .verb: .posVerb
+        case .adjective: .posAdjective
+        case .adverb: .posAdverb
+        }
+    }
+}
+
 /// Apple Intelligence picks the meaning that fits the sentence (docs/LOOKUP.md,
 /// "Meaning in context"). One setting for the whole app, on by default; only
 /// shown and used on a device with Apple Intelligence (iOS 26). Nothing
