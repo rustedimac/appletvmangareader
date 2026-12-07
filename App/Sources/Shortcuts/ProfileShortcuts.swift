@@ -74,7 +74,7 @@ extension ShortcutRouter {
     func switchProfile(to id: UUID?, in model: AppModel) -> ProfileSwitch {
         guard model.showsProfiles, model.state.profiles.count > 1 else {
             return .unavailable(model.perAppleTVUser
-                ? "Manga Reader uses the Apple TV user that's signed in. Switch users in Control Center."
+                ? "Profiles here follow the Apple TV user that's signed in. Switch users in Control Center."
                 : "There's only one profile. Add one in Settings, or turn on Shared Device in Settings > Advanced.")
         }
         // A guest session ends, as with a Top Shelf link.
