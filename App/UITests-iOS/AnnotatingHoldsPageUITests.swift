@@ -58,7 +58,7 @@ final class AnnotatingHoldsPageUITests: XCTestCase {
     /// Taps in both side zones and swipes both ways, spaced so no two make
     /// a double tap.
     private func tapsAndSwipes() {
-        for x in [0.08, 0.92, 0.08, 0.92] as [CGFloat] {
+        for x in [0.1, 0.9, 0.1, 0.9] as [CGFloat] {
             point(x, 0.5).tap()
             usleep(500_000)
         }
@@ -77,8 +77,9 @@ final class AnnotatingHoldsPageUITests: XCTestCase {
         tapsAndSwipes()
         setAnnotating(false)
         expectPage("1 / 6")
-        // Annotate off: the same tap turns again.
-        point(0.08, 0.5).tap()
+        // Annotate off: the same tap turns again, once the bars settle.
+        sleep(1)
+        point(0.1, 0.5).tap()
         expectPage("2 / 6")
     }
 
