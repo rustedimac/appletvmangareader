@@ -56,6 +56,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// webtoon, the book reader).
     var isAnnotating: Bool? = nil
     var onAnnotate: () -> Void = {}
+    /// Off while the chapter loads: the button holds its place, dimmed.
+    var annotateEnabled = true
     /// While annotating: Undo, Redo and Layers, in the bookmark's place
     /// (John, 2026-12-05). Grouped bar buttons (`AnnotationBarButtons`).
     var annotationButtons: AnyView? = nil
@@ -159,6 +161,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                               label: isAnnotating ? "Stop Annotating" : "Annotate",
                               id: "reader.chrome.annotate", grouped: true, action: onAnnotate)
                         .accessibilityAddTraits(isAnnotating ? .isSelected : [])
+                        .disabled(!annotateEnabled)
                 }
                 if !optionsAtBottom { optionsButton }
             }

@@ -93,6 +93,7 @@ struct CollectionView: View {
             }
             .sheet(isPresented: $showsDownloads) {
                 DownloadsView().environment(\.tabBarNamesScreen, false)
+                    .outsideTabMenu()
                     // Escape on a keyboard or the Mac (CloseGestures.swift).
                     .closesOnEscape { showsDownloads = false }
             }
@@ -100,6 +101,8 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
+            // A day of the Stats calendar: what was read on it.
+            .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
@@ -151,7 +154,8 @@ struct CollectionView: View {
 
     #if os(iOS)
     private var barSections: some View {
-        Picker("Section", selection: $section) {
+        _ = Self.segmentsFitTheirNames
+        return Picker("Section", selection: $section) {
             ForEach(CollectionSection.available) { s in
                 Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
             }
@@ -160,6 +164,15 @@ struct CollectionView: View {
         .fixedSize()
         .accessibilityIdentifier("collection.sections")
     }
+
+    /// Segments as wide as their names, so the gaps between the names are
+    /// even (equal-width segments left "Stats" far from "History", John
+    /// 2026-12-03). Only the bar's segmented control: Collection's is the
+    /// only one in a bar. Set before the control is first made.
+    private static let segmentsFitTheirNames: Void = {
+        UISegmentedControl.appearance(whenContainedInInstancesOf: [UINavigationBar.self])
+            .apportionsSegmentWidthsByContent = true
+    }()
     #endif
 
     private var tabs: some View {
@@ -203,7 +216,7 @@ struct CollectionView: View {
             FavoritesSection()
             #endif
         case .history: HistorySection(path: $path)
-        case .stats: StatsSection()
+        case .stats: StatsSection(path: $path)
         }
     }
 }

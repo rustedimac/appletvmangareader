@@ -460,4 +460,70 @@ final class LargeScreenLayoutUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    private func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private var todayKey: String {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyy-MM-dd"
+        return format.string(from: Date())
+    }
+
+    /// Collection > Stats (2026-12-06): the range tabs start on the tiles'
+    /// leading line; a day with reading opens that day's titles in the
+    /// order they were read, and a title opens its series. -demoHistory
+    /// reads series 1 and then 2 today.
+    func testStatsCalendarOpensADay() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let week = any["stats.range.week"]
+        XCTAssertTrue(week.waitForExistence(timeout: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        keep("stats-month-portrait")
+        let tiles: CGRect = any["stats.today"].frame
+        let ranges: CGRect = any["stats.ranges"].frame
+        XCTAssertEqual(ranges.minX, tiles.minX, accuracy: 1, "Range tabs off the tiles' leading line: \(ranges) vs \(tiles)")
+
+        week.tap()
+        let today = app.buttons["stats.day.\(todayKey)"]
+        XCTAssertTrue(today.waitForExistence(timeout: 5), "Today isn't a button on the calendar:\n\(app.debugDescription)")
+        app.swipeUp()
+        keep("stats-week-calendar-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("stats-week-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+
+        today.tap()
+        let first = any["stats.day.series.1"], second = any["stats.day.series.2"]
+        XCTAssertTrue(first.waitForExistence(timeout: 8), "Series 1 isn't listed for today:\n\(app.debugDescription)")
+        XCTAssertTrue(second.exists, "Series 2 isn't listed for today")
+        XCTAssertLessThan(first.frame.minY, second.frame.minY, "Titles aren't in the order they were read")
+        XCTAssertTrue(any["stats.day.totals"].exists, "No totals line on the day")
+        keep("stats-day-portrait")
+        first.tap()
+        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "The title didn't open its series")
+    }
+
+    /// The same screens in Dark, for the screenshots; the year's months
+    /// are there.
+    func testStatsYearInDark() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
+        let any = app.descendants(matching: .any)
+        let year = any["stats.range.year"]
+        XCTAssertTrue(year.waitForExistence(timeout: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        keep("stats-month-dark")
+        year.tap()
+        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(timeout: 5), "Today isn't on the year's calendar")
+        app.swipeUp()
+        keep("stats-year-dark")
+    }
 }

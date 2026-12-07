@@ -41,7 +41,7 @@ Wi-Fi backup and restore carry the same records.
 | Bookmarks | `ProfileData.bookmarks` | none |
 | Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
-| Stats | progress (chapters read, series started and finished), favorites, bookmarks | `activity.days` (the reading log) |
+| Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings) |
 
 `ProfileData.activity` (`ReadingActivity`, MangaCore/Storage) is nil until the
 profile first reads after the update.
@@ -62,6 +62,41 @@ profile first reads after the update.
   (`readingDay` records, one per profile, day and device) and backups add
   devices up instead of overwriting each other. `deviceID` itself never syncs.
 - Book reader (EPUB/text) time isn't timed yet; its chapters count.
+
+### Sittings: what was read, and when
+
+The day log has no series in it, so next to it the log keeps **sittings**
+(`ReadingSession`): one stretch of reading one series. They are what per-series
+stats are built from. The Stats calendar's day page lists them by series.
+
+- `AppState.recordReading(_:series:…)` adds the same reading to the day and to
+  a sitting. Reading the same series again within `sessionGap` (10 minutes)
+  extends the last sitting; anything else starts a new one. Reading recorded
+  without a series only counts toward the day.
+- Saved compactly, because the whole `AppState` sits in UserDefaults (about
+  1 MB on Apple TV): `seriesKeys` lists each series once and never reorders,
+  and a sitting is a short list, `[series index, start minute, end minute,
+  seconds, pages, chapters]`, under `sessions[day][deviceID]`. A year of heavy
+  reading stays under 120 KB (`testAHeavyYearOfSittingsStaysSmall`). Older
+  sittings will be rolled up into per-series day totals in a later change.
+- A sitting stays inside its local day; one that runs past midnight continues
+  as a new sitting on the next day.
+- **Content levels.** Totals count everything. Anything that *names* a series
+  goes through `AppState.nameableSeries`, the same rule as History (the
+  profile's servers and libraries, then `ContentVisibility` up to Visible, so
+  it fails closed until a server's hidden list loads). `readingBreakdown` and
+  `daySessions` return the rest as an unnamed remainder: a hidden or blurred
+  series adds to the time and is named nowhere. New stats must use these two
+  and never read `sessions` directly.
+- A sitting this build can't read is dropped on load. One that points past
+  the end of `seriesKeys` (the list was lost) keeps its time as a forgotten
+  series.
+- Removing a server blanks its entries in `seriesKeys`: the time stays, the
+  series is forgotten. Clear History & Stats empties the sittings with the
+  day log.
+- Sync and backups: `readingSessions` records, one per profile, day and
+  device, like `readingDay`. A record names series by their keys, not by
+  index, so each device keeps its own `seriesKeys`.
 
 ## Profiles and guests
 
@@ -86,11 +121,32 @@ never saved, so guests leave no history or stats behind.
   weekday within the week, the date before. Grouped under Today, Yesterday,
   Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
-- Stats: Today, Last 7 Days, Streak, Pages Read (from the log); Chapters Read,
-  Series Read, Up to Date (from read state, so complete from the start);
-  Favorites, Bookmarks; then minutes per day for the last 30 days (Swift
-  Charts). Nothing takes focus on Apple TV, so it fits a 1080p screen under
-  the section tabs (`BookmarksUITests.testCollectionHistoryAndStatsOpen`).
+- Stats, from the top (`StatsSection`):
+  - Tiles for now: Today, Streak (from the log); Chapters Read, Series Read,
+    Up to Date (from read state, so complete from the start); Favorites,
+    Bookmarks. The footnote under them says since when time is counted.
+  - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
+    Week, Month and Year are the last 7, 30 and 365 days ending today; All
+    starts at the first logged day. Everything below follows the range
+    (`ReadingRange`, `AppState.readingSummary`).
+  - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
+    Day (with its date) and Longest Streak inside the range.
+  - Minutes read per day (Swift Charts); per month for Year and All.
+  - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
+    its seven days, Month one block of calendar weeks, Year and All one
+    block per month, newest month first. Each week is its own focus area
+    on Apple TV, so Down reaches a next week that has no day straight
+    below. A day with reading is shaded in four steps against the range's
+    best day and is a button; a day without reading is a plain number and
+    takes no focus on Apple TV. The blocks aren't lazy, so on Apple TV Down
+    from the range tabs reaches the days wherever the calendar starts.
+  - A day opens `StatsDayView`: the day's time, pages and chapters
+    finished, then each series read that day with its cover, time, pages
+    and when it was first opened, in that order; a row opens the series.
+    Only series the profile can see by name are listed
+    (`AppState.dayReading`, History's rule); the totals count everything.
+  - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
+    `LargeScreenLayoutUITests.testStatsCalendarOpensADay` (iPhone, iPad).
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 

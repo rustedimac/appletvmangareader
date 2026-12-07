@@ -52,4 +52,31 @@ final class WebtoonSmoothnessUITests: XCTestCase {
         // Generous for a shared CI simulator; a device should be under 5.
         XCTAssertLessThan(values["hitch"] ?? .infinity, 150, "Scrolling stalled: \(report)")
     }
+
+    /// A tap stops a coasting strip, like a scroll view (John, 2026-12-05:
+    /// "I have to tap AND slide a bit"), and that tap neither turns nor
+    /// shows or hides the bars.
+    func testATapStopsAFling() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerMode", "webtoon"]
+        app.launch()
+        let strip = element("reader.webtoon.strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
+        func offset() -> Int {
+            let value = strip.value as? String ?? ""
+            guard let range = value.range(of: "offset=") else { return -1 }
+            return Int(value[range.upperBound...].prefix { $0.isNumber || $0 == "-" }) ?? -1
+        }
+        sleep(2)
+        let barsBefore = element("reader.chrome.options").exists
+        strip.swipeUp(velocity: .fast)
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let stopped = offset()
+        XCTAssertGreaterThan(stopped, 0, "The swipe didn't scroll: \(strip.value ?? "")")
+        sleep(1)
+        let later = offset()
+        XCTAssertLessThanOrEqual(abs(later - stopped), 2, "The strip kept coasting after the tap: \(stopped) -> \(later)")
+        XCTAssertEqual(element("reader.chrome.options").exists, barsBefore, "The stopping tap toggled the bars")
+    }
 }
