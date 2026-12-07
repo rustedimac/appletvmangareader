@@ -148,6 +148,10 @@ enum SavedFormats {
         // `sessions`) to a profile's `activity`. Built on the
         // continue-style fixture, so the newest covers everything.
         "appstate-v1-2026-12-06-reading-sessions",
+        // Adds book reader fonts per language, text colors per theme and
+        // per-series language to bookSettings. Built on the reading-sessions
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-04-book-fonts",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
