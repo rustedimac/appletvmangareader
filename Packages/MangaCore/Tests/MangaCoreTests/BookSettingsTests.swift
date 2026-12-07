@@ -102,6 +102,32 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertNil(BookScript.detect(in: "Chapter 1"))
     }
 
+    /// Every font the app ships is in App/Resources/Fonts, and every family
+    /// there carries its OFL licence text beside it (docs/CREDITS.md).
+    func testBundledFontsShipWithTheirLicences() throws {
+        let fonts = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("App/Resources/Fonts")
+        let files = BookTypeface.allBundledFiles
+        XCTAssertEqual(files.count, 12)
+        for file in files {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent(file).path), file)
+        }
+        let present = try FileManager.default.contentsOfDirectory(atPath: fonts.path)
+        let licences = present.filter { $0.hasPrefix("OFL-") && $0.hasSuffix(".txt") }
+        XCTAssertEqual(licences.count, 7, "One OFL text per shipped family")
+        // Nothing in the folder that the app doesn't use.
+        let fontFiles = present.filter { $0.hasSuffix(".ttf") || $0.hasSuffix(".otf") }
+        XCTAssertEqual(Set(fontFiles), Set(files))
+        // Korean quotes have their own face; other scripts use the body font.
+        XCTAssertEqual(BookTypeface.quoteTypeface(for: .korean)?.familyName, "Gowun Batang")
+        XCTAssertNil(BookTypeface.quoteTypeface(for: .japanese))
+        // A pick saved before the fonts shipped still resolves.
+        XCTAssertNotNil(BookTypeface.choice(id: "ko.nanumMyeongjo", for: .korean))
+        XCTAssertNotNil(BookTypeface.choice(id: "ja.mincho", for: .japanese))
+    }
+
     func testEveryScriptHasChoicesAndLatinKeepsOldFont() {
         for script in BookScript.allCases {
             XCTAssertFalse(BookTypeface.choices(for: script).isEmpty, script.rawValue)

@@ -208,8 +208,8 @@ enum BookLayoutEngine {
     /// (`BookFontLibrary`), so Japanese, Korean and Chinese books get a real
     /// Mincho / Myeongjo / Song instead of a Latin serif's fallback.
     static func baseFont(_ settings: BookSettings, script: BookScript, size: CGFloat, bold: Bool = false,
-                         italic: Bool = false) -> UIFont {
-        BookFontLibrary.shared.font(for: script, settings: settings, size: size, bold: bold, italic: italic)
+                         italic: Bool = false, quote: Bool = false) -> UIFont {
+        BookFontLibrary.shared.font(for: script, settings: settings, size: size, bold: bold, italic: italic, quote: quote)
     }
 
     /// The text's language attribute: characters Chinese, Japanese and
@@ -223,8 +223,9 @@ enum BookLayoutEngine {
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let textColor = settings.pageTextColor
         let secondaryColor = settings.pageSecondaryColor
-        func baseFont(_ settings: BookSettings, size: CGFloat, bold: Bool = false, italic: Bool = false) -> UIFont {
-            BookLayoutEngine.baseFont(settings, script: script, size: size, bold: bold, italic: italic)
+        func baseFont(_ settings: BookSettings, size: CGFloat, bold: Bool = false, italic: Bool = false,
+                      quote: Bool = false) -> UIFont {
+            BookLayoutEngine.baseFont(settings, script: script, size: size, bold: bold, italic: italic, quote: quote)
         }
 
         func paragraphStyle(alignment: NSTextAlignment? = nil, spacingBefore: CGFloat = 0,
@@ -248,7 +249,7 @@ enum BookLayoutEngine {
         }
 
         func runs(_ runs: [TextRun], fontSize: CGFloat, bold: Bool = false, italic: Bool = false,
-                  paragraph: NSParagraphStyle, color: UIColor? = nil) -> NSAttributedString {
+                  paragraph: NSParagraphStyle, color: UIColor? = nil, quote: Bool = false) -> NSAttributedString {
             let color = color ?? textColor
             let result = NSMutableAttributedString()
             for run in runs {
@@ -261,7 +262,8 @@ enum BookLayoutEngine {
                 if s.contains(.monospace) {
                     font = UIFont.monospacedSystemFont(ofSize: runSize * 0.9, weight: s.contains(.bold) || bold ? .semibold : .regular)
                 } else {
-                    font = baseFont(settings, size: runSize, bold: bold || s.contains(.bold), italic: italic != s.contains(.italic))
+                    font = baseFont(settings, size: runSize, bold: bold || s.contains(.bold), italic: italic != s.contains(.italic),
+                                    quote: quote)
                 }
                 var attributes: [NSAttributedString.Key: Any] = [
                     .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
@@ -318,7 +320,7 @@ enum BookLayoutEngine {
                 let tail = book?.marginRight == nil ? size * 1.5 : right
                 piece = runs(r, fontSize: textSize, paragraph: paragraphStyle(
                     spacingBefore: before, spacingAfter: after, indent: inset,
-                    firstIndent: max(0, inset + (ems(book?.textIndent, -3...4, of: textSize) ?? 0)), tail: tail))
+                    firstIndent: max(0, inset + (ems(book?.textIndent, -3...4, of: textSize) ?? 0)), tail: tail), quote: true)
             case .listItem(let marker, let depth, let r):
                 let indent = CGFloat(max(1, depth)) * size * 1.6 + left
                 let p = NSMutableParagraphStyle()

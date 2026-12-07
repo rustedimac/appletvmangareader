@@ -112,6 +112,9 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
         /// A font iOS downloads on request (Apple's downloadable system
         /// fonts). `postScriptNames` are the faces to fetch.
         case downloadable(family: String, postScriptNames: [String])
+        /// A font that ships inside the app (`App/Resources/Fonts`, each
+        /// with its OFL licence text there), registered on first use.
+        case bundled(family: String, files: [String])
     }
 
     public let id: String
@@ -127,8 +130,13 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
     public var familyName: String? {
         switch source {
         case .system: return nil
-        case .family(let name), .downloadable(let name, _): return name
+        case .family(let name), .downloadable(let name, _), .bundled(let name, _): return name
         }
+    }
+
+    public var bundledFiles: [String] {
+        if case .bundled(_, let files) = source { return files }
+        return []
     }
 
     public var isDownloadable: Bool {
@@ -137,7 +145,9 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
     }
 
     /// The fonts offered for a script, in menu order. The first one the
-    /// device has is the default when nothing was picked.
+    /// device has is the default when nothing was picked. Japanese and
+    /// Korean lead with the fonts the app ships (John's picks, 2026-12-06),
+    /// then the system's own.
     public static func choices(for script: BookScript) -> [BookTypeface] {
         switch script {
         case .latin:
@@ -151,17 +161,27 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
             ]
         case .japanese:
             return [
-                BookTypeface("ja.mincho", "Mincho", .family("Hiragino Mincho ProN")),
+                BookTypeface("ja.koburi", "Koburi Mincho",
+                             .bundled(family: "GenEi Koburi Mincho v6", files: ["GenEiKoburiMin6-R.ttf"])),
+                BookTypeface("ja.shippori", "Shippori Mincho",
+                             .bundled(family: "Shippori Mincho B1",
+                                      files: ["ShipporiMinchoB1-Regular.ttf", "ShipporiMinchoB1-Bold.ttf"])),
+                BookTypeface("ja.zenOld", "Zen Old Mincho",
+                             .bundled(family: "Zen Old Mincho", files: ["ZenOldMincho-Regular.ttf", "ZenOldMincho-Bold.ttf"])),
+                BookTypeface("ja.mincho", "Hiragino Mincho", .family("Hiragino Mincho ProN")),
                 BookTypeface("ja.gothic", "Gothic", .family("Hiragino Sans")),
                 BookTypeface("ja.maru", "Maru Gothic", .family("Hiragino Maru Gothic ProN")),
                 BookTypeface("ja.klee", "Klee", .downloadable(family: "Klee", postScriptNames: ["Klee-Medium", "Klee-Demibold"])),
             ]
         case .korean:
             return [
-                BookTypeface("ko.gothic", "Gothic", .family("Apple SD Gothic Neo")),
-                BookTypeface("ko.myeongjo", "Myeongjo", .downloadable(family: "AppleMyungjo", postScriptNames: ["AppleMyungjo"])),
                 BookTypeface("ko.nanumMyeongjo", "Nanum Myeongjo",
-                             .downloadable(family: "Nanum Myeongjo", postScriptNames: ["NanumMyeongjo", "NanumMyeongjoBold"])),
+                             .bundled(family: "NanumMyeongjo", files: ["NanumMyeongjo-Regular.ttf", "NanumMyeongjo-Bold.ttf"])),
+                BookTypeface("ko.maruBuri", "MaruBuri",
+                             .bundled(family: "MaruBuri", files: ["MaruBuri-Regular.ttf", "MaruBuri-Bold.ttf"])),
+                BookTypeface("ko.ridiBatang", "RIDIBatang", .bundled(family: "RIDIBatang", files: ["RIDIBatang.otf"])),
+                BookTypeface("ko.gothic", "Gothic", .family("Apple SD Gothic Neo")),
+                BookTypeface("ko.myeongjo", "AppleMyungjo", .downloadable(family: "AppleMyungjo", postScriptNames: ["AppleMyungjo"])),
                 BookTypeface("ko.nanumGothic", "Nanum Gothic",
                              .downloadable(family: "Nanum Gothic", postScriptNames: ["NanumGothic", "NanumGothicBold"])),
             ]
@@ -186,6 +206,25 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
 
     public static func choice(id: String, for script: BookScript) -> BookTypeface? {
         choices(for: script).first { $0.id == id }
+    }
+
+    /// The face block quotes are set in, when the script has one: Korean
+    /// quotes in Gowun Batang (John, 2026-12-06: for quotes only).
+    public static func quoteTypeface(for script: BookScript) -> BookTypeface? {
+        switch script {
+        case .korean:
+            return BookTypeface("ko.gowunBatang", "Gowun Batang",
+                                .bundled(family: "Gowun Batang", files: ["GowunBatang-Regular.ttf", "GowunBatang-Bold.ttf"]))
+        default:
+            return nil
+        }
+    }
+
+    /// Every font file the app ships, once each, for registering them.
+    public static var allBundledFiles: [String] {
+        let faces = BookScript.allCases.flatMap { choices(for: $0) + [quoteTypeface(for: $0)].compactMap { $0 } }
+        var seen = Set<String>()
+        return faces.flatMap(\.bundledFiles).filter { seen.insert($0).inserted }
     }
 }
 

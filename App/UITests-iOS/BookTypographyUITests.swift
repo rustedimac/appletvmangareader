@@ -100,14 +100,15 @@ final class BookTypographyUITests: XCTestCase {
     func testJapaneseBookGetsJapaneseFonts() {
         open(["-readerBookJapanese"])
         expectValue("language", "Automatic")
-        expectValue("font", "Mincho")
+        // The app's own Koburi Mincho is the default.
+        expectValue("font", "Koburi Mincho")
         pick("font", "Gothic")
         // Set by hand to English, the Latin font comes back.
         pick("language", "Western")
         expectValue("font", "Serif")
         pick("language", "Automatic")
         expectValue("font", "Gothic")
-        pick("font", "Mincho")
+        pick("font", "Shippori Mincho")
         pick("theme", "Sepia")
         eachOrientation { shot("book-japanese-sepia-options") }
         XCTAssertTrue(element("book.menu.font.hint").label.contains("Japanese"))
