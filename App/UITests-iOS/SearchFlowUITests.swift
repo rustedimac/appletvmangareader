@@ -21,9 +21,9 @@ final class SearchFlowUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    /// Typing shows suggestions (titles first) and a row that searches the
-    /// text; Search shows the results grouped by server and keeps the text
-    /// as a recent search.
+    /// Typing shows suggestions (titles first) and no Search row (Return
+    /// searches); Search shows the results grouped by server and keeps the
+    /// text as a recent search.
     func testTypingSuggestsThenSearchShowsResults() {
         launch()
         let field = app.searchFields.firstMatch
@@ -31,9 +31,9 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(element("search.hint").exists, "the empty page isn't the hint")
         field.tap()
         field.typeText("Lantern")
-        XCTAssertTrue(element("search.submitRow").waitForExistence(timeout: 10), "no Search row while typing")
         let title = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.suggestion.title.'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15), "no title suggestions:\n\(app.debugDescription)")
+        XCTAssertFalse(element("search.submitRow").exists, "Return searches on iPhone and iPad: no Search row")
         XCTAssertFalse(app.staticTexts["shelf.search.Demo Kavita"].exists, "results showed before Search")
 
         app.typeText("\n")

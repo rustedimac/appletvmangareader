@@ -7,8 +7,8 @@ import MangaCore
 ///   (`SearchPreferences`), each removable (swipe left or Clear All on
 ///   iPhone and iPad; hold Select > Remove, or Clear All, on Apple TV);
 /// - while typing: suggestions, titles first, then authors and artists,
-///   then genres and tags (`SearchSuggestions`), with a first row that
-///   searches the text as typed;
+///   then genres and tags (`SearchSuggestions`); Return searches the text
+///   (Apple TV, whose keyboard has no Return: a first "Search “…”" row);
 /// - after Search: results grouped by server, best match first, or one
 ///   merged list (Settings > Search > Results, saved per profile).
 /// A series page's Search in App doesn't come here: its results open on
@@ -330,8 +330,8 @@ private struct SearchRecentsList: View {
     }
 }
 
-/// Suggestions while typing: a row that searches the text as typed, then
-/// titles, authors and artists, genres and tags. Scrolls.
+/// Suggestions while typing: on Apple TV a row that searches the text as
+/// typed, then titles, authors and artists, genres and tags. Scrolls.
 private struct SearchSuggestionsList: View {
     let query: String
     let suggestions: SearchSuggestions
@@ -342,6 +342,9 @@ private struct SearchSuggestionsList: View {
     var body: some View {
         List {
             Section {
+                // Apple TV's keyboard has no Return, so this row runs the
+                // search there; iPhone and iPad use Return (John, 2026-12-07).
+                #if os(tvOS)
                 Button(action: search) {
                     Label {
                         Text("Search “\(query)”").lineLimit(1)
@@ -350,6 +353,7 @@ private struct SearchSuggestionsList: View {
                     }
                 }
                 .accessibilityIdentifier("search.submitRow")
+                #endif
                 if isLoading && suggestions.isEmpty {
                     ProgressView().frame(maxWidth: .infinity)
                 }
