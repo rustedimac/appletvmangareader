@@ -21,10 +21,16 @@ struct RootView: View {
     var body: some View {
         content
             .overlay {
+                #if os(tvOS)
+                // Plays on every cold launch once Home is ready, then
+                // names any server that didn't answer.
+                TVLaunchSplashOverlay(waiting: showsSplash, unreachableServers: { unreachableServerNames })
+                #else
                 if showsSplash {
                     LaunchSplash()
                         .transition(.opacity)
                 }
+                #endif
             }
             .animation(.easeOut(duration: 0.3), value: showsSplash)
             .onChange(of: homeReady, initial: true) { _, ready in
@@ -144,6 +150,26 @@ struct RootView: View {
     private var showsSplash: Bool {
         splashPending && showsMainTabs && !homeReady
     }
+
+    #if os(tvOS)
+    /// The servers whose Home load didn't answer (a connection problem or
+    /// past `HomeLoader.serverTimeout`), for the notice after the splash.
+    /// A cut-off request says nothing about the server, so it isn't named.
+    private var unreachableServerNames: [String] {
+        guard showsMainTabs, tab == "home" else { return [] }
+        let key = model.contentKey
+        let sections = model.home.sections(for: key)
+        let loaded = model.home.isLoaded(key)
+        return model.servers.filter { server in
+            guard let issue = sections.first(where: { $0.id == server.id })?.issue else {
+                // Still nothing at the time limit: it didn't answer.
+                return !loaded
+            }
+            return issue.kind == .connection && !issue.interrupted
+        }
+        .map(\.name)
+    }
+    #endif
 
     @ViewBuilder
     private var content: some View {

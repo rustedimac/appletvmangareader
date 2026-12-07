@@ -1,0 +1,7 @@
+{
+  "images" : [
+    { "filename" : "tv-splash-background.png", "idiom" : "tv", "scale" : "1x" },
+    { "filename" : "tv-splash-background@2x.png", "idiom" : "tv", "scale" : "2x" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

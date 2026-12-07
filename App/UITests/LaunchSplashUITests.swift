@@ -1,7 +1,8 @@
 import XCTest
 
 /// Apple TV: the splash covers Home until every server has loaded or timed
-/// out, then Home appears whole (John 2026-12-01). A server that doesn't
+/// out, then plays the logo motion and Home appears whole (John 2026-12-01,
+/// 2026-12-07). A server that doesn't
 /// answer in time puts the "!" on the Library tab. Other UI tests run
 /// without the splash; `-splash` turns it on.
 final class LaunchSplashUITests: XCTestCase {
@@ -52,6 +53,10 @@ final class LaunchSplashUITests: XCTestCase {
                                "-homeServerTimeout", "1", "-serverSettleSeconds", "0"]
         app.launch()
         waitUntilGone(splash(app), timeout: 8)
+        // The splash still plays and enters Home, then names the server.
+        let notice = app.descendants(matching: .any)["launchSplash.serverNotice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 3), "No notice naming the server that didn't answer")
+        XCTAssertTrue(notice.label.contains("Demo Kavita"), "The notice doesn't name the server: \(notice.label)")
         attachScreenshot(app, name: "Home with no server in time")
         // The tab's badge (`TVTabBadge`) isn't in the accessibility tree;
         // the server's Library row says the same thing.

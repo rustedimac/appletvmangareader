@@ -633,7 +633,11 @@ hold the accessors.
   the old rows until the new set is in. `LaunchSplash` (RootView) covers
   the first load at launch and after a profile is picked, starting as the
   launch screen's `LaunchBackground` color; it never stays past the
-  timeout plus 3.5 s. UI tests get it only with `-splash`;
+  timeout plus 3.5 s. On Apple TV, `TVLaunchSplashOverlay` replaces it:
+  the launch screen's image (`TVLaunchFrame`) holds until Home is ready,
+  then the logo motion (`LaunchSplashMark`, drawn from the logo masters
+  in code) plays once per cold launch and the splash fades, naming any
+  server that didn't answer. UI tests get it only with `-splash`;
   `-homeServerTimeout <s>` shortens the limit. Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
