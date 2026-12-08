@@ -9,11 +9,35 @@ import MangaCore
 /// right-to-left manga page 1 is on the right and pressing left moves
 /// forward), up jumps 10 pages back and down 10 pages forward, click opens
 /// the page, Menu or a Play/Pause press closes the scrubber (Menu goes back
-/// to the reader options when it was opened from them).
+/// to the reader options when it was opened from them). Held (John,
+/// 2026-12-08; MangaCore `ScrubberHold`): up or down keeps jumping 10
+/// pages, faster after 3 seconds; left or right moves page by page and
+/// after 3 seconds skips 10 pages at a time. Moving left and right plays
+/// one sound each way (`FocusSounds`).
 ///
 /// Thumbnails come from the same image pipeline as the pages, decoded
 /// small, and only for the part of the strip that's on screen.
 struct PageScrubberView: View {
+    let session: ReaderSession
+
+    @Environment(\.imagePipeline) private var pipeline
+
+    static let thumbnailHeight: CGFloat = 240
+
+    var body: some View {
+        #if os(tvOS)
+        // Its own hosting controller, for the sound of each move.
+        DirectionalFocusSounds(content: PageScrubberStrip(session: session)
+            .environment(\.imagePipeline, pipeline))
+            .ignoresSafeArea()
+        #else
+        PageScrubberStrip(session: session)
+        #endif
+    }
+}
+
+/// The scrubber's panel (`PageScrubberView`).
+private struct PageScrubberStrip: View {
     let session: ReaderSession
 
     @Environment(\.imagePipeline) private var pipeline
@@ -22,7 +46,7 @@ struct PageScrubberView: View {
     /// The page the progress bar and label follow (the focused one).
     @State private var shownPage: Int = 0
 
-    static let thumbnailHeight: CGFloat = 240
+    private static let thumbnailHeight = PageScrubberView.thumbnailHeight
 
     private var direction: ReadingDirection { session.settings.direction }
     private var pageCount: Int { session.pageCount }
@@ -40,6 +64,24 @@ struct PageScrubberView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.scrubber")
     }
+
+    #if os(tvOS)
+    /// Holding an arrow (`ScrubberHold`): up and down repeat their 10-page
+    /// jumps from half a second; left and right skip 10 pages once held for
+    /// 3 seconds (until then the focus engine moves page by page).
+    private func holdCatcher(proxy: ScrollViewProxy) -> some View {
+        RemoteHoldCatcher(arrows: [.up, .down, .left, .right],
+                          holdDelay: { $0 == .up || $0 == .down ? ScrubberHold.holdDelay : ScrubberHold.skipAfter },
+                          isEnabled: { focusedPage != nil },
+                          onStep: { arrow, held in
+                              let vertical = arrow == .up || arrow == .down
+                              let step = ScrubberHold.step(vertical: vertical, held: held)
+                              return hop(arrow, pages: step.pages, proxy: proxy) ? step.interval : nil
+                          })
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+    }
+    #endif
 
     private var panel: some View {
         ScrollViewReader { proxy in
@@ -101,6 +143,9 @@ struct PageScrubberView: View {
             .onChange(of: focusedPage) { _, page in
                 if let page { shownPage = page }
             }
+            #if os(tvOS)
+            .background(holdCatcher(proxy: proxy))
+            #endif
         }
     }
 
@@ -134,18 +179,32 @@ struct PageScrubberView: View {
 
     /// Up and down jump 10 pages. Left and right are the focus engine's.
     private func move(_ direction: RemoteMoveDirection, proxy: ScrollViewProxy) {
-        guard let from = focusedPage else { return }
+        guard direction == .up || direction == .down else { return }
+        _ = hop(direction, pages: ScrubberHold.skipPages, proxy: proxy)
+    }
+
+    /// Moves focus `pages` that way: down is forward, up back, left and
+    /// right as the strip runs on screen (right to left, left is forward).
+    /// False when it can't go further.
+    private func hop(_ direction: RemoteMoveDirection, pages: Int, proxy: ScrollViewProxy) -> Bool {
+        // `shownPage` is ahead of focus while a hop's focus is on its way
+        // (a far thumbnail is scrolled in first), so steps never stall.
+        guard focusedPage != nil else { return false }
+        let from = shownPage
         let forward: Bool
         switch direction {
         case .down: forward = true
         case .up: forward = false
-        default: return
+        case .left: forward = self.direction == .rightToLeft
+        case .right: forward = self.direction != .rightToLeft
+        @unknown default: return false
         }
-        let target = PageScrubber.jump(from: from, forward: forward, pageCount: pageCount)
-        guard target != from else { return }
+        let target = ScrubberHold.target(from: from, by: pages, forward: forward, pageCount: pageCount)
+        guard target != from else { return false }
         shownPage = target
         withAnimation { proxy.scrollTo(target, anchor: .center) }
         focus(target, proxy: proxy)
+        return true
     }
 
     /// The strip is lazy, so a thumbnail far away may not exist yet: scroll

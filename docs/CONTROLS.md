@@ -135,6 +135,12 @@ vertical). The pace is kept per profile on the device only: it is not synced,
 never sent to a server, and nothing is kept from a guest. On Apple TV the same
 tap shows the time of day in the bottom left corner.
 
+**Page thumbnails.** Left and right move one page, up and down 10 pages.
+Holding up or down keeps jumping 10 pages, faster after 3 seconds. Holding
+left or right moves page by page, and after 3 seconds skips 10 pages at a
+time. Letting go stops at once. A move left always plays the same short tick
+and a move right a slightly higher one.
+
 **Page timer ring.** While the page timer runs, the "Page timer · Slow" badge
 at the bottom has a small ring that fills clockwise and closes as the page
 turns. It shows no numbers. Any page turn (the timer's or yours) starts a full
