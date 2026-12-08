@@ -79,6 +79,9 @@ final class BookReaderSession {
     @ObservationIgnored private var galleryTask: Task<Void, Never>?
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
+    /// The script the book's text turned out to be in, from the first
+    /// section with enough text (`BookScript.detect`).
+    private(set) var detectedScript: BookScript?
 
     /// Menu (Back): closes the drawer's open choices, then the drawer.
     /// False when the drawer is closed, so the caller closes the reader.
@@ -128,6 +131,47 @@ final class BookReaderSession {
         self.chapter = start
         self.pipeline = pipeline
         self.settings = model.bookSettings
+        BookFontLibrary.shared.activate(settings)
+    }
+
+    // MARK: Language and fonts
+
+    /// The language the book says it's in (EPUB `dc:language`).
+    var declaredScript: BookScript? { manifest?.language.flatMap(BookScript.init(languageTag:)) }
+
+    /// What Automatic means for this book: its declared language, else
+    /// what its text looks like, else Latin.
+    var automaticScript: BookScript { declaredScript ?? detectedScript ?? .latin }
+
+    /// The script fonts are picked for: the series' language when set by
+    /// hand (Settings > Language), else Automatic.
+    var script: BookScript { settings.language(for: series.ref) ?? automaticScript }
+
+    /// nil goes back to Automatic.
+    func setLanguage(_ script: BookScript?) {
+        updateSettings(settings.withLanguage(script, for: series.ref))
+    }
+
+    /// Picks the font for the book's script; a font iOS downloads starts
+    /// downloading, and the page changes to it when it's ready.
+    func setTypeface(_ id: String) {
+        let script = self.script
+        updateSettings(settings.withTypeface(id, for: script))
+        if let face = BookTypeface.choice(id: id, for: script), face.isDownloadable {
+            BookFontLibrary.shared.download(face)
+        }
+    }
+
+    /// A downloaded font arrived: lay out again in it.
+    func fontsDidChange() {
+        relayout()
+    }
+
+    private func noteScript(of section: BookSection) {
+        guard detectedScript == nil, let found = BookScript.detect(in: section.sampleText()) else { return }
+        let before = script
+        detectedScript = found
+        if script != before, !layouts.isEmpty { relayout() }
     }
 
     // MARK: Derived state
@@ -331,9 +375,11 @@ final class BookReaderSession {
         let chapterID = chapter.id
         guard let section = await task.value, chapter.id == chapterID else { return false }
         sections[index] = section
+        noteScript(of: section)
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
         if layouts[index] == nil {
-            layouts[index] = BookLayoutEngine.layout(section, settings: settings, viewport: viewport, images: images)
+            layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
+                                                     images: images)
         }
         return true
     }
@@ -405,7 +451,8 @@ final class BookReaderSession {
         let fraction = cursor.fraction(pageCount: pageCount)
         var fresh: [Int: BookSectionLayout] = [:]
         for (index, section) in sections {
-            fresh[index] = BookLayoutEngine.layout(section, settings: settings, viewport: viewport, images: images)
+            fresh[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
+                                                   images: images)
         }
         layouts = fresh
         guard let count = fresh[cursor.section]?.pageCount else { return }

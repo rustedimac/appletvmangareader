@@ -35,6 +35,12 @@ final class ShortcutRouter {
         pending = ShortcutCommand(action: action)
     }
 
+    /// The model as it is, for commands that don't list series.
+    func loadedModel() throws -> AppModel {
+        guard let model else { throw ShortcutError.notReady }
+        return model
+    }
+
     /// The model, once its content filter knows what to leave out (lists
     /// built from local data hide a server whose gate hasn't loaded).
     func readyModel() async throws -> AppModel {
@@ -50,6 +56,8 @@ struct ShortcutCommand: Equatable {
         case open(ShortcutScreen)
         /// A series page or the reader, like a Top Shelf item.
         case link(DeepLink)
+        /// "Who's reading?"
+        case pickProfile
     }
 
     let id = UUID()

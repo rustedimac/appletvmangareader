@@ -11,6 +11,7 @@ struct ReaderDefaultsView: View {
     #if os(iOS)
     @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
     @AppStorage(LookupModelPick.key) private var lookupModelPick = LookupModelPick.standard
+    @AppStorage(LookupChipColors.key) private var lookupChipColors = LookupChipColors.standard
     #endif
 
     private var settings: Binding<ReaderSettings> {
@@ -224,7 +225,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Slide for Brightness: slide up or down along a page's side edge to set the screen's brightness. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Slide for Brightness (off by default): slide up or down along a page's side edge to set the screen's brightness. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
@@ -239,6 +240,9 @@ struct ReaderDefaultsView: View {
                 SettingsPicker("Hold Time", selection: Binding(get: { LookupHold.nearest(lookupHold) }, set: { lookupHold = $0 }), options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
+                SettingsPicker("Word Colors", selection: $lookupChipColors, options: LookupChipColors.allCases,
+                               systemImage: "paintpalette") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.lookUpChipColors")
                 if LookupModelPick.isEligibleDevice {
                     Toggle(isOn: $lookupModelPick) {
                         Label("Apple Intelligence", systemImage: "apple.intelligence")
@@ -260,7 +264,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence: Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence: Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

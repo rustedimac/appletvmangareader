@@ -20,7 +20,7 @@ final class SmokeUITests: XCTestCase {
         app.launchArguments = ["-uiTesting"]
         app.launch()
         let home = tabButton("Home", in: app)
-        XCTAssertTrue(home.waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
+        XCTAssertTrue(home.waitForExistence(slow: 15), "No Home tab:\n\(app.debugDescription)")
         // Five tabs, all visible on every device (iOS 27 hid Settings
         // behind the iPad top bar's overflow arrow when Bookmarks was a
         // sixth): Bookmarks is a Collection section.
@@ -28,7 +28,7 @@ final class SmokeUITests: XCTestCase {
         let titles = ["Library", "Collection", "Settings", "Home", "Search"]
         for title in titles {
             let tab = tabButton(title, in: app)
-            XCTAssertTrue(tab.waitForExistence(timeout: 5), "No \(title) tab:\n\(app.debugDescription)")
+            XCTAssertTrue(tab.waitForExistence(slow: 5), "No \(title) tab:\n\(app.debugDescription)")
             tab.tap()
             XCTAssertEqual(app.state, .runningForeground, "App left the foreground after \(title)")
         }
@@ -40,16 +40,16 @@ final class SmokeUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-uiTestingTab", "favorites"]
         app.launch()
-        XCTAssertTrue(tabButton("Home", in: app).waitForExistence(timeout: 15))
+        XCTAssertTrue(tabButton("Home", in: app).waitForExistence(slow: 15))
         XCTAssertFalse(app.tabBars.buttons["Bookmarks"].exists, "Bookmarks is back in the tab bar")
-        XCTAssertTrue(app.staticTexts["No favorites yet"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["No favorites yet"].waitForExistence(slow: 10),
                       "Collection didn't open on Favorites:\n\(app.debugDescription)")
         // Section tabs where they fit, a segmented control on narrow iPhones.
         let pill = app.buttons["collection.section.bookmarks"]
-        let button = pill.waitForExistence(timeout: 10) ? pill : app.segmentedControls.buttons["Bookmarks"]
+        let button = pill.waitForExistence(slow: 10) ? pill : app.segmentedControls.buttons["Bookmarks"]
         XCTAssertTrue(button.exists, "No Bookmarks section in Collection:\n\(app.debugDescription)")
         button.tap()
-        XCTAssertTrue(app.staticTexts["No bookmarks yet"].waitForExistence(timeout: 5), "Bookmarks didn't open")
+        XCTAssertTrue(app.staticTexts["No bookmarks yet"].waitForExistence(slow: 5), "Bookmarks didn't open")
         XCTAssertTrue(button.isSelected, "the Bookmarks section isn't marked open")
     }
 
@@ -60,16 +60,16 @@ final class SmokeUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
-        XCTAssertTrue(tabButton("Home", in: app).waitForExistence(timeout: 15))
+        XCTAssertTrue(tabButton("Home", in: app).waitForExistence(slow: 15))
         let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
         XCTAssertFalse(toggle.exists, "A sidebar button is shown:\n\(app.debugDescription)")
         XCTAssertFalse(app.cells.matching(NSPredicate(format: "label == 'Demo Kavita'")).firstMatch.exists,
                        "A server is listed outside the Library tab")
         tabButton("Library", in: app).tap()
         let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list:\n\(app.debugDescription)")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No server list:\n\(app.debugDescription)")
         server.tap()
-        XCTAssertTrue(app.staticTexts["browseBar.title"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["browseBar.title"].waitForExistence(slow: 10),
                       "Server library didn't open")
     }
 
@@ -78,21 +78,21 @@ final class SmokeUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo"]
         app.launch()
         let reader = app.descendants(matching: .any)["reader.paged"]
-        XCTAssertTrue(reader.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
+        XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader did not appear:\n\(app.debugDescription)")
         let chrome = app.descendants(matching: .any)["reader.chrome"]
-        XCTAssertTrue(chrome.waitForExistence(timeout: 5), "Chrome hidden at open")
+        XCTAssertTrue(chrome.waitForExistence(slow: 5), "Chrome hidden at open")
 
         // Centre tap hides the chrome, a second one brings it back.
         let window = app.windows.firstMatch
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(chrome.waitForNonExistence(timeout: 3), "Centre tap didn't hide the chrome")
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(chrome.waitForExistence(timeout: 3), "Centre tap didn't show the chrome")
+        XCTAssertTrue(chrome.waitForExistence(slow: 3), "Centre tap didn't show the chrome")
 
         // The demo is right-to-left: the left third goes forward.
-        XCTAssertTrue(app.descendants(matching: .any)["reader.page.0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["reader.page.0"].waitForExistence(slow: 10))
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
-        XCTAssertTrue(app.descendants(matching: .any)["reader.page.1"].waitForExistence(timeout: 5)
+        XCTAssertTrue(app.descendants(matching: .any)["reader.page.1"].waitForExistence(slow: 5)
                       || app.descendants(matching: .any)["reader.page.1.right"].exists
                       || app.descendants(matching: .any)["reader.page.1.left"].exists,
                       "Left tap didn't turn forward:\n\(app.debugDescription)")

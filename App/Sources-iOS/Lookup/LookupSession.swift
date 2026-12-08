@@ -117,6 +117,10 @@ final class LookupSession {
     /// place: the word is still saved, without a page to open.
     @ObservationIgnored var wordSource: ((String) -> LookupPageSource?)?
 
+    /// The page a Word List entry was last saved from, while the panel
+    /// shows it (`show(_:)`): saving again keeps that page.
+    @ObservationIgnored var savedAppearance: WordAppearance?
+
     /// Saves a language picked in the panel (set by the reader, `ReaderSession.lookup`).
     @ObservationIgnored var onChooseLanguage: ((String) -> Void)?
 
@@ -549,6 +553,78 @@ final class LookupSession {
         if LookupModelPick.isOn, #available(iOS 26, *) { OnDeviceSensePicker.prewarm() }
     }
 
+    /// Opens the panel on a Word List entry (docs/WORD_LIST.md): a word's
+    /// card inside the sentence it was last saved from, or a phrase with its
+    /// words, the way Look Up showed them on the page. A word whose sentence
+    /// no longer finds it (a dictionary update) shows on its own.
+    func show(_ entry: WordListEntry) {
+        stopSpeaking()
+        translation = .none
+        meaningTranslation = .none
+        savedAppearance = entry.latest
+        guard let finder = model.finder else {
+            needsDictionary = true
+            return
+        }
+        needsDictionary = false
+        selectionFrame = nil
+        let sentence = entry.latest?.sentence ?? ""
+        var next: Selection?
+        switch entry.kind {
+        case .word:
+            for text in [sentence, entry.text] where !text.isEmpty {
+                if let found = Self.selection(of: entry, in: text, finder: finder) { next = found; break }
+            }
+        case .phrase:
+            let tokens = finder.segment(entry.text)
+            var phrase = Self.selection(text: entry.text, tokens: tokens, key: entry.id)
+            phrase.tokenIndex = tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
+            next = phrase
+            if let saved = entry.translation, !saved.isEmpty { translation = .done(saved) }
+        }
+        if next == nil {
+            // Not in this dictionary any more: the word alone, its first word picked.
+            let tokens = finder.segment(entry.text)
+            var alone = Self.selection(text: entry.text, tokens: tokens, key: entry.id)
+            alone.tokenIndex = tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
+            next = alone
+        }
+        guard let next else { return }
+        apply(next)
+        translateForContext(next.bubble.text)
+    }
+
+    /// The saved word inside `text`: the token whose entries hold its
+    /// dictionary entry (or, without one, its written form), that entry picked.
+    private static func selection(of entry: WordListEntry, in text: String, finder: WordFinder) -> Selection? {
+        let tokens = finder.segment(text)
+        // The form saved first (生 read なま, not せい), then any form of its entry.
+        let tests: [(WordMatch) -> Bool] = [
+            { $0.entry.id == entry.entryID && $0.lemma == entry.text && $0.reading == (entry.reading ?? $0.lemma) },
+            { entry.entryID == nil ? $0.lemma == entry.text : $0.entry.id == entry.entryID },
+        ]
+        for test in tests {
+            for (index, token) in tokens.enumerated() {
+                let candidates = token.match.map { [$0] + token.alternatives } ?? []
+                guard let found = candidates.firstIndex(where: test) else { continue }
+                var selection = Self.selection(text: text, tokens: tokens, key: entry.id)
+                selection.tokenIndex = index
+                selection.candidate = found
+                return selection
+            }
+        }
+        return nil
+    }
+
+    /// A selection on text that isn't on a page on screen (a Word List
+    /// entry): one line, no boxes.
+    private static func selection(text: String, tokens: [LookupToken], key: String) -> Selection {
+        let box = TextBox(x: 0, y: 0, width: 0, height: 0)
+        let line = PageTextLine(text: text, box: box, characterBoxes: Array(repeating: nil, count: text.count), isVertical: false)
+        return Selection(page: "wordList|\(key)", bubble: PageTextBubble(id: 0, lines: [line], box: box),
+                         tokens: tokens, furigana: WordFinder.furigana(tokens))
+    }
+
     /// Translates the bubble into English in the background, once per text,
     /// then lets the card pick again with it.
     private func translateForContext(_ text: String) {
@@ -695,6 +771,7 @@ final class LookupSession {
 
     func dismiss() {
         stopSpeaking()
+        savedAppearance = nil
         modelTask?.cancel()
         selection = nil
         card = nil

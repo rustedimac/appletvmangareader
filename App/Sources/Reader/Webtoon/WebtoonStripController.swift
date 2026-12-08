@@ -141,6 +141,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         pan.allowedPressTypes = []
         sv.addGestureRecognizer(pan)
         #if os(iOS)
+        // A finger touching down stops a coasting strip at once, like a
+        // scroll view; it needn't move first (the pan needs a few points).
+        let touchDown = TouchDownRecognizer(target: nil, action: nil)
+        touchDown.onTouchDown = { [weak self] in self?.stopCoastingOnTouch() }
+        sv.addGestureRecognizer(touchDown)
         pinchRecognizer.addTarget(self, action: #selector(handlePinch(_:)))
         pinchRecognizer.delegate = self
         // The strip's own pan keeps its touches: it stands aside during a
@@ -767,6 +772,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         switch pan.state {
         case .began:
             driver.stop()
+            #if os(iOS)
+            // This finger drags, so it never ends in a tap to swallow.
+            session.touchStoppedScrollAt = 0
+            #endif
             // Keeps the screen at its full refresh rate while the finger moves.
             driver.beginInteraction()
             userHasScrolled = true
@@ -817,6 +826,16 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     }
 
     #if os(iOS)
+    /// A touch landed while the strip coasts: stop it where it is, and let
+    /// the reader know that lifting this finger isn't a tap (it would turn
+    /// or show the bars).
+    private func stopCoastingOnTouch() {
+        guard driver.isCoasting else { return }
+        driver.stop()
+        session.touchStoppedScrollAt = CACurrentMediaTime()
+        session.note(.scroll)
+    }
+
     // MARK: Swipe right to close (docs/CONTROLS.md)
 
     /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) moves the
@@ -837,14 +856,16 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 // Zoomed in, a sideways drag pans instead.
                 let allowed = !session.isMenuPresented && !session.lookup.isPanelPresented && !isZoomed
                 panKind = allowed && ReaderTouch.isSideCloseDrag(dx: Double(t.x), dy: Double(t.y)) ? .close : .scroll
+                // The first points scrolled a little; a close keeps the strip
+                // where the finger found it.
+                if panKind == .close { sv.contentOffset.y = (panStartOffset * scale).rounded() / scale }
             }
             guard panKind == .close else { return false }
             let dx = max(0, t.x)
             if let closeDrag {
                 closeDrag.pull(CGSize(width: dx, height: 0))
             } else {
-                sv.transform = CGAffineTransform(translationX: dx, y: 0)
-                sv.alpha = 1 - min(0.5, dx / max(1, container.bounds.width))
+                applyCloseDrag(dx)
             }
             return true
         case .ended, .cancelled, .failed:
@@ -858,15 +879,25 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             } else if let closeDrag {
                 closeDrag.cancel()
             } else {
-                UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut]) {
-                    sv.transform = .identity
-                    sv.alpha = 1
+                // The paged reader's spring back (`PagedReaderView.slide`).
+                UIView.animate(springDuration: 0.3, bounce: 0) {
+                    self.applyCloseDrag(0)
                 }
             }
             return true
         default:
             return false
         }
+    }
+
+    /// The strip `dx` points into a close drag: it follows the finger
+    /// sideways, shrinks and fades by the paged reader's close drag rule
+    /// (`CloseDragEffect`: up to 15 % smaller, half faded).
+    private func applyCloseDrag(_ dx: CGFloat) {
+        let fraction = dx / max(1, container.bounds.width)
+        let shrink = 1 - min(0.15, fraction * 0.4)
+        scrollView.transform = CGAffineTransform(translationX: dx, y: 0).scaledBy(x: shrink, y: shrink)
+        scrollView.alpha = 1 - min(0.5, fraction)
     }
     #endif
 
@@ -1033,6 +1064,31 @@ extension WebtoonStripController: UIGestureRecognizerDelegate {
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         true
     }
+}
+#endif
+
+#if os(iOS)
+/// Reports a finger touching down and then fails at once, so it never
+/// holds up or cancels the strip's pan, the reader's taps or Look Up.
+private final class TouchDownRecognizer: UIGestureRecognizer {
+    var onTouchDown: () -> Void = {}
+
+    override init(target: Any?, action: Selector?) {
+        super.init(target: target, action: action)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue),
+                             NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        onTouchDown()
+        state = .failed
+    }
+
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
 }
 #endif
 
