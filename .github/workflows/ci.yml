@@ -84,6 +84,8 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.MAC_RUNNER == 'on'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # "on" lets PR iOS jobs go to GitHub (CI plan step 3, docs/CI.md).
+          CI_IOS_ON_GITHUB: ${{ vars.CI_IOS_ON_GITHUB }}
         run: |
           python3 tools/ci_route.py --self-test
           # A full UI suite (select_ui_tests.py prints no class list) stays
@@ -120,8 +122,12 @@ jobs:
       - run: python3 tools/check_secure_fields.py
       # Apple TV text at least body size in settings, 23 pt anywhere (tools/check_tv_text_size.py).
       - run: python3 tools/check_tv_text_size.py
+      # App icon and Top Shelf images: Apple sizes, opaque where required (tools/check_brand_assets.py).
+      - run: python3 tools/check_brand_assets.py
       # Every test class is named in docs/TESTING_GUIDE.md; check IDs unique.
       - run: python3 tools/check_testing_guide.py
+      # Icons draw through the Panel router, never an SF Symbol directly (tools/check_panel_icons.py).
+      - run: python3 tools/check_panel_icons.py
       # The Mac's queue script compiles and its rules hold (tools/mac_slot.py).
       - run: python3 tools/mac_slot.py self-test
       - run: python3 tools/hang_guard.py self-test
@@ -374,17 +380,21 @@ jobs:
     # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    # Full suites (merges, nightly, manual runs) run on the Mac too: on
+    # GitHub's VMs the full iOS suite runs past the 3-hour limit, so every
+    # merge's iOS job there was cancelled (2026-12-07) and main never
+    # reported. Same rule as the tvOS job.
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Same limit as tvOS.
     timeout-minutes: 180
-    # Merges: only the newest merge's iOS job waits (John 2026-12-06, like
-    # mac-main-tvos). A running suite finishes; a newer merge replaces an
+    # Merges: only the newest merge's iOS job waits (John 2026-12-06,
+    # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
     # older waiting one, since it contains its changes. On 2026-12-05, 20
     # merge suites (75-180 min each on GitHub) queued ahead of every PR job.
     concurrency:
-      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'gh-main-ios' || format('ios-{0}', github.run_id) }}
+      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && (vars.MAC_RUNNER == 'on' && 'mac-main-ios' || 'gh-main-ios') || format('ios-{0}', github.run_id) }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
@@ -522,19 +532,50 @@ jobs:
           # time; the first failure stops the rest, as before.
           cat > "$RUNNER_TEMP/ios-passes.sh" <<'SH'
           set -e
+          # On GitHub's slower VMs (CI plan step 3, docs/CI.md): waits in the
+          # UI tests scale by CI_SLOW, the app is launched once before the
+          # tests, and only failed tests get one retry. A test that passes
+          # only on its retry is listed as flaky in the job summary.
+          EXTRA=()
+          if [ -z "$MAC" ]; then
+            export TEST_RUNNER_CI_SLOW=3
+            EXTRA=(-retry-tests-on-failure -test-iterations 2)
+          fi
+          warm_up() {
+            local sim=$1 app
+            app=$(ls -d "$DD"/Build/Products/Debug-iphonesimulator/MangaReaderiOS.app 2>/dev/null | head -1)
+            [ -n "$app" ] || return 0
+            xcrun simctl install "$sim" "$app" 2>/dev/null || return 0
+            xcrun simctl launch "$sim" com.rustedimac.MangaReader > /dev/null 2>&1 || true
+            sleep 15
+            xcrun simctl terminate "$sim" com.rustedimac.MangaReader 2>/dev/null || true
+          }
+          flaky() {
+            local log=$1
+            # Tests with both a failed and a passed line: passed on the retry.
+            grep -oE "Test Case '-\[[^]]+\]' (passed|failed)" "$log" 2>/dev/null \
+              | sed -E "s/Test Case '-\[([^]]+)\]' (passed|failed)/\2 \1/" | sort -u \
+              | awk '{s[$2" "$3]=s[$2" "$3]" "$1} END {for (t in s) if (s[t] ~ /passed/ && s[t] ~ /failed/) print t}' \
+              | while read -r t; do
+                  echo "::warning::Flaky (passed only on its retry): $t"
+                  echo "- Flaky, passed only on its retry: \`$t\`" >> "$GITHUB_STEP_SUMMARY"
+                done
+          }
           run_tests() {
             local sim=$1 res=$2 log=$3; shift 3
             set +e
             xcrun simctl bootstatus "$sim" -b > /dev/null
+            [ -z "$MAC" ] && warm_up "$sim"
             # Stops a pass that prints nothing for 15 minutes (a hung test).
             python3 "$GITHUB_WORKSPACE/tools/hang_guard.py" -- xcodebuild test-without-building \
               -project MangaReader.xcodeproj -scheme MangaReaderiOS \
               -destination "id=$sim" -derivedDataPath "$DD" \
-              -resultBundlePath "$res" "$@" CODE_SIGNING_ALLOWED=NO \
+              -resultBundlePath "$res" "${EXTRA[@]}" "$@" CODE_SIGNING_ALLOWED=NO \
               2>&1 | tee "$log" \
               | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
             local status=${PIPESTATUS[0]}
             set -e
+            [ -z "$MAC" ] && flaky "$log"
             xcrun simctl shutdown "$sim" 2>/dev/null || true
             if [ $status -ne 0 ]; then tail -80 "$log"; fi
             return $status
@@ -552,7 +593,7 @@ jobs:
           done
           SH
           ONLY="${{ steps.tests.outputs.only }}"
-          export UDID IPADS DD ONLY
+          export UDID IPADS DD ONLY MAC
           if [ -n "$MAC" ]; then
             # One slot in the shared simulator queue (tools/mac_slot.py) for
             # all three passes. Queuing each pass on its own paid the queue

@@ -24,6 +24,7 @@ extension AppModel {
         // Not saved: `update` skips saving once the session is set.
         update { $0 = session.makeState(from: owner) }
         guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
+        onDeck.resetGuest()
         resetClients()
         isPickingProfile = false
     }
@@ -35,6 +36,7 @@ extension AppModel {
         setGuestSession(nil)
         ownerState = nil
         guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
+        onDeck.resetGuest()
         update { $0 = owner }
         resetClients()
         isPickingProfile = showPicker && showsProfiles && !perAppleTVUser && state.profiles.count > 1

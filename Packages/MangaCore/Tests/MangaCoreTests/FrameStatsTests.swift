@@ -61,4 +61,35 @@ final class FrameStatsTests: XCTestCase {
         XCTAssertTrue(stats.report.contains("hz=120"), stats.report)
         XCTAssertTrue(stats.summary.hasPrefix("120 Hz"), stats.summary)
     }
+
+    func testHitchesRightAfterAPageChangeAreCountedApart() {
+        var stats = FrameStats()
+        for _ in 0..<30 { stats.add(interval: f120, duration: f120) }
+        // A page change whose work holds up the next frame.
+        stats.notePageChange()
+        stats.add(interval: 3 * f120, duration: f120)
+        stats.add(interval: f120, duration: f120)
+        // A hitch well after it isn't the page change's.
+        for _ in 0..<10 { stats.add(interval: f120, duration: f120) }
+        stats.add(interval: 2 * f120, duration: f120)
+        // A smooth page change.
+        stats.notePageChange()
+        for _ in 0..<5 { stats.add(interval: f120, duration: f120) }
+        XCTAssertEqual(stats.hitches, 2)
+        XCTAssertEqual(stats.pageChanges, 2)
+        XCTAssertEqual(stats.pageChangeHitches, 1)
+        XCTAssertEqual(stats.pageChangeHitchRate, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(stats.pageChangeWorst, 3 * f120, accuracy: 1e-9)
+        XCTAssertTrue(stats.report.contains("pages=2 pagehitches=1 pageworstms=25.0"), stats.report)
+    }
+
+    func testAPageChangeAtRestDoesntCountTheNextScroll() {
+        var stats = FrameStats()
+        stats.notePageChange()
+        // The strip rests, then starts again: the gap resets the window.
+        stats.add(interval: 2, duration: f120)
+        stats.add(interval: 3 * f120, duration: f120)
+        XCTAssertEqual(stats.pageChangeHitches, 0)
+        XCTAssertEqual(stats.pageChangeWorst, 0)
+    }
 }

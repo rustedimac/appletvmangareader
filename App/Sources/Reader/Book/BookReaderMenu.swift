@@ -4,13 +4,16 @@ import MangaCore
 /// The book reader's drawer, on the right like the image reader's menu so
 /// the page stays in view and changes show behind it as they're made.
 ///
-/// Settings: text size, font, line spacing, theme, columns, justification.
-/// They apply live and are saved for the profile. Contents (Apple TV): the
-/// book's table of contents (or its sections when it has none); picking
-/// one jumps there and closes the drawer. On iPhone and iPad the chapter
-/// list is the bottom bar's Chapters panel instead (`BookPageBar`; John,
-/// 2026-12-04: "not a fan of ... where you have to go to settings"), so
-/// the options there are the settings alone, with no tabs.
+/// Settings, in three groups: text (size, language, font), color (theme,
+/// text color) and layout (line spacing, columns, justification). They
+/// apply live and are saved for the profile. Fonts are kept per language
+/// (the Font row picks for the book's language), text colors per theme,
+/// and Language per series (Automatic follows the book). Contents (Apple
+/// TV): the book's table of contents (or its sections when it has none);
+/// picking one jumps there and closes the drawer. On iPhone and iPad the
+/// chapter list is the bottom bar's Chapters panel instead (`BookPageBar`;
+/// John, 2026-12-04: "not a fan of ... where you have to go to settings"),
+/// so the options there are the settings alone, with no tabs.
 ///
 /// Identifiers: rows are `book.menu.<row>` (value in the accessibility
 /// value), their choices `book.menu.<row>.<option>` (for example
@@ -47,6 +50,10 @@ struct BookReaderMenu: View {
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .glassChromePanel(fallback: .thickMaterial)
+                // Light and Sepia pages would show through the glass and
+                // wash out the rows: a dark ground under it (John, 2026-12-04).
+                // (tvOS has no systemBackground; this is its dark ground.)
+                .background(settings.theme == .dark ? Color.clear : Color(white: 0.11))
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: openSpec != nil) {
@@ -125,7 +132,7 @@ struct BookReaderMenu: View {
             VStack(alignment: .leading, spacing: Space.s) {
                 row("Text Size") {
                     Button { set(settings.smaller()) } label: {
-                        Image(systemName: "textformat.size.smaller").lineHeightLabel()
+                        Image(panelName: "textformat.size.smaller").lineHeightLabel()
                     }
                     .disabled(!settings.canShrink)
                     .focused($focus, equals: "size.smaller")
@@ -136,7 +143,7 @@ struct BookReaderMenu: View {
                         .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
                         .accessibilityIdentifier("book.menu.size.value")
                     Button { set(settings.larger()) } label: {
-                        Image(systemName: "textformat.size.larger").lineHeightLabel()
+                        Image(panelName: "textformat.size.larger").lineHeightLabel()
                     }
                     .disabled(!settings.canGrow)
                     .focused($focus, equals: "size.larger")
@@ -144,9 +151,15 @@ struct BookReaderMenu: View {
                     .accessibilityIdentifier("book.menu.size.larger")
                 }
                 .padding(.bottom, Space.xs)
-                ForEach(Self.pickerKeys, id: \.self) { key in
-                    pickerRow(key)
-                }
+                pickerRow("language")
+                pickerRow("font")
+                fontFootnote
+                groupDivider
+                pickerRow("theme")
+                pickerRow("color")
+                groupDivider
+                pickerRow("spacing")
+                pickerRow("columns")
                 PanelValueRow(title: "Justify", isOn: settings.justified) {
                     var s = settings; s.justified.toggle(); set(s)
                 }
@@ -155,6 +168,36 @@ struct BookReaderMenu: View {
             }
             .padding(.vertical, 20)
             .padding(.bottom, 40)
+        }
+    }
+
+    private var groupDivider: some View {
+        Divider().padding(.vertical, Space.xs)
+    }
+
+    /// Under Font: which language it's for, and a download's progress.
+    @ViewBuilder
+    private var fontFootnote: some View {
+        let library = BookFontLibrary.shared
+        let script = session.script
+        if let pending = library.pending(for: script, settings: settings) {
+            switch library.downloads[pending.id] {
+            case .failed?:
+                PanelFootnote("Couldn't download \(pending.title). Pick it again to try again.",
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                    .accessibilityIdentifier("book.menu.font.hint")
+            default:
+                PanelFootnote("Downloading \(pending.title)… The page changes when it's ready.",
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                    .accessibilityIdentifier("book.menu.font.hint")
+            }
+        } else {
+            // One short line on an iPhone; each language keeps its own pick.
+            PanelFootnote(settings.language(for: session.series.ref) == nil
+                          ? "Found: \(script.title). Fonts are kept per language."
+                          : "Fonts are kept per language.",
+                          leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                .accessibilityIdentifier("book.menu.font.hint")
         }
     }
 
@@ -171,8 +214,6 @@ struct BookReaderMenu: View {
     }
 
     // MARK: Rows with choices
-
-    private static let pickerKeys = ["font", "spacing", "theme", "columns"]
 
     private struct ChoiceSpec {
         let key: String
@@ -210,9 +251,30 @@ struct BookReaderMenu: View {
 
     private func spec(for key: String) -> ChoiceSpec {
         switch key {
+        case "language":
+            // The value stays one short word: "Automatic (Traditional
+            // Chinese)" cut the row's title off on iPhone. The footnote under
+            // Font names the language found.
+            let options: [(String, String, String)] = [("auto", "auto", "Automatic")]
+                + BookScript.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
+            return makeSpec(key, "Language", options, selected: settings.language(for: session.series.ref)?.rawValue ?? "auto") {
+                session.setLanguage(BookScript(rawValue: $0))
+            }
         case "font":
-            return makeSpec(key, "Font", BookFont.allCases.map { ($0, $0.rawValue, $0.title) }, selected: settings.font) {
-                var s = settings; s.font = $0; set(s)
+            let library = BookFontLibrary.shared
+            let script = session.script
+            let selected = library.pending(for: script, settings: settings)?.id
+                ?? library.resolved(for: script, settings: settings).id
+            return makeSpec(key, "Font", library.choices(for: script).map { ($0.id, $0.id, library.menuTitle($0)) },
+                            selected: selected) {
+                session.setTypeface($0)
+            }
+        case "color":
+            let options: [(String, String, String)] = [(BookTextColor.themeID, BookTextColor.themeID, "Theme")]
+                + BookTextColor.choices(for: settings.theme).map { ($0.id, $0.id, $0.title) }
+            return makeSpec(key, "Text Color", options,
+                            selected: settings.textColor(for: settings.theme)?.id ?? BookTextColor.themeID) {
+                set(settings.withTextColor($0, for: settings.theme))
             }
         case "spacing":
             return makeSpec(key, "Line Spacing", BookLineSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
@@ -260,7 +322,7 @@ private struct BookContentsPane: View {
                             }
                         } label: {
                             HStack(spacing: 16) {
-                                Image(systemName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
+                                Image(panelName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
                                     .frame(width: 36)
                                 Text(stop.entry.title).lineLimit(1)
                                 Spacer(minLength: 0)

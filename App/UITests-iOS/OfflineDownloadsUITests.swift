@@ -22,9 +22,9 @@ final class OfflineDownloadsUITests: XCTestCase {
 
     private func openFirstSeries() {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 10), "No series page")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 10), "No series page")
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
@@ -48,7 +48,7 @@ final class OfflineDownloadsUITests: XCTestCase {
     private func expectValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 20,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(value)\", got \"\(element.exists ? String(describing: element.value ?? "") : "<missing>")\"",
                        file: file, line: line)
     }
@@ -56,7 +56,7 @@ final class OfflineDownloadsUITests: XCTestCase {
     private func expectLabel(containing text: String, _ element: XCUIElement, timeout: TimeInterval = 10,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected a label with \"\(text)\", got \"\(element.exists ? element.label : "<missing>")\"",
                        file: file, line: line)
     }
@@ -68,7 +68,7 @@ final class OfflineDownloadsUITests: XCTestCase {
     func testDownloadedChapterOpensWithTheServerUnreachable() {
         launch(["-downloadsDemoOfflineAfter", "1"])
         let first = downloadControls.firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10), "No download button on the chapter rows")
+        XCTAssertTrue(first.waitForExistence(slow: 10), "No download button on the chapter rows")
         expectValue(first, "not downloaded")
         let id = chapterID(first)
         // Favorited, so the series stays reachable from local data once
@@ -94,7 +94,7 @@ final class OfflineDownloadsUITests: XCTestCase {
         // The downloaded chapter reads from the device.
         app.buttons["chapter.\(id)"].tap()
         let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'")).firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 15), "The reader didn't open")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The reader didn't open")
         expectValue(page, "loaded")
         XCTAssertFalse(element("reader.error").exists, "The chapter showed its error card")
     }
@@ -103,7 +103,7 @@ final class OfflineDownloadsUITests: XCTestCase {
     func testSwipeDownloadsAndMenuDeletes() {
         launch()
         let first = downloadControls.firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(first.waitForExistence(slow: 10))
         let id = chapterID(first)
         app.buttons["chapter.\(id)"].swipeLeft()
         expectValue(element("chapterDownload.\(id)"), "downloaded")
@@ -111,7 +111,7 @@ final class OfflineDownloadsUITests: XCTestCase {
 
         app.buttons["chapter.\(id)"].press(forDuration: 1.2)
         let delete = menuItem("chapter.menu.deleteDownload", "Delete Download")
-        XCTAssertTrue(delete.waitForExistence(timeout: 5), "No Delete Download in the long-press menu")
+        XCTAssertTrue(delete.waitForExistence(slow: 5), "No Delete Download in the long-press menu")
         delete.tap()
         expectValue(element("chapterDownload.\(id)"), "not downloaded")
         XCTAssertFalse(element("series.downloads").exists, "The downloaded line stayed after deleting")
@@ -121,11 +121,11 @@ final class OfflineDownloadsUITests: XCTestCase {
     /// Delete Downloads (confirmed) removes them all.
     func testDownloadMenuNextFiveThenDeleteAll() {
         launch()
-        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
         let total = downloadControls.count
         app.buttons["series.download"].tap()
         let next5 = menuItem("series.download.next5", "Next 5 Unread")
-        XCTAssertTrue(next5.waitForExistence(timeout: 5), "No Next 5 Unread in the Download menu")
+        XCTAssertTrue(next5.waitForExistence(slow: 5), "No Next 5 Unread in the Download menu")
         next5.tap()
         let wanted = min(5, total)
         // Counted from the series page's "5 chapters downloaded" line: on
@@ -136,18 +136,18 @@ final class OfflineDownloadsUITests: XCTestCase {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             summary.exists && summary.label.contains("\(wanted) chapters downloaded")
         }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 60), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 60 * ciSlow), .completed,
                        "Expected \(wanted) downloaded: \(summary.exists ? summary.label : "no downloaded line")")
         expectLabel(containing: "\(wanted) chapters downloaded", summary)
 
         app.buttons["series.download"].tap()
         menuItem("series.download.delete", "Delete Downloads").tap()
         let confirm = app.buttons.matching(identifier: "series.download.deleteConfirm").firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.waitForExistence(slow: 5))
         confirm.tap()
         let cleared = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             self.downloadControls.matching(downloaded).count == 0
         }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 10), .completed)
+        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 10 * ciSlow), .completed)
     }
 }

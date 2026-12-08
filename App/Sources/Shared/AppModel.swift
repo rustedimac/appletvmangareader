@@ -15,6 +15,9 @@ final class AppModel {
     @ObservationIgnored let pins: PINStore
     /// Which PIN-protected profiles are unlocked this session.
     private(set) var locks = ProfileLocks()
+    /// The Undo notice at the bottom of the iPhone and iPad screens
+    /// (`UndoCenter`, `UndoBar`).
+    let undoCenter = UndoCenter()
     /// Bumped whenever a PIN is set or removed. The Keychain isn't
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
@@ -29,6 +32,8 @@ final class AppModel {
     private(set) var contentGates: [UUID: SeriesGate] = [:]
     @ObservationIgnored let transport: HTTPTransport
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
+    /// Series whose genres Stats already asked a server for since launch.
+    @ObservationIgnored var facetsAsked: Set<SeriesRef> = []
     /// True while the "Who's reading?" picker is showing. Set at launch when
     /// there's more than one profile, and by "Switch Profile" in Settings.
     var isPickingProfile = false
@@ -148,6 +153,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
             if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { model.updateBrowse { $0.showsProgressPercent = true } }
             model.applyUITestingHomeLayout()
+            model.applyUITestingReaderMode()
             #if os(iOS)
             model.installDownloads(uiTesting: true)
             #endif
@@ -159,6 +165,9 @@ final class AppModel {
                              sharedServers: KeychainSharedServerStore(),
                              deviceSettings: UserDefaultsStore())
         model.installFreeLibraryIfNeeded()
+        // Series settings saved as full copies keep only what differs from
+        // the default, so default changes reach them (overlap audit O-01).
+        if model.state.hasLegacyReaderOverrides { model.update { _ = $0.adoptSparseReaderOverrides() } }
         #if os(iOS)
         model.adoptSinglePageDefault(flags: .standard)
         model.installDownloads(uiTesting: false)
@@ -522,7 +531,9 @@ final class AppModel {
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
         let now = Date()
-        var reading = readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        // Pages shown while the strip moved (`notePageShown`) count too.
+        var reading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        pendingReading = .zero
         if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
@@ -532,10 +543,20 @@ final class AppModel {
         readingClockSeries = chapter.seriesRef
     }
 
+    /// A page came on screen while the vertical strip moved: times it for
+    /// stats without touching `state` (which would update every screen in
+    /// the middle of the scroll). `recordLocalProgress` or
+    /// `stopReadingClock` saves what's collected.
+    func notePageShown(chapter: Chapter, page: Int) {
+        pendingReading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page)
+        readingClockSeries = chapter.seriesRef
+    }
+
     /// The reader closed or the app left the foreground: counts the page
     /// that was showing and stops the clock until the next page change.
     func stopReadingClock() {
-        let reading = readingClock.stop()
+        let reading = pendingReading + readingClock.stop()
+        pendingReading = .zero
         guard !reading.isEmpty else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
@@ -613,6 +634,8 @@ final class AppModel {
     /// The series the clock is timing, so the page still on screen when
     /// the reader closes goes to the same series' sitting.
     @ObservationIgnored var readingClockSeries: SeriesRef?
+    /// Reading timed by `notePageShown`, not saved yet.
+    @ObservationIgnored var pendingReading = ReadingDay.zero
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -693,6 +716,10 @@ final class AppModel {
     }
     /// Chapter counts for poster captions (see `SeriesCountStore`).
     let seriesCounts = SeriesCountStore()
+    /// The reader shrunk to a bar above the tab bar (iPhone and iPad, see
+    /// `OnDeckController`). UI tests start with none on deck.
+    let onDeck = OnDeckController(saved: OnDeckStore(
+        backing: UITestingSeed.isUITesting ? InMemoryKeyValueStore() : UserDefaultsStore()))
     /// Series counts under server names and on category buttons.
     let libraryStats = LibraryStatsStore()
     /// Library names for the line under Home posters.
@@ -761,7 +788,7 @@ final class AppModel {
         await refreshUnreadCount(ref)
     }
 
-    private func refreshUnreadCount(_ ref: SeriesRef) async {
+    func refreshUnreadCount(_ ref: SeriesRef) async {
         await refreshProgressOverride(ref)
         refreshHomeAfterReading(ref)
     }
@@ -800,6 +827,15 @@ final class AppModel {
         return detail
     }
 
+    /// Keeps the genres and tags of a series someone has read, for the
+    /// Stats tally (`AppState.noteFacets`). Saves only when they changed.
+    func noteFacets(of detail: SeriesDetail, for ref: SeriesRef) {
+        guard guestSession == nil else { return }
+        var next = state
+        guard next.noteFacets(detail.genres, for: ref) else { return }
+        update { $0 = next }
+    }
+
     private func resolvedSeriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
         let detail: SeriesDetail
@@ -815,6 +851,7 @@ final class AppModel {
         #if os(iOS)
         noteServerSeriesDetail(detail)
         #endif
+        noteFacets(of: detail, for: ref)
         let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
             // What the server says is the owner's reading, not the guest's.

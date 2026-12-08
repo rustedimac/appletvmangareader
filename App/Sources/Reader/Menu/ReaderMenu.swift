@@ -26,6 +26,11 @@ struct ReaderMenu: View {
     @Environment(AppModel.self) private var model
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
+    /// iPhone and iPad: the default that Set as Default replaced, while its
+    /// Undo shows in place of the buttons.
+    @State private var replacedDefault: ReaderSettings?
+    /// Apple TV: Set as Default waits for OK.
+    @State private var confirmsMakeDefault = false
     /// The groups that are open under the everyday rows (`ReaderMenuGroup`
     /// raw values). They stay as they were left, on this device.
     @State private var openGroups = ReaderMenuGroups.initial
@@ -309,7 +314,7 @@ struct ReaderMenu: View {
                         // Icon only, so Remove Bookmark and Browse Pages
                         // keep their full names beside it.
                         Label(bookmark.note.isEmpty ? "Add Note" : "Edit Note",
-                              systemImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+                              panelImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
                             .labelStyle(.iconOnly)
                             .font(.callout)
                             .padding(.vertical, RowMetrics.textInset)
@@ -339,7 +344,7 @@ struct ReaderMenu: View {
         return Button {
             session.toggleBookmark()
         } label: {
-            Label(on ? "Remove Bookmark" : "Bookmark This Page", systemImage: on ? "bookmark.fill" : "bookmark")
+            Label(on ? "Remove Bookmark" : "Bookmark This Page", panelImage: on ? "bookmark.fill" : "bookmark")
                 .font(.callout)
                 .lineLimit(1)
                 .padding(.vertical, RowMetrics.textInset)
@@ -355,7 +360,7 @@ struct ReaderMenu: View {
         Button {
             session.openScrubber()
         } label: {
-            Label("Pages", systemImage: "square.grid.3x1.below.line.grid.1x2")
+            Label("Pages", panelImage: "square.grid.3x1.below.line.grid.1x2")
                 .font(.callout)
                 .lineLimit(1)
                 .padding(.vertical, RowMetrics.textInset)
@@ -407,6 +412,14 @@ struct ReaderMenu: View {
             if !session.isTutorial {
                 Divider().padding(.vertical, Space.s)
                 defaultsSection
+                    // Apple TV only (iPhone and iPad offer Undo instead).
+                    .alert("Use these settings for every series?", isPresented: $confirmsMakeDefault) {
+                        Button("Set as Default") { model.setMenuDefaultReaderSettings(settings) }
+                            .accessibilityIdentifier("reader.menu.makeDefault.confirm")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Series you changed yourself keep their own settings.")
+                    }
             }
             // The remote and controller legend is for the TV. Touch
             // screens show their controls on screen (and the iOS
@@ -465,7 +478,7 @@ struct ReaderMenu: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                Image(panelName: isOpen ? "chevron.up" : "chevron.down")
                     .font(.body.weight(.semibold))
                     .imageScale(.small)
                     .foregroundStyle(.secondary)
@@ -772,7 +785,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: -1))
             } label: {
-                Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                Image(panelName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: -1))
             .focused($focus, equals: "webtoonWidth.decrease")
@@ -787,7 +800,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: 1))
             } label: {
-                Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                Image(panelName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: 1))
             .focused($focus, equals: "webtoonWidth.increase")
@@ -818,7 +831,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {
-                    Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                    Image(panelName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: -1))
                 .accessibilityLabel("Slower")
@@ -832,7 +845,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: 1))
                 } label: {
-                    Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                    Image(panelName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: 1))
                 .accessibilityLabel("Faster")
@@ -856,7 +869,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {
-                    Image(systemName: "tortoise").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(panelName: "tortoise").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: -1))
                 .focused($focus, equals: "autoScroll.slower")
@@ -871,7 +884,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: 1))
                 } label: {
-                    Image(systemName: "hare").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(panelName: "hare").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: 1))
                 .focused($focus, equals: "autoScroll.faster")
@@ -892,6 +905,22 @@ struct ReaderMenu: View {
         }
     }
 
+    /// Set as Default: iPhone and iPad save it and offer Undo in place;
+    /// Apple TV asks first.
+    private func makeDefault() {
+        if Platform.isTV {
+            confirmsMakeDefault = true
+            return
+        }
+        let previous = model.menuDefaultReaderSettings
+        model.setMenuDefaultReaderSettings(settings)
+        replacedDefault = previous
+        Task { @MainActor in
+            try? await Task.sleep(for: UndoCenter.duration)
+            if replacedDefault == previous { replacedDefault = nil }
+        }
+    }
+
     private var defaultsSection: some View {
         let profileDefault = model.libraryDefaultReaderSettings(for: session.series)
         return VStack(alignment: .leading, spacing: 18) {
@@ -901,26 +930,53 @@ struct ReaderMenu: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MenuMetrics.captionLeading)
                 .accessibilityIdentifier("reader.menu.defaults.hint")
-            HStack(spacing: 20) {
-                Button { model.setMenuDefaultReaderSettings(settings) } label: {
-                    Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+            if let replaced = replacedDefault {
+                // Set as Default changes every series that has no settings
+                // of its own, so it can be taken back right here, where the
+                // finger already is (audit 2026-12-04).
+                HStack(spacing: Space.s) {
+                    Text("Now the default for every series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Undo") {
+                        model.setMenuDefaultReaderSettings(replaced)
+                        replacedDefault = nil
+                    }
+                        .font(.callout)
+                        .frame(minHeight: Size.minTarget)
+                        .accessibilityIdentifier("reader.menu.undoDefault")
                 }
-                    .focused($focus, equals: "makeDefault")
-                    .accessibilityIdentifier("reader.menu.makeDefault")
-                Button { session.updateSettings(profileDefault) } label: {
-                    Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                .padding(.leading, MenuMetrics.captionLeading)
+                .accessibilityIdentifier("reader.menu.defaultSaved")
+            } else {
+                HStack(spacing: 20) {
+                    Button { makeDefault() } label: {
+                        Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                            .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
+                    }
+                        .focused($focus, equals: "makeDefault")
+                        .accessibilityIdentifier("reader.menu.makeDefault")
+                    Button { session.updateSettings(profileDefault) } label: {
+                        Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                            .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
+                    }
+                        .focused($focus, equals: "resetToDefault")
+                        .accessibilityIdentifier("reader.menu.resetToDefault")
                 }
-                    .focused($focus, equals: "resetToDefault")
-                    .accessibilityIdentifier("reader.menu.resetToDefault")
+                // Nothing to set or reset when this series already uses the
+                // default; greyed out rather than a tap that does nothing.
+                // (Apple TV keeps them focusable so focus never jumps.)
+                .disabled(!Platform.isTV && profileDefault == settings)
+                .font(.callout)
             }
-            .font(.callout)
             if profileDefault == settings {
                 // Text first, checkmark after it: a symbol's ink starts 3 pt
                 // inside its frame, so a leading checkmark (or a Label) sat
                 // 3 pt off the line of the captions above.
                 HStack(spacing: Space.xs) {
                     Text("Same as your default")
-                    Image(systemName: "checkmark").accessibilityHidden(true)
+                    Image(panelName: "checkmark").accessibilityHidden(true)
                 }
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
@@ -1053,7 +1109,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: -1))
             } label: {
-                Image(systemName: less.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                Image(panelName: less.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: -1))
             .focused($focus, equals: "picture.\(item.rawValue).decrease")
@@ -1068,7 +1124,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: 1))
             } label: {
-                Image(systemName: more.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                Image(panelName: more.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: 1))
             .focused($focus, equals: "picture.\(item.rawValue).increase")
@@ -1108,7 +1164,7 @@ struct OptionButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                Image(panelName: isSelected ? "checkmark.circle.fill" : "circle")
                 Text(title)
                     .lineLimit(1)
                     .fixedSize()
@@ -1164,7 +1220,7 @@ private struct ChapterListPane: View {
                 if isCurrent {
                     Text("Reading").foregroundStyle(.secondary)
                 } else if chapter.isRead {
-                    Image(systemName: "checkmark").foregroundStyle(.secondary)
+                    Image(panelName: "checkmark").foregroundStyle(.secondary)
                 }
             }
             .font(.callout)
@@ -1283,7 +1339,7 @@ private struct BookmarkListPane: View {
         Button {
             noteTarget = BookmarkNoteTarget(bookmark: bookmark)
         } label: {
-            Image(systemName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+            Image(panelName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
                 .font(.callout)
                 .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
         }
@@ -1301,7 +1357,7 @@ private struct BookmarkListPane: View {
             session.open(bookmark)
         } label: {
             HStack(spacing: 20) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.red)
+                Image(panelName: "bookmark.fill").foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
                     BookmarkNoteLine(note: bookmark.note)
