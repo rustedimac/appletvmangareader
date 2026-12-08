@@ -39,6 +39,8 @@ public struct FrameStats: Equatable, Sendable {
     public private(set) var jumps = 0
     /// The previous frame's movement in points (0 when resting).
     private var lastStep: Double = 0
+    /// Moving frames since the strip last rested.
+    private var framesMoving = 0
 
     /// How many frames after a page change count towards it: the frame the
     /// change happened in can only come late at the next callback, and a
@@ -79,10 +81,12 @@ public struct FrameStats: Equatable, Sendable {
 
     /// Adds one frame's movement in points (signed). A frame that moves
     /// much more or less than the one before counts as a jump; starting
-    /// from rest and coming to rest don't.
+    /// from rest (the first few frames' ramp) and coming to rest don't.
     public mutating func addMotion(step: Double) {
         defer { lastStep = step }
-        guard abs(step) > 0.5, abs(lastStep) > 0.5 else { return }
+        guard abs(step) > 0.5 else { framesMoving = 0; return }
+        framesMoving += 1
+        guard abs(lastStep) > 0.5, framesMoving > Self.rampFrames else { return }
         let change = abs(step - lastStep)
         if change > max(Self.jumpPoints, Self.jumpShare * max(abs(step), abs(lastStep))) { jumps += 1 }
     }
@@ -90,6 +94,8 @@ public struct FrameStats: Equatable, Sendable {
     /// A frame-to-frame change in movement past both of these is a jump.
     public static let jumpPoints: Double = 4
     public static let jumpShare: Double = 0.6
+    /// Frames after a start from rest that may ramp up freely.
+    public static let rampFrames = 3
 
     /// Milliseconds of hitches per second of motion.
     public var hitchRatio: Double { movingTime > 0 ? hitchTime * 1000 / movingTime : 0 }
