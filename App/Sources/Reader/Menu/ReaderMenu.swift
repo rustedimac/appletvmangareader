@@ -711,9 +711,10 @@ struct ReaderMenu: View {
     }
 
     private func spec<V: Hashable>(_ item: ReaderMenuItem, _ options: [(V, String, String)], selected: V,
-                                   enabled: (V) -> Bool = { _ in true },
+                                   footnote: String? = nil, enabled: (V) -> Bool = { _ in true },
                                    select: @escaping (V) -> Void) -> PickerSpec {
-        spec(item.rawValue, Self.title(item), options, selected: selected, enabled: enabled, select: select)
+        spec(item.rawValue, Self.title(item), options, selected: selected, footnote: footnote,
+             enabled: enabled, select: select)
     }
 
     /// The row's name on this device: on touch screens the zoom row is how
