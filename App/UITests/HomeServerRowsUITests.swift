@@ -183,24 +183,32 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertFalse(kavita.exists)
     }
 
-    /// See All on a row's header (John, 2026-12-06): Up from the posters
-    /// under it reaches it, Select opens the row as a grid with a poster in
-    /// focus, and Menu goes back to Home.
-    func testSeeAllOpensRowAsGrid() {
+    /// See All on Apple TV (John, 2026-12-08): a row shows 15 posters and
+    /// ends with a poster-shaped See All tile, reached with Right from the
+    /// last poster. Select opens the row as a grid with a poster in focus,
+    /// and Menu goes back to Home. Newly Added has about 40 series across
+    /// the two demo servers.
+    func testSeeAllTileEndsLongRowAndOpensGrid() {
         launch()
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 15))
         let seeAll = app.buttons["shelf.seeAll.newlyAdded"]
-        XCTAssertTrue(seeAll.exists, "no See All on Newly Added")
         let rowPosters = app.descendants(matching: .any)["shelfRow.newlyAdded"].buttons
             .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
         moveFocus(to: rowPosters.firstMatch)
-        // Along the row until the poster under See All, then Up.
-        for _ in 0..<12 where focusedPoster.exists && focusedPoster.frame.maxX < seeAll.frame.minX {
+        var passed: [String] = []
+        for _ in 0..<20 where !isFocused(seeAll) {
+            if focusedPoster.exists, passed.last != focusedPoster.identifier { passed.append(focusedPoster.identifier) }
             remote.press(.right)
             Thread.sleep(forTimeInterval: 0.35)
         }
-        remote.press(.up)
         wait(seeAll, "hasFocus == true")
+        XCTAssertEqual(passed.count, 15, "the row should hold 15 posters before See All: \(passed)")
+        // Shaped like the posters before it, with nothing under it.
+        let poster = rowPosters.firstMatch.frame
+        XCTAssertGreaterThan(seeAll.frame.height, seeAll.frame.width * 1.3, "See All isn't poster-shaped: \(seeAll.frame)")
+        XCTAssertLessThan(abs(seeAll.frame.minY - poster.minY), 40, "See All \(seeAll.frame) isn't on the posters' line \(poster)")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label == 'See All'")).allElementsBoundByIndex
+            .contains { $0.frame.minY > seeAll.frame.maxY }, "text under the See All tile")
 
         remote.press(.select)
         XCTAssertTrue(app.staticTexts["homeGrid.title"].waitForExistence(timeout: 10), "See All didn't open the grid")
@@ -210,6 +218,35 @@ final class HomeServerRowsUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 10), "Menu didn't go back to Home")
         XCTAssertFalse(app.staticTexts["homeGrid.title"].exists)
+    }
+
+    /// No See All on a row that already shows every series (John,
+    /// 2026-12-08): demo Continue Reading has six series per server.
+    func testShortRowHasNoSeeAll() {
+        launch(["-demoContinueReading"])
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["shelf.seeAll.continueReading"].exists, "See All on a row that shows everything")
+        XCTAssertTrue(app.buttons["shelf.seeAll.recentlyUpdated"].exists, "no See All on a long row")
+    }
+
+    /// Picking a profile, then waiting for Home to load (John, 2026-12-08):
+    /// focus ended up on nothing, because Customize Home, the only thing on
+    /// Home while the rows load, took it and was then pushed off the page.
+    /// Now focus stays somewhere real, and Down reaches a poster.
+    func testFocusAfterPickingProfileLandsOnPoster() {
+        launch(["-uiTestingSeed", "profiles", "-demoLatency", "4000"])
+        let kid = app.element("profilePicker.Kid")
+        XCTAssertTrue(kid.waitForExistence(timeout: 10), "no profile picker")
+        select(kid, .right)
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 30), "Home never loaded")
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(focused.exists, "focus is on nothing after Home loaded")
+        XCTAssertNotEqual(focused.identifier, "home.customize", "focus stayed on Customize Home")
+        for _ in 0..<2 where !focusedPoster.exists {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertTrue(focusedPoster.exists, "Down didn't reach a poster. Focus: \(focusedDescription())")
     }
 
     /// Customize Home > Continue Reading: posters by default; Card draws the
