@@ -6,7 +6,7 @@ import MangaCore
 /// MangaCore `ChapterHold`): holding up or down moves row by row, faster
 /// and faster; after 30 rows it stops for a second and then moves in
 /// jumps of exactly 10 chapters. Let go, each up or down still jumps 10
-/// until nothing is pressed for 3 seconds or focus leaves the rows. The
+/// until nothing is pressed for 5 seconds or focus leaves the rows. The
 /// badge at the bottom says so and names the chapter.
 @Observable
 @MainActor

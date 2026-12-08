@@ -457,7 +457,7 @@ Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
 | Hold Down (or Up) | Moves faster the longer you hold. After about 30 chapters it stops for a second and shows "Up or down: 10 chapters" |
-| Up / Down while that shows | Jump 10 chapters at a time. Rest the remote for 3 seconds and it goes back to one row |
+| Up / Down while that shows | Jump 10 chapters at a time. Rest the remote for 5 seconds and it goes back to one row |
 
 ## Settings with choices (everywhere)
 

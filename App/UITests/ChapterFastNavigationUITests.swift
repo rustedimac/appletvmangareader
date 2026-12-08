@@ -55,6 +55,7 @@ final class ChapterFastNavigationUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(abs(afterHold - start), 30, "hold moved \(start) -> \(afterHold)")
 
         // While the badge shows, one press moves exactly 10 chapters.
+        XCTAssertTrue(badge.exists, "jump mode ended before the press")
         remote.press(.down)
         let afterJump = focusedNumber()
         XCTAssertEqual(abs(afterJump - afterHold), 10, "jump moved \(afterHold) -> \(afterJump)")
@@ -63,7 +64,7 @@ final class ChapterFastNavigationUITests: XCTestCase {
 
         // Resting ends jump mode: the badge goes and a press moves one row.
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: badge)
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 6), .completed, "jump badge never went away")
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 9), .completed, "jump badge never went away")
         remote.press(.down)
         XCTAssertEqual(abs(focusedNumber() - afterHold), 1)
     }

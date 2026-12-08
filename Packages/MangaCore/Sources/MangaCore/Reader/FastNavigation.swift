@@ -69,7 +69,7 @@ public enum ChapterHold {
     /// Seconds between jumps while still held.
     public static let jumpInterval: Double = 0.6
     /// Jump mode ends this long after the last press.
-    public static let jumpModeIdle: Double = 3
+    public static let jumpModeIdle: Double = 5
 
     public enum Step: Equatable, Sendable {
         /// Move this many rows.
