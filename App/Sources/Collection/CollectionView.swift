@@ -73,6 +73,9 @@ struct CollectionView: View {
                     }
                     content
                         .frame(maxWidth: .infinity)
+                        // Apple TV: Back from anywhere in the section goes to
+                        // its open tab first (John, 2026-12-07).
+                        .backFocusesSectionRow(sectionsInBar ? nil : focusOpenSection)
                 }
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
@@ -86,7 +89,7 @@ struct CollectionView: View {
                 // download, so they don't see it.
                 if model.downloads?.canDownload == true {
                     Button { showsDownloads = true } label: {
-                        Label("Downloads", systemImage: "arrow.down.circle")
+                        Label("Downloads", panelImage: "arrow.down.circle")
                     }
                     .accessibilityIdentifier("collection.downloads")
                 }
@@ -174,6 +177,11 @@ struct CollectionView: View {
             .apportionsSegmentWidthsByContent = true
     }()
     #endif
+
+    /// Back from the section's content: focus on the open section's tab.
+    private func focusOpenSection() {
+        focus = "section.\(section.rawValue)"
+    }
 
     private var tabs: some View {
         SectionTabBar(tabs: CollectionSection.available, selection: $section, title: \.title,

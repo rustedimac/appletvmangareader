@@ -152,7 +152,7 @@ struct ReaderPageStrip: View {
                         session.openContents()
                     } label: {
                         HStack(spacing: Space.xxs) {
-                            Image(systemName: "list.bullet").imageScale(.small)
+                            Image(panelName: "list.bullet").imageScale(.small)
                             Text(session.currentOutlineStop?.title ?? "Contents").lineLimit(1)
                         }
                         .font(.headline)
@@ -185,7 +185,7 @@ struct ReaderPageStrip: View {
                     bookmarkedOnly.toggle()
                 } label: {
                     Label("Bookmarked (\(bookmarked.count))",
-                          systemImage: bookmarkedOnly ? "bookmark.fill" : "bookmark")
+                          panelImage: bookmarkedOnly ? "bookmark.fill" : "bookmark")
                 }
                 .chipStyle(selected: bookmarkedOnly)
                 .accessibilityLabel("Show bookmarked pages only")
@@ -209,7 +209,7 @@ struct ReaderPageStrip: View {
         return Button {
             session.goToOutline(forward: forward)
         } label: {
-            Image(systemName: forward ? "forward.end.fill" : "backward.end.fill")
+            Image(panelName: forward ? "forward.end.fill" : "backward.end.fill")
                 .font(.body.weight(.semibold))
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
@@ -239,7 +239,7 @@ struct ReaderPageStrip: View {
                     }
                     .overlay(alignment: .topTrailing) {
                         if bookmarked {
-                            Image(systemName: "bookmark.fill")
+                            Image(panelName: "bookmark.fill")
                                 .font(.caption)
                                 .foregroundStyle(Color.accentColor)
                                 .padding(Space.xs)
@@ -250,7 +250,7 @@ struct ReaderPageStrip: View {
                     // in the opposite corner.
                     .overlay(alignment: .topLeading) {
                         if annotated {
-                            Image(systemName: "pencil")
+                            Image(panelName: "pencil")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(Color.accentColor)
                                 .padding(Space.xs)

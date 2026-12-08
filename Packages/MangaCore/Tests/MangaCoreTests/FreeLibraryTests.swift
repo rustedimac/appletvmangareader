@@ -369,6 +369,10 @@ final class FreeLibraryTests: XCTestCase {
         var state = AppState.initial()
         let ref = SeriesRef(serverID: FreeLibrary.serverID, seriesID: "nemo")
         XCTAssertFalse(state.hasReaderOverride(for: ref, profile: state.activeProfileID!))
+        // Settings equal to the profile default leave no override.
+        state.setReaderSettings(base, for: ref, profile: state.activeProfileID!)
+        XCTAssertFalse(state.hasReaderOverride(for: ref, profile: state.activeProfileID!))
+        base.background = .white
         state.setReaderSettings(base, for: ref, profile: state.activeProfileID!)
         XCTAssertTrue(state.hasReaderOverride(for: ref, profile: state.activeProfileID!))
     }

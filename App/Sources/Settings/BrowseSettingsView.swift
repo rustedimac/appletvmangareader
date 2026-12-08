@@ -58,6 +58,17 @@ struct BrowseSettingsView: View {
             }
 
             Section {
+                Toggle("Show On Deck", isOn: Binding(
+                    get: { model.showsOnDeck },
+                    set: { model.showsOnDeck = $0 }))
+                    .accessibilityIdentifier("homeLayout.onDeck")
+            } header: {
+                SettingsHeader("On Deck")
+            } footer: {
+                SettingsFooter("When you close the reader before the end, the book waits in a small bar at the bottom of the screen. Tap it to read on, or swipe it sideways to put it away.")
+            }
+
+            Section {
                 SettingsPicker("Server Rows", selection: binding(\.home.serverRows),
                                options: HomeServerRows.allCases, systemImage: "server.rack") { $0.title }
                     .accessibilityIdentifier("homeLayout.serverRows")
@@ -274,7 +285,7 @@ private struct HomeRowEditor: View {
                 change { $0.setHidden(kind, !hidden) }
             } label: {
                 HStack(spacing: 20) {
-                    Image(systemName: hidden ? "eye.slash" : "eye")
+                    Image(panelName: hidden ? "eye.slash" : "eye")
                         .frame(width: 44)
                     Text(kind.title)
                         .lineLimit(1)
@@ -295,7 +306,7 @@ private struct HomeRowEditor: View {
             Button {
                 change { $0.move(kind, by: -1) }
             } label: {
-                Image(systemName: "arrow.up")
+                Image(panelName: "arrow.up")
                     .lineHeightLabel()
             }
             .disabled(!layout.canMove(kind, by: -1))
@@ -305,7 +316,7 @@ private struct HomeRowEditor: View {
             Button {
                 change { $0.move(kind, by: 1) }
             } label: {
-                Image(systemName: "arrow.down")
+                Image(panelName: "arrow.down")
                     .lineHeightLabel()
             }
             .disabled(!layout.canMove(kind, by: 1))

@@ -5,8 +5,8 @@ extension AppModel {
     /// With `-demoServers -demoHistory`, reading on five "Demo Kavita"
     /// series spread over Today, Yesterday, Last 7 Days and Earlier, and a
     /// reading log for the last two weeks (each day's reading on one of
-    /// the five series, today's on series 1 and 2), for Collection > History and
-    /// Stats screenshots and UI tests. Times are relative to launch, so the
+    /// the five series, today's on series 1 and 2) with the five series'
+    /// genres, for Collection > History and Stats screenshots and UI tests. Times are relative to launch, so the
     /// groups stay the same whatever day the test runs.
     ///
     /// | Series | Read           | Chapters read |
@@ -62,6 +62,11 @@ extension AppModel {
                     s.recordReading(ReadingDay(seconds: read * 60, pages: Int(read * 2.5), chapters: read > 30 ? 2 : 1),
                                     series: summary(part.n).ref, profile: profile, at: at(daysAgo: daysAgo, hour: part.hour))
                 }
+            }
+            // The five series' genres and tags, as their series pages
+            // would have left them, for the Genres and Tags tally.
+            for n in 1...5 {
+                s.noteFacets(SampleLibraryServer.genres(for: n) + SampleLibraryServer.tags(for: n), for: summary(n).ref)
             }
         }
     }
