@@ -439,7 +439,9 @@ struct ReaderMenu: View {
         groupHeader(group.group,
                     changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
         if openGroups.contains(group.group.rawValue) {
-            ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+            ForEach(group.items.filter {
+                ($0 != .orientationLock || Platform.canLockOrientation) && $0 != .pageTimerBorder
+            }) { item in
                 row(item)
             }
             // The page timer turns pages: with the page rows, as
@@ -449,6 +451,10 @@ struct ReaderMenu: View {
                 #if os(iOS)
                 PanelFootnote(playCaption)
                 #endif
+                // Its border's colour, right under the timer's speed.
+                if group.items.contains(.pageTimerBorder) {
+                    row(.pageTimerBorder)
+                }
             }
         }
     }
@@ -498,7 +504,7 @@ struct ReaderMenu: View {
     private func row(_ item: ReaderMenuItem) -> some View {
         switch item {
         case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
-             .pencilDraws:
+             .pencilDraws, .pageTimerBorder:
             pickerRow(.setting(item))
         case .doubleTapZoom:
             pickerRow(.setting(item))
@@ -661,6 +667,10 @@ struct ReaderMenu: View {
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
+            case .pageTimerBorder:
+                return spec(item, PageTimerBorder.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.pageTimerBorder,
+                            footnote: ReaderMenuOptions.pageTimerBorderFootnote) { set(\.pageTimerBorder, $0) }
             case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
                  .brightnessSlide,
                  .webtoonWidth, .autoScroll, .lookUp:

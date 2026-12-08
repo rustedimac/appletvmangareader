@@ -487,6 +487,9 @@ private struct ReaderContent: View {
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
+            #if os(tvOS)
+            ReaderPageTimerBorder(session: session)
+            #endif
             ReaderReturnOffer(session: session)
             ReaderDirectionCue(session: session)
             if session.isTutorial {
@@ -570,6 +573,62 @@ struct ReaderPageTimerBadge: View {
         .ignoresSafeArea()
     }
 }
+
+#if os(tvOS)
+/// Apple TV: a border around the screen that fades in over the last
+/// `PageTimerBorder.leadTime` seconds of the page timer, to 90% opacity at
+/// the turn, in the colour picked in Timer Border (John, 2026-12-08: seen
+/// out of the corner of the eye, so you needn't look at the ring). Gone
+/// when the timer stops (Play/Pause), while zoomed in (the timer holds
+/// still) and while the options are open. Reduce Motion: it steps every
+/// half second instead of fading smoothly.
+struct ReaderPageTimerBorder: View {
+    let session: ReaderSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static let width: CGFloat = 18
+
+    var body: some View {
+        ZStack {
+            if session.isAutoTurning, !session.isMenuPresented, !session.isZoomed,
+               let color = session.settings.pageTimerBorder.color,
+               let countdown = session.autoTurnCountdown, !countdown.isPaused {
+                TimelineView(.animation(minimumInterval: reduceMotion ? 0.5 : nil)) { context in
+                    let remaining = countdown.remaining(at: context.date.timeIntervalSinceReferenceDate)
+                    let opacity = PageTimerBorder.opacity(remaining: remaining)
+                    Rectangle()
+                        .strokeBorder(color, lineWidth: Self.width)
+                        .opacity(opacity)
+                        .accessibilityElement()
+                        .accessibilityLabel("Page timer border")
+                        .accessibilityIdentifier("reader.paged.pageTimerBorder")
+                        // How opaque it is, 0 to 90 (UI tests).
+                        .accessibilityValue("\(Int((opacity * 100).rounded()))%")
+                }
+                .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
+        .ignoresSafeArea()
+    }
+}
+
+extension PageTimerBorder {
+    /// The border's colour; nil when it's off.
+    var color: Color? {
+        switch self {
+        case .off: return nil
+        case .red: return .red
+        case .orange: return .orange
+        case .yellow: return .yellow
+        case .green: return .green
+        case .blue: return .blue
+        case .purple: return .purple
+        case .white: return .white
+        }
+    }
+}
+#endif
 
 /// The page timer's countdown ring: a faint full circle with a brighter arc
 /// that grows clockwise from the top and closes as the page turns.

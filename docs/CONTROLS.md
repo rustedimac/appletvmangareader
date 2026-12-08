@@ -142,6 +142,14 @@ interval. Zooming in pauses the timer and hides the badge; zooming out resumes
 from where it was. Opening the options stops the timer, and it stops at the
 end of the chapter. With Reduce Motion the ring moves in small steps.
 
+**Page timer border.** In the last 5 seconds before the page timer turns the
+page, a border around the screen fades in from clear to 90% opacity, so you
+can tell the turn is coming out of the corner of your eye. Pick its colour (or
+Off) with Timer Border under Page Timer in the options' Page Display group, or
+in Default Reader Settings; a series can keep its own colour. Play/Pause stops
+the timer and the border goes with it; it also hides while zoomed in and while
+the options are open. With Reduce Motion it steps every half second.
+
 ## Book reader (EPUB and text)
 
 | Siri Remote | Does |
