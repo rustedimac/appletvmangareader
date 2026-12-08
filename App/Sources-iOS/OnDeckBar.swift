@@ -160,7 +160,7 @@ private struct OnDeckTransport: View {
     private func button(_ title: String, systemImage: String, id: String, large: Bool = false,
                         action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: systemImage)
+            Image(panelName: systemImage)
                 .font(.system(size: large ? 20 : 17, weight: .semibold))
                 .frame(width: OnDeckMetrics.transportButton, height: OnDeckMetrics.transportButton)
                 .contentShape(Circle())

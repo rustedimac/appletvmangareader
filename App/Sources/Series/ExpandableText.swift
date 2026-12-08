@@ -66,7 +66,7 @@ struct ExpandableText: View {
                 .accessibilityIdentifier(identifier)
             if truncates {
                 Button(action: toggle) {
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    Image(panelName: expanded ? "chevron.up" : "chevron.down")
                         .font(.callout.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: Size.minTarget)
                         .contentShape(Rectangle())

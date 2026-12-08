@@ -18,7 +18,7 @@ struct ProfilesListView: View {
                             ProfileAvatarView(profile: profile, size: Size.avatarRow)
                             Text(profile.name).fullTextOnFocus(1)
                             if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
-                                Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                                Image(panelName: "lock.fill").foregroundStyle(.secondary)
                             }
                             Spacer()
                             if profile.id == model.activeProfile.id {
@@ -41,7 +41,7 @@ struct ProfilesListView: View {
                         ProfileEditorView(editing: nil)
                     }
                 } label: {
-                    Label("Add Profile", systemImage: "plus")
+                    Label("Add Profile", panelImage: "plus")
                 }
                 .accessibilityIdentifier("profiles.add")
             }

@@ -183,7 +183,7 @@ struct ContinueReadingCard: View {
         .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
         .contextMenu {
             Button(action: onOpenSeries) {
-                Label("Open Series", systemImage: "book")
+                Label("Open Series", panelImage: "book")
             }
             .accessibilityIdentifier("continueCard.menu.openSeries")
             menuItems
@@ -325,7 +325,7 @@ struct ContinueReadingCard: View {
     @ViewBuilder
     private var menuItems: some View {
         Button(role: .destructive, action: onRemove) {
-            Label("Remove from Continue Reading", systemImage: "minus.circle")
+            Label("Remove from Continue Reading", panelImage: "minus.circle")
         }
         .accessibilityIdentifier("poster.menu.removeFromContinueReading")
         Button {
@@ -337,7 +337,7 @@ struct ContinueReadingCard: View {
                 }
             }
         } label: {
-            Label("Mark Series as Unread", systemImage: "circle")
+            Label("Mark Series as Unread", panelImage: "circle")
         }
         .accessibilityIdentifier("poster.menu.seriesUnread")
     }
@@ -397,7 +397,7 @@ private struct ActionCapsule: View {
     let title: String
 
     var body: some View {
-        Label(title, systemImage: "play.fill")
+        Label(title, panelImage: "play.fill")
             .labelStyle(.titleAndIcon)
             .font(Self.font)
             .lineLimit(1) // full-text: fixed label

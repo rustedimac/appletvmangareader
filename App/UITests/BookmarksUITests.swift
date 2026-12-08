@@ -256,15 +256,25 @@ final class BookmarksUITests: XCTestCase {
         add(shot)
     }
 
-    /// Stats: the range tabs switch the range, Down from them reaches the
-    /// calendar's days, and a day opens what was read on it, each title
-    /// opening its series. -demoHistory reads series 1 and then 2 today.
+    /// Stats: the range tabs switch the range; Down from them goes through
+    /// Most Read to the calendar's days, past Genres and Tags; a day opens
+    /// what was read on it, each title opening its series. -demoHistory
+    /// reads series 1 and then 2 today.
     func testStatsRangeAndDayOpen() {
         launchLibrary(tab: "stats", extra: ["-demoHistory"])
         let week = element("stats.range.week")
         XCTAssertTrue(week.waitForExistence(timeout: 15), "No range tabs on Stats")
         XCTAssertTrue(element("stats.range.month").isSelected, "Stats should open on Month")
         attachScreenshot("stats-month")
+        // Genres and Tags, this month: Mystery (series 2 and 5, 152 min)
+        // leads Comedy (series 1 and 4, 112 min); every series has the
+        // tag "Demo".
+        let mystery = element("stats.facet.genre.mystery"), comedy = element("stats.facet.genre.comedy")
+        XCTAssertTrue(mystery.waitForExistence(timeout: 8), "Mystery isn't under Genres")
+        XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
+        XCTAssertTrue(element("stats.facet.tag.demo").exists, "Demo isn't under Tags")
+        XCTAssertLessThan(element("stats.mostRead").frame.maxY, element("stats.genres").frame.minY,
+                          "Genres should be under Most Read")
         choose(week)
         wait(week, "isSelected == true")
 
@@ -273,16 +283,24 @@ final class BookmarksUITests: XCTestCase {
         format.dateFormat = "yyyy-MM-dd"
         let today = element("stats.day.\(format.string(from: Date()))")
         XCTAssertTrue(today.waitForExistence(timeout: 8), "Today isn't on the calendar")
-        remote.press(.down)
-        Thread.sleep(forTimeInterval: 0.6)
-        XCTAssertTrue(focused.identifier.hasPrefix("stats.day."),
-                      "Down from the range tabs didn't reach a day. Focus: \(focusedDescription())")
-        attachScreenshot("stats-week-calendar")
-        // Most Read, under the calendar: this week series 1 (67 min) leads
+        // Most Read, under the chart: this week series 1 (67 min) leads
         // series 2 (56 min).
         let top = element("stats.mostRead.1"), next = element("stats.mostRead.2")
         XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 1 isn't under Most Read")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
+        XCTAssertLessThan(element("stats.genres").frame.maxY, today.frame.minY, "The calendar should be under Genres")
+        remote.press(.down)
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertTrue(focused.identifier.hasPrefix("stats.mostRead."),
+                      "Down from the range tabs didn't reach Most Read. Focus: \(focusedDescription())")
+        attachScreenshot("stats-week-most-read")
+        for _ in 0..<8 where !focused.identifier.hasPrefix("stats.day.") {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(focused.identifier.hasPrefix("stats.day."),
+                      "Down from Most Read didn't reach a day. Focus: \(focusedDescription())")
+        attachScreenshot("stats-week-calendar")
         choose(today)
 
         XCTAssertTrue(element("stats.day.title").waitForExistence(timeout: 10), "The day didn't open")

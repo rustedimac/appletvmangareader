@@ -225,7 +225,7 @@ struct ContentSettingsView: View {
                 NavigationLink {
                     PINSetupView { model.setParentalPIN($0, kind: $1) }
                 } label: {
-                    Label("Change Parental PIN", systemImage: "lock.rotation")
+                    Label("Change Parental PIN", panelImage: "lock.rotation")
                 }
                 .accessibilityIdentifier("content.changePIN")
 
@@ -237,14 +237,14 @@ struct ContentSettingsView: View {
                 Button(role: .destructive) {
                     model.setParentalPIN(nil)
                 } label: {
-                    Label("Remove Parental PIN", systemImage: "lock.open")
+                    Label("Remove Parental PIN", panelImage: "lock.open")
                 }
                 .accessibilityIdentifier("content.removePIN")
             } else {
                 NavigationLink {
                     PINSetupView { model.setParentalPIN($0, kind: $1) }
                 } label: {
-                    Label("Set Parental PIN", systemImage: "lock")
+                    Label("Set Parental PIN", panelImage: "lock")
                 }
                 .accessibilityIdentifier("content.setPIN")
             }
@@ -333,7 +333,7 @@ struct ContentSettingsView: View {
             HStack {
                 Text(title).choiceTitleStyle()
                 Spacer()
-                if isOn { Image(systemName: "checkmark").checkMarkStyle(true) }
+                if isOn { Image(panelName: "checkmark").checkMarkStyle(true) }
             }
         }
         .accessibilityIdentifier(id)

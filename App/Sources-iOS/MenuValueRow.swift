@@ -127,7 +127,7 @@ struct MenuValueRow<ID: Hashable>: View {
                 .lineLimit(1) // full-text: menu lists it
                 .fixedSize()
                 .contentTransition(.identity)
-            Image(systemName: "chevron.up.chevron.down")
+            Image(panelName: "chevron.up.chevron.down")
                 .font(.footnote.weight(.semibold))
                 .accessibilityHidden(true)
                 .padding(.trailing, -MenuValueRowMetrics.chevronBearing)

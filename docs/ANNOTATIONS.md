@@ -124,7 +124,13 @@ stroke.
   (`blocksReaderGestures`, a `GestureMask`): on iOS 18 those ancestor
   SwiftUI gestures otherwise win the touch and cancel the stroke.
 - A spread sliding in during a swipe shows its ink, display only.
-- Ink sits above the picture controls, so filters never recolor it.
+- Ink sits above the picture controls, so filters never recolor it,
+  except Night (Invert): the ink inverts with the page so it keeps its
+  contrast with the artwork (John, 2026-12-07). Saved ink and exports stay
+  as drawn.
+- The first tool is a red pen (John, 2026-12-07); after that the picker
+  remembers the person's choice.
+- The lasso menu is Apple's, including Insert Space (John, 2026-12-07).
 - The top bar's Annotate button turns Annotate on and keeps the bar up.
   While a paged chapter loads it holds its place, dimmed, so the bar's
   buttons don't shift when the ink opens (John, 2026-12-06). Options waits

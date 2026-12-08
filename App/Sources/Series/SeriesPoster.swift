@@ -326,14 +326,14 @@ struct SeriesPoster: View {
                 FullTextSection(lines: fullTextLines)
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
-                        Label("Remove from Continue Reading", systemImage: "minus.circle")
+                        Label("Remove from Continue Reading", panelImage: "minus.circle")
                     }
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
                 Button {
                     confirmsSeriesUnread = true
                 } label: {
-                    Label("Mark Series as Unread", systemImage: "circle")
+                    Label("Mark Series as Unread", panelImage: "circle")
                 }
                 .accessibilityIdentifier("poster.menu.seriesUnread")
             }
@@ -353,7 +353,7 @@ struct SeriesPoster: View {
             // Same flat dark tag as the unread count, with a white check:
             // about 6:1 even on a white cover (white on green was ~2.3:1,
             // and green on the plate only ~2.7:1 there).
-            Image(systemName: "checkmark")
+            Image(panelName: "checkmark")
                 .font(PosterTagStyle.font)
                 .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
                 .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
@@ -616,7 +616,7 @@ struct ShelfHeader: View {
     @ViewBuilder private func seeAll(_ action: @escaping () -> Void) -> some View {
         let label = HStack(spacing: Space.xs) {
             Text("See All")
-            Image(systemName: "chevron.right") // row-ok: a See All link on a row header, not a list row
+            Image(panelName: "chevron.right") // row-ok: a See All link on a row header, not a list row
                 .imageScale(.small)
                 .fontWeight(.semibold)
         }
@@ -784,7 +784,7 @@ struct BrowseMessage: View {
 
     var body: some View {
         VStack(spacing: Space.m) {
-            Image(systemName: systemImage)
+            Image(panelName: systemImage)
                 .font(.system(size: 64))
                 .foregroundStyle(.secondary)
             Text(title).font(.title3)

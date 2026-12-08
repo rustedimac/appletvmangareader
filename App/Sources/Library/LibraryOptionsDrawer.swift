@@ -133,7 +133,7 @@ struct LibraryOptionsDrawer: View {
                 Button {
                     model.setLibraryOptions(LibraryOptions(), server, category)
                 } label: {
-                    Label("Reset to Default", systemImage: "arrow.counterclockwise")
+                    Label("Reset to Default", panelImage: "arrow.counterclockwise")
                         .lineLimit(1) // full-text: fixed label
                 }
                 .disabled(options.isEmpty)
@@ -141,7 +141,7 @@ struct LibraryOptionsDrawer: View {
                 NavigationLink {
                     LibraryDefaultsView()
                 } label: {
-                    Label("Library Defaults", systemImage: "square.grid.3x3")
+                    Label("Library Defaults", panelImage: "square.grid.3x3")
                         .lineLimit(1) // full-text: fixed label
                 }
                 .accessibilityIdentifier("libraryOptions.defaults")
@@ -424,7 +424,7 @@ struct PanelMultiChoiceList: View {
     private func item(id: String, title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Space.m) {
-                Image(systemName: on ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row of any-of-many filters
+                Image(panelName: on ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row of any-of-many filters
                     .font(.body.weight(.semibold))
                     .accessibilityHidden(true)
                 Text(title)

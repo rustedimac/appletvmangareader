@@ -27,7 +27,7 @@ struct ProfilePickerView: View {
                 NavigationLink {
                     ProfilesListView()
                 } label: {
-                    Label("Manage Profiles", systemImage: "pencil")
+                    Label("Manage Profiles", panelImage: "pencil")
                 }
                 .accessibilityIdentifier("profilePicker.manage")
             }
@@ -57,7 +57,7 @@ struct ProfilePickerView: View {
                         ProfileAvatarView(profile: profile, size: ProfileTileMetrics.avatar)
                             .overlay(alignment: .bottomTrailing) {
                                 if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
-                                    Image(systemName: "lock.fill")
+                                    Image(panelName: "lock.fill")
                                         .font(.title3)
                                         .padding(12)
                                         .background(.thinMaterial, in: Circle())

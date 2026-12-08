@@ -27,7 +27,7 @@ struct DownloadStatusGlyph: View {
     var body: some View {
         ZStack {
             ring
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .font(.system(size: diameter * 0.45, weight: .bold))
                 .foregroundStyle(color)
         }
@@ -156,7 +156,7 @@ struct SeriesDownloadsLine: View {
         if summary != nil || isOffline {
             HStack(spacing: Space.xs) {
                 if isOffline {
-                    Image(systemName: "wifi.slash").imageScale(.small)
+                    Image(panelName: "wifi.slash").imageScale(.small)
                     Text(summary.map { "Offline · \($0)" } ?? "Offline")
                 } else if let summary {
                     Text(summary)
@@ -202,7 +202,7 @@ struct ChapterSwipeAction: ViewModifier {
             .offset(x: offset)
             .background(alignment: .trailing) {
                 if offset < 0 {
-                    Label(title, systemImage: systemImage)
+                    Label(title, panelImage: systemImage)
                         .labelStyle(.iconOnly)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.white)

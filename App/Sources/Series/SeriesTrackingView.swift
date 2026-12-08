@@ -43,7 +43,7 @@ struct SeriesTrackingView: View {
                 NavigationLink {
                     TrackerSearchView(service: service, series: series, done: { dismiss() })
                 } label: {
-                    Label("Change", systemImage: "arrow.triangle.2.circlepath")
+                    Label("Change", panelImage: "arrow.triangle.2.circlepath")
                 }
                 .accessibilityIdentifier("tracking.\(service.rawValue).change")
                 Button("Remove Link", role: .destructive) {
@@ -54,7 +54,7 @@ struct SeriesTrackingView: View {
                 NavigationLink {
                     TrackerSearchView(service: service, series: series, done: { dismiss() })
                 } label: {
-                    Label("Find on \(service.displayName)", systemImage: "magnifyingglass")
+                    Label("Find on \(service.displayName)", panelImage: "magnifyingglass")
                 }
                 .accessibilityIdentifier("tracking.\(service.rawValue).find")
             }

@@ -1,0 +1,108 @@
+import XCTest
+
+/// Search's steps on iPhone and iPad (docs/TESTING_GUIDE.md SRC-02):
+/// recents when the field is selected and empty, suggestions while typing,
+/// results after Search.
+final class SearchFlowUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch(seed: String? = nil) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "search"]
+            + (seed.map { ["-uiTestingSeed", $0] } ?? [])
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Typing shows suggestions (titles first) and no Search row (Return
+    /// searches); Search shows the results grouped by server and keeps the
+    /// text as a recent search.
+    func testTypingSuggestsThenSearchShowsResults() {
+        launch()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("search.hint").exists, "the empty page isn't the hint")
+        field.tap()
+        field.typeText("Lantern")
+        let title = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.suggestion.title.'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "no title suggestions:\n\(app.debugDescription)")
+        XCTAssertFalse(element("search.submitRow").exists, "Return searches on iPhone and iPad: no Search row")
+        XCTAssertFalse(app.staticTexts["shelf.search.Demo Kavita"].exists, "results showed before Search")
+
+        app.typeText("\n")
+        XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15), "Search showed no results")
+        XCTAssertFalse(element("search.suggestions").exists)
+
+        // Emptied with the field still selected: the search is now a recent
+        // one. (iOS 26's search bar has no Cancel button to tap.)
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Lantern".count))
+        XCTAssertTrue(element("search.recent.Lantern").waitForExistence(timeout: 5), "the search wasn't kept as recent")
+    }
+
+    /// Recents show only while the field is selected and empty; swipe left
+    /// removes one, Clear All the rest.
+    func testRecentsRemoveBySwipeAndClearAll() {
+        launch(seed: "searchRecents")
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertFalse(element("search.recents").exists, "recents showed before the field was selected")
+        field.tap()
+        let lantern = element("search.recent.Lantern")
+        XCTAssertTrue(lantern.waitForExistence(timeout: 5), "no recents with the field selected")
+        XCTAssertTrue(element("search.recent.Romance").exists)
+
+        lantern.swipeLeft()
+        let remove = app.buttons["Remove"].firstMatch
+        if remove.waitForExistence(timeout: 2) { remove.tap() }
+        XCTAssertTrue(lantern.waitForNonExistence(timeout: 5), "swipe left didn't remove the entry")
+
+        element("search.clearRecents").tap()
+        XCTAssertTrue(element("search.recent.Romance").waitForNonExistence(timeout: 5), "Clear All left an entry")
+        XCTAssertTrue(element("search.hint").waitForExistence(timeout: 5), "the hint didn't come back")
+    }
+
+    /// Operators (SRC-03): typing a field's value offers it as a filter,
+    /// picking it writes it into the box, and Return runs the query.
+    func testOperatorSuggestionWritesTheFilter() {
+        launch()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Chronicles genre:myst")
+        let mystery = element("search.operator.genre:Mystery")
+        XCTAssertTrue(mystery.waitForExistence(timeout: 15), "no genre value offered:\n\(app.debugDescription)")
+        mystery.tap()
+        XCTAssertEqual(field.value as? String, "Chronicles genre:Mystery ")
+        app.typeText("\n")
+        let kavita = app.staticTexts["shelf.search.Demo Kavita"]
+        XCTAssertTrue(kavita.waitForExistence(timeout: 20), "the filtered search showed no results")
+        // Mystery is every third demo series (2, 5, 8 …): every poster shown is one.
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 5))
+        for poster in posters.allElementsBoundByIndex.prefix(8) {
+            let id = Int(poster.identifier.dropFirst("poster.".count)) ?? 0
+            XCTAssertEqual(id % 3, 2, "\(poster.identifier) isn't a Mystery series")
+        }
+    }
+
+    /// A recent search picked runs it again.
+    func testPickingARecentSearchShowsItsResults() {
+        launch(seed: "searchRecents")
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        let lantern = element("search.recent.Lantern")
+        XCTAssertTrue(lantern.waitForExistence(timeout: 5))
+        lantern.tap()
+        XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15))
+        XCTAssertEqual(field.value as? String, "Lantern")
+    }
+}
