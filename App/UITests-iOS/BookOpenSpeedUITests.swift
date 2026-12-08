@@ -64,8 +64,10 @@ final class BookOpenSpeedUITests: XCTestCase {
         }
         let opens = Self.opens(log)
         let summary = "BOOK-OPEN iOS: " + opens.map { String(format: "%@ %.0fms", $0.engine, $0.ms) }.joined(separator: ", ")
-        print(summary)
-        let attachment = XCTAttachment(string: summary)
+        // The steps of each open (manifest, document, loaded, measured).
+        let steps = ((try? String(contentsOfFile: log, encoding: .utf8)) ?? "")
+        print(summary + "\n" + steps)
+        let attachment = XCTAttachment(string: summary + "\n" + steps)
         attachment.name = "book open timing"
         attachment.lifetime = .keepAlways
         add(attachment)

@@ -81,7 +81,9 @@ final class BookWebSection: NSObject, BookPages {
                 webView.loadHTMLString(html, baseURL: resources.address(of: base))
             }
         }
+        BookOpenTiming.mark("loaded")
         await layout(settings: settings, script: script, viewport: viewport)
+        BookOpenTiming.mark("measured")
     }
 
     /// Applies the reader's style for `settings` and measures the pages.
@@ -218,7 +220,11 @@ final class BookWebSection: NSObject, BookPages {
         meta.setAttribute('content', 'width=device-width, initial-scale=1');
         (document.head || document.documentElement).appendChild(meta);
     }
-    try { await document.fonts.ready; } catch (e) {}
+    // The book's fonts, at most a second: a font that never arrives
+    // mustn't hold the page back.
+    try {
+        await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1000))]);
+    } catch (e) {}
     window.scrollTo(0, 0);
     const root = document.documentElement;
     const body = document.body;

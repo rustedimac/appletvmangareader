@@ -355,6 +355,7 @@ final class BookReaderSession {
         loadState = .loading
         do {
             let manifest = try await server.bookManifest(for: chapter)
+            BookOpenTiming.mark("manifest")
             guard self.chapter.id == chapter.id else { return }
             self.manifest = manifest
             guard manifest.sectionCount > 0 else {
@@ -778,6 +779,7 @@ extension BookReaderSession {
                 let document: BookDocument?
                 do {
                     document = try await server.bookDocument(index, of: chapter)
+                    BookOpenTiming.mark("document")
                 } catch {
                     return .failed
                 }
