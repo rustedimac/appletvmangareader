@@ -41,8 +41,6 @@ struct ReaderMenu: View {
     /// Pages pushed over the options (iPhone/iPad): the layers page.
     @State private var pages: [ReaderMenuPage] = []
     #endif
-    /// Apple TV: the page on screen being given a note from the header.
-    @State private var headerNote: BookmarkNoteTarget?
 
     enum Tab: String, CaseIterable, Identifiable {
         case settings
@@ -214,8 +212,6 @@ struct ReaderMenu: View {
             }
             // An open list of choices belongs to the Settings tab.
             .onChange(of: tab) { _, _ in session.menuPicker = nil }
-            .bookmarkNoteEditor(item: $headerNote)
-            .onChange(of: headerNote?.id) { _, id in session.isEditingNote = id != nil }
             .onChange(of: focus) { _, key in
                 // Focus moving up onto the tabs only scrolls them into view;
                 // bring the title back too.
@@ -306,24 +302,8 @@ struct ReaderMenu: View {
             HStack(spacing: Space.l) {
                 #if os(tvOS)
                 bookmarkButton
-                if let bookmark = session.visibleBookmarks.first {
-                    // Right after bookmarking: give the page a note.
-                    Button {
-                        headerNote = BookmarkNoteTarget(bookmark: bookmark)
-                    } label: {
-                        // Icon only, so Remove Bookmark and Browse Pages
-                        // keep their full names beside it.
-                        Label(bookmark.note.isEmpty ? "Add Note" : "Edit Note",
-                              panelImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
-                            .labelStyle(.iconOnly)
-                            .font(.callout)
-                            .padding(.vertical, RowMetrics.textInset)
-                    }
-                    .fixedSize()
-                    .accessibilityLabel(bookmark.note.isEmpty ? "Add Note" : "Edit Note")
-                    .focused($focus, equals: "bookmarkNote")
-                    .accessibilityIdentifier("reader.menu.bookmarkNote")
-                }
+                // No note button: Apple TV shows notes written on iPhone or
+                // iPad but doesn't add or edit them (John, 2026-12-08).
                 #endif
                 // iPhone/iPad: the top bar's bookmark button already does
                 // this; one more in the options was noise (John, 2026-11-29).
@@ -1296,8 +1276,9 @@ private struct OutlineListPane: View {
 }
 
 /// This series' bookmarks. Picking one turns to its page (opening its
-/// chapter if needed) and closes the menu; the note button beside it adds or
-/// edits its note, and the search box filters by note, chapter and page.
+/// chapter if needed) and closes the menu; on iPhone and iPad the note button
+/// beside it adds or edits its note (Apple TV shows notes read-only, whole
+/// on the focused row), and the search box filters by note, chapter and page.
 /// Lives inside the menu's ScrollView, below the header and tabs.
 private struct BookmarkListPane: View {
     let session: ReaderSession
@@ -1329,7 +1310,7 @@ private struct BookmarkListPane: View {
             ForEach(bookmarks) { bookmark in
                 HStack(spacing: platformValue(tv: Space.s, touch: Space.xs)) {
                     row(bookmark)
-                    noteButton(bookmark)
+                    if BookmarkNotes.canEdit { noteButton(bookmark) }
                 }
             }
         }
@@ -1376,8 +1357,10 @@ private struct BookmarkListPane: View {
         .accessibilityIdentifier("reader.menu.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
             FullTextSection(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
-            Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
-                noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+            if BookmarkNotes.canEdit {
+                Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
+                    noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+                }
             }
             Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark) }
         }
