@@ -47,7 +47,7 @@ struct FullTextSection: View {
                 Button {
                     UIPasteboard.general.string = text
                 } label: {
-                    Label("Copy", systemImage: "doc.on.doc")
+                    Label("Copy", panelImage: "doc.on.doc")
                 }
                 .accessibilityIdentifier("fullText.copy")
             }

@@ -455,7 +455,7 @@ private struct SearchSuggestionsList: View {
                             Label {
                                 Text(item.label).lineLimit(1) // full-text: fixed label (the app's own filter names)
                             } icon: {
-                                Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
+                                Image(panelName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
                             }
                             Spacer(minLength: Space.m)
                             Text(item.detail)
