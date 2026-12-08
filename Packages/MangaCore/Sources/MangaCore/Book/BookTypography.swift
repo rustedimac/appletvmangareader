@@ -147,7 +147,9 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
     /// The fonts offered for a script, in menu order. The first one the
     /// device has is the default when nothing was picked. Japanese and
     /// Korean lead with the fonts the app ships (John's picks, 2026-12-06),
-    /// then the system's own.
+    /// then the system's own. AppleMyungjo was dropped (2026-12-08): the
+    /// three shipped Korean serifs cover it; a saved pick of it reads in
+    /// the first choice.
     public static func choices(for script: BookScript) -> [BookTypeface] {
         switch script {
         case .latin:
@@ -181,7 +183,6 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
                              .bundled(family: "MaruBuri", files: ["MaruBuri-Regular.ttf", "MaruBuri-Bold.ttf"])),
                 BookTypeface("ko.ridiBatang", "RIDIBatang", .bundled(family: "RIDIBatang", files: ["RIDIBatang.otf"])),
                 BookTypeface("ko.gothic", "Gothic", .family("Apple SD Gothic Neo")),
-                BookTypeface("ko.myeongjo", "AppleMyungjo", .downloadable(family: "AppleMyungjo", postScriptNames: ["AppleMyungjo"])),
                 BookTypeface("ko.nanumGothic", "Nanum Gothic",
                              .downloadable(family: "Nanum Gothic", postScriptNames: ["NanumGothic", "NanumGothicBold"])),
             ]

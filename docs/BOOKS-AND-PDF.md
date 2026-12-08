@@ -168,8 +168,7 @@ Suwayomi goes through the image readers; format labels don't apply.
       Georgia, Charter, Baskerville, Avenir Next; Japanese Koburi Mincho,
       Shippori Mincho, Zen Old Mincho (shipped), Hiragino Mincho, Gothic
       (Hiragino Sans), Maru Gothic, Klee; Korean Nanum Myeongjo, MaruBuri,
-      RIDIBatang (shipped), Gothic (Apple SD Gothic Neo), AppleMyungjo,
-      Nanum Gothic; Chinese Hei (PingFang), Song (Songti), Kai (Kaiti).
+      RIDIBatang (shipped), Gothic (Apple SD Gothic Neo), Nanum Gothic; Chinese Hei (PingFang), Song (Songti), Kai (Kaiti).
       The first one the device has is the default, so Japanese books open
       in Koburi Mincho and Korean books in Nanum Myeongjo.
     - Shipped fonts (`BookTypeface.Source.bundled`): the files and their
@@ -183,7 +182,7 @@ Suwayomi goes through the image readers; format labels don't apply.
     - `BookFontLibrary` lists only what the device has. Apple TV has fewer
       system fonts (no Hiragino Mincho, no Korean system serif, no
       Charter), so its lists are shorter. iPhone and iPad also list Apple's downloadable system fonts
-      ("Myeongjo (Download)"); picking one downloads it, the page changes
+      ("Klee (Download)"); picking one downloads it, the page changes
       when it arrives, and each launch registers it again (instant once
       downloaded). A picked font the device lacks reads in the script's
       first available font.
