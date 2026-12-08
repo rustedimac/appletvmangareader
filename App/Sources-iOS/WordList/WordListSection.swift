@@ -119,7 +119,7 @@ struct WordListSection: View {
             Menu {
                 menuItems(entry)
             } label: {
-                Image(systemName: "ellipsis")
+                Image(panelName: "ellipsis")
                     .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
                     .contentShape(Rectangle())
             }
@@ -134,33 +134,33 @@ struct WordListSection: View {
             Button {
                 Task { await open(entry) }
             } label: {
-                Label("Open Page", systemImage: "book")
+                Label("Open Page", panelImage: "book")
             }
         }
         if LookupSession.canSpeak {
             Button {
                 speak(entry)
             } label: {
-                Label("Speak", systemImage: speakingSymbol(entry))
+                Label("Speak", panelImage: speakingSymbol(entry))
             }
         }
         Button {
             UIPasteboard.general.string = entry.text
         } label: {
-            Label("Copy", systemImage: "doc.on.doc")
+            Label("Copy", panelImage: "doc.on.doc")
         }
         if let series = entry.latest?.series {
             Button {
                 path.append(series)
             } label: {
-                Label("Go to Series", systemImage: "books.vertical")
+                Label("Go to Series", panelImage: "books.vertical")
             }
         }
         Divider()
         Button(role: .destructive) {
             words.remove(entry.id)
         } label: {
-            Label("Remove", systemImage: "trash")
+            Label("Remove", panelImage: "trash")
         }
     }
 

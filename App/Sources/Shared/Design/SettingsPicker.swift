@@ -114,7 +114,7 @@ struct SettingsValueRow: View {
         HStack(spacing: Space.m) {
             Group {
                 if let systemImage {
-                    Label(title, systemImage: systemImage)
+                    Label(title, panelImage: systemImage)
                 } else {
                     Text(title)
                 }
@@ -137,7 +137,7 @@ struct SettingsValueRow: View {
 /// The trailing chevron of a row that opens another page.
 struct SettingsChevron: View {
     var body: some View {
-        Image(systemName: "chevron.right")
+        Image(panelName: "chevron.right")
             .font(.body.weight(.semibold))
             .imageScale(.small)
             .foregroundStyle(.secondary)

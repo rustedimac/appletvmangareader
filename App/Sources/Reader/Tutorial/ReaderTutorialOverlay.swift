@@ -30,7 +30,7 @@ struct ReaderTutorialOverlay: View {
     private func card(_ step: ReaderTutorial.Step, of count: Int) -> some View {
         let finished = step.goal == .finish
         return HStack(alignment: .top, spacing: Space.m) {
-            Image(systemName: step.symbol)
+            Image(panelName: step.symbol)
                 .font(.system(size: 56))
                 .symbolRenderingMode(.hierarchical)
                 .frame(width: 80)

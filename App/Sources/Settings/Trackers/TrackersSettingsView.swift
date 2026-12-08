@@ -35,7 +35,7 @@ struct TrackersSettingsView: View {
                         TrackerAccountView(service: service)
                     } label: {
                         HStack {
-                            Label(service.displayName, systemImage: TrackerSymbol.name(service))
+                            Label(service.displayName, panelImage: TrackerSymbol.name(service))
                             Spacer()
                             Text(Self.status(model.trackerAccount(service)))
                                 .foregroundStyle(.secondary)
@@ -140,7 +140,7 @@ struct TrackerAccountView: View {
         NavigationLink {
             TrackerPhoneSignInView(service: service)
         } label: {
-            Label(title, systemImage: "qrcode")
+            Label(title, panelImage: "qrcode")
         }
         .accessibilityIdentifier("tracker.signIn")
         #else

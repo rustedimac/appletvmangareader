@@ -31,6 +31,9 @@ final class SyncCoverageTests: XCTestCase {
         // its PIN, and PINs don't sync: a filter that synced could be
         // loosened from a device that has no PIN. Kept local on purpose.
         "contentFilter",
+        // Search's recent list stays on the device it was typed on, like a
+        // browser's; the off switch and By Server or Merged go with it.
+        "search",
     ]
 
     /// `ProfileData` fields that should sync but have no domain yet.
@@ -59,6 +62,9 @@ final class SyncCoverageTests: XCTestCase {
         // The visibility levels every profile shares: a parental control
         // behind this device's PIN, so local like profiles' filters.
         "contentRules",
+        // Genres and tags of series that were read: a cache of what the
+        // servers say, refilled when a series page loads on this device.
+        "seriesFacets",
     ]
     static let stateSyncGaps: Set<String> = []
 
@@ -76,6 +82,7 @@ final class SyncCoverageTests: XCTestCase {
         state.rememberedProfileID = state.activeProfileID
         state.freeLibraryRemoved = true
         state.contentRules = ContentRules(filter: ContentFilter(blurredGenres: ["Romance"]))
+        state.seriesFacets = ["server|1": ["Fantasy"]]
         let keys = try jsonKeys(of: state)
         let classified = Self.syncedStateFields.union(Self.localStateFields).union(Self.stateSyncGaps)
         let unclassified = keys.subtracting(classified)
