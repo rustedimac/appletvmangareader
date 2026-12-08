@@ -75,13 +75,17 @@ final class SeriesLookupUITests: XCTestCase {
     }
 
     /// Back from a page opened on the series page: the series page, with
-    /// `origin` focused; Back again: Home, and the app is still running.
+    /// `origin` focused; Back: Continue; Back again: Home, and the app is
+    /// still running.
     private func assertBackReturnsToSeries(focusing origin: XCUIElement,
                                            file: StaticString = #filePath, line: UInt = #line) {
         remote.press(.menu)
         waitFor(results, "exists == false", timeout: 5, file: file, line: line)
         XCTAssertTrue(title.waitForExistence(timeout: 5), "Back didn't return to the series page", file: file, line: line)
         waitFor(origin, "hasFocus == true", file: file, line: line)
+        // Back goes to Continue first, then leaves (John, 2026-12-08).
+        remote.press(.menu)
+        waitFor(app.buttons["series.continue"], "hasFocus == true", file: file, line: line)
         remote.press(.menu)
         waitFor(title, "exists == false", timeout: 5, file: file, line: line)
         XCTAssertEqual(app.state, .runningForeground, "Back left the app", file: file, line: line)
