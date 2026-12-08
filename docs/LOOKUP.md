@@ -137,6 +137,11 @@ Words without a level stay grey. Colour is never the only cue: VoiceOver
 reads the level as the chip's value, and the ⓘ at the end of the row
 explains the colours, the dashed outline, and where the levels come from.
 
+**Saved words.** A word already in the Word List carries its book
+(`character.book.closed.fill`) after the text, in any colour or state,
+matched by dictionary entry so another spelling of it counts too.
+VoiceOver adds "Saved" to the chip's value, and the legend lists it.
+
 **Furigana mends misreads.** The furigana recognition finds is kept out of
 the sentence but stays with the bubble (`PageTextBubble.furigana`, page
 text version 6), on the characters it sits beside. Where the printed

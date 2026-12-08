@@ -443,9 +443,13 @@ final class LookupUITests: XCTestCase {
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
                                         timeout: 3 * ciSlow), .completed, "Save Word says \(saveWord.label)")
+        // Its chip carries the Word List's book, and VoiceOver says Saved.
+        let savedChip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND value CONTAINS 'Saved'")).firstMatch
+        XCTAssertTrue(savedChip.waitForExistence(timeout: 3 * ciSlow), "No saved chip:\n\(app.debugDescription)")
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Save Word'"), object: saveWord)],
                                         timeout: 3 * ciSlow), .completed, "A second tap didn't remove it: \(saveWord.label)")
+        XCTAssertTrue(savedChip.waitForNonExistence(timeout: 3 * ciSlow), "The chip still says Saved")
 
         let savePhrase = app.buttons["lookup.savePhrase"]
         XCTAssertTrue(savePhrase.exists, "No Save Phrase")
