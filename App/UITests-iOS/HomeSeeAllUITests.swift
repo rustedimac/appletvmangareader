@@ -53,7 +53,9 @@ final class HomeSeeAllUITests: XCTestCase {
         app.buttons["shelf.seeAll.newlyAdded"].tap()
         let layout = app.buttons["homeGrid.layout"]
         XCTAssertTrue(layout.waitForExistence(slow: 10), "no grid/list switch")
-        XCTAssertEqual(layout.value as? String, "Grid")
+        // A bar button reads its label, not its value: it names the
+        // layout a tap switches to.
+        XCTAssertEqual(layout.label, "Show as List")
         let list = app.descendants(matching: .any)["series.list"]
         XCTAssertFalse(list.exists)
         // In the top bar, right of the middle.
@@ -63,7 +65,7 @@ final class HomeSeeAllUITests: XCTestCase {
 
         layout.tap()
         XCTAssertTrue(list.waitForExistence(slow: 10), "List didn't show")
-        XCTAssertEqual(layout.value as? String, "List")
+        XCTAssertEqual(layout.label, "Show as Grid")
 
         app.backButton().tap()
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 10))
@@ -73,7 +75,7 @@ final class HomeSeeAllUITests: XCTestCase {
         layout.tap()
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: list)
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10 * ciSlow), .completed, "Grid didn't come back")
-        XCTAssertEqual(layout.value as? String, "Grid")
+        XCTAssertEqual(layout.label, "Show as List")
     }
 
     // MARK: Helpers
