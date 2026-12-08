@@ -35,27 +35,28 @@ final class DownloadedBookTests: XCTestCase {
     func testTextEPUBManifestTOCAndSections() async throws {
         let b = book("/text.epub", .epub)
         let manifest = try await b.manifest(title: "fallback")
-        XCTAssertEqual(manifest.title, "The Lamp Keeper")
+        XCTAssertEqual(manifest.title, "Alice's Adventures in Wonderland")
         XCTAssertEqual(manifest.sectionCount, 2)
         XCTAssertFalse(manifest.isImageOnly)
         // EPUB 3 nav: nested entries, anchors, the landmarks nav ignored.
-        XCTAssertEqual(manifest.toc.map(\.title), ["One: The Hill", "Two: The Storm"])
+        XCTAssertEqual(manifest.toc.map(\.title), ["Chapter I: Down the Rabbit-Hole", "Chapter II: The Pool of Tears"])
         XCTAssertEqual(manifest.toc.map(\.section), [0, 1])
-        XCTAssertEqual(manifest.toc[1].children.map(\.title), ["Night"])
-        XCTAssertEqual(manifest.toc[1].children.first?.anchor, "night")
+        XCTAssertEqual(manifest.toc[1].children.map(\.title), ["Curiouser and curiouser!"])
+        XCTAssertEqual(manifest.toc[1].children.first?.anchor, "curiouser")
 
         let first = try await b.section(0)
         let text = first.blocks.map(\.plainText)
-        XCTAssertEqual(text.first, "The Hill")
-        XCTAssertFalse(text.contains { $0.contains("Head title") }, "the head isn't read as text")
-        XCTAssertTrue(text.contains("A keeper climbed the long hill every evening."))
+        XCTAssertEqual(text.first, "Down the Rabbit-Hole")
+        XCTAssertFalse(text.contains { $0.contains("Wonderland, Chapter I") }, "the head isn't read as text")
+        XCTAssertTrue(text.contains { $0.hasPrefix("Alice was beginning to get very tired of sitting by her sister on the bank") })
+        XCTAssertTrue(text.contains { $0.hasPrefix("There was nothing so very remarkable in that;") }, "italics read as plain text")
         let image = try XCTUnwrap(first.imageURLs.first)
         XCTAssertTrue(image.isFileURL)
-        XCTAssertEqual(image.lastPathComponent, "lamp.png")
-        XCTAssertEqual(FileManager.default.contents(atPath: image.path), Data("png lamp".utf8))
+        XCTAssertEqual(image.lastPathComponent, "rabbit.gif")
+        XCTAssertEqual(FileManager.default.contents(atPath: image.path)?.prefix(6), Data("GIF87a".utf8))
 
         let second = try await b.section(1)
-        XCTAssertNotNil(second.blockIndex(forAnchor: "night"))
+        XCTAssertNotNil(second.blockIndex(forAnchor: "curiouser"))
         // Read once, unpacked once.
         XCTAssertEqual(mock.requested.count, 1)
     }
@@ -64,11 +65,12 @@ final class DownloadedBookTests: XCTestCase {
         let b = book("/pictures.epub", .epub)
         let manifest = try await b.manifest(title: "x")
         XCTAssertTrue(manifest.isImageOnly)
-        XCTAssertEqual(manifest.toc.map(\.title), ["Page one", "Page two"], "EPUB 2 NCX")
+        XCTAssertEqual(manifest.toc.map(\.title), ["White Rabbit", "The Tiny Door"], "EPUB 2 NCX")
         let pages = try await b.pages()
-        XCTAssertEqual(pages.map { $0.url.lastPathComponent }, ["001.jpg", "002.jpg"])
+        XCTAssertEqual(pages.map { $0.url.lastPathComponent }, ["001.gif", "002.gif"])
         let (data, _) = try await URLSessionTransport().send(URLRequest(url: pages[1].url))
-        XCTAssertEqual(data, Data("jpg 2".utf8))
+        XCTAssertEqual(data.prefix(6), Data("GIF87a".utf8))
+        XCTAssertEqual(data.count, 23_917, "Tenniel's tiny-door picture, unchanged")
     }
 
     func testPlainTextSplitsIntoSections() async throws {

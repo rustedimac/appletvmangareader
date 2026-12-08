@@ -133,7 +133,7 @@ struct PINPadView: View {
     private func heading(_ metrics: PINPadMetrics) -> some View {
         VStack(spacing: metrics.headingSpacing) {
             if metrics.showsLock {
-                Image(systemName: "lock.fill")
+                Image(panelName: "lock.fill")
                     .font(.system(size: metrics.lockSize))
                     .foregroundStyle(.secondary)
             }
@@ -187,7 +187,7 @@ struct PINPadView: View {
                 Button {
                     entry.deleteLast()
                 } label: {
-                    keyFace(metrics) { Image(systemName: "delete.left").font(.title2) }
+                    keyFace(metrics) { Image(panelName: "delete.left").font(.title2) }
                 }
                 .pinKeyStyle()
                 .accessibilityIdentifier("pin.delete")

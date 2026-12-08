@@ -20,6 +20,9 @@ import MangaCore
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
 /// - `-posterServerLabel onCover|off`: where posters name their server.
+/// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
+///   (series open in the vertical reader).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
 ///   with these fields filled in, as if pasted (the tvOS simulator can't
 ///   paste from the Mac). Works in Debug builds even without `-uiTesting`,
@@ -55,6 +58,14 @@ enum UITestingSeed {
         guard isUITesting, let raw = value(after: "-uiTestingNavigationResetDelay"),
               let seconds = Double(raw) else { return nil }
         return .seconds(seconds)
+    }
+
+    /// Paged reader (iOS): holds the spread this many points to the side,
+    /// as a finger mid-swipe would, so a test can measure the gap between
+    /// it and the neighbor (`-uiTestingSwipeHold -150`).
+    static var swipeHold: Double? {
+        guard isUITesting, let raw = value(after: "-uiTestingSwipeHold") else { return nil }
+        return Double(raw)
     }
 
     struct ServerPrefill {
@@ -98,6 +109,13 @@ enum UITestingSeed {
             let suwayomi = ServerConfig(kind: .suwayomi, name: "Test Suwayomi", baseURL: URL(string: "http://suwayomi.test")!)
             s.addServer(suwayomi)
             s.setServerTurnedOff(true, profile: me, server: suwayomi.id)
+        case "searchRecents":
+            // Search's recent list (SearchFlowUITests): newest first.
+            guard let me = s.activeProfileID else { return nil }
+            s.updateSearchPreferences(profile: me) {
+                $0.record(RecentSearch(kind: .tag, text: "Romance"))
+                $0.record(RecentSearch(kind: .query, text: "Lantern"))
+            }
         case "multiAddress":
             s.addServer(ServerConfig(kind: .kavita, name: "Home Kavita", baseURL: URL(string: "http://kavita.test")!,
                                      alternateURLs: [URL(string: "https://kavita-remote.test")!]))
@@ -162,17 +180,32 @@ extension AppModel {
 }
 
 extension AppModel {
-    /// `-homePerServer` and `-posterServerLabel <value>` (see `UITestingSeed`).
+    /// `-uiTestingReaderMode <mode>` (see `UITestingSeed`).
+    func applyUITestingReaderMode() {
+        guard let mode = UITestingSeed.value(after: "-uiTestingReaderMode").flatMap(ReadingMode.init(rawValue:)) else { return }
+        update { state in
+            for profile in state.profiles.map(\.id) {
+                var settings = state.profileData[profile.uuidString]?.defaultReaderSettings ?? .default
+                settings.mode = mode
+                state.setDefaultReaderSettings(settings, profile: profile)
+            }
+        }
+    }
+
+    /// `-homePerServer`, `-posterServerLabel <value>` and
+    /// `-continueReadingStyle <value>` (see `UITestingSeed`).
     func applyUITestingHomeLayout() {
         let perServer = UITestingSeed.arguments.contains("-homePerServer")
         let label = UITestingSeed.value(after: "-posterServerLabel").flatMap(PosterServerLabel.init(rawValue:))
-        guard perServer || label != nil else { return }
+        let style = UITestingSeed.value(after: "-continueReadingStyle").flatMap(ContinueReadingStyle.init(rawValue:))
+        guard perServer || label != nil || style != nil else { return }
         // Every profile, so seeds with a profile picker get it too.
         update { state in
             for profile in state.profiles.map(\.id) {
                 state.updateBrowse(profile: profile) { prefs in
                     if perServer { prefs.home.serverRows = .perServer }
                     if let label { prefs.home.serverLabel = label }
+                    if let style { prefs.home.continueReadingStyle = style }
                 }
             }
         }

@@ -47,7 +47,7 @@ struct ControlsHelpView: View {
                         Button {
                             tutorial = mode
                         } label: {
-                            Label("Learn the Controls", systemImage: "hand.point.up.left")
+                            Label("Learn the Controls", panelImage: "hand.point.up.left")
                                 .lineLimit(1)
                         }
                         .fixedSize()

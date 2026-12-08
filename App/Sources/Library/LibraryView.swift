@@ -50,7 +50,7 @@ private struct LibraryRootBar: ViewModifier {
                 NavigationLink {
                     ServersPage()
                 } label: {
-                    Label("Add or Remove Servers", systemImage: "server.rack")
+                    Label("Add or Remove Servers", panelImage: "server.rack")
                 }
                 .accessibilityIdentifier("library.servers")
             }
@@ -75,7 +75,7 @@ private struct ServerListView: View {
                         .accessibilityValue([model.serverIssue(for: server)?.title, model.serverCaption(server)]
                             .compactMap { $0 }.joined(separator: ", "))
                         // Counts load behind the list (`LibraryStatsStore`).
-                        .task(id: model.libraryStatsKey(for: server)) { model.refreshLibraryStats(for: server) }
+                        .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
                     }
                 }
             }
@@ -93,7 +93,7 @@ private struct ServerListView: View {
     private func row(_ server: ServerConfig) -> some View {
         #if os(tvOS)
         HStack(spacing: 24) {
-            Image(systemName: server.kind.symbolName)
+            Image(panelName: server.kind.symbolName)
                 .frame(width: 50)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: Space.s) {
@@ -106,14 +106,14 @@ private struct ServerListView: View {
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
             Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
+            Image(panelName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
         }
         .frame(maxWidth: 1000)
         #else
         // Like a Settings row: tinted icon, primary title, secondary
         // subtitle, chevron.
         HStack(spacing: Space.m) {
-            Image(systemName: server.kind.symbolName)
+            Image(panelName: server.kind.symbolName)
                 .foregroundStyle(Color.accentColor)
                 .frame(width: Size.icon)
             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -215,11 +215,9 @@ struct ServerLibraryView: View {
                         // (all of it once the strip scrolls away), so the
                         // letters never sit on top of a chip.
                         // With the iPad tab menu the layer reaches the
-                        // window's bottom and stops above every bottom
-                        // inset, the menu's included (the letters sat under
-                        // a stacked menu).
+                        // window's bottom and stops above the menu.
                         GeometryReader { space in
-                            let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
+                            let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom + menuClearance : 0
                             AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters,
                                             available: space.size.height - bottom,
                                             onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
@@ -274,6 +272,7 @@ struct ServerLibraryView: View {
         .sheet(isPresented: $showsOptions) {
             if let selected {
                 LibraryOptionsSheet(server: server, category: selected, isRegularWidth: sizeClass == .regular)
+                    .outsideTabMenu()
             }
         }
         // Leaving the page (Back, a tab switch) takes Sort & View with it
@@ -315,7 +314,7 @@ struct ServerLibraryView: View {
             Button {
                 model.reshuffle(server, selected)
             } label: {
-                Label(options.sort == .random ? "Shuffle Again" : "Random Order", systemImage: "shuffle")
+                Label(options.sort == .random ? "Shuffle Again" : "Random Order", panelImage: "shuffle")
             }
             .help(options.sort == .random ? "Shuffle Again" : "Random Order")
             .accessibilityIdentifier("library.random")
@@ -324,7 +323,7 @@ struct ServerLibraryView: View {
                 showsOptions = true
             } label: {
                 Label(filters == 0 ? "Sort & View" : "Sort & View, \(filters == 1 ? "1 filter" : "\(filters) filters")",
-                      systemImage: filters == 0 ? "line.3.horizontal.decrease"
+                      panelImage: filters == 0 ? "line.3.horizontal.decrease"
                                                 : "line.3.horizontal.decrease.circle.fill")
             }
             .help("Sort & View")
@@ -337,7 +336,7 @@ struct ServerLibraryView: View {
             Menu {
                 listButtons
             } label: {
-                Label("More", systemImage: "ellipsis")
+                Label("More", panelImage: "ellipsis")
             }
             .accessibilityIdentifier("library.more")
         }
@@ -372,7 +371,7 @@ struct ServerLibraryView: View {
             Button {
                 menuRoute = .collections(kind)
             } label: {
-                Label(kind.title, systemImage: kind.symbolName)
+                Label(kind.title, panelImage: kind.symbolName)
             }
             .help(kind.title)
             .accessibilityIdentifier("library.collections.\(kind.rawValue)")
@@ -380,7 +379,7 @@ struct ServerLibraryView: View {
         Button {
             menuRoute = .chooseCategories
         } label: {
-            Label("Choose \(server.kind.categoryNoun)", systemImage: "checklist")
+            Label("Choose \(server.kind.categoryNoun)", panelImage: "checklist")
         }
         .help("Choose \(server.kind.categoryNoun)")
         .accessibilityIdentifier("library.chooseCategories")
@@ -434,14 +433,17 @@ struct ServerLibraryView: View {
                                          jump: jump, indexLetters: $indexLetters, proxy: proxy)
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.
+                            // Apple TV: Back from anywhere in the grid goes to
+                            // the open library's chip first (John, 2026-12-07).
+                            .backFocusesSectionRow(focusSelectedCategory)
                             .id("\(selected.id)|\(sort.rawValue)|\(seed)|\(filter.key)|\(loadedKey ?? "")")
                     }
                 }
             }
             .padding(.bottom, 60)
             // Apple TV: Back scrolls up before it goes to the tab bar or
-            // back to the server list, onto the first library (top left).
-            .backScrollsToTop(focusTop: focusFirstCategory)
+            // back to the server list, onto the open library's chip.
+            .backScrollsToTop(focusTop: focusSelectedCategory)
         }
     }
 
@@ -458,7 +460,7 @@ struct ServerLibraryView: View {
                 CategorySelectionView(server: server)
             }
         } label: {
-            Label("Choose \(server.kind.categoryNoun)", systemImage: "checklist")
+            Label("Choose \(server.kind.categoryNoun)", panelImage: "checklist")
         }
         .accessibilityIdentifier("library.chooseCategories")
     }
@@ -478,7 +480,7 @@ struct ServerLibraryView: View {
                     .controlSelected(isSelected)
                     .chipStyle(selected: isSelected)
                     #if os(tvOS)
-                    // Back from down the grid lands on the first (top left).
+                    // Back from the grid lands on the open one.
                     .focused($focusedCategory, equals: category.id)
                     #endif
                     .accessibilityIdentifier("category.\(category.id)")
@@ -491,7 +493,10 @@ struct ServerLibraryView: View {
         .edgeToEdgeStrip()
         #if os(iOS)
         .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.frame(in: .named(LibraryLayout.page)).maxY
+            // Clamped and whole points: once the strip scrolls away this
+            // stops changing, so scrolling the grid doesn't redo the whole
+            // screen every frame (docs/MEASURING.md, GRID-SPEED).
+            max(0, proxy.frame(in: .named(LibraryLayout.page)).maxY).rounded()
         } action: { bottom in
             stripBottom = bottom
         }
@@ -576,7 +581,7 @@ struct ServerLibraryView: View {
     /// Every icon in the same box, so the buttons share one size whatever
     /// the symbol's own proportions (Collections' symbol is taller).
     private func optionIcon(_ systemName: String) -> some View {
-        Image(systemName: systemName)
+        Image(panelName: systemName)
             .font(.body.weight(.semibold))
             .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
     }
@@ -595,11 +600,11 @@ struct ServerLibraryView: View {
     }
     #endif
 
-    /// Back from down the grid: focus on the first library chip.
-    private var focusFirstCategory: (() -> Void)? {
+    /// Back from the grid: focus on the open library's chip.
+    private var focusSelectedCategory: (() -> Void)? {
         #if os(tvOS)
-        guard let first = categories.first?.id else { return nil }
-        return { focusedCategory = first }
+        guard let open = (selected ?? categories.first)?.id else { return nil }
+        return { focusedCategory = open }
         #else
         return nil
         #endif
@@ -696,14 +701,14 @@ private struct CategoryGridView: View {
                     own.filter = .empty
                     model.setLibraryOptions(own, server, category)
                 } label: {
-                    Label("Show Everything", systemImage: "xmark.circle")
+                    Label("Show Everything", panelImage: "xmark.circle")
                 }
                 .accessibilityIdentifier("library.clearFilters")
                 .centeredFocusRow()
             } else if pager.isEmpty {
                 BrowseMessage(title: "\(category.name) is empty", systemImage: "tray")
             } else {
-                SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft, focus: $focused,
+                SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
                            display: display) { index in
                     if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
                 }

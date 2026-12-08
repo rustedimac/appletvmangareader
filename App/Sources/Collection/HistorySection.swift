@@ -15,6 +15,7 @@ extension AppModel {
     func clearHistoryAndStats() {
         let profile = activeProfile.id
         readingClock = ReadingClock()
+        pendingReading = .zero
         update { $0.clearHistoryAndStats(profile: profile) }
     }
 }

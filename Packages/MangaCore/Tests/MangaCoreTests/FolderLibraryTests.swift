@@ -240,6 +240,56 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(FileManager.default.contents(atPath: pages[0].url.path), Data("alpha 1-1".utf8))
     }
 
+    /// A share whose books say they're 700 MB and can't be read into
+    /// memory whole: opening one has to go through `download`.
+    struct HugeBookSource: FolderSource {
+        let inner: LocalFolderSource
+        let downloads = Counter()
+        final class Counter: @unchecked Sendable {
+            private let lock = NSLock()
+            private var n = 0
+            var value: Int { lock.lock(); defer { lock.unlock() }; return n }
+            func add() { lock.lock(); n += 1; lock.unlock() }
+        }
+        func list(_ path: String) async throws -> [FolderEntry] { try await inner.list(path) }
+        func read(_ path: String, range: Range<Int>?) async throws -> Data {
+            if range == nil, path.hasSuffix(".cbz") { XCTFail("book read into memory: \(path)") }
+            return try await inner.read(path, range: range)
+        }
+        func size(of path: String) async throws -> Int {
+            path.hasSuffix(".cbz") ? 700 * 1024 * 1024 : try await inner.size(of: path)
+        }
+        func download(_ path: String, to file: URL) async throws {
+            downloads.add()
+            try await inner.download(path, to: file)
+        }
+    }
+
+    func testBooksOpenThroughADownloadWithNoSizeCap() async throws {
+        try makeTree()
+        let source = HugeBookSource(inner: LocalFolderSource(root: root))
+        let c = FolderLibraryClient(config: config, source: source, archives: archives, metadataStore: nil,
+                                    coverStore: nil, routes: routes)
+        let chapter = try await c.seriesDetail("d:Manga/Alpha").chapters[0]
+        let pages = try await c.pages(for: chapter)
+        XCTAssertEqual(pages.count, 2)
+        XCTAssertEqual(FileManager.default.contents(atPath: pages[0].url.path), Data("alpha 1-1".utf8))
+        XCTAssertEqual(source.downloads.value, 1)
+    }
+
+    func testLocalSourceDownloadCopiesTheFile() async throws {
+        try makeTree()
+        let file = cacheDir.appendingPathComponent("copy.cbz")
+        try FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        try await LocalFolderSource(root: root).download("Manga/Alpha/Vol 2.cbz", to: file)
+        XCTAssertEqual(FileManager.default.contents(atPath: file.path),
+                       FileManager.default.contents(atPath: root.appendingPathComponent("Manga/Alpha/Vol 2.cbz").path))
+        do {
+            try await LocalFolderSource(root: root).download("Manga/Nope.cbz", to: file)
+            XCTFail("missing file downloaded")
+        } catch { XCTAssertEqual(error as? MangaError, .notFound) }
+    }
+
     func testCoversFromCoverFileOrFirstPage() async throws {
         try makeTree()
         let c = client()

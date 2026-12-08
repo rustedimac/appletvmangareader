@@ -16,7 +16,8 @@ final class WebtoonScrollView: UIScrollView {
     /// is. Worked out when asked, not on every scrolled frame.
     override var accessibilityValue: String? {
         get {
-            let base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
+            var base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
+            if let zoom = zoomReport?() { base += "; " + zoom }
             guard let meter = meterReport?() else { return base }
             return base + "; meter: " + meter
         }
@@ -25,6 +26,8 @@ final class WebtoonScrollView: UIScrollView {
 
     /// The frame-rate meter's numbers, when it's on (`FrameMeter`), for UI tests.
     var meterReport: (() -> String)?
+    /// "zoom=2.00" while pinched in (iPhone/iPad), for UI tests.
+    var zoomReport: (() -> String?)?
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { !(onPress?($0.type, true) ?? false) }
@@ -46,6 +49,8 @@ final class WebtoonScrollView: UIScrollView {
 final class WebtoonContainerView: UIView {
     let scrollView = WebtoonScrollView()
     var onLayout: (() -> Void)?
+    /// The view joined or left a window (the pinch lives on the window).
+    var onWindow: ((UIWindow?) -> Void)?
     /// The frame-rate meter, when it's on (`FrameMeter`).
     var meterView: UIView? {
         didSet {
@@ -67,7 +72,13 @@ final class WebtoonContainerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if scrollView.frame != bounds { scrollView.frame = bounds }
+        // Size and centre, not `frame`: the strip carries a transform while
+        // it's pinch-zoomed, and setting the frame of a transformed view
+        // shrinks its bounds (CI, 2026-12-05: a layout pass at 4x left the
+        // strip a quarter of the screen tall, and it couldn't be pinched out).
+        if scrollView.bounds.size != bounds.size { scrollView.bounds.size = bounds.size }
+        let middle = CGPoint(x: bounds.midX, y: bounds.midY)
+        if scrollView.center != middle { scrollView.center = middle }
         if let meterView {
             let size = meterView.intrinsicContentSize
             let inset = safeAreaInsets
@@ -79,6 +90,7 @@ final class WebtoonContainerView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        onWindow?(window)
         if window != nil { requestFocus() }
     }
 
@@ -294,7 +306,7 @@ final class WebtoonPageView: UIView {
 /// as the focused control (the strip holds focus, and Select retries); on
 /// touch screens it's a real button.
 final class WebtoonPageFailureView: UIView {
-    private let icon = UIImageView(image: UIImage(systemName: "exclamationmark.triangle"))
+    private let icon = UIImageView(image: UIImage(panelName: "exclamationmark.triangle"))
     private let titleLabel = UILabel()
     private let messageLabel = UILabel()
     private let stack = UIStackView()
@@ -493,6 +505,8 @@ final class WebtoonScrollDriver {
     /// Each frame while moving: the time since the last frame and the
     /// display's frame duration, in seconds (the frame-rate meter).
     var onFrame: ((CFTimeInterval, CFTimeInterval) -> Void)?
+    /// The strip started moving (the display link started).
+    var onStart: (() -> Void)?
     /// The strip came to rest.
     var onIdle: (() -> Void)?
     /// A finger (or trackpad) is dragging the strip. The display link keeps
@@ -530,6 +544,9 @@ final class WebtoonScrollDriver {
     }
 
     var isActive: Bool { link != nil }
+
+    /// Coasting after a swipe: a finger touching down stops it.
+    var isCoasting: Bool { flingVelocity != 0 }
 
     /// The display link's frame rate: the screen's full rate (120 Hz on
     /// ProMotion, 60 elsewhere). Without asking, a ProMotion screen may run
@@ -613,6 +630,7 @@ final class WebtoonScrollDriver {
         link.preferredFrameRateRange = Self.frameRateRange(screenMaximum: fps)
         link.add(to: .main, forMode: .common)
         self.link = link
+        onStart?()
     }
 
     private func stopIfIdle() {
@@ -627,7 +645,11 @@ final class WebtoonScrollDriver {
         guard let scrollView else { stop(); return }
         if lastFrame > 0 { onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp) }
         lastFrame = link.timestamp
-        let now = CACurrentMediaTime()
+        // Positions are for the moment this frame reaches the screen, and
+        // steps are measured between those moments, so every frame moves by
+        // the same amount at a steady rate (the time this code happens to
+        // run at varies, which reads as judder at 120 Hz).
+        let now = link.targetTimestamp
         let dt = min(0.25, max(0, now - lastTick))
         lastTick = now
         let scale = max(1, scrollView.traitCollection.displayScale)

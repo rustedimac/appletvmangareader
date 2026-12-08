@@ -17,41 +17,15 @@ struct SettingsView: View {
                     AppleTVUserSection()
                 }
 
-                Section(settingsHeader: model.perAppleTVUser || model.isGuest || !model.showsProfiles ? "Reading" : "Profile") {
-                    if showsInAppProfiles {
-                        Button {
-                            model.isPickingProfile = true
-                        } label: {
-                            HStack(spacing: Space.m) {
-                                ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
-                                // A row that opens a picker, not a link: primary
-                                // name, secondary subtitle (a Form button tints
-                                // its whole label accent blue otherwise).
-                                VStack(alignment: .leading, spacing: Space.xxs) {
-                                    #if os(tvOS)
-                                    Text(model.activeProfile.name).lineLimit(1)
-                                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
-                                    #else
-                                    Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
-                                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
-                                    #endif
-                                }
-                            }
-                        }
-                        .accessibilityIdentifier("settings.switchProfile")
-
-                        NavigationLink {
-                            ProfilesListView()
-                        } label: {
-                            Label("Manage Profiles", systemImage: "person.2")
-                        }
-                        .accessibilityIdentifier("settings.manageProfiles")
+                Section(settingsHeader: showsProfileRowsFirst ? "Profile" : "Reading") { // rows-above-ok: tvOS only; iPhone and iPad show them under Shared Device
+                    if showsProfileRowsFirst { // rows-above-ok: tvOS only; iPhone and iPad show them under Shared Device
+                        profileRows
                     }
 
                     NavigationLink {
                         ReaderDefaultsView()
                     } label: {
-                        Label("Default Reader Settings", systemImage: "book")
+                        Label("Default Reader Settings", panelImage: "book")
                     }
                     .accessibilityIdentifier("settings.readerDefaults")
 
@@ -64,10 +38,10 @@ struct SettingsView: View {
                         } label: {
                             HStack {
                                 #if os(tvOS)
-                                Label(ContentSettingsView.title, systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                Label(ContentSettingsView.title, panelImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
                                 #else
                                 // No PIN settings on iPhone and iPad: the filters only.
-                                Label(ContentSettingsView.title, systemImage: "eye.slash")
+                                Label(ContentSettingsView.title, panelImage: "eye.slash")
                                 #endif
                                 Spacer()
                                 Text(model.hasContentFilter ? "Filtered" : "Everything shown")
@@ -83,7 +57,7 @@ struct SettingsView: View {
                             NavigationLink {
                                 ResetParentalPINView()
                             } label: {
-                                Label("Forgot Parental PIN?", systemImage: "questionmark.circle")
+                                Label("Forgot Parental PIN?", panelImage: "questionmark.circle")
                             }
                             .accessibilityIdentifier("settings.forgotPIN")
                         }
@@ -92,14 +66,14 @@ struct SettingsView: View {
                     NavigationLink {
                         BrowseSettingsView()
                     } label: {
-                        Label("Customize Home", systemImage: "rectangle.grid.1x2")
+                        Label("Customize Home", panelImage: "rectangle.grid.1x2")
                     }
                     .accessibilityIdentifier("settings.customizeHome")
 
                     NavigationLink {
                         LibraryDefaultsView()
                     } label: {
-                        Label("Library Defaults", systemImage: "square.grid.3x3")
+                        Label("Library Defaults", panelImage: "square.grid.3x3")
                     }
                     .accessibilityIdentifier("settings.libraryDefaults")
 
@@ -122,7 +96,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ControlsHelpView()
                     } label: {
-                        Label("Remote and Controller", systemImage: "appletvremote.gen4")
+                        Label("Remote and Controller", panelImage: "appletvremote.gen4")
                     }
                     .accessibilityIdentifier("settings.controls")
                     #endif
@@ -137,9 +111,6 @@ struct SettingsView: View {
                 DisplaySection()
 
                 #if os(iOS)
-                if UIDevice.current.userInterfaceIdiom == .pad {
-                    IPadMenuSection()
-                }
                 if !model.isGuest {
                     advancedSection
                 }
@@ -179,6 +150,8 @@ struct SettingsView: View {
 
         HistorySettingsSection()
 
+        SearchSettingsSection()
+
         Section(settingsHeader: "Sync and Backup") {
             NavigationLink {
                 // Restoring a backup rewrites library choices and settings.
@@ -186,7 +159,7 @@ struct SettingsView: View {
                     ICloudSyncView()
                 }
             } label: {
-                Label("iCloud Sync and Backup", systemImage: "icloud")
+                Label("iCloud Sync and Backup", panelImage: "icloud")
             }
             .accessibilityIdentifier("settings.icloud")
             // AniList and MyAnimeList, per profile; only in builds with
@@ -195,33 +168,81 @@ struct SettingsView: View {
                 NavigationLink {
                     TrackersSettingsView()
                 } label: {
-                    Label(TrackersSettingsView.title, systemImage: "chart.line.uptrend.xyaxis")
+                    Label(TrackersSettingsView.title, panelImage: "chart.line.uptrend.xyaxis")
                 }
                 .accessibilityIdentifier("settings.trackers")
             }
         }
 
         // A visitor on a device that's one person's can just be handed it.
-        if model.showsProfiles {
+        // iPhone, iPad and Mac show it under Shared Device instead, so
+        // turning that on adds nothing above the switch.
+        #if os(tvOS)
+        if model.showsProfiles { // rows-above-ok: tvOS only; iPhone and iPad show them under Shared Device
             GuestStartSection()
         }
+        #endif
+    }
+
+    /// The active profile (opens the picker) and Manage Profiles. On tvOS
+    /// the first rows of the page; on iPhone, iPad and Mac under the Shared
+    /// Device switch, the only thing that brings them.
+    @ViewBuilder
+    private var profileRows: some View {
+        Button {
+            model.isPickingProfile = true
+        } label: {
+            HStack(spacing: Space.m) {
+                ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
+                // A row that opens a picker, not a link: primary
+                // name, secondary subtitle (a Form button tints
+                // its whole label accent blue otherwise).
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    #if os(tvOS)
+                    Text(model.activeProfile.name).lineLimit(1)
+                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
+                    #else
+                    Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
+                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    #endif
+                }
+            }
+        }
+        .accessibilityIdentifier("settings.switchProfile")
+
+        NavigationLink {
+            ProfilesListView()
+        } label: {
+            Label("Manage Profiles", panelImage: "person.2")
+        }
+        .accessibilityIdentifier("settings.manageProfiles")
     }
 
     #if os(iOS)
     /// iPhone, iPad and Mac: profiles are for a device several people share,
-    /// so they're off until this is on (docs/IOS.md, "Profiles").
+    /// so they're off until this is on (docs/IOS.md, "Profiles"). What it
+    /// brings comes in under the switch, never above it, so the page
+    /// doesn't jump (docs/DESIGN_GUIDE.md, "Switches add rows below
+    /// themselves").
+    @ViewBuilder
     private var advancedSection: some View {
         Section {
             Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
-                Label("Shared Device", systemImage: "person.2")
+                Label("Shared Device", panelImage: "person.2")
             }
             .accessibilityIdentifier("settings.sharedDevice")
+            if showsInAppProfiles {
+                profileRows
+            }
         } header: {
             SettingsHeader("Advanced")
         } footer: {
             Text(model.sharedDevice
-                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
-                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites and settings, and visitors can read as a guest. Profiles you already have come back.")
+                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Each profile keeps its own server logins. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
+                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites, settings and server logins, and visitors can read as a guest. Profiles you already have come back.")
+        }
+        if model.showsProfiles {
+            GuestStartSection()
         }
     }
     #endif
@@ -233,6 +254,17 @@ struct SettingsView: View {
     private var showsInAppProfiles: Bool {
         !model.isGuest && model.showsProfiles && (!model.perAppleTVUser || model.state.profiles.count > 1)
     }
+
+    /// tvOS opens the page with the profile. iPhone, iPad and Mac show it
+    /// under the Shared Device switch instead, so the first section keeps
+    /// its "Reading" header and rows whatever the switch says.
+    private var showsProfileRowsFirst: Bool {
+        #if os(tvOS)
+        showsInAppProfiles
+        #else
+        false
+        #endif
+    }
 }
 
 /// Settings' "Servers" section: every server this profile can use (each
@@ -241,6 +273,18 @@ struct SettingsView: View {
 /// (`ServersPage`), so both stay one list.
 struct ServersSection: View {
     @Environment(AppModel.self) private var model
+
+    /// tvOS: with profiles. iPhone, iPad and Mac say it under Shared Device,
+    /// which sits below this section: a footer that came and went here would
+    /// move the switch (docs/DESIGN_GUIDE.md, "Switches add rows below
+    /// themselves").
+    private var showsLoginsFooter: Bool {
+        #if os(tvOS)
+        model.showsProfiles
+        #else
+        false
+        #endif
+    }
 
     var body: some View {
         Section {
@@ -267,7 +311,7 @@ struct ServersSection: View {
                     ServerEditorView(editing: nil)
                 }
             } label: {
-                Label("Add Server", systemImage: "plus")
+                Label("Add Server", panelImage: "plus")
             }
             .accessibilityIdentifier("settings.addServer")
             if !model.state.hasFreeLibrary {
@@ -283,7 +327,7 @@ struct ServersSection: View {
         } footer: {
             if model.settingsServers.isEmpty {
                 SettingsFooter("Add a Kavita or Suwayomi server to start reading.")
-            } else if model.showsProfiles {
+            } else if showsLoginsFooter {
                 SettingsFooter("Logins are saved separately for each profile.")
             }
         }
@@ -355,7 +399,7 @@ private struct ServerRow: View {
     private func withIcon<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         #if os(tvOS)
         HStack(spacing: Space.m) {
-            Image(systemName: server.kind.symbolName)
+            Image(panelName: server.kind.symbolName)
                 .frame(width: Size.avatarRow)
             content()
         }
@@ -363,7 +407,7 @@ private struct ServerRow: View {
         Label {
             content()
         } icon: {
-            Image(systemName: server.kind.symbolName)
+            Image(panelName: server.kind.symbolName)
                 .foregroundStyle(Color(uiColor: .label))
         }
         #endif
@@ -373,7 +417,7 @@ private struct ServerRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: Space.s) {
                 Text(server.name).lineLimit(2)
-                ServerScopeBadge(server: server)
+                ServerScopeBadge(server: server, evenWithoutProfiles: true)
                 if turnedOff { ServerTurnedOffBadge() }
             }
             Text(subtitle)
@@ -419,12 +463,35 @@ private struct HistorySettingsSection: View {
                 RowActionLabel("Clear History & Stats", systemImage: "clock.arrow.circlepath")
             }
             .accessibilityIdentifier("settings.clearHistory")
-            .confirmationDialog("Clear History & Stats?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Clear", role: .destructive) { model.clearHistoryAndStats() }
-                    .accessibilityIdentifier("settings.confirmClearHistory")
-            } message: {
-                Text("\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.")
+            .confirmDestructive("Clear History & Stats?", isPresented: $confirming,
+                                action: "Clear", actionID: "settings.confirmClearHistory",
+                                message: "\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.") {
+                model.clearHistoryAndStats()
             }
+        }
+    }
+}
+
+/// Settings > Search, for this profile: results By Server (a shelf per
+/// server, the default) or Merged (one list), and whether the recent
+/// searches are kept (off also clears them). Not offered to a guest, who
+/// keeps no recents.
+private struct SearchSettingsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section {
+            SettingsPicker("Results", selection: Binding(get: { model.searchPreferences.mergesServers },
+                                                         set: { model.setMergesSearchResults($0) }),
+                           options: [false, true], systemImage: "square.stack") { $0 ? "Merged" : "By Server" }
+                .accessibilityIdentifier("settings.searchResults")
+            Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
+                                                         set: { model.setKeepsRecentSearches($0) }))
+                .accessibilityIdentifier("settings.keepRecentSearches")
+        } header: {
+            SettingsHeader("Search")
+        } footer: {
+            SettingsFooter("Merged lists every server's results together, best match first. Search shows your last \(SearchPreferences.recentLimit) searches when you select the search field; turning them off clears them.")
         }
     }
 }
@@ -456,27 +523,6 @@ private struct DisplaySection: View {
 }
 
 #if os(iOS)
-/// Settings > iPad > Menu: how the floating tab menu in the bottom
-/// trailing corner is laid out (John tries both, 2026-12-01). This iPad
-/// only; guests may change it too, it's about the device.
-private struct IPadMenuSection: View {
-    @AppStorage(IPadMenuLayout.storageKey) private var layout: IPadMenuLayout = .horizontal
-
-    var body: some View {
-        Section {
-            SettingsPicker("Menu", selection: $layout, options: IPadMenuLayout.allCases,
-                           systemImage: "dock.rectangle") { $0.title }
-                .accessibilityIdentifier("settings.ipadMenu")
-        } header: {
-            SettingsHeader("iPad")
-        } footer: {
-            SettingsFooter("Where the tabs sit in the bottom right corner: Horizontal in a row, Stacked in a column.")
-        }
-    }
-}
-#endif
-
-#if os(iOS)
 /// Settings > Annotation Gestures: replays the demo shown on the first
 /// Annotate (`AnnotationGestureDemo`).
 private struct AnnotationGesturesRow: View {
@@ -486,7 +532,7 @@ private struct AnnotationGesturesRow: View {
         Button {
             showing = true
         } label: {
-            Label("Annotation Gestures", systemImage: "pencil.tip.crop.circle")
+            Label("Annotation Gestures", panelImage: "pencil.tip.crop.circle")
         }
         .accessibilityIdentifier("settings.annotationGestures")
         .fullScreenCover(isPresented: $showing) {

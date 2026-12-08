@@ -13,8 +13,10 @@ import MangaCore
 /// progress and closes the book. Game controllers: L1/R1 previous and next
 /// chapter in the book (`GamepadMapping`).
 ///
-/// iPhone/iPad: the bottom bar (`BookChapterBar`) has Previous and Next
-/// Chapter either side of the chapter's name, which opens Contents.
+/// iPhone/iPad: the bottom bar (`BookPageBar`) is the image readers' bar
+/// with Chapters where they have Pages, and Images: Chapters slides up the
+/// book's Contents with Previous and Next Chapter, Images its pictures.
+/// The top bar's second line names the chapter and the page in it.
 struct BookReaderView: View {
     let series: SeriesSummary
     let chapters: [Chapter]
@@ -37,7 +39,19 @@ struct BookReaderView: View {
 
     private var barCoversPosition: Bool {
         guard let session else { return false }
-        return (chromeVisible || session.isMenuPresented) && BookChapterBar.shows(session)
+        return barsVisible(session) && BookPageBar.shows(session)
+    }
+
+    /// The bars stay up while the options or a panel is open.
+    private func barsVisible(_ session: BookReaderSession) -> Bool {
+        chromeVisible || session.isMenuPresented || session.panel != nil
+    }
+
+    /// "Page 4 of 12", after the chapter's name in the top bar.
+    private func pageLabel(_ session: BookReaderSession) -> String? {
+        let count = session.pageCount
+        guard session.loadState == .loaded, session.edge == nil, count > 0 else { return nil }
+        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
     }
     #endif
 
@@ -49,7 +63,7 @@ struct BookReaderView: View {
                 BookReaderContent(session: session)
                     #if os(iOS)
                     .readerTapRegions { location in
-                        guard !session.isMenuPresented else { return }
+                        guard !session.isMenuPresented, session.panel == nil else { return }
                         // Books read left to right; the profile's reader
                         // Tap Zones apply.
                         let reader = model.defaultReaderSettings
@@ -64,7 +78,7 @@ struct BookReaderView: View {
                     }
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
-                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented) { session.close(); dismiss() }
+                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil) { session.close(); dismiss() }
                     .ignoresSafeArea()
                     #endif
             } else if unsupported {
@@ -78,15 +92,30 @@ struct BookReaderView: View {
                 ProgressView()
             }
             #if os(iOS)
-            if let session, chromeVisible || session.isMenuPresented {
-                ReaderTouchChrome(title: series.title, subtitle: session.chapter.title,
+            if let session, barsVisible(session) {
+                ReaderTouchChrome(title: series.title,
+                                  subtitle: session.currentTOCEntry?.title ?? session.chapter.title,
+                                  subtitleDetail: pageLabel(session),
                                   onClose: { session.close(); dismiss() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },
-                                                            set: { session.isMenuPresented = $0 }),
+                                                            set: {
+                                                                if $0 { session.panel = nil }
+                                                                session.isMenuPresented = $0
+                                                            }),
                                   options: { BookReaderMenu(session: session).environment(model) },
-                                  bottom: { _ in
-                                      if BookChapterBar.shows(session) { BookChapterBar(session: session) }
-                                  })
+                                  bottom: { options in
+                                      // Options goes back to the top bar
+                                      // while the bar is clear (loading,
+                                      // start and end cards).
+                                      BookPageBar(session: session, options: BookPageBar.shows(session) ? options : nil)
+                                  },
+                                  optionsAtBottom: BookPageBar.shows(session),
+                                  // Chapters and Images: a panel above the
+                                  // bar, as Pages is in the image readers.
+                                  panel: session.panel.map { AnyView(BookBarPanel(session: session, panel: $0)) },
+                                  onPanelDismiss: { session.panel = nil },
+                                  // Light and Sepia pages wash out glass.
+                                  opaqueOptions: session.settings.theme != .dark)
             }
             #endif
         }
@@ -193,6 +222,8 @@ private struct BookReaderContent: View {
             #endif
         }
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
+        // A font downloaded for this book (Settings > Font): lay out again.
+        .onChange(of: BookFontLibrary.shared.generation) { _, _ in session.fontsDidChange() }
     }
 
     private func handleMove(_ direction: RemoteMoveDirection) {
@@ -303,7 +334,7 @@ private struct BookPositionLine: View {
             Text(label).accessibilityIdentifier("book.position")
         }
         .textStyle(.caption)
-        .foregroundStyle(Color(uiColor: session.settings.theme.secondaryColor))
+        .foregroundStyle(Color(uiColor: session.settings.pageSecondaryColor))
         .frame(maxWidth: 1400)
     }
 
@@ -321,7 +352,7 @@ private struct BookEdgeCard: View {
     var body: some View {
         let other = session.chapter(across: edge)
         VStack(spacing: 24) {
-            Image(systemName: edge == .end ? "book.closed" : "arrow.uturn.backward")
+            Image(panelName: edge == .end ? "book.closed" : "arrow.uturn.backward")
                 .font(.system(size: 80))
             Text(edge == .end ? (other == nil ? "The End" : "End of \(session.chapter.title)")
                               : "Start of \(session.chapter.title)")
@@ -332,7 +363,7 @@ private struct BookEdgeCard: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .foregroundStyle(Color(uiColor: session.settings.theme.textColor))
+        .foregroundStyle(Color(uiColor: session.settings.pageTextColor))
         .padding(80)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("book.edge")

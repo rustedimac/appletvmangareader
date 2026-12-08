@@ -157,12 +157,25 @@ leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
 Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
 a regular-width window (every iPad size and orientation) has no system tab
 bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
-the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), horizontal or
-stacked (Settings > iPad > Menu), and every tab gets a bottom safe-area
-inset (`IPadTabMenuMetrics.clearance`) so the end of a page scrolls clear of
-it. Tab roots draw their own title in the bar row, as on iPhone, and
+the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), in one row (a
+stacked column was tried and dropped 2026-12-03), and every page leaves
+room at its end (`IPadTabMenuMetrics.clearance`: the menu, its edge gap and
+24 pt of air; the screen margin rules add it inside each scroll view, and
+sheets opt out with `outsideTabMenu()`) so its end scrolls clearly above it. Tab roots draw their own title in the bar row, as on iPhone, and
 Collection centers its sections in that bar. iPhone and compact iPad
 windows (Split View, Slide Over) keep the system bottom tab bar.
+
+**The iPad shell.** iPad in a regular-width window (every iPad size and
+orientation, not Split View or Slide Over) has its own numbers, in one place:
+`IPadShell` (App/Sources-iOS/IPadShell.swift), with the arithmetic in
+MangaCore `IPadShellLayout` (unit-tested in `IPadShellLayoutTests`).
+
+| What | Rule |
+| --- | --- |
+| Reading column | `iPadReadingFormColumn()` (a `Form`) and `iPadReadingScrollColumn()` (any other scroll view) center a column of `IPadShell.columnWidth(available:)`: 700 pt, never less than 40 pt from each side, so 664 pt on an iPad mini in portrait (744 pt) and 700 pt on every larger iPad. On iPhone and compact iPad windows they are `readableFormColumn()` and `readableScrollColumn()` |
+| Grids and shelves | The 20 pt content margins (`screenMargins()`) |
+| Page-end room | `IPadShell.pageEndRoom` (108 pt, `IPadTabMenuMetrics.clearance`), added inside every scroll view by the margin rules |
+| Shelf peek | A sideways shelf ends in half a poster at the trailing edge: `IPadShell.shelfFit(available:spacing:)` picks the count of whole posters whose width is closest to 148 pt, then the width that leaves half a poster. A peek under 40 pt (`IPadShellLayout.minPeek`) reads as a clipped poster |
 
 **Browse bar.** Every browse screen (Home, Library, a server's library,
 Collection, Search) uses `browseBar(_:actions:)`: the title bold
@@ -424,19 +437,65 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 - Long text (synopsis, explanations) stays within `Size.readableText` (1,100
   pt) so lines aren't longer than about 80 characters.
 
-## 5. Corner radii
+## 5. Shapes and corner radii
 
-| Token | Value | Use for |
+**Shape tells you which layer you're on** (John 2026-12-06, after the iPad
+menu's rounded rectangle sat between the round Search button and the On Deck
+capsule). Every shape belongs to one layer, and each layer has one shape
+family. Values below are iPhone and iPad; Apple TV keeps the system's card and
+button shapes and its own `Radius` values.
+
+| Layer | What's in it | Shape |
 | --- | --- | --- |
-| Control | — | Buttons, list/form rows, text fields, pickers, toggles: the control's own shape until our radius scale is decided (open, see §9) |
-| `Radius.small` | 8 | Small highlights inside a control: focused jump-bar letter, poster badges |
-| `Radius.poster` | 12 | Cover art (`.buttonStyle(.card)` rounds it too) |
-| `Radius.card` | 20 | Custom tiles and grouped panels |
-| `Radius.panel` | 32 | Large floating panels, e.g. the reader menu drawer if it gets corners |
-| `Capsule()` | — | Badges, chips, standalone pill buttons |
+| Chrome: floats over the content and holds controls | Tab bar and the iPad tab menu, Search, On Deck, reader bars, a bar's icon group, back, close and other round buttons, chips, segmented controls, section tabs, text fields, the page-return row | `Capsule()` or `Circle()`, nothing else. The radius is always half the height, so chrome never takes a radius token. A selection platter inside chrome is a capsule too. |
+| Surfaces: sheets, popovers, floating panels | System sheets and popovers; our own bottom sheets (Look Up); floating panels (the reader's page panel, load, error and download cards, the A–Z bubble) | System sheets and popovers keep the system's shape (no `presentationCornerRadius`). Our own bottom sheets copy it (`Radius.sheet`). A floating panel is `Radius.group`. |
+| Content: sits in the scroll | Card groups, list cards, tiles, Continue Reading cards, Look Up cards, stat tiles, PIN keys | `Radius.group` for a card; `Radius.inner` for a shape inside a card or a tile in a grid. |
+| Marks: small things on content | Badges, cover tags, page-number and hint pills | Information plates (`infoPlate(in:)`): `Capsule()` for a text pill, `Radius.small` for a corner tag. |
+| Cover art | Every cover and page thumbnail, at every size | One `Radius.cover`, whatever the size (a large cover doesn't get a larger radius). |
 
-Never mix radii in one row of controls. If a custom control sits next to
-standard buttons, use `Capsule()` so the row keeps one shape.
+**Concentric corners.** A shape inside another shape takes the outer radius
+minus the gap between them: a selection platter 4 pt inside a 64 pt capsule
+is a capsule (32 − 4 = 28 = its own half height); a cover 12 pt inside a
+`Radius.group` card is `Radius.group − 12`; a cover inside a capsule keeps its
+margin from the capsule's curve, not just from its straight edge.
+Never pick a radius by eye for a nested shape.
+
+**One shape per row.** Never mix radii in one row of controls. If a custom
+control sits next to standard buttons, use `Capsule()` so the row keeps one
+shape.
+
+**Glass follows the layer.** Chrome uses `glassChrome(in: Capsule())` or
+`glassChrome(in: Circle())`, panels `glassChrome(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))`.
+Never a system material (`.regularMaterial`, `.ultraThinMaterial`) on chrome
+(see Glass and transparency), and information is an info plate, never glass.
+
+Tokens (`Radius`, `Shared/Design/DesignTokens.swift`):
+
+| Token | iPhone/iPad | Apple TV | Use for |
+| --- | --- | --- | --- |
+| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; progress bars and slider tracks |
+| `Radius.sheet` | 38 | — | Our own bottom sheets, matching the system sheet |
+| `Radius.group` | 22 | 20 (`card`) | Cards, card groups, floating panels |
+| `Radius.inner` | 14 | — | Tiles, keys and shapes inside a card |
+| `Radius.cover` | 6 | 12 (`poster`) | Cover art and page thumbnails |
+| `Radius.small` | 6 | 8 | Corner tags on covers, a focused jump-bar letter |
+
+Today the touch `Radius` enum still holds `small` 4, `poster` 8, `card` 12
+and `panel` 20, and the shapes below break the table. New code follows the
+table: `Capsule()` / `Circle()` for chrome, and until `sheet`, `group`,
+`inner` and `cover` exist in the enum, the nearest existing token.
+
+Known exceptions in main, to be fixed (ids from the 2026-12-06 shape audit):
+
+| Id | Where | Now | Should be |
+| --- | --- | --- | --- |
+| S1 | `IPadTabMenu` group and selection platter | Rounded rectangles, 22 and 18 pt | `Capsule()` both |
+| S2 | iPhone tab bar symbols | Filled by the system | Outline, like the iPad menu (`symbolVariants .none`, then the Panel icons) |
+| S3 | Covers | 0 (grid posters), 4, 6, 8 by screen | `Radius.cover` everywhere |
+| S4 | Cards | 12 (`RowCard`, `cardButtonStyle`, Look Up, stat tiles) and 20 (Continue Reading) | `Radius.group` |
+| S5 | Floating panels, Look Up sheet | `Radius.panel` (20) | `Radius.group`; Look Up sheet `Radius.sheet` |
+| S6 | `ModalCloseButton`, `ReaderAnnotationsToggle`, `AlphabetJumpBubble`; reader notices (`ReaderBookmarkOverlay`, `ReaderNoticeBanner`, `ReaderControlsHint`) | System materials | `glassChrome`; notices `infoPlate(in: Capsule())` |
+| S7 | `PINPadView` / `BlindPINPadView` keys | 12 pt rectangles / system capsules | `Radius.inner` both |
 
 ## 6. Sizes
 
@@ -585,7 +644,7 @@ the server editor and category picker) uses the tvOS Settings layout:
 ```swift
 Form { … }
     .settingsPage("Default Reader Settings", systemImage: "book")
-    // Panel: the hero takes the Panel image once the AppIcon enum lands.
+    // The hero draws the Panel glyph for "book" (PanelSymbol).
 ```
 
 - The page title sits under the symbol in the hero column, **not** in
@@ -594,6 +653,37 @@ Form { … }
   instead of on the content.
 - `.settingsPage(_:hero:)` takes any view for the hero (the profile editor
   shows the avatar being edited).
+
+#### Switches add rows below themselves
+
+A control that shows or hides other rows (a switch, a picker, a segmented
+control, a button that flips a setting) changes only what comes **after
+it** on the page: rows under it in its own section, or sections below it.
+Nothing above it appears, disappears or changes height, so the control stays
+under the finger and the page doesn't jump (John, 2026-12-05: turning on
+Shared Device added Switch Profile and Read as Guest above the switch and
+the whole page moved). This is how the system's own Settings work (Wi-Fi,
+Bluetooth, Personal Hotspot).
+
+- Rows that only make sense with the setting on go **directly under the
+  control**, in the same section, like Shared Device's Switch Profile,
+  Manage Profiles and Read as Guest.
+- A row that belongs higher up on the page stays where it is in both states:
+  show it dimmed (`.disabled`) with the setting off instead of removing it.
+- Above the control, footers, headers, badges and subtitles keep their
+  height too: don't add or drop a line of footer text, a header word that
+  wraps, or a badge on a row above a switch. Say it under the control
+  instead (the Servers section's "Logins are saved separately for each
+  profile" moved to Shared Device's footer on iPhone and iPad).
+- Value text that changes inside the control's own row is fine, as is
+  anything below it.
+- Two checks hold the rule. `tools/check_switch_rows.py` (CI, every PR)
+  fails when a view reads a switch's value, or a Bool property that wraps
+  it, in an `if`, `guard` or `? :` above the switch; a line that really is
+  below it on screen, or on another platform, ends with
+  `// rows-above-ok: <reason>`. `SettingsSwitchStabilityUITests` (iOS,
+  TESTING_GUIDE IOS-62) flips every switch on the Settings pages and fails
+  if a row above it moves.
 
 ### Pickers and value rows (`SettingsPicker`)
 
@@ -888,9 +978,8 @@ step. Focus and press effects are the system's and need nothing.
 - Primary action first (leading), then secondary, destructive last.
 - Labels are verbs in Title Case ("Add Server", "Test Connection"), short
   enough to fit without truncation at `Size.buttonMaxWidth`.
-- Icons in buttons go through `Label`, never a manual HStack: `Label(_, image:)`
-  for a Panel icon, `Label(_, systemImage:)` only for the marks that stay
-  Apple's (§9, Icons).
+- Icons in buttons go through `Label`, never a manual HStack:
+  `Label(_, panelImage:)` (§9, Icons).
 
 ### No Save buttons
 
@@ -1052,8 +1141,11 @@ then the drawer, and focus goes back to Sort & View.
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
   Defaults (linked from Settings, Customize Home and every Sort & View).
-- The narrower value only overrides; while it's unset, changing the global
-  default changes that series too.
+- The narrower value only overrides, one setting at a time: a series saves
+  only the settings changed for it (`ReaderSettingsOverride`, never a full
+  copy), so changing the global default changes every series that didn't
+  change that setting itself (John, 2026-12-06). Changing a setting back to
+  the default's value drops it from the series.
 - Wherever a narrower value is set, offer "Reset to Default" next to it, and
   show when the current values already match the default.
 - Use the same row names on both screens (`ReaderMenuItem.title`).
@@ -1089,6 +1181,14 @@ then the drawer, and focus goes back to Sort & View.
   wrap a tab's content in a scroll view that offsets itself (custom
   `.offset` scrolling or a `ScrollViewReader` that pins content), since
   it can't reset those.
+- Back (Menu) on Apple TV: on a scrolled-down page, Back first scrolls it
+  to the top (`.backScrollsToTop()` on the scroll content). On a screen with
+  a section or category row (Collection's sections, a Library server's
+  libraries), the first Back from anywhere under the row puts focus on the
+  row's selected button, never the first poster or the tab bar; the next
+  Back goes to the tab bar or the page before. Put
+  `.backFocusesSectionRow { … }` on the content under the row, setting the
+  selected button's `@FocusState` (John, 2026-12-07).
 - A tab left for 10 seconds or more goes back to its top screen
   (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
@@ -1102,19 +1202,41 @@ is the App Color System and the Panel icon set; the protections stay:
 Dynamic Type, bold text, minimum sizes, VoiceOver labels, contrast, Reduce
 Transparency, Increase Contrast and Reduce Motion.
 
-- **Icons: Panel.** Our own icon set (24 grid, 2 pt stroke, square ends,
-  mitred joins, one 45° panel cut), shipped as custom SF Symbol templates
-  so they follow Dynamic Type, weights and bold text. Apple's SF Symbols stay
-  only for system marks: checkmarks, chevrons, warning, share, plain
-  arrows, minus, profile avatars and server kinds (the full list arrives
-  with the AppIcon PR). One style per bar or row group: never Panel and
-  SF Symbols side by side. Every icon sits in a `Label` with a title.
-  Toggles (Bookmark, Favorite, speaker, saved word, lock) have an outline
-  and a filled form; a selected tab keeps the outline in the tint.
-- **Until the AppIcon PR lands**, the Panel symbols and the `AppIcon` enum
-  aren't in the repo yet, so new icons use SF Symbols as before and get
-  listed for Panel in the PR description (and on the tracker row
-  T-icon-directions). The Panel rules apply from that PR on.
+- **Icons: Panel.** Our own icon set, 97 glyphs (24 grid, 1.75 pt stroke,
+  square ends, mitred joins, true circles; the 45° panel cut only on the
+  outer frame of single-shape glyphs). They ship as SF Symbols custom
+  templates in `App/Resources/PanelIcons.xcassets`, so they follow Dynamic
+  Type, `.font`, `.fontWeight`, `.imageScale`, bold text and the tint.
+  - Code names an icon by its SF Symbol name and draws it through the
+    router: `Image(panelName: "house")`, `Label("Home", panelImage: "house")`,
+    `UIImage(panelName:)`. `PanelSymbol.map` (Shared/Design/PanelSymbols.swift)
+    turns 138 SF names into Panel glyphs, one meaning per glyph; a name it
+    doesn't list draws Apple's symbol. A glyph that replaces no SF Symbol is
+    named directly: `Label("Dictionary Sources", panelImage: "panel.dictionary")`.
+    The app's own views that take `systemImage:` (settingsPage,
+    SettingsPicker, IPadTabItem, RowActionLabel, …) route it the same way.
+    iOS tabs use `Tab(value:) { … } label: { Label("Home", panelImage: "house") }`.
+  - Icon trial: launch with `-panelIcons NO` and every icon draws Apple's
+    symbol again (`PanelSymbol.isEnabled`), so one build shows both looks.
+  - Apple's symbols stay only for system marks: checkmarks, chevrons,
+    warning, share/download arrows, plain arrows, minus, `person.*` (except
+    person.2 and person.badge.key), the series status set, profile avatars,
+    the launch splash, and hardware pictures (the Apple TV remote, Apple
+    Pencil, game controllers, devices; John 2026-12-06). A deliberate
+    system symbol ends its line with `// system-symbol: <reason>`.
+  - `tools/check_panel_icons.py` (CI) fails on `Image(systemName:)`,
+    `UIImage(systemName:)` or a SwiftUI `Label`/`Button`/`Tab`/`Toggle`/`Menu`
+    built with `systemImage:`, and on a `"panel.…"` name with no symbolset.
+  - One style per bar or row group: never Panel and SF Symbols side by
+    side, except the system marks above. Every icon sits in a `Label` with
+    a title, or has an accessibility label. Toggles (Bookmark, Favorite,
+    speaker, saved word, lock) have an outline and a filled form; a filled
+    glyph means on/selected or transport (play, pause, stop). A selected
+    tab keeps the outline in the tint.
+  - New glyphs: drawn in the Panel source (project files
+    `design/icons/panel-v2.1/`, README "Style rules"), then the symbolset
+    and a map entry here. Don't draw a new icon with an SF Symbol that has a
+    Panel meaning.
 - **Color: the App Color System.** Violet is the accent and means
   tappable; orange means reading progress only (progress bars, unread
   counts, current page), and nothing tappable is orange. "Accent" in this
@@ -1129,8 +1251,8 @@ Transparency, Increase Contrast and Reduce Motion.
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
   "Light and dark" below. The reader is always dark-backed, with its own
   page colors (`ReaderHost` and Top Shelf read links set it).
-- **Open:** our own radius scale for controls (until then, keep the
-  control's shape and never mix radii in one row).
+- **Shapes:** one shape family per layer (§5): chrome is capsules and
+  circles, cards and panels `Radius.group`, covers `Radius.cover`.
 
 No user-selectable app themes: Settings > Theme (from Theme Lab) was removed
 on 2026-11-28 because it couldn't restyle Apple's own controls and screens
@@ -1233,11 +1355,12 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Forms sit in `SettingsPage`; no row wider than 1,000 pt.
 - [ ] Spacing uses `Space` tokens; focusable neighbours ≥ 40 pt apart.
 - [ ] Only text styles (brand fonts via `relativeTo:`); nothing below `.caption2`.
-- [ ] Corners: the control's own shape, or `Radius` tokens, or `Capsule()`; one shape per row.
+- [ ] Shapes (§5): chrome (anything floating that holds controls) is `Capsule()` or `Circle()`; cards and panels `Radius.group`; covers `Radius.cover`; nested shapes concentric; one shape per row.
 - [ ] Icons are Panel; Apple's symbols only for the system marks in §9; never both in one bar. Until the AppIcon PR lands: SF Symbols, listed for Panel.
 - [ ] Tabs that switch sections use `SectionTabBar`; only real choices look like radio options.
 - [ ] First focus is the obvious action; Menu goes back.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
+- [ ] A switch or picker that shows or hides rows changes only what's below it: nothing above it moves (§7 "Switches add rows below themselves").
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
 - [ ] Looks right in both Light and Dark, on every platform ("Light and dark").

@@ -228,16 +228,19 @@ final class LibrarySortTests: XCTestCase {
     func testReadingStyleAndGridOrder() {
         let base = ReaderSettings(mode: .webtoon, direction: .leftToRight, layout: .double)
         let rtl = LibraryReadingStyle.rightToLeft.apply(to: base)
-        XCTAssertEqual(rtl.mode, .paged)
+        XCTAssertEqual(rtl.mode, .webtoon, "a direction never switches a vertical reader to paged")
         XCTAssertEqual(rtl.direction, .rightToLeft)
         XCTAssertEqual(rtl.layout, .double, "other settings are kept")
         XCTAssertEqual(LibraryReadingStyle.vertical.apply(to: .default).mode, .webtoon)
         XCTAssertEqual(LibraryReadingStyle.leftToRight.apply(to: .default).direction, .leftToRight)
 
-        XCTAssertFalse(LibraryOptions().gridIsRightToLeft)
-        XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft)
-        XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .leftToRight).gridIsRightToLeft)
-        XCTAssertTrue(LibraryOptions(readingStyle: .leftToRight, gridOrder: .rightToLeft).gridIsRightToLeft)
+        XCTAssertFalse(LibraryOptions().gridIsRightToLeft(defaultDirection: .leftToRight))
+        XCTAssertTrue(LibraryOptions().gridIsRightToLeft(defaultDirection: .rightToLeft),
+                      "My Default matches the profile's direction")
+        XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
+        XCTAssertFalse(LibraryOptions(readingStyle: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
+        XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
+        XCTAssertTrue(LibraryOptions(readingStyle: .leftToRight, gridOrder: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
     }
 
     func testDictatedSearchLosesPunctuation() {
@@ -389,6 +392,37 @@ final class HomeLayoutTests: XCTestCase {
     }
 }
 
+extension HomeLayoutTests {
+    /// Continue Reading is posters until Card is picked, the choice is saved
+    /// only when it isn't the default, and Reset Home Rows leaves it alone.
+    func testContinueReadingStyleDefaultsToPostersAndRoundTrips() throws {
+        var layout = HomeLayout()
+        XCTAssertEqual(layout.continueReadingStyle, .posters)
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(layout), as: UTF8.self).contains("continueReadingStyle"),
+                       "the default isn't written")
+
+        layout.continueReadingStyle = .card
+        XCTAssertFalse(layout.isDefault)
+        XCTAssertTrue(layout.rowsAreDefault, "the style isn't part of the row order")
+        let decoded = try JSONDecoder().decode(HomeLayout.self, from: JSONEncoder().encode(layout))
+        XCTAssertEqual(decoded.continueReadingStyle, .card)
+        XCTAssertEqual(decoded, layout)
+
+        layout.setHidden(.favorites, true)
+        layout.resetRows()
+        XCTAssertEqual(layout.continueReadingStyle, .card, "Reset Home Rows keeps the style")
+    }
+
+    func testContinueReadingStyleFromOlderOrNewerVersionsReadsAsPosters() throws {
+        let old = try JSONDecoder().decode(HomeLayout.self, from: Data(#"{"order":[],"hidden":[]}"#.utf8))
+        XCTAssertEqual(old.continueReadingStyle, .posters)
+        let future = try JSONDecoder().decode(HomeLayout.self,
+                                              from: Data(#"{"order":[],"hidden":[],"continueReadingStyle":"carousel"}"#.utf8))
+        XCTAssertEqual(future.continueReadingStyle, .posters)
+        XCTAssertEqual(ContinueReadingStyle.allCases.map(\.title), ["Posters", "Card"])
+    }
+}
+
 final class BrowsePreferencesTests: XCTestCase {
     let profile = UUID()
 
@@ -460,8 +494,11 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(state.readerSettings(for: strip, profile: p).mode, .webtoon, "first category with a style wins")
         XCTAssertEqual(state.readerSettings(for: other, profile: p), ReaderSettings(mode: .paged, direction: .rightToLeft))
 
+        // Changed in the reader: the series' own direction wins over the
+        // library's, setting by setting.
         let own = ReaderSettings(mode: .paged, direction: .rightToLeft, layout: .single)
-        state.setReaderSettings(own, for: comic.ref, profile: p)
+        state.recordReaderSettingsChange(from: state.readerSettings(for: comic, profile: p), to: own,
+                                         for: comic, profile: p)
         XCTAssertEqual(state.readerSettings(for: comic, profile: p), own)
         XCTAssertEqual(state.defaultReaderSettings(for: comic, profile: p).direction, .leftToRight,
                        "Reset to Default goes back to the library's style")
@@ -490,7 +527,9 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(state.readerSettings(for: mangaPdf, profile: p).direction, .rightToLeft,
                        "a library reading style wins over the PDF default")
 
-        state.setReaderSettings(ReaderSettings(mode: .paged, direction: .rightToLeft), for: pdf.ref, profile: p)
+        state.recordReaderSettingsChange(from: state.readerSettings(for: pdf, profile: p),
+                                         to: state.readerSettings(for: pdf, profile: p).with(\.direction, .rightToLeft),
+                                         for: pdf, profile: p)
         XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .rightToLeft, "a series' own settings win")
         XCTAssertEqual(state.defaultReaderSettings(for: pdf, profile: p).direction, .leftToRight,
                        "Reset to Default goes back to left to right")

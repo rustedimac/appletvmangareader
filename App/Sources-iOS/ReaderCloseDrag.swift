@@ -49,16 +49,23 @@ final class ReaderCloseDrag {
         withAnimation(Self.settle) { offset = .zero }
     }
 
-    /// The swipe closes: the reader carries on the way it was going, fades
-    /// out, then `close` runs with animations off (the system's slide
-    /// down would otherwise play on top).
+    /// The swipe closes: the page and bars carry on the way they were going
+    /// until they're off the screen (John, 2026-12-06: it vanished once
+    /// past the threshold), while the backdrop fades out; then `close`
+    /// runs with animations off (the system's slide down would otherwise
+    /// play on top).
     func finish(close: @escaping () -> Void) {
         guard !isLeaving else { return }
         isLeaving = true
         let sideways = offset.width > offset.height
-        let target = sideways ? CGSize(width: max(size.width, offset.width), height: 0)
-                              : CGSize(width: 0, height: max(size.height, offset.height))
-        withAnimation(.easeIn(duration: Self.leaveDuration)) {
+        // A screen and a bit past the finger, so the shrunken page's top
+        // edge clears the bottom (or its left edge the right side) too.
+        let target = sideways ? CGSize(width: size.width * 1.1 + offset.width * 0.1, height: 0)
+                              : CGSize(width: 0, height: size.height * 1.1 + offset.height * 0.1)
+        let travelled = sideways ? offset.width / max(1, size.width) : offset.height / max(1, size.height)
+        // The rest of the way at about the pace the finger left it.
+        let duration = Self.leaveDuration * Double(max(0.4, 1 - travelled))
+        withAnimation(.easeOut(duration: duration)) {
             offset = target
         } completion: {
             var instant = Transaction()
@@ -69,7 +76,7 @@ final class ReaderCloseDrag {
 
     /// Quick, no bounce, like a page that didn't turn.
     static let settle = Animation.spring(duration: 0.3, bounce: 0)
-    static let leaveDuration = 0.2
+    static let leaveDuration = 0.35
 }
 
 extension EnvironmentValues {
@@ -78,11 +85,15 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Moves, shrinks and fades this whole view with `drag`: the reader's
-    /// root, so everything in it goes together. Also puts `drag` in the
-    /// environment for the reader's gestures.
-    func readerCloseDragEffect(_ drag: ReaderCloseDrag) -> some View {
-        modifier(ReaderCloseDragEffect(drag: drag))
+    /// Moves and shrinks this view with `drag`: the reader's page and
+    /// bars together. `backdrop` (the reader's background colour) stays
+    /// put and fades instead, so the screen the reader was opened from
+    /// shows through (John, 2026-12-06: the black slid down too). Nil when
+    /// the view carries its own ground (the book reader's paper), which
+    /// then moves and fades with it. Also puts `drag` in the environment
+    /// for the reader's gestures.
+    func readerCloseDragEffect(_ drag: ReaderCloseDrag, backdrop: Color? = nil) -> some View {
+        modifier(ReaderCloseDragEffect(drag: drag, backdrop: backdrop))
             .environment(\.readerCloseDrag, drag)
             // The screen the reader was opened from shows through as it
             // fades. At rest the reader's own backdrop covers it all.
@@ -94,6 +105,7 @@ extension View {
 /// the reader's whole body.
 private struct ReaderCloseDragEffect: ViewModifier {
     let drag: ReaderCloseDrag
+    let backdrop: Color?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -101,9 +113,18 @@ private struct ReaderCloseDragEffect: ViewModifier {
         content
             .offset(drag.offset)
             // Shrinks to 85% about a third of the way (not with Reduce
-            // Motion), fades to half a screen down, gone when it leaves.
+            // Motion). With its own ground it also fades to half a screen
+            // down; over a backdrop the page stays solid and slides out.
             .scaleEffect(reduceMotion ? 1 : 1 - min(0.15, progress * 0.4))
-            .opacity(drag.isLeaving ? 0 : 1 - min(0.5, Double(progress)))
+            .opacity(backdrop == nil ? 1 - min(0.5, Double(progress)) : 1)
+            .background {
+                if let backdrop {
+                    // Gone by half a screen down, and while leaving.
+                    backdrop
+                        .opacity(drag.isLeaving ? 0 : 1 - min(1, Double(progress) * 2))
+                        .ignoresSafeArea()
+                }
+            }
             .onGeometryChange(for: CGSize.self, of: { $0.size }) { drag.size = $0 }
     }
 }

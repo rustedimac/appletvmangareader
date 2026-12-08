@@ -8,7 +8,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 
 | Data | Where | Type | Fixture (`Tests/MangaCoreTests/Fixtures/SavedData`) |
 | --- | --- | --- | --- |
-| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log and History choices | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
+| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices and Search's recent searches and options (newest: `appstate-v1-2026-12-06-search.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
 | Servers shared by every Apple TV user, with the first login for each | user-independent keychain | `SharedServerDirectory` | `shared-servers-v1.json`, `shared-servers-v2.json`, `shared-servers-v3.json` |
 | Logins, per profile and server | keychain | `ServerCredential` | `credentials-v1.json` |
 | Place inside a book chapter | UserDefaults `mangareader.bookpositions.v1` | `[String: BookPosition]` | `book-positions-v1.json` |
@@ -17,7 +17,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 | Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json` |
 | Tracker sign-ins, per profile and service | keychain (`com.rustedimac.MangaReader.trackers`, this device only) | `TrackerToken` | none (rebuilt by signing in again) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
-| Backup files people export | a file | `MangaBackup` | `backup-v1.json` |
+| Backup files people export | a file | `MangaBackup` | `backup-v1.json`, `backup-v2.json` (adds Home's Continue Reading style), `backup-v3.json` (adds a sparse series override) |
 
 Reader settings that only some devices use (Apple Pencil Draws on iPad,
 Tap Zones, Orientation and Look Up on iPhone and iPad, Half Page Zoom on
@@ -26,6 +26,14 @@ that ignore a field still decode and save it unchanged, so an iPad's Apple
 Pencil Draws survives a round trip through an iPhone or an Apple TV. The
 newest such field, `halfPageZoom`, is in
 `appstate-v1-2026-12-03-half-page-zoom.json`.
+
+A series' own reader settings (`readerOverrides`) hold only the settings
+changed for that series (`ReaderSettingsOverride`, since 2026-12-06). Older
+builds saved a full copy there; it still loads as is, and the app trims it
+once at launch (`AppState.adoptSparseReaderOverrides()`) to the settings that
+differ from the profile default, keeping mode and direction, so the series
+reads the same and later default changes reach it. The sparse shape is in
+`appstate-v1-2026-12-06-sparse-overrides.json`.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Caches), the Top Shelf snapshot (rewritten on every launch), image caches.

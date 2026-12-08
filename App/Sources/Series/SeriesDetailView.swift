@@ -4,8 +4,8 @@ import MangaCore
 /// Cover, synopsis, genres, a favorite toggle, Continue/Start, and the
 /// chapter list. Chapters open the reader full screen. Each chapter row has
 /// a "…" button to its right (and the same items on a long press) with Mark
-/// as Read, Mark as Unread and Mark Previous as Read; the "More" button
-/// marks the whole series. The "…" button means none of this needs a long
+/// as Read, Mark as Unread and Mark Previous as Read; only the series "…"
+/// menu marks the whole series. The "…" button means none of this needs a long
 /// press, which is easy to miss on the remote and in the Simulator.
 struct SeriesDetailView: View {
     @Environment(AppModel.self) private var model
@@ -42,6 +42,8 @@ private struct SeriesDetailContent: View {
     @State private var newestFirst = false
     @State private var reader: ReaderRoute?
     @State private var markError: MarkError?
+    /// Apple TV: a change to many chapters' read marks waiting for OK.
+    @State private var confirmBulk: BulkMark?
     /// Which libraries/categories of its server the series is in.
     @State private var placement: SeriesPlacement?
     #if os(iOS)
@@ -86,6 +88,55 @@ private struct SeriesDetailContent: View {
         let id = UUID()
         var title: String
         var message: String
+    }
+
+    /// A change to many chapters' read marks at once. On iPhone and iPad it
+    /// happens right away with Undo at the bottom of the screen; on Apple
+    /// TV it asks first (docs/CONTROLS.md, "Undo and confirmations").
+    private enum BulkMark: Identifiable {
+        /// Chapters to mark read: every unread one, or the ones before a
+        /// chapter (Mark Previous as Read).
+        case read([Chapter], previous: Bool)
+        /// The whole series; the chapters that were read or started, to put back.
+        case seriesUnread(hadProgress: [Chapter])
+
+        var id: String {
+            switch self {
+            case .read(let c, let previous): return "read-\(previous)-\(c.count)"
+            case .seriesUnread: return "unread"
+            }
+        }
+
+        static func chapters(_ n: Int) -> String { n == 1 ? "1 chapter" : "\(n) chapters" }
+
+        var notice: String {
+            switch self {
+            case .read(let c, _): return "Marked \(Self.chapters(c.count)) read"
+            case .seriesUnread: return "Marked the series unread"
+            }
+        }
+
+        var question: String {
+            switch self {
+            case .read(let c, true): return "Mark \(Self.chapters(c.count)) before this one as read?"
+            case .read: return "Mark the whole series as read?"
+            case .seriesUnread: return "Mark the whole series as unread?"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .read(let c, _): return "\(Self.chapters(c.count)) will show as read."
+            case .seriesUnread: return "Every chapter shows as unread and your place in the series is cleared."
+            }
+        }
+
+        var confirm: String {
+            switch self {
+            case .read: return "Mark as Read"
+            case .seriesUnread: return "Mark as Unread"
+            }
+        }
     }
     @FocusState private var focus: Field?
     #if os(iOS)
@@ -135,11 +186,10 @@ private struct SeriesDetailContent: View {
                 ToolbarItem(placement: .primaryAction) { downloadMenu(detail, downloads: downloads) }
             }
         }
-        .confirmationDialog(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads, titleVisibility: .visible) {
-            Button("Delete Downloads", role: .destructive) { model.downloads?.deleteAll(of: series.ref) }
-                .accessibilityIdentifier("series.download.deleteConfirm")
-        } message: {
-            Text("They can be downloaded again.")
+        .confirmDestructive(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads,
+                            action: "Delete Downloads", actionID: "series.download.deleteConfirm",
+                            message: "They can be downloaded again.") {
+            model.downloads?.deleteAll(of: series.ref)
         }
         #endif
         .task { await load() }
@@ -155,11 +205,21 @@ private struct SeriesDetailContent: View {
         }
         .sheet(isPresented: $showsTracking) {
             SeriesTrackingView(series: summary)
+                .outsideTabMenu()
         }
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(markError?.message ?? "")
+        }
+        // Apple TV only: iPhone and iPad offer Undo instead of asking.
+        .alert(confirmBulk?.question ?? "", isPresented: Binding(get: { confirmBulk != nil }, set: { if !$0 { confirmBulk = nil } }),
+               presenting: confirmBulk) { mark in
+            Button(mark.confirm, role: .destructive) { perform(mark) }
+                .accessibilityIdentifier("series.bulk.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: { mark in
+            Text(mark.message)
         }
     }
 
@@ -321,7 +381,7 @@ private struct SeriesDetailContent: View {
             // categories the series is in there.
             // Wraps (only after a dot) into the room beside the cover
             // instead of cutting off (John, 2026-11-29).
-            Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
+            Label(MetaLine.wrapping(location), panelImage: server.kind.symbolName)
                 .foregroundStyle(.secondary)
                 .lineLimit(3)
                 .accessibilityElement(children: .ignore)
@@ -563,6 +623,9 @@ private struct SeriesDetailContent: View {
                 sortButton
                 moreMenu
             }
+            // One height for the row: each label fills it (seriesActionFill),
+            // so a taller glyph in one button grows all three alike.
+            .fixedSize(horizontal: false, vertical: true)
             .buttonStyle(.bordered)
         }
         #endif
@@ -574,7 +637,7 @@ private struct SeriesDetailContent: View {
             Button {
                 open(action.chapter)
             } label: {
-                Label(action.label, systemImage: "play.fill")
+                Label(action.label, panelImage: "play.fill")
                     .lineLimit(1)
                     #if os(iOS)
                     .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
@@ -594,7 +657,8 @@ private struct SeriesDetailContent: View {
         return Button {
             model.toggleFavorite(summary)
         } label: {
-            Label(favorite ? "Favorited" : "Favorite", systemImage: favorite ? "heart.fill" : "heart")
+            Label(favorite ? "Favorited" : "Favorite", panelImage: favorite ? "heart.fill" : "heart")
+                .seriesActionFill()
         }
         .accessibilityIdentifier("series.favorite")
         .accessibilityValue(favorite ? "on" : "off")
@@ -606,7 +670,8 @@ private struct SeriesDetailContent: View {
             Button {
                 newestFirst.toggle()
             } label: {
-                Label(newestFirst ? "Newest First" : "Oldest First", systemImage: "arrow.up.arrow.down")
+                Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
+                    .seriesActionFill()
             }
             .accessibilityIdentifier("series.sort")
         }
@@ -617,16 +682,16 @@ private struct SeriesDetailContent: View {
         if let detail {
             Menu {
                 Button {
-                    markRead(detail.chapters.filter { !$0.isRead })
+                    bulk(.read(detail.chapters.filter { !$0.isRead }, previous: false))
                 } label: {
-                    Label("Mark Series as Read", systemImage: "checkmark.circle")
+                    Label("Mark Series as Read", panelImage: "checkmark.circle")
                 }
                 .disabled(detail.chapters.allSatisfy(\.isRead))
                 .accessibilityIdentifier("series.more.read")
                 Button {
-                    markUnread(nil)
+                    bulk(.seriesUnread(hadProgress: detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }))
                 } label: {
-                    Label("Mark Series as Unread", systemImage: "circle")
+                    Label("Mark Series as Unread", panelImage: "circle")
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
@@ -635,7 +700,7 @@ private struct SeriesDetailContent: View {
                     Button {
                         showsTracking = true
                     } label: {
-                        Label("Tracking", systemImage: "chart.line.uptrend.xyaxis")
+                        Label("Tracking", panelImage: "chart.line.uptrend.xyaxis")
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
@@ -645,27 +710,29 @@ private struct SeriesDetailContent: View {
                 // ellipsis alone is a few points high, which made a shorter
                 // capsule (John, 2026-11-29). Hidden, zero-width copies of
                 // the neighbours' labels give it their height; the ellipsis
-                // gives the width, at least a square button.
+                // sits on top, at least a square button.
                 ZStack {
                     // fixedSize first: proposed zero width, a label would
                     // wrap a letter per line and grow very tall.
-                    Label("Favorite", systemImage: "heart")
+                    Label("Favorite", panelImage: "heart")
                         .lineLimit(1)
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
-                    Label("Oldest First", systemImage: "arrow.up.arrow.down")
+                    Label("Oldest First", panelImage: "arrow.up.arrow.down")
                         .lineLimit(1)
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
-                    Image(systemName: "ellipsis")
-                        .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
                 }
+                .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
+                // An overlay, so the glyph never sets the height.
+                .overlay { Image(panelName: "ellipsis") }
+                .seriesActionFill()
                 .accessibilityElement()
                 .accessibilityLabel("More")
                 #else
-                Label("More", systemImage: "ellipsis")
+                Label("More", panelImage: "ellipsis")
                 #endif
             }
             .accessibilityIdentifier("series.more")
@@ -709,7 +776,7 @@ private struct SeriesDetailContent: View {
                         Button {
                             model.setFillsReleaseGaps(nil, for: ref)
                         } label: {
-                            Label("Reset Fill Gaps", systemImage: "arrow.uturn.backward")
+                            Label("Reset Fill Gaps", panelImage: "arrow.uturn.backward")
                         }
                         .accessibilityIdentifier("series.release.fillGaps.reset")
                     }
@@ -717,7 +784,7 @@ private struct SeriesDetailContent: View {
             } label: {
                 #if os(tvOS)
                 // Its whole name: a cut-off "All Releas…" read as broken.
-                Label(picked ?? "All Releases", systemImage: "person.2")
+                Label(picked ?? "All Releases", panelImage: "person.2")
                     .lineLimit(1)
                     .fixedSize()
                 #else
@@ -727,7 +794,7 @@ private struct SeriesDetailContent: View {
                     Text(picked ?? "All Releases")
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    Image(systemName: "chevron.up.chevron.down")
+                    Image(panelName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
                 .font(.callout.weight(.semibold))
@@ -778,13 +845,11 @@ private struct SeriesDetailContent: View {
                 ForEach(chapters) { chapter in
                     let earlier = detail.chapters(before: chapter)
                     ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
-                               seriesHasProgress: detail.hasProgress,
                                hasUnreadBefore: earlier.contains { !$0.isRead },
                                open: { open(chapter) },
                                markRead: { markRead([chapter]) },
                                markUnread: { markUnread([chapter]) },
-                               markPreviousRead: { markRead(earlier.filter { !$0.isRead }) },
-                               markSeriesUnread: { markUnread(nil) })
+                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
                         #if os(iOS)
                         .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                         #endif
@@ -829,7 +894,7 @@ private struct SeriesDetailContent: View {
                     Button {
                         downloads.download(choice, of: detail)
                     } label: {
-                        Label(choice.title, systemImage: "arrow.down.circle")
+                        Label(choice.title, panelImage: "arrow.down.circle")
                     }
                     .disabled(offline || picked.allSatisfy { downloads.rowState(for: $0).isOnDevice })
                     .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
@@ -844,13 +909,13 @@ private struct SeriesDetailContent: View {
                 Button(role: .destructive) {
                     confirmsDeleteDownloads = true
                 } label: {
-                    Label("Delete Downloads", systemImage: "trash")
+                    Label("Delete Downloads", panelImage: "trash")
                 }
                 .disabled(downloads.entries(of: series.ref).isEmpty)
                 .accessibilityIdentifier("series.download.delete")
             }
         } label: {
-            Label("Download", systemImage: "arrow.down.circle")
+            Label("Download", panelImage: "arrow.down.circle")
         }
         .accessibilityIdentifier("series.download")
     }
@@ -870,7 +935,7 @@ private struct SeriesDetailContent: View {
                 Text(value.title).tag(Optional(value))
             }
         } label: {
-            Image(systemName: "clock.arrow.circlepath")
+            Image(panelName: "clock.arrow.circlepath")
             Text("Remove After Reading")
             Text(choice.isOverride ? choice.value.title : "Default (\(choice.profileDefault.title))")
         }
@@ -881,7 +946,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setRemoveAfterReading(nil, for: ref)
             } label: {
-                Label("Reset Remove After Reading", systemImage: "arrow.uturn.backward")
+                Label("Reset Remove After Reading", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.removeAfterReading.reset")
         }
@@ -900,7 +965,7 @@ private struct SeriesDetailContent: View {
                 Text(KeepNextUnread.title(count)).tag(Optional(count))
             }
         } label: {
-            Image(systemName: "arrow.down.to.line.circle")
+            Image(panelName: "arrow.down.to.line.circle")
             Text("Keep Next Chapters Downloaded")
             Text(choice.subtitle)
         }
@@ -911,7 +976,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setKeepNextUnread(nil, for: ref, detail: detail)
             } label: {
-                Label("Reset Keep Next Chapters Downloaded", systemImage: "arrow.uturn.backward")
+                Label("Reset Keep Next Chapters Downloaded", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.keepNextUnread.reset")
         }
@@ -933,7 +998,7 @@ private struct SeriesDetailContent: View {
             Text(AutoDownloadNew.title(true)).tag(Optional(true))
             Text(AutoDownloadNew.title(false)).tag(Optional(false))
         } label: {
-            Image(systemName: "sparkles")
+            Image(panelName: "sparkles")
             Text("Auto-Download New Chapters")
             Text(subtitle)
         }
@@ -945,7 +1010,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setAutoDownloadNew(nil, for: ref, detail: detail)
             } label: {
-                Label("Reset Auto-Download New Chapters", systemImage: "arrow.uturn.backward")
+                Label("Reset Auto-Download New Chapters", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.autoNew.reset")
         }
@@ -968,6 +1033,37 @@ private struct SeriesDetailContent: View {
         }
         #endif
         reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page)
+    }
+
+    /// A many-chapter change: Apple TV asks first, iPhone and iPad do it
+    /// and offer Undo.
+    private func bulk(_ mark: BulkMark) {
+        if Platform.isTV {
+            confirmBulk = mark
+        } else {
+            perform(mark)
+        }
+    }
+
+    private func perform(_ mark: BulkMark) {
+        let snapshot = model.progressSnapshot(series.ref)
+        let changed: [Chapter]
+        switch mark {
+        case .read(let chapters, _):
+            changed = chapters
+            markRead(chapters)
+        case .seriesUnread(let hadProgress):
+            changed = hadProgress
+            markUnread(nil)
+        }
+        guard !Platform.isTV else { return }
+        let libraryID = summary.libraryID
+        model.undoCenter.post(mark.notice) { [model] in
+            Task {
+                await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
+                await load()
+            }
+        }
     }
 
     /// Shows the chapters as read right away, then saves and reloads.
@@ -1037,18 +1133,28 @@ enum SeriesActionMetrics {
 }
 #endif
 
+private extension View {
+    /// Touch: the label fills the action row's height, so Favorite, the
+    /// sort button and "…" are one height whichever glyph is tallest.
+    @ViewBuilder func seriesActionFill() -> some View {
+        #if os(iOS)
+        frame(maxHeight: .infinity)
+        #else
+        self
+        #endif
+    }
+}
+
 private struct ChapterRow: View {
     let chapter: Chapter
     /// The release group, when the series has more than one.
     let group: String?
-    let seriesHasProgress: Bool
     /// Some chapter before this one is unread.
     let hasUnreadBefore: Bool
     let open: () -> Void
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
-    let markSeriesUnread: () -> Void
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     /// When a swipe last moved this row (`ChapterSwipeAction`).
@@ -1089,7 +1195,7 @@ private struct ChapterRow: View {
             Button(action: tapped) {
                 #if os(tvOS)
                 HStack(spacing: 24) {
-                    Image(systemName: icon)
+                    Image(panelName: icon)
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: 40)
                     Text(chapter.title)
@@ -1120,7 +1226,7 @@ private struct ChapterRow: View {
                 // Touch: the details go under the title so long titles
                 // keep their room on a phone.
                 HStack(spacing: Space.m) {
-                    Image(systemName: icon)
+                    Image(panelName: icon)
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: Size.icon)
                     VStack(alignment: .leading, spacing: Space.xxs) {
@@ -1213,11 +1319,11 @@ private struct ChapterRow: View {
             switch download.state {
             case .none:
                 if download.canDownload {
-                    Button(action: download.download) { Label("Download", systemImage: "arrow.down.circle") }
+                    Button(action: download.download) { Label("Download", panelImage: "arrow.down.circle") }
                         .accessibilityIdentifier("\(prefix).download")
                 }
             case .failed, .paused:
-                Button(action: download.retry) { Label("Retry Download", systemImage: "arrow.clockwise") }
+                Button(action: download.retry) { Label("Retry Download", panelImage: "arrow.clockwise") }
                     .accessibilityIdentifier("\(prefix).retryDownload")
                 deleteDownloadItem(prefix: prefix, download: download)
             case .queued, .downloading, .downloaded:
@@ -1228,7 +1334,7 @@ private struct ChapterRow: View {
 
     private func deleteDownloadItem(prefix: String, download: ChapterDownloadContext) -> some View {
         Button(role: .destructive, action: download.delete) {
-            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", systemImage: "trash")
+            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", panelImage: "trash")
         }
         .accessibilityIdentifier("\(prefix).deleteDownload")
     }
@@ -1241,7 +1347,7 @@ private struct ChapterRow: View {
         Menu {
             items(prefix: "chapter.actions")
         } label: {
-            Label("Chapter Options", systemImage: "ellipsis")
+            Label("Chapter Options", panelImage: "ellipsis")
                 .labelStyle(.iconOnly)
         }
         .accessibilityIdentifier("chapterOptions.\(chapter.id)")
@@ -1253,27 +1359,24 @@ private struct ChapterRow: View {
     private func items(prefix: String) -> some View {
         if chapter.readState != .read {
             Button(action: markRead) {
-                Label("Mark as Read", systemImage: "checkmark.circle")
+                Label("Mark as Read", panelImage: "checkmark.circle")
             }
             .accessibilityIdentifier("\(prefix).read")
         }
         if chapter.readState != .unread {
             Button(action: markUnread) {
-                Label("Mark as Unread", systemImage: "circle")
+                Label("Mark as Unread", panelImage: "circle")
             }
             .accessibilityIdentifier("\(prefix).unread")
         }
         if hasUnreadBefore {
             Button(action: markPreviousRead) {
-                Label("Mark Previous as Read", systemImage: "text.badge.checkmark")
+                Label("Mark Previous as Read", panelImage: "text.badge.checkmark")
             }
             .accessibilityIdentifier("\(prefix).previousRead")
         }
-        Button(action: markSeriesUnread) {
-            Label("Mark Series as Unread", systemImage: "circle.dashed")
-        }
-        .disabled(!seriesHasProgress)
-        .accessibilityIdentifier("\(prefix).seriesUnread")
+        // Mark Series as Unread lives only in the series "…" menu
+        // (John, 2026-12-05), never on a chapter row.
         #if os(iOS)
         Section { downloadItems(prefix: prefix) }
         #endif

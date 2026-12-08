@@ -9,6 +9,25 @@ extension AppModel {
                            favorites: favorites.count, bookmarks: visibleBookmarks.count)
     }
 
+    /// The profile's reading log over a range of days.
+    func readingSummary(_ range: ReadingRange) -> ReadingRangeSummary {
+        state.readingSummary(profile: activeProfile.id, range: range)
+    }
+
+    /// What the profile read on one day; series it can't see are counted
+    /// in the day's totals and not listed.
+    func dayReading(_ day: Date) -> DayReading {
+        state.dayReading(profile: activeProfile.id, gates: contentGates, on: day)
+    }
+
+    /// The series the profile read longest over the summary's days, at most
+    /// `StatsMetrics.mostReadCount`; ones it can't see by name are left out.
+    func mostRead(_ summary: ReadingRangeSummary) -> [SeriesReading] {
+        guard let first = summary.days.first?.day, let last = summary.days.last?.day else { return [] }
+        let breakdown = state.readingBreakdown(profile: activeProfile.id, gates: contentGates, from: first, through: last)
+        return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
+    }
+
     /// The first day in the profile's reading log, if any.
     var readingLogStart: Date? {
         state.profileData[activeProfile.id.uuidString]?.activity?.days.keys
@@ -16,33 +35,104 @@ extension AppModel {
     }
 }
 
-/// Collection > Stats: tiles for reading time, streak and counts, then the
-/// last 30 days as a bar chart. Nothing here takes focus on Apple TV, so it
-/// fits under the section tabs without scrolling on a 1080p screen.
+/// Collection > Stats. From the top: tiles for now (today, streak, read
+/// state), then one stretch of the reading log picked with the range tabs:
+/// its tiles, minutes per day (per month for Year and All), the series
+/// read longest (Most Read), the genres and tags the reading went to
+/// (`StatsFacets`), and a calendar whose days open what was read that day
+/// (`StatsDayView`).
+///
+/// On Apple TV the range tabs, the Most Read rows and the days with
+/// reading take focus; days without reading and everything else are plain.
 struct StatsSection: View {
     @Environment(AppModel.self) private var model
+    @Binding var path: NavigationPath
+    @State private var range: ReadingRange = .month
+    @FocusState private var focus: String?
 
     var body: some View {
         let stats = model.readingStats
+        let summary = model.readingSummary(range)
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
-                                         alignment: .leading)],
-                      alignment: .leading, spacing: StatsMetrics.gap) {
-                ForEach(tiles(stats), id: \.id) { tile in
-                    StatTile(value: tile.value, label: tile.label)
-                        .accessibilityIdentifier("stats.\(tile.id)")
-                }
-            }
-            chart(stats.recentDays)
+            tileGrid(tiles(stats), prefix: "stats")
             Text(footnote)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stats.footnote")
+            SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
+                          identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
+                          focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
+                // The whole width is one focus area, so Down from the
+                // section tabs and Up from any day lands on the range tabs.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .tvFocusSection()
+            tileGrid(tiles(summary), prefix: "stats.range")
+            if summary.days.isEmpty {
+                Text("Days you read show up here.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("stats.empty")
+            } else {
+                chart(summary)
+                if StatsPart.mostRead.isOpen {
+                    mostRead(model.mostRead(summary))
+                }
+                let tally = model.readingFacets(summary)
+                if StatsPart.genres.isOpen, !tally.isEmpty {
+                    StatsFacets(tally: tally)
+                }
+                // Last: under Year and All it is the longest part.
+                if StatsPart.calendar.isOpen {
+                    StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
+                                  best: summary.bestDay?.reading.seconds ?? 0) { day in
+                        path.append(StatsDayRoute(day: day.day))
+                    }
+                }
+            }
+        }
+        .task(id: range) {
+            if StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range)) }
         }
         // On the screen margin line with the section tabs and Favorites.
         .padding(.top, Space.l)
         .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+    }
+
+    /// The series read longest in the range, most time first. Only series
+    /// the profile can see by name (`AppState.readingBreakdown`); with none
+    /// to name there is no section.
+    @ViewBuilder
+    private func mostRead(_ series: [SeriesReading]) -> some View {
+        if !series.isEmpty {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("Most Read")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                RowCard(tvSpacing: 12, separatorLeading: HistoryMetrics.coverWidth + Space.m) {
+                    ForEach(series) { entry in
+                        StatsSeriesRow(series: entry.series, detail: detail(entry),
+                                       trailing: Self.duration(entry.reading.seconds),
+                                       identifier: "stats.mostRead.\(entry.series.ref.seriesID)") {
+                            path.append(entry.series)
+                        }
+                    }
+                }
+                .tvFocusSection()
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("stats.mostRead")
+        }
+    }
+
+    /// "120 pages", with the server when there are several.
+    private func detail(_ entry: SeriesReading) -> String {
+        var parts = [entry.reading.pages == 1 ? "1 page" : "\(entry.reading.pages.formatted()) pages"]
+        if model.servers.count > 1, let server = model.state.server(entry.series.ref.serverID) {
+            parts.append(server.name)
+        }
+        return parts.joined(separator: " · ")
     }
 
     private struct Tile { let id: String; let value: String; let label: String }
@@ -53,12 +143,22 @@ struct StatsSection: View {
         var id: Date { day }
     }
 
+    private func tileGrid(_ tiles: [Tile], prefix: String) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
+                                     alignment: .leading)],
+                  alignment: .leading, spacing: StatsMetrics.gap) {
+            ForEach(tiles, id: \.id) { tile in
+                StatTile(value: tile.value, label: tile.label)
+                    .accessibilityIdentifier("\(prefix).\(tile.id)")
+            }
+        }
+    }
+
+    /// What is true now, whatever range is open.
     private func tiles(_ s: ReadingStats) -> [Tile] {
         [
             Tile(id: "today", value: Self.duration(s.today.seconds), label: "Today"),
-            Tile(id: "week", value: Self.duration(s.lastSevenDays.seconds), label: "Last 7 Days"),
-            Tile(id: "streak", value: s.streak == 1 ? "1 day" : "\(s.streak) days", label: "Streak"),
-            Tile(id: "pages", value: s.logged.pages.formatted(), label: "Pages Read"),
+            Tile(id: "streak", value: Self.days(s.streak), label: "Streak"),
             Tile(id: "chapters", value: s.chaptersRead.formatted(), label: "Chapters Read"),
             Tile(id: "series", value: s.seriesStarted.formatted(), label: "Series Read"),
             Tile(id: "caughtUp", value: s.seriesCaughtUp.formatted(), label: "Up to Date"),
@@ -67,25 +167,40 @@ struct StatsSection: View {
         ]
     }
 
-    private func chart(_ days: [ReadingDay]) -> some View {
-        let today = Calendar.current.startOfDay(for: Date())
-        let points: [ChartPoint] = days.enumerated().compactMap { i, d in
-            Calendar.current.date(byAdding: .day, value: i - (days.count - 1), to: today)
-                .map { ChartPoint(day: $0, minutes: d.seconds / 60) }
-        }
+    /// The open range of the reading log.
+    private func tiles(_ s: ReadingRangeSummary) -> [Tile] {
+        let daysRead = s.range == .all ? s.activeDays.formatted() : "\(s.activeDays) of \(s.days.count)"
+        let best = s.bestDay.map { "Best Day, \($0.day.formatted(.dateTime.month(.abbreviated).day()))" } ?? "Best Day"
+        return [
+            Tile(id: "time", value: Self.duration(s.total.seconds), label: "Time Read"),
+            Tile(id: "pages", value: s.total.pages.formatted(), label: "Pages Read"),
+            Tile(id: "days", value: daysRead, label: "Days Read"),
+            Tile(id: "best", value: Self.duration(s.bestDay?.reading.seconds ?? 0), label: best),
+            Tile(id: "longestStreak", value: Self.days(s.longestStreak?.days ?? 0), label: "Longest Streak"),
+        ]
+    }
+
+    private func chart(_ summary: ReadingRangeSummary) -> some View {
+        let monthly = summary.range.showsMonths
+        let points: [ChartPoint] = monthly
+            ? ReadingCalendar.months(summary.days).map { ChartPoint(day: $0.month, minutes: $0.reading.seconds / 60) }
+            : summary.days.map { ChartPoint(day: $0.day, minutes: $0.reading.seconds / 60) }
+        let label: Date.FormatStyle = monthly ? .dateTime.month(.abbreviated)
+            : (summary.range == .week ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
         return VStack(alignment: .leading, spacing: Space.xs) {
-            Text("Minutes Read, Last 30 Days")
+            Text(monthly ? "Minutes Read per Month" : "Minutes Read per Day")
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(.secondary)
             Chart(points) { point in
-                BarMark(x: .value("Day", point.day, unit: .day), y: .value("Minutes", point.minutes))
+                BarMark(x: .value("Day", point.day, unit: monthly ? .month : .day),
+                        y: .value("Minutes", point.minutes))
             }
             .chartXAxis {
-                // A label every week from the oldest day, each starting at
-                // its tick, so none runs past the chart's trailing edge.
-                AxisMarks(values: weekTicks(points)) { _ in
+                // Each label starts at its tick, so none runs past the
+                // chart's trailing edge.
+                AxisMarks(values: ticks(points, range: summary.range)) { _ in
                     AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .topLeading)
+                    AxisValueLabel(format: label, anchor: .topLeading)
                 }
             }
             .frame(height: StatsMetrics.chartHeight)
@@ -93,11 +208,18 @@ struct StatsSection: View {
         }
     }
 
-    /// The oldest day and every seventh day after it, leaving out the last
-    /// week so the newest label has room before the trailing edge.
-    private func weekTicks(_ points: [ChartPoint]) -> [Date] {
+    /// Where the chart's labels go: every day of a week; every seventh day
+    /// of a month, leaving out the last week so the newest label has room
+    /// before the trailing edge; at most seven months of a longer range.
+    private func ticks(_ points: [ChartPoint], range: ReadingRange) -> [Date] {
         let days = points.map(\.day)
-        return stride(from: 0, to: max(days.count - 7, 1), by: 7).map { days[$0] }
+        switch range {
+        case .week: return days
+        case .month: return stride(from: 0, to: max(days.count - 7, 1), by: 7).map { days[$0] }
+        case .year, .all:
+            let step = max(Int((Double(days.count) / 7).rounded(.up)), 1)
+            return stride(from: 0, to: days.count, by: step).map { days[$0] }
+        }
     }
 
     private var footnote: String {
@@ -108,12 +230,23 @@ struct StatsSection: View {
         return "Reading time and pages are counted since \(start.formatted(date: .long, time: .omitted)). " + counts
     }
 
+    static func days(_ count: Int) -> String { count == 1 ? "1 day" : "\(count) days" }
+
     /// "1h 5m", "12m", "0m": short enough for the narrowest tile.
     static func duration(_ seconds: Double) -> String {
         let minutes = Int((seconds / 60).rounded(.down))
         return Duration.seconds(minutes * 60)
             .formatted(.units(allowed: [.hours, .minutes], width: .narrow, zeroValueUnits: .hide))
             .ifEmpty("0 min")
+    }
+}
+
+extension StatsSection {
+    /// "1 hour, 5 minutes", for VoiceOver.
+    static func spokenDuration(_ seconds: Double) -> String {
+        let minutes = max(Int((seconds / 60).rounded(.down)), seconds > 0 ? 1 : 0)
+        return Duration.seconds(minutes * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .wide, zeroValueUnits: .hide))
     }
 }
 
@@ -150,4 +283,20 @@ enum StatsMetrics {
     static let gap: CGFloat = platformValue(tv: Space.m, touch: Space.s)
     static let tilePadding: CGFloat = platformValue(tv: Space.m, touch: Space.s)
     static let chartHeight: CGFloat = platformValue(tv: 210, touch: 180)
+    /// One calendar block (a month, or a short range): seven day cells
+    /// across. Apple TV cells stay at least `Size.minTarget` (66 pt) wide.
+    static let blockMinWidth: CGFloat = platformValue(tv: 510, touch: 280)
+    static let blockMaxWidth: CGFloat = platformValue(tv: 580, touch: 364)
+    /// Between two blocks.
+    static let blockGap: CGFloat = platformValue(tv: Space.l, touch: Space.xl)
+    /// Series listed under Most Read.
+    static let mostReadCount = 5
+    /// Names listed under Genres and under Tags.
+    static let facetCount = 5
+    /// Series whose genres one visit to Stats asks the servers for.
+    static let facetFetches = 20
+    static let facetRowGap: CGFloat = Space.s
+    static let facetBarHeight: CGFloat = platformValue(tv: 8, touch: 6)
+    /// Between two days.
+    static let cellGap: CGFloat = platformValue(tv: Space.xs, touch: Space.xs)
 }
