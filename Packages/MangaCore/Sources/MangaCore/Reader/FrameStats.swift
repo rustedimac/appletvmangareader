@@ -33,6 +33,12 @@ public struct FrameStats: Equatable, Sendable {
     public private(set) var pageChangeWorst: Double = 0
     /// Frames still to come that count as right after a page change.
     private var pageChangeFrames = 0
+    /// Frames whose movement differed sharply from the frame before: the
+    /// strip changed speed in one frame, which reads as a skip even when no
+    /// frame is late (a click restarting a glide, uneven touch samples).
+    public private(set) var jumps = 0
+    /// The previous frame's movement in points (0 when resting).
+    private var lastStep: Double = 0
 
     /// How many frames after a page change count towards it: the frame the
     /// change happened in can only come late at the next callback, and a
@@ -71,6 +77,20 @@ public struct FrameStats: Equatable, Sendable {
         }
     }
 
+    /// Adds one frame's movement in points (signed). A frame that moves
+    /// much more or less than the one before counts as a jump; starting
+    /// from rest and coming to rest don't.
+    public mutating func addMotion(step: Double) {
+        defer { lastStep = step }
+        guard abs(step) > 0.5, abs(lastStep) > 0.5 else { return }
+        let change = abs(step - lastStep)
+        if change > max(Self.jumpPoints, Self.jumpShare * max(abs(step), abs(lastStep))) { jumps += 1 }
+    }
+
+    /// A frame-to-frame change in movement past both of these is a jump.
+    public static let jumpPoints: Double = 4
+    public static let jumpShare: Double = 0.6
+
     /// Milliseconds of hitches per second of motion.
     public var hitchRatio: Double { movingTime > 0 ? hitchTime * 1000 / movingTime : 0 }
 
@@ -102,10 +122,10 @@ public struct FrameStats: Equatable, Sendable {
     }
 
     /// Machine-readable for UI tests: "frames=… fps=… hz=… hitch=… dropped=…
-    /// worstms=… pages=… pagehitches=… pageworstms=…".
+    /// worstms=… pages=… pagehitches=… pageworstms=… jumps=…".
     public var report: String {
-        String(format: "frames=%ld fps=%.1f hz=%ld hitch=%.2f dropped=%ld worstms=%.1f pages=%ld pagehitches=%ld pageworstms=%.1f",
+        String(format: "frames=%ld fps=%.1f hz=%ld hitch=%.2f dropped=%ld worstms=%.1f pages=%ld pagehitches=%ld pageworstms=%.1f jumps=%ld",
                frames, fps, refreshRate, hitchRatio, droppedFrames, worstInterval * 1000,
-               pageChanges, pageChangeHitches, pageChangeWorst * 1000)
+               pageChanges, pageChangeHitches, pageChangeWorst * 1000, jumps)
     }
 }

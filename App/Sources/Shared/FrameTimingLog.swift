@@ -26,6 +26,13 @@ final class FrameTimingLog {
         shared = FrameTimingLog(handle: handle)
     }
 
+    /// Adds a line of its own ("focus=12 cols=6"), stamped with the time.
+    /// Nothing happens unless the log is on.
+    static func note(_ text: @autoclosure () -> String) {
+        guard let shared else { return }
+        shared.buffer += String(format: "t=%.4f ", CACurrentMediaTime()) + text() + "\n"
+    }
+
     private init(handle: FileHandle) {
         self.handle = handle
         let proxy = Proxy()

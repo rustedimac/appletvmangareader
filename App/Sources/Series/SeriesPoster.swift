@@ -761,6 +761,13 @@ struct SeriesGrid: View {
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
+        // `-frameTimingLog`: when focus reaches which poster, for
+        // GridPressSpeedUITests (docs/MEASURING.md).
+        .onChange(of: focus?.wrappedValue) { _, ref in
+            guard FrameTimingLog.shared != nil, let ref,
+                  let index = series.firstIndex(where: { $0.ref == ref }) else { return }
+            FrameTimingLog.note("focus=\(index) cols=\(fit.columns.count)")
+        }
     }
 }
 

@@ -532,6 +532,11 @@ final class WebtoonScrollDriver {
     private var lastTick: CFTimeInterval = 0
     /// The display link's timestamp at the previous frame (0 at a start).
     private var lastFrame: CFTimeInterval = 0
+    /// The offset the previous frame showed, for `onMotion`.
+    private var lastShownOffset: CGFloat = 0
+    /// Each frame while moving: how far the strip moved since the previous
+    /// frame, in points, whoever moved it (the meter's jump count).
+    var onMotion: ((CGFloat) -> Void)?
     private var link: CADisplayLink?
     /// How long a press must be held before it turns into continuous scrolling.
     let holdDelay: CFTimeInterval = 0.5
@@ -643,8 +648,12 @@ final class WebtoonScrollDriver {
 
     private func tick(_ link: CADisplayLink) {
         guard let scrollView else { stop(); return }
-        if lastFrame > 0 { onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp) }
+        if lastFrame > 0 {
+            onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp)
+            onMotion?(scrollView.contentOffset.y - lastShownOffset)
+        }
         lastFrame = link.timestamp
+        lastShownOffset = scrollView.contentOffset.y
         // Positions are for the moment this frame reaches the screen, and
         // steps are measured between those moments, so every frame moves by
         // the same amount at a steady rate (the time this code happens to

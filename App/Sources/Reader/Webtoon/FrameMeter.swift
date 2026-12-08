@@ -34,6 +34,9 @@ final class FrameMeter {
         }
     }
 
+    /// How far the strip moved since the previous frame (jumps in speed).
+    func recordMotion(step: Double) { stats.addMotion(step: step) }
+
     /// The reading position moved to another page while the strip moves:
     /// the next frames show what that change costs.
     func notePageChange() { stats.notePageChange() }
