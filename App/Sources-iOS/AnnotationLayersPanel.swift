@@ -91,7 +91,7 @@ struct AnnotationLayersPanel: View {
             } label: {
                 HStack {
                     Text(layer.name)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu
                         .foregroundStyle(layer.isVisible ? .primary : .secondary)
                     Spacer(minLength: Space.s)
                     if active {
@@ -106,6 +106,7 @@ struct AnnotationLayersPanel: View {
             .buttonStyle(.plain)
             .accessibilityLabel(layer.name)
             .accessibilityAddTraits(active ? .isSelected : [])
+            .fullTextMenu(layer.name)
         }
     }
 

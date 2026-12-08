@@ -119,11 +119,11 @@ struct SettingsValueRow: View {
                     Text(title)
                 }
             }
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             Spacer(minLength: 0)
             HStack(spacing: Space.s) {
                 Text(value)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: opens the choices, which list it
                     .foregroundStyle(.secondary)
                 if showsChevron {
                     SettingsChevron()

@@ -156,21 +156,22 @@ private struct TrackerMediaRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 #if os(tvOS)
-                Text(media.title).lineLimit(2)
+                Text(media.title).fullTextOnFocus(2)
                 #else
-                Text(media.title).lineLimit(2).foregroundStyle(Color(uiColor: .label))
+                Text(media.title).fullTextOnFocus(2).foregroundStyle(Color(uiColor: .label))
                 #endif
                 Text(details)
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fullTextOnFocus(1)
                 if let other = media.alternativeTitles.first {
-                    Text(other).font(TextStyle.detail).foregroundStyle(.secondary).lineLimit(1)
+                    Text(other).font(TextStyle.detail).foregroundStyle(.secondary).fullTextOnFocus(1)
                 }
             }
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
+        .fullTextMenu(media.title, details, media.alternativeTitles.first)
     }
 
     private var details: String {

@@ -455,10 +455,11 @@ struct ServerEditorView: View {
                 // One element read as the name: the folder symbol's own
                 // label ("Move") isn't read.
                 Label(folderName, systemImage: "folder")
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(folderName)
                     .accessibilityIdentifier("serverEditor.folderName")
+                    .fullTextMenu(folderName)
             }
             Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
                 .accessibilityIdentifier("serverEditor.chooseFolder")

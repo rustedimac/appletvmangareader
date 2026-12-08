@@ -286,7 +286,7 @@ struct ReaderMenu: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(session.series.title)
                 .font(.headline)
-                .lineLimit(1)
+                .fullTextWraps(1)
                 .accessibilityIdentifier("reader.menu.title")
             HStack(spacing: 16) {
                 Text(session.chapter.title)
@@ -299,7 +299,7 @@ struct ReaderMenu: View {
             }
             .font(.callout)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
+            .fullTextWraps(1)
             // iPhone/iPad: the top bar has Bookmark and the page bar has
             // Pages (John, 2026-11-29), so the options don't repeat them.
             #if os(tvOS)
@@ -336,6 +336,7 @@ struct ReaderMenu: View {
         // (even the right-most) reaches the bookmark button.
         .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
+        .fullTextMenu(session.series.title, session.chapter.title)
     }
 
     /// Bookmarks the page on screen, or removes its bookmark.
@@ -346,7 +347,7 @@ struct ReaderMenu: View {
         } label: {
             Label(on ? "Remove Bookmark" : "Bookmark This Page", systemImage: on ? "bookmark.fill" : "bookmark")
                 .font(.callout)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .padding(.vertical, RowMetrics.textInset)
         }
         .disabled(session.loadState != .loaded || session.edge != nil)
@@ -362,7 +363,7 @@ struct ReaderMenu: View {
         } label: {
             Label("Pages", systemImage: "square.grid.3x1.below.line.grid.1x2")
                 .font(.callout)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .padding(.vertical, RowMetrics.textInset)
         }
         .disabled(session.loadState != .loaded || session.pageCount == 0)
@@ -470,13 +471,13 @@ struct ReaderMenu: View {
             HStack(spacing: Space.s) {
                 Text(title)
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                 Spacer(minLength: 0)
                 if marked {
                     Text("This Series")
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                 }
                 Image(systemName: isOpen ? "chevron.up" : "chevron.down")
                     .font(.body.weight(.semibold))
@@ -721,7 +722,7 @@ struct ReaderMenu: View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Text(title)
                 .font(.headline)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(identifier)
             Spacer(minLength: 0)
@@ -729,7 +730,7 @@ struct ReaderMenu: View {
                 Text("This Series")
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .accessibilityLabel("Changed for this series")
                     .accessibilityIdentifier("\(identifier).changed")
             }
@@ -762,14 +763,14 @@ struct ReaderMenu: View {
             Text(title)
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
             content()
         }
         .padding(.vertical, Space.xs)
         #else
         HStack(spacing: Space.m) {
             Text(title)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             content()
@@ -952,13 +953,13 @@ struct ReaderMenu: View {
             } else {
                 HStack(spacing: 20) {
                     Button { makeDefault() } label: {
-                        Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                        Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                             .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
                     }
                         .focused($focus, equals: "makeDefault")
                         .accessibilityIdentifier("reader.menu.makeDefault")
                     Button { session.updateSettings(profileDefault) } label: {
-                        Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                        Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                             .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
                     }
                         .focused($focus, equals: "resetToDefault")
@@ -1044,7 +1045,7 @@ struct ReaderMenu: View {
                     if !Platform.isTV { reset.brightness = picture.brightness }
                     set(\.picture, reset)
                 } label: {
-                    Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                    Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                 }
                     .disabled(picture.onThisDevice.isDefault)
                     .font(.callout)
@@ -1166,7 +1167,7 @@ struct OptionButton: View {
             HStack(spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 Text(title)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixedSize, never cut
                     .fixedSize()
             }
             .font(.callout)
@@ -1214,7 +1215,7 @@ private struct ChapterListPane: View {
         } label: {
             HStack(spacing: 20) {
                 Text(chapter.title)
-                    .lineLimit(1)
+                    .fullTextOnFocus(1)
                     .foregroundStyle(chapter.isRead && !isCurrent ? .secondary : .primary)
                 Spacer(minLength: 20)
                 if isCurrent {
@@ -1229,6 +1230,7 @@ private struct ChapterListPane: View {
         .focused(focus, equals: "chapter.\(chapter.id)")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("reader.menu.chapter.\(chapter.id)")
+        .fullTextMenu(chapter.title)
     }
 }
 
@@ -1261,7 +1263,7 @@ private struct OutlineListPane: View {
                     session.jump(toPage: stop.page)
                 } label: {
                     HStack(spacing: 20) {
-                        Text(stop.title).lineLimit(1)
+                        Text(stop.title).fullTextOnFocus(1)
                         Spacer(minLength: 20)
                         if stop.index == current {
                             Text("Reading").foregroundStyle(.secondary)
@@ -1277,6 +1279,7 @@ private struct OutlineListPane: View {
                 .focused(focus, equals: "outline.\(stop.index)")
                 .accessibilityAddTraits(stop.index == current ? .isSelected : [])
                 .accessibilityIdentifier("reader.menu.outline.\(stop.index)")
+                .fullTextMenu(stop.title)
             }
         }
         .padding(.top, ReaderMenu.MenuMetrics.paneTop)
@@ -1359,7 +1362,7 @@ private struct BookmarkListPane: View {
             HStack(spacing: 20) {
                 Image(systemName: "bookmark.fill").foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
+                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).fullTextOnFocus(1)
                     BookmarkNoteLine(note: bookmark.note)
                 }
                 Spacer(minLength: 20)
@@ -1372,6 +1375,7 @@ private struct BookmarkListPane: View {
         .focused(focus, equals: "bookmark.\(bookmark.id)")
         .accessibilityIdentifier("reader.menu.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
+            FullTextSection(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
             Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
                 noteTarget = BookmarkNoteTarget(bookmark: bookmark)
             }

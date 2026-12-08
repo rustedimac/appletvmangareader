@@ -76,7 +76,7 @@ struct HistorySection: View {
                 Text(when(entry.readAt))
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
             }
             .frame(maxWidth: .infinity)

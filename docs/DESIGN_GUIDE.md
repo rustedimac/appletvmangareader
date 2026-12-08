@@ -870,6 +870,42 @@ no platter or highlight, only so Down from the last control scrolls it into
 view (a form scrolls only by moving focus). Settings > Free Library: About
 and the title count at the top, Credits at the very bottom.
 
+### Cut-off text (`Shared/Design/FullText.swift`)
+
+Wherever text can be cut short, there is a way to see all of it, on every
+screen and device (John, 2026-12-08: "when something got cut short, there
+should always be a way to see the full info on any screen"). One pattern
+per platform:
+
+- **iPhone and iPad: long press.** A row, card, poster or label whose text
+  can be cut has a long-press menu whose title is the whole text, with Copy
+  under it. A view with a long-press menu of its own puts
+  `FullTextSection(title, detail, ...)` first in it; one with none gets
+  `.fullTextMenu(title, detail, ...)`. Chapter rows, History, posters,
+  bookmarks, Continue Reading and the reader's lists all work this way.
+- **Apple TV: focus.** Text inside something focusable uses
+  `.fullTextOnFocus(n)` in place of `.lineLimit(n)`: n lines until the row
+  has focus, then all of it (the row grows). Information text can't take
+  focus ("Information isn't focusable"), so it uses `.fullTextWraps(n)`:
+  cut to n lines on iPhone and iPad (with a long-press menu), never cut on
+  Apple TV.
+- **Long passages** (a synopsis, a collection summary): `ExpandableText`.
+- **Something that opens the whole text** needs nothing more: a poster or a
+  Continue Reading card opens the series page, a value row opens its
+  choices, a tag opens results headed with the whole tag.
+- A line that holds more than one thing puts the thing people look for
+  first and the one that can give way last: a chapter row reads
+  "Jan 26, 2023 · 17 pages · Kizen Manga", so a long team name is what gets
+  cut, never the date.
+
+`tools/check_full_text.py` (CI, every PR) makes every `.lineLimit(` and
+`.truncationMode(` in the app carry a `// full-text: <how>` note: where the
+whole text is (`long-press menu`, `opens the series page`, `menu lists
+it`), or `fixed label` for the app's own short words and numbers, never for
+a title or a name. `FullTextUITests` (iPhone/iPad and Apple TV) checks the
+chapter row: the long-press menu shows the whole title and team, and the
+focused Apple TV row grows to show them.
+
 ### Not a button, no button look
 
 John (2026-11-28): "Never put things that are not buttons in button
@@ -1329,6 +1365,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
 - [ ] A switch or picker that shows or hides rows changes only what's below it: nothing above it moves (§7 "Switches add rows below themselves").
 - [ ] Scrolling to the first item shows the title again.
+- [ ] Any text that can be cut short has a way to all of it: long press on iPhone and iPad, focus on Apple TV (§7 "Cut-off text"); `tools/check_full_text.py` passes.
 - [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
 - [ ] Looks right in both Light and Dark, on every platform ("Light and dark").
 - [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.

@@ -153,7 +153,7 @@ struct ReaderPageStrip: View {
                     } label: {
                         HStack(spacing: Space.xxs) {
                             Image(systemName: "list.bullet").imageScale(.small)
-                            Text(session.currentOutlineStop?.title ?? "Contents").lineLimit(1)
+                            Text(session.currentOutlineStop?.title ?? "Contents").lineLimit(1) // full-text: long-press menu
                         }
                         .font(.headline)
                         .contentShape(Rectangle())
@@ -162,6 +162,7 @@ struct ReaderPageStrip: View {
                     .accessibilityLabel("Contents")
                     .accessibilityValue(session.currentOutlineStop?.title ?? "")
                     .accessibilityIdentifier("reader.scrubber.contents")
+                    .fullTextMenu(session.currentOutlineStop?.title ?? "Contents")
                 } else {
                     Text("Pages").font(.headline)
                 }
@@ -260,7 +261,7 @@ struct ReaderPageStrip: View {
                 Text(isCurrent ? "\(page + 1) · Now" : "\(page + 1)")
                     .font(.caption)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
                     .foregroundStyle(isCurrent ? .primary : .secondary)
                     .frame(height: ReaderPageStripMetrics.captionHeight)

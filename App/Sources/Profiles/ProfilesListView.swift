@@ -16,7 +16,7 @@ struct ProfilesListView: View {
                     } label: {
                         HStack(spacing: Space.m) {
                             ProfileAvatarView(profile: profile, size: Size.avatarRow)
-                            Text(profile.name).lineLimit(1)
+                            Text(profile.name).fullTextOnFocus(1)
                             if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
                                 Image(systemName: "lock.fill").foregroundStyle(.secondary)
                             }
@@ -27,6 +27,7 @@ struct ProfilesListView: View {
                         }
                     }
                     .accessibilityIdentifier("profiles.row.\(profile.name)")
+                    .fullTextMenu(profile.name)
                 }
             } footer: {
                 SettingsFooter("Each profile has its own favorites, reading progress, reader settings and server logins.")

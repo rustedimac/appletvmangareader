@@ -16,7 +16,8 @@ import UIKit
 // - Apple TV: focus. Text inside something focusable uses
 //   `.fullTextOnFocus(n)` in place of `.lineLimit(n)`: cut to n lines,
 //   whole while it has focus. Information text isn't focusable on tvOS
-//   ("Information isn't focusable"), so it wraps rather than cutting.
+//   ("Information isn't focusable"), so it wraps rather than cutting:
+//   `.fullTextWraps(n)`.
 // - Long passages (a synopsis, a collection summary): `ExpandableText`.
 // - A poster, card or row that opens a page where the text is whole (the
 //   series page title) needs nothing more on Apple TV.
@@ -75,6 +76,17 @@ extension View {
     /// view (the row's button) has focus: then the whole text shows.
     func fullTextOnFocus(_ lines: Int) -> some View {
         modifier(FocusLineLimit(lines: lines))
+    }
+
+    /// `.lineLimit(lines)` on iPhone and iPad (pair it with a long-press
+    /// menu), never cut on Apple TV: information text there can't take
+    /// focus, so it wraps instead.
+    func fullTextWraps(_ lines: Int) -> some View {
+        #if os(tvOS)
+        fixedSize(horizontal: false, vertical: true)
+        #else
+        lineLimit(lines) // full-text: the caller's long-press menu
+        #endif
     }
 }
 

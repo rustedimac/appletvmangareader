@@ -72,6 +72,7 @@ private struct ServerListView: View {
                         }
                         .listRowButtonStyle()
                         .accessibilityIdentifier("library.server.\(server.name)")
+                        .fullTextMenu(server.name)
                         .accessibilityValue([model.serverIssue(for: server)?.title, model.serverCaption(server)]
                             .compactMap { $0 }.joined(separator: ", "))
                         // Counts load behind the list (`LibraryStatsStore`).
@@ -97,7 +98,7 @@ private struct ServerListView: View {
                 .frame(width: 50)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: Space.s) {
-                    Text(server.name).lineLimit(1)
+                    Text(server.name).fullTextOnFocus(1)
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
@@ -118,7 +119,7 @@ private struct ServerListView: View {
                 .frame(width: Size.icon)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.s) {
-                    Text(server.name).lineLimit(1)
+                    Text(server.name).lineLimit(1) // full-text: long-press menu
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
@@ -506,7 +507,7 @@ struct ServerLibraryView: View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(server.name)
                 .font(.title3.bold())
-                .lineLimit(1)
+                .fullTextWraps(1)
             ServerStatsLine(server: server)
         }
         // The focused icon's name gives way first.
@@ -528,7 +529,7 @@ struct ServerLibraryView: View {
                 Text(focusedOption.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .accessibilityIdentifier("library.optionName")
                 HStack(spacing: Space.l) {
                     // Its own button, first like on iPhone and iPad (John,

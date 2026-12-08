@@ -251,12 +251,12 @@ private struct StatTile: View {
             Text(value)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)

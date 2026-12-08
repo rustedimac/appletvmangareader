@@ -198,13 +198,14 @@ struct ContentSettingsView: View {
                         CategoryLevelsView(server: server, change: changeRules)
                     } label: {
                         HStack {
-                            Text(server.name).lineLimit(1)
+                            Text(server.name).lineLimit(1) // full-text: long-press menu
                             Spacer()
                             Text(summary)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .accessibilityIdentifier("content.categories.\(server.name)")
+                    .fullTextMenu(server.name)
                     #endif
                 }
             } header: {

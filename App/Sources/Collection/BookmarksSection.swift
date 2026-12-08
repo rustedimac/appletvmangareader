@@ -120,14 +120,14 @@ struct BookmarksSection: View {
                     // Leading, so the icon starts on the series heading's line.
                     .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
+                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).fullTextOnFocus(1)
                     // On a phone the page and date go under the chapter,
                     // so the chapter and note keep the row's width.
                     if stacksDetails {
                         Text("\(bookmark.pageLabel) · \(bookmark.createdAt.formatted(.dateTime.year().month(.abbreviated).day()))")
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: fixed label
                     }
                     BookmarkNoteLine(note: bookmark.note)
                 }
@@ -148,6 +148,7 @@ struct BookmarksSection: View {
         .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
+            FullTextSection(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
             Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
                 noteTarget = BookmarkNoteTarget(bookmark: bookmark)
             }

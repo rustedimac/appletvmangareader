@@ -111,7 +111,7 @@ struct SeriesBookmarksSection: View {
                         .foregroundStyle(.red)
                         #endif
                 }
-                .lineLimit(1)
+                .fullTextOnFocus(1)
                 Text(bookmark.pageLabel)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -122,6 +122,7 @@ struct SeriesBookmarksSection: View {
         .disabled(chapter == nil)
         .accessibilityIdentifier("series.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
+            FullTextSection(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle))
             Button(role: .destructive) { model.removeBookmark(bookmark) } label: {
                 Label("Remove Bookmark", systemImage: "bookmark.slash")
             }

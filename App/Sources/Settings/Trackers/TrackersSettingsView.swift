@@ -39,7 +39,8 @@ struct TrackersSettingsView: View {
                             Spacer()
                             Text(Self.status(model.trackerAccount(service)))
                                 .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .lineLimit(1) // full-text: long-press menu
+                                .fullTextMenu(Self.status(model.trackerAccount(service)))
                         }
                     }
                     .accessibilityIdentifier("trackers.\(service.rawValue)")

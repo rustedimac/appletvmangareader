@@ -331,7 +331,7 @@ private struct SeriesDetailContent: View {
         Button { DispatchQueue.main.async { lookup = Lookup(text: summary.title, source: .title) } } label: {
             Text(summary.title)
                 .font(.title2.bold())
-                .lineLimit(2)
+                .lineLimit(2) // full-text: long-press menu; tap opens choices headed with the whole title
                 .multilineTextAlignment(.leading)
         }
         .buttonStyle(.plain)
@@ -348,6 +348,7 @@ private struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
+        .fullTextMenu(summary.title)
         if let line = metaText {
             // The author names are links (`handleLookup`). A link inside
             // Text has no frame of its own, so the choices hang off a
@@ -368,7 +369,7 @@ private struct SeriesDetailContent: View {
         Button { searchInApp(summary.title) } label: {
             Text(summary.title)
                 .font(.title2.bold())
-                .lineLimit(2)
+                .fullTextOnFocus(2)
         }
         .buttonStyle(LookupTextStyle())
         .focused($focus, equals: .title)
@@ -384,10 +385,11 @@ private struct SeriesDetailContent: View {
             // instead of cutting off (John, 2026-11-29).
             Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
                 .foregroundStyle(.secondary)
-                .lineLimit(3)
+                .fullTextWraps(3)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(location)
                 .accessibilityIdentifier("series.location")
+                .fullTextMenu(location)
         }
     }
 
@@ -516,7 +518,7 @@ private struct SeriesDetailContent: View {
                     // The comma rides inside the name's button, so the
                     // platter never covers it half-way.
                     Button { searchInApp(name) } label: {
-                        Text(index < authors.count - 1 ? name + ", " : name).lineLimit(1)
+                        Text(index < authors.count - 1 ? name + ", " : name).fullTextOnFocus(1)
                     }
                     .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
                     .focused($focus, equals: .author(name))
@@ -557,7 +559,7 @@ private struct SeriesDetailContent: View {
     private func metaText(_ text: String) -> some View {
         Text(text)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label (status, counts and dots; authors are their own buttons)
             .frame(minHeight: Size.minTarget)
     }
 
@@ -636,6 +638,7 @@ private struct SeriesDetailContent: View {
                 open(action.chapter)
             } label: {
                 Label(action.label, systemImage: "play.fill")
+                    // full-text: the chapter's own row below shows its whole title
                     .lineLimit(1)
                     #if os(iOS)
                     .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
@@ -711,12 +714,12 @@ private struct SeriesDetailContent: View {
                     // fixedSize first: proposed zero width, a label would
                     // wrap a letter per line and grow very tall.
                     Label("Favorite", systemImage: "heart")
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
                     Label("Oldest First", systemImage: "arrow.up.arrow.down")
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
@@ -779,15 +782,15 @@ private struct SeriesDetailContent: View {
                 #if os(tvOS)
                 // Its whole name: a cut-off "All Releas…" read as broken.
                 Label(picked ?? "All Releases", systemImage: "person.2")
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: menu lists it
                     .fixedSize()
                 #else
                 // A quiet control on the Chapters header line: the group
                 // name (truncated) and the up-down chevrons of a menu.
                 HStack(spacing: Space.xxs) {
                     Text(picked ?? "All Releases")
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                        .lineLimit(1) // full-text: menu lists it
+                        .truncationMode(.tail) // full-text: menu lists it
                     Image(systemName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
@@ -1416,7 +1419,6 @@ private struct LookupChoices: ViewModifier {
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                        .lineLimit(2)
                         .padding(.bottom, Space.xs)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("series.lookup.title")
