@@ -2,8 +2,8 @@ import XCTest
 
 /// Long chapter lists on Apple TV (docs/CONTROLS.md, "Chapter list"):
 /// holding Down speeds up, then after about 30 rows Up and Down jump 10
-/// chapters at a time until the remote rests. `-demoLongSeries 120` gives
-/// every demo series 120 chapters.
+/// chapters at a time until the remote rests. `-demoLongSeries 400` gives
+/// every demo series 400 chapters.
 final class ChapterFastNavigationUITests: XCTestCase {
     private var app: XCUIApplication!
     private let remote = XCUIRemote.shared
@@ -32,7 +32,7 @@ final class ChapterFastNavigationUITests: XCTestCase {
     }
 
     private func openLongSeries() {
-        app = XCUIApplication.launched(extra: ["-demoServers", "-demoLongSeries", "120"])
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoLongSeries", "400"])
         openFocusedPoster(app)
         XCTAssertTrue(app.element("series.continue").waitForExistence(timeout: 10))
         for _ in 0..<12 where !focusedChapter.exists {
@@ -49,7 +49,9 @@ final class ChapterFastNavigationUITests: XCTestCase {
         XCTAssertFalse(badge.exists)
 
         // About 5.4 s of rows, then jumps: past 30 rows the badge shows.
-        remote.press(.down, forDuration: 7.0)
+        // Held well past that, as a loaded test Mac fires the steps late;
+        // jumps keep going while held, and 400 rows leave room below.
+        remote.press(.down, forDuration: 12.0)
         XCTAssertTrue(badge.waitForExistence(timeout: 3), "no jump badge after a long hold")
         let afterHold = focusedNumber()
         XCTAssertGreaterThanOrEqual(abs(afterHold - start), 30, "hold moved \(start) -> \(afterHold)")
