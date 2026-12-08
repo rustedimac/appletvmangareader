@@ -45,14 +45,14 @@ final class OfflineHomeUITests: XCTestCase {
     private func expect(_ element: XCUIElement, label text: String, timeout: TimeInterval = 15,
                         file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(text)\" in \"\(element.exists ? element.label : "<missing>")\"", file: file, line: line)
     }
 
     private func expectValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 20,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(value)\", got \"\(element.exists ? String(describing: element.value ?? "") : "<missing>")\"",
                        file: file, line: line)
     }
@@ -61,17 +61,17 @@ final class OfflineHomeUITests: XCTestCase {
     /// a Downloaded row and says so, and the chapter opens from there.
     func testDownloadedRowOpensAChapterWithTheServerUnreachable() {
         launch(["-downloadsDemo", "-downloadsDemoOfflineAfter", "1"])
-        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 15), "No posters on Home")
+        XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 15), "No posters on Home")
         posters.firstMatch.tap()
         let control = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'")).firstMatch
-        XCTAssertTrue(control.waitForExistence(timeout: 10))
+        XCTAssertTrue(control.waitForExistence(slow: 10))
         let chapterID = String(control.identifier.dropFirst("chapterDownload.".count))
         control.tap()
         expectValue(element("chapterDownload.\(chapterID)"), "downloaded")
 
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(element("shelf.downloaded").waitForExistence(timeout: 15), "No Downloaded row on Home")
+        XCTAssertTrue(element("shelf.downloaded").waitForExistence(slow: 15), "No Downloaded row on Home")
         expect(element("home.offline"), label: "are offline")
         // The note comes first, then the Downloaded row.
         XCTAssertLessThan(element("home.offline").frame.minY, element("shelf.downloaded").frame.minY)
@@ -88,7 +88,7 @@ final class OfflineHomeUITests: XCTestCase {
         expect(element("series.downloads"), label: "Offline")
         app.buttons["chapter.\(chapterID)"].tap()
         let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'")).firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 15), "The reader didn't open")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The reader didn't open")
         expectValue(page, "loaded")
     }
 
@@ -96,10 +96,10 @@ final class OfflineHomeUITests: XCTestCase {
     /// the servers; three downloaded series, newest first.
     func testUnreachableServersAreNamed() {
         launch(["-downloadsDemoStates", "-downloadsDemoUnreachable"])
-        XCTAssertTrue(element("shelf.downloaded").waitForExistence(timeout: 15))
+        XCTAssertTrue(element("shelf.downloaded").waitForExistence(slow: 15))
         expect(element("home.offline"), label: "Demo Kavita and Demo Suwayomi are offline")
         let three = app.buttons["poster.3"], two = app.buttons["poster.2"]
-        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        XCTAssertTrue(three.waitForExistence(slow: 5))
         XCTAssertLessThan(three.frame.minX, two.frame.minX, "Newest first")
         // Captions count each series' complete downloads (series 5 has two
         // done of five queued).
@@ -112,28 +112,28 @@ final class OfflineHomeUITests: XCTestCase {
     /// No network at all: the Downloaded row and the offline note.
     func testNoNetworkShowsTheOfflineNote() {
         launch(["-downloadsDemoStates", "-downloadsDemoNoNetwork"])
-        XCTAssertTrue(element("shelf.downloaded").waitForExistence(timeout: 15))
+        XCTAssertTrue(element("shelf.downloaded").waitForExistence(slow: 15))
         expect(element("home.offline"), label: "You're offline")
         // The servers' rows stay until their recheck confirms they're gone.
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
                                              object: element("shelf.recentlyUpdated"))
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15), .completed, "The servers' rows stayed")
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15 * ciSlow), .completed, "The servers' rows stayed")
     }
 
     /// The series' Keep Next Chapters Downloaded: picking 3 downloads the next three
     /// unread chapters; Reset goes back to the profile default (Off).
     func testKeepNextUnreadDownloadsTheNextChapters() {
         launch(["-downloadsDemo"])
-        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 15))
         posters.firstMatch.tap()
-        XCTAssertTrue(app.buttons["series.download"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["series.download"].waitForExistence(slow: 10))
         app.buttons["series.download"].tap()
         let keep = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
-        XCTAssertTrue(keep.waitForExistence(timeout: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
+        XCTAssertTrue(keep.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(keep).contains("Default (Off)"), shown(keep))
         keep.tap()
         let pickThree = app.descendants(matching: .any).matching(NSPredicate(format: "label == '3'")).firstMatch
-        XCTAssertTrue(pickThree.waitForExistence(timeout: 5), "No 3 in Keep Next Chapters Downloaded:\n\(app.debugDescription)")
+        XCTAssertTrue(pickThree.waitForExistence(slow: 5), "No 3 in Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         pickThree.tap()
 
         let controls = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
@@ -141,7 +141,7 @@ final class OfflineHomeUITests: XCTestCase {
         let three = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             controls.matching(downloaded).count == 3
         }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [three], timeout: 30), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [three], timeout: 30 * ciSlow), .completed,
                        "Expected 3 downloaded, got \(controls.matching(downloaded).count)")
         // The first three chapters, in order.
         let first3 = controls.allElementsBoundByIndex.prefix(3)
@@ -149,12 +149,12 @@ final class OfflineHomeUITests: XCTestCase {
 
         app.buttons["series.download"].tap()
         let kept = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
-        XCTAssertTrue(kept.waitForExistence(timeout: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
+        XCTAssertTrue(kept.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(kept).contains("3"), shown(kept))
         menuItem("series.download.keepNextUnread.reset", "Reset Keep Next Chapters Downloaded").tap()
         app.buttons["series.download"].tap()
         let reset = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
-        XCTAssertTrue(reset.waitForExistence(timeout: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
+        XCTAssertTrue(reset.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(reset).contains("Default (Off)"), shown(reset))
     }
 }

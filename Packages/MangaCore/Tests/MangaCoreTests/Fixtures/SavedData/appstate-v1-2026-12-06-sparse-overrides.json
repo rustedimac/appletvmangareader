@@ -100,7 +100,17 @@
         "fontSize": 44,
         "justified": false,
         "lineSpacing": "relaxed",
-        "theme": "sepia"
+        "theme": "sepia",
+        "fonts": {
+          "japanese": "ja.gothic",
+          "latin": "georgia"
+        },
+        "textColors": {
+          "sepia": "brown"
+        },
+        "seriesLanguages": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "korean"
+        }
       },
       "bookmarks": [
         {
