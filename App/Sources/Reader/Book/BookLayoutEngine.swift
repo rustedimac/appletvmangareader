@@ -1,4 +1,5 @@
 import UIKit
+import CoreText
 import MangaCore
 
 /// Where text goes on screen: one or two columns of `columnSize`, starting
@@ -152,23 +153,20 @@ final class BookSectionLayout: BookPages {
 }
 
 extension BookTheme {
-    var backgroundColor: UIColor {
-        switch self {
-        case .dark: return UIColor(white: 0.07, alpha: 1)
-        case .sepia: return UIColor(red: 0.96, green: 0.92, blue: 0.83, alpha: 1)
-        case .light: return UIColor(white: 0.98, alpha: 1)
-        }
-    }
+    var backgroundColor: UIColor { UIColor(rgb: backgroundRGB) }
+}
 
-    var textColor: UIColor {
-        switch self {
-        case .dark: return UIColor(white: 0.86, alpha: 1)
-        case .sepia: return UIColor(red: 0.27, green: 0.2, blue: 0.13, alpha: 1)
-        case .light: return UIColor(white: 0.1, alpha: 1)
-        }
-    }
+extension BookSettings {
+    /// The page's text color: the one picked for the theme, or its own.
+    var pageTextColor: UIColor { UIColor(rgb: resolvedTextRGB) }
+    /// Captions, scene breaks and the position line.
+    var pageSecondaryColor: UIColor { pageTextColor.withAlphaComponent(0.6) }
+}
 
-    var secondaryColor: UIColor { textColor.withAlphaComponent(0.6) }
+extension UIColor {
+    convenience init(rgb: (Double, Double, Double)) {
+        self.init(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1)
+    }
 }
 
 /// Builds attributed text from parsed blocks and paginates it.
@@ -178,10 +176,11 @@ enum BookLayoutEngine {
     /// can't loop forever.
     static let maxContainers = 4000
 
-    static func layout(_ section: BookSection, settings: BookSettings, viewport: CGSize,
+    static func layout(_ section: BookSection, settings: BookSettings, script: BookScript = .latin, viewport: CGSize,
                        images: [URL: UIImage]) -> BookSectionLayout {
         let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.clampedColumns)
-        let (text, offsets) = attributedText(section, settings: settings, columnSize: geometry.columnSize, images: images)
+        let (text, offsets) = attributedText(section, settings: settings, script: script, columnSize: geometry.columnSize,
+                                             images: images)
         let storage = NSTextStorage(attributedString: text)
         let manager = NSLayoutManager()
         storage.addLayoutManager(manager)
@@ -205,21 +204,29 @@ enum BookLayoutEngine {
 
     // MARK: Attributed text
 
-    static func baseFont(_ settings: BookSettings, size: CGFloat, bold: Bool = false, italic: Bool = false) -> UIFont {
-        var descriptor = UIFont.systemFont(ofSize: size, weight: bold ? .semibold : .regular).fontDescriptor
-        if settings.font == .serif, let serif = descriptor.withDesign(.serif) { descriptor = serif }
-        if italic, let slanted = descriptor.withSymbolicTraits(descriptor.symbolicTraits.union(.traitItalic)) {
-            descriptor = slanted
-        }
-        return UIFont(descriptor: descriptor, size: size)
+    /// The body font: the typeface picked for the book's script
+    /// (`BookFontLibrary`), so Japanese, Korean and Chinese books get a real
+    /// Mincho / Myeongjo / Song instead of a Latin serif's fallback.
+    static func baseFont(_ settings: BookSettings, script: BookScript, size: CGFloat, bold: Bool = false,
+                         italic: Bool = false, quote: Bool = false) -> UIFont {
+        BookFontLibrary.shared.font(for: script, settings: settings, size: size, bold: bold, italic: italic, quote: quote)
     }
 
-    static func attributedText(_ section: BookSection, settings: BookSettings, columnSize: CGSize,
-                               images: [URL: UIImage]) -> (NSAttributedString, [Int]) {
+    /// The text's language attribute: characters Chinese, Japanese and
+    /// Korean share are drawn in the book's regional form.
+    private static let languageKey = NSAttributedString.Key(kCTLanguageAttributeName as String)
+
+    static func attributedText(_ section: BookSection, settings: BookSettings, script: BookScript = .latin,
+                               columnSize: CGSize, images: [URL: UIImage]) -> (NSAttributedString, [Int]) {
         let out = NSMutableAttributedString()
         var offsets: [Int] = []
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
-        let textColor = settings.theme.textColor
+        let textColor = settings.pageTextColor
+        let secondaryColor = settings.pageSecondaryColor
+        func baseFont(_ settings: BookSettings, size: CGFloat, bold: Bool = false, italic: Bool = false,
+                      quote: Bool = false) -> UIFont {
+            BookLayoutEngine.baseFont(settings, script: script, size: size, bold: bold, italic: italic, quote: quote)
+        }
 
         func paragraphStyle(alignment: NSTextAlignment? = nil, spacingBefore: CGFloat = 0,
                             spacingAfter: CGFloat? = nil, indent: CGFloat = 0, firstIndent: CGFloat? = nil,
@@ -234,11 +241,15 @@ enum BookLayoutEngine {
             p.firstLineHeadIndent = firstIndent ?? indent
             p.tailIndent = -tail
             p.lineBreakMode = .byWordWrapping
+            // Chinese, Japanese and Korean: the system's line-breaking rules
+            // (no closing punctuation or small kana at a line's start where
+            // it can be pushed back). TextKit 1's default is none.
+            if script.isCJK { p.lineBreakStrategy = .standard }
             return p
         }
 
         func runs(_ runs: [TextRun], fontSize: CGFloat, bold: Bool = false, italic: Bool = false,
-                  paragraph: NSParagraphStyle, color: UIColor? = nil) -> NSAttributedString {
+                  paragraph: NSParagraphStyle, color: UIColor? = nil, quote: Bool = false) -> NSAttributedString {
             let color = color ?? textColor
             let result = NSMutableAttributedString()
             for run in runs {
@@ -251,7 +262,8 @@ enum BookLayoutEngine {
                 if s.contains(.monospace) {
                     font = UIFont.monospacedSystemFont(ofSize: runSize * 0.9, weight: s.contains(.bold) || bold ? .semibold : .regular)
                 } else {
-                    font = baseFont(settings, size: runSize, bold: bold || s.contains(.bold), italic: italic != s.contains(.italic))
+                    font = baseFont(settings, size: runSize, bold: bold || s.contains(.bold), italic: italic != s.contains(.italic),
+                                    quote: quote)
                 }
                 var attributes: [NSAttributedString.Key: Any] = [
                     .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
@@ -308,7 +320,7 @@ enum BookLayoutEngine {
                 let tail = book?.marginRight == nil ? size * 1.5 : right
                 piece = runs(r, fontSize: textSize, paragraph: paragraphStyle(
                     spacingBefore: before, spacingAfter: after, indent: inset,
-                    firstIndent: max(0, inset + (ems(book?.textIndent, -3...4, of: textSize) ?? 0)), tail: tail))
+                    firstIndent: max(0, inset + (ems(book?.textIndent, -3...4, of: textSize) ?? 0)), tail: tail), quote: true)
             case .listItem(let marker, let depth, let r):
                 let indent = CGFloat(max(1, depth)) * size * 1.6 + left
                 let p = NSMutableParagraphStyle()
@@ -333,7 +345,7 @@ enum BookLayoutEngine {
                 ])
             case .rule:
                 piece = NSAttributedString(string: "*   *   *", attributes: [
-                    .font: baseFont(settings, size: size), .foregroundColor: settings.theme.secondaryColor,
+                    .font: baseFont(settings, size: size), .foregroundColor: secondaryColor,
                     .paragraphStyle: paragraphStyle(alignment: .center, spacingBefore: size * 0.6, spacingAfter: size * 1.2),
                 ])
             case .image(let url, let alt):
@@ -352,7 +364,7 @@ enum BookLayoutEngine {
                     piece = text
                 } else if let alt, !alt.isEmpty {
                     piece = runs([TextRun(alt, style: .italic)], fontSize: size * 0.85,
-                                 paragraph: paragraphStyle(alignment: .center), color: settings.theme.secondaryColor)
+                                 paragraph: paragraphStyle(alignment: .center), color: secondaryColor)
                 } else {
                     piece = NSAttributedString(string: "")
                 }
@@ -371,7 +383,7 @@ enum BookLayoutEngine {
                     }
                     for (column, cell) in row.enumerated() {
                         if column > 0 {
-                            text.append(runs([TextRun("  ·  ")], fontSize: size, paragraph: rowStyle, color: settings.theme.secondaryColor))
+                            text.append(runs([TextRun("  ·  ")], fontSize: size, paragraph: rowStyle, color: secondaryColor))
                         }
                         let line = cell.runs.map { run -> TextRun in
                             var run = run
@@ -387,7 +399,7 @@ enum BookLayoutEngine {
                 let kind = media.kind == .audio ? "Audio" : "Video"
                 let label = media.title.map { "\(kind): \($0)" } ?? kind
                 piece = runs([TextRun(label, style: .italic)], fontSize: size * 0.85,
-                             paragraph: paragraphStyle(alignment: .center), color: settings.theme.secondaryColor)
+                             paragraph: paragraphStyle(alignment: .center), color: secondaryColor)
             }
             guard piece.length > 0 else {
                 offsets.append(out.length)
@@ -402,6 +414,9 @@ enum BookLayoutEngine {
             }
             offsets.append(out.length)
             out.append(piece)
+        }
+        if out.length > 0 {
+            out.addAttribute(languageKey, value: script.languageTag, range: NSRange(location: 0, length: out.length))
         }
         return (out, offsets)
     }

@@ -87,6 +87,9 @@ final class BookReaderSession {
     @ObservationIgnored private var galleryTask: Task<Void, Never>?
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
+    /// The script the book's text turned out to be in, from the first
+    /// section with enough text (`BookScript.detect`).
+    private(set) var detectedScript: BookScript?
 
     /// Menu (Back): closes the drawer's open choices, then the drawer.
     /// False when the drawer is closed, so the caller closes the reader.
@@ -150,10 +153,56 @@ final class BookReaderSession {
         self.chapter = start
         self.pipeline = pipeline
         self.settings = model.bookSettings
+        BookFontLibrary.shared.activate(settings)
         #if os(iOS)
         // Compiled once and stored by WebKit; ready before the first page.
         Task { _ = await BookWebRules.list() }
         #endif
+    }
+
+    // MARK: Language and fonts
+
+    /// The language the book says it's in (EPUB `dc:language`).
+    var declaredScript: BookScript? { manifest?.language.flatMap(BookScript.init(languageTag:)) }
+
+    /// What Automatic means for this book: its declared language, else
+    /// what its text looks like, else Latin.
+    var automaticScript: BookScript { declaredScript ?? detectedScript ?? .latin }
+
+    /// The script fonts are picked for: the series' language when set by
+    /// hand (Settings > Language), else Automatic.
+    var script: BookScript { settings.language(for: series.ref) ?? automaticScript }
+
+    /// nil goes back to Automatic.
+    func setLanguage(_ script: BookScript?) {
+        updateSettings(settings.withLanguage(script, for: series.ref))
+    }
+
+    /// Picks the font for the book's script; a font iOS downloads starts
+    /// downloading, and the page changes to it when it's ready.
+    func setTypeface(_ id: String) {
+        let script = self.script
+        updateSettings(settings.withTypeface(id, for: script))
+        if let face = BookTypeface.choice(id: id, for: script), face.isDownloadable {
+            BookFontLibrary.shared.download(face)
+        }
+    }
+
+    /// A downloaded font arrived: lay out again in it.
+    func fontsDidChange() {
+        relayout()
+    }
+
+    private func noteScript(of section: BookSection) {
+        noteScript(ofText: section.sampleText())
+    }
+
+    /// The first section with enough text tells the book's script.
+    func noteScript(ofText text: String) {
+        guard detectedScript == nil, let found = BookScript.detect(in: text) else { return }
+        let before = script
+        detectedScript = found
+        if script != before, !layouts.isEmpty { relayout() }
     }
 
     // MARK: Derived state
@@ -397,9 +446,11 @@ final class BookReaderSession {
         let chapterID = chapter.id
         guard let section = await task.value, chapter.id == chapterID else { return false }
         sections[index] = section
+        noteScript(of: section)
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
         if layouts[index] == nil {
-            layouts[index] = BookLayoutEngine.layout(section, settings: settings, viewport: viewport, images: images)
+            layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
+                                                     images: images)
         }
         return true
     }
@@ -483,7 +534,8 @@ final class BookReaderSession {
         let fraction = cursor.fraction(pageCount: pageCount)
         var fresh: [Int: any BookPages] = [:]
         for (index, section) in sections {
-            fresh[index] = BookLayoutEngine.layout(section, settings: settings, viewport: viewport, images: images)
+            fresh[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
+                                                   images: images)
         }
         layouts = fresh
         guard let count = fresh[cursor.section]?.pageCount else { return }
@@ -738,7 +790,7 @@ extension BookReaderSession {
                                          background: self.settings.theme.backgroundColor)
                 self.webStage.add(web.webView)
                 do {
-                    try await web.load(document, settings: self.settings, viewport: self.viewport)
+                    try await web.load(document, settings: self.settings, script: self.script, viewport: self.viewport)
                 } catch {
                     web.webView.removeFromSuperview()
                     return .failed
@@ -757,10 +809,11 @@ extension BookReaderSession {
         switch result {
         case .section(let web):
             usesWeb = true
+            noteScript(ofText: web.sampleText)
             if layouts[index] == nil {
                 // Laid out for an older size or settings while it loaded.
-                if web.viewport != viewport || web.settings != settings {
-                    await web.layout(settings: settings, viewport: viewport)
+                if web.viewport != viewport || web.settings != settings || web.script != script {
+                    await web.layout(settings: settings, script: script, viewport: viewport)
                 }
                 layouts[index] = web
             }
@@ -790,6 +843,7 @@ extension BookReaderSession {
         pendingStart = nil
         webRelayout?.cancel()
         let settings = self.settings
+        let script = self.script
         let viewport = self.viewport
         let chapterID = chapter.id
         webRelayout = Task { [weak self] in
@@ -799,7 +853,7 @@ extension BookReaderSession {
             let current = self.cursor.section
             for web in sections.filter({ $0.section == current }) + sections.filter({ $0.section != current }) {
                 guard !Task.isCancelled else { return }
-                await web.layout(settings: settings, viewport: viewport)
+                await web.layout(settings: settings, script: script, viewport: viewport)
             }
             guard !Task.isCancelled, self.chapter.id == chapterID else { return }
             self.webRelayout = nil

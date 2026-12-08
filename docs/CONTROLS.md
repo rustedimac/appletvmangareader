@@ -392,6 +392,10 @@ vertical, never while zoomed or panning, and never in the vertical reader.
 
 While Annotate is on in the page reader (docs/ANNOTATIONS.md):
 
+Nothing turns the page while Annotate is on: not a tap zone, a swipe, a
+key, a page turner or a game controller, and the page-turn timer stops
+(`ReaderSession.pageTurnsLocked`). A page picked in Pages still opens.
+
 | Input | Action |
 | --- | --- |
 | Two-finger tap | Undo (never draws a dot, turns the page or zooms) |

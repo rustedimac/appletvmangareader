@@ -73,6 +73,10 @@ final class BookWebResources: NSObject {
     func target(of request: URL) -> URL? {
         guard request.scheme == Self.scheme,
               let components = URLComponents(url: request, resolvingAgainstBaseURL: false) else { return nil }
+        // The app's own fonts (`BookWebFonts`), whatever the book's origin.
+        if components.host == BookWebFonts.host {
+            return BookWebFonts.file(String(components.path.drop { $0 == "/" }))
+        }
         switch origin {
         case .folder(let root):
             let base = root.standardizedFileURL.resolvingSymlinksInPath()
@@ -131,6 +135,14 @@ extension BookWebResources: @preconcurrency WKURLSchemeHandler {
         let id = ObjectIdentifier(urlSchemeTask as AnyObject)
         guard let url = urlSchemeTask.request.url, let target = target(of: url) else {
             urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        if url.host == BookWebFonts.host {
+            guard let data = try? Data(contentsOf: target, options: .mappedIfSafe) else {
+                urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist))
+                return
+            }
+            respond(urlSchemeTask, data: data, url: target, mimeType: nil)
             return
         }
         switch origin {

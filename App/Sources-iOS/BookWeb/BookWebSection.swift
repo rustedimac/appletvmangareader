@@ -25,6 +25,10 @@ final class BookWebSection: NSObject, BookPages {
     private(set) var viewport: CGSize = .zero
     /// The settings the pages were last cut for.
     private(set) var settings: BookSettings?
+    /// The script the fonts were picked for.
+    private(set) var script: BookScript?
+    /// The start of the page's text, for telling its script.
+    private(set) var sampleText = ""
     /// Screen page of each element `id` (TOC and link targets).
     private var anchorPages: [String: Int] = [:]
     /// Screen page of each picture, by `BookWebResources.key`.
@@ -60,7 +64,7 @@ final class BookWebSection: NSObject, BookPages {
     // MARK: Loading and layout
 
     /// Loads the document and cuts it into pages for this screen size.
-    func load(_ document: BookDocument, settings: BookSettings, viewport: CGSize) async throws {
+    func load(_ document: BookDocument, settings: BookSettings, script: BookScript, viewport: CGSize) async throws {
         self.viewport = viewport
         webView.frame = CGRect(origin: .zero, size: viewport)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -77,19 +81,21 @@ final class BookWebSection: NSObject, BookPages {
                 webView.loadHTMLString(html, baseURL: resources.address(of: base))
             }
         }
-        await layout(settings: settings, viewport: viewport)
+        await layout(settings: settings, script: script, viewport: viewport)
     }
 
     /// Applies the reader's style for `settings` and measures the pages.
-    func layout(settings: BookSettings, viewport: CGSize) async {
+    func layout(settings: BookSettings, script: BookScript, viewport: CGSize) async {
         self.viewport = viewport
         self.settings = settings
+        self.script = script
         webView.frame = CGRect(origin: .zero, size: viewport)
         webView.backgroundColor = settings.theme.backgroundColor
         webView.scrollView.backgroundColor = settings.theme.backgroundColor
         let result = try? await webView.callAsyncJavaScript(Self.layoutScript, arguments: [
-            "css": Self.css(settings, viewport: viewport),
+            "css": Self.css(settings, script: script, viewport: viewport),
             "width": Double(viewport.width),
+            "lang": script.languageTag,
         ], in: nil, contentWorld: .defaultClient)
         let info = result as? [String: Any] ?? [:]
         let width = (info["width"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? viewport.width
@@ -101,6 +107,7 @@ final class BookWebSection: NSObject, BookPages {
             if let url = URL(string: src) { pictures[BookWebResources.key(url)] = page.intValue }
         }
         imagePages = pictures
+        sampleText = info["sample"] as? String ?? ""
     }
 
     // MARK: BookPages
@@ -133,7 +140,7 @@ final class BookWebSection: NSObject, BookPages {
 
     // MARK: Page style
 
-    static func css(_ settings: BookSettings, viewport: CGSize) -> String {
+    static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize) -> String {
         let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.clampedColumns)
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
@@ -145,14 +152,18 @@ final class BookWebSection: NSObject, BookPages {
             color.getRed(&r, green: &g, blue: &b, alpha: &a)
             return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
         }
-        let text = hex(settings.theme.textColor)
-        let family = settings.font == .serif ? "ui-serif, 'New York', 'Hiragino Mincho ProN', serif"
-                                             : "system-ui, -apple-system, 'Hiragino Sans', sans-serif"
+        let rgb = settings.resolvedTextRGB
+        let text = String(format: "#%02x%02x%02x", Int((rgb.0 * 255).rounded()), Int((rgb.1 * 255).rounded()),
+                          Int((rgb.2 * 255).rounded()))
+        let family = BookWebFonts.family(for: script, settings: settings)
+        let quote = BookWebFonts.quoteFamily(for: script).map { "blockquote { font-family: \($0), inherit; }" } ?? ""
         // One screen is `origins.count` columns: column width plus gap
         // repeats every (viewport width / columns), so one viewport of
         // scroll lands on a column edge. Pages read across in this
         // version, whatever the book's writing mode.
         return """
+        \(BookWebFonts.fontFaces)
+        \(quote)
         html { margin: 0 !important; padding: 0 !important; height: \(viewport.height)px !important;
                width: auto !important; max-width: none !important; overflow: hidden !important;
                background: \(hex(settings.theme.backgroundColor)) !important;
@@ -196,6 +207,11 @@ final class BookWebSection: NSObject, BookPages {
         (document.head || document.documentElement).appendChild(style);
     }
     style.textContent = css;
+    // Characters Chinese, Japanese and Korean share take the book's
+    // regional form; a page that names its language keeps it.
+    if (!document.documentElement.getAttribute('lang') && !document.documentElement.getAttribute('xml:lang')) {
+        document.documentElement.setAttribute('lang', lang);
+    }
     if (!document.querySelector('meta[name=viewport]')) {
         const meta = document.createElement('meta');
         meta.setAttribute('name', 'viewport');
@@ -228,7 +244,8 @@ final class BookWebSection: NSObject, BookPages {
     }
     const text = body ? (body.innerText || '').trim() : '';
     const media = body ? body.querySelector('img, svg, video, audio, image, canvas, object, math, table') : null;
-    return { width: total, empty: text.length === 0 && !media, anchors: anchors, images: images };
+    return { width: total, empty: text.length === 0 && !media, anchors: anchors, images: images,
+             sample: text.slice(0, 4000) };
     """
 
     /// Moves to a page and returns the text on it.
