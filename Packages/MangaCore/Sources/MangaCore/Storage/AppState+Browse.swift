@@ -34,10 +34,21 @@ public extension AppState {
         return style.apply(to: base)
     }
 
-    /// The series' own settings, else its library default.
+    /// The series' own settings on top of its library default: settings
+    /// the series never changed follow the profile default live.
     func readerSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
-        profileData[profile.uuidString]?.readerOverrides[series.ref.storageKey]?.normalizedPairing
-            ?? defaultReaderSettings(for: series, profile: profile)
+        let base = defaultReaderSettings(for: series, profile: profile)
+        guard let override = profileData[profile.uuidString]?.readerOverrides[series.ref.storageKey] else { return base }
+        return override.applied(to: base).normalizedPairing
+    }
+
+    /// Saves an edit made in the reader: only the settings that changed
+    /// between `old` and `new` become the series' own, measured against
+    /// its library default (`recordReaderSettingsChange(from:to:base:for:profile:)`).
+    mutating func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings,
+                                             for series: SeriesSummary, profile: UUID) {
+        recordReaderSettingsChange(from: old, to: new, base: defaultReaderSettings(for: series, profile: profile),
+                                   for: series.ref, profile: profile)
     }
 
     // MARK: Continue Reading

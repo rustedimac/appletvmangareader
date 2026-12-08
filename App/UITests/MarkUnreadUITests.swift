@@ -74,6 +74,28 @@ final class MarkUnreadUITests: XCTestCase {
         app.buttons["chapter.\(series)-\(n)"]
     }
 
+    /// Changes to many chapters ask first on Apple TV (iPhone and iPad
+    /// offer Undo instead): picks `title` in the alert.
+    private func confirm(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "No confirmation. \(screen)", file: file, line: line)
+        // The alert's buttons can sit in a row or a column, and each shows
+        // more than once in the element tree: look for the focused copy.
+        let focused = alert.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND hasFocus == true", title)).firstMatch
+        var reached = focused.exists
+        for direction in [XCUIRemote.Button.up, .left, .down, .right] where !reached {
+            for _ in 0..<3 where !reached {
+                remote.press(direction)
+                usleep(350_000)
+                reached = focused.exists
+            }
+        }
+        XCTAssertTrue(reached, "\(title) not reachable in the alert. \(screen)", file: file, line: line)
+        remote.press(.select)
+        XCTAssertTrue(waitFor(alert, "exists == false"), "The confirmation didn't close", file: file, line: line)
+    }
+
     // MARK: Tests
 
     func testMarkChapterAsUnreadFromLongPress() {
@@ -116,6 +138,7 @@ final class MarkUnreadUITests: XCTestCase {
         let item = menuItem("series.more.unread", "Mark Series as Unread")
         XCTAssertTrue(item.waitForExistence(timeout: 5), "More menu didn't open")
         select(item)
+        confirm("Mark as Unread")
 
         for n in 1...3 {
             XCTAssertTrue(waitFor(chapter(id, n), "value == 'unread'"), "chapter \(n) still has progress")
@@ -129,6 +152,7 @@ final class MarkUnreadUITests: XCTestCase {
         let item = menuItem("poster.menu.seriesUnread", "Mark Series as Unread")
         XCTAssertTrue(item.waitForExistence(timeout: 5), "poster menu didn't open. \(screen)")
         select(item)
+        confirm("Mark as Unread")
         XCTAssertTrue(waitFor(item, "exists == false"), "menu didn't close")
         // Give the demo server's round trip a moment, then open the series.
         sleep(1)
@@ -188,6 +212,7 @@ final class MarkUnreadUITests: XCTestCase {
         let previous = menuItem("chapter.menu.previousRead", "Mark Previous as Read")
         XCTAssertTrue(previous.waitForExistence(timeout: 5), "long-press menu didn't offer it. \(screen)")
         select(previous)
+        confirm("Mark as Read")
         XCTAssertTrue(waitFor(chapter(id, 1), "value == 'read'"), "chapter 1 should be read again")
         XCTAssertEqual(chapter(id, 2).value as? String, "read")
         XCTAssertEqual(chapter(id, 3).value as? String, "in progress", "the chapter itself is left as it was")
@@ -202,9 +227,25 @@ final class MarkUnreadUITests: XCTestCase {
         let item = menuItem("series.more.read", "Mark Series as Read")
         XCTAssertTrue(item.waitForExistence(timeout: 5), "More menu didn't open")
         select(item)
+        confirm("Mark as Read")
         for n in 1...3 {
             XCTAssertTrue(waitFor(chapter(id, n), "value == 'read'"), "chapter \(n) should be read")
         }
         XCTAssertTrue(waitFor(app.buttons["series.continue"], "label == 'Read Again'"))
+    }
+
+    /// Cancel in the confirmation leaves every chapter as it was.
+    func testMarkSeriesAsUnreadCanBeCancelled() {
+        let id = openFirstHomeSeries()
+        let more = app.buttons["series.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        XCTAssertTrue(focus(more, .right), "More button should be focusable. \(screen)")
+        remote.press(.select)
+        let item = menuItem("series.more.unread", "Mark Series as Unread")
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "More menu didn't open")
+        select(item)
+        confirm("Cancel")
+        XCTAssertEqual(chapter(id, 1).value as? String, "read", "Cancel still marked the series unread")
+        XCTAssertTrue(waitFor(app.buttons["series.continue"], "label CONTAINS 'Chapter 3'"))
     }
 }

@@ -73,6 +73,9 @@ struct CollectionView: View {
                     }
                     content
                         .frame(maxWidth: .infinity)
+                        // Apple TV: Back from anywhere in the section goes to
+                        // its open tab first (John, 2026-12-07).
+                        .backFocusesSectionRow(sectionsInBar ? nil : focusOpenSection)
                 }
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
@@ -101,6 +104,8 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
+            // A day of the Stats calendar: what was read on it.
+            .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
@@ -173,6 +178,11 @@ struct CollectionView: View {
     }()
     #endif
 
+    /// Back from the section's content: focus on the open section's tab.
+    private func focusOpenSection() {
+        focus = "section.\(section.rawValue)"
+    }
+
     private var tabs: some View {
         SectionTabBar(tabs: CollectionSection.available, selection: $section, title: \.title,
                       identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
@@ -214,7 +224,7 @@ struct CollectionView: View {
             FavoritesSection()
             #endif
         case .history: HistorySection(path: $path)
-        case .stats: StatsSection()
+        case .stats: StatsSection(path: $path)
         }
     }
 }

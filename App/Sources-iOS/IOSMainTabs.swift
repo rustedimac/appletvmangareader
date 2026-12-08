@@ -112,6 +112,9 @@ struct IOSMainTabs: View {
     private func screen<Content: View>(_ value: String, @ViewBuilder _ content: () -> Content) -> some View {
         content()
             .navigationResetTab(value)
+            // Inside the tab's safe area, so it sits above the tab bar and
+            // the iPad menu's clearance below.
+            .undoBar()
             .environment(\.horizontalSizeClass, sizeClass)
             .environment(\.ipadTabMenuClearance,
                          usesMenu ? IPadTabMenuMetrics.clearance : 0)

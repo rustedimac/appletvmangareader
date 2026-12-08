@@ -22,6 +22,11 @@ struct MangaReaderApp: App {
         #endif
         // Siri and Shortcuts commands run in this process (docs/SHORTCUTS.md).
         ShortcutRouter.shared.model = model
+        // Siri learns the profile names for "Switch to <name>".
+        model.stateObservers.append { old, new in
+            if old.profiles != new.profiles { MangaReaderShortcuts.updateAppShortcutParameters() }
+        }
+        MangaReaderShortcuts.updateAppShortcutParameters()
         _model = State(initialValue: model)
         _cloudSync = State(initialValue: cloudSync)
     }

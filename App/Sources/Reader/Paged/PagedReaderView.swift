@@ -118,13 +118,18 @@ struct PagedReaderView: View {
                 // (and loaded images) when the turn lands.
                 ForEach(slots(width: geo.size.width)) { slot in
                     slotView(slot.item, viewport: slot.viewport, transform: slot.transform, size: geo.size)
-                        // Where the slot is drawn, for layout UI tests
-                        // (`PageSwipeUITests` measures the gap).
-                        .background {
+                        #if os(iOS)
+                        // Where the slot's picture is drawn, for layout UI
+                        // tests (`PageSwipeUITests` checks the pictures touch).
+                        .background(alignment: .topLeading) {
+                            let span = drawnSpan(slot.item, viewport: slot.viewport)
                             Color.clear
+                                .frame(width: CGFloat(span.upperBound - span.lowerBound), height: geo.size.height)
+                                .offset(x: CGFloat(span.lowerBound))
                                 .accessibilityElement()
                                 .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
                         }
+                        #endif
                         // Nothing a slot draws reaches into the one beside it.
                         .clipped()
                         .offset(x: slot.x)
@@ -301,15 +306,16 @@ struct PagedReaderView: View {
         #if os(iOS)
         var result = [Slot(item: current, viewport: viewport, transform: pinchDrawn, x: swipeOffset)]
         // Dragging left brings in what's on the right, like pressing right,
-        // a gap away (`PageSwipe.gap`): the reader's background shows
-        // between them.
+        // its picture against the current one's with no gap (John,
+        // 2026-12-06), `swipePitch` away. Both slots sit on whole device
+        // pixels, so no hairline of background shows between them.
+        let x = (swipeOffset * displayScale).rounded() / displayScale
+        result[0].x = x
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
-            if let neighbor = session.navigator.neighbor(toward: toward), neighbor != current {
-                let forward = settings.direction.isForward(toward)
-                result.append(Slot(item: neighbor,
-                                   viewport: forward ? .start(settings.direction) : .end(settings.direction),
-                                   x: CGFloat(PageSwipe.neighborX(offset: Double(swipeOffset), width: Double(width)))))
+            if let neighbor = swipeNeighbor(toward: toward), let pitch = swipePitch(toward: toward) {
+                result.append(Slot(item: neighbor.item, viewport: neighbor.viewport,
+                                   x: CGFloat(PageSwipe.neighborX(offset: Double(x), pitch: pitch))))
             }
         }
         return result
@@ -317,6 +323,38 @@ struct PagedReaderView: View {
         return [Slot(item: current, viewport: viewport, x: 0)]
         #endif
     }
+
+    #if os(iOS)
+    /// What a swipe toward `side` brings in, and how it's shown: a spread
+    /// ahead opens at its start, one behind at its end.
+    private func swipeNeighbor(toward side: ScreenDirection) -> (item: PageNeighbor, viewport: PagedViewport)? {
+        guard let current = currentItem, let neighbor = session.navigator.neighbor(toward: side),
+              neighbor != current else { return nil }
+        let forward = settings.direction.isForward(side)
+        return (neighbor, forward ? .start(settings.direction) : .end(settings.direction))
+    }
+
+    /// How far the neighbor toward `side` sits from the current spread so
+    /// their pictures touch (MangaCore `PageSwipe.pitch(toward:current:neighbor:)`).
+    private func swipePitch(toward side: ScreenDirection) -> Double? {
+        guard let current = currentItem, let neighbor = swipeNeighbor(toward: side),
+              container.width > 0 else { return nil }
+        return PageSwipe.pitch(toward: side, current: drawnSpan(current, viewport: viewport),
+                               neighbor: drawnSpan(neighbor.item, viewport: neighbor.viewport))
+    }
+
+    /// Where a spread's picture is drawn across the screen, in points from
+    /// its left edge, as `SpreadView` draws it (pixel-snapped). The chapter
+    /// card counts as the whole screen.
+    private func drawnSpan(_ item: PageNeighbor, viewport: PagedViewport) -> ClosedRange<Double> {
+        let width = Double(container.width)
+        guard case .spread(let spread) = item, width > 0 else { return 0...max(0, width) }
+        let content = spreadLayout(spread, in: container).canvas.content
+        let drawn = viewport.transform(canvas: content, screen: screen).rounded(scale: Double(displayScale))
+        let low = max(0, -drawn.x), high = min(width, -drawn.x + content.width * drawn.zoom)
+        return high > low ? low...high : 0...width
+    }
+    #endif
 
     @ViewBuilder
     private func slotView(_ item: PageNeighbor, viewport: PagedViewport, transform: ZoomTransform?,
@@ -691,7 +729,7 @@ struct PagedReaderView: View {
 
     /// One finger: pans a spread bigger than the screen (zoomed, Fit Width),
     /// otherwise swipes to turn: the spread follows the finger with the
-    /// next one beside it, a gap apart, and a swipe that turns slides the
+    /// next one right beside it, and a swipe that turns slides the
     /// next one all the way in (John, 2026-11-29: it snapped back showing
     /// the new page). A touch catches a spread still sliding, so pages flip
     /// as fast as the finger swipes (John, 2026-12-05; MangaCore
@@ -777,7 +815,8 @@ struct PagedReaderView: View {
                 closeDrag?.pull(CGSize(width: 0, height: translation.height))
             } else {
                 closeDrag?.pull(.zero)
-                swipeOffset = abs(dx) > abs(dy) ? translation.width : 0
+                // Annotating: the page stays put under a sideways finger.
+                swipeOffset = abs(dx) > abs(dy) && !session.pageTurnsLocked ? translation.width : 0
             }
         }
     }
@@ -831,7 +870,7 @@ struct PagedReaderView: View {
         }
         closeDrag?.cancel()
         let sideways = caught || abs(translation.width) > abs(translation.height)
-        guard !panned, !viewport.isZoomed, sideways else {
+        guard !panned, !viewport.isZoomed, sideways, !session.pageTurnsLocked else {
             settleSwipe(to: nil, velocity: value.velocity.width)
             return
         }
@@ -855,8 +894,8 @@ struct PagedReaderView: View {
     private func catchSlidingSpread() -> CGFloat? {
         guard settler.isActive else { return nil }
         let pending = settler.pending, from = settler.from
-        let caught = PageSwipe.interrupt(offset: Double(swipeOffset), pending: pending,
-                                         width: Double(container.width))
+        let pitch = pending.flatMap(swipePitch(toward:)) ?? PageSwipe.pitch(width: Double(container.width))
+        let caught = PageSwipe.interrupt(offset: Double(swipeOffset), pending: pending, pitch: pitch)
         settler.stop()
         settling = false
         withoutAnimation {
@@ -897,7 +936,9 @@ struct PagedReaderView: View {
             settling = false
             return
         }
-        let target = direction.map { PageSwipe.target($0, width: Double(container.width)) } ?? 0
+        let target = direction.map { side in
+            PageSwipe.target(side, pitch: swipePitch(toward: side) ?? PageSwipe.pitch(width: Double(container.width)))
+        } ?? 0
         settling = true
         settler.start(SwipeSpring(position: Double(swipeOffset), velocity: Double(velocity), target: target),
                       pending: direction, from: currentItem,

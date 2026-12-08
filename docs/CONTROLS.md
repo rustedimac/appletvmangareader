@@ -150,9 +150,12 @@ end of the chapter. With Reduce Motion the ring moves in small steps.
 | Menu (Back) | Close the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
-book (its Contents entries). On iPhone and iPad the bottom bar has
-Previous and Next Chapter either side of the chapter's name; tap the name
-for Contents.
+book (its Contents entries). On iPhone and iPad the bottom bar is the
+image readers' bar with Chapters in place of Pages, plus Images: Chapters
+slides up the Contents list with Previous and Next Chapter, Images the
+book's pictures (tap one to open its page). The slider moves through the
+whole book. Esc closes an open panel first, then the options, then the
+book.
 
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
@@ -267,8 +270,9 @@ so once they're up they stay up until you tap the middle again (John,
 
 **Swipe to turn** (page reader). The page follows the finger as soon as it
 moves (about a millimetre, the same start the swipe down to close has), with
-the next page beside it a 20 pt gap away, so the reader's background shows
-between them at any speed. Let go past a fifth of the width, or flick, and the
+the next page's picture right against the current one's, with no gap at any
+speed, even when the pages are narrower than the screen (John, 2026-12-06:
+seamless, like the vertical reader). Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,
@@ -289,7 +293,9 @@ brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
 down scrolls, **swipe right** to close instead: the whole reader slides with the
 finger and fades, bars included, and closes if you let go far enough (a third of the
-screen) or quickly. A swipe that leans vertical scrolls as before.
+screen) or quickly. A swipe that leans vertical scrolls as before. A tap while
+the strip coasts after a swipe stops it where it is, like any iOS list,
+and does nothing else (John, 2026-12-05).
 
 **Pinch to zoom** (page reader, vertical reader and the cover popup), like the Photos
 viewer (John, 2026-12-02): two fingers zoom into the spot between them,
@@ -330,7 +336,7 @@ whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
 iPad a popover beside the options button. Picking a **Tap Zones** layout or
 **Invert Tap Zones** closes the options so the new zones show over the whole
 page for a moment; every other setting keeps them open. The zones also show
-when a book first opens; a tap anywhere puts them away at once and does
+the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
 nothing else (or they go by themselves after a couple of seconds).
 
 **Every slide-up sheet closes with a tap outside it**: Pages, the reader
@@ -386,6 +392,10 @@ vertical, never while zoomed or panning, and never in the vertical reader.
 
 While Annotate is on in the page reader (docs/ANNOTATIONS.md):
 
+Nothing turns the page while Annotate is on: not a tap zone, a swipe, a
+key, a page turner or a game controller, and the page-turn timer stops
+(`ReaderSession.pageTurnsLocked`). A page picked in Pages still opens.
+
 | Input | Action |
 | --- | --- |
 | Two-finger tap | Undo (never draws a dot, turns the page or zooms) |
@@ -413,7 +423,7 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 | Touch | Does |
 | --- | --- |
 | Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
-| Hold Japanese text (0.5 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, a ring fills around your finger and the bubble fills in once its text is read, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
+| Hold Japanese text (0.5 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, the bubble fills in once its text is read, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
 | Hold the page off text | Nothing (and the release doesn't turn the page) |
 | Hold Japanese text, then drag without lifting | Once the bubble starts filling in, moving the finger opens Look Up at once and carries the selection from the held word to the character under the finger: the card shows that whole run when the dictionary has it (ご機嫌 + 様 = ご機嫌様), else the word under the finger. The page doesn't turn, scroll or close meanwhile. A move before the bubble fills in is a normal swipe |
 | Hold another bubble, or tap a word chip in the panel | Shows that word's card |
@@ -456,6 +466,22 @@ Only when the parental PIN was set as **Remote Buttons**
 | Play/Pause | Start over |
 | Menu / Back | Leave |
 | Swipes, taps | Nothing |
+
+## Undo and confirmations (every screen)
+
+A feature you didn't ask for should never act on you (audit 2026-12-04).
+One rule for actions that change many things at once:
+
+| The action | iPhone and iPad | Apple TV |
+| --- | --- | --- |
+| Can be put back exactly: Mark Series as Read / Unread and Mark Previous as Read on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
+| Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Mark Series as Unread from a poster or list row | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+
+Undo of a read-state change restores this device's read marks and resume
+page exactly; on a server the profile syncs to, each changed chapter gets
+its earlier read mark back, and a half-read chapter its page. Downloads that Remove After Reading already
+deleted, and tracker updates, are not put back.
 
 ## Simulator
 
