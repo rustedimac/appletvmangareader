@@ -168,6 +168,16 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
         override var canBecomeFirstResponder: Bool { true }
 
+        /// A key's release goes to the first responder: once another view
+        /// takes the keys (the ink canvas when Annotate turns on, a field),
+        /// a key held here would never report its release and would repeat
+        /// on, turning page after page.
+        override func resignFirstResponder() -> Bool {
+            let resigned = super.resignFirstResponder()
+            if resigned { coordinator?.releaseHeldKey() }
+            return resigned
+        }
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window != nil { coordinator?.attach() } else { coordinator?.detach() }
@@ -280,6 +290,9 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         func keyUp(_ key: ReaderKey) {
             if held?.key == key { stopRepeating() }
         }
+
+        /// The catcher lost the keyboard: whatever it held stops repeating.
+        func releaseHeldKey() { stopRepeating() }
 
         private func repeatHeldKey() {
             guard let held else { return stopRepeating() }

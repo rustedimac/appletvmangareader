@@ -76,35 +76,10 @@ struct StatsDayView: View {
     }
 
     private func row(_ entry: DaySeriesReading) -> some View {
-        Button {
+        StatsSeriesRow(series: entry.series, detail: detail(entry), trailing: started(entry),
+                       identifier: "stats.day.series.\(entry.series.ref.seriesID)") {
             path.append(entry.series)
-        } label: {
-            HStack(spacing: Space.m) {
-                PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
-                            title: entry.series.title)
-                    .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(entry.series.title).lineLimit(HistoryMetrics.textLines)
-                    Text(detail(entry))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(HistoryMetrics.textLines)
-                }
-                .layoutPriority(1)
-                Spacer(minLength: Space.s)
-                Text(started(entry))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
         }
-        .listRowButtonStyle()
-        .accessibilityIdentifier("stats.day.series.\(entry.series.ref.seriesID)")
     }
 
     /// "30 min · 30 pages", with the server when there are several.
@@ -124,5 +99,47 @@ struct StatsDayView: View {
         let start = Calendar.current.startOfDay(for: day)
         let time = Calendar.current.date(byAdding: .minute, value: entry.start, to: start) ?? start
         return time.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+/// A series on the Stats screens (a day's titles, Most Read): cover, title
+/// and a line under it, with a short value at the trailing end, like a
+/// History row. Goes inside a `RowCard`.
+struct StatsSeriesRow: View {
+    @Environment(AppModel.self) private var model
+    let series: SeriesSummary
+    let detail: String
+    let trailing: String
+    let identifier: String
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: Space.m) {
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title)
+                    .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(series.title).lineLimit(HistoryMetrics.textLines)
+                    Text(detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(HistoryMetrics.textLines)
+                }
+                .layoutPriority(1)
+                Spacer(minLength: Space.s)
+                Text(trailing)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
+        }
+        .listRowButtonStyle()
+        .accessibilityIdentifier(identifier)
     }
 }

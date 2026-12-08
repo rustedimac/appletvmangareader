@@ -33,7 +33,7 @@ final class SharedDeviceUITests: XCTestCase {
         for id in ["settings.switchProfile", "settings.manageProfiles", "settings.startGuest"] {
             let row = element(id)
             for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
-            XCTAssertTrue(row.waitForExistence(timeout: 5), "\(id) didn't come back:\n\(app.debugDescription)")
+            XCTAssertTrue(row.waitForExistence(slow: 5), "\(id) didn't come back:\n\(app.debugDescription)")
             if shared.exists {
                 XCTAssertGreaterThan(row.frame.minY, shared.frame.maxY - 1, "\(id) came in above Shared Device")
             }
@@ -46,7 +46,7 @@ final class SharedDeviceUITests: XCTestCase {
         XCTAssertEqual(shared.value as? String, "0", "Shared Device didn't turn off")
         // Look where they were, under the switch.
         for _ in 0..<4 { app.swipeUp() }
-        XCTAssertFalse(element("settings.startGuest").waitForExistence(timeout: 2))
+        XCTAssertFalse(element("settings.startGuest").waitForExistence(slow: 2))
         XCTAssertFalse(element("settings.manageProfiles").exists)
         XCTAssertFalse(element("settings.switchProfile").exists)
     }
@@ -55,7 +55,7 @@ final class SharedDeviceUITests: XCTestCase {
         // Two saved profiles and no choice made yet: Shared Device starts on.
         app.launchArguments = ["-uiTesting", "-uiTestingSeed", "profiles"]
         app.launch()
-        XCTAssertTrue(element("profilePicker.Kid").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("profilePicker.Kid").waitForExistence(slow: 15),
                       "\"Who's reading?\" didn't show with two profiles:\n\(app.debugDescription)")
     }
 
@@ -66,7 +66,7 @@ final class SharedDeviceUITests: XCTestCase {
         // Under the Shared Device switch, near the end of the page.
         let row = element("settings.switchProfile")
         for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-        XCTAssertTrue(row.waitForExistence(timeout: 10),
+        XCTAssertTrue(row.waitForExistence(slow: 10),
                       "Switch Profile missing with -sharedDevice")
     }
 
@@ -78,14 +78,14 @@ final class SharedDeviceUITests: XCTestCase {
 
     private func openSettings() {
         let inBar = app.tabBars.buttons["Settings"]
-        if inBar.waitForExistence(timeout: 15) {
+        if inBar.waitForExistence(slow: 15) {
             inBar.tap()
         } else {
             let other = app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
-            XCTAssertTrue(other.waitForExistence(timeout: 5), "No Settings tab:\n\(app.debugDescription)")
+            XCTAssertTrue(other.waitForExistence(slow: 5), "No Settings tab:\n\(app.debugDescription)")
             other.tap()
         }
-        XCTAssertTrue(element("settings.readerDefaults").waitForExistence(timeout: 10), "Settings didn't open")
+        XCTAssertTrue(element("settings.readerDefaults").waitForExistence(slow: 10), "Settings didn't open")
     }
 
     private func scrollTo(_ target: XCUIElement, up: Bool = false) {
