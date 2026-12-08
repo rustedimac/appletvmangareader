@@ -1181,7 +1181,7 @@ private struct ChapterRow: View {
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: 40)
                     Text(chapter.title)
-                        .lineLimit(1)
+                        .fullTextOnFocus(1)
                         .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                     Spacer()
                     if let badge = chapter.format?.badge {
@@ -1205,7 +1205,7 @@ private struct ChapterRow: View {
                         Text(group)
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .fullTextOnFocus(1)
                             .accessibilityIdentifier("chapter.group")
                     }
                 }
@@ -1222,12 +1222,12 @@ private struct ChapterRow: View {
                         // more often on one line (John, 2026-12-01).
                         Text(chapter.title)
                             .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
-                            .lineLimit(2)
+                            .lineLimit(2) // full-text: long-press menu
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: long-press menu
                     }
                     Spacer(minLength: 0)
                     if let badge = chapter.format?.badge {
@@ -1249,7 +1249,11 @@ private struct ChapterRow: View {
             #endif
             .accessibilityIdentifier("chapter.\(chapter.id)")
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
-            .contextMenu { items(prefix: "chapter.menu") }
+            .contextMenu {
+                // The whole title and line, which the row can cut.
+                FullTextSection(chapter.title, chapter.detailLine(group: group))
+                items(prefix: "chapter.menu")
+            }
         }
     }
 

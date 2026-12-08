@@ -1,0 +1,108 @@
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+// Cut-off text always has a way to the whole of it, on every screen
+// (John, 2026-12-08: "when something got cut short, there should always
+// be a way to see the full info on any screen"). One pattern, per platform
+// (docs/DESIGN_GUIDE.md, "Cut-off text"):
+//
+// - iPhone and iPad: long press. A row, card, poster or label whose text
+//   can be cut has a long-press menu whose title is the whole text, with
+//   Copy under it. A view that already has a long-press menu puts
+//   `FullTextSection` first in it; one that has none gets
+//   `.fullTextMenu(...)`.
+// - Apple TV: focus. Text inside something focusable uses
+//   `.fullTextOnFocus(n)` in place of `.lineLimit(n)`: cut to n lines,
+//   whole while it has focus. Information text isn't focusable on tvOS
+//   ("Information isn't focusable"), so it wraps rather than cutting.
+// - Long passages (a synopsis, a collection summary): `ExpandableText`.
+// - A poster, card or row that opens a page where the text is whole (the
+//   series page title) needs nothing more on Apple TV.
+//
+// `tools/check_full_text.py` makes every `.lineLimit(` say which of these
+// it relies on, with a `// full-text:` note on the line or the one above.
+
+/// The whole text, as the first section of a long-press menu (iPhone and
+/// iPad): its title is the text, wrapped, and Copy copies it. Nothing on
+/// Apple TV, where focus shows the text instead.
+struct FullTextSection: View {
+    let text: String
+
+    /// Empty and nil parts are left out; the rest go on their own lines.
+    init(_ parts: String?...) {
+        text = FullText.join(parts)
+    }
+
+    init(lines: [String?]) {
+        text = FullText.join(lines)
+    }
+
+    var body: some View {
+        #if os(iOS)
+        if !text.isEmpty {
+            Section(text) {
+                Button {
+                    UIPasteboard.general.string = text
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                }
+                .accessibilityIdentifier("fullText.copy")
+            }
+        }
+        #endif
+    }
+}
+
+enum FullText {
+    /// The non-empty parts, one per line.
+    static func join(_ parts: [String?]) -> String {
+        parts.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+    }
+}
+
+extension View {
+    /// A long-press menu that shows the whole text (iPhone and iPad), for a
+    /// view with no long-press menu of its own. Nothing on Apple TV.
+    func fullTextMenu(_ parts: String?...) -> some View {
+        modifier(FullTextMenu(text: FullText.join(parts)))
+    }
+
+    /// `.lineLimit(lines)`, except on Apple TV while the nearest focusable
+    /// view (the row's button) has focus: then the whole text shows.
+    func fullTextOnFocus(_ lines: Int) -> some View {
+        modifier(FocusLineLimit(lines: lines))
+    }
+}
+
+private struct FullTextMenu: ViewModifier {
+    let text: String
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if text.isEmpty {
+            content
+        } else {
+            content.contextMenu { FullTextSection(text) }
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+private struct FocusLineLimit: ViewModifier {
+    let lines: Int
+    @Environment(\.isFocused) private var isFocused
+
+    func body(content: Content) -> some View {
+        #if os(tvOS)
+        content.lineLimit(isFocused ? nil : lines) // full-text: focus
+        #else
+        content.lineLimit(lines) // full-text: the caller's long-press menu
+        #endif
+    }
+}

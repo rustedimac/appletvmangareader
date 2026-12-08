@@ -65,11 +65,11 @@ struct HistorySection: View {
                 // Title and detail wrap on narrow phones rather than lose
                 // the series name or server to the date column.
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(entry.series.title).lineLimit(HistoryMetrics.textLines)
+                    Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
                     Text(detail(entry))
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .lineLimit(HistoryMetrics.textLines)
+                        .fullTextOnFocus(HistoryMetrics.textLines)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: Space.s)
@@ -85,6 +85,7 @@ struct HistorySection: View {
         .listRowButtonStyle()
         .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
         .contextMenu {
+            FullTextSection(entry.series.title, detail(entry))
             Button("Go to Series") { path.append(entry.series) }
             Button("Remove from History", role: .destructive) { model.hideFromHistory(entry.series.ref) }
         }
