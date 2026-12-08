@@ -34,6 +34,10 @@ final class FrameMeter {
         }
     }
 
+    /// The reading position moved to another page while the strip moves:
+    /// the next frames show what that change costs.
+    func notePageChange() { stats.notePageChange() }
+
     /// Shows the final numbers when the strip comes to rest.
     func flush() { view.show(stats) }
 }

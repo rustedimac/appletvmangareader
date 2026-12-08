@@ -145,6 +145,7 @@ final class BrowseUITests: XCTestCase {
         remote.press(.down)
         usleep(500_000)
         field.typeText("Lantern")
+        submitSearch(app)
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Suwayomi"].exists)
     }

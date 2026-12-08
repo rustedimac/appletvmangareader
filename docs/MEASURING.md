@@ -22,6 +22,7 @@ builds.
 | Chapter open | `ChapterOpenTiming` (from `ReaderSession`) | Opening a chapter to its opening spread's images being set on screen; also chapter changes in the reader. The `-turnTimingLog` line backdates the first open to the tap and splits it: `task` (the reader's task runs), `client`, `session`, `start`, `load`, `run` (the page-list task runs on the main actor), `fetched` (page list back), `list` (page list applied) |
 | Page list | `ChapterOpenTiming` | From the page-list request to the list being applied |
 | State save | `StateStore.write` | Encoding and storing the whole saved state, on its background queue (every page turn records the page) |
+| Cover load | `RemoteImage` | One poster or cover from asking the pipeline to having the image (memory, disk or network) |
 
 To record: Xcode > Product > Profile, pick **Time Profiler** or **Animation
 Hitches**, add the **Points of Interest** instrument, then read or scroll a
@@ -53,6 +54,25 @@ and the cold page-list time) and write `open` lines to
 `build/turn-timing/`. Under XCUITest the app's first open also loads the
 accessibility bundles on a background thread, which slows the cold page
 list; compare cold opens only with each other.
+
+`GridScrollSpeedUITests` (tvOS and iOS UI tests) scroll a 400-series
+library grid steadily and quickly, twice: the first launch has no covers on
+disk, the second finds them there. They print `GRID-SPEED` lines: hitch
+time per second of scrolling (Apple's guide: under 5 ms/s is good, over 10
+is noticeable), the worst hitch, memory, where covers came from (memory,
+disk, network) and decoded pixels per pixel shown. Nothing is asserted
+about speed. They need covers from the Mac:
+
+    python3 tools/demo_cover_server.py --port 8791 &
+    TEST_RUNNER_MR_COVER_BASE=http://127.0.0.1:8791/ xcodebuild test-without-building … \
+      -only-testing:MangaReaderiOSUITests/GridScrollSpeedUITests
+
+and are skipped without `MR_COVER_BASE`. The launch arguments they use work
+on their own too: `-demoSeriesCount <n>` (demo library size),
+`-demoCoverBase <url>` (demo covers from a server), `-frameTimingLog
+<path>` (a line per late frame and the memory footprint each second) and
+`-imageStatsLog <path>` (a line per cover: source, original, decoded and
+target size).
 
 ## Display format
 

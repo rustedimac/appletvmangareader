@@ -37,7 +37,7 @@ struct LookupSettingsView: View {
                 NavigationLink {
                     LookupSourcesView()
                 } label: {
-                    Label("Dictionary Sources", systemImage: "books.vertical")
+                    Label("Dictionary Sources", panelImage: "panel.dictionary")
                 }
                 .accessibilityIdentifier("lookupSettings.sources")
             }
@@ -117,14 +117,14 @@ struct LookupSourcesView: View {
                     ForEach(source.links, id: \.1) { title, address in
                         if let url = URL(string: address) {
                             Link(destination: url) {
-                                Label(title, systemImage: "arrow.up.right.square")
+                                Label(title, panelImage: "arrow.up.right.square")
                             }
                         }
                     }
                 }
             }
         }
-        .settingsPage("Dictionary Sources", systemImage: "books.vertical")
+        .settingsPage("Dictionary Sources", systemImage: "panel.dictionary")
     }
 }
 
@@ -163,7 +163,7 @@ struct LookupVoiceSettingsView: View {
                     utterance.rate = LookupVoices.rate
                     synthesizer.speak(utterance)
                 } label: {
-                    Label("Play Sample", systemImage: "play.circle")
+                    Label("Play Sample", panelImage: "play.circle")
                 }
                 .accessibilityIdentifier("lookupVoice.sample")
             } header: {
@@ -178,7 +178,7 @@ struct LookupVoiceSettingsView: View {
                         Button {
                             openURL(url)
                         } label: {
-                            Label("Open Settings", systemImage: "gear")
+                            Label("Open Settings", panelImage: "gear")
                         }
                         .accessibilityIdentifier("lookupVoice.openSettings")
                     }

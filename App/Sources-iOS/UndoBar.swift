@@ -15,7 +15,7 @@ struct UndoBar: View {
             Spacer(minLength: 0)
             if let notice = center.notice {
                 HStack(spacing: Space.m) {
-                    Image(systemName: notice.systemImage)
+                    Image(panelName: notice.systemImage)
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     Text(notice.text)

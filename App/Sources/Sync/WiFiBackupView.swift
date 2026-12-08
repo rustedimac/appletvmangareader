@@ -43,7 +43,7 @@ struct WiFiBackupView: View {
                     ProgressView()
                 }
                 if let lastRestore = restores.last {
-                    Label(lastRestore, systemImage: "checkmark.circle")
+                    Label(lastRestore, panelImage: "checkmark.circle")
                         .accessibilityIdentifier("backup.restored")
                 }
                 Text("The page stops working when you leave this screen.")
