@@ -36,12 +36,14 @@ final class ChapterHoldState {
             try? await Task.sleep(for: .seconds(ChapterHold.jumpModeIdle))
             guard !Task.isCancelled else { return }
             self?.isJumping = false
+            self?.target = nil
         }
     }
 
     func stopJumping() {
         idle?.cancel()
         isJumping = false
+        target = nil
         rows = 0
         jumps = 0
     }
@@ -60,7 +62,7 @@ struct ChapterHoldCatchers: View {
             ZStack {
                 RemoteHoldCatcher(arrows: [.up, .down],
                                   holdDelay: { _ in ChapterHold.holdDelay },
-                                  isEnabled: { focus.wrappedValue != nil && !state.isJumping },
+                                  isEnabled: { (focus.wrappedValue != nil || state.target != nil) && !state.isJumping },
                                   onStep: { arrow, _ in holdStep(down: arrow == .down, proxy: proxy) },
                                   onEnd: {
                                       state.rows = 0
@@ -72,7 +74,7 @@ struct ChapterHoldCatchers: View {
                     // goes down; held, it keeps jumping.
                     RemoteHoldCatcher(arrows: [.up, .down],
                                       holdDelay: { _ in 0 },
-                                      isEnabled: { focus.wrappedValue != nil },
+                                      isEnabled: { focus.wrappedValue != nil || state.target != nil },
                                       onStep: { arrow, _ in
                                           state.startJumping()
                                           return move(by: ChapterHold.jumpSize, down: arrow == .down, proxy: proxy)
@@ -89,10 +91,11 @@ struct ChapterHoldCatchers: View {
                     // move scrolls the focused row out of the lazy list,
                     // and focus is nil for a moment until the new row
                     // takes it: only a nil that lasts ends the jumps.
+                    // While a move is on its way (`target`) the nil is that
+                    // moment; the idle timer still ends the jumps.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                        guard focus.wrappedValue == nil else { return }
+                        guard focus.wrappedValue == nil, state.target == nil else { return }
                         state.stopJumping()
-                        state.target = nil
                     }
                     return
                 }
@@ -134,7 +137,7 @@ struct ChapterHoldCatchers: View {
         withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(id, anchor: .center) }
         // The list is lazy: a row far away appears after the scroll, and
         // focus set in the pass a view appears is dropped on tvOS.
-        for delay in [0.02, 0.15, 0.4] {
+        for delay in [0.02, 0.15, 0.4, 0.8, 1.4] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 guard state.target == id, focus.wrappedValue != id else { return }
                 focus.wrappedValue = id
