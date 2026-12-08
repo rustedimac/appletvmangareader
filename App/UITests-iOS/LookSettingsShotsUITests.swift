@@ -39,7 +39,7 @@ final class LookSettingsShotsUITests: XCTestCase {
                 for (id, name) in [("settings.servers", "servers"), ("settings.folders", "folders"),
                                    ("settings.historyPrivacy", "history"), ("settings.customizeHome", "customize-home"),
                                    ("settings.readerDefaults", "reader-defaults"), ("settings.libraryDefaults", "library-defaults"),
-                                   ("settings.content", "content-filters")] {
+                                   ("settings.content", "content-filters"), ("settings.guides", "guides")] {
                     guard open(id) else { continue }
                     sleep(1)
                     shot("\(name)-\(tag)")

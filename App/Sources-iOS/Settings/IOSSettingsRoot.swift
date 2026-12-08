@@ -42,6 +42,17 @@ struct IOSSettingsRoot: View {
                     advancedSection
                 }
 
+                // Every how-to in one place (John 2026-12-08): the
+                // annotation gestures and reading away from home.
+                Section(settingsHeader: "Help") {
+                    NavigationLink {
+                        GuidesPage()
+                    } label: {
+                        Label("Guides", panelImage: "questionmark.circle")
+                    }
+                    .accessibilityIdentifier("settings.guides")
+                }
+
                 // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
                 Section {
                     Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
@@ -117,8 +128,6 @@ struct IOSSettingsRoot: View {
                 }
             }
 
-            // The annotation gesture demo again.
-            AnnotationGesturesRow()
         }
     }
 
