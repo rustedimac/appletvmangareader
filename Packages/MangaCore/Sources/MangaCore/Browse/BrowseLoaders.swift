@@ -241,6 +241,9 @@ public struct ServerSearchResults: Identifiable, Sendable {
     public var server: ServerConfig
     public var series: [SeriesSummary]
     public var errorMessage: String?
+    /// Search operators this server couldn't answer (a genre filter on a
+    /// server that can't filter by genre), so its results ignore them.
+    public var skippedFilters = 0
     public var id: UUID { server.id }
 
     public init(server: ServerConfig, series: [SeriesSummary], errorMessage: String? = nil) {
