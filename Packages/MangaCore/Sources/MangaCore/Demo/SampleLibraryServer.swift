@@ -141,7 +141,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         return "\(words[(n - 1) % words.count]) Chronicles \(n)"
     }
 
-    public static func chapterCount(for n: Int) -> Int { 3 + n % 12 }
+    public static func chapterCount(for n: Int) -> Int {
+        longSeriesChapters > 0 ? longSeriesChapters : 3 + n % 12
+    }
+
+    /// UI tests of the chapter list's fast navigation (`-demoLongSeries
+    /// <count>`): every series has this many chapters. 0 keeps the usual
+    /// few.
+    public static var longSeriesChapters = 0
 
     /// Even series are ongoing, odd ones completed, except every fifth
     /// series is on hiatus and every seventh cancelled.
