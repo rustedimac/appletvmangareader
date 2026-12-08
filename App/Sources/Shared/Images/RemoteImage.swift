@@ -107,7 +107,9 @@ struct RemoteImage: View {
             failed = false
         }
         do {
-            let image = try await pipeline.load(url, server: server, targetSize: target(key), scaling: scaling)
+            let image = try await Signposts.asyncInterval("Cover load") {
+                try await pipeline.load(url, server: server, targetSize: target(key), scaling: scaling)
+            }
             if Task.isCancelled { return }
             let first = loadedKey?.url != key.url
             loaded = image

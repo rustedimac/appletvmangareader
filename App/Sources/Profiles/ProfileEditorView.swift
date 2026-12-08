@@ -27,14 +27,11 @@ struct ProfileEditorView: View {
         .onChange(of: name) { _, _ in applyEdit() }
         .onChange(of: symbol) { _, _ in applyEdit() }
         .onChange(of: colorIndex) { _, _ in applyEdit() }
-        .confirmationDialog("Delete \(editing?.name ?? "")?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                if let editing { model.removeProfile(editing.id) }
-                dismiss()
-            }
-            .accessibilityIdentifier("profileEditor.confirmDelete")
-        } message: {
-            Text("Their favorites, local reading progress and server logins on this \(Platform.deviceName) are removed.")
+        .confirmDestructive("Delete \(editing?.name ?? "")?", isPresented: $confirmingDelete,
+                            action: "Delete", actionID: "profileEditor.confirmDelete",
+                            message: "Their favorites, local reading progress and server logins on this \(Platform.deviceName) are removed.") {
+            if let editing { model.removeProfile(editing.id) }
+            dismiss()
         }
     }
 
