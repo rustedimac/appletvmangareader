@@ -541,7 +541,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let genres: CGRect = any["stats.genres"].frame
         XCTAssertLessThan(any["stats.mostRead"].frame.maxY, genres.minY, "Genres should be under Most Read")
         XCTAssertLessThan(genres.maxY, app.buttons["stats.day.\(todayKey)"].frame.minY, "The calendar should be under Genres")
-        XCTAssertEqual(genres.minX, any["stats.today"].frame.minX, accuracy: 1, "Genres off the tiles' leading line")
+        XCTAssertEqual(genres.minX, any["stats.mostRead"].frame.minX, accuracy: 1, "Genres off Most Read's leading line")
         for _ in 0..<12 where !top.isHittable { app.swipeUp() }
         keep("stats-most-read-dark")
         top.tap()
