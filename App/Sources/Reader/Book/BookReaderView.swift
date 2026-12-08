@@ -352,7 +352,7 @@ private struct BookEdgeCard: View {
     var body: some View {
         let other = session.chapter(across: edge)
         VStack(spacing: 24) {
-            Image(systemName: edge == .end ? "book.closed" : "arrow.uturn.backward")
+            Image(panelName: edge == .end ? "book.closed" : "arrow.uturn.backward")
                 .font(.system(size: 80))
             Text(edge == .end ? (other == nil ? "The End" : "End of \(session.chapter.title)")
                               : "Start of \(session.chapter.title)")

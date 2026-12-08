@@ -72,7 +72,7 @@ struct ProfileEditorView: View {
                                 .frame(width: 72, height: 72)
                                 .overlay {
                                     if i == colorIndex {
-                                        Image(systemName: "checkmark").font(.title3.bold()).foregroundStyle(.white)
+                                        Image(panelName: "checkmark").font(.title3.bold()).foregroundStyle(.white)
                                     }
                                 }
                         }
@@ -146,7 +146,7 @@ struct ProfileEditorView: View {
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .overlay {
                                     if i == colorIndex {
-                                        Image(systemName: "checkmark").font(.body.bold()).foregroundStyle(.white)
+                                        Image(panelName: "checkmark").font(.body.bold()).foregroundStyle(.white)
                                     }
                                 }
                         }

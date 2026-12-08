@@ -50,7 +50,7 @@ private struct LibraryRootBar: ViewModifier {
                 NavigationLink {
                     ServersPage()
                 } label: {
-                    Label("Add or Remove Servers", systemImage: "server.rack")
+                    Label("Add or Remove Servers", panelImage: "server.rack")
                 }
                 .accessibilityIdentifier("library.servers")
             }
@@ -93,7 +93,7 @@ private struct ServerListView: View {
     private func row(_ server: ServerConfig) -> some View {
         #if os(tvOS)
         HStack(spacing: 24) {
-            Image(systemName: server.kind.symbolName)
+            Image(panelName: server.kind.symbolName)
                 .frame(width: 50)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: Space.s) {
@@ -106,14 +106,14 @@ private struct ServerListView: View {
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
             Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
+            Image(panelName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
         }
         .frame(maxWidth: 1000)
         #else
         // Like a Settings row: tinted icon, primary title, secondary
         // subtitle, chevron.
         HStack(spacing: Space.m) {
-            Image(systemName: server.kind.symbolName)
+            Image(panelName: server.kind.symbolName)
                 .foregroundStyle(Color.accentColor)
                 .frame(width: Size.icon)
             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -314,7 +314,7 @@ struct ServerLibraryView: View {
             Button {
                 model.reshuffle(server, selected)
             } label: {
-                Label(options.sort == .random ? "Shuffle Again" : "Random Order", systemImage: "shuffle")
+                Label(options.sort == .random ? "Shuffle Again" : "Random Order", panelImage: "shuffle")
             }
             .help(options.sort == .random ? "Shuffle Again" : "Random Order")
             .accessibilityIdentifier("library.random")
@@ -323,7 +323,7 @@ struct ServerLibraryView: View {
                 showsOptions = true
             } label: {
                 Label(filters == 0 ? "Sort & View" : "Sort & View, \(filters == 1 ? "1 filter" : "\(filters) filters")",
-                      systemImage: filters == 0 ? "line.3.horizontal.decrease"
+                      panelImage: filters == 0 ? "line.3.horizontal.decrease"
                                                 : "line.3.horizontal.decrease.circle.fill")
             }
             .help("Sort & View")
@@ -336,7 +336,7 @@ struct ServerLibraryView: View {
             Menu {
                 listButtons
             } label: {
-                Label("More", systemImage: "ellipsis")
+                Label("More", panelImage: "ellipsis")
             }
             .accessibilityIdentifier("library.more")
         }
@@ -371,7 +371,7 @@ struct ServerLibraryView: View {
             Button {
                 menuRoute = .collections(kind)
             } label: {
-                Label(kind.title, systemImage: kind.symbolName)
+                Label(kind.title, panelImage: kind.symbolName)
             }
             .help(kind.title)
             .accessibilityIdentifier("library.collections.\(kind.rawValue)")
@@ -379,7 +379,7 @@ struct ServerLibraryView: View {
         Button {
             menuRoute = .chooseCategories
         } label: {
-            Label("Choose \(server.kind.categoryNoun)", systemImage: "checklist")
+            Label("Choose \(server.kind.categoryNoun)", panelImage: "checklist")
         }
         .help("Choose \(server.kind.categoryNoun)")
         .accessibilityIdentifier("library.chooseCategories")
@@ -460,7 +460,7 @@ struct ServerLibraryView: View {
                 CategorySelectionView(server: server)
             }
         } label: {
-            Label("Choose \(server.kind.categoryNoun)", systemImage: "checklist")
+            Label("Choose \(server.kind.categoryNoun)", panelImage: "checklist")
         }
         .accessibilityIdentifier("library.chooseCategories")
     }
@@ -581,7 +581,7 @@ struct ServerLibraryView: View {
     /// Every icon in the same box, so the buttons share one size whatever
     /// the symbol's own proportions (Collections' symbol is taller).
     private func optionIcon(_ systemName: String) -> some View {
-        Image(systemName: systemName)
+        Image(panelName: systemName)
             .font(.body.weight(.semibold))
             .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
     }
@@ -701,7 +701,7 @@ private struct CategoryGridView: View {
                     own.filter = .empty
                     model.setLibraryOptions(own, server, category)
                 } label: {
-                    Label("Show Everything", systemImage: "xmark.circle")
+                    Label("Show Everything", panelImage: "xmark.circle")
                 }
                 .accessibilityIdentifier("library.clearFilters")
                 .centeredFocusRow()

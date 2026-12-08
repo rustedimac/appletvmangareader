@@ -285,7 +285,7 @@ private struct HomeRowEditor: View {
                 change { $0.setHidden(kind, !hidden) }
             } label: {
                 HStack(spacing: 20) {
-                    Image(systemName: hidden ? "eye.slash" : "eye")
+                    Image(panelName: hidden ? "eye.slash" : "eye")
                         .frame(width: 44)
                     Text(kind.title)
                         .lineLimit(1)
@@ -306,7 +306,7 @@ private struct HomeRowEditor: View {
             Button {
                 change { $0.move(kind, by: -1) }
             } label: {
-                Image(systemName: "arrow.up")
+                Image(panelName: "arrow.up")
                     .lineHeightLabel()
             }
             .disabled(!layout.canMove(kind, by: -1))
@@ -316,7 +316,7 @@ private struct HomeRowEditor: View {
             Button {
                 change { $0.move(kind, by: 1) }
             } label: {
-                Image(systemName: "arrow.down")
+                Image(panelName: "arrow.down")
                     .lineHeightLabel()
             }
             .disabled(!layout.canMove(kind, by: 1))
