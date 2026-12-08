@@ -71,8 +71,6 @@ struct ExpandableText: View {
     }
     #endif
 
-    #endif
-
     private var touchBody: some View {
         VStack(spacing: 0) {
             Text(text)
