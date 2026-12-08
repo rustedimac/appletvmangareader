@@ -162,6 +162,9 @@ final class AppModel {
                              sharedServers: KeychainSharedServerStore(),
                              deviceSettings: UserDefaultsStore())
         model.installFreeLibraryIfNeeded()
+        // Series settings saved as full copies keep only what differs from
+        // the default, so default changes reach them (overlap audit O-01).
+        if model.state.hasLegacyReaderOverrides { model.update { _ = $0.adoptSparseReaderOverrides() } }
         #if os(iOS)
         model.adoptSinglePageDefault(flags: .standard)
         model.installDownloads(uiTesting: false)
@@ -696,6 +699,10 @@ final class AppModel {
     }
     /// Chapter counts for poster captions (see `SeriesCountStore`).
     let seriesCounts = SeriesCountStore()
+    /// The reader shrunk to a bar above the tab bar (iPhone and iPad, see
+    /// `OnDeckController`). UI tests start with none on deck.
+    let onDeck = OnDeckController(saved: OnDeckStore(
+        backing: UITestingSeed.isUITesting ? InMemoryKeyValueStore() : UserDefaultsStore()))
     /// Series counts under server names and on category buttons.
     let libraryStats = LibraryStatsStore()
     /// Library names for the line under Home posters.

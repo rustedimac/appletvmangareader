@@ -31,6 +31,12 @@ final class LookupModel {
     @ObservationIgnored private var glossTasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private let directory: URL
 
+    /// KanjiVG stroke order for the kanji page (`LookupStrokes.swift`): its
+    /// own small download, fetched the first time a kanji page opens.
+    private(set) var strokeState: LookupDictionaryState = .notInstalled
+    private var strokeDictionary: LookupStrokeDictionary?
+    @ObservationIgnored private var strokeTask: Task<Void, Never>?
+
     @ObservationIgnored private let recognizer: PageTextRecognizer
     /// A guest's page text stays in memory only.
     @ObservationIgnored private let guestRecognizer = PageTextRecognizer(cache: PageTextCache(directory: nil))
@@ -55,6 +61,7 @@ final class LookupModel {
         #endif
         open()
         openGlosses()
+        openStrokes()
     }
 
     #if DEBUG
@@ -160,6 +167,7 @@ final class LookupModel {
         cancelDownload()
         finder = nil
         files.remove()
+        deleteStrokes()
         update = nil
         lastUpdateError = nil
         state = .notInstalled
@@ -262,6 +270,78 @@ final class LookupModel {
             guard let self, let manifest = try? await self.fetchManifest(LookupGlossRelease.manifestURL(code), schema: schema) else { return }
             self.glossAvailable[code] = manifest
         }
+    }
+
+    // MARK: Stroke order
+
+    private var strokeFiles: LookupDictionaryFiles { LookupDictionaryFiles(directory: directory, kind: .strokes) }
+
+    private func openStrokes() {
+        #if DEBUG
+        // `-lookupStrokesFixture <strokes.json>` (UI tests): {"猫": ["M…", …]} made into a stroke file.
+        if let fixture = defaults.string(forKey: "lookupStrokesFixture") {
+            let path = NSTemporaryDirectory() + "lookup-strokes-fixture.sqlite"
+            if let json = FileManager.default.contents(atPath: fixture),
+               let rows = try? JSONDecoder().decode([String: [String]].self, from: json),
+               let writer = try? LookupStrokeWriter(path: path) {
+                for (literal, strokes) in rows { try? writer.add(literal, strokes: strokes) }
+                try? writer.finish()
+                strokeDictionary = try? LookupStrokeDictionary(path: path)
+            }
+            return
+        }
+        #endif
+        let files = strokeFiles
+        guard let manifest = files.installed, let strokes = try? LookupStrokeDictionary(path: files.database.path) else { return }
+        strokeDictionary = strokes
+        strokeState = .installed(manifest)
+    }
+
+    /// True once the stroke file is open: the kanji page asks again then.
+    var hasStrokes: Bool { strokeDictionary != nil }
+
+    /// True while the stroke file is on its way (the kanji page shows a spinner).
+    var strokesLoading: Bool { strokeDictionary == nil && strokeState.isBusy }
+
+    /// A character's strokes in writing order, or nil while the file isn't
+    /// here or KanjiVG has none. Without the file, starts its download.
+    func strokes(for character: Character) -> [String]? {
+        guard let strokeDictionary else { downloadStrokes(); return nil }
+        return strokeDictionary.strokes(character)
+    }
+
+    private func downloadStrokes() {
+        // Once per launch: a failed or unpublished file isn't asked for again
+        // on every page. A dictionary from the command line (UI tests) means no network.
+        guard overridePath == nil, strokeTask == nil, case .notInstalled = strokeState else { return }
+        strokeState = .downloading(0)
+        let files = strokeFiles
+        strokeTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let manifest = try await self.fetchManifest(LookupStrokeRelease.manifestURL, schema: files.schema)
+                guard let url = LookupDictionaryRelease.fileURL(for: manifest) else { throw LookupDictionaryInstallError.badManifest }
+                let file = try await self.downloadFile(url) { _ in }
+                defer { try? FileManager.default.removeItem(at: file) }
+                try Task.checkCancellation()
+                self.strokeState = .installing
+                try await Task.detached(priority: .userInitiated) { try files.install(compressed: file, manifest: manifest) }.value
+                self.strokeDictionary = try LookupStrokeDictionary(path: files.database.path)
+                self.strokeState = .installed(manifest)
+            } catch let error as LookupDictionaryInstallError {
+                self.strokeState = .failed(error)
+            } catch {
+                self.strokeState = .failed(.badDownload)
+            }
+        }
+    }
+
+    private func deleteStrokes() {
+        strokeTask?.cancel()
+        strokeTask = nil
+        strokeDictionary = nil
+        strokeFiles.remove()
+        strokeState = .notInstalled
     }
 
     private func fetchManifest(_ url: URL = LookupDictionaryRelease.manifestURL,
