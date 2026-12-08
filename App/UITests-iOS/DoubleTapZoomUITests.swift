@@ -19,7 +19,7 @@ final class DoubleTapZoomUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo"] + extra
         app.launch()
-        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15),
                       "Reader did not appear:\n\(app.debugDescription)")
     }
 
@@ -36,7 +36,7 @@ final class DoubleTapZoomUITests: XCTestCase {
         if !element("reader.chrome").exists { point(0.5, 0.5).tap() }
         let label = element("reader.chrome.pageNumber")
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
@@ -58,14 +58,14 @@ final class DoubleTapZoomUITests: XCTestCase {
         expectPage("1 / 6")
         // Two quick side taps are two turns, never a zoom.
         quickSideTaps()
-        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "Two quick side taps zoomed")
+        XCTAssertFalse(zoomBadge.waitForExistence(slow: 1), "Two quick side taps zoomed")
         expectPage("3 / 6")
         point(0.1, 0.5).doubleTap()
-        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "A side double tap zoomed")
+        XCTAssertFalse(zoomBadge.waitForExistence(slow: 1), "A side double tap zoomed")
         // The middle zooms in and back out.
         sleep(1)
         point(0.5, 0.5).doubleTap()
-        XCTAssertTrue(zoomBadge.waitForExistence(timeout: 5), "A double tap in the middle didn't zoom")
+        XCTAssertTrue(zoomBadge.waitForExistence(slow: 5), "A double tap in the middle didn't zoom")
         point(0.5, 0.5).doubleTap()
         XCTAssertTrue(zoomBadge.waitForNonExistence(timeout: 5), "A double tap didn't zoom back out")
     }
@@ -78,19 +78,19 @@ final class DoubleTapZoomUITests: XCTestCase {
         // The middle: two taps show and hide the controls, no zoom.
         sleep(1)
         point(0.5, 0.5).doubleTap()
-        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1.5), "Double tap zoomed with the setting off")
+        XCTAssertFalse(zoomBadge.waitForExistence(slow: 1.5), "Double tap zoomed with the setting off")
         quickSideTaps()
-        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "Two quick side taps zoomed with the setting off")
+        XCTAssertFalse(zoomBadge.waitForExistence(slow: 1), "Two quick side taps zoomed with the setting off")
         expectPage("3 / 6")
         point(0.1, 0.5).doubleTap()
-        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "A side double tap zoomed with the setting off")
+        XCTAssertFalse(zoomBadge.waitForExistence(slow: 1), "A side double tap zoomed with the setting off")
         // Pinch always works.
         element("reader.paged").pinch(withScale: 2.5, velocity: 2)
-        XCTAssertTrue(zoomBadge.waitForExistence(timeout: 5), "Pinch didn't zoom with double tap off")
+        XCTAssertTrue(zoomBadge.waitForExistence(slow: 5), "Pinch didn't zoom with double tap off")
         // Zoomed, a double tap still does nothing: pinch back out.
         sleep(1)
         point(0.5, 0.5).doubleTap()
-        XCTAssertTrue(zoomBadge.waitForExistence(timeout: 2), "A double tap zoomed out with the setting off")
+        XCTAssertTrue(zoomBadge.waitForExistence(slow: 2), "A double tap zoomed out with the setting off")
         // A pinch in starts with the fingers far apart, at the page's
         // corners: under the controls' bars when they show (edge to edge
         // on iOS 18), which take the touches. Hide them first.
@@ -110,7 +110,7 @@ final class DoubleTapZoomUITests: XCTestCase {
         expectPage("1 / 6")
         sleep(1)
         point(0.1, 0.5).doubleTap()
-        XCTAssertTrue(zoomBadge.waitForExistence(timeout: 5), "A side double tap didn't zoom")
+        XCTAssertTrue(zoomBadge.waitForExistence(slow: 5), "A side double tap didn't zoom")
         point(0.9, 0.5).doubleTap()
         XCTAssertTrue(zoomBadge.waitForNonExistence(timeout: 5), "A double tap didn't zoom back out")
         // The double tap wasn't also two turns.
@@ -128,7 +128,7 @@ final class DoubleTapZoomUITests: XCTestCase {
     private func turnTimes(_ arguments: [String], count: Int = 4) -> [TimeInterval] {
         launch(arguments + ["-readerLayout", "single"])
         var times: [TimeInterval] = []
-        XCTAssertTrue(element("reader.page.0").waitForExistence(timeout: 10), "No first page")
+        XCTAssertTrue(element("reader.page.0").waitForExistence(slow: 10), "No first page")
         for turn in 1...count {
             sleep(1)
             let next = element("reader.page.\(turn)")
@@ -196,9 +196,9 @@ final class DoubleTapZoomUITests: XCTestCase {
 
     private func openOptions() {
         if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
-        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 5), "No options button")
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(slow: 5), "No options button")
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
         sleep(1)
     }
 
@@ -241,11 +241,11 @@ final class DoubleTapZoomUITests: XCTestCase {
 
         row.tap()
         for title in ["Off", "Center Only", "Everywhere"] {
-            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 3), "No \(title) choice")
+            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(slow: 3), "No \(title) choice")
         }
         app.buttons["Off"].firstMatch.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Off'"), object: row)
-        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5), .completed, "Row didn't show Off")
+        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5 * ciSlow), .completed, "Row didn't show Off")
         // Nothing to set for a double tap that's off.
         XCTAssertTrue(level.waitForNonExistence(timeout: 3), "Zoom Level still shows with double tap off")
     }
@@ -301,7 +301,7 @@ final class DoubleTapZoomUITests: XCTestCase {
         scrollTo(display)
         XCTAssertEqual(display.value as? String, "Closed")
         display.tap()
-        XCTAssertTrue(element("reader.menu.cropBorders").waitForExistence(timeout: 3), "Page Display didn't open")
+        XCTAssertTrue(element("reader.menu.cropBorders").waitForExistence(slow: 3), "Page Display didn't open")
         XCTAssertEqual(display.value as? String, "Open")
         XCTAssertFalse(element("reader.menu.tapZones").exists, "Opening Page Display opened Taps and Zoom")
         attachScreenshot("options group open")

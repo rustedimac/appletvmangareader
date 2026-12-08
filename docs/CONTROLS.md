@@ -293,7 +293,9 @@ brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
 down scrolls, **swipe right** to close instead: the whole reader slides with the
 finger and fades, bars included, and closes if you let go far enough (a third of the
-screen) or quickly. A swipe that leans vertical scrolls as before.
+screen) or quickly. A swipe that leans vertical scrolls as before. A tap while
+the strip coasts after a swipe stops it where it is, like any iOS list,
+and does nothing else (John, 2026-12-05).
 
 **Pinch to zoom** (page reader, vertical reader and the cover popup), like the Photos
 viewer (John, 2026-12-02): two fingers zoom into the spot between them,
@@ -334,7 +336,7 @@ whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
 iPad a popover beside the options button. Picking a **Tap Zones** layout or
 **Invert Tap Zones** closes the options so the new zones show over the whole
 page for a moment; every other setting keeps them open. The zones also show
-when a book first opens; a tap anywhere puts them away at once and does
+the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
 nothing else (or they go by themselves after a couple of seconds).
 
 **Every slide-up sheet closes with a tap outside it**: Pages, the reader
@@ -389,6 +391,10 @@ vertical, never while zoomed or panning, and never in the vertical reader.
 ## Annotating (iPhone and iPad)
 
 While Annotate is on in the page reader (docs/ANNOTATIONS.md):
+
+Nothing turns the page while Annotate is on: not a tap zone, a swipe, a
+key, a page turner or a game controller, and the page-turn timer stops
+(`ReaderSession.pageTurnsLocked`). A page picked in Pages still opens.
 
 | Input | Action |
 | --- | --- |
@@ -460,6 +466,22 @@ Only when the parental PIN was set as **Remote Buttons**
 | Play/Pause | Start over |
 | Menu / Back | Leave |
 | Swipes, taps | Nothing |
+
+## Undo and confirmations (every screen)
+
+A feature you didn't ask for should never act on you (audit 2026-12-04).
+One rule for actions that change many things at once:
+
+| The action | iPhone and iPad | Apple TV |
+| --- | --- | --- |
+| Can be put back exactly: Mark Series as Read / Unread and Mark Previous as Read on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
+| Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Mark Series as Unread from a poster or list row | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+
+Undo of a read-state change restores this device's read marks and resume
+page exactly; on a server the profile syncs to, each changed chapter gets
+its earlier read mark back, and a half-read chapter its page. Downloads that Remove After Reading already
+deleted, and tracker updates, are not put back.
 
 ## Simulator
 
