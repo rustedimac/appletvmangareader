@@ -120,7 +120,10 @@ final class ScreenMarginsUITests: XCTestCase {
         open("Settings")
         let readerDefaults = app.descendants(matching: .any)["settings.readerDefaults"]
         XCTAssertTrue(readerDefaults.waitForExistence(timeout: 10), "No Settings rows")
-        checkForm(title: "Settings")
+        // The Settings tab has no title (the profile card is the top of
+        // the screen), so its cards start at the margin the rule gives
+        // this window, like a pushed page's.
+        checkForm(title: "Settings", pushed: true)
 
         readerDefaults.tap()
         XCTAssertTrue(app.navigationBars["Default Reader Settings"].waitForExistence(timeout: 5))
