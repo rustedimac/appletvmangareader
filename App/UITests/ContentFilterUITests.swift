@@ -294,6 +294,7 @@ final class ContentFilterUITests: XCTestCase {
             usleep(500_000)
         }
         XCTAssertTrue(((field.value as? String) ?? "").contains("Lantern"), "the search field never took the query")
+        submitSearch(app)
         let poster = app.buttons.matching(identifier: "poster.35").firstMatch
         XCTAssertTrue(poster.waitForExistence(timeout: 15))
         let value = poster.value as? String ?? ""
