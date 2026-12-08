@@ -301,20 +301,16 @@ struct ServerEditorView: View {
         .onChange(of: draft.password) { _, _ in connectionChanged() }
         .onChange(of: draft.kavitaMethod) { _, _ in connectionChanged() }
         .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
-        .confirmationDialog("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
-                            titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
-                if let editing {
-                    #if os(iOS)
-                    FolderBookmarks.remove(editing.id)
-                    #endif
-                    model.removeServer(editing)
-                }
-                dismiss()
+        .confirmDestructive("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
+                            action: "Remove", actionID: "serverEditor.confirmRemove",
+                            message: "Every profile's favorites, bookmarks, local progress, downloads and logins for this server are removed. Nothing on the server changes.") {
+            if let editing {
+                #if os(iOS)
+                FolderBookmarks.remove(editing.id)
+                #endif
+                model.removeServer(editing)
             }
-            .accessibilityIdentifier("serverEditor.confirmRemove")
-        } message: {
-            Text("Every profile's favorites, local progress and logins for this server are removed. Nothing on the server changes.")
+            dismiss()
         }
     }
 

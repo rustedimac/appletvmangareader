@@ -1129,8 +1129,11 @@ then the drawer, and focus goes back to Sort & View.
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
   Defaults (linked from Settings, Customize Home and every Sort & View).
-- The narrower value only overrides; while it's unset, changing the global
-  default changes that series too.
+- The narrower value only overrides, one setting at a time: a series saves
+  only the settings changed for it (`ReaderSettingsOverride`, never a full
+  copy), so changing the global default changes every series that didn't
+  change that setting itself (John, 2026-12-06). Changing a setting back to
+  the default's value drops it from the series.
 - Wherever a narrower value is set, offer "Reset to Default" next to it, and
   show when the current values already match the default.
 - Use the same row names on both screens (`ReaderMenuItem.title`).
@@ -1166,6 +1169,14 @@ then the drawer, and focus goes back to Sort & View.
   wrap a tab's content in a scroll view that offsets itself (custom
   `.offset` scrolling or a `ScrollViewReader` that pins content), since
   it can't reset those.
+- Back (Menu) on Apple TV: on a scrolled-down page, Back first scrolls it
+  to the top (`.backScrollsToTop()` on the scroll content). On a screen with
+  a section or category row (Collection's sections, a Library server's
+  libraries), the first Back from anywhere under the row puts focus on the
+  row's selected button, never the first poster or the tab bar; the next
+  Back goes to the tab bar or the page before. Put
+  `.backFocusesSectionRow { … }` on the content under the row, setting the
+  selected button's `@FocusState` (John, 2026-12-07).
 - A tab left for 10 seconds or more goes back to its top screen
   (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;

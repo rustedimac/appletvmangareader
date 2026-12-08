@@ -6,6 +6,21 @@ import MangaCore
 /// Customize Home and each library's Sort & View.
 struct LibraryDefaultsView: View {
     @Environment(AppModel.self) private var model
+    /// Apple TV: Reset to Defaults waits for OK.
+    @State private var confirmsReset = false
+
+    /// iPhone and iPad reset at once and offer Undo; Apple TV asks first.
+    private func reset() {
+        if Platform.isTV {
+            confirmsReset = true
+            return
+        }
+        let previous = model.libraryDefaults
+        model.updateLibraryDefaults { $0 = .default }
+        model.undoCenter.post("Library defaults reset") { [model] in
+            model.updateLibraryDefaults { $0 = previous }
+        }
+    }
 
     var body: some View {
         let defaults = model.libraryDefaults
@@ -37,11 +52,15 @@ struct LibraryDefaultsView: View {
             }
 
             Section {
-                Button("Reset to Defaults") {
-                    model.updateLibraryDefaults { $0 = .default }
-                }
+                Button("Reset to Defaults") { reset() }
                 .disabled(defaults.isDefault)
                 .accessibilityIdentifier("libraryDefaults.reset")
+                .alert("Reset library defaults?", isPresented: $confirmsReset) {
+                    Button("Reset", role: .destructive) { model.updateLibraryDefaults { $0 = .default } }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("A library's own Sort & View choices stay as they are.")
+                }
             } footer: {
                 SettingsFooter("A library's own Sort & View choices override these. Filters apply on Kavita, Komga and Suwayomi; genres are picked per library.")
             }

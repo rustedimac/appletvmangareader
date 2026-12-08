@@ -815,7 +815,8 @@ struct PagedReaderView: View {
                 closeDrag?.pull(CGSize(width: 0, height: translation.height))
             } else {
                 closeDrag?.pull(.zero)
-                swipeOffset = abs(dx) > abs(dy) ? translation.width : 0
+                // Annotating: the page stays put under a sideways finger.
+                swipeOffset = abs(dx) > abs(dy) && !session.pageTurnsLocked ? translation.width : 0
             }
         }
     }
@@ -869,7 +870,7 @@ struct PagedReaderView: View {
         }
         closeDrag?.cancel()
         let sideways = caught || abs(translation.width) > abs(translation.height)
-        guard !panned, !viewport.isZoomed, sideways else {
+        guard !panned, !viewport.isZoomed, sideways, !session.pageTurnsLocked else {
             settleSwipe(to: nil, velocity: value.velocity.width)
             return
         }

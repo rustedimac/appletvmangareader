@@ -386,7 +386,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// iPhone and iPad always follow the finger (it's on the page).
     public var naturalScrolling: Bool
     /// Touch screens, paged reader: sliding up or down on a page sets the
-    /// screen's brightness. On by default. Ignored on Apple TV.
+    /// screen's brightness. Off by default (John, 2026-12-06); settings
+    /// saved with it on keep it on. Ignored on Apple TV.
     public var brightnessSlide: Bool
     /// iPhone and iPad: a hold on Japanese text opens Look Up (word lookup,
     /// docs/LOOKUP.md), at any time, with no mode to turn on (John,
@@ -425,7 +426,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 keepZoom: Bool = true,
                 doubleTapZoom: DoubleTapZoom = .center,
                 naturalScrolling: Bool = false,
-                brightnessSlide: Bool = true,
+                brightnessSlide: Bool = false,
                 lookUp: Bool = true,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
