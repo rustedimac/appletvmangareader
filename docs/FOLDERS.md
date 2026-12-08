@@ -16,7 +16,7 @@ Code: `Packages/MangaCore/Sources/MangaCore/Folder/`. Tests:
 | --- | --- | --- |
 | `http://` / `https://` | `WebDAVSource`: `PROPFIND` (Depth 1) to list, `GET` to read, `Range` for parts of files. Optional login, Basic or Digest (`PasswordAuthTransport`). | Every device: Add Server → Folder, type the WebDAV address |
 | `file://` | `LocalFolderSource`: a folder on this device. **Choose a Folder in Files…** keeps a security-scoped bookmark per server (`FolderBookmarks`, UserDefaults, this device only) that `LocalFolderAccess`'s resolver opens; the saved address is just for the name. **Use the App's Own Folder** saves `file:///on-this-device/`, which stands for the app's Documents folder (shown in Files → On My iPhone → Manga Reader, since `UIFileSharingEnabled`), because its real path changes with app updates. | iPhone and iPad |
-| `smb://` | `SMBSource`: our own SMB 2 client (`Folder/SMB/`, see below). `smb://server/share/folder`; a Windows path (`\\server\share`) typed in the address becomes the same. Optional login (`DOMAIN\user` works); no login tries anonymous, then Guest. | Every device, Apple TV included |
+| `smb://` | `SMBSource`: our own SMB client (2.0.2, 2.1, 3.1.1) (`Folder/SMB/`, see below). `smb://server/share/folder`; a Windows path (`\\server\share`) typed in the address becomes the same. Optional login (`DOMAIN\user` works); no login tries anonymous, then Guest. | Every device, Apple TV included |
 
 Because it's a normal server type, everything else applies unchanged:
 profiles, **All Users / Only me**, the per-profile library picks, the
@@ -119,9 +119,12 @@ re-list the share on every screen.
 
 - Archives, PDFs, EPUBs and text files open the same way OPDS and Calibre
   downloads do (`DownloadedBook`): the file is read whole into
-  `LocalArchiveCache` and unpacked or drawn there. Files on a share are
-  read into memory, so the 600 MB limit (`maxArchiveBytes`) applies here;
-  web servers' downloads go to disk and have none.
+  `LocalArchiveCache` and unpacked or drawn there. Books come down to a
+  file in Caches (`FolderSource.download`), never into memory, so there's
+  no size limit: WebDAV uses a download task, SMB writes 1 MB reads as they
+  arrive (picking up where it stopped if the connection drops), a folder
+  on this device is copied. The archive is then mapped from disk to unpack.
+  The reader's download card shows the progress.
 - A folder of pictures reads page by page; on this device the page URLs
   are the files themselves.
 - Files on a share are addressed as `mangafolder://<server id>/file?p=<path>&v=<size-mtime>`.
@@ -196,12 +199,13 @@ by the folder's modified date, so later launches only read changed folders.
 
 ## SMB
 
-`Folder/SMB/` is a small SMB 2 client written for the app, because the
+`Folder/SMB/` is a small SMB client written for the app, because the
 usual SMB libraries are LGPL, which doesn't suit an App Store app:
 
 - `SMB2Client` (an actor, one request at a time on one connection): SMB
-  2.0.2 and 2.1, NTLMv2 sign-in inside SPNEGO (`NTLM.swift`), HMAC-SHA256
-  signing when the server requires it, and only the reads a share needs:
+  2.0.2, 2.1 and 3.1.1, NTLMv2 sign-in inside SPNEGO (`NTLM.swift`),
+  HMAC-SHA256 signing on SMB 2 when the server requires it, and only the
+  reads a share needs:
   list a folder (`QUERY_DIRECTORY`), read a file or a byte range (`READ`,
   up to 1 MB at a time with SMB 2.1's large reads), its size.
 - `SMBSource` keeps the connection and opens a new one once when it drops.
@@ -221,15 +225,36 @@ usual SMB libraries are LGPL, which doesn't suit an App Store app:
 - `SMBCrypto`: MD4 and RC4 (NTLM's own algorithms, missing from CryptoKit)
   and the HMACs.
 
-Not spoken yet: SMB 3 (AES signing and encryption). A server set to SMB 3
-only, or a share with encryption required, gets an error saying so, with
-WebDAV as the way round. Windows, macOS file sharing, Samba, Synology,
-QNAP and TrueNAS all accept SMB 2 by default.
+### SMB 3.1.1
 
-Tested against Samba 4.19 with signing mandatory and off, SMB 2.0.2 and 2.1,
-a guest share, a 2,500-file folder and a 3 MB file read whole and in parts
-(`SMBTests` covers NTLM with the MS-NLMP worked example, SPNEGO, addresses
-and listings).
+Offered alongside 2.0.2 and 2.1; the server picks the newest it speaks
+(John chose to add it, 2026-12-03). All in our own code on CryptoKit,
+plus CommonCrypto for the one AES block CMAC needs (`SMB3Crypto`):
+
+- Negotiate contexts: pre-authentication integrity (SHA-512 with a
+  salt), the AES-128-GCM cipher, and signing with AES-GMAC, else
+  AES-CMAC (the default when a server names none, e.g. Windows 10).
+- Sign-in hashes every negotiate and session-setup message but the last
+  answer; the signing and cipher keys come from the NTLM session key and
+  that hash (SP 800-108, HMAC-SHA256). After sign-in every request is
+  signed, as 3.1.1 requires for the tree connect.
+- Encryption (TRANSFORM_HEADER, AES-128-GCM) when the session or the
+  share requires it: every request after that goes encrypted and answers
+  are checked and decrypted. Guests can't encrypt, so an encrypted share
+  without a login asks for one. A server offering only AES-CCM or
+  AES-256 says so.
+- SMB 3.0 and 3.0.2 aren't offered (CMAC signing with a different key
+  derivation, and CCM encryption): every server that has them also has
+  3.1.1 or 2.1. A server limited to 3.0 gets an error that says so.
+
+Tested against Samba 4.19: SMB 2.0.2, 2.1 and 3.1.1 with signing
+mandatory (HMAC-SHA256, AES-CMAC and AES-GMAC), a share with
+`server smb encrypt = required` (listing and a 50 MB read, byte for
+byte), guest, wrong passwords, a 50 MB read with listings in between, a
+dropped connection and a frozen one. `SMBTests` covers NTLM with the
+MS-NLMP worked example, SPNEGO, addresses, listings, AES-CMAC against
+RFC 4493, GCM round trips and negotiate contexts; `SMBLiveTests` runs
+against any share given in `MR_SMB_URL` (skipped otherwise).
 
 ## Progress
 
@@ -254,5 +279,5 @@ its bookmark.
 ## Not yet
 
 - Opening a file from another app's share sheet straight into the app.
-- SMB 3 (signing with AES-CMAC, encryption), and finding servers and
-  shares on the network instead of typing the address.
+- Finding servers and shares on the network instead of typing the
+  address.

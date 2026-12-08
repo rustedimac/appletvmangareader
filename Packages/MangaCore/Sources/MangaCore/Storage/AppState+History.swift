@@ -31,6 +31,32 @@ public struct ReadingStats: Hashable, Sendable {
     public static let recentDayCount = 30
 }
 
+/// What a profile read of one series over some days (Collection > Stats).
+public struct SeriesReading: Hashable, Identifiable, Sendable {
+    public var series: SeriesSummary
+    public var reading: ReadingDay
+    public var id: SeriesRef { series.ref }
+}
+
+/// The per-series reading log over some days, as the profile may see it.
+public struct ReadingBreakdown: Hashable, Sendable {
+    /// Series the profile can be shown by name, most time first.
+    public var series: [SeriesReading]
+    /// Reading that can't be named: series its servers, library choices or
+    /// content levels hide or blur, a removed server's, and ones the app no
+    /// longer has a title for. Counted, never listed.
+    public var unnamed: ReadingDay
+
+    public var total: ReadingDay { series.reduce(unnamed) { $0 + $1.reading } }
+}
+
+/// One sitting on a day, for the day's detail.
+public struct DaySession: Hashable, Sendable {
+    /// Nil when the series can't be named (see `ReadingBreakdown.unnamed`).
+    public var series: SeriesSummary?
+    public var session: ReadingSession
+}
+
 public extension AppState {
     /// The profile's History: series it has read, newest first, without
     /// the ones removed from History (until read again), those read before
@@ -74,6 +100,8 @@ public extension AppState {
         mutateData(profile) { data in
             var activity = data.activity ?? ReadingActivity()
             activity.days = [:]
+            activity.sessions = [:]
+            activity.seriesKeys = []
             activity.hiddenFromHistory = [:]
             activity.historyClearedAt = now
             data.activity = activity
@@ -104,5 +132,62 @@ public extension AppState {
             seriesCaughtUp: entries.filter { $0.chaptersRead > 0 && $0.series.unreadChapters == 0 }.count,
             favorites: favorites,
             bookmarks: bookmarks)
+    }
+
+    // MARK: Per-series log
+
+    /// The series in the profile's log that it can be shown by name, by
+    /// storage key: the rules of `history` (servers it hides, library
+    /// choices, content levels), without History's own hides and clear.
+    /// Anything else in the log is counted but never named, so a hidden or
+    /// blurred series can't show through Stats.
+    func nameableSeries(profile: UUID, gates: [UUID: SeriesGate]) -> [String: SeriesSummary] {
+        let known: [SeriesSummary] = (profileData[profile.uuidString]?.progress ?? [:]).compactMap { key, p in
+            guard let series = p.series, series.ref.storageKey == key else { return nil }
+            return series
+        }
+        let listed = known.filter {
+            !hidesServer($0.ref.serverID, from: profile)
+                && serverSettings(profile: profile, server: $0.ref.serverID).includes($0)
+        }
+        // The same series History names: locked ones stay unnamed.
+        let allowed = ContentVisibility.visible(listed, filter: { contentFilter(profile: profile, server: $0) },
+                                                gates: gates, upTo: .strictestOpen)
+        return Dictionary(allowed.map { ($0.ref.storageKey, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// What the profile read per series from `first` through `last` (local
+    /// days; nil = no bound), most time first.
+    func readingBreakdown(profile: UUID, gates: [UUID: SeriesGate], from first: Date? = nil,
+                          through last: Date? = nil, calendar: Calendar = .current) -> ReadingBreakdown {
+        guard let activity = profileData[profile.uuidString]?.activity else {
+            return ReadingBreakdown(series: [], unnamed: .zero)
+        }
+        let names = nameableSeries(profile: profile, gates: gates)
+        let totals = activity.readingBySeries(
+            from: first.map { ReadingActivity.dayKey(for: $0, calendar: calendar) },
+            through: last.map { ReadingActivity.dayKey(for: $0, calendar: calendar) })
+        var named: [SeriesReading] = []
+        var unnamed = ReadingDay.zero
+        for (key, reading) in totals {
+            if let series = names[key] {
+                named.append(SeriesReading(series: series, reading: reading))
+            } else {
+                unnamed = unnamed + reading
+            }
+        }
+        named.sort { ($0.reading.seconds, $1.series.title) > ($1.reading.seconds, $0.series.title) }
+        return ReadingBreakdown(series: named, unnamed: unnamed)
+    }
+
+    /// The profile's sittings on one local day, oldest first, each with
+    /// its series when that may be shown.
+    func daySessions(profile: UUID, gates: [UUID: SeriesGate], on day: Date,
+                     calendar: Calendar = .current) -> [DaySession] {
+        guard let activity = profileData[profile.uuidString]?.activity else { return [] }
+        let names = nameableSeries(profile: profile, gates: gates)
+        return activity.sessions(on: ReadingActivity.dayKey(for: day, calendar: calendar)).map { session in
+            DaySession(series: activity.seriesKey(of: session).flatMap { names[$0] }, session: session)
+        }
     }
 }

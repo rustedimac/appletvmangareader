@@ -16,7 +16,7 @@ final class SlowScrollUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemo",
                                "-uiTestingOpenLink", "series:Demo Kavita:11"]
         app.launch()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 15), "No series page")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 15), "No series page")
     }
 
     private var chapters: XCUIElementQuery {
@@ -40,7 +40,7 @@ final class SlowScrollUITests: XCTestCase {
     /// one moves the list by most of the finger's travel.
     func testSlowDragsOverChapterRowsAlwaysScroll() throws {
         let first = chapters.firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10), "No chapter rows")
+        XCTAssertTrue(first.waitForExistence(slow: 10), "No chapter rows")
         // Bring the chapter rows up to the middle of the screen.
         for _ in 0..<3 where middleChapter() == nil { app.swipeUp(velocity: .fast) }
         guard let probe = middleChapter() else {
@@ -81,7 +81,7 @@ final class SlowScrollUITests: XCTestCase {
     /// A slow leftward swipe on a row still slides it and downloads it.
     func testSlowLeftSwipeStillDownloads() {
         let first = chapters.firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10), "No chapter rows")
+        XCTAssertTrue(first.waitForExistence(slow: 10), "No chapter rows")
         guard let target = middleChapter() else { return XCTFail("No chapter row in the middle") }
         let row = app.buttons[target.id]
         let chapterID = String(target.id.dropFirst("chapter.".count))

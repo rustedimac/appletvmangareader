@@ -417,6 +417,7 @@ public struct AppState: Codable, Hashable, Sendable {
             // Time already read stays in the stats; only its History choices go.
             if var activity = data.activity {
                 activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
+                activity.forgetSeries(withPrefix: prefix)
                 data.activity = activity
             }
             profileData[key] = data
@@ -579,6 +580,12 @@ public struct AppState: Codable, Hashable, Sendable {
             data.progress[ref.storageKey] = SeriesProgress(chapterID: "", page: 0, updatedAt: now,
                                                            ignoresServerProgress: true)
         }
+    }
+
+    /// Puts a series' local progress back exactly as `progress` was (nil:
+    /// none), for Undo after Mark Series as Read or Unread.
+    public mutating func restoreProgress(_ ref: SeriesRef, _ progress: SeriesProgress?, profile: UUID) {
+        mutateData(profile) { $0.progress[ref.storageKey] = progress }
     }
 
     /// Applies local progress on top of what the server reported, for

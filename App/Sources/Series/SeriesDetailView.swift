@@ -4,8 +4,8 @@ import MangaCore
 /// Cover, synopsis, genres, a favorite toggle, Continue/Start, and the
 /// chapter list. Chapters open the reader full screen. Each chapter row has
 /// a "…" button to its right (and the same items on a long press) with Mark
-/// as Read, Mark as Unread and Mark Previous as Read; the "More" button
-/// marks the whole series. The "…" button means none of this needs a long
+/// as Read, Mark as Unread and Mark Previous as Read; only the series "…"
+/// menu marks the whole series. The "…" button means none of this needs a long
 /// press, which is easy to miss on the remote and in the Simulator.
 struct SeriesDetailView: View {
     @Environment(AppModel.self) private var model
@@ -43,6 +43,8 @@ private struct SeriesDetailContent: View {
     @State private var newestFirst = false
     @State private var reader: ReaderRoute?
     @State private var markError: MarkError?
+    /// Apple TV: a change to many chapters' read marks waiting for OK.
+    @State private var confirmBulk: BulkMark?
     /// Which libraries/categories of its server the series is in.
     @State private var placement: SeriesPlacement?
     #if os(iOS)
@@ -88,6 +90,55 @@ private struct SeriesDetailContent: View {
         var title: String
         var message: String
     }
+
+    /// A change to many chapters' read marks at once. On iPhone and iPad it
+    /// happens right away with Undo at the bottom of the screen; on Apple
+    /// TV it asks first (docs/CONTROLS.md, "Undo and confirmations").
+    private enum BulkMark: Identifiable {
+        /// Chapters to mark read: every unread one, or the ones before a
+        /// chapter (Mark Previous as Read).
+        case read([Chapter], previous: Bool)
+        /// The whole series; the chapters that were read or started, to put back.
+        case seriesUnread(hadProgress: [Chapter])
+
+        var id: String {
+            switch self {
+            case .read(let c, let previous): return "read-\(previous)-\(c.count)"
+            case .seriesUnread: return "unread"
+            }
+        }
+
+        static func chapters(_ n: Int) -> String { n == 1 ? "1 chapter" : "\(n) chapters" }
+
+        var notice: String {
+            switch self {
+            case .read(let c, _): return "Marked \(Self.chapters(c.count)) read"
+            case .seriesUnread: return "Marked the series unread"
+            }
+        }
+
+        var question: String {
+            switch self {
+            case .read(let c, true): return "Mark \(Self.chapters(c.count)) before this one as read?"
+            case .read: return "Mark the whole series as read?"
+            case .seriesUnread: return "Mark the whole series as unread?"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .read(let c, _): return "\(Self.chapters(c.count)) will show as read."
+            case .seriesUnread: return "Every chapter shows as unread and your place in the series is cleared."
+            }
+        }
+
+        var confirm: String {
+            switch self {
+            case .read: return "Mark as Read"
+            case .seriesUnread: return "Mark as Unread"
+            }
+        }
+    }
     @FocusState private var focus: Field?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -107,8 +158,11 @@ private struct SeriesDetailContent: View {
             VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                 header
                 if let detail {
-                    SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
-                    chapterList(shown(detail), all: detail)
+                    Group {
+                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
+                        chapterList(shown(detail), all: detail)
+                    }
+                    .seriesColumn()
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
                                   systemImage: "exclamationmark.triangle") { Task { await load() } }
@@ -153,11 +207,21 @@ private struct SeriesDetailContent: View {
         }
         .sheet(isPresented: $showsTracking) {
             SeriesTrackingView(series: summary)
+                .outsideTabMenu()
         }
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(markError?.message ?? "")
+        }
+        // Apple TV only: iPhone and iPad offer Undo instead of asking.
+        .alert(confirmBulk?.question ?? "", isPresented: Binding(get: { confirmBulk != nil }, set: { if !$0 { confirmBulk = nil } }),
+               presenting: confirmBulk) { mark in
+            Button(mark.confirm, role: .destructive) { perform(mark) }
+                .accessibilityIdentifier("series.bulk.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: { mark in
+            Text(mark.message)
         }
     }
 
@@ -615,14 +679,14 @@ private struct SeriesDetailContent: View {
         if let detail {
             Menu {
                 Button {
-                    markRead(detail.chapters.filter { !$0.isRead })
+                    bulk(.read(detail.chapters.filter { !$0.isRead }, previous: false))
                 } label: {
                     Label("Mark Series as Read", systemImage: "checkmark.circle")
                 }
                 .disabled(detail.chapters.allSatisfy(\.isRead))
                 .accessibilityIdentifier("series.more.read")
                 Button {
-                    markUnread(nil)
+                    bulk(.seriesUnread(hadProgress: detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }))
                 } label: {
                     Label("Mark Series as Unread", systemImage: "circle")
                 }
@@ -776,13 +840,11 @@ private struct SeriesDetailContent: View {
                 ForEach(chapters) { chapter in
                     let earlier = detail.chapters(before: chapter)
                     ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
-                               seriesHasProgress: detail.hasProgress,
                                hasUnreadBefore: earlier.contains { !$0.isRead },
                                open: { open(chapter) },
                                markRead: { markRead([chapter]) },
                                markUnread: { markUnread([chapter]) },
-                               markPreviousRead: { markRead(earlier.filter { !$0.isRead }) },
-                               markSeriesUnread: { markUnread(nil) })
+                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
                         #if os(iOS)
                         .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                         #endif
@@ -968,6 +1030,37 @@ private struct SeriesDetailContent: View {
         reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page)
     }
 
+    /// A many-chapter change: Apple TV asks first, iPhone and iPad do it
+    /// and offer Undo.
+    private func bulk(_ mark: BulkMark) {
+        if Platform.isTV {
+            confirmBulk = mark
+        } else {
+            perform(mark)
+        }
+    }
+
+    private func perform(_ mark: BulkMark) {
+        let snapshot = model.progressSnapshot(series.ref)
+        let changed: [Chapter]
+        switch mark {
+        case .read(let chapters, _):
+            changed = chapters
+            markRead(chapters)
+        case .seriesUnread(let hadProgress):
+            changed = hadProgress
+            markUnread(nil)
+        }
+        guard !Platform.isTV else { return }
+        let libraryID = summary.libraryID
+        model.undoCenter.post(mark.notice) { [model] in
+            Task {
+                await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
+                await load()
+            }
+        }
+    }
+
     /// Shows the chapters as read right away, then saves and reloads.
     private func markRead(_ chapters: [Chapter]) {
         guard let detail, !chapters.isEmpty else { return }
@@ -1039,14 +1132,12 @@ private struct ChapterRow: View {
     let chapter: Chapter
     /// The release group, when the series has more than one.
     let group: String?
-    let seriesHasProgress: Bool
     /// Some chapter before this one is unread.
     let hasUnreadBefore: Bool
     let open: () -> Void
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
-    let markSeriesUnread: () -> Void
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     /// When a swipe last moved this row (`ChapterSwipeAction`).
@@ -1267,11 +1358,8 @@ private struct ChapterRow: View {
             }
             .accessibilityIdentifier("\(prefix).previousRead")
         }
-        Button(action: markSeriesUnread) {
-            Label("Mark Series as Unread", systemImage: "circle.dashed")
-        }
-        .disabled(!seriesHasProgress)
-        .accessibilityIdentifier("\(prefix).seriesUnread")
+        // Mark Series as Unread lives only in the series "…" menu
+        // (John, 2026-12-05), never on a chapter row.
         #if os(iOS)
         Section { downloadItems(prefix: prefix) }
         #endif
@@ -1356,6 +1444,35 @@ private struct LookupChoices: ViewModifier {
         let limit = 40
         guard text.count > limit else { return text }
         return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+}
+#endif
+
+extension View {
+    /// iPhone and iPad: on a large canvas (`LargeCanvas`, a 13-inch iPad or
+    /// an iPad mini in landscape) the bookmarks strip and chapter card are at
+    /// most the readable form column, leading on the content margin, so they
+    /// line up with Settings' forms (888 pt rows read stretched on a 13-inch
+    /// iPad, 2026-12-02). Narrower windows and Apple TV don't change.
+    @ViewBuilder func seriesColumn() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(SeriesColumn())
+        #endif
+    }
+}
+
+#if os(iOS)
+private struct SeriesColumn: ViewModifier {
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
+
+    func body(content: Content) -> some View {
+        // Capped, then full width again, leading: the page's column keeps
+        // the window's width (a narrower column was centered, cover and all).
+        content
+            .frame(maxWidth: isLargeCanvas ? Size.formColumn : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 #endif

@@ -117,6 +117,14 @@ final class ReaderSession {
     private(set) var overlay: ReaderOverlay = .menu
     /// Webtoon auto-scroll is running. The strip sets this; it stops when
     /// the menu opens or a chapter loads. Setting it false stops the strip.
+    /// Paged reader on iPhone and iPad: Annotate is on, so nothing turns
+    /// the page (John, 2026-12-07): not a tap zone, a swipe, a key, a page
+    /// turner, a game controller or the page-turn timer. Set by ReaderView
+    /// from `ReaderAnnotations.isAnnotating`. A page picked by hand (Pages)
+    /// still opens.
+    var pageTurnsLocked = false {
+        didSet { if pageTurnsLocked { stopAutoTurn() } }
+    }
     var isAutoScrolling = false {
         didSet {
             guard isAutoScrolling != oldValue else { return }
@@ -179,6 +187,26 @@ final class ReaderSession {
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
+    /// When a finger last stopped the coasting webtoon strip
+    /// (`CACurrentMediaTime`): lifting that finger isn't a tap.
+    @ObservationIgnored var touchStoppedScrollAt: CFTimeInterval = 0
+    /// iOS paged reader: a one-finger drag (swipe, pull down, pan,
+    /// brightness slide) is under way.
+    @ObservationIgnored var touchDragActive = false
+    /// Where the last one ended and started, in the reader's points, and
+    /// when the finger lifted. The tap gesture still reports such a
+    /// finger's release (`dragSuppressesTap`).
+    @ObservationIgnored var lastTouchDrag: (endedAt: Date, points: [(x: Double, y: Double)], size: CGSize)?
+
+    /// A tap at `location` is a drag's release, not a tap (MangaCore
+    /// `PageSwipe.isDragRelease`).
+    func dragSuppressesTap(_ location: TapLocation) -> Bool {
+        if touchDragActive { return true }
+        guard let drag = lastTouchDrag else { return false }
+        return PageSwipe.isDragRelease(tapX: location.x * Double(drag.size.width),
+                                       tapY: location.y * Double(drag.size.height), dragPoints: drag.points,
+                                       secondsSinceDrag: Date().timeIntervalSince(drag.endedAt))
+    }
     /// The tap-zone overlay is showing (iOS). The reader lays a catcher
     /// over the page, under the bars, while it is: a tap on the page only
     /// puts the zones away, and the bars' buttons still work.
@@ -191,8 +219,19 @@ final class ReaderSession {
         let lookup = LookupSession(isGuest: model.isGuest)
         lookup.languageSetting = settings.lookUpLanguage
         lookup.onChooseLanguage = { [weak self] language in self?.chooseLookUpLanguage(language) }
+        // Word List (docs/WORD_LIST.md): a page's identity is its image
+        // address; saved words remember the chapter and page it is.
+        lookup.wordSource = { [weak self] page in self?.wordListSource(page) }
+        WordListModel.shared.bind(model)
         return lookup
     }()
+
+    /// The series, chapter and page of a page on screen, for the Word List.
+    /// Nil in the tutorial and for a page of another chapter.
+    private func wordListSource(_ page: String) -> LookupPageSource? {
+        guard !isTutorial, let index = pages.first(where: { $0.url.absoluteString == page })?.index else { return nil }
+        return LookupPageSource(series: series, chapter: chapter, page: index)
+    }
 
     /// A target language picked in the Look Up panel sticks until the next
     /// pick (John, 2026-12-03): it becomes the profile's default and this
@@ -586,14 +625,14 @@ final class ReaderSession {
     @discardableResult
     func turn(_ direction: ScreenDirection) -> PageTurnResult {
         hideDirectionCue()
-        guard loadState == .loaded else { return .none }
+        guard loadState == .loaded, !pageTurnsLocked else { return .none }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.forward()) }
-    func backward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.backward()) }
 
     private func handle(_ result: PageTurnResult) {
         switch result {
@@ -736,7 +775,7 @@ final class ReaderSession {
     /// transition card), when the options open, or on Play/Pause. Any page
     /// turn starts a fresh interval; zooming in pauses it.
     func startAutoTurn() {
-        guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning else { return }
+        guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning, !pageTurnsLocked else { return }
         isAutoTurning = true
         var countdown = PageTurnCountdown(duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel),
                                           now: Self.clock)

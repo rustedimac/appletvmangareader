@@ -58,16 +58,39 @@ final class BookReaderSession {
     }
     /// The drawer's tab (`BookReaderMenu`).
     var menuTab: BookMenuTab = .settings
-    /// iPhone/iPad: the chapter bar is over the position line, which it
-    /// repeats, so the page hides the line meanwhile.
+    /// iPhone/iPad: the bottom bar is over the position line, so the page
+    /// hides the line meanwhile.
     var positionLineCovered = false
+
+    /// iPhone/iPad: the panel open above the bottom bar (`BookPageBar`).
+    enum Panel: Equatable { case chapters, images }
+    var panel: Panel? {
+        didSet { if panel == .images { loadGallery() } }
+    }
+
+    enum GalleryState: Equatable { case idle, loading, loaded }
+    /// The book's pictures in reading order, found section by section the
+    /// first time Images opens.
+    private(set) var gallery: [BookImageRef] = []
+    private(set) var galleryState: GalleryState = .idle
+    /// Pictures too small to be illustrations (ornaments, scene breaks),
+    /// known once their thumbnail has loaded.
+    private(set) var galleryOrnaments: Set<String> = []
+    @ObservationIgnored private var galleryTask: Task<Void, Never>?
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
+    /// The script the book's text turned out to be in, from the first
+    /// section with enough text (`BookScript.detect`).
+    private(set) var detectedScript: BookScript?
 
     /// Menu (Back): closes the drawer's open choices, then the drawer.
     /// False when the drawer is closed, so the caller closes the reader.
     @discardableResult
     func back() -> Bool {
+        if panel != nil {
+            panel = nil
+            return true
+        }
         guard isMenuPresented else { return false }
         if menuPicker != nil {
             menuPicker = nil
@@ -108,6 +131,47 @@ final class BookReaderSession {
         self.chapter = start
         self.pipeline = pipeline
         self.settings = model.bookSettings
+        BookFontLibrary.shared.activate(settings)
+    }
+
+    // MARK: Language and fonts
+
+    /// The language the book says it's in (EPUB `dc:language`).
+    var declaredScript: BookScript? { manifest?.language.flatMap(BookScript.init(languageTag:)) }
+
+    /// What Automatic means for this book: its declared language, else
+    /// what its text looks like, else Latin.
+    var automaticScript: BookScript { declaredScript ?? detectedScript ?? .latin }
+
+    /// The script fonts are picked for: the series' language when set by
+    /// hand (Settings > Language), else Automatic.
+    var script: BookScript { settings.language(for: series.ref) ?? automaticScript }
+
+    /// nil goes back to Automatic.
+    func setLanguage(_ script: BookScript?) {
+        updateSettings(settings.withLanguage(script, for: series.ref))
+    }
+
+    /// Picks the font for the book's script; a font iOS downloads starts
+    /// downloading, and the page changes to it when it's ready.
+    func setTypeface(_ id: String) {
+        let script = self.script
+        updateSettings(settings.withTypeface(id, for: script))
+        if let face = BookTypeface.choice(id: id, for: script), face.isDownloadable {
+            BookFontLibrary.shared.download(face)
+        }
+    }
+
+    /// A downloaded font arrived: lay out again in it.
+    func fontsDidChange() {
+        relayout()
+    }
+
+    private func noteScript(of section: BookSection) {
+        guard detectedScript == nil, let found = BookScript.detect(in: section.sampleText()) else { return }
+        let before = script
+        detectedScript = found
+        if script != before, !layouts.isEmpty { relayout() }
     }
 
     // MARK: Derived state
@@ -171,11 +235,18 @@ final class BookReaderSession {
         }
     }
 
-    /// Opens the drawer (or the options sheet) on Contents.
+    /// Apple TV: opens the drawer on Contents. iPhone/iPad: the Chapters
+    /// panel above the bottom bar (the chapter list isn't in the options
+    /// there; John, 2026-12-04).
     func openContents() {
+        #if os(iOS)
+        isMenuPresented = false
+        panel = .chapters
+        #else
         menuPicker = nil
         menuTab = .contents
         isMenuPresented = true
+        #endif
     }
 
     /// Rough share of the chapter read, by section, for the position line.
@@ -224,6 +295,12 @@ final class BookReaderSession {
         edge = nil
         lastSaved = nil
         pendingStart = nil
+        galleryTask?.cancel()
+        galleryTask = nil
+        gallery = []
+        galleryOrnaments = []
+        galleryState = .idle
+        panel = nil
         self.chapter = chapter
         loadState = .loading
         do {
@@ -298,9 +375,11 @@ final class BookReaderSession {
         let chapterID = chapter.id
         guard let section = await task.value, chapter.id == chapterID else { return false }
         sections[index] = section
+        noteScript(of: section)
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
         if layouts[index] == nil {
-            layouts[index] = BookLayoutEngine.layout(section, settings: settings, viewport: viewport, images: images)
+            layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
+                                                     images: images)
         }
         return true
     }
@@ -372,7 +451,8 @@ final class BookReaderSession {
         let fraction = cursor.fraction(pageCount: pageCount)
         var fresh: [Int: BookSectionLayout] = [:]
         for (index, section) in sections {
-            fresh[index] = BookLayoutEngine.layout(section, settings: settings, viewport: viewport, images: images)
+            fresh[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
+                                                   images: images)
         }
         layouts = fresh
         guard let count = fresh[cursor.section]?.pageCount else { return }
@@ -444,6 +524,96 @@ final class BookReaderSession {
         prefetchNeighbors()
     }
 
+    // MARK: Position slider (iPhone/iPad bottom bar)
+
+    /// Where the reader is in the whole book, 0...1 (`BookScrubber`).
+    var bookPosition: Double {
+        if edge == .end || isAtEnd { return 1 }
+        return BookScrubber.position(section: cursor.section, fraction: cursor.fraction(pageCount: pageCount),
+                                     sectionCount: sectionCount)
+    }
+
+    /// The Contents row a slider position falls in, for its label.
+    func chapterTitle(atPosition position: Double) -> String? {
+        guard manifest?.toc.isEmpty == false else { return nil }
+        let section = BookScrubber.target(position: position, sectionCount: sectionCount).section
+        return BookScrubber.stop(in: chapterStops, section: section)?.entry.title
+    }
+
+    /// Opens the place a slider position stands for.
+    func jump(toPosition position: Double) async {
+        guard loadState == .loaded, sectionCount > 0 else { return }
+        let target = BookScrubber.target(position: position, sectionCount: sectionCount)
+        guard await ensureLayout(target.section), let layout = layouts[target.section] else { return }
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: target.section,
+                            page: BookCursor.page(forFraction: target.fraction, pageCount: layout.pageCount))
+        // A blank section (a cover page with no text): move on.
+        if layout.pageCount == 0 { await turn(forward: target.section < sectionCount - 1) }
+        scheduleSave()
+        prefetchNeighbors()
+    }
+
+    // MARK: Images gallery
+
+    /// The gallery's pictures: illustrations only, each file once.
+    var galleryImages: [BookImageRef] { gallery.filter { !galleryOrnaments.contains($0.id) } }
+
+    /// Reads every section once for its pictures. Sections already open
+    /// come from memory; the rest are asked from the server one by one, so
+    /// the strip fills in reading order.
+    func loadGallery() {
+        guard galleryState == .idle, loadState == .loaded, sectionCount > 0 else { return }
+        galleryState = .loading
+        let chapter = self.chapter
+        let server = self.server
+        let count = sectionCount
+        galleryTask = Task { [weak self] in
+            for index in 0..<count {
+                guard let self, !Task.isCancelled else { return }
+                var section = self.sections[index]
+                if section == nil { section = try? await server.bookSection(index, of: chapter) }
+                guard !Task.isCancelled, self.chapter.id == chapter.id else { return }
+                if let refs = section?.imageRefs, !refs.isEmpty {
+                    self.gallery = BookGallery.unique(self.gallery + refs)
+                }
+            }
+            guard let self, !Task.isCancelled, self.chapter.id == chapter.id else { return }
+            self.galleryState = .loaded
+        }
+    }
+
+    /// A gallery thumbnail. A picture that turns out to be an ornament
+    /// leaves the gallery.
+    func galleryThumbnail(_ ref: BookImageRef, targetSize: CGSize) async -> UIImage? {
+        guard let loaded = try? await pipeline.load(ref.url, server: server, targetSize: targetSize, scaling: .fit) else {
+            return nil
+        }
+        if !BookGallery.isIllustration(width: loaded.pixelSize.width, height: loaded.pixelSize.height) {
+            galleryOrnaments.insert(ref.id)
+            return nil
+        }
+        return loaded.image
+    }
+
+    /// Opens the page a picture is on.
+    func jump(to image: BookImageRef) async {
+        guard loadState == .loaded, await ensureLayout(image.section), let layout = layouts[image.section] else { return }
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: image.section,
+                            page: min(layout.page(forBlock: image.block), max(0, layout.pageCount - 1)))
+        scheduleSave()
+        prefetchNeighbors()
+    }
+
+    /// The gallery picture on the page in view, if any (marked "Now").
+    func isOnCurrentPage(_ image: BookImageRef) -> Bool {
+        guard image.section == cursor.section, let layout = currentLayout else { return false }
+        return layout.page(forBlock: image.block) == cursor.page
+    }
+
     // MARK: Progress
 
     private var pending: Saved? {
@@ -492,5 +662,6 @@ final class BookReaderSession {
             model.refreshSeriesProgress(series.ref)
         }
         for task in fetches.values { task.cancel() }
+        galleryTask?.cancel()
     }
 }

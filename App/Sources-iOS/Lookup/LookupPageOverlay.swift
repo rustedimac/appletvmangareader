@@ -62,7 +62,7 @@ struct LookupPageOverlay: View {
     private func pressHighlight(_ placement: InkPlacement) -> some View {
         if let pressing = lookup.pressing, pressing.page == page {
             let rect = Self.rect(pressing.bubble.box, placement).insetBy(dx: -Space.xs, dy: -Space.xs)
-            LookupPressFill(duration: lookup.pressDuration, reduceMotion: reduceMotion)
+            LookupPressFill(duration: lookup.pressDuration, start: lookup.pressStart, reduceMotion: reduceMotion)
                 .frame(width: rect.width, height: rect.height)
                 .offset(x: rect.minX, y: rect.minY)
                 .accessibilityHidden(true)
@@ -129,8 +129,11 @@ struct LookupPageOverlay: View {
 /// the hold's length (a plain tint with Reduce Motion).
 struct LookupPressFill: View {
     let duration: Double
+    /// How full it starts (0...1): the part of the hold that passed while
+    /// its text was read.
+    var start: Double = 0
     let reduceMotion: Bool
-    @State private var progress: CGFloat = 0
+    @State private var progress: Double?
 
     var body: some View {
         GeometryReader { geo in
@@ -139,7 +142,7 @@ struct LookupPressFill: View {
                     .fill(Color.accentColor.opacity(0.12))
                 Rectangle()
                     .fill(Color.accentColor.opacity(0.28))
-                    .frame(height: geo.size.height * (reduceMotion ? 1 : progress))
+                    .frame(height: geo.size.height * (reduceMotion ? 1 : progress ?? start))
             }
             .clipShape(RoundedRectangle(cornerRadius: Radius.small))
             .overlay {
@@ -148,6 +151,7 @@ struct LookupPressFill: View {
         }
         .onAppear {
             guard !reduceMotion else { return }
+            progress = start
             withAnimation(.linear(duration: duration)) { progress = 1 }
         }
     }

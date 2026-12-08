@@ -194,6 +194,8 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public var categoriesShareSeries: Bool { base.categoriesShareSeries }
 
+    public var countsServerTotal: Bool { base.countsServerTotal }
+
     /// Home rows: only Visible series.
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
         let gate = try await gate()

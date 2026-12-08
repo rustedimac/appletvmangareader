@@ -46,6 +46,14 @@ struct RootView: View {
             }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    #if os(tvOS)
+                    // tvOS gives a full-screen cover no background of its
+                    // own, so the screen that was open (a series page, the
+                    // tab bar) showed through the linked series page
+                    // (John, 2026-12-06). The tvOS app is dark only, and
+                    // iPhone and iPad covers already draw their background.
+                    .background(Color.black.ignoresSafeArea())
+                    #endif
             }
             .onOpenURL { url in
                 if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
@@ -64,6 +72,11 @@ struct RootView: View {
                     // Time away isn't reading time.
                     model.stopReadingClock()
                     model.lockAll()
+                    // The Top Shelf cover sits above "Who's reading?": when
+                    // the profile it shows now needs the PIN again, close it
+                    // too, or coming back would show that profile's series
+                    // without the PIN.
+                    if model.isPickingProfile { link = nil }
                 }
                 if phase == .active {
                     // Back from another app the network may still be
@@ -114,6 +127,9 @@ struct RootView: View {
             guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
             shortcuts.pending = nil
             link = model.route(for: deepLink)
+        case .pickProfile:
+            shortcuts.pending = nil
+            model.isPickingProfile = true
         }
     }
 

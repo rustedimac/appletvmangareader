@@ -102,7 +102,9 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         case .read: read = ["READ"]
         }
         parts.append(.any(read.map { .is(field: "readStatus", value: $0) }))
-        parts.append(.any(filter.genres.sorted().map { .is(field: "genre", value: $0) }))
+        // A name matches the genre or the tag of that name: the app treats both
+        // as one chip list (GenreVocabulary), so a tag chip opens its series too.
+        parts.append(.any(filter.genres.sorted().flatMap { [.is(field: "genre", value: $0), .is(field: "tag", value: $0)] }))
         return .all(parts)
     }
 
@@ -171,11 +173,15 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         let synopsis = [series.metadata?.summary, series.booksMetadata?.summary]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first { !$0.isEmpty }
+        // Genres and tags as one chip list (GenreVocabulary decides the order).
+        var names: [String] = series.metadata?.genres ?? []
+        names += series.metadata?.tags ?? []
+        names += series.booksMetadata?.tags ?? []
         var detail = SeriesDetail(
             summary: summary(series),
             synopsis: synopsis,
             authors: authors,
-            genres: (series.metadata?.genres ?? []).map(Self.displayGenre),
+            genres: GenreVocabulary.chipOrder(names.map(Self.displayGenre)),
             status: Self.statusName(series.metadata?.status),
             chapters: Self.chapters(from: books, seriesRef: ref)
         )

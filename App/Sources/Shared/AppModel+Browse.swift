@@ -16,6 +16,8 @@ extension AppModel {
     var homeServerRows: HomeServerRows { homeLayout.serverRows }
     /// Where posters name their server in rows that mix servers.
     var posterServerLabel: PosterServerLabel { homeLayout.serverLabel }
+    /// Posters (default) or cards for Home's Continue Reading row.
+    var continueReadingStyle: ContinueReadingStyle { homeLayout.continueReadingStyle }
 
     // MARK: Libraries
 

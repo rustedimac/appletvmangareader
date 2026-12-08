@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Downloads the dictionary sources into a folder (default: ./sources).
-# Used by .github/workflows/learner-dict.yml; needs curl, tar and python3.
+# Used by learner-dict.yml in rustedimac/ato-reader-downloads; needs curl, tar and python3.
 set -euo pipefail
 dest="${1:-sources}"
 mkdir -p "$dest/jlpt"

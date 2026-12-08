@@ -215,11 +215,9 @@ struct ServerLibraryView: View {
                         // (all of it once the strip scrolls away), so the
                         // letters never sit on top of a chip.
                         // With the iPad tab menu the layer reaches the
-                        // window's bottom and stops above every bottom
-                        // inset, the menu's included (the letters sat under
-                        // a stacked menu).
+                        // window's bottom and stops above the menu.
                         GeometryReader { space in
-                            let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
+                            let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom + menuClearance : 0
                             AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters,
                                             available: space.size.height - bottom,
                                             onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
@@ -273,7 +271,8 @@ struct ServerLibraryView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
-                LibraryOptionsSheet(server: server, category: selected)
+                LibraryOptionsSheet(server: server, category: selected, isRegularWidth: sizeClass == .regular)
+                    .outsideTabMenu()
             }
         }
         // Leaving the page (Back, a tab switch) takes Sort & View with it
@@ -434,14 +433,17 @@ struct ServerLibraryView: View {
                                          jump: jump, indexLetters: $indexLetters, proxy: proxy)
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.
+                            // Apple TV: Back from anywhere in the grid goes to
+                            // the open library's chip first (John, 2026-12-07).
+                            .backFocusesSectionRow(focusSelectedCategory)
                             .id("\(selected.id)|\(sort.rawValue)|\(seed)|\(filter.key)|\(loadedKey ?? "")")
                     }
                 }
             }
             .padding(.bottom, 60)
             // Apple TV: Back scrolls up before it goes to the tab bar or
-            // back to the server list, onto the first library (top left).
-            .backScrollsToTop(focusTop: focusFirstCategory)
+            // back to the server list, onto the open library's chip.
+            .backScrollsToTop(focusTop: focusSelectedCategory)
         }
     }
 
@@ -478,7 +480,7 @@ struct ServerLibraryView: View {
                     .controlSelected(isSelected)
                     .chipStyle(selected: isSelected)
                     #if os(tvOS)
-                    // Back from down the grid lands on the first (top left).
+                    // Back from the grid lands on the open one.
                     .focused($focusedCategory, equals: category.id)
                     #endif
                     .accessibilityIdentifier("category.\(category.id)")
@@ -595,11 +597,11 @@ struct ServerLibraryView: View {
     }
     #endif
 
-    /// Back from down the grid: focus on the first library chip.
-    private var focusFirstCategory: (() -> Void)? {
+    /// Back from the grid: focus on the open library's chip.
+    private var focusSelectedCategory: (() -> Void)? {
         #if os(tvOS)
-        guard let first = categories.first?.id else { return nil }
-        return { focusedCategory = first }
+        guard let open = (selected ?? categories.first)?.id else { return nil }
+        return { focusedCategory = open }
         #else
         return nil
         #endif
