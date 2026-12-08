@@ -493,7 +493,10 @@ struct ServerLibraryView: View {
         .edgeToEdgeStrip()
         #if os(iOS)
         .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.frame(in: .named(LibraryLayout.page)).maxY
+            // Clamped and whole points: once the strip scrolls away this
+            // stops changing, so scrolling the grid doesn't redo the whole
+            // screen every frame (docs/MEASURING.md, GRID-SPEED).
+            max(0, proxy.frame(in: .named(LibraryLayout.page)).maxY).rounded()
         } action: { bottom in
             stripBottom = bottom
         }
