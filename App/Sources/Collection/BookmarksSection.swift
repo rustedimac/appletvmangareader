@@ -3,8 +3,10 @@ import MangaCore
 
 /// Collection > Bookmarks: every bookmarked page of the active profile,
 /// grouped by series, the series with the newest bookmark first. Picking a
-/// bookmark opens the reader on that page; the note button beside it adds or
-/// edits its note; holding select offers the note, Remove and Go to Series.
+/// bookmark opens the reader on that page. On iPhone and iPad the note button
+/// beside it adds or edits its note; on Apple TV notes are read-only and the
+/// focused row shows the whole note. Holding select offers the note (iPhone
+/// and iPad), Remove and Go to Series.
 /// The search box filters by note, chapter, series and page. Lives inside `CollectionView`'s scroll view and navigation
 /// stack, whose path Go to Series pushes onto.
 struct BookmarksSection: View {
@@ -83,7 +85,7 @@ struct BookmarksSection: View {
     private func row(_ bookmark: Bookmark) -> some View {
         HStack(spacing: platformValue(tv: Space.m, touch: Space.s)) {
             openButton(bookmark)
-            noteButton(bookmark)
+            if BookmarkNotes.canEdit { noteButton(bookmark) }
         }
     }
 
@@ -148,8 +150,10 @@ struct BookmarksSection: View {
         .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
-            Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
-                noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+            if BookmarkNotes.canEdit {
+                Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
+                    noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+                }
             }
             Button("Go to Series") { path.append(bookmark.series) }
             Button("Remove Bookmark", role: .destructive) { model.removeBookmark(bookmark) }
