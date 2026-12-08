@@ -598,7 +598,7 @@ extension View {
         HStack(spacing: Space.m) {
             self
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
+            Image(panelName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)

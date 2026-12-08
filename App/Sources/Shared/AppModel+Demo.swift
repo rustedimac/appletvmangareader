@@ -21,11 +21,15 @@ extension AppModel {
         // `-demoReleases`: Demo Suwayomi's series 1 has two release groups.
         let releases = ProcessInfo.processInfo.arguments.contains("-demoReleases")
         let latency = UITestingSeed.value(after: "-demoLatency").flatMap { Int($0) }.map { Duration.milliseconds($0) }
+        // `-demoSeriesCount <n>` and `-demoCoverBase <url>`: a bigger library
+        // with covers served from the Mac (GridScrollSpeedUITests).
+        let seriesCount = UITestingSeed.value(after: "-demoSeriesCount").flatMap { Int($0) } ?? 90
+        SampleLibraryServer.coverBase = UITestingSeed.value(after: "-demoCoverBase").flatMap(URL.init(string:))
         makeClient = { config, _, scope, _ in
             // Scoped copies of one instance per server share its progress.
             let base = demos[config.id] ?? {
                 let failure: MangaError? = signedOut && config.kind == .kavita ? .missingCredential : nil
-                let server = SampleLibraryServer(config: config, latency: latency ?? .milliseconds(150), failure: failure)
+                let server = SampleLibraryServer(config: config, seriesCount: seriesCount, latency: latency ?? .milliseconds(150), failure: failure)
                 if seedsProgress { server.seedProgress(read: 2, inProgressPage: 5) }
                 if seedsContinueReading { server.seedContinueReading() }
                 // `-demoManyCategories` gives Demo Kavita more categories
@@ -62,5 +66,23 @@ extension AppModel {
            let server = servers.first(where: { $0.name == kavitaName }) {
             (client(for: server).unfiltered as? SampleLibraryServer)?.markAllRead(seriesID: args[i + 1])
         }
+        // `-demoOnDeck` puts Demo Kavita's series 1, chapter 3, On Deck
+        // (iPhone/iPad); `-demoOnDeck epub` as an EPUB, for the Read Aloud
+        // controls (`-demoReadAloud`).
+        if let i = args.firstIndex(of: "-demoOnDeck"), let server = servers.first(where: { $0.name == kavitaName }) {
+            let asBook = i + 1 < args.count && args[i + 1] == "epub"
+            Task { await seedDemoOnDeck(server: server, asBook: asBook) }
+        }
+    }
+
+    private func seedDemoOnDeck(server: ServerConfig, asBook: Bool) async {
+        let ref = SeriesRef(serverID: server.id, seriesID: "1")
+        guard let detail = try? await seriesDetail(ref), detail.chapters.count > 2 else { return }
+        var summary = detail.summary
+        summary.authors = detail.authors
+        var chapter = detail.chapters[2]
+        if asBook { chapter.format = .epub }
+        noteReaderClosed(series: summary, chapter: chapter, chapterCount: detail.chapters.count, isLastChapter: false,
+                         chapterFinished: false, page: 5, pageCount: chapter.pageCount)
     }
 }

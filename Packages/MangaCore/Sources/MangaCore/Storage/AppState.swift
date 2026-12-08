@@ -114,7 +114,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
     public var progress: [String: SeriesProgress]
     public var defaultReaderSettings: ReaderSettings
     /// Per-series reader overrides, keyed by `SeriesRef.storageKey`.
-    public var readerOverrides: [String: ReaderSettings]
+    public var readerOverrides: [String: ReaderSettingsOverride]
     /// Genres, tags and age limit hidden for this profile. Nil (the
     /// default, and for data saved before filters existed) hides nothing.
     public var contentFilter: ContentFilter?
@@ -148,12 +148,15 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Release groups picked per series, and Fill Gaps (`ReleasePreferences`).
     /// Nil until changed.
     public var releases: ReleasePreferences? = nil
+    /// Search's recent list, its off switch and By Server or Merged
+    /// results (`SearchPreferences`). Nil until changed.
+    public var search: SearchPreferences? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
                 progress: [String: SeriesProgress] = [:],
                 defaultReaderSettings: ReaderSettings = .default,
-                readerOverrides: [String: ReaderSettings] = [:],
+                readerOverrides: [String: ReaderSettingsOverride] = [:],
                 bookSettings: BookSettings? = nil,
                 bookmarks: [Bookmark] = [],
                 favoritesSort: FavoritesSort = .default,
@@ -177,7 +180,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity, releases
+             contentFilter, requiresPINToOpen, downloads, activity, releases, search
     }
 
     // State saved by older versions lacks the newer fields.
@@ -187,7 +190,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         favorites = try c.decodeIfPresent([Favorite].self, forKey: .favorites) ?? []
         progress = try c.decodeIfPresent([String: SeriesProgress].self, forKey: .progress) ?? [:]
         defaultReaderSettings = try c.decodeIfPresent(ReaderSettings.self, forKey: .defaultReaderSettings) ?? .default
-        readerOverrides = try c.decodeIfPresent([String: ReaderSettings].self, forKey: .readerOverrides) ?? [:]
+        readerOverrides = try c.decodeIfPresent([String: ReaderSettingsOverride].self, forKey: .readerOverrides) ?? [:]
         // A bad value falls back to the defaults instead of failing the profile.
         bookSettings = try? c.decodeIfPresent(BookSettings.self, forKey: .bookSettings)
         bookmarks = try c.decodeIfPresent([Bookmark].self, forKey: .bookmarks) ?? []
@@ -206,6 +209,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         activity = try? c.decodeIfPresent(ReadingActivity.self, forKey: .activity)
         // A shape this build can't read puts every series on All Releases.
         releases = c.tolerant(.releases)
+        // A shape this build can't read costs the recent list, never the profile.
+        search = c.tolerant(.search)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -227,6 +232,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(downloads, forKey: .downloads)
         try c.encodeIfPresent(activity, forKey: .activity)
         try c.encodeIfPresent(releases, forKey: .releases)
+        try c.encodeIfPresent(search, forKey: .search)
     }
 }
 
@@ -263,10 +269,15 @@ public struct AppState: Codable, Hashable, Sendable {
     /// only in states made in code; reading a state saved before it
     /// existed fills it from the profiles' own filters (`migratedRules`).
     public var contentRules: ContentRules?
+    /// The genres and tags of series someone here has read, as their
+    /// server last listed them, keyed by `SeriesRef.storageKey`
+    /// (`ReadingFacets.swift`). A cache for the Stats tally, refilled
+    /// whenever a series page loads; stays on this device. Nil while empty.
+    public var seriesFacets: [String: [String]]?
 
     private enum CodingKeys: String, CodingKey {
         case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
-             contentRules
+             contentRules, seriesFacets
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -282,6 +293,8 @@ public struct AppState: Codable, Hashable, Sendable {
         profileData = try c.decodeIfPresent([String: ProfileData].self, forKey: .profileData) ?? [:]
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
+        let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
+        seriesFacets = facets.isEmpty ? nil : facets
         if c.contains(.contentRules) {
             // Damaged rules fall back to the strictest of the profiles'
             // own filters rather than to "everything shown".
@@ -396,6 +409,9 @@ public struct AppState: Codable, Hashable, Sendable {
         servers.removeAll { $0.id == id }
         contentRules?.removeServer(id)
         let prefix = id.uuidString + "|"
+        if let facets = seriesFacets?.filter({ !$0.key.hasPrefix(prefix) }) {
+            seriesFacets = facets.isEmpty ? nil : facets
+        }
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }
             data.serverSettings[id.uuidString] = nil
@@ -582,6 +598,12 @@ public struct AppState: Codable, Hashable, Sendable {
         }
     }
 
+    /// Puts a series' local progress back exactly as `progress` was (nil:
+    /// none), for Undo after Mark Series as Read or Unread.
+    public mutating func restoreProgress(_ ref: SeriesRef, _ progress: SeriesProgress?, profile: UUID) {
+        mutateData(profile) { $0.progress[ref.storageKey] = progress }
+    }
+
     /// Applies local progress on top of what the server reported, for
     /// profiles that don't sync to this server.
     public func applyingLocalProgress(to detail: SeriesDetail, profile: UUID) -> SeriesDetail {
@@ -601,13 +623,80 @@ public struct AppState: Codable, Hashable, Sendable {
 
     // MARK: Reader settings
 
+    /// The series' settings: its own override on top of the profile
+    /// default. Without the series' library or format (the reader uses
+    /// `readerSettings(for: SeriesSummary, profile:)`).
     public func readerSettings(for ref: SeriesRef, profile: UUID) -> ReaderSettings {
         let data = profileData[profile.uuidString]
-        return (data?.readerOverrides[ref.storageKey] ?? data?.defaultReaderSettings ?? .default).normalizedPairing
+        let base = data?.defaultReaderSettings ?? .default
+        return (data?.readerOverrides[ref.storageKey]?.applied(to: base) ?? base).normalizedPairing
     }
 
+    /// Saves `settings` as the series' own settings: only the ones that
+    /// differ from the profile default are kept, so the rest keep following
+    /// it. Settings equal to the default leave no override.
     public mutating func setReaderSettings(_ settings: ReaderSettings, for ref: SeriesRef, profile: UUID) {
-        mutateData(profile) { $0.readerOverrides[ref.storageKey] = settings.normalizedPairing }
+        mutateData(profile) { data in
+            let override = ReaderSettingsOverride(differences: settings.normalizedPairing,
+                                                  from: data.defaultReaderSettings.normalizedPairing)
+            data.readerOverrides[ref.storageKey] = override.isEmpty ? nil : override
+        }
+    }
+
+    /// Saves an edit made while reading (`ReaderSettingsOverride`
+    /// `recording(from:to:base:)`): only the settings the edit changed are
+    /// added to the series' override, and settings equal to `base` (what
+    /// the series shows without an override) are dropped from it.
+    public mutating func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings,
+                                                    base: ReaderSettings, for ref: SeriesRef, profile: UUID) {
+        mutateData(profile) { data in
+            let current = data.readerOverrides[ref.storageKey] ?? ReaderSettingsOverride()
+            let next = current.recording(from: old.normalizedPairing, to: new.normalizedPairing,
+                                         base: base.normalizedPairing)
+            data.readerOverrides[ref.storageKey] = next.isEmpty ? nil : next
+        }
+    }
+
+    /// Reset to Default: removes the series' own settings, so it follows
+    /// the profile default (and its library's reading direction) again.
+    public mutating func removeReaderSettings(for ref: SeriesRef, profile: UUID) {
+        guard profileData[profile.uuidString]?.readerOverrides[ref.storageKey] != nil else { return }
+        mutateData(profile) { $0.readerOverrides[ref.storageKey] = nil }
+    }
+
+    /// Whether `adoptSparseReaderOverrides()` would trim anything.
+    public var hasLegacyReaderOverrides: Bool {
+        var copy = self
+        return copy.adoptSparseReaderOverrides()
+    }
+
+    /// Trims series settings saved as full copies (every build before
+    /// 2026-12-06) to the settings that differ from the profile default, so
+    /// later changes to the default reach those series. Mode and direction
+    /// are kept as they are: a copy may have taken them from the library's
+    /// reading style or the PDF rule, and the series must read the way it
+    /// did. A copy left with nothing is removed. Never touches overrides
+    /// that are already sparse. Returns whether anything changed.
+    @discardableResult
+    public mutating func adoptSparseReaderOverrides() -> Bool {
+        var changed = false
+        for (key, var data) in profileData {
+            var touched = false
+            for (series, override) in data.readerOverrides where override.isLegacyFullCopy {
+                let trimmed = override.pruned(against: data.defaultReaderSettings,
+                                              keeping: ReaderSettingsOverride.seriesShapedKeys)
+                // A copy that differs from the default in every setting it
+                // holds stays as it is (and still looks like a full copy).
+                guard trimmed != override else { continue }
+                data.readerOverrides[series] = trimmed.isEmpty ? nil : trimmed
+                touched = true
+            }
+            if touched {
+                profileData[key] = data
+                changed = true
+            }
+        }
+        return changed
     }
 
     public mutating func setDefaultReaderSettings(_ settings: ReaderSettings, profile: UUID) {
@@ -631,8 +720,8 @@ public struct AppState: Codable, Hashable, Sendable {
                 data.defaultReaderSettings.layout = layout
                 touched = true
             }
-            for (series, settings) in data.readerOverrides where settings.layout == .double {
-                data.readerOverrides[series]?.layout = layout
+            for (series, override) in data.readerOverrides where override.layout == .double {
+                data.readerOverrides[series]?["layout"] = .string(layout.rawValue)
                 touched = true
             }
             if touched {

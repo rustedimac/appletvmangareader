@@ -646,7 +646,7 @@ the server editor and category picker) uses the tvOS Settings layout:
 ```swift
 Form { … }
     .settingsPage("Default Reader Settings", systemImage: "book")
-    // Panel: the hero takes the Panel image once the AppIcon enum lands.
+    // The hero draws the Panel glyph for "book" (PanelSymbol).
 ```
 
 - The page title sits under the symbol in the hero column, **not** in
@@ -980,9 +980,8 @@ step. Focus and press effects are the system's and need nothing.
 - Primary action first (leading), then secondary, destructive last.
 - Labels are verbs in Title Case ("Add Server", "Test Connection"), short
   enough to fit without truncation at `Size.buttonMaxWidth`.
-- Icons in buttons go through `Label`, never a manual HStack: `Label(_, image:)`
-  for a Panel icon, `Label(_, systemImage:)` only for the marks that stay
-  Apple's (§9, Icons).
+- Icons in buttons go through `Label`, never a manual HStack:
+  `Label(_, panelImage:)` (§9, Icons).
 
 ### No Save buttons
 
@@ -1144,8 +1143,11 @@ then the drawer, and focus goes back to Sort & View.
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
   Defaults (linked from Settings, Customize Home and every Sort & View).
-- The narrower value only overrides; while it's unset, changing the global
-  default changes that series too.
+- The narrower value only overrides, one setting at a time: a series saves
+  only the settings changed for it (`ReaderSettingsOverride`, never a full
+  copy), so changing the global default changes every series that didn't
+  change that setting itself (John, 2026-12-06). Changing a setting back to
+  the default's value drops it from the series.
 - Wherever a narrower value is set, offer "Reset to Default" next to it, and
   show when the current values already match the default.
 - Use the same row names on both screens (`ReaderMenuItem.title`).
@@ -1181,6 +1183,14 @@ then the drawer, and focus goes back to Sort & View.
   wrap a tab's content in a scroll view that offsets itself (custom
   `.offset` scrolling or a `ScrollViewReader` that pins content), since
   it can't reset those.
+- Back (Menu) on Apple TV: on a scrolled-down page, Back first scrolls it
+  to the top (`.backScrollsToTop()` on the scroll content). On a screen with
+  a section or category row (Collection's sections, a Library server's
+  libraries), the first Back from anywhere under the row puts focus on the
+  row's selected button, never the first poster or the tab bar; the next
+  Back goes to the tab bar or the page before. Put
+  `.backFocusesSectionRow { … }` on the content under the row, setting the
+  selected button's `@FocusState` (John, 2026-12-07).
 - A tab left for 10 seconds or more goes back to its top screen
   (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
@@ -1194,19 +1204,41 @@ is the App Color System and the Panel icon set; the protections stay:
 Dynamic Type, bold text, minimum sizes, VoiceOver labels, contrast, Reduce
 Transparency, Increase Contrast and Reduce Motion.
 
-- **Icons: Panel.** Our own icon set (24 grid, 2 pt stroke, square ends,
-  mitred joins, one 45° panel cut), shipped as custom SF Symbol templates
-  so they follow Dynamic Type, weights and bold text. Apple's SF Symbols stay
-  only for system marks: checkmarks, chevrons, warning, share, plain
-  arrows, minus, profile avatars and server kinds (the full list arrives
-  with the AppIcon PR). One style per bar or row group: never Panel and
-  SF Symbols side by side. Every icon sits in a `Label` with a title.
-  Toggles (Bookmark, Favorite, speaker, saved word, lock) have an outline
-  and a filled form; a selected tab keeps the outline in the tint.
-- **Until the AppIcon PR lands**, the Panel symbols and the `AppIcon` enum
-  aren't in the repo yet, so new icons use SF Symbols as before and get
-  listed for Panel in the PR description (and on the tracker row
-  T-icon-directions). The Panel rules apply from that PR on.
+- **Icons: Panel.** Our own icon set, 97 glyphs (24 grid, 1.75 pt stroke,
+  square ends, mitred joins, true circles; the 45° panel cut only on the
+  outer frame of single-shape glyphs). They ship as SF Symbols custom
+  templates in `App/Resources/PanelIcons.xcassets`, so they follow Dynamic
+  Type, `.font`, `.fontWeight`, `.imageScale`, bold text and the tint.
+  - Code names an icon by its SF Symbol name and draws it through the
+    router: `Image(panelName: "house")`, `Label("Home", panelImage: "house")`,
+    `UIImage(panelName:)`. `PanelSymbol.map` (Shared/Design/PanelSymbols.swift)
+    turns 138 SF names into Panel glyphs, one meaning per glyph; a name it
+    doesn't list draws Apple's symbol. A glyph that replaces no SF Symbol is
+    named directly: `Label("Dictionary Sources", panelImage: "panel.dictionary")`.
+    The app's own views that take `systemImage:` (settingsPage,
+    SettingsPicker, IPadTabItem, RowActionLabel, …) route it the same way.
+    iOS tabs use `Tab(value:) { … } label: { Label("Home", panelImage: "house") }`.
+  - Icon trial: launch with `-panelIcons NO` and every icon draws Apple's
+    symbol again (`PanelSymbol.isEnabled`), so one build shows both looks.
+  - Apple's symbols stay only for system marks: checkmarks, chevrons,
+    warning, share/download arrows, plain arrows, minus, `person.*` (except
+    person.2 and person.badge.key), the series status set, profile avatars,
+    the launch splash, and hardware pictures (the Apple TV remote, Apple
+    Pencil, game controllers, devices; John 2026-12-06). A deliberate
+    system symbol ends its line with `// system-symbol: <reason>`.
+  - `tools/check_panel_icons.py` (CI) fails on `Image(systemName:)`,
+    `UIImage(systemName:)` or a SwiftUI `Label`/`Button`/`Tab`/`Toggle`/`Menu`
+    built with `systemImage:`, and on a `"panel.…"` name with no symbolset.
+  - One style per bar or row group: never Panel and SF Symbols side by
+    side, except the system marks above. Every icon sits in a `Label` with
+    a title, or has an accessibility label. Toggles (Bookmark, Favorite,
+    speaker, saved word, lock) have an outline and a filled form; a filled
+    glyph means on/selected or transport (play, pause, stop). A selected
+    tab keeps the outline in the tint.
+  - New glyphs: drawn in the Panel source (project files
+    `design/icons/panel-v2.1/`, README "Style rules"), then the symbolset
+    and a map entry here. Don't draw a new icon with an SF Symbol that has a
+    Panel meaning.
 - **Color: the App Color System.** Violet is the accent and means
   tappable; orange means reading progress only (progress bars, unread
   counts, current page), and nothing tappable is orange. "Accent" in this

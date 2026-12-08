@@ -15,7 +15,7 @@ final class ReaderPageReturnTouchUITests: XCTestCase {
         let label = element("reader.chrome.pageNumber")
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
         let shown = label.exists ? label.label : "<no page number>"
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(shown)", file: file, line: line)
     }
 
@@ -24,20 +24,20 @@ final class ReaderPageReturnTouchUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoLongChapter", "30",
                                "-readerLayout", "single", "-readerDirection", "leftToRight"]
         app.launch()
-        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15))
-        XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15))
+        XCTAssertTrue(element("reader.chrome").waitForExistence(slow: 5))
         expectPage("1 / 30")
         let back = element("reader.chrome.pageReturn")
         XCTAssertFalse(back.exists, "nothing to go back to yet")
 
         // Drag the slider's thumb from the start to about the middle.
         let slider = element("reader.chrome.slider")
-        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        XCTAssertTrue(slider.waitForExistence(slow: 5))
         let from = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
         let to = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
         from.press(forDuration: 0.1, thenDragTo: to)
 
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "No way back after the jump:\n\(app.debugDescription)")
+        XCTAssertTrue(back.waitForExistence(slow: 5), "No way back after the jump:\n\(app.debugDescription)")
         XCTAssertEqual(back.label, "Back to page 1")
         let landed = element("reader.chrome.pageNumber").label
         XCTAssertNotEqual(landed, "1 / 30", "the slider moved")
@@ -52,7 +52,7 @@ final class ReaderPageReturnTouchUITests: XCTestCase {
 
         back.tap()
         expectPage("1 / 30")
-        XCTAssertTrue(back.waitForExistence(timeout: 3))
+        XCTAssertTrue(back.waitForExistence(slow: 3))
         XCTAssertTrue(back.label.hasPrefix("Back to page "), "the way forward again")
         XCTAssertNotEqual(back.label, "Back to page 1")
     }

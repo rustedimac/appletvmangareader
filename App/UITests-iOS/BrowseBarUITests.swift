@@ -30,7 +30,7 @@ final class BrowseBarUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites"] + extra
         app.launch()
-        XCTAssertTrue(tab("Home").waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
+        XCTAssertTrue(tab("Home").waitForExistence(slow: 15), "No Home tab:\n\(app.debugDescription)")
     }
 
     // MARK: Tab roots
@@ -38,7 +38,7 @@ final class BrowseBarUITests: XCTestCase {
     func testTitlesSitInTheBarRowOnEveryTab() {
         launch()
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         sleep(1)
         let home = titleRow("Home")
         if let home {
@@ -72,7 +72,7 @@ final class BrowseBarUITests: XCTestCase {
     func testHomeActionsAreInTheBar() {
         launch()
         let customize = app.buttons["home.customize"]
-        XCTAssertTrue(customize.waitForExistence(timeout: 10), "No Customize Home button")
+        XCTAssertTrue(customize.waitForExistence(slow: 10), "No Customize Home button")
         guard let bar = navigationBar(containing: customize) else {
             XCTFail("Customize Home isn't in the bar: \(customize.frame)")
             return
@@ -87,7 +87,7 @@ final class BrowseBarUITests: XCTestCase {
     /// lists and Choose Libraries as icons on iPad, in "…" on iPhone.
     private func barActionIDs() -> [String] {
         var ids = ["library.random", "library.options"]
-        if app.buttons["library.more"].waitForExistence(timeout: 5) {
+        if app.buttons["library.more"].waitForExistence(slow: 5) {
             ids.append("library.more")
         } else {
             ids += app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.collections.'"))
@@ -103,7 +103,7 @@ final class BrowseBarUITests: XCTestCase {
         let ids = barActionIDs()
         for id in ids {
             let button = app.buttons[id]
-            XCTAssertTrue(button.waitForExistence(timeout: 10), "No \(id) in the bar:\n\(app.debugDescription)")
+            XCTAssertTrue(button.waitForExistence(slow: 10), "No \(id) in the bar:\n\(app.debugDescription)")
         }
         let title = barTitle("Demo Kavita")
         XCTAssertTrue(title.exists, "The server name isn't in the bar:\n\(app.debugDescription)")
@@ -111,7 +111,7 @@ final class BrowseBarUITests: XCTestCase {
         // The chips are the only thing below the bar: no Sort & View,
         // collections or library chips in the strip.
         let chip = app.buttons["category.all"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 5), "No category chip")
+        XCTAssertTrue(chip.waitForExistence(slow: 5), "No category chip")
         let bar: CGRect = app.navigationBars.firstMatch.frame
         XCTAssertGreaterThanOrEqual(chip.frame.minY, bar.maxY - Self.tolerance, "The chips overlap the bar")
         XCTAssertLessThanOrEqual(chip.frame.minY - bar.maxY, 24, "A band between the bar and the chips")
@@ -151,10 +151,10 @@ final class BrowseBarUITests: XCTestCase {
         checkTitleRoom(name, "on open")
         // Series → tag → results, then back twice.
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 10), "No posters")
+        XCTAssertTrue(poster.waitForExistence(slow: 10), "No posters")
         poster.tap()
         let tag = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
-        XCTAssertTrue(tag.waitForExistence(timeout: 10), "No tag chips:\n\(app.debugDescription)")
+        XCTAssertTrue(tag.waitForExistence(slow: 10), "No tag chips:\n\(app.debugDescription)")
         tag.tap()
         sleep(2)
         for _ in 0..<2 {
@@ -163,7 +163,7 @@ final class BrowseBarUITests: XCTestCase {
             back.tap()
             sleep(1)
         }
-        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Didn't get back to the library")
+        XCTAssertTrue(app.buttons["category.all"].waitForExistence(slow: 10), "Didn't get back to the library")
         checkTitleRoom(name, "after going back")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
@@ -193,11 +193,11 @@ final class BrowseBarUITests: XCTestCase {
             sleep(2)
             checkTitleAndChips(name, "back at the top")
             let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-            XCTAssertTrue(poster.waitForExistence(timeout: 10), "No posters")
+            XCTAssertTrue(poster.waitForExistence(slow: 10), "No posters")
             poster.tap()
-            XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "No series page")
+            XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(slow: 10), "No series page")
             app.backButton().tap()
-            XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Didn't get back to the library")
+            XCTAssertTrue(app.buttons["category.all"].waitForExistence(slow: 10), "Didn't get back to the library")
             sleep(1)
             checkTitleAndChips(name, "back from a series")
         }
@@ -253,7 +253,7 @@ final class BrowseBarUITests: XCTestCase {
         openServer("Demo Kavita")
         showList()
         let index = app.descendants(matching: .any)["library.jump"].firstMatch
-        XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
+        XCTAssertTrue(index.waitForExistence(slow: 5), "No A–Z index:\n\(app.debugDescription)")
         let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
         // 7 pt left of the letter's centre: in the gap between the letters
         // and the grid, still in the touch area, off the glyph.
@@ -274,11 +274,30 @@ final class BrowseBarUITests: XCTestCase {
     /// The A–Z index in the default Grid layout: a tap beside a letter, a
     /// tap on an empty letter and a slide all land (John, 2026-12-01: the
     /// column registered no touch on his iPhone).
-    func testIndexJumpsInTheGridLayoutByTouch() {
+    /// The A–Z index starts below the category chips and takes the room
+    /// they leave once they scroll away (the strip's bottom is followed
+    /// only while it is on screen, so scrolling the grid stays light).
+    func testIndexStartsBelowTheChipsAndRisesWhenTheyScrollAway() {
         launch()
         openServer("Demo Kavita")
         let index = app.descendants(matching: .any)["library.jump"].firstMatch
         XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
+        let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
+        let before: CGRect = index.frame
+        let chips: CGRect = chip.frame
+        XCTAssertGreaterThanOrEqual(before.minY, chips.maxY - Self.tolerance, "The index \(before) starts over the chips \(chips)")
+        app.windows.firstMatch.swipeUp()
+        app.windows.firstMatch.swipeUp()
+        sleep(1)
+        let after: CGRect = index.frame
+        XCTAssertLessThan(after.minY, before.minY - Self.tolerance, "The index didn't rise once the chips scrolled away: \(before) → \(after)")
+    }
+
+    func testIndexJumpsInTheGridLayoutByTouch() {
+        launch()
+        openServer("Demo Kavita")
+        let index = app.descendants(matching: .any)["library.jump"].firstMatch
+        XCTAssertTrue(index.waitForExistence(slow: 5), "No A–Z index:\n\(app.debugDescription)")
         // The touch area is the screen's edge strip: it never reaches over
         // the last poster column (John 2026-12-04: a 44 pt area caught
         // poster taps).
@@ -329,16 +348,16 @@ final class BrowseBarUITests: XCTestCase {
     /// Display → List in Sort & View.
     private func showList() {
         let options = app.buttons["library.options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
         tabs.buttons["Display"].tap()
         let layout = app.segmentedControls["libraryOptions.layout"]
-        XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Layout picker")
+        XCTAssertTrue(layout.waitForExistence(slow: 5), "No Layout picker")
         layout.buttons["List"].tap()
         closeOptionsSheet(tabs)
-        XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5), "No list")
+        XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(slow: 5), "No list")
         sleep(1)
     }
 
@@ -384,7 +403,7 @@ final class BrowseBarUITests: XCTestCase {
         openServer(long)
         let ids = barActionIDs()
         for id in ids {
-            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 10), "No \(id):\n\(app.debugDescription)")
+            XCTAssertTrue(app.buttons[id].waitForExistence(slow: 10), "No \(id):\n\(app.debugDescription)")
         }
         let title = barTitle(long)
         XCTAssertTrue(title.exists, "No title:\n\(app.debugDescription)")
@@ -395,10 +414,10 @@ final class BrowseBarUITests: XCTestCase {
         launch()
         openServer("Demo Kavita")
         let options = app.buttons["library.options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open:\n\(app.debugDescription)")
         sleep(1)
         let window: CGRect = app.windows.firstMatch.frame
         // Not full height: the grid is still on screen above the sheet. An
@@ -413,16 +432,16 @@ final class BrowseBarUITests: XCTestCase {
         // Display → List: the library behind changes at once.
         tabs.buttons["Display"].tap()
         let layout = app.segmentedControls["libraryOptions.layout"]
-        XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Layout picker:\n\(app.debugDescription)")
+        XCTAssertTrue(layout.waitForExistence(slow: 5), "No Layout picker:\n\(app.debugDescription)")
         layout.buttons["List"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(slow: 5),
                       "The library didn't switch to the list while the sheet is open")
         // The scope line sits under the tab's options, above Library Defaults.
         let displayScope = app.descendants(matching: .any)["libraryOptions.scope.display"]
         XCTAssertTrue(revealInSheet(displayScope), "No scope line under the Display options:\n\(app.debugDescription)")
         XCTAssertTrue(waitForValue(displayScope, "own"), "Scope reads \(String(describing: displayScope.value)), not own")
         let reset = app.buttons["libraryOptions.reset.display"]
-        XCTAssertTrue(reset.waitForExistence(timeout: 3), "No Reset to Default")
+        XCTAssertTrue(reset.waitForExistence(slow: 3), "No Reset to Default")
         XCTAssertLessThan(reset.frame.maxY, app.buttons["libraryOptions.defaults"].frame.minY,
                           "The scope line isn't above Library Defaults")
         reset.tap()
@@ -450,10 +469,10 @@ final class BrowseBarUITests: XCTestCase {
         launch()
         openServer("Demo Kavita")
         let options = app.buttons["library.options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
         sleep(1)
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
@@ -466,7 +485,7 @@ final class BrowseBarUITests: XCTestCase {
         let y: CGFloat = (frame.minY + min(frame.maxY, sheet.minY)) / 2
         poster.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: (y - frame.minY) / frame.height)).tap()
         XCTAssertTrue(waitForNonExistence(tabs, timeout: 5), "A tap on the grid didn't close the sheet")
-        XCTAssertTrue(options.waitForExistence(timeout: 3), "The tap that closed the sheet also opened a series")
+        XCTAssertTrue(options.waitForExistence(slow: 3), "The tap that closed the sheet also opened a series")
         XCTAssertTrue(options.isHittable, "The tap that closed the sheet also opened a series")
     }
 
@@ -477,7 +496,7 @@ final class BrowseBarUITests: XCTestCase {
         launch(["-demoMixedScripts"])
         openServer("Demo Kavita")
         for letter in ["E", "Z", "ㄱ", "ㄴ", "ㅎ", "あ", "さ"] {
-            XCTAssertTrue(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.waitForExistence(timeout: 10),
+            XCTAssertTrue(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.waitForExistence(slow: 10),
                           "No \(letter) in the index")
         }
         // No titles start with these: not in the index.
@@ -494,7 +513,7 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(index.minY, 0)
         app.descendants(matching: .any)["library.jump.ㄴ"].firstMatch.tap()
         let korean = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '나무 그늘'")).firstMatch
-        XCTAssertTrue(korean.waitForExistence(timeout: 10), "ㄴ didn't reach the ㄴ titles")
+        XCTAssertTrue(korean.waitForExistence(slow: 10), "ㄴ didn't reach the ㄴ titles")
         sleep(1)
         XCTAssertTrue(korean.isHittable, "ㄴ didn't scroll to the ㄴ titles")
     }
@@ -503,8 +522,8 @@ final class BrowseBarUITests: XCTestCase {
         launch()
         openServer("Demo Kavita")
         let random = app.buttons["library.random"]
-        XCTAssertTrue(random.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(timeout: 10), "No A–Z index in title order")
+        XCTAssertTrue(random.waitForExistence(slow: 10))
+        XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(slow: 10), "No A–Z index in title order")
         let titleOrder = posterIDs()
         random.tap()
         XCTAssertTrue(waitForNonExistence(app.buttons["library.jump.#"], timeout: 10),
@@ -541,7 +560,7 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertEqual(first.minX - window.minX, margin, accuracy: 1, "The chips don't start at the margin: \(first)")
 
         let letter = app.buttons["library.jump.#"]
-        XCTAssertTrue(letter.waitForExistence(timeout: 10), "No A–Z index")
+        XCTAssertTrue(letter.waitForExistence(slow: 10), "No A–Z index")
         let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
             .map(\.frame).filter { $0.width > 1 && $0.minY > first.maxY }
         guard let top = posters.map(\.minY).min() else {
@@ -588,16 +607,16 @@ final class BrowseBarUITests: XCTestCase {
 
     private func open(_ title: String) {
         let button = tab(title)
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "No \(title) tab")
+        XCTAssertTrue(button.waitForExistence(slow: 5), "No \(title) tab")
         button.tap()
     }
 
     private func openServer(_ name: String) {
         open("Library")
         let server = app.buttons["library.server.\(name)"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list:\n\(app.debugDescription)")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No server list:\n\(app.debugDescription)")
         server.tap()
-        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Library didn't open")
+        XCTAssertTrue(app.buttons["category.all"].waitForExistence(slow: 10), "Library didn't open")
     }
 
     /// The title text in the bar and the status bar's bottom (the bar's top).
@@ -608,7 +627,7 @@ final class BrowseBarUITests: XCTestCase {
         let ours = bar.staticTexts.matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", title))
             .firstMatch
         let text = ours.exists ? ours : bar.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
-        guard bar.exists, text.waitForExistence(timeout: 5) else {
+        guard bar.exists, text.waitForExistence(slow: 5) else {
             XCTFail("No \(title) title in the bar:\n\(app.debugDescription)")
             return nil
         }
@@ -630,7 +649,7 @@ final class BrowseBarUITests: XCTestCase {
     /// a second copy is actually drawn on screen.
     private func barTitle(_ name: String) -> XCUIElement {
         let title = app.navigationBars.staticTexts.matching(identifier: "browseBar.title").firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "No bar title:\n\(app.debugDescription)")
+        XCTAssertTrue(title.waitForExistence(slow: 5), "No bar title:\n\(app.debugDescription)")
         XCTAssertEqual(title.label, name)
         let drawn = app.navigationBars.staticTexts.matching(NSPredicate(format: "label == %@", name))
             .allElementsBoundByIndex
@@ -663,7 +682,7 @@ final class BrowseBarUITests: XCTestCase {
     private func revealInSheet(_ element: XCUIElement, up: Bool = false) -> Bool {
         let tabs = app.segmentedControls["libraryOptions.tabs"]
         for _ in 0..<6 {
-            if element.waitForExistence(timeout: 1) && element.isHittable && isBelowTabs(element) { return true }
+            if element.waitForExistence(slow: 1) && element.isHittable && isBelowTabs(element) { return true }
             let low = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 7))
             let high = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 2))
             if up {
@@ -686,7 +705,7 @@ final class BrowseBarUITests: XCTestCase {
 
     private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 5) -> Bool {
         let match = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
-        return XCTWaiter.wait(for: [match], timeout: timeout) == .completed
+        return XCTWaiter.wait(for: [match], timeout: timeout * ciSlow) == .completed
     }
 
     private func posterIDs() -> [String] {
@@ -696,6 +715,6 @@ final class BrowseBarUITests: XCTestCase {
 
     private func waitForNonExistence(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
-        return XCTWaiter.wait(for: [gone], timeout: timeout) == .completed
+        return XCTWaiter.wait(for: [gone], timeout: timeout * ciSlow) == .completed
     }
 }

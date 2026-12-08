@@ -24,9 +24,43 @@ extension View {
         self
         #endif
     }
+
+    /// Apple TV: Back (Menu) from anywhere in this content first puts focus
+    /// on the selected button of the screen's section or category row above
+    /// it (Collection: the open section, such as Favorites; Library: the open
+    /// library), scrolling the page up first when it's scrolled down. Not the
+    /// first poster and not the tab bar. Back from the row then does what it
+    /// always did: the tab bar, then leaving (John, 2026-12-07).
+    ///
+    /// Put it on the content under the row (the grid or list), not on the
+    /// stack that holds the row: Back is taken only while focus is inside
+    /// the content, so on the row itself it goes on as before. Nil
+    /// `focusRow` (no row to go to): nothing. iPhone and iPad: nothing.
+    @ViewBuilder func backFocusesSectionRow(_ focusRow: (() -> Void)?) -> some View {
+        #if os(tvOS)
+        if let focusRow {
+            modifier(BackFocusesSectionRow(focusRow: focusRow))
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
 }
 
 #if os(tvOS)
+private struct BackFocusesSectionRow: ViewModifier {
+    let focusRow: () -> Void
+    @State private var tracker = ScrollTopTracker()
+
+    func body(content: Content) -> some View {
+        content
+            .background(ScrollViewFinder(tracker: tracker))
+            .onExitCommand { tracker.scrollToTop(then: focusRow) }
+    }
+}
+
 private struct BackScrollsToTop: ViewModifier {
     let focusTop: (() -> Void)?
     @Namespace private var scope
@@ -86,8 +120,9 @@ final class ScrollTopTracker {
     }
 
     /// Scrolls to the top, then calls `done` once the top is on screen.
+    /// Already at the top: just `done`, on the next turn of the run loop.
     func scrollToTop(then done: @escaping () -> Void) {
-        guard let scrollView else { done(); return }
+        guard let scrollView, isScrolledDown else { DispatchQueue.main.async(execute: done); return }
         let animated = !UIAccessibility.isReduceMotionEnabled
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: Self.topOffset(scrollView)),
                                     animated: animated)
