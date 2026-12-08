@@ -431,6 +431,70 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// A kanji in the card opens its own page (John, 2026-12-07): every
+    /// meaning, on and kun readings, common words with it. One level only:
+    /// the close button or one swipe down is back on the card.
+    func testAKanjiOpensItsPageOneLevelDeep() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(cat.waitForExistence(timeout: 3), "No 猫 word")
+        cat.tap()
+        let kanji = app.buttons["lookup.kanji.猫"]
+        XCTAssertTrue(kanji.waitForExistence(timeout: 3), "No 猫 kanji row:\n\(app.debugDescription)")
+        for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
+        kanji.tap()
+        let literal = element("lookup.kanjiDetail.literal")
+        XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page:\n\(app.debugDescription)")
+        XCTAssertTrue(literal.label.contains("猫"), "Page shows \(literal.label)")
+        XCTAssertTrue(element("lookup.kanjiDetail.words").waitForExistence(timeout: 5), "No words section")
+        // Nothing on the page opens a deeper one.
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.kanji.'")).firstMatch.isHittable,
+                       "A kanji row is still tappable under the page")
+        app.buttons["lookup.kanjiDetail.close"].tap()
+        XCTAssertTrue(literal.waitForNonExistence(timeout: 3), "Close didn't go back")
+        XCTAssertTrue(element("lookup.card.word").exists, "The card went away")
+
+        for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
+        kanji.tap()
+        XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page the second time")
+        // One fast swipe down from the page's header, once the sheet has settled.
+        sleep(1)
+        let top = literal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: window.frame.height * 0.45)),
+                  withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(literal.waitForNonExistence(timeout: 3), "A swipe down didn't go back")
+        XCTAssertTrue(element("lookup.card.word").exists, "The card went away")
+        closePanel()
+    }
+
+    /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
+    /// kind, with no colour it says nothing about one, and the legend follows.
+    func testWordColorsFollowTheSetting() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(cat.waitForExistence(timeout: 3), "No 猫 word")
+        XCTAssertEqual(cat.value as? String, "Noun")
+        app.buttons["lookup.words.legend"].tap()
+        let legend = element("lookup.words.legendText")
+        XCTAssertTrue(legend.waitForExistence(timeout: 3), "No legend")
+        XCTAssertTrue(app.staticTexts["Verb"].exists, "Legend lacks the parts of speech:\n\(app.debugDescription)")
+        XCTAssertFalse(app.staticTexts["JLPT N5"].exists, "Legend still lists JLPT levels")
+        closePanel()
+
+        app.terminate()
+        launchReader(["-readerLookUp", "1", "-lookup.chipColors", "none"])
+        waitForPage()
+        open(spot(.horizontal))
+        let plain = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(plain.waitForExistence(timeout: 3), "No 猫 word")
+        XCTAssertEqual(plain.value as? String ?? "", "", "A grey chip has no colour to explain")
+        closePanel()
+    }
+
     /// Word List (docs/WORD_LIST.md): Save Word and Save Phrase fill in and
     /// say Saved; a second tap takes the word out again.
     func testSaveWordAndPhraseToTheWordList() {
@@ -443,9 +507,13 @@ final class LookupUITests: XCTestCase {
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
                                         timeout: 3 * ciSlow), .completed, "Save Word says \(saveWord.label)")
+        // Its chip carries the Word List's book, and VoiceOver says Saved.
+        let savedChip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND value CONTAINS 'Saved'")).firstMatch
+        XCTAssertTrue(savedChip.waitForExistence(timeout: 3 * ciSlow), "No saved chip:\n\(app.debugDescription)")
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Save Word'"), object: saveWord)],
                                         timeout: 3 * ciSlow), .completed, "A second tap didn't remove it: \(saveWord.label)")
+        XCTAssertTrue(savedChip.waitForNonExistence(timeout: 3 * ciSlow), "The chip still says Saved")
 
         let savePhrase = app.buttons["lookup.savePhrase"]
         XCTAssertTrue(savePhrase.exists, "No Save Phrase")
@@ -456,12 +524,53 @@ final class LookupUITests: XCTestCase {
         closePanel()
     }
 
+    /// Word List (docs/WORD_LIST.md): a tap on a saved word opens its
+    /// dictionary card in Look Up, not the page (John, 2026-12-06). Saves in
+    /// the demo reader, then relaunches on Collection
+    /// > Word List with the same list (`-wordListPersist`).
+    func testTappingASavedWordOpensItsDictionaryCard() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(timeout: 5), "No Save Word:\n\(app.debugDescription)")
+        let word = element("lookup.card.word").label
+        if saveWord.label != "Saved" { saveWord.tap() }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
+                                        timeout: 3), .completed, "Save Word says \(saveWord.label)")
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label BEGINSWITH %@", word)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No \(word) row:\n\(app.debugDescription)")
+        row.tap()
+        let card = element("lookup.card.word")
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "No dictionary card:\n\(app.debugDescription)")
+        XCTAssertEqual(card.label, word)
+        XCTAssertTrue(element("lookup.sentence").label.contains(word), "Sentence: \(element("lookup.sentence").label)")
+        // The demo is the tutorial, whose pages aren't saved with a word:
+        // no page to open, so no Open Page (a library page shows one).
+        XCTAssertFalse(app.buttons["wordList.lookup.openPage"].exists, "Open Page without a page")
+        attachScreenshot("word-list-lookup")
+        // Saved here says so; a tap takes it out of the list, as in the reader.
+        let saved = app.buttons["lookup.card.saveWord"]
+        XCTAssertEqual(saved.label, "Saved")
+        saved.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Save Word'"), object: saved)],
+                                        timeout: 3), .completed, "Not removed: \(saved.label)")
+        app.buttons["lookup.close"].tap()
+        XCTAssertTrue(element("wordList.lookup").waitForNonExistence(timeout: 5), "The sheet stayed")
+    }
+
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
     /// plain text). The demo's second page prints 学長 with the furigana
     /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a
     /// made-up name gets a dashed chip whose card says it isn't in the dictionary.
     func testFuriganaMendsAWordAndUnknownWordsAreChips() {
-        launchReader(["-readerLookUp", "1"])
+        launchReader(["-readerLookUp", "1", "-lookup.chipColors", "jlpt"])
         waitForPage()
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         expectPage("2 / 6")

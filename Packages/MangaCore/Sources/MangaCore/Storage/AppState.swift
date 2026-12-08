@@ -582,6 +582,12 @@ public struct AppState: Codable, Hashable, Sendable {
         }
     }
 
+    /// Puts a series' local progress back exactly as `progress` was (nil:
+    /// none), for Undo after Mark Series as Read or Unread.
+    public mutating func restoreProgress(_ ref: SeriesRef, _ progress: SeriesProgress?, profile: UUID) {
+        mutateData(profile) { $0.progress[ref.storageKey] = progress }
+    }
+
     /// Applies local progress on top of what the server reported, for
     /// profiles that don't sync to this server.
     public func applyingLocalProgress(to detail: SeriesDetail, profile: UUID) -> SeriesDetail {
