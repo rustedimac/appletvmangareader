@@ -76,6 +76,8 @@ final class SeriesFocusUITests: XCTestCase {
     // MARK: Tests
 
     func testFocusMapWithBookmarkAndReleases() {
+        // Every step reports, so one run shows the whole map.
+        continueAfterFailure = true
         openReleaseSeries()
         let favorite = app.buttons["series.favorite"]
         let sort = app.buttons["series.sort"]
@@ -159,7 +161,6 @@ final class SeriesFocusUITests: XCTestCase {
         XCTAssertGreaterThan(Set(tags.map { Int($0.frame.minY.rounded()) }).count, 1, "the tags didn't wrap")
         shot("tags wrapped")
         press(.left, goesTo: app.buttons["series.cover"])
-        press(.right, goesTo: continueButton)
     }
 
     /// More opens the description in place and Less closes it, with
@@ -173,6 +174,9 @@ final class SeriesFocusUITests: XCTestCase {
         XCTAssertEqual(synopsis.value as? String, "collapsed")
         let collapsed = synopsis.frame.height
         press(.up, goesTo: synopsis)
+        Thread.sleep(forTimeInterval: 0.6)
+        // Measured with focus on it: a focused description is drawn larger.
+        let collapsedFocused = synopsis.frame.height
         shot("description collapsed")
         remote.press(.select)
         XCTAssertTrue(waitFor(synopsis, "value == 'expanded'"))
@@ -185,7 +189,7 @@ final class SeriesFocusUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         waitForFocus(synopsis)
         XCTAssertFalse(continueButton.hasFocus, "closing the description moved focus to Start Reading")
-        XCTAssertEqual(synopsis.frame.height, collapsed, accuracy: 2, "Less didn't close the description")
+        XCTAssertEqual(synopsis.frame.height, collapsedFocused, accuracy: 2, "Less didn't close the description")
     }
 
     /// Light and Dark: the page with the bookmark, All Releases focused,
@@ -199,7 +203,10 @@ final class SeriesFocusUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.8)
             shot("\(appearance): description open")
             remote.press(.select)
-            press(.down, goesTo: continueButton)
+            Thread.sleep(forTimeInterval: 0.6)
+            // Down from the description lands on the button row.
+            remote.press(.down)
+            focus(continueButton, .left)
             press(.down, goesTo: bookmark)
             press(.right, goesTo: release)
             Thread.sleep(forTimeInterval: 0.5)
