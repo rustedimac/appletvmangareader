@@ -503,6 +503,12 @@ private struct ReaderContent: View {
                     #if os(tvOS)
                     ReaderMenu(session: session)
                         .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
+                        // While it slides away, the page (enabled again and
+                        // taking focus) and the overlays that come back must
+                        // not draw over it: without a z-index a view being
+                        // removed can drop under its siblings, and the drawer
+                        // showed cut in half under the page (John, 2026-12-08).
+                        .zIndex(30)
                     #else
                     // iPhone/iPad: the options open from the chrome's button
                     // as a popover (a sheet on iPhone), see ReaderTouchChrome.
@@ -512,6 +518,7 @@ private struct ReaderContent: View {
                     #if os(tvOS)
                     PageScrubberView(session: session)
                         .transition(.panelSlide(from: .bottom, reduceMotion: reduceMotion))
+                        .zIndex(30)
                     #else
                     // iPhone/iPad: a panel above the page bar
                     // (`ReaderPagePanel` in ReaderTouchChrome).
