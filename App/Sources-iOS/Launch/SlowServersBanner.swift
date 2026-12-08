@@ -41,7 +41,6 @@ struct SlowServersBanner: View {
             .accessibilityElement(children: .combine)
             .accessibilityHint("\(SlowServersNotice.detail) Opens Library.")
             .accessibilityIdentifier("slowServersBanner")
-            .padding(.horizontal, Space.l) // margin-ok: keeps the floating note off the screen edges
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task {
                 UIAccessibility.post(notification: .announcement, argument: "\(title). \(SlowServersNotice.detail)")

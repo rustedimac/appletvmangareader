@@ -77,7 +77,7 @@ struct IOSMainTabs: View {
                     // After the launch splash: the servers Home stopped
                     // waiting for, just above the tab bar or the iPad menu,
                     // clear of the title and the first rows.
-                    .overlay(alignment: .bottom) { slowServersNote }
+                    .overlay(alignment: usesMenu ? .bottomTrailing : .bottom) { slowServersNote }
             }
             .accessibilityIdentifier("tab.home")
             Tab("Library", systemImage: "books.vertical", value: "library") {
@@ -113,7 +113,10 @@ struct IOSMainTabs: View {
         } dismiss: {
             note.names = []
         }
-        .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + Space.s : Space.s)
+        // iPad: stacked on the menu, its trailing edge on the menu's, the
+        // menu's own gap between them. iPhone: centred over the tab bar.
+        .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
+        .padding(.horizontal, usesMenu ? IPadTabMenuMetrics.edge : Space.l) // margin-ok: floating note lines up with the menu or the tab bar
         .animation(.easeOut(duration: 0.3), value: note.names)
     }
 
