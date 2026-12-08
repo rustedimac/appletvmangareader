@@ -209,6 +209,10 @@ struct ReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
         .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
+        // While annotating nothing turns the page (ReaderSession.pageTurnsLocked).
+        .onChange(of: session != nil && annotations.isAnnotating, initial: true) { _, locked in
+            session?.pageTurnsLocked = locked
+        }
         .onChange(of: session?.currentSpread) { _, _ in
             annotations.flush()
             // A hidden page comes back with the next page (layers don't).
@@ -386,6 +390,13 @@ struct ReaderView: View {
         if session.holdConsumesRelease {
             session.holdConsumesRelease = false
             return
+        }
+        // The finger that stopped a coasting vertical strip (a scroll
+        // view's tap to stop): its release neither turns nor shows the bars.
+        if session.touchStoppedScrollAt > 0 {
+            let stoppedRecently = CACurrentMediaTime() - session.touchStoppedScrollAt < 1
+            session.touchStoppedScrollAt = 0
+            if stoppedRecently { return }
         }
         // A finger that dragged the page (a swipe that sprang back, a
         // short pull down) and lifted isn't a tap: it turned the page or

@@ -19,10 +19,10 @@ final class ReaderOptionsLayoutUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo"] + extra
         app.launch()
         let options = app.buttons["reader.chrome.options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 15), "No options button:\n\(app.debugDescription)")
+        XCTAssertTrue(options.waitForExistence(slow: 15), "No options button:\n\(app.debugDescription)")
         options.tap()
         let panel = app.descendants(matching: .any)[id]
-        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Options didn't open")
+        XCTAssertTrue(panel.waitForExistence(slow: 5), "Options didn't open")
         sleep(1)  // let the sheet / popover settle
         return panel
     }
@@ -32,7 +32,7 @@ final class ReaderOptionsLayoutUITests: XCTestCase {
         // The sheet / popover's own edges (a container's accessibility frame
         // is only the union of its children).
         let edges = app.descendants(matching: .any)["reader.options.panel"]
-        XCTAssertTrue(edges.waitForExistence(timeout: 5), "No panel marker", file: file, line: line)
+        XCTAssertTrue(edges.waitForExistence(slow: 5), "No panel marker", file: file, line: line)
         // The panel itself fits the screen (a too-wide panel pushed rows
         // past the sheet's left edge, where the inset check can't see it).
         let window: CGRect = app.windows.firstMatch.frame

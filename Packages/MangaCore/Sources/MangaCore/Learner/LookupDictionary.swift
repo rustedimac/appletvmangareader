@@ -237,6 +237,33 @@ public final class LookupDictionary: @unchecked Sendable {
         return try? decoder.decode(KanjiInfo.self, from: Data(kanjiStatement.text(0).utf8))
     }
 
+    /// A common word written with a kanji, for the kanji's own page.
+    public struct KanjiWord: Sendable, Equatable {
+        public var text: String
+        public var entry: Int
+    }
+
+    /// Common words written with a kanji, shortest first, one per entry
+    /// (the kanji detail page's "words using it"). The form table has no
+    /// index on characters, so this scans it: call it off the main thread.
+    public func words(containing character: Character, limit: Int = 12) -> [KanjiWord] {
+        lock.lock(); defer { lock.unlock() }
+        let literal = String(character)
+        let sql = "SELECT text, entry FROM form WHERE kana = 0 AND common = 1 AND text LIKE ? AND text != ? "
+            + "ORDER BY length(text), text LIMIT ?"
+        guard let statement = try? db.prepare(sql) else { return [] }
+        statement.bind(1, "%\(literal)%")
+        statement.bind(2, literal)
+        statement.bind(3, limit * 2)
+        var seen: Set<Int> = []
+        var out: [KanjiWord] = []
+        while out.count < limit, statement.step() {
+            let word = KanjiWord(text: statement.text(0), entry: statement.int(1))
+            if seen.insert(word.entry).inserted { out.append(word) }
+        }
+        return out
+    }
+
     /// Downstep positions for a word and its reading (0 = flat), from Kanjium.
     public func pitch(_ text: String, reading: String) -> [Int] {
         lock.lock(); defer { lock.unlock() }
