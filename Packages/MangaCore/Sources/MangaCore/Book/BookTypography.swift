@@ -256,7 +256,8 @@ public struct BookTextColor: Hashable, Sendable, Identifiable {
         BookTextColor("forest", "Forest", 0.09, 0.27, 0.17),
         BookTextColor("white", "White", 1, 1, 1),
         BookTextColor("silver", "Silver", 0.72, 0.72, 0.72),
-        BookTextColor("cream", "Cream", 0.94, 0.88, 0.74),
+        // The brand's Warm Ivory (#FFF1E1), so the app has one ivory.
+        BookTextColor("cream", "Cream", 1, 0.945, 0.882),
         BookTextColor("amber", "Amber", 0.98, 0.75, 0.42),
         BookTextColor("mint", "Mint", 0.66, 0.86, 0.74),
     ]

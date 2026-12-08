@@ -1,0 +1,107 @@
+import Foundation
+import Observation
+import MangaCore
+
+/// The On Deck entry of the profile reading now, observable for the bar
+/// above the tab bar (iPhone and iPad; `OnDeckBar`). Profiles' entries live
+/// on this device in `OnDeckStore`; a guest's stay in memory and go when the
+/// session ends. See docs/ON_DECK.md.
+@MainActor
+@Observable
+final class OnDeckController {
+    @ObservationIgnored private let saved: OnDeckStore
+    @ObservationIgnored private var guest = OnDeckStore(backing: InMemoryKeyValueStore())
+    /// Bumped on every write, so views reading the store redraw.
+    private var revision = 0
+
+    init(saved: OnDeckStore = OnDeckStore(backing: UserDefaultsStore())) {
+        self.saved = saved
+    }
+
+    private func store(guest isGuest: Bool) -> OnDeckStore {
+        isGuest ? guest : saved
+    }
+
+    func entry(profile: UUID, guest isGuest: Bool) -> OnDeckEntry? {
+        _ = revision
+        return store(guest: isGuest).entry(profile: profile)
+    }
+
+    func setEntry(_ entry: OnDeckEntry?, profile: UUID, guest isGuest: Bool) {
+        store(guest: isGuest).setEntry(entry, profile: profile)
+        revision += 1
+    }
+
+    func isEnabled(profile: UUID, guest isGuest: Bool) -> Bool {
+        _ = revision
+        return store(guest: isGuest).isEnabled(profile: profile)
+    }
+
+    func setEnabled(_ enabled: Bool, profile: UUID, guest isGuest: Bool) {
+        store(guest: isGuest).setEnabled(enabled, profile: profile)
+        revision += 1
+    }
+
+    /// A guest session started or ended: the guest's entry is thrown away.
+    func resetGuest() {
+        guest = OnDeckStore(backing: InMemoryKeyValueStore())
+        revision += 1
+    }
+}
+
+extension AppModel {
+    /// What the On Deck bar shows for the profile reading now, or nil: off
+    /// in Customize Home, nothing on deck, its server gone or turned off for
+    /// this profile, or the series Hidden by a content level.
+    var onDeckEntry: OnDeckEntry? {
+        let profile = activeProfile.id
+        guard onDeck.isEnabled(profile: profile, guest: isGuest),
+              let entry = onDeck.entry(profile: profile, guest: isGuest),
+              state.server(entry.series.serverID) != nil,
+              !state.hidesServer(entry.series.serverID, from: profile),
+              contentLevel(of: entry.summary) != .hidden else { return nil }
+        return entry
+    }
+
+    /// Whether the bar's cover is blurred (a Blurred series: the reader
+    /// asks for the PIN again before it opens, like the series page).
+    func onDeckCoverIsBlurred(_ entry: OnDeckEntry) -> Bool {
+        isBlurred(entry.summary)
+    }
+
+    /// Customize Home > On Deck, per profile, on unless turned off.
+    var showsOnDeck: Bool {
+        get { onDeck.isEnabled(profile: activeProfile.id, guest: isGuest) }
+        set { onDeck.setEnabled(newValue, profile: activeProfile.id, guest: isGuest) }
+    }
+
+    /// The bar was swiped away.
+    func dismissOnDeck() {
+        onDeck.setEntry(nil, profile: activeProfile.id, guest: isGuest)
+    }
+
+    /// The reader closed. Before the last page of the last chapter the
+    /// series goes on deck; at the very end it comes off. Apple TV has no
+    /// bar (John only asked for iPhone and iPad), so nothing is kept there.
+    func noteReaderClosed(series: SeriesSummary, chapter: Chapter, chapterCount: Int, isLastChapter: Bool,
+                          chapterFinished: Bool, page: Int, pageCount: Int, percent: Int? = nil,
+                          sectionTitle: String? = nil, now: Date = Date()) {
+        #if os(iOS)
+        let profile = activeProfile.id
+        guard OnDeckRule.keeps(chapterFinished: chapterFinished, isLastChapter: isLastChapter) else {
+            if onDeck.entry(profile: profile, guest: isGuest)?.series == series.ref {
+                onDeck.setEntry(nil, profile: profile, guest: isGuest)
+            }
+            return
+        }
+        guard onDeck.isEnabled(profile: profile, guest: isGuest) else { return }
+        let authors = series.authors ?? seriesCounts.count(for: series.ref)?.authors
+        let label = OnDeckLabel.make(chapter: chapter, chapterCount: chapterCount, page: page, pageCount: pageCount,
+                                     percent: percent, sectionTitle: sectionTitle)
+        let entry = OnDeckEntry(series: series.ref, title: series.title, author: OnDeckEntry.authorLine(authors),
+                                coverURL: series.coverURL, libraryID: series.libraryID, chapterID: chapter.id,
+                                label: label, format: chapter.format ?? series.format, closedAt: now)
+        onDeck.setEntry(entry, profile: profile, guest: isGuest)
+        #endif
+    }
+}
