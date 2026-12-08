@@ -14,6 +14,10 @@ final class LookupUITests: XCTestCase {
     private static let fixture: String = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary/fixture.json").path
+    /// A made-up stroke drawing for 猫 (the real one comes from KanjiVG).
+    private static var strokesFixture: String {
+        (fixture as NSString).deletingLastPathComponent + "/strokes.json"
+    }
 
     /// Text recognition runs when a finger holds the page; the first read in
     /// a fresh simulator loads the models and can take a while.
@@ -435,7 +439,7 @@ final class LookupUITests: XCTestCase {
     /// meaning, on and kun readings, common words with it. One level only:
     /// the close button or one swipe down is back on the card.
     func testAKanjiOpensItsPageOneLevelDeep() {
-        launchReader(["-readerLookUp", "1"])
+        launchReader(["-readerLookUp", "1", "-lookupStrokesFixture", Self.strokesFixture])
         waitForPage()
         open(spot(.horizontal))
         let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
@@ -449,6 +453,12 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page:\n\(app.debugDescription)")
         XCTAssertTrue(literal.label.contains("猫"), "Page shows \(literal.label)")
         XCTAssertTrue(element("lookup.kanjiDetail.words").waitForExistence(timeout: 5), "No words section")
+        // Stroke order: the drawing (its value is the stroke count) and Replay.
+        let strokes = element("lookup.kanjiDetail.strokes")
+        XCTAssertTrue(strokes.waitForExistence(timeout: 5), "No stroke order:\n\(app.debugDescription)")
+        XCTAssertEqual(strokes.value as? String, "10")
+        XCTAssertTrue(app.buttons["lookup.kanjiDetail.replay"].exists, "No Replay")
+        app.buttons["lookup.kanjiDetail.replay"].tap()
         // Nothing on the page opens a deeper one.
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.kanji.'")).firstMatch.isHittable,
                        "A kanji row is still tappable under the page")

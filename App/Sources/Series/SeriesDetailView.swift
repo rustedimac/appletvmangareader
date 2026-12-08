@@ -187,11 +187,10 @@ private struct SeriesDetailContent: View {
                 ToolbarItem(placement: .primaryAction) { downloadMenu(detail, downloads: downloads) }
             }
         }
-        .confirmationDialog(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads, titleVisibility: .visible) {
-            Button("Delete Downloads", role: .destructive) { model.downloads?.deleteAll(of: series.ref) }
-                .accessibilityIdentifier("series.download.deleteConfirm")
-        } message: {
-            Text("They can be downloaded again.")
+        .confirmDestructive(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads,
+                            action: "Delete Downloads", actionID: "series.download.deleteConfirm",
+                            message: "They can be downloaded again.") {
+            model.downloads?.deleteAll(of: series.ref)
         }
         #endif
         .task { await load() }

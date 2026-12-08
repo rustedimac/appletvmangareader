@@ -20,3 +20,6 @@ the app's source code.
 - **JLPT levels**: unofficial, from Jonathan Waller's JLPT Resources
   (tanos.co.uk, CC BY), as prepared by stephenmk (yomitan-jlpt-vocab,
   CC BY-SA 4.0).
+
+`strokes.json` is a made-up drawing for the UI tests' stroke order, not
+KanjiVG's data: ten straight strokes roughly where 猫's parts sit.

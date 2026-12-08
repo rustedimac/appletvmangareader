@@ -204,7 +204,7 @@ final class SyncCoverageTests: XCTestCase {
             progress: [ref.storageKey: SeriesProgress(chapterID: "c1", page: 3,
                                                       updatedAt: Date(timeIntervalSince1970: 1_700_000_000))],
             defaultReaderSettings: .default,
-            readerOverrides: [ref.storageKey: .default],
+            readerOverrides: [ref.storageKey: ReaderSettingsOverride(fields: ["mode": .string("webtoon")])],
             bookSettings: BookSettings(),
             bookmarks: [Bookmark(series: series, chapterID: "c1", chapterTitle: "Chapter 1", page: 2)],
             favoritesSort: FavoritesSort(key: .title, ascending: true),

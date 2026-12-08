@@ -152,11 +152,16 @@ enum SavedFormats {
         // per-series language to bookSettings. Built on the reading-sessions
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-04-book-fonts",
+        // A series' reader settings saved sparse: only the settings changed
+        // for it (2026-12-06), here Background and the picture's Page Tone,
+        // next to an older full copy. Built on the book-fonts fixture,
+        // so the newest covers everything.
+        "appstate-v1-2026-12-06-sparse-overrides",
         // Adds `genreLevels` and `tagLevels` to a content filter (Not on Home
         // and Blurred names, by genre and tag) and `offHome` / `coverBlurred`
-        // to `categoryLevels`. Built on the book-fonts fixture, so the
+        // to `categoryLevels`. Built on the sparse-overrides fixture, so the
         // newest covers everything.
-        "appstate-v1-2026-12-07-content-levels",
+        "appstate-v1-2026-12-08-content-levels",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -334,6 +339,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
         XCTAssertTrue(reader.halfPageZoom)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.halfPageZoom, true)
+        // A sparse override: its two settings, the rest from the default.
+        let tideReader = s.readerSettings(for: tide, profile: me)
+        XCTAssertEqual(tideReader.background, .white)
+        XCTAssertEqual(tideReader.picture.tint, .warm)
+        XCTAssertEqual(tideReader.picture.tone, s.profileData[me.uuidString]?.defaultReaderSettings.picture.tone)
+        XCTAssertEqual(tideReader.mode, s.profileData[me.uuidString]?.defaultReaderSettings.mode)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.
@@ -393,7 +404,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         // Saved on (a second profile's default, a series override) stays on.
         let (later, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-bookmarks-section"))
         XCTAssertEqual(later.profileData["0E5B8C3A-2222-4A7B-9C3D-000000000002"]?.defaultReaderSettings.brightnessSlide, true)
-        XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?.brightnessSlide, true)
+        XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?["brightnessSlide"], .bool(true))
     }
 
     /// A field added after this build saved its state is simply absent. Each
@@ -607,11 +618,16 @@ final class SavedDataUpgradeTests: XCTestCase {
     }
 
     /// A backup file restores into a fresh install: one exported by this
-    /// version (`backup-v2`) brings back everything, and an older one
-    /// (`backup-v1`, from before Home's Continue Reading style) everything
-    /// it holds, with Continue Reading as posters.
+    /// version (`backup-v3`) brings back everything, and older ones
+    /// (`backup-v1`, from before Home's Continue Reading style, with
+    /// Continue Reading as posters; `backup-v2`, from before sparse series
+    /// reader settings) everything they hold.
     func testBackupRestoresIntoAFreshInstall() throws {
-        for name in ["backup-v1", "backup-v2"] {
+        // v1 and v2 predate sparse series reader settings and lack the
+        // newest fixture's second series override; v3 was exported from it.
+        let sparse = "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55"
+        for name in ["backup-v1", "backup-v2", "backup-v3"] {
+            let missingOverrides: Set<String> = name == "backup-v3" ? [] : [sparse]
             let records = try MangaBackup.parse(SavedJSON.load(name))
             XCTAssertFalse(records.isEmpty, name)
             let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
@@ -631,7 +647,12 @@ final class SavedDataUpgradeTests: XCTestCase {
                     XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
                     XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
                 }
-                XCTAssertEqual(after.readerOverrides.keys.sorted(), before.readerOverrides.keys.sorted(), profile.name)
+                XCTAssertEqual(after.readerOverrides.keys.sorted(),
+                               before.readerOverrides.keys.filter { !missingOverrides.contains($0) }.sorted(),
+                               "\(name) \(profile.name)")
+                for (key, override) in after.readerOverrides where !override.isLegacyFullCopy {
+                    XCTAssertEqual(override, before.readerOverrides[key], "\(name) \(key)")
+                }
                 var expected = before.browse?.home
                 if name == "backup-v1", let restoredHome = after.browse?.home {
                     // Not in a v1 backup: the restored layout keeps the default.
