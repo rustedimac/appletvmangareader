@@ -24,23 +24,27 @@ struct BookmarkNoteTarget: Identifiable {
 }
 
 extension View {
-    /// Presents the note editor: a sheet on iPhone and iPad, full screen on
-    /// Apple TV, where a sheet is too narrow for the settings page's icon
-    /// and form columns (the field came out 0 pt wide and couldn't type).
-    func bookmarkNoteEditor(item: Binding<BookmarkNoteTarget?>) -> some View {
+    /// Presents the note editor as a sheet on iPhone and iPad. Apple TV
+    /// never edits notes (John, 2026-12-08): it only shows the ones written
+    /// on iPhone or iPad, so nothing is presented there.
+    @ViewBuilder func bookmarkNoteEditor(item: Binding<BookmarkNoteTarget?>) -> some View {
         #if os(tvOS)
-        fullScreenCover(item: item) { target in
-            // Opaque, so the list or the reader options don't show through.
-            BookmarkNoteEditor(bookmark: target.bookmark)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.background)
-        }
+        self
         #else
         sheet(item: item) { BookmarkNoteEditor(bookmark: $0.bookmark).outsideTabMenu() }
         #endif
     }
 }
 
+/// Whether this platform adds and edits bookmark notes. Apple TV shows
+/// notes read-only (John, 2026-12-08): typing with the remote was clumsy,
+/// the dictation button wiped the text, and a long note was cut off in its
+/// field.
+enum BookmarkNotes {
+    static let canEdit = !Platform.isTV
+}
+
+#if !os(tvOS)
 /// Adds or edits a bookmark's note. What's typed applies as it's typed
 /// (after a short pause, and again when the sheet closes), so there is no
 /// Save button.
@@ -105,6 +109,7 @@ struct BookmarkNoteEditor: View {
         if text != (model.bookmark(id: bookmark.id)?.note ?? "") { model.setBookmarkNote(text, for: bookmark) }
     }
 }
+#endif
 
 /// The search box above a list of bookmarks: matches notes, chapter names,
 /// series titles and page numbers (`Bookmark.matches`).
@@ -142,18 +147,32 @@ struct BookmarkSearchField: View {
     }
 }
 
-/// A bookmark's note under its row, two lines at most.
+/// A bookmark's note under its row, two lines at most. On Apple TV, where
+/// notes can't be opened in an editor, the focused row shows the whole note
+/// (500 characters at most, about six lines), growing downward only.
 struct BookmarkNoteLine: View {
     let note: String
+    #if os(tvOS)
+    @Environment(\.isFocused) private var isFocused
+    #endif
 
     var body: some View {
         if !note.isEmpty {
             Text(note)
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
+                .lineLimit(lineLimit)
                 .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var lineLimit: Int? {
+        #if os(tvOS)
+        isFocused ? nil : 2
+        #else
+        2
+        #endif
     }
 }

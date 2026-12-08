@@ -178,10 +178,14 @@ never saved, so guests leave no history or stats behind.
   characters. App-only: Kavita and Suwayomi only store the page or chapter,
   and `BookmarkSync.merge` keeps the local copy (note included). The note is
   part of the bookmark's iCloud record and backup entry.
-- Added or edited from the note button on each row (Collection > Bookmarks and
-  the reader's Bookmarks tab), the long-press menu, and on Apple TV the
-  reader menu header's note icon beside Remove Bookmark. The editor applies
-  as you type (`BookmarkNoteEditor`); no Save button.
+- On iPhone and iPad, added or edited from the note button on each row
+  (Collection > Bookmarks and the reader's Bookmarks tab) and the long-press
+  menu. The editor is a sheet that applies as you type (`BookmarkNoteEditor`);
+  no Save button.
+- Apple TV shows notes read-only (`BookmarkNotes.canEdit` is false): no note
+  button, editor or menu item, so Down from the search box lands on the
+  bookmark itself. A row shows two lines of its note; the focused row shows
+  the whole note, growing downward (`BookmarkNoteLine`).
 - The search box above both lists filters with `Bookmark.matches`: every word
   must appear in the note, chapter name, series title or page label, ignoring
   case and accents.
