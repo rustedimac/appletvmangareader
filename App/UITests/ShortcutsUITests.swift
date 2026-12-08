@@ -46,13 +46,15 @@ final class ShortcutsUITests: XCTestCase {
 
     /// `profile:<name>` switches as "Switch to <name>" does: the named profile
     /// becomes active and the picker that "profiles" shows at launch goes away.
+    /// Apple TV has no profile button in Home's bar (`browseBar` drops bar
+    /// actions there), so Settings' Switch Profile row names the profile.
     func testSwitchToNamedProfile() {
-        let app = launch(shortcut: "profile:Kid", extra: ["-uiTestingSeed", "profiles"])
-        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 15), "Home didn't show after the switch")
+        let app = launch(shortcut: "profile:Kid", extra: ["-uiTestingSeed", "profiles", "-uiTestingTab", "settings"])
+        let row = app.element("settings.switchProfile")
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "Settings didn't show after the switch")
         XCTAssertFalse(app.staticTexts["Who's reading?"].exists, "the picker is still showing")
-        // Home's avatar button names the active profile.
-        let avatar = app.element("home.switchProfile")
-        XCTAssertTrue(avatar.waitForExistence(timeout: 10), "the Home profile button didn't show")
-        XCTAssertEqual(avatar.label, "Switch Profile, Kid")
+        // A tvOS button reads its texts as one label ("Kid, Switch Profile").
+        let named = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'Kid'"), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [named], timeout: 5), .completed, "the active profile isn't Kid: \(row.label)")
     }
 }
