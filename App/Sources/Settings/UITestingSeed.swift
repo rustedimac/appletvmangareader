@@ -111,6 +111,13 @@ enum UITestingSeed {
             let suwayomi = ServerConfig(kind: .suwayomi, name: "Test Suwayomi", baseURL: URL(string: "http://suwayomi.test")!)
             s.addServer(suwayomi)
             s.setServerTurnedOff(true, profile: me, server: suwayomi.id)
+        case "searchRecents":
+            // Search's recent list (SearchFlowUITests): newest first.
+            guard let me = s.activeProfileID else { return nil }
+            s.updateSearchPreferences(profile: me) {
+                $0.record(RecentSearch(kind: .tag, text: "Romance"))
+                $0.record(RecentSearch(kind: .query, text: "Lantern"))
+            }
         case "multiAddress":
             s.addServer(ServerConfig(kind: .kavita, name: "Home Kavita", baseURL: URL(string: "http://kavita.test")!,
                                      alternateURLs: [URL(string: "https://kavita-remote.test")!]))

@@ -180,6 +180,7 @@ final class ContentFilterUITests: XCTestCase {
         remote.press(.down)
         usleep(500_000)
         field.typeText("Lantern")
+        submitSearch(app)
         // 11 demo series match "Lantern"; 35 and 75 are Horror.
         let kavita = app.staticTexts["shelf.search.Demo Kavita"]
         XCTAssertTrue(kavita.waitForExistence(timeout: 15))
@@ -254,6 +255,7 @@ final class ContentFilterUITests: XCTestCase {
             usleep(500_000)
         }
         XCTAssertTrue(((field.value as? String) ?? "").contains("Lantern"), "the search field never took the query")
+        submitSearch(app)
         // 11 demo series match "Lantern"; 35 and 75 are Horror, now blurred.
         let kavita = app.staticTexts["shelf.search.Demo Kavita"]
         XCTAssertTrue(kavita.waitForExistence(timeout: 15))

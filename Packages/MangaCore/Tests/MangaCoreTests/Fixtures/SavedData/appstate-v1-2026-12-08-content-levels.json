@@ -493,7 +493,53 @@
         }
       },
       "webtoonAutoScrollLevel": 7,
-      "welcomeCompleted": true
+      "welcomeCompleted": true,
+      "search": {
+        "recents": [
+          {
+            "kind": "query",
+            "text": "lantern",
+            "date": 786000000
+          },
+          {
+            "kind": "series",
+            "text": "Tidewater Notes",
+            "series": {
+              "chapterCount": 9,
+              "countUnit": "volume",
+              "coverURL": "http://komga.local:25600/api/v1/series/k-55/thumbnail",
+              "feedDate": 785000400,
+              "format": "epub",
+              "libraryID": "k1",
+              "pageCount": 240,
+              "pagesRead": 60,
+              "ref": {
+                "seriesID": "k-55",
+                "serverID": "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C"
+              },
+              "title": "Tidewater Notes",
+              "unreadChapters": 3,
+              "unreadCount": 2,
+              "authors": [
+                "Mira Tolland"
+              ]
+            },
+            "date": 785990000
+          },
+          {
+            "kind": "person",
+            "text": "Aiko Example",
+            "date": 785980000
+          },
+          {
+            "kind": "tag",
+            "text": "Time Travel",
+            "date": 785970000
+          }
+        ],
+        "keepsRecents": true,
+        "mergesServers": true
+      }
     },
     "0E5B8C3A-2222-4A7B-9C3D-000000000002": {
       "contentFilter": {

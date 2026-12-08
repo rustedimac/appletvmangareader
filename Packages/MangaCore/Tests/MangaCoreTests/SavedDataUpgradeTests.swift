@@ -146,20 +146,23 @@ enum SavedFormats {
         "appstate-v1-2026-12-06-continue-style",
         // Adds the reading log's per-series sittings (`seriesKeys`,
         // `sessions`) to a profile's `activity`. Built on the
-        // continue-style fixture, so the newest covers everything.
+        // continue-style fixture.
         "appstate-v1-2026-12-06-reading-sessions",
         // Adds book reader fonts per language, text colors per theme and
         // per-series language to bookSettings. Built on the reading-sessions
-        // fixture, so the newest covers everything.
+        // fixture.
         "appstate-v1-2026-12-04-book-fonts",
         // A series' reader settings saved sparse: only the settings changed
         // for it (2026-12-06), here Background and the picture's Page Tone,
-        // next to an older full copy. Built on the book-fonts fixture,
-        // so the newest covers everything.
+        // next to an older full copy. Built on the book-fonts fixture.
         "appstate-v1-2026-12-06-sparse-overrides",
+        // Adds `search` to profile data (Search's recent list, its off
+        // switch, By Server or Merged results). Built on the
+        // sparse-overrides fixture, so the newest covers everything.
+        "appstate-v1-2026-12-06-search",
         // Adds `genreLevels` and `tagLevels` to a content filter (Not on Home
         // and Blurred names, by genre and tag) and `offHome` / `coverBlurred`
-        // to `categoryLevels`. Built on the sparse-overrides fixture, so the
+        // to `categoryLevels`. Built on the search fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-08-content-levels",
     ]
@@ -184,6 +187,11 @@ enum SavedFormats {
         "profileData.*.progress.*.series.ref.seriesID",
         "profileData.*.recentSeries.*.ref", "profileData.*.recentSeries.*.ref.serverID",
         "profileData.*.recentSeries.*.ref.seriesID",
+        // A recent search is its kind and text (and a series by its ref);
+        // without them the entry is skipped (`SearchPreferences`).
+        "profileData.*.search.recents[].kind", "profileData.*.search.recents[].text",
+        "profileData.*.search.recents[].series.ref", "profileData.*.search.recents[].series.ref.serverID",
+        "profileData.*.search.recents[].series.ref.seriesID",
         // Where the profile is: without these there is no position.
         "profileData.*.progress.*.chapterID", "profileData.*.progress.*.page",
         "profileData.*.progress.*.pending[].chapterID", "profileData.*.progress.*.pending[].page",
@@ -208,6 +216,9 @@ enum SavedFormats {
         // dropped: the series follows the default again (a view choice,
         // not data).
         "profileData.*.browse.seriesBookmarksSection.*",
+        // A recent search of a kind this build doesn't know is skipped: the
+        // list is a convenience, and the rest of it stays.
+        "profileData.*.search.recents[].kind",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
@@ -271,6 +282,13 @@ final class SavedDataUpgradeTests: XCTestCase {
 
         let favorite = try XCTUnwrap(s.favorites(profile: me).first { $0.series.ref == tide })
         XCTAssertEqual(favorite.unreadChapters, 2)
+        let search = s.searchPreferences(profile: me)
+        XCTAssertEqual(search.recents.map(\.kind), [.query, .series, .person, .tag])
+        XCTAssertEqual(search.recents.map(\.text), ["lantern", "Tidewater Notes", "Aiko Example", "Time Travel"])
+        XCTAssertEqual(search.recents[1].series?.ref, tide)
+        XCTAssertTrue(search.keepsRecents)
+        XCTAssertTrue(search.mergesServers)
+        XCTAssertNil(s.profileData[F.kidID]?.search, "Kid never searched: defaults, nothing saved")
         XCTAssertEqual(favorite.latestChapterAt, Date(timeIntervalSinceReferenceDate: 785000450))
         XCTAssertEqual(favorite.series.format, .epub)
         XCTAssertEqual(favorite.series.countUnit, .volume)

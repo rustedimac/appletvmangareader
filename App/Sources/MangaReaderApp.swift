@@ -9,6 +9,7 @@ struct MangaReaderApp: App {
     @State private var cloudSync: CloudSyncController
 
     init() {
+        FrameTimingLog.startIfAsked()
         AudioSessionSetup.configure()
         #if os(iOS)
         FolderBookmarks.install()
