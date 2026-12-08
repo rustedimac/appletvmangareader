@@ -168,6 +168,8 @@ struct ServerLibraryView: View {
     /// the first one.
     @FocusState private var focusedCategory: MangaCategory.ID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The grid's fast slide: +1 down, -1 up, 0 off (its badge shows).
+    @State private var fastSlide = 0
     #endif
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -200,6 +202,13 @@ struct ServerLibraryView: View {
                             .padding(.trailing, -LibraryLayout.jumpBarBox)
                     }
                 }
+                .overlay(alignment: .bottom) {
+                    if fastSlide != 0 {
+                        FastSlideBadge(direction: fastSlide)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.2), value: fastSlide)
             #else
             // iPhone/iPad: like the system section index, the letters hug
             // the screen's trailing edge over the margin, so the grid keeps
@@ -430,7 +439,8 @@ struct ServerLibraryView: View {
                         let seed = sort == .random ? model.shuffleSeed(server, selected) : 0
                         CategoryGridView(server: server, category: selected, options: options, filter: filter,
                                          display: model.libraryDisplay(server, selected), seed: seed,
-                                         jump: jump, indexLetters: $indexLetters, proxy: proxy)
+                                         jump: jump, indexLetters: $indexLetters, proxy: proxy,
+                                         fastSlide: fastSlideBinding)
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.
                             // Apple TV: Back from anywhere in the grid goes to
@@ -445,6 +455,16 @@ struct ServerLibraryView: View {
             // back to the server list, onto the open library's chip.
             .backScrollsToTop(focusTop: focusSelectedCategory)
         }
+    }
+
+    /// Where the grid reports its fast slide (Apple TV; a constant
+    /// elsewhere).
+    private var fastSlideBinding: Binding<Int> {
+        #if os(tvOS)
+        $fastSlide
+        #else
+        .constant(0)
+        #endif
     }
 
     /// The A–Z bar only makes sense when the grid is sorted by title.
@@ -670,8 +690,15 @@ private struct CategoryGridView: View {
     /// Fallback: the scripts seen so far.
     @State private var seenGroups: Set<AlphabetIndex.Group> = []
     let proxy: ScrollViewProxy
+    /// Apple TV fast slide in progress: +1 down, -1 up, 0 off.
+    @Binding var fastSlide: Int
 
     @State private var pager = LibraryPager<SeriesSummary>()
+    #if os(tvOS)
+    /// The grid's columns (list: its two), for the fast slide.
+    @State private var columns = 1
+    @State private var slideTask: Task<Void, Never>?
+    #endif
     /// Random and Author order: the whole category, shuffled or sorted
     /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
@@ -709,9 +736,20 @@ private struct CategoryGridView: View {
                 BrowseMessage(title: "\(category.name) is empty", systemImage: "tray")
             } else {
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
-                           display: display) { index in
+                           display: display, onShow: { index in
                     if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
-                }
+                }, onColumns: { count in
+                    #if os(tvOS)
+                    columns = max(1, count)
+                    #endif
+                })
+                #if os(tvOS)
+                // Holding Down or Up slides through the grid (not in title
+                // order, which has the A–Z bar).
+                .background(FastSlideCatcher(isEnabled: LibraryFastSlide.isOffered(titleOrder: sort.isTitleOrder)) { direction in
+                    setFastSlide(direction)
+                })
+                #endif
             }
             if let error = pager.errorMessage {
                 BrowseMessage(title: "Couldn't load more", message: error, systemImage: "exclamationmark.triangle") {
@@ -748,6 +786,60 @@ private struct CategoryGridView: View {
             #endif
         }
     }
+
+    #if os(tvOS)
+    /// Starts or ends the fast slide (John, 2026-12-08, "similar to how Plex
+    /// does"): after Down or Up is held for a few seconds, focus slides row
+    /// after row in its column, faster the longer it's held, with the
+    /// focused row kept in the middle of the screen. Letting go stops it on
+    /// the poster it reached.
+    private func setFastSlide(_ direction: Int) {
+        slideTask?.cancel()
+        slideTask = nil
+        // Only when focus is in this grid (not on the library chips above).
+        guard direction != 0, focused != nil else {
+            fastSlide = 0
+            return
+        }
+        fastSlide = direction
+        slideTask = Task { await slide(direction) }
+    }
+
+    private func slide(_ direction: Int) async {
+        defer { if !Task.isCancelled { fastSlide = 0 } }
+        let start = CACurrentMediaTime()
+        var last = start
+        var due = 0.0
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(16))
+            let now = CACurrentMediaTime()
+            due += LibraryFastSlide.rowsPerSecond(slidingFor: now - start) * (now - last)
+            last = now
+            guard due >= 1 else { continue }
+            let rows = Int(due)
+            due -= Double(rows)
+            guard let current = focused, let index = pager.items.firstIndex(where: { $0.ref == current }) else { return }
+            if let next = LibraryFastSlide.index(from: index, rows: rows * direction, columns: columns,
+                                                 count: pager.items.count) {
+                let ref = pager.items[next].ref
+                // Lay the poster out first (the grid is lazy), then focus it.
+                var instant = Transaction()
+                instant.disablesAnimations = true
+                withTransaction(instant) { proxy.scrollTo(ref, anchor: .center) }
+                try? await Task.sleep(for: .milliseconds(16))
+                guard !Task.isCancelled else { return }
+                focused = ref
+            } else if direction > 0, pager.hasMore {
+                // The end of what's loaded: wait for the next page.
+                due = 0
+                if !pager.isLoading { await loadMore() }
+            } else {
+                // The top or the very end.
+                return
+            }
+        }
+    }
+    #endif
 
     private func loadMore() async {
         guard let ticket = pager.beginLoad() else { return }

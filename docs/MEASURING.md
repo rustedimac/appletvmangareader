@@ -74,6 +74,17 @@ on their own too: `-demoSeriesCount <n>` (demo library size),
 `-imageStatsLog <path>` (a line per cover: source, original, decoded and
 target size).
 
+`ScrollFeelUITests` (tvOS) measure how the remote feels. In the library
+grid it presses Down 12 times 0.18 s apart (and Up, and slow Downs) and
+prints `GRID-PRESS` lines: rows moved and each press's delay until focus
+moved, from the grid's focus lines in `-frameTimingLog` (`focus=<index>
+cols=<n>`). It holds Down for 6 s in a non-title sort and in title order
+(`GRID-HOLD`, Fast Scroll vs a plain hold). In the vertical reader it clicks
+Down 8 times mid-glide, then holds Down and Up, and prints the frame meter
+(`FRAME METER (tv remote)`), whose `jumps=` counts frames where the strip's
+speed changed sharply from the frame before (a skip that isn't a late
+frame). `-uiTestingLibrarySort <sort>` sets the libraries' default sort.
+
 ## Display format
 
 Pages and posters are decoded into 32-bit BGRA sRGB (`DisplayReady`), the

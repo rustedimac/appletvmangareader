@@ -23,6 +23,18 @@ us the way it does for an ordinary scroll view, so:
   (`beginInteraction` / `endInteraction`), so the screen stays at 120 Hz
   during the drag too, not only after letting go.
 
+**One target, smooth speed.** Clicks, holds and (on Apple TV) touch-surface
+drags all move one target, and the strip follows it with `SmoothFollower`
+(MangaCore; a critically damped spring), so its speed never jumps from one
+frame to the next: a click mid-glide adds to the target, a click turning
+into a hold carries on from the click's step, and letting go of a hold
+eases to a stop (`stopTarget`). On Apple TV the remote's touch samples
+arrive unevenly against the frames, so the strip trails the finger by about
+0.05 s instead of jumping to each sample, and the last 0.07 s before
+lift-off are a dead zone (`TouchRelease`): the finger's roll as it lifts is
+dropped and only a real flick coasts. The meter's `jumps=` counts frames
+whose movement differs sharply from the frame before.
+
 ## Keep the main thread free while scrolling
 
 At 120 Hz a frame is 8.3 ms. `scrollViewDidScroll` runs every frame, so:

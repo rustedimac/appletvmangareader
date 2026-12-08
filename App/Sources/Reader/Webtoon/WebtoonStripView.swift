@@ -491,6 +491,14 @@ final class WebtoonEndView: UIView {
 /// scrolling. Motion is timed by the clock, not by frame count, so a slow
 /// frame never shortens a step, and the position is tracked below a pixel
 /// so slow auto-scroll still moves smoothly.
+///
+/// Clicks, holds and (Apple TV) touch-surface drags all move one target,
+/// and the strip follows it with `SmoothFollower`, so its speed never jumps
+/// from one frame to the next: a click mid-glide, a click turning into a
+/// hold, a hold letting go and uneven touch samples all blend (John,
+/// 2026-12-08: "it skips around as I scroll down both using touchpad and
+/// buttons"). Before, each click restarted an ease-out at full speed and a
+/// hold started at a viewport a second from a standstill.
 @MainActor
 final class WebtoonScrollDriver {
     weak var scrollView: UIScrollView?
@@ -521,10 +529,10 @@ final class WebtoonScrollDriver {
         didSet { if stickVelocity != 0 { start() } }
     }
     private(set) var target: CGFloat?
+    /// Follows `target` (nil when nothing chases it).
+    private var follower: SmoothFollower?
     /// The unrounded position; the scroll view gets it snapped to pixels.
     private var exactY: CGFloat = 0
-    private var glideFrom: CGFloat = 0
-    private var glideStart: CFTimeInterval = 0
     private var holdDirection: CGFloat = 0
     /// Momentum after a swipe, in points per second.
     private var flingVelocity: CGFloat = 0
@@ -540,8 +548,12 @@ final class WebtoonScrollDriver {
     private var link: CADisplayLink?
     /// How long a press must be held before it turns into continuous scrolling.
     let holdDelay: CFTimeInterval = 0.5
-    /// How long one click's glide takes.
-    let glideDuration: CFTimeInterval = 0.25
+    /// About how long one click's glide takes (the follower's smooth time).
+    let glideDuration: CFTimeInterval = 0.16
+    /// Apple TV touch surface: how closely the strip trails the finger. Short
+    /// enough to feel attached, long enough to even out touch samples that
+    /// arrive unevenly against the frames.
+    let fingerSmoothing: CFTimeInterval = 0.05
 
     private final class Proxy: NSObject {
         weak var driver: WebtoonScrollDriver?
@@ -581,12 +593,41 @@ final class WebtoonScrollDriver {
     }
 
     func glide(to y: CGFloat) {
+        chase(y, smoothing: glideDuration)
+    }
+
+    /// Apple TV touch surface: the strip trails the finger's spot closely.
+    func follow(to y: CGFloat) {
+        chase(y, smoothing: fingerSmoothing)
+    }
+
+    /// Moves the target; the strip keeps whatever speed it has and blends
+    /// toward it (a coast after a swipe carries on into the glide).
+    private func chase(_ y: CGFloat, smoothing: CFTimeInterval) {
         guard let scrollView else { return }
+        let carried = flingVelocity
         flingVelocity = 0
         target = min(max(0, y), maxOffset())
-        glideFrom = scrollView.contentOffset.y
-        glideStart = CACurrentMediaTime()
+        if var f = follower {
+            f.smoothTime = smoothing
+            follower = f
+        } else {
+            let at = link == nil ? scrollView.contentOffset.y : exactY
+            follower = SmoothFollower(position: Double(at), velocity: Double(carried), smoothTime: smoothing)
+        }
         start()
+    }
+
+    /// Ends a touch-surface drag: eases into `y` and stops there, or coasts
+    /// at `velocity` (points per second) when it's a flick.
+    func release(at y: CGFloat, velocity: CGFloat) {
+        if velocity != 0 {
+            target = nil
+            follower = nil
+            fling(velocity: velocity)
+        } else {
+            chase(y, smoothing: glideDuration)
+        }
     }
 
     func beginHold(forward: Bool) {
@@ -600,12 +641,18 @@ final class WebtoonScrollDriver {
         guard holdDirection != 0 else { return }
         let wasContinuous = CACurrentMediaTime() - holdStart >= holdDelay
         holdDirection = 0
-        // A long hold stops where it is; a click keeps gliding to its target.
-        if wasContinuous, target == nil { stopIfIdle() }
+        // A long hold eases to a stop from its speed, without coming back;
+        // a click keeps gliding to its target.
+        if wasContinuous, let f = follower {
+            target = min(max(0, CGFloat(f.stopTarget)), maxOffset())
+        } else if wasContinuous, target == nil {
+            stopIfIdle()
+        }
     }
 
     func stop() {
         target = nil
+        follower = nil
         flingVelocity = 0
         holdDirection = 0
         autoLevel = nil
@@ -620,7 +667,7 @@ final class WebtoonScrollDriver {
     func shift(by delta: CGFloat) {
         guard delta != 0, let t = target else { return }
         target = t + delta
-        glideFrom += delta
+        follower?.position += Double(delta)
     }
 
     private func start() {
@@ -640,6 +687,7 @@ final class WebtoonScrollDriver {
 
     private func stopIfIdle() {
         if target == nil && holdDirection == 0 && flingVelocity == 0 && autoLevel == nil && stickVelocity == 0 && !interacting {
+            follower = nil
             link?.invalidate()
             link = nil
             onIdle?()
@@ -665,24 +713,28 @@ final class WebtoonScrollDriver {
         // Something else moved the strip (a swipe, a re-layout): follow it.
         if abs(exactY - scrollView.contentOffset.y) >= 1 / scale { exactY = scrollView.contentOffset.y }
         var y = exactY
-        if holdDirection != 0, now - holdStart >= holdDelay {
+        let holding = holdDirection != 0 && now - holdStart >= holdDelay
+        if holding {
+            // A hold moves the target on from the click's step it started
+            // with, faster the longer it's held; the strip follows it.
             let speed = WebtoonScrolling.holdSpeed(heldFor: now - holdStart - holdDelay,
                                                    viewport: Double(scrollView.bounds.height))
-            y += holdDirection * CGFloat(speed) * CGFloat(dt)
-            // A hold never ends up short of the click's step it started with.
-            if let t = target {
-                let p = min(1, max(0, (now - glideStart) / glideDuration))
-                let glideY = glideFrom + (t - glideFrom) * CGFloat(1 - pow(1 - p, 3))
-                y = holdDirection > 0 ? max(y, glideY) : min(y, glideY)
-                if p >= 1 { target = nil }
-            }
-        } else if let t = target {
-            let p = min(1, max(0, (now - glideStart) / glideDuration))
-            let eased = 1 - pow(1 - p, 3)
-            y = glideFrom + (t - glideFrom) * CGFloat(eased)
-            if p >= 1 {
+            let from = target ?? y
+            target = min(max(0, from + holdDirection * CGFloat(speed) * CGFloat(dt)), maxOffset())
+        }
+        if target != nil, follower == nil {
+            follower = SmoothFollower(position: Double(y), smoothTime: glideDuration)
+        }
+        if let t = target, var f = follower {
+            f.position = Double(y)
+            f.step(toward: Double(t), dt: dt)
+            y = CGFloat(f.position)
+            if !holding, !interacting, f.hasSettled(at: Double(t)) {
                 y = t
                 target = nil
+                follower = nil
+            } else {
+                follower = f
             }
         } else if flingVelocity != 0 {
             y += flingVelocity * CGFloat(dt)
