@@ -59,7 +59,7 @@ struct CategoryChecklist: View {
                                 }
                             }
                             Spacer()
-                            Image(systemName: isOn ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row
+                            Image(panelName: isOn ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row
                                 .checkMarkStyle(isOn)
                         }
                     }

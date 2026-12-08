@@ -815,7 +815,8 @@ struct PagedReaderView: View {
                 closeDrag?.pull(CGSize(width: 0, height: translation.height))
             } else {
                 closeDrag?.pull(.zero)
-                swipeOffset = abs(dx) > abs(dy) ? translation.width : 0
+                // Annotating: the page stays put under a sideways finger.
+                swipeOffset = abs(dx) > abs(dy) && !session.pageTurnsLocked ? translation.width : 0
             }
         }
     }
@@ -869,7 +870,7 @@ struct PagedReaderView: View {
         }
         closeDrag?.cancel()
         let sideways = caught || abs(translation.width) > abs(translation.height)
-        guard !panned, !viewport.isZoomed, sideways else {
+        guard !panned, !viewport.isZoomed, sideways, !session.pageTurnsLocked else {
             settleSwipe(to: nil, velocity: value.velocity.width)
             return
         }
@@ -1508,7 +1509,7 @@ struct PageFailureCard: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "exclamationmark.triangle")
+            Image(panelName: "exclamationmark.triangle")
                 .font(.title2)
                 .foregroundStyle(.secondary)
             Text("Page \(page) didn't load")
@@ -1564,7 +1565,7 @@ private struct PageIndicator: View {
                 if let half {
                     HalfCueBadge(cue: half)
                 } else if viewport.isZoomed {
-                    Label(ReaderMenuOptions.zoomLabel(viewport.zoom), systemImage: "plus.magnifyingglass")
+                    Label(ReaderMenuOptions.zoomLabel(viewport.zoom), panelImage: "plus.magnifyingglass")
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Zoomed \(ReaderMenuOptions.zoomLabel(viewport.zoom))")
                         .accessibilityIdentifier("reader.zoom")
@@ -1702,7 +1703,7 @@ struct ChapterTransitionCard: View {
                     .accessibilityIdentifier("reader.transition.target")
                 // Leaving (or coming back to) the picked release.
                 if edge == .end, let note = session.releaseNote {
-                    Label(note, systemImage: "person.2")
+                    Label(note, panelImage: "person.2")
                         .font(.callout)
                         .foregroundStyle(.tint)
                         .accessibilityIdentifier("reader.transition.release")

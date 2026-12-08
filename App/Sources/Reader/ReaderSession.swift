@@ -117,6 +117,14 @@ final class ReaderSession {
     private(set) var overlay: ReaderOverlay = .menu
     /// Webtoon auto-scroll is running. The strip sets this; it stops when
     /// the menu opens or a chapter loads. Setting it false stops the strip.
+    /// Paged reader on iPhone and iPad: Annotate is on, so nothing turns
+    /// the page (John, 2026-12-07): not a tap zone, a swipe, a key, a page
+    /// turner, a game controller or the page-turn timer. Set by ReaderView
+    /// from `ReaderAnnotations.isAnnotating`. A page picked by hand (Pages)
+    /// still opens.
+    var pageTurnsLocked = false {
+        didSet { if pageTurnsLocked { stopAutoTurn() } }
+    }
     var isAutoScrolling = false {
         didSet {
             guard isAutoScrolling != oldValue else { return }
@@ -617,14 +625,14 @@ final class ReaderSession {
     @discardableResult
     func turn(_ direction: ScreenDirection) -> PageTurnResult {
         hideDirectionCue()
-        guard loadState == .loaded else { return .none }
+        guard loadState == .loaded, !pageTurnsLocked else { return .none }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.forward()) }
-    func backward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.backward()) }
 
     private func handle(_ result: PageTurnResult) {
         switch result {
@@ -700,13 +708,15 @@ final class ReaderSession {
 
     // MARK: Settings
 
-    /// Applies settings live and saves them for this series.
+    /// Applies settings live and saves what changed for this series (only
+    /// the changed settings become its own; the rest follow the default).
     func updateSettings(_ newSettings: ReaderSettings) {
         guard newSettings != settings else { return }
+        let old = settings
         settings = newSettings
         navigator.updateSettings(layoutSettings)
         guard !isTutorial else { return }
-        model.setReaderSettings(newSettings, for: series.ref)
+        model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
 
     /// Sets the auto-scroll / page-turn speed and saves it for the profile.
@@ -767,7 +777,7 @@ final class ReaderSession {
     /// transition card), when the options open, or on Play/Pause. Any page
     /// turn starts a fresh interval; zooming in pauses it.
     func startAutoTurn() {
-        guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning else { return }
+        guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning, !pageTurnsLocked else { return }
         isAutoTurning = true
         var countdown = PageTurnCountdown(duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel),
                                           now: Self.clock)
@@ -1094,7 +1104,17 @@ final class ReaderSession {
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {
             refreshedOnClose = true
+            noteOnDeck()
             model.refreshSeriesProgress(series.ref)
         }
+    }
+
+    /// Leaves the series On Deck (iPhone and iPad) unless the reader closed
+    /// at the end of the last chapter. Nothing when the chapter never loaded.
+    private func noteOnDeck() {
+        guard let progress = pendingProgress else { return }
+        model.noteReaderClosed(series: series, chapter: chapter, chapterCount: chapters.count,
+                               isLastChapter: nextChapterInList == nil, chapterFinished: progress.completed,
+                               page: progress.page, pageCount: pageCount)
     }
 }

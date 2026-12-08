@@ -7,7 +7,8 @@ Rules for App/Sources and App/Sources-iOS (see docs/DESIGN_GUIDE.md and docs/CON
    Use a `Radius` token, `Capsule()`, or the system shape.
 2. font-size: no `.font(.system(size: N))` on text. Use a text style so Dynamic
    Type and Bold Text keep working. SF Symbol images may use a fixed size
-   (the check skips a line within three lines of `Image(systemName:`).
+   (the check skips a line within three lines of `Image(systemName:`,
+   `Image(panelName:` or a Panel glyph `Image("panel.…")`).
 3. text-style: no `.footnote`, `.subheadline` or `.title` (Title 1) on text.
    They aren't in the tvOS type table the guide uses; use `.caption`, `.body`
    or `.title2`. Symbol images are skipped as in rule 2. tvOS only: the
@@ -101,10 +102,8 @@ RULE_SKIP_DIRS = {"screen-margin": ("App/Sources/Reader/", "App/Sources/Shared/D
 # marks), the JLPT level colours and an OCR mask draw literal hues.
 BASELINE = {
     ("App/Sources-iOS/AnnotationGestureDemo.swift", "colour"): 4,
-    ("App/Sources-iOS/Lookup/LookupPanel.swift", "colour"): 1,
     ("App/Sources-iOS/Lookup/PageTextRecognizer.swift", "colour"): 1,
     ("App/Sources/Profiles/ProfileAvatarView.swift", "colour"): 8,
-    ("App/Sources/Reader/Book/BookLayoutEngine.swift", "colour"): 2,
     ("App/Sources/Reader/Demo/ReaderDemo.swift", "colour"): 2,
 }
 
@@ -129,7 +128,8 @@ for path in sorted(p for root in ROOTS for p in root.rglob("*.swift")):
                     continue
             if not pattern.search(code):
                 continue
-            if rule in ("font-size", "text-style") and any("Image(systemName" in l for l in lines[max(0, i - 3):i + 1]):
+            if rule in ("font-size", "text-style") and any(("Image(systemName" in l or "Image(panelName" in l or 'Image("panel.' in l)
+                                                                for l in lines[max(0, i - 3):i + 1]):
                 continue
             counts[(rel, rule)] += 1
             lines_by_key[(rel, rule)].append(i + 1)

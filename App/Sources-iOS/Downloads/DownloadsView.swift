@@ -62,6 +62,9 @@ struct DownloadsView: View {
     @Environment(AppModel.self) private var model
     @State private var editMode: EditMode = .inactive
     @State private var selection: Set<SeriesRef> = []
+    /// Delete (n) asks first: downloads can't be put back without
+    /// downloading them again.
+    @State private var confirmsDelete = false
     @State private var insets = EdgeInsets()
     @State private var path = NavigationPath()
 
@@ -98,9 +101,7 @@ struct DownloadsView: View {
                 if editMode.isEditing {
                     ToolbarItem(placement: .bottomBar) {
                         Button(role: .destructive) {
-                            model.downloads?.delete(keys: keys(of: selection))
-                            selection = []
-                            editMode = .inactive
+                            confirmsDelete = true
                         } label: {
                             Text(selection.isEmpty ? "Delete" : "Delete (\(selection.count))")
                         }
@@ -108,6 +109,15 @@ struct DownloadsView: View {
                         .accessibilityIdentifier("downloads.deleteSelected")
                     }
                 }
+            }
+            .confirmDestructive(selection.count == 1 ? "Delete this series' downloads?"
+                                                     : "Delete the downloads of \(selection.count) series?",
+                                isPresented: $confirmsDelete, action: "Delete",
+                                actionID: "downloads.deleteSelected.confirm",
+                                message: "They can be downloaded again.") {
+                model.downloads?.delete(keys: keys(of: selection))
+                selection = []
+                editMode = .inactive
             }
             .seriesNavigation(path: $path)
         }
@@ -248,24 +258,24 @@ private struct DownloadQueueRow: View {
         .accessibilityValue(DownloadRowState(entry).accessibilityValue)
         .accessibilityIdentifier("downloads.queue.\(entry.key.chapterID)")
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { cancel() } label: { Label("Cancel", systemImage: "xmark") }
+            Button(role: .destructive) { cancel() } label: { Label("Cancel", panelImage: "xmark") }
         }
         .swipeActions(edge: .leading) {
             if entry.state == .paused || entry.state == .failed {
-                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", systemImage: "arrow.clockwise") }
+                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
                     .tint(.accentColor)
             } else {
-                Button { pause() } label: { Label("Pause", systemImage: "pause") }
+                Button { pause() } label: { Label("Pause", panelImage: "pause") }
                     .tint(.gray)
             }
         }
         .contextMenu {
             if entry.state == .paused || entry.state == .failed {
-                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", systemImage: "arrow.clockwise") }
+                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
             } else {
-                Button { pause() } label: { Label("Pause", systemImage: "pause") }
+                Button { pause() } label: { Label("Pause", panelImage: "pause") }
             }
-            Button(role: .destructive) { cancel() } label: { Label("Cancel Download", systemImage: "xmark") }
+            Button(role: .destructive) { cancel() } label: { Label("Cancel Download", panelImage: "xmark") }
         }
     }
 

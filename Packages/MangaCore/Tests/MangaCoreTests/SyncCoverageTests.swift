@@ -31,6 +31,9 @@ final class SyncCoverageTests: XCTestCase {
         // its PIN, and PINs don't sync: a filter that synced could be
         // loosened from a device that has no PIN. Kept local on purpose.
         "contentFilter",
+        // Search's recent list stays on the device it was typed on, like a
+        // browser's; the off switch and By Server or Merged go with it.
+        "search",
     ]
 
     /// `ProfileData` fields that should sync but have no domain yet.
@@ -204,7 +207,7 @@ final class SyncCoverageTests: XCTestCase {
             progress: [ref.storageKey: SeriesProgress(chapterID: "c1", page: 3,
                                                       updatedAt: Date(timeIntervalSince1970: 1_700_000_000))],
             defaultReaderSettings: .default,
-            readerOverrides: [ref.storageKey: .default],
+            readerOverrides: [ref.storageKey: ReaderSettingsOverride(fields: ["mode": .string("webtoon")])],
             bookSettings: BookSettings(),
             bookmarks: [Bookmark(series: series, chapterID: "c1", chapterTitle: "Chapter 1", page: 2)],
             favoritesSort: FavoritesSort(key: .title, ascending: true),
