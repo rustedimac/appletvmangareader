@@ -48,8 +48,7 @@ public struct PosterBadges: Equatable, Sendable {
             }
             self.init(corner: corner, progress: Self.partial(fraction!))
         } else if let chapters = series.chapterCount, chapters > 0, let unread = series.unreadCount {
-            let read = max(0, chapters - unread)
-            fraction = min(1, Double(read) / Double(chapters))
+            fraction = Self.chapterFraction(chapters: chapters, unread: unread, series: series)
             self.init(corner: unread <= 0 ? .finished : .unread(unread), progress: Self.partial(fraction!))
         } else if let unread = series.unreadCount, unread > 0 {
             fraction = nil
@@ -100,9 +99,19 @@ public struct PosterBadges: Equatable, Sendable {
             return min(1, max(0, Double(read) / Double(pages)))
         }
         if let chapters = series.chapterCount, chapters > 0, let unread = series.unreadCount {
-            return min(1, Double(max(0, chapters - unread)) / Double(chapters))
+            return chapterFraction(chapters: chapters, unread: unread, series: series)
         }
         return nil
+    }
+
+    /// Read chapters over all chapters, a started chapter counting by its
+    /// pages when fresh progress says (`SeriesSummary.chaptersRead`).
+    /// Never 1 while a chapter is unread.
+    static func chapterFraction(chapters: Int, unread: Int, series: SeriesSummary) -> Double {
+        let whole = Double(max(0, chapters - unread))
+        guard unread > 0 else { return min(1, whole / Double(chapters)) }
+        let read = min(Double(chapters) - 0.0001, max(whole, series.chaptersRead ?? whole))
+        return max(0, read / Double(chapters))
     }
 
     /// "42% read" for the series page, from its loaded chapters, so it

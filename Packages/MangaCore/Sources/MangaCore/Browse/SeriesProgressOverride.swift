@@ -12,12 +12,17 @@ public struct SeriesProgressOverride: Equatable, Sendable {
     /// (Kavita), so a poster keeps the same kind of progress it had.
     public var pageCount: Int?
     public var pagesRead: Int?
+    /// Read chapters plus the read share of started ones, by pages (see
+    /// `SeriesSummary.chaptersRead`). Nil when nothing is started.
+    public var chaptersRead: Double?
 
-    public init(unreadCount: Int, chapterCount: Int, pageCount: Int? = nil, pagesRead: Int? = nil) {
+    public init(unreadCount: Int, chapterCount: Int, pageCount: Int? = nil, pagesRead: Int? = nil,
+                chaptersRead: Double? = nil) {
         self.unreadCount = unreadCount
         self.chapterCount = chapterCount
         self.pageCount = pageCount
         self.pagesRead = pagesRead
+        self.chaptersRead = chaptersRead
     }
 
     /// From a detail whose chapters already carry this profile's progress
@@ -33,7 +38,15 @@ public struct SeriesProgressOverride: Equatable, Sendable {
                 sum + (c.isRead ? c.pageCount : min(c.pageCount, max(0, c.lastPageRead)))
             }
         }
-        self.init(unreadCount: unread, chapterCount: chapters.count, pageCount: pages, pagesRead: read)
+        // A started chapter counts by its pages, so the first pages of a
+        // series never read before already show on the bar.
+        let started = chapters.reduce(0.0) { sum, c in
+            guard !c.isRead, c.pageCount > 0, c.lastPageRead > 0 else { return sum }
+            return sum + min(1, Double(c.lastPageRead) / Double(c.pageCount))
+        }
+        let whole = Double(chapters.count - unread)
+        self.init(unreadCount: unread, chapterCount: chapters.count, pageCount: pages, pagesRead: read,
+                  chaptersRead: started > 0 ? whole + started : nil)
     }
 
     /// `series` with this progress. A listing that reports pages keeps a
@@ -57,6 +70,8 @@ public struct SeriesProgressOverride: Equatable, Sendable {
         if s.countUnit == nil || s.countUnit == .chapter || s.chapterCount == nil {
             s.chapterCount = chapterCount
         }
+        // Started chapters count only where the poster counts chapters.
+        s.chaptersRead = s.chapterCount == chapterCount ? chaptersRead : nil
         return s
     }
 }

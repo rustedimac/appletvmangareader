@@ -620,10 +620,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         let resume = app.buttons["series.continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10))
         // The series page says how far along it is (John, 2026-11-26).
-        // On the detail line with the chapter count: "2 of 4 read (50%)".
+        // On the detail line with the chapter count: "2 of 4 read (56%)",
+        // chapter 3's six pages counting (John, 2026-12-08).
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(timeout: 10))
-        XCTAssertTrue(meta.label.hasSuffix("(50%)"), meta.label)
+        XCTAssertTrue(meta.label.hasSuffix("(56%)"), meta.label)
         moveFocus(to: resume)
         remote.press(.select)
         XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
@@ -646,6 +647,39 @@ final class LibraryBrowsingUITests: XCTestCase {
         remote.press(.menu) // back to the grid
         XCTAssertTrue(poster.waitForExistence(timeout: 10))
         wait(coverPercent, "label == '75%'", timeout: 15)
+    }
+
+    /// John, 2026-12-08: a series never read before got no bar after
+    /// reading its first pages; posters counted finished chapters only.
+    /// Nothing is read at launch here; a few pages of chapter 1 show.
+    func testFirstReadShowsProgressBar() {
+        launch()
+        openKavitaLibrary()
+        toggleShowsPercent()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertFalse(coverPercent.exists, "a series never read has no bar")
+        moveFocus(to: poster)
+        remote.press(.select)
+        let start = app.buttons["series.continue"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        moveFocus(to: start)
+        remote.press(.select)
+        XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
+        // Five pages into chapter 1 (right to left: Left turns forward).
+        for _ in 0..<5 {
+            remote.press(.left)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        remote.press(.menu) // close the reader
+        let meta = app.staticTexts["series.meta"]
+        XCTAssertTrue(meta.waitForExistence(timeout: 10))
+        wait(meta, "NOT label ENDSWITH '(0%)' AND label ENDSWITH '%)'", timeout: 10)
+        remote.press(.menu) // back to the grid
+        XCTAssertTrue(poster.waitForExistence(timeout: 10))
+        XCTAssertTrue(coverPercent.waitForExistence(timeout: 15), "no bar after reading a series for the first time")
+        XCTAssertNotEqual(coverPercent.label, "0%")
     }
 
     func testLibraryReadingDirectionOpensSeriesThatWay() {
