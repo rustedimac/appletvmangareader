@@ -271,7 +271,7 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 - **Open time** is measured from the reader appearing to the first page on
   screen (`BookOpenTiming`, `-turnTimingLog`). `BookOpenSpeedUITests` opens
   a long chapter (about 200,000 characters) three times and fails if the
-  first open takes 1.5 s or more, or the faster reopen 0.5 s or more.
+  first open takes 1.5 s or more, or the faster reopen 0.8 s or more. It first waits for the web view the app makes a second after launch (`book-web-warm` in the log), as a person opens a book later than that.
 
 ## PDF chapters (the outline)
 

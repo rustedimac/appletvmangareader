@@ -20,6 +20,13 @@ final class BookWebPool {
     private static let keep = 3
     private var idle: [Entry] = []
     private var owned: [ObjectIdentifier: BookWebResources] = [:]
+    private let warmWatcher = WarmWatcher()
+
+    /// Tells when the web view made ahead has loaded its empty page.
+    private final class WarmWatcher: NSObject, WKNavigationDelegate {
+        var onFinish: (() -> Void)?
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { onFinish?() }
+    }
 
     /// A web view ready to load a page.
     func take() async -> Entry {
@@ -31,7 +38,18 @@ final class BookWebPool {
     /// running before the first book opens.
     func prewarm() async {
         guard idle.isEmpty else { return }
+        let started = CACurrentMediaTime()
         let entry = await make()
+        warmWatcher.onFinish = { [weak self] in
+            entry.webView.navigationDelegate = nil
+            self?.warmWatcher.onFinish = nil
+            // `BookOpenSpeedUITests` waits for this before timing opens.
+            if let path = PageTurnTiming.logPath {
+                PageTurnTiming.append(String(format: "book-web-warm ms=%.1f\n", (CACurrentMediaTime() - started) * 1000),
+                                      to: path)
+            }
+        }
+        entry.webView.navigationDelegate = warmWatcher
         entry.webView.loadHTMLString("<!DOCTYPE html><html><body></body></html>",
                                      baseURL: URL(string: "\(BookWebResources.scheme)://book/"))
         idle.append(entry)

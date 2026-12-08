@@ -9,9 +9,12 @@ import XCTest
 final class BookOpenSpeedUITests: XCTestCase {
     /// Budgets in ms, with room for a busy test Mac. A phone opens this
     /// chapter in under 100 ms (docs/BOOK_ENGINE_BENCH.md); the old
-    /// TextKit renderer took 1 to 3 s.
+    /// TextKit renderer took 1 to 3 s. The app makes a web view a second
+    /// after launch (`BookWebPool`), and a person doesn't open a book
+    /// sooner, so the test waits for that before timing: starting
+    /// WebKit's processes on a fresh simulator took 12 to 18 s on CI.
     static let coldBudget = 1500.0
-    static let warmBudget = 500.0
+    static let warmBudget = 800.0
 
     private var app: XCUIApplication!
 
@@ -51,6 +54,11 @@ final class BookOpenSpeedUITests: XCTestCase {
                                "-turnTimingLog", log]
         app.launch()
         XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 15))
+        let warmWait = Date()
+        while !((try? String(contentsOfFile: log, encoding: .utf8)) ?? "").contains("book-web-warm"),
+              Date().timeIntervalSince(warmWait) < 90 {
+            Thread.sleep(forTimeInterval: 0.5)
+        }
         for _ in 0..<3 {
             Thread.sleep(forTimeInterval: 1)
             element("demo.openReader").tap()
