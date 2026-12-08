@@ -75,7 +75,7 @@ private struct ServerListView: View {
                         .accessibilityValue([model.serverIssue(for: server)?.title, model.serverCaption(server)]
                             .compactMap { $0 }.joined(separator: ", "))
                         // Counts load behind the list (`LibraryStatsStore`).
-                        .task(id: model.libraryStatsKey(for: server)) { model.refreshLibraryStats(for: server) }
+                        .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
                     }
                 }
             }

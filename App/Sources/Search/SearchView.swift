@@ -299,12 +299,12 @@ private struct SearchRecentsList: View {
                         .accessibilityIdentifier("search.recent.\(entry.text)")
                         #if os(iOS)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button("Remove", systemImage: "trash", role: .destructive) { remove(entry.id) }
+                            Button(role: .destructive) { remove(entry.id) } label: { Label("Remove", panelImage: "trash") }
                         }
                         #else
                         .contextMenu {
-                            Button("Remove", systemImage: "trash", role: .destructive) { remove(entry.id) }
-                            Button("Clear All", systemImage: "clear", role: .destructive, action: clearAll)
+                            Button(role: .destructive) { remove(entry.id) } label: { Label("Remove", panelImage: "trash") }
+                            Button(role: .destructive, action: clearAll) { Label("Clear All", panelImage: "clear") }
                         }
                         #endif
                 }
@@ -349,7 +349,7 @@ private struct SearchSuggestionsList: View {
                     Label {
                         Text("Search “\(query)”").lineLimit(1)
                     } icon: {
-                        Image(systemName: "magnifyingglass")
+                        Image(panelName: "magnifyingglass")
                     }
                 }
                 .accessibilityIdentifier("search.submitRow")
@@ -406,7 +406,7 @@ private struct SearchRow: View {
             Label {
                 Text(entry.text).lineLimit(1)
             } icon: {
-                Image(systemName: icon).foregroundStyle(.secondary)
+                Image(panelName: icon).foregroundStyle(.secondary)
             }
             Spacer(minLength: Space.m)
             if let trailing = detail ?? serverName {
