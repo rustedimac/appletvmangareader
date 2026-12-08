@@ -172,10 +172,13 @@ struct SeriesDownloadsLine: View {
     }
 }
 
-/// Swipe a chapter row left to download it, or to delete its download
-/// (rows sit in a scroll view, not a List, so `.swipeActions` isn't
-/// there). The row slides with the finger over the action's color; past
-/// `threshold` letting go runs it, short of it the row slides back.
+/// Swipe a chapter row left to show its Download button, or Delete once
+/// it's on the device (rows sit in a scroll view, not a List, so
+/// `.swipeActions` isn't there). The row slides with the finger; let go
+/// past half of `revealWidth` and it stays open with the button showing,
+/// short of it the row slides back. Only a tap on the button runs the
+/// action: a swipe alone never downloads or deletes anything. A tap on
+/// the open row, a swipe back, or `openDuration` closes it.
 ///
 /// Vertical drags belong to the scroll view. The swipe is a UIKit pan
 /// (`LeftSwipeRecognizer`) that fails as soon as a drag turns out not to
@@ -184,7 +187,10 @@ struct SeriesDownloadsLine: View {
 /// the list only moved on about every other slow drag, while fast flicks
 /// worked (John, 2026-12-01).
 struct ChapterSwipeAction: ViewModifier {
+    /// The full name, for VoiceOver ("Delete Download").
     let title: String
+    /// The word under the icon ("Delete").
+    let shortTitle: String
     let systemImage: String
     let tint: Color
     let isEnabled: Bool
@@ -194,34 +200,85 @@ struct ChapterSwipeAction: ViewModifier {
     let action: () -> Void
 
     @State private var offset: CGFloat = 0
-    static let threshold: CGFloat = 88
+    @State private var isOpen = false
+    /// Counts openings, so an old close timer leaves a newer opening alone.
+    @State private var opening = 0
+    /// How far the open row sits to the left: the button's width.
+    static let revealWidth: CGFloat = 88
+    /// How long an open row waits for a tap before it closes.
+    static let openDuration: Duration = .seconds(5)
+
+    /// Whether letting go with the row `distance` to the left leaves it open.
+    static func opens(at distance: CGFloat) -> Bool { distance >= revealWidth / 2 }
 
     func body(content: Content) -> some View {
         content
-            .offset(x: offset)
-            .background(alignment: .trailing) {
-                if offset < 0 {
-                    Label(title, systemImage: systemImage)
-                        .labelStyle(.iconOnly)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: max(0, -offset), alignment: .center)
-                        .frame(maxHeight: .infinity)
-                        .background(tint.opacity(-offset >= Self.threshold ? 1 : 0.75))
+            .overlay {
+                // While open, a tap anywhere on the row closes it rather
+                // than opening the chapter.
+                if isOpen {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { close() }
                         .accessibilityHidden(true)
                 }
             }
+            .offset(x: offset)
+            .background(alignment: .trailing) {
+                if offset < 0 {
+                    Button {
+                        close()
+                        action()
+                    } label: {
+                        VStack(spacing: Space.xxs) {
+                            Image(systemName: systemImage)
+                                .font(.body.weight(.semibold))
+                            Text(shortTitle)
+                                .font(.caption2.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: max(0, -offset), alignment: .center)
+                        .frame(maxHeight: .infinity)
+                        .background(tint)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!isOpen)
+                    .accessibilityLabel(title)
+                    .accessibilityHidden(!isOpen)
+                    .accessibilityIdentifier("chapterSwipe.action")
+                }
+            }
             .clipped()
-            .gesture(LeftSwipeGesture(isEnabled: isEnabled, changed: { dx in
+            .gesture(LeftSwipeGesture(isEnabled: isEnabled, allowsRight: isOpen, changed: { dx in
                 lastSwipe = Date()
-                offset = min(0, max(dx, -Self.threshold * 1.6))
+                let base = isOpen ? -Self.revealWidth : 0
+                offset = min(0, max(base + dx, -Self.revealWidth * 1.6))
             }, ended: { finished in
-                let run = finished && -offset >= Self.threshold
                 lastSwipe = Date()
-                withAnimation(.spring(duration: 0.25)) { offset = 0 }
-                if run { action() }
+                if finished && Self.opens(at: -offset) { open() } else { close() }
             }))
+            .onChange(of: isEnabled) { _, enabled in if !enabled { close() } }
+            .onChange(of: title) { close() }
             .accessibilityAction(named: Text(title), action)
+    }
+
+    private func open() {
+        opening += 1
+        let mine = opening
+        isOpen = true
+        withAnimation(.spring(duration: 0.25)) { offset = -Self.revealWidth }
+        Task { @MainActor in
+            try? await Task.sleep(for: Self.openDuration)
+            if isOpen, opening == mine { close() }
+        }
+    }
+
+    private func close() {
+        isOpen = false
+        withAnimation(.spring(duration: 0.25)) { offset = 0 }
     }
 }
 
@@ -231,6 +288,8 @@ struct ChapterSwipeAction: ViewModifier {
 /// swipe was cancelled.
 private struct LeftSwipeGesture: UIGestureRecognizerRepresentable {
     let isEnabled: Bool
+    /// True while the row is open: a swipe back to the right closes it.
+    let allowsRight: Bool
     let changed: (CGFloat) -> Void
     let ended: (Bool) -> Void
 
@@ -240,6 +299,7 @@ private struct LeftSwipeGesture: UIGestureRecognizerRepresentable {
 
     func updateUIGestureRecognizer(_ recognizer: LeftSwipeRecognizer, context: Context) {
         recognizer.isEnabled = isEnabled
+        recognizer.allowsRight = allowsRight
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: LeftSwipeRecognizer, context: Context) {
@@ -252,7 +312,8 @@ private struct LeftSwipeGesture: UIGestureRecognizerRepresentable {
     }
 }
 
-/// A pan that only ever recognizes a leftward, mostly horizontal swipe.
+/// A pan that only ever recognizes a leftward, mostly horizontal swipe
+/// (and, while its row is open, one to the right that closes it).
 /// It decides within the first few points: a drag that goes up, down or
 /// right fails at once, leaving the touch to the scroll view (and, going
 /// right, to the system's swipe back).
@@ -263,13 +324,16 @@ final class LeftSwipeRecognizer: UIPanGestureRecognizer {
     /// than up or down (the same rule the SwiftUI version had).
     static let horizontalRatio: CGFloat = 1.5
 
+    /// Set while the row is open, so a swipe right can close it.
+    var allowsRight = false
     private var start: CGPoint?
 
     /// Whether a movement of (dx, dy) from the touch-down point still could
-    /// be, or is, a leftward swipe. Pure, for tests.
-    static func allows(dx: CGFloat, dy: CGFloat) -> Bool {
+    /// be, or is, a leftward swipe (either way across with `right`). Pure,
+    /// for tests.
+    static func allows(dx: CGFloat, dy: CGFloat, right: Bool = false) -> Bool {
         guard hypot(dx, dy) >= decideDistance else { return true }
-        return dx < 0 && abs(dx) > abs(dy) * horizontalRatio
+        return (dx < 0 || right) && abs(dx) > abs(dy) * horizontalRatio
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -279,7 +343,7 @@ final class LeftSwipeRecognizer: UIPanGestureRecognizer {
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         if state == .possible, let start, let point = touches.first?.location(in: nil),
-           !Self.allows(dx: point.x - start.x, dy: point.y - start.y) {
+           !Self.allows(dx: point.x - start.x, dy: point.y - start.y, right: allowsRight) {
             state = .failed
             return
         }

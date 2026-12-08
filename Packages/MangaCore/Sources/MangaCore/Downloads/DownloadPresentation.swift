@@ -32,6 +32,14 @@ public enum DownloadRowState: Equatable, Sendable {
     /// or is fetching) rather than Download.
     public var isOnDevice: Bool { self != .none }
 
+    /// The line a failed download's row shows in place of its details:
+    /// "Download failed: The server didn't answer", or just "Download
+    /// failed" when there's no reason to give.
+    public static func failureLine(_ message: String?) -> String {
+        let reason = message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return reason.isEmpty ? "Download failed" : "Download failed: \(reason)"
+    }
+
     /// Short words for VoiceOver and UI tests.
     public var accessibilityValue: String {
         switch self {
