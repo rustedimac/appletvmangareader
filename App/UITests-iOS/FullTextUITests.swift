@@ -28,18 +28,25 @@ final class FullTextUITests: XCTestCase {
     /// whole title and line, and Copy.
     func testChapterRowLongPressShowsWholeText() {
         let row = app.buttons["chapter.1-1H"]
-        for _ in 0..<6 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(slow: 10), "No chapter row")
+        // Well clear of the tab bar, so the press lands on the row.
+        let bar = app.tabBars.firstMatch
+        for _ in 0..<6 where !row.isHittable || (bar.exists && row.frame.maxY > bar.frame.minY - 40) {
+            app.swipeUp()
+        }
         snapshot("fulltext-rows")
 
-        row.press(forDuration: 1.0)
-        let copy = app.buttons["fullText.copy"]
-        XCTAssertTrue(copy.waitForExistence(slow: 5), "The long-press menu has no Copy for the whole text")
-        let whole = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Harbor Team and the Night Harbor Translation Collective'"))
-            .firstMatch
-        XCTAssertTrue(whole.exists, "The menu doesn't show the whole team name")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'After the Lantern Festival'"))
-            .firstMatch.exists, "The menu doesn't show the whole chapter title")
+        row.press(forDuration: 1.2)
+        // Menu items show their label, not always their identifier.
+        let copy = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'fullText.copy' OR label == 'Copy'")).firstMatch
+        let shown = copy.waitForExistence(slow: 5)
         snapshot("fulltext-menu")
+        XCTAssertTrue(shown, "The long-press menu has no Copy for the whole text:\n\(app.debugDescription)")
+        let whole = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'Harbor Team and the Night Harbor Translation Collective'"))
+        XCTAssertTrue(whole.firstMatch.exists, "The menu doesn't show the whole team name")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'After the Lantern Festival'"))
+            .firstMatch.exists, "The menu doesn't show the whole chapter title")
     }
 }
