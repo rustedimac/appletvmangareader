@@ -32,6 +32,8 @@ final class AppModel {
     private(set) var contentGates: [UUID: SeriesGate] = [:]
     @ObservationIgnored let transport: HTTPTransport
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
+    /// Series whose genres Stats already asked a server for since launch.
+    @ObservationIgnored var facetsAsked: Set<SeriesRef> = []
     /// True while the "Who's reading?" picker is showing. Set at launch when
     /// there's more than one profile, and by "Switch Profile" in Settings.
     var isPickingProfile = false
@@ -825,6 +827,15 @@ final class AppModel {
         return detail
     }
 
+    /// Keeps the genres and tags of a series someone has read, for the
+    /// Stats tally (`AppState.noteFacets`). Saves only when they changed.
+    func noteFacets(of detail: SeriesDetail, for ref: SeriesRef) {
+        guard guestSession == nil else { return }
+        var next = state
+        guard next.noteFacets(detail.genres, for: ref) else { return }
+        update { $0 = next }
+    }
+
     private func resolvedSeriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
         let detail: SeriesDetail
@@ -840,6 +851,7 @@ final class AppModel {
         #if os(iOS)
         noteServerSeriesDetail(detail)
         #endif
+        noteFacets(of: detail, for: ref)
         let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
             // What the server says is the owner's reading, not the guest's.

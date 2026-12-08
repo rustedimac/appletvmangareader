@@ -158,8 +158,12 @@ enum SavedFormats {
         "appstate-v1-2026-12-06-sparse-overrides",
         // Adds `search` to profile data (Search's recent list, its off
         // switch, By Server or Merged results). Built on the
-        // sparse-overrides fixture, so the newest covers everything.
+        // sparse-overrides fixture.
         "appstate-v1-2026-12-06-search",
+        // Adds `seriesFacets`: the genres and tags of series that were
+        // read, for the Stats tally. Built on the search fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-07-series-facets",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
