@@ -85,8 +85,8 @@ struct LibraryOptionsView: View {
             }
 
             Section {
-                ForEach(GridDensity.allCases) { density in
-                    ChoiceRow(title: density.title, isSelected: model.gridDensity == density,
+                ForEach(GridDensity.posterSizes) { density in
+                    ChoiceRow(title: density.sizeTitle, isSelected: model.gridDensity == density,
                               identifier: "libraryOptions.density.\(density.rawValue)") {
                         model.updateBrowse { $0.gridDensity = density }
                     }
@@ -94,7 +94,7 @@ struct LibraryOptionsView: View {
             } header: {
                 SettingsHeader("Poster Size")
             } footer: {
-                SettingsFooter("Small fits more series on screen. Applies to every library and to Favorites.")
+                SettingsFooter("Large posters show more of each cover. Applies to every library and to Favorites.")
             }
 
             Section {

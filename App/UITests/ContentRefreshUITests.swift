@@ -110,10 +110,10 @@ final class ContentRefreshUITests: XCTestCase {
         XCTAssertTrue(size.waitForExistence(timeout: 10))
         // Poster Size is a row that slides its choices in on a panel.
         if focus(size, .down, maxPresses: 25) { remote.press(.select) }
-        let large = app.element("settingsPicker.option.Large Grid")
+        let large = app.element("settingsPicker.option.Large")
         XCTAssertTrue(large.waitForExistence(timeout: 10))
         if focus(large, .down, maxPresses: 4) { remote.press(.select) }
-        XCTAssertTrue(waitUntil(size, "value == 'Large Grid'"))
+        XCTAssertTrue(waitUntil(size, "value == 'Large'"))
 
         selectTab("Home")
         let after = poster("89", in: kavita)

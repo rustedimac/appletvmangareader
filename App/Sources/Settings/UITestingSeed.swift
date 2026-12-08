@@ -19,7 +19,8 @@ import MangaCore
 /// - `-uiTestingNavigationResetDelay 2`: tabs return to their top screen
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
-/// - `-posterServerLabel onCover|off`: where posters name their server.
+/// - `-posterServerLabel off`: posters don't name their server (Under
+///   Title is the default; the old `onCover` reads as Under Title).
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
 ///   with these fields filled in, as if pasted (the tvOS simulator can't

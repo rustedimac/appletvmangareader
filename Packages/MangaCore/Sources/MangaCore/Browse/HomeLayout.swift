@@ -52,11 +52,12 @@ public enum HomeServerRows: String, Codable, CaseIterable, Sendable, Identifiabl
 }
 
 /// Where a poster names its server, in rows and grids that mix servers.
+/// Builds before 2026-12-08 also offered "On Cover" (a tag in the cover's
+/// corner); John dropped it ("it makes no sense and does not look
+/// fitting"), and a saved "onCover" reads as Under Title.
 public enum PosterServerLabel: String, Codable, CaseIterable, Sendable, Identifiable {
     /// After the poster's caption, on the same line, or on its own line.
     case underTitle
-    /// A small tag in the top-left corner of the cover.
-    case onCover
     case off
 
     public var id: String { rawValue }
@@ -64,8 +65,25 @@ public enum PosterServerLabel: String, Codable, CaseIterable, Sendable, Identifi
     public var title: String {
         switch self {
         case .underTitle: return "Under Title"
-        case .onCover: return "On Cover"
         case .off: return "Off"
+        }
+    }
+}
+
+/// How a Home row opened with See All lays out its series: posters in the
+/// profile's poster size, or a list of rows with a small cover. Chosen
+/// with the switch in the See All screen's top right corner (John,
+/// 2026-12-08: list and grid are their own setting, not a poster size).
+public enum HomeGridLayout: String, Codable, CaseIterable, Sendable, Identifiable {
+    case grid
+    case list
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .grid: return "Grid"
+        case .list: return "List"
         }
     }
 }
@@ -103,21 +121,24 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     public var serverLabel: PosterServerLabel
     /// Posters (default) or cards for the Continue Reading row.
     public var continueReadingStyle: ContinueReadingStyle
+    /// Grid (default) or list for a row opened with See All.
+    public var seeAllLayout: HomeGridLayout
 
     public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .recentlyUpdated, .newlyAdded, .caughtUp]
     public static let `default` = HomeLayout()
 
     public init(order: [HomeRowKind] = HomeLayout.defaultOrder, hidden: Set<HomeRowKind> = [],
                 serverRows: HomeServerRows = .merged, serverLabel: PosterServerLabel = .underTitle,
-                continueReadingStyle: ContinueReadingStyle = .posters) {
+                continueReadingStyle: ContinueReadingStyle = .posters, seeAllLayout: HomeGridLayout = .grid) {
         self.order = order
         self.hidden = hidden
         self.serverRows = serverRows
         self.serverLabel = serverLabel
         self.continueReadingStyle = continueReadingStyle
+        self.seeAllLayout = seeAllLayout
     }
 
-    private enum CodingKeys: String, CodingKey { case order, hidden, serverRows, serverLabel, continueReadingStyle }
+    private enum CodingKeys: String, CodingKey { case order, hidden, serverRows, serverLabel, continueReadingStyle, seeAllLayout }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -127,7 +148,8 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         order = rawOrder?.compactMap(HomeRowKind.init(rawValue:)) ?? HomeLayout.defaultOrder
         hidden = Set(rawHidden?.compactMap(HomeRowKind.init(rawValue:)) ?? [])
         // Layouts saved before these options existed get the defaults:
-        // merged rows, server name under the title.
+        // merged rows, server name under the title. The removed "onCover"
+        // reads as under the title too.
         serverRows = ((try? c.decodeIfPresent(String.self, forKey: .serverRows)) ?? nil)
             .flatMap(HomeServerRows.init(rawValue:)) ?? .merged
         serverLabel = ((try? c.decodeIfPresent(String.self, forKey: .serverLabel)) ?? nil)
@@ -135,6 +157,8 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         // Posters for older layouts, and for a style a newer version added.
         continueReadingStyle = ((try? c.decodeIfPresent(String.self, forKey: .continueReadingStyle)) ?? nil)
             .flatMap(ContinueReadingStyle.init(rawValue:)) ?? .posters
+        seeAllLayout = ((try? c.decodeIfPresent(String.self, forKey: .seeAllLayout)) ?? nil)
+            .flatMap(HomeGridLayout.init(rawValue:)) ?? .grid
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -146,10 +170,19 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         if continueReadingStyle != .posters {
             try c.encode(continueReadingStyle.rawValue, forKey: .continueReadingStyle)
         }
+        if seeAllLayout != .grid { try c.encode(seeAllLayout.rawValue, forKey: .seeAllLayout) }
+    }
+
+    /// Whether `kind`'s row shows every server's series in one row.
+    /// Continue Reading always does (John, 2026-12-08: Row per Server
+    /// "should not affect Continue Reading"); the other feeds follow
+    /// `serverRows`.
+    public func mergesServers(_ kind: HomeRowKind) -> Bool {
+        kind == .continueReading || serverRows == .merged
     }
 
     /// Puts the rows back in the default order, all shown. Keeps the
-    /// server options and the Continue Reading style.
+    /// server options, the Continue Reading style and the See All layout.
     public mutating func resetRows() {
         order = HomeLayout.defaultOrder
         hidden = []
@@ -199,6 +232,7 @@ public struct HomeLayout: Codable, Hashable, Sendable {
 
     public var isDefault: Bool {
         rowsAreDefault && serverRows == .merged && serverLabel == .underTitle && continueReadingStyle == .posters
+            && seeAllLayout == .grid
     }
 }
 
@@ -231,7 +265,13 @@ public struct CaughtUpEntry: Codable, Hashable, Identifiable, Sendable {
 /// reading styles, poster size, and the Home rows the app keeps itself.
 public struct BrowsePreferences: Codable, Hashable, Sendable {
     public var home: HomeLayout
-    /// The profile's library layout: List, Grid or Large Grid. Grid by
+    /// The profile's poster size, Normal (`.standard`, the default) or
+    /// Large, and the layout of libraries that don't set their own. Since
+    /// 2026-12-08 the profile-wide setting is never List (John: list and
+    /// grid are their own setting, and Home's rows never drew a list): a
+    /// saved List reads as Normal and moves to See All's list
+    /// (`HomeLayout.seeAllLayout`); a library keeps its own List
+    /// (`LibraryOptions.display`). Grid by
     /// default. Saved as "posterLayout" since 2026-12-01, when Grid became
     /// the default for every library (John): the older "gridDensity" key is
     /// read only for Large Grid, so a List that came from the old Small
@@ -313,6 +353,12 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
             let old = try? c.decodeIfPresent(GridDensity.self, forKey: .gridDensity)
             gridDensity = old == .large ? .large : .default
             layoutKey.isOld = old == .large
+        }
+        if gridDensity == .list {
+            // List left the poster sizes (2026-12-08): Normal posters, and
+            // See All keeps the list this profile chose.
+            gridDensity = .standard
+            home.seeAllLayout = .list
         }
         posterCaption = (try? c.decodeIfPresent(PosterCaption.self, forKey: .posterCaption)) ?? .default
         showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? false

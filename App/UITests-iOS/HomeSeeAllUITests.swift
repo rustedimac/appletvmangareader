@@ -44,6 +44,38 @@ final class HomeSeeAllUITests: XCTestCase {
         }
     }
 
+    /// The switch in See All's top right corner shows the row as a list
+    /// and back, and every See All remembers it (John, 2026-12-08). Home's
+    /// rows stay posters either way.
+    func testLayoutSwitchShowsListAndIsRemembered() {
+        launch()
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 15))
+        app.buttons["shelf.seeAll.newlyAdded"].tap()
+        let layout = app.buttons["homeGrid.layout"]
+        XCTAssertTrue(layout.waitForExistence(slow: 10), "no grid/list switch")
+        XCTAssertEqual(layout.value as? String, "Grid")
+        let list = app.descendants(matching: .any)["series.list"]
+        XCTAssertFalse(list.exists)
+        // In the top bar, right of the middle.
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(layout.frame.midX, window.midX, "the switch isn't on the right")
+        XCTAssertLessThan(layout.frame.maxY, posters.firstMatch.frame.minY, "the switch isn't above the grid")
+
+        layout.tap()
+        XCTAssertTrue(list.waitForExistence(slow: 10), "List didn't show")
+        XCTAssertEqual(layout.value as? String, "List")
+
+        app.backButton().tap()
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 10))
+        XCTAssertFalse(list.exists, "Home's rows turned into a list")
+        app.buttons["shelf.seeAll.recentlyUpdated"].tap()
+        XCTAssertTrue(list.waitForExistence(slow: 10), "another See All didn't remember List")
+        layout.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: list)
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10 * ciSlow), .completed, "Grid didn't come back")
+        XCTAssertEqual(layout.value as? String, "Grid")
+    }
+
     // MARK: Helpers
 
     private var posters: XCUIElementQuery {

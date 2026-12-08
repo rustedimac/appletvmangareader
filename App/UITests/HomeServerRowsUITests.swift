@@ -163,7 +163,7 @@ final class HomeServerRowsUITests: XCTestCase {
     }
 
     func testRowPerServerOption() {
-        launch()
+        launch(["-demoContinueReading"])
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
         openCustomizeHome()
         XCTAssertEqual(app.buttons["homeLayout.serverRows"].value as? String, "All in One Row", "merged is the default")
@@ -175,6 +175,10 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertEqual(kavita.label, "Recently Updated · Demo Kavita")
         XCTAssertTrue(app.staticTexts["shelf.Demo Suwayomi.recentlyUpdated"].exists)
         XCTAssertFalse(app.staticTexts["shelf.recentlyUpdated"].exists)
+        // Continue Reading stays one row for every server (John, 2026-12-08).
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].exists, "Continue Reading isn't one row")
+        XCTAssertFalse(app.staticTexts["shelf.Demo Kavita.continueReading"].exists, "Continue Reading split per server")
+        XCTAssertFalse(app.staticTexts["shelf.Demo Suwayomi.continueReading"].exists, "Continue Reading split per server")
 
         openCustomizeHome()
         choose("homeLayout.serverRows", "All in One Row")
@@ -206,6 +210,20 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["homeGrid.title"].waitForExistence(timeout: 10), "See All didn't open the grid")
         XCTAssertEqual(app.staticTexts["homeGrid.title"].label, "Newly Added")
         XCTAssertTrue(focusedPoster.waitForExistence(timeout: 5), "no poster in focus on the grid")
+
+        // The grid/list switch sits on the title's line, on the right margin.
+        let layout = app.buttons["homeGrid.layout"]
+        XCTAssertTrue(layout.exists, "no grid/list switch")
+        XCTAssertEqual(layout.value as? String, "Grid")
+        XCTAssertEqual(layout.frame.midY, app.staticTexts["homeGrid.title"].frame.midY, accuracy: 4,
+                       "the switch isn't on the title's line")
+        moveFocus(to: layout)
+        remote.press(.select)
+        XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 10), "List didn't show")
+        wait(layout, "value == 'List'")
+        remote.press(.select)
+        wait(app.descendants(matching: .any)["series.list"], "exists == false")
+        wait(layout, "value == 'Grid'")
 
         remote.press(.menu)
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 10), "Menu didn't go back to Home")
@@ -243,15 +261,23 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertFalse(cards.firstMatch.exists, "the cards stayed after picking Posters")
     }
 
-    func testServerNameOnCoverThenOff() {
-        launch(["-posterServerLabel", "onCover"])
+    /// Server Name is Under Title or Off; "On Cover" was removed (John,
+    /// 2026-12-08), and the choices panel no longer offers it.
+    func testServerNameUnderTitleThenOff() {
+        launch()
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
-        XCTAssertTrue(posters(labelEndingWith: ", Demo Kavita").firstMatch.waitForExistence(timeout: 5),
-                      "the poster still says which server")
-        XCTAssertFalse(captions(naming: "Demo Kavita").firstMatch.exists, "not under the title too")
+        XCTAssertTrue(captions(naming: "Demo Kavita").firstMatch.waitForExistence(timeout: 5),
+                      "the server is named under the title by default")
 
         openCustomizeHome()
-        XCTAssertEqual(app.buttons["homeLayout.serverLabel"].value as? String, "On Cover")
+        let row = app.buttons["homeLayout.serverLabel"]
+        XCTAssertEqual(row.value as? String, "Under Title")
+        moveFocus(to: row)
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["settingsPicker.option.Off"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["settingsPicker.option.On Cover"].exists, "On Cover is still offered")
+        remote.press(.menu)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
         choose("homeLayout.serverLabel", "Off")
         selectTab("Home")
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))

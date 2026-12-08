@@ -157,6 +157,11 @@ enum SavedFormats {
         // next to an older full copy. Built on the book-fonts fixture,
         // so the newest covers everything.
         "appstate-v1-2026-12-06-sparse-overrides",
+        // Adds the Home layout's `seeAllLayout` (See All as a list, John
+        // 2026-12-08), and Server Name Off where "On Cover" was (removed
+        // that day). Built on the sparse-overrides fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-08-see-all-list",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -307,6 +312,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(browse.home.serverRows, .perServer)
         XCTAssertEqual(browse.home.hidden, [.newlyAdded])
         XCTAssertEqual(browse.home.order.first, .favorites)
+        XCTAssertEqual(browse.home.seeAllLayout, .list)
+        XCTAssertEqual(browse.home.serverLabel, .off)
         XCTAssertEqual(browse.gridDensity, .large)
         XCTAssertEqual(browse.posterCaption, .progress)
         XCTAssertFalse(browse.showsProgressPercent)

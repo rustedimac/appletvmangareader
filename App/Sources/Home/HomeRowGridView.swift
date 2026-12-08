@@ -24,9 +24,12 @@ extension AppModel {
     }
 }
 
-/// A Home row as a full-screen poster grid, in the profile's poster size
-/// and layout (Customize Home), with the server and library under each
-/// title as on Home. It shows the row's series at once, then asks each
+/// A Home row as a full-screen poster grid in the profile's poster size
+/// (Customize Home), with the server and library under each title as on
+/// Home, or as a list: the switch in the top right corner picks one and
+/// every See All remembers it (`HomeLayout.seeAllLayout`; John,
+/// 2026-12-08: "there's enough space on the top right corner for
+/// grid/list switch button"). It shows the row's series at once, then asks each
 /// server for more of the same feed (`HomeRowGrid`), so the grid holds far
 /// more than the row. The same content rules as Home apply: the servers'
 /// feeds come through the profile's content filter, so Hidden, Not on Home
@@ -51,11 +54,16 @@ struct HomeRowGridView: View {
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.l)) {
                 #if os(tvOS)
-                // tvOS pushed pages have no navigation title.
-                Text(route.title)
-                    .font(.title3.bold())
-                    .lineLimit(2)
-                    .accessibilityIdentifier("homeGrid.title")
+                // tvOS pushed pages have no navigation title: the title,
+                // with the layout switch on the right margin.
+                HStack(alignment: .center, spacing: Space.l) {
+                    Text(route.title)
+                        .font(.title3.bold())
+                        .lineLimit(2)
+                        .accessibilityIdentifier("homeGrid.title")
+                    Spacer(minLength: 0)
+                    layoutSwitch
+                }
                 #endif
                 content
             }
@@ -63,7 +71,7 @@ struct HomeRowGridView: View {
             .backScrollsToTop()
         }
         .screenMargins()
-        .browseBar(route.title, titled: true)
+        .browseBar(route.title, titled: true, actionCount: 1) { layoutSwitch }
         .accessibilityIdentifier("homeGrid.\(route.kind.rawValue)")
         .task(id: model.contentKey) { await loadMore() }
     }
@@ -78,12 +86,35 @@ struct HomeRowGridView: View {
             BrowseMessage(title: "Nothing here", message: "This row has no series right now.", systemImage: "tray")
                 .emptyStateFocus()
         } else {
-            SeriesGrid(series: series, showsServer: showsServer, focus: gridFocus, showsPlace: true)
+            SeriesGrid(series: series, showsServer: showsServer, focus: gridFocus, showsPlace: true,
+                       display: layout == .list ? .list : model.gridDensity)
             if isLoadingMore {
                 ProgressView().frame(maxWidth: .infinity).padding(Space.l)
                     .accessibilityIdentifier("homeGrid.loading")
             }
         }
+    }
+
+    private var layout: HomeGridLayout { model.homeLayout.seeAllLayout }
+
+    /// Grid or list. The icon shows the layout a tap switches to, like
+    /// Files and Photos; the value says the one on screen.
+    private var layoutSwitch: some View {
+        let next: HomeGridLayout = layout == .grid ? .list : .grid
+        return Button {
+            model.updateBrowse { $0.home.seeAllLayout = next }
+        } label: {
+            #if os(tvOS)
+            Image(systemName: next.symbolName)
+                .font(.body.weight(.semibold))
+                .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
+            #else
+            Label("Show as \(next.title)", systemImage: next.symbolName)
+            #endif
+        }
+        .accessibilityLabel("Show as \(next.title)")
+        .accessibilityValue(layout.title)
+        .accessibilityIdentifier("homeGrid.layout")
     }
 
     private var gridFocus: FocusState<SeriesRef?>.Binding? {
@@ -149,5 +180,15 @@ struct HomeRowGridView: View {
             if focused == nil { focused = first.ref }
         }
         #endif
+    }
+}
+
+extension HomeGridLayout {
+    /// The switch's icon for this layout.
+    var symbolName: String {
+        switch self {
+        case .grid: return "square.grid.2x2"
+        case .list: return "list.bullet"
+        }
     }
 }

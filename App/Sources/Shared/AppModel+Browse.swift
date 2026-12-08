@@ -11,9 +11,9 @@ extension AppModel {
     }
 
     var homeLayout: HomeLayout { browsePreferences.home }
+    /// The profile's poster size (Normal or Large), which is also the
+    /// layout of libraries that don't set their own.
     var gridDensity: GridDensity { browsePreferences.gridDensity }
-    /// Merged Home rows (default) or one row per server.
-    var homeServerRows: HomeServerRows { homeLayout.serverRows }
     /// Where posters name their server in rows that mix servers.
     var posterServerLabel: PosterServerLabel { homeLayout.serverLabel }
     /// Posters (default) or cards for Home's Continue Reading row.
