@@ -44,11 +44,29 @@ final class SeriesFocusUITests: XCTestCase {
     private var release: XCUIElement { app.buttons["series.release"] }
     private var bookmark: XCUIElement { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.bookmark.'")).firstMatch }
 
+    /// True when `element` has focus. A tvOS `Menu` (the Release menu)
+    /// reports focus on an inner element with no identifier, so a focused
+    /// element whose center lies inside `element`'s frame counts too.
+    private func hasFocus(_ element: XCUIElement) -> Bool {
+        if element.hasFocus { return true }
+        guard element.exists else { return false }
+        let frame = element.frame.insetBy(dx: -20, dy: -20)
+        return app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true"))
+            .allElementsBoundByIndex.contains { focused in
+                let f = focused.frame
+                return f.width < frame.width + 80 && frame.contains(CGPoint(x: f.midX, y: f.midY))
+            }
+    }
+
     private func waitForFocus(_ element: XCUIElement, timeout: TimeInterval = 4,
                               file: StaticString = #filePath, line: UInt = #line) {
-        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasFocus == true"), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
-                       "\(element) didn't take focus. Focus: \(focusedDescription())", file: file, line: line)
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if hasFocus(element) { return }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        XCTFail("\(element.identifier) didn't take focus. Focus: \(focusedDescription()) frame \(element.frame)",
+                file: file, line: line)
     }
 
     /// Presses `button` once and checks where focus went.
