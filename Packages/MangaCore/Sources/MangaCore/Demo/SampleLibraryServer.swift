@@ -156,8 +156,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// "Demo" plus one of `genreNames`, by id. Multiples of 5 are also
     /// "Horror", for content-filter tests.
     public static func genres(for n: Int) -> [String] {
-        [genreNames[n % genreNames.count], "Demo"] + (n % 5 == 0 ? ["Horror"] : [])
+        [genreNames[n % genreNames.count], "Demo"] + (n % 5 == 0 ? ["Horror"] : []) + (manyTags ? extraGenres : [])
     }
+
+    /// A dozen more genres on every series (`-demoManyTags`), so the
+    /// series page's tags wrap to more than one row.
+    public static var manyTags = false
+    static let extraGenres = ["Slice of Life", "Psychological", "Historical", "Supernatural", "Martial Arts",
+                              "School Life", "Science Fiction", "Sports", "Drama", "Romance", "Thriller", "Fantasy"]
 
     /// Every series is in "all"; multiples of 3 are also in "short".
     public static func categoryIDs(for n: Int) -> [String] {

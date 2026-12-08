@@ -1188,7 +1188,14 @@ then the drawer, and focus goes back to Sort & View.
   row's selected button, never the first poster or the tab bar; the next
   Back goes to the tab bar or the page before. Put
   `.backFocusesSectionRow { … }` on the content under the row, setting the
-  selected button's `@FocusState` (John, 2026-12-07).
+  selected button's `@FocusState` (John, 2026-12-07). The series page has
+  its own rule: Back from anywhere but Continue puts focus on Continue,
+  and Back on Continue leaves the page, scrolled or not (John,
+  2026-12-08; `backScrollsToTop(enabled:)` stays off while Continue is
+  there). Where tvOS's own focus search lands on the wrong neighbour, set
+  it with `.defaultFocus(_:_:priority: .userInitiated)` on the region
+  focus enters (the series page's bookmarks and chapters, its header), and
+  use `.onMoveCommand` only where tvOS finds nothing in that direction.
 - A tab left for 10 seconds or more goes back to its top screen
   (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;

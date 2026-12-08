@@ -73,6 +73,22 @@ extension AppModel {
             let asBook = i + 1 < args.count && args[i + 1] == "epub"
             Task { await seedDemoOnDeck(server: server, asBook: asBook) }
         }
+        // `-demoReleaseBookmark` (with `-demoReleases`): a bookmark on Demo
+        // Suwayomi's series 1, so its page has both the Bookmarks strip and
+        // the Release menu (series page focus tests).
+        if args.contains("-demoReleaseBookmark"), let server = servers.first(where: { $0.name == "Demo Suwayomi" }) {
+            var summary = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "1"),
+                                        title: SampleLibraryServer.title(for: 1), coverURL: nil, libraryID: "all")
+            summary.authors = SampleLibraryServer.authors(for: 1)
+            let profile = activeProfile.id
+            update { s in
+                s.setBookmark(Bookmark(series: summary, chapterID: "1-2L", chapterTitle: "Chapter 2", chapterNumber: 2,
+                                       page: 4, createdAt: Date(timeIntervalSince1970: 1_750_000_000)), true, profile: profile)
+            }
+        }
+        // `-demoManyTags`: every series has a dozen genres, so the series
+        // page's tags wrap to more than one row.
+        if args.contains("-demoManyTags") { SampleLibraryServer.manyTags = true }
     }
 
     private func seedDemoOnDeck(server: ServerConfig, asBook: Bool) async {

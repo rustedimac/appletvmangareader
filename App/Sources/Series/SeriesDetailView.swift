@@ -149,18 +149,37 @@ private struct SeriesDetailContent: View {
         case title
         case author(String)
         case chip(String)
+        case cover
+        case favorite
+        case sort
+        case more
+        /// The Release menu ("All Releases") on the Chapters line.
+        case release
+        case bookmark(String)
         #endif
     }
+    #if os(tvOS)
+    /// The bookmark card that last had focus, for Left from All Releases.
+    @State private var lastBookmark: String?
+    #endif
 
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                 header
                 if let detail {
-                    Group {
-                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
+                    // One stack, not a Group: on Apple TV focus arriving from
+                    // the buttons above lands by `lowerEntry`, which needs
+                    // the bookmarks and the chapters in one region.
+                    VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
+                                               focus: $focus, focusKey: { bookmarkField($0) },
+                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1) }
                         chapterList(shown(detail), all: detail)
                     }
+                    #if os(tvOS)
+                    .defaultFocus($focus, lowerEntry(detail), priority: .userInitiated)
+                    #endif
                     .seriesColumn()
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
@@ -171,14 +190,26 @@ private struct SeriesDetailContent: View {
             }
             .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
-            // Apple TV: Back scrolls up from the chapters before it leaves.
-            .backScrollsToTop()
+            #if os(tvOS)
+            // Apple TV: Back from anywhere on the page but Continue puts
+            // focus on Continue (scrolling up to it); Back on Continue
+            // leaves the page, scrolled or not (John, 2026-12-08). A page
+            // with no Continue (no chapters, or still loading) scrolls to
+            // the top first, like the other pages.
+            .onExitCommand(perform: backToContinue)
+            .backScrollsToTop(enabled: !hasContinue)
+            #endif
         }
         .screenMargins()
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .defaultFocus($focus, .primary)
+        #if os(tvOS)
+        .onChange(of: focus) { _, now in
+            if case .bookmark(let id) = now { lastBookmark = id }
+        }
+        #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         #if os(iOS)
         .toolbar {
@@ -252,6 +283,7 @@ private struct SeriesDetailContent: View {
         // in the header instead of going nowhere.
         .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
+        .defaultFocus($focus, headerEntry, priority: .userInitiated)
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
         // rest full width below. Regular width: the TV layout, smaller.
@@ -290,6 +322,7 @@ private struct SeriesDetailContent: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
+        .focused($focus, equals: .cover)
         .accessibilityLabel("Cover of \(summary.title)")
         .accessibilityHint("Shows the cover larger")
         .accessibilityIdentifier("series.cover")
@@ -644,6 +677,11 @@ private struct SeriesDetailContent: View {
                     #endif
             }
             .focused($focus, equals: .primary)
+            #if os(tvOS)
+            // Left is the cover, even when the tags above wrap and push
+            // Continue below the cover's bottom edge (John, 2026-12-08).
+            .onMoveCommand { if $0 == .left { focus = .cover } }
+            #endif
             #if os(iOS)
             // Offline, Continue opens only a downloaded chapter.
             .disabled(model.downloads.map { $0.isShowingSavedCopy(series.ref) && !$0.isDownloaded(action.chapter) } ?? false)
@@ -660,6 +698,9 @@ private struct SeriesDetailContent: View {
             Label(favorite ? "Favorited" : "Favorite", panelImage: favorite ? "heart.fill" : "heart")
                 .seriesActionFill()
         }
+        #if os(tvOS)
+        .focused($focus, equals: .favorite)
+        #endif
         .accessibilityIdentifier("series.favorite")
         .accessibilityValue(favorite ? "on" : "off")
     }
@@ -673,6 +714,9 @@ private struct SeriesDetailContent: View {
                 Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
                     .seriesActionFill()
             }
+            #if os(tvOS)
+            .focused($focus, equals: .sort)
+            #endif
             .accessibilityIdentifier("series.sort")
         }
     }
@@ -735,6 +779,9 @@ private struct SeriesDetailContent: View {
                 Label("More", panelImage: "ellipsis")
                 #endif
             }
+            #if os(tvOS)
+            .focused($focus, equals: .more)
+            #endif
             .accessibilityIdentifier("series.more")
         }
     }
@@ -802,6 +849,22 @@ private struct SeriesDetailContent: View {
                 .contentShape(Rectangle())
                 #endif
             }
+            #if os(tvOS)
+            .focused($focus, equals: .release)
+            .onMoveCommand { direction in
+                switch direction {
+                // Left: the bookmarks, when the series has any (nothing
+                // is to the left on the Chapters line). Up: More, the
+                // button above, not the bookmarks (John, 2026-12-08).
+                case .left:
+                    if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
+                case .up:
+                    focus = .more
+                default:
+                    break
+                }
+            }
+            #endif
             .accessibilityLabel("Release")
             .accessibilityValue(picked ?? "All Releases")
             .accessibilityIdentifier("series.release")
@@ -1021,6 +1084,63 @@ private struct SeriesDetailContent: View {
         case .all: return "all"
         case .unread: return "unread"
         case .nextUnread(let n): return "next\(n)"
+        }
+    }
+    #endif
+
+    /// The page's focus value for a bookmark card.
+    private func bookmarkField(_ bookmark: Bookmark) -> Field {
+        #if os(tvOS)
+        .bookmark(bookmark.id)
+        #else
+        .primary
+        #endif
+    }
+
+    /// Apple TV: Right from the last bookmark card goes to All Releases,
+    /// when the series has one.
+    private func rightFromLastBookmark(_ detail: SeriesDetail) -> (() -> Void)? {
+        #if os(tvOS)
+        guard !detail.releaseGroups.isEmpty else { return nil }
+        return { focus = .release }
+        #else
+        return nil
+        #endif
+    }
+
+    #if os(tvOS)
+    /// Continue (Start Reading) is on the page.
+    private var hasContinue: Bool { detail.map(shown)?.continueAction != nil }
+
+    /// Back: to Continue from anywhere else; nil on Continue, so Back
+    /// leaves the page.
+    private var backToContinue: (() -> Void)? {
+        guard hasContinue, focus != .primary else { return nil }
+        return { focus = .primary }
+    }
+
+    /// Where focus lands moving Down from the buttons into the bookmarks
+    /// and chapters (John, 2026-12-08): Continue and Favorite go to the
+    /// first bookmark, the sort button and More to All Releases. Nil: the
+    /// nearest item, as tvOS picks.
+    private func lowerEntry(_ detail: SeriesDetail) -> Field? {
+        switch focus {
+        case .primary, .favorite:
+            return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) }
+        case .sort, .more:
+            return detail.releaseGroups.isEmpty ? nil : .release
+        default:
+            return nil
+        }
+    }
+
+    /// Where focus lands moving Up into the header: More from All
+    /// Releases, Continue from a bookmark. Nil: the nearest item.
+    private var headerEntry: Field? {
+        switch focus {
+        case .release: return .more
+        case .bookmark: return hasContinue ? .primary : nil
+        default: return nil
         }
     }
     #endif

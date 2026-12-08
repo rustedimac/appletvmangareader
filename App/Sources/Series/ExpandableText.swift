@@ -12,6 +12,9 @@ struct ExpandableText: View {
     @State private var expanded = false
     @State private var fullHeight: CGFloat = 0
     @State private var collapsedHeight: CGFloat = 0
+    #if os(tvOS)
+    @FocusState private var isFocused: Bool
+    #endif
 
     private var truncates: Bool { fullHeight > collapsedHeight + 1 }
 
@@ -27,14 +30,25 @@ struct ExpandableText: View {
     /// tvOS: the whole block is one focusable button (text can't take focus
     /// on its own), with "More" under the faded line; a click opens the rest
     /// in place and "Less" closes it. Text that fits stays plain text.
+    ///
+    /// Collapsed, it is the whole text laid out at full length and cut off
+    /// below the last collapsed line, not text truncated to that many lines:
+    /// truncation broke the last line mid-word ("monsters a…") and the word
+    /// then jumped to the next line on More (John, 2026-12-08). Cut this
+    /// way, More only reveals the lines underneath. It opens and closes at
+    /// once, without animation: the chapter list below is lazy, and under an
+    /// animation it dropped rows before they left the screen and redrew
+    /// them on the way back.
     @ViewBuilder
     private var tvBody: some View {
         if truncates {
             Button(action: toggle) {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(text)
-                        .lineLimit(expanded ? nil : collapsedLines)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: expanded ? nil : collapsedHeight, alignment: .top)
+                        .clipped()
                         .mask { fade }
                     Text(expanded ? "Less" : "More")
                         .font(TextStyle.detail.weight(.bold))
@@ -42,6 +56,7 @@ struct ExpandableText: View {
                 }
             }
             .buttonStyle(LookupTextStyle())
+            .focused($isFocused)
             .background { measurements }
             .accessibilityLabel(text)
             .accessibilityValue(expanded ? "expanded" : "collapsed")
@@ -54,6 +69,8 @@ struct ExpandableText: View {
                 .accessibilityIdentifier(identifier)
         }
     }
+    #endif
+
     #endif
 
     private var touchBody: some View {
@@ -82,7 +99,15 @@ struct ExpandableText: View {
     }
 
     private func toggle() {
+        #if os(tvOS)
+        expanded.toggle()
+        // Focus stays on the description: closing a tall one used to send
+        // it to Start Reading while the page scrolled back up (John,
+        // 2026-12-08).
+        DispatchQueue.main.async { isFocused = true }
+        #else
         withAnimation(.easeInOut(duration: 0.25)) { expanded.toggle() }
+        #endif
     }
 
     /// The last collapsed line fades out, so it reads as "there's more"

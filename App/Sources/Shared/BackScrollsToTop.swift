@@ -17,9 +17,12 @@ extension View {
     /// whose top left item isn't the one tvOS picks on its own (Library:
     /// the first library chip, not the icons at the top right). Without
     /// it, focus starts again from the top, as when the page opened.
-    @ViewBuilder func backScrollsToTop(focusTop: (() -> Void)? = nil) -> some View {
+    ///
+    /// `enabled` false leaves Back alone, for a page that handles Back
+    /// itself while it can (the series page, when it has Continue).
+    @ViewBuilder func backScrollsToTop(enabled: Bool = true, focusTop: (() -> Void)? = nil) -> some View {
         #if os(tvOS)
-        modifier(BackScrollsToTop(focusTop: focusTop))
+        modifier(BackScrollsToTop(enabled: enabled, focusTop: focusTop))
         #else
         self
         #endif
@@ -62,6 +65,7 @@ private struct BackFocusesSectionRow: ViewModifier {
 }
 
 private struct BackScrollsToTop: ViewModifier {
+    let enabled: Bool
     let focusTop: (() -> Void)?
     @Namespace private var scope
     @Environment(\.resetFocus) private var resetFocus
@@ -73,7 +77,7 @@ private struct BackScrollsToTop: ViewModifier {
             .focusScope(scope)
             // Nil at the top, so Back goes on to the tab bar or the page
             // before, as it always did.
-            .onExitCommand(perform: tracker.isScrolledDown ? scrollToTop : nil)
+            .onExitCommand(perform: enabled && tracker.isScrolledDown ? scrollToTop : nil)
     }
 
     private func scrollToTop() {
