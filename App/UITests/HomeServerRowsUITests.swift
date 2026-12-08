@@ -196,8 +196,10 @@ final class HomeServerRowsUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
         moveFocus(to: rowPosters.firstMatch)
         var passed: [String] = []
-        for _ in 0..<20 where !isFocused(seeAll) {
-            if focusedPoster.exists, passed.last != focusedPoster.identifier { passed.append(focusedPoster.identifier) }
+        // The tile is built only once the row scrolls near it (lazy stack).
+        for _ in 0..<20 where !(seeAll.exists && isFocused(seeAll)) {
+            let key = focusedPoster.exists ? focusedPoster.identifier + "|" + focusedPoster.label : nil
+            if let key, passed.last != key { passed.append(key) }
             remote.press(.right)
             Thread.sleep(forTimeInterval: 0.35)
         }
@@ -221,12 +223,24 @@ final class HomeServerRowsUITests: XCTestCase {
     }
 
     /// No See All on a row that already shows every series (John,
-    /// 2026-12-08): demo Continue Reading has six series per server.
+    /// 2026-12-08): demo Continue Reading has six series per server, so
+    /// Right along it ends on its last poster, with no tile after it.
     func testShortRowHasNoSeeAll() {
         launch(["-demoContinueReading"])
         XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 15))
+        let rowPosters = app.descendants(matching: .any)["shelfRow.continueReading"].buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        moveFocus(to: rowPosters.firstMatch)
+        var passed = Set<String>()
+        for _ in 0..<16 {
+            // The same ids are on both demo servers; the label names the server.
+            if focusedPoster.exists { passed.insert(focusedPoster.identifier + "|" + focusedPoster.label) }
+            remote.press(.right)
+            Thread.sleep(forTimeInterval: 0.35)
+        }
+        XCTAssertEqual(passed.count, 12, "Continue Reading should hold all 12 demo series: \(passed)")
+        XCTAssertTrue(focusedPoster.exists, "Right went past the last poster. Focus: \(focusedDescription())")
         XCTAssertFalse(app.buttons["shelf.seeAll.continueReading"].exists, "See All on a row that shows everything")
-        XCTAssertTrue(app.buttons["shelf.seeAll.recentlyUpdated"].exists, "no See All on a long row")
     }
 
     /// Picking a profile, then waiting for Home to load (John, 2026-12-08):
