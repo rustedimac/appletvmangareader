@@ -708,13 +708,15 @@ final class ReaderSession {
 
     // MARK: Settings
 
-    /// Applies settings live and saves them for this series.
+    /// Applies settings live and saves what changed for this series (only
+    /// the changed settings become its own; the rest follow the default).
     func updateSettings(_ newSettings: ReaderSettings) {
         guard newSettings != settings else { return }
+        let old = settings
         settings = newSettings
         navigator.updateSettings(layoutSettings)
         guard !isTutorial else { return }
-        model.setReaderSettings(newSettings, for: series.ref)
+        model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
 
     /// Sets the auto-scroll / page-turn speed and saves it for the profile.
@@ -1102,7 +1104,17 @@ final class ReaderSession {
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {
             refreshedOnClose = true
+            noteOnDeck()
             model.refreshSeriesProgress(series.ref)
         }
+    }
+
+    /// Leaves the series On Deck (iPhone and iPad) unless the reader closed
+    /// at the end of the last chapter. Nothing when the chapter never loaded.
+    private func noteOnDeck() {
+        guard let progress = pendingProgress else { return }
+        model.noteReaderClosed(series: series, chapter: chapter, chapterCount: chapters.count,
+                               isLastChapter: nextChapterInList == nil, chapterFinished: progress.completed,
+                               page: progress.page, pageCount: pageCount)
     }
 }

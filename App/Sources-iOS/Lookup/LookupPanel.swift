@@ -498,7 +498,14 @@ struct LookupCardView: View {
     /// their dictionary numbers either way.
     @ViewBuilder
     private var senses: some View {
-        if let pick = card.pick {
+        if lookup.meaningsSettling {
+            // The sentence is still being read (the background translation or
+            // Apple Intelligence): grey bars where the meanings go, so they
+            // appear once, already in order, instead of jumping after a tap.
+            senseList(Array(card.senses.indices.prefix(3)), id: "lookup.card.settling")
+                .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
+        } else if let pick = card.pick {
             let others = card.senses.indices.filter { !pick.senses.contains($0) }
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(text(.inThisSentence))
@@ -873,6 +880,9 @@ struct LookupKanjiDetail: View {
     let text: LookupText
     @Environment(\.dismiss) private var dismiss
     @State private var words: [LookupKanjiWord]?
+    @State private var model = LookupModel.shared
+    /// KanjiVG's strokes, once the stroke file is here (nil: none, or not yet).
+    @State private var strokes: [String]?
     /// The character large enough to see its strokes; grows with text size.
     @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 72
 
@@ -898,6 +908,16 @@ struct LookupKanjiDetail: View {
                     .accessibilityIdentifier("lookup.kanjiDetail.literal")
                 } footer: {
                     if text.language != "en" { Text(text(.kanjiInEnglish)) }
+                }
+                if let strokes, !strokes.isEmpty {
+                    Section(text(.kanjiStrokeOrder)) {
+                        LookupStrokeOrderView(strokes: strokes, text: text)
+                    }
+                } else if model.strokesLoading {
+                    Section(text(.kanjiStrokeOrder)) {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 if !info.on.isEmpty {
                     Section(text(.kanjiOnReadings)) {
@@ -955,6 +975,10 @@ struct LookupKanjiDetail: View {
         }
         .presentationDragIndicator(.visible)
         .task { words = await lookup.kanjiWords(info.literal) }
+        .task(id: model.hasStrokes) {
+            guard let character = info.literal.first else { return }
+            strokes = model.strokes(for: character)
+        }
     }
 }
 
