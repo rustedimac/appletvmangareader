@@ -5,6 +5,8 @@ import MangaCore
 /// from the in-reader menu keep their own settings.
 struct ReaderDefaultsView: View {
     @Environment(AppModel.self) private var model
+    /// Apple TV: Reset to Defaults waits for OK.
+    @State private var confirmsReset = false
 
     private static let widths: [Double] = [0.4, 0.5, 0.6, 0.75, 0.9, 1.0]
     private static let steps: [Double] = [0.5, 0.75, 0.9]
@@ -16,6 +18,19 @@ struct ReaderDefaultsView: View {
 
     private var settings: Binding<ReaderSettings> {
         Binding(get: { model.defaultReaderSettings }, set: { model.setDefaultReaderSettings($0) })
+    }
+
+    /// iPhone and iPad reset at once and offer Undo; Apple TV asks first.
+    private func reset() {
+        if Platform.isTV {
+            confirmsReset = true
+            return
+        }
+        let previous = model.defaultReaderSettings
+        model.setDefaultReaderSettings(.default)
+        model.undoCenter.post("Reader settings reset to defaults") { [model] in
+            model.setDefaultReaderSettings(previous)
+        }
     }
 
     var body: some View {
@@ -337,8 +352,17 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                Button("Reset to Defaults") { model.setDefaultReaderSettings(.default) }
+                Button("Reset to Defaults") { reset() }
+                    // Greyed when there is nothing to reset (Apple TV keeps it
+                    // focusable, the last stop on the page).
+                    .disabled(!Platform.isTV && model.defaultReaderSettings == ReaderSettings.default.normalizedPairing)
                     .accessibilityIdentifier("readerDefaults.reset")
+                    .alert("Reset reader settings to their defaults?", isPresented: $confirmsReset) {
+                        Button("Reset", role: .destructive) { model.setDefaultReaderSettings(.default) }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Series you changed yourself keep their own settings.")
+                    }
             } footer: {
                 SettingsFooter("Changes made while reading are saved for that series and win over these defaults.")
             }
