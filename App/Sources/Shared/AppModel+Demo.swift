@@ -20,6 +20,7 @@ extension AppModel {
         let manyCategories = ProcessInfo.processInfo.arguments.contains("-demoManyCategories")
         // `-demoReleases`: Demo Suwayomi's series 1 has two release groups.
         let releases = ProcessInfo.processInfo.arguments.contains("-demoReleases")
+        let longText = ProcessInfo.processInfo.arguments.contains("-demoLongText")
         let latency = UITestingSeed.value(after: "-demoLatency").flatMap { Int($0) }.map { Duration.milliseconds($0) }
         makeClient = { config, _, scope, _ in
             // Scoped copies of one instance per server share its progress.
@@ -32,6 +33,9 @@ extension AppModel {
                 // than fit on one row.
                 if manyCategories && config.kind == .kavita { server.extraCategories = 8 }
                 if releases && config.kind == .suwayomi { server.mixesReleases = true }
+                // `-demoLongText`: those chapters get titles and team
+                // names too long for a row (FullTextUITests).
+                if longText && config.kind == .suwayomi { server.usesLongText = true }
                 return server
             }()
             demos[config.id] = base
