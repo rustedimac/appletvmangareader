@@ -44,11 +44,10 @@ struct LookupSettingsView: View {
         }
         .settingsPage("Japanese Look Up", systemImage: "character.book.closed")
         .task { model.refreshAvailable() }
-        .confirmationDialog("Delete the dictionary?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { model.delete() }
-                .accessibilityIdentifier("lookupSettings.confirmDelete")
-        } message: {
-            Text("Look Up stops working until the dictionary is downloaded again.")
+        .confirmDestructive("Delete the dictionary?", isPresented: $confirmingDelete,
+                            action: "Delete", actionID: "lookupSettings.confirmDelete",
+                            message: "Look Up stops working until the dictionary is downloaded again.") {
+            model.delete()
         }
     }
 
