@@ -149,9 +149,52 @@ Suwayomi goes through the image readers; format labels don't apply.
     400 pt wide, otherwise one column of at most 600 pt. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
     is fetched ahead of time.
-  - Settings (font size, serif or sans, line spacing, theme Dark / Sepia /
-    Light, one or two columns) apply live and are saved per profile, like a
-    Kindle, not per book.
+  - Settings apply live and are saved per profile, like a Kindle, not per
+    book, in three groups: Text (size, Language, Font), Color (theme Dark /
+    Sepia / Light, Text Color) and Layout (line spacing, columns, Justify).
+  - Fonts per language (2026-12-04, John: "serif, sans serif only works on
+    english"). A Latin serif has no CJK characters, so Japanese, Korean and
+    Chinese text used to fall back to the system gothic. Now the book's
+    script (`BookScript`: Latin, Japanese, Korean, Chinese Simplified /
+    Traditional) comes from the series' Language setting when set by hand,
+    else the EPUB's `dc:language`, else the text itself
+    (`BookScript.detect`: kana means Japanese, hangul Korean, Han only
+    Chinese, Simplified vs Traditional by common differing characters).
+    The Font row picks for that script and each script keeps its own pick
+    (`BookSettings.fonts`); the other scripts' picks are the font's cascade
+    list, and the text carries the language attribute so shared Han
+    characters take the right regional form.
+    - Choices (`BookTypeface.choices`): Latin Serif (New York), Sans Serif,
+      Georgia, Charter, Baskerville, Avenir Next; Japanese Koburi Mincho,
+      Shippori Mincho, Zen Old Mincho (shipped), Hiragino Mincho, Gothic
+      (Hiragino Sans), Maru Gothic, Klee; Korean Nanum Myeongjo, MaruBuri,
+      RIDIBatang (shipped), Gothic (Apple SD Gothic Neo), AppleMyungjo,
+      Nanum Gothic; Chinese Hei (PingFang), Song (Songti), Kai (Kaiti).
+      The first one the device has is the default, so Japanese books open
+      in Koburi Mincho and Korean books in Nanum Myeongjo.
+    - Shipped fonts (`BookTypeface.Source.bundled`): the files and their
+      OFL 1.1 licence texts are in `App/Resources/Fonts` (about 77 MB,
+      Regular and Bold where the family has a Bold), on every device
+      including Apple TV. `BookFontLibrary` registers them for the process
+      the first time a book needs one. Korean block quotes are set in Gowun
+      Batang (`BookTypeface.quoteTypeface`), which isn't in the menu. A
+      MangaCore test checks every listed file is in the folder with a
+      licence beside it.
+    - `BookFontLibrary` lists only what the device has. Apple TV has fewer
+      system fonts (no Hiragino Mincho, no Korean system serif, no
+      Charter), so its lists are shorter. iPhone and iPad also list Apple's downloadable system fonts
+      ("Myeongjo (Download)"); picking one downloads it, the page changes
+      when it arrives, and each launch registers it again (instant once
+      downloaded). A picked font the device lacks reads in the script's
+      first available font.
+  - Text Color: Theme (the theme's own) or a preset, kept per theme
+    (`BookSettings.textColors`) and offered only where it reaches 7:1 on
+    that page (`BookTextColor.choices(for:)`), so a dark ink picked for
+    Sepia never lands on the Dark page.
+  - Reader Options over Light and Sepia pages sit on a solid dark ground
+    (iPhone/iPad sheet and popover; Apple TV drawer under its glass): the
+    light page showing through the glass washed out the white titles and
+    blue values.
   - Contents: on Apple TV the drawer's Contents tab lists the table of
     contents and jumps there. On iPhone and iPad the list is the bottom
     bar's Chapters panel (below), not a tab of the options.

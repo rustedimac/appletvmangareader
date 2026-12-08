@@ -22,10 +22,10 @@ Fixed rules on top:
     slower VMs the full tvOS suite ran past the 3-hour job limit (PR #270,
     2026-12-04); on the Mac it takes about 25 minutes. Pass tvos_full=true /
     ios_full=true.
-  - PR iOS jobs stay on the Mac until iOS UI tests are reliable on GitHub
-    (CI plan step 3: 9 of 15 failed there on timing on 2026-12-06). Set
-    CI_IOS_ON_GITHUB=on (repo variable) to let the router weigh GitHub for
-    them too.
+  - PR iOS jobs are weighed like the others since 2026-12-07 (the Mac's
+    line reached 26 iOS jobs, about 8 hours, while GitHub sat idle; the
+    iOS tests now wait longer and retry once on GitHub, PR #368). Set the
+    repo variable CI_IOS_ON_GITHUB=off to keep them on the Mac again.
 
 The Mac's runners are its 3 simulator slots (mac_slot.py, John's RAM limit);
 GitHub's free plan runs at most 5 macOS jobs at once. GitHub's jobs use the
@@ -49,7 +49,7 @@ import urllib.request
 MAC_CAP = int(os.environ.get("CI_MAC_CAP", "3"))
 HOSTED_CAP = int(os.environ.get("CI_HOSTED_CAP", "5"))
 MAC_LABEL = "mangareader-mac"
-IOS_ON_GITHUB = os.environ.get("CI_IOS_ON_GITHUB", "") == "on"
+IOS_ON_GITHUB = os.environ.get("CI_IOS_ON_GITHUB", "") != "off"
 
 # Typical minutes per job, from runs on 2026-12-06 (CI plan): the Mac is the
 # M4 Pro MacBook through mac_slot; GitHub is the xcode-27 image.

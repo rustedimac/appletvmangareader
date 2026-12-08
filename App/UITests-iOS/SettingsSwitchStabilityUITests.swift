@@ -187,14 +187,14 @@ final class SettingsSwitchStabilityUITests: XCTestCase {
 
     private func openSettings() {
         let inBar = app.tabBars.buttons["Settings"]
-        if inBar.waitForExistence(timeout: 15) {
+        if inBar.waitForExistence(slow: 15) {
             inBar.tap()
         } else {
             let other = app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
-            XCTAssertTrue(other.waitForExistence(timeout: 5), "No Settings tab:\n\(app.debugDescription)")
+            XCTAssertTrue(other.waitForExistence(slow: 5), "No Settings tab:\n\(app.debugDescription)")
             other.tap()
         }
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "Settings didn't open")
         for _ in 0..<6 { app.swipeDown() }
     }

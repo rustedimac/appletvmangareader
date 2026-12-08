@@ -15,6 +15,9 @@ final class AppModel {
     @ObservationIgnored let pins: PINStore
     /// Which PIN-protected profiles are unlocked this session.
     private(set) var locks = ProfileLocks()
+    /// The Undo notice at the bottom of the iPhone and iPad screens
+    /// (`UndoCenter`, `UndoBar`).
+    let undoCenter = UndoCenter()
     /// Bumped whenever a PIN is set or removed. The Keychain isn't
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
@@ -159,6 +162,9 @@ final class AppModel {
                              sharedServers: KeychainSharedServerStore(),
                              deviceSettings: UserDefaultsStore())
         model.installFreeLibraryIfNeeded()
+        // Series settings saved as full copies keep only what differs from
+        // the default, so default changes reach them (overlap audit O-01).
+        if model.state.hasLegacyReaderOverrides { model.update { _ = $0.adoptSparseReaderOverrides() } }
         #if os(iOS)
         model.adoptSinglePageDefault(flags: .standard)
         model.installDownloads(uiTesting: false)
@@ -761,7 +767,7 @@ final class AppModel {
         await refreshUnreadCount(ref)
     }
 
-    private func refreshUnreadCount(_ ref: SeriesRef) async {
+    func refreshUnreadCount(_ ref: SeriesRef) async {
         await refreshProgressOverride(ref)
         refreshHomeAfterReading(ref)
     }

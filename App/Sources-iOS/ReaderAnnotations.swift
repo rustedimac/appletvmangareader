@@ -421,7 +421,8 @@ final class ReaderAnnotations {
         return "layers \(layers), active \(active), inked pages \(inked.count), annotating \(isAnnotating ? "on" : "off"), "
             + "visible \(visibleLayers.count), shown \(showsAnnotations ? "on" : "off"), "
             + "ink on screen \(canvasesShowingInk), pencil \(pencilDraws ? "on" : "off"), "
-            + "page \(hidesPage ? "hidden" : "shown")"
+            + "page \(hidesPage ? "hidden" : "shown"), "
+            + "ink touch \(inkTouchesDown ? "down" : "up")"
     }
 
     // MARK: Stores
