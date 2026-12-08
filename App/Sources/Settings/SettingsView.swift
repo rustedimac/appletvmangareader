@@ -150,6 +150,8 @@ struct SettingsView: View {
 
         HistorySettingsSection()
 
+        SearchSettingsSection()
+
         Section(settingsHeader: "Sync and Backup") {
             NavigationLink {
                 // Restoring a backup rewrites library choices and settings.
@@ -466,6 +468,30 @@ private struct HistorySettingsSection: View {
                                 message: "\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.") {
                 model.clearHistoryAndStats()
             }
+        }
+    }
+}
+
+/// Settings > Search, for this profile: results By Server (a shelf per
+/// server, the default) or Merged (one list), and whether the recent
+/// searches are kept (off also clears them). Not offered to a guest, who
+/// keeps no recents.
+private struct SearchSettingsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section {
+            SettingsPicker("Results", selection: Binding(get: { model.searchPreferences.mergesServers },
+                                                         set: { model.setMergesSearchResults($0) }),
+                           options: [false, true], systemImage: "square.stack") { $0 ? "Merged" : "By Server" }
+                .accessibilityIdentifier("settings.searchResults")
+            Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
+                                                         set: { model.setKeepsRecentSearches($0) }))
+                .accessibilityIdentifier("settings.keepRecentSearches")
+        } header: {
+            SettingsHeader("Search")
+        } footer: {
+            SettingsFooter("Merged lists every server's results together, best match first. Search shows your last \(SearchPreferences.recentLimit) searches when you select the search field; turning them off clears them.")
         }
     }
 }
