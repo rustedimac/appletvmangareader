@@ -151,6 +151,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
             if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { model.updateBrowse { $0.showsProgressPercent = true } }
             model.applyUITestingHomeLayout()
+            model.applyUITestingReaderMode()
             #if os(iOS)
             model.installDownloads(uiTesting: true)
             #endif
