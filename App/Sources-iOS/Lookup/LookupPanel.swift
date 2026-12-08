@@ -498,7 +498,14 @@ struct LookupCardView: View {
     /// their dictionary numbers either way.
     @ViewBuilder
     private var senses: some View {
-        if let pick = card.pick {
+        if lookup.meaningsSettling {
+            // The sentence is still being read (the background translation or
+            // Apple Intelligence): grey bars where the meanings go, so they
+            // appear once, already in order, instead of jumping after a tap.
+            senseList(Array(card.senses.indices.prefix(3)), id: "lookup.card.settling")
+                .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
+        } else if let pick = card.pick {
             let others = card.senses.indices.filter { !pick.senses.contains($0) }
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(text(.inThisSentence))
