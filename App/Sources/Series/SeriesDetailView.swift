@@ -1187,20 +1187,26 @@ private struct ChapterRow: View {
                     if let badge = chapter.format?.badge {
                         FormatBadge(text: badge)
                     }
+                    // Date, pages, then the release group (John,
+                    // 2026-12-08): the group is the one that gives way.
+                    if let date = chapter.updatedAt {
+                        Text(date, format: .dateTime.year().month().day())
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                            .layoutPriority(2)
+                    }
+                    Text(chapter.rowDetail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .layoutPriority(2)
                     if let group {
                         Text(group)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .accessibilityIdentifier("chapter.group")
-                    }
-                    Text(chapter.rowDetail)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    if let date = chapter.updatedAt {
-                        Text(date, format: .dateTime.year().month().day())
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -1369,13 +1375,9 @@ private struct ChapterRow: View {
     #endif
 
     #if os(iOS)
-    /// "Kizen Manga · 20 pages · Nov 15, 2023": the group first, when the
-    /// series has more than one, so it's what stays when the line is cut.
-    private var touchDetail: String {
-        var parts = [group ?? "", chapter.rowDetail]
-        if let date = chapter.updatedAt { parts.append(date.formatted(.dateTime.year().month().day())) }
-        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
+    /// "Nov 15, 2023 · 20 pages · Kizen Manga" (`Chapter.detailLine`): the
+    /// date first, the group last, so the group is what gets cut.
+    private var touchDetail: String { chapter.detailLine(group: group) }
     #endif
 
     private var icon: String {

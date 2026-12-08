@@ -37,6 +37,21 @@ public extension Chapter {
         if readState == .unread, pageCount > 0, format?.isText != true { return pageCount == 1 ? "1 page" : "\(pageCount) pages" }
         return readLabel
     }
+
+    /// The second line of a chapter row: "Jan 26, 2023 · 17 pages ·
+    /// Kizen Manga". The date comes first because it's what people look
+    /// for, and the release group last, so a long group name is what gets
+    /// cut short when the line runs out of room (John, 2026-12-08). The
+    /// date is passed in already formatted, so the order is testable on
+    /// any locale.
+    static func detailLine(date: String?, rowDetail: String, group: String?) -> String {
+        [date ?? "", rowDetail, group ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// `detailLine` with this chapter's own date and progress.
+    func detailLine(group: String?) -> String {
+        Self.detailLine(date: updatedAt?.formatted(.dateTime.year().month().day()), rowDetail: rowDetail, group: group)
+    }
 }
 
 /// The main button on series detail.
