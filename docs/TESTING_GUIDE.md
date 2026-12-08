@@ -219,6 +219,7 @@ server behaviour is worth a look.
 | WTN-08 | D | Long chapter | 100+ pages stays smooth, no memory warning or crash after 5 minutes; swipe scrolling feels smooth | manual |
 | WTN-09 | A | Frame rate | Flinging the strip with the frame-rate meter on reports frames and no long stalls (CI simulator, loose limit); the meter's frame timing math is right | `WebtoonSmoothnessUITests`, `FrameStatsTests` |
 | WTN-10 | D | 120 Hz on ProMotion | Settings > Diagnostics > Frame Rate Meter on a ProMotion iPhone/iPad: drag and fling show 120 Hz and under 5 ms/s hitches once pages are loaded; 60 Hz on other screens | manual (docs/PERFORMANCE.md) |
+| WTN-11 | A | No bump at page changes | Opening the vertical reader from Home (demo servers, a heavy reader's saved state) and swiping across pages: the meter counts the page changes, and the frames right after them are no later than the rest (`pagehitches`, `pageworstms`); the position is saved once the strip rests | `WebtoonSmoothnessUITests`, `FrameStatsTests` |
 
 ### 3.7 Book reader (EPUB, text)
 
