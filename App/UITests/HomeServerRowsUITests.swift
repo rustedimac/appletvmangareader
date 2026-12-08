@@ -163,7 +163,7 @@ final class HomeServerRowsUITests: XCTestCase {
     }
 
     func testRowPerServerOption() {
-        launch(["-demoContinueReading"])
+        launch()
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
         openCustomizeHome()
         XCTAssertEqual(app.buttons["homeLayout.serverRows"].value as? String, "All in One Row", "merged is the default")
@@ -175,16 +175,26 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertEqual(kavita.label, "Recently Updated · Demo Kavita")
         XCTAssertTrue(app.staticTexts["shelf.Demo Suwayomi.recentlyUpdated"].exists)
         XCTAssertFalse(app.staticTexts["shelf.recentlyUpdated"].exists)
-        // Continue Reading stays one row for every server (John, 2026-12-08).
-        XCTAssertTrue(app.staticTexts["shelf.continueReading"].exists, "Continue Reading isn't one row")
-        XCTAssertFalse(app.staticTexts["shelf.Demo Kavita.continueReading"].exists, "Continue Reading split per server")
-        XCTAssertFalse(app.staticTexts["shelf.Demo Suwayomi.continueReading"].exists, "Continue Reading split per server")
 
         openCustomizeHome()
         choose("homeLayout.serverRows", "All in One Row")
         selectTab("Home")
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
         XCTAssertFalse(kavita.exists)
+    }
+
+    /// Row per Server splits Recently Updated and Newly Added, never
+    /// Continue Reading, which stays one row for every server (John,
+    /// 2026-12-08).
+    func testRowPerServerKeepsContinueReadingInOneRow() {
+        launch(["-demoContinueReading", "-homePerServer"])
+        let continueReading = app.staticTexts["shelf.continueReading"]
+        XCTAssertTrue(continueReading.waitForExistence(timeout: 15), "Continue Reading isn't one row")
+        XCTAssertEqual(continueReading.label, "Continue Reading")
+        XCTAssertFalse(app.staticTexts["shelf.Demo Kavita.continueReading"].exists, "Continue Reading split per server")
+        XCTAssertFalse(app.staticTexts["shelf.Demo Suwayomi.continueReading"].exists, "Continue Reading split per server")
+        XCTAssertTrue(app.staticTexts["shelf.Demo Kavita.recentlyUpdated"].waitForExistence(timeout: 10),
+                      "Recently Updated isn't per server")
     }
 
     /// See All on a row's header (John, 2026-12-06): Up from the posters

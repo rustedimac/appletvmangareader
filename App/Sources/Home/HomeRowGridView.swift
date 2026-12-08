@@ -64,6 +64,10 @@ struct HomeRowGridView: View {
                     Spacer(minLength: 0)
                     layoutSwitch
                 }
+                // Up from any poster of the first row reaches the switch,
+                // not only from the poster under it.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .tvFocusSection()
                 #endif
                 content
             }
