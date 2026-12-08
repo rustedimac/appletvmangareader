@@ -56,6 +56,8 @@ struct SeriesPoster: View {
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
     @State private var markError: String?
+    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
+    @State private var confirmsSeriesUnread = false
     /// Whether this poster's button has focus (moves the title down).
     @FocusState private var isPosterFocused: Bool
 
@@ -68,6 +70,15 @@ struct SeriesPoster: View {
             } message: {
                 Text(markError ?? "")
             }
+            .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
+                Task {
+                    do {
+                        try await model.markSeriesUnread(series.ref)
+                    } catch {
+                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    }
+                }
+            })
             // Grids that fill right to left flip only the layout, not the text.
             .environment(\.layoutDirection, .leftToRight)
             .onAppear {
@@ -309,13 +320,7 @@ struct SeriesPoster: View {
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
                 Button {
-                    Task {
-                        do {
-                            try await model.markSeriesUnread(series.ref)
-                        } catch {
-                            markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                        }
-                    }
+                    confirmsSeriesUnread = true
                 } label: {
                     Label("Mark Series as Unread", systemImage: "circle")
                 }
@@ -798,5 +803,22 @@ struct FormatBadge: View {
         CoverTag(text: text)
             .accessibilityIdentifier(identifier)
             .accessibilityLabel(text)
+    }
+}
+
+/// "Mark Series as Unread" from a poster's or list row's menu. No chapter
+/// list is at hand there to put back with Undo, so it asks first on every
+/// device (the series page offers Undo on iPhone and iPad instead).
+struct ConfirmSeriesUnread: ViewModifier {
+    @Binding var isPresented: Bool
+    let perform: @MainActor () -> Void
+
+    func body(content: Content) -> some View {
+        content.alert("Mark the whole series as unread?", isPresented: $isPresented) {
+            Button("Mark as Unread", role: .destructive, action: perform)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every chapter shows as unread and your place in the series is cleared.")
+        }
     }
 }

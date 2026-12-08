@@ -14,7 +14,7 @@ final class ReleaseGroupsUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoReleases",
                                "-uiTestingOpenLink", "series:Demo Suwayomi:1"]
         app.launch()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 15), "No series page")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 15), "No series page")
     }
 
     /// Every chapter row's id. The list only builds rows near the screen,
@@ -53,7 +53,7 @@ final class ReleaseGroupsUITests: XCTestCase {
 
     func testPickReleaseFillsGapsThenOnlyItsOwn() {
         let release = app.buttons["series.release"]
-        XCTAssertTrue(release.waitForExistence(timeout: 10), "No Release menu")
+        XCTAssertTrue(release.waitForExistence(slow: 10), "No Release menu")
         scrollToChapters()
         XCTAssertEqual(release.value as? String, "All Releases")
         XCTAssertEqual(chapterIDs.count, 8, "All Releases lists every release")
@@ -62,7 +62,7 @@ final class ReleaseGroupsUITests: XCTestCase {
 
         release.tap()
         let lantern = app.buttons["Lantern Scans (5)"]
-        XCTAssertTrue(lantern.waitForExistence(timeout: 5), "Menu lists the team with its count")
+        XCTAssertTrue(lantern.waitForExistence(slow: 5), "Menu lists the team with its count")
         XCTAssertTrue(app.buttons["Harbor Team (3)"].exists)
         snapshot("release-menu")
         lantern.tap()
@@ -73,7 +73,7 @@ final class ReleaseGroupsUITests: XCTestCase {
         snapshot("release-lantern")
 
         release.tap()
-        XCTAssertTrue(fillGaps.waitForExistence(timeout: 5), "No Fill Gaps item")
+        XCTAssertTrue(fillGaps.waitForExistence(slow: 5), "No Fill Gaps item")
         fillGaps.tap()
         XCTAssertTrue(app.buttons["chapter.1-4H"].waitForNonExistence(timeout: 5), "Harbor's 4 leaves the list")
         XCTAssertEqual(chapterIDs, ["chapter.1-1L", "chapter.1-2L", "chapter.1-3L", "chapter.1-5L", "chapter.1-6L"],
@@ -85,8 +85,8 @@ final class ReleaseGroupsUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoReleases",
                                "-uiTestingOpenLink", "series:Demo Suwayomi:2"]
         app.launch()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.2-'")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 15))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.2-'")).firstMatch.waitForExistence(slow: 10))
         XCTAssertFalse(app.buttons["series.release"].exists)
     }
 }

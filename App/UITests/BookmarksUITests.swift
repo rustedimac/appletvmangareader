@@ -278,6 +278,11 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(focused.identifier.hasPrefix("stats.day."),
                       "Down from the range tabs didn't reach a day. Focus: \(focusedDescription())")
         attachScreenshot("stats-week-calendar")
+        // Most Read, under the calendar: this week series 1 (67 min) leads
+        // series 2 (56 min).
+        let top = element("stats.mostRead.1"), next = element("stats.mostRead.2")
+        XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 1 isn't under Most Read")
+        XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
         choose(today)
 
         XCTAssertTrue(element("stats.day.title").waitForExistence(timeout: 10), "The day didn't open")
