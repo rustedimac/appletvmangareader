@@ -16,6 +16,8 @@ struct LookupPanel: View {
     /// No Japanese voice to speak with: Speak opens the Voice page, which
     /// says how to download one (John, 2026-12-02).
     @State private var showsVoiceSetup = false
+    @State private var savedWords = WordListModel.shared
+    @AppStorage(LookupChipColors.key) private var chipColors = LookupChipColors.standard
 
     private var text: LookupText { lookup.text }
 
@@ -34,7 +36,7 @@ struct LookupPanel: View {
                                        range: selection.token?.range,
                                        canTranslateMeanings: !LookupTranslation.isSimulator)
                     } else if let token = selection.token, token.isUnknownJapanese {
-                        LookupUnknownCard(surface: token.surface, kanji: lookup.kanji(in: token.surface), text: lookup.text)
+                        LookupUnknownCard(surface: token.surface, kanji: lookup.kanji(in: token.surface), lookup: lookup, text: lookup.text)
                     }
                 }
             }
@@ -46,7 +48,7 @@ struct LookupPanel: View {
         .overlay(alignment: .topTrailing) {
             if let onClose {
                 Button(action: onClose) {
-                    Image(systemName: "xmark")
+                    Image(panelName: "xmark")
                         .font(.body.weight(.semibold))
                         .frame(width: Size.minTarget, height: Size.minTarget)
                         .contentShape(Rectangle())
@@ -108,7 +110,7 @@ struct LookupPanel: View {
                     Button {
                         UIPasteboard.general.string = selection.bubble.text
                     } label: {
-                        Label(text(.copySentence), systemImage: "doc.on.doc")
+                        Label(text(.copySentence), panelImage: "doc.on.doc")
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -124,7 +126,7 @@ struct LookupPanel: View {
                         showsVoiceSetup = true
                     }
                 } label: {
-                    Label(text(.speak), systemImage: lookup.speakerSymbol("sentence"))
+                    Label(text(.speak), panelImage: lookup.speakerSymbol("sentence"))
                 }
                 .accessibilityAddTraits(lookup.speaking == "sentence" ? .isSelected : [])
                 .accessibilityIdentifier("lookup.speakSentence")
@@ -132,10 +134,11 @@ struct LookupPanel: View {
                     Button {
                         lookup.requestTranslation()
                     } label: {
-                        Label(text(.translateSentence), systemImage: "translate")
+                        Label(text(.translateSentence), panelImage: "translate")
                     }
                     .accessibilityIdentifier("lookup.translate")
                 }
+                saveButton(lookup.phraseEntry, kind: .phrase, id: "lookup.savePhrase")
                 LookupLanguageMenu(lookup: lookup, systemTargets: systemTargets)
             }
             .buttonStyle(.bordered)
@@ -151,6 +154,12 @@ struct LookupPanel: View {
         }
     }
 
+    /// Save Phrase / Save Word (docs/WORD_LIST.md): the Word List's book,
+    /// filled once saved; a second tap takes it out again.
+    private func saveButton(_ entry: WordListEntry?, kind: WordListEntry.Kind, id: String) -> some View {
+        LookupSaveButton(lookup: lookup, entry: entry, kind: kind, id: id)
+    }
+
     private var translation: some View {
         LookupTranslationResult(lookup: lookup, result: lookup.translation, id: "lookup.translation")
     }
@@ -162,7 +171,10 @@ struct LookupPanel: View {
     /// know (names, sound effects, misreads) get a dashed outline and open
     /// their kanji. Punctuation stays out.
     private func words(_ selection: LookupSession.Selection) -> some View {
-        LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+        // Dictionary entries already in the Word List: their chips carry its
+        // book, whatever spelling or reading they were saved under.
+        let saved = Set(savedWords.list.entries.compactMap { $0.kind == .word ? $0.entryID : nil })
+        return LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
             // Hold then drag picked a run the dictionary knows whole (ご機嫌様
             // over ご機嫌 + 様): it leads, selected, while its card shows.
             if let run = selection.run {
@@ -174,17 +186,39 @@ struct LookupPanel: View {
             ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
                 if token.isWord || token.isUnknownJapanese {
                     let level = lookup.jlptLevel(token)
-                    Button(token.surface) { lookup.selectToken(index) }
+                    let kind = token.match.flatMap { LookupWordKind.of($0.entry.senses.first?.partsOfSpeech ?? []) }
+                    let tint: Color? = switch chipColors {
+                    case .jlpt: level.map(LookupWordColors.color)
+                    case .partOfSpeech: kind.map(LookupWordColors.color)
+                    case .none: nil
+                    }
+                    // Never colour alone: VoiceOver says what the colour means.
+                    let meaning: String? = switch chipColors {
+                    case .jlpt: level.map { lookup.text(.jlpt, String($0)) }
+                    case .partOfSpeech: kind.map { lookup.text($0.label) }
+                    case .none: nil
+                    }
+                    let isSaved = token.match.map { saved.contains($0.entry.id) } ?? false
+                    Button { lookup.selectToken(index) } label: {
+                        HStack(spacing: Space.xs) {
+                            Text(token.surface)
+                            if isSaved {
+                                Image(panelName: "character.book.closed.fill")
+                                    .font(.caption)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
                         .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord,
-                                   tint: level.map(LookupWordColors.color))
+                                   tint: tint)
                         .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
-                        // Never colour alone: VoiceOver says the level too.
-                        .accessibilityValue(level.map { lookup.text(.jlpt, String($0)) }
-                                            ?? (token.isWord ? "" : lookup.text(.notInDictionaryShort)))
+                        .accessibilityValue([meaning ?? (token.isWord ? nil : lookup.text(.notInDictionaryShort)),
+                                             isSaved ? lookup.text(.saved) : nil]
+                                            .compactMap { $0 }.joined(separator: ", "))
                         .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
                 }
             }
-            LookupWordColorsButton(text: lookup.text)
+            LookupWordColorsButton(text: lookup.text, colors: chipColors)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.words")
@@ -342,7 +376,7 @@ struct LookupCardView: View {
                     .accessibilityIdentifier("lookup.card.form")
             }
             if let mended {
-                Label(mended, systemImage: "text.viewfinder")
+                Label(mended, panelImage: "text.viewfinder")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -392,7 +426,7 @@ struct LookupCardView: View {
                     Button {
                         lookup.speak(card.reading ?? card.word, key: "word")
                     } label: {
-                        Image(systemName: lookup.speakerSymbol("word"))
+                        Image(panelName: lookup.speakerSymbol("word"))
                             .frame(width: Size.minTarget, height: Size.minTarget)
                             .contentShape(Rectangle())
                     }
@@ -419,7 +453,7 @@ struct LookupCardView: View {
                         Button {
                             showsLevelNote.toggle()
                         } label: {
-                            Image(systemName: "info.circle")
+                            Image(panelName: "info.circle")
                                 .font(.caption)
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .contentShape(Rectangle())
@@ -442,6 +476,11 @@ struct LookupCardView: View {
                     }
                 }
             }
+            // Under the word's details, apart from the speaker.
+            LookupSaveButton(lookup: lookup, entry: lookup.wordEntry, kind: .word, id: "lookup.card.saveWord")
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .padding(.top, Space.xs)
         }
     }
 
@@ -459,7 +498,14 @@ struct LookupCardView: View {
     /// their dictionary numbers either way.
     @ViewBuilder
     private var senses: some View {
-        if let pick = card.pick {
+        if lookup.meaningsSettling {
+            // The sentence is still being read (the background translation or
+            // Apple Intelligence): grey bars where the meanings go, so they
+            // appear once, already in order, instead of jumping after a tap.
+            senseList(Array(card.senses.indices.prefix(3)), id: "lookup.card.settling")
+                .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
+        } else if let pick = card.pick {
             let others = card.senses.indices.filter { !pick.senses.contains($0) }
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(text(.inThisSentence))
@@ -526,7 +572,7 @@ struct LookupCardView: View {
     }
 
     private var kanji: some View {
-        LookupKanjiList(kanji: card.kanji, text: text)
+        LookupKanjiList(kanji: card.kanji, lookup: lookup, text: text)
     }
 
     static func readings(_ info: KanjiInfo) -> String {
@@ -562,7 +608,7 @@ struct LookupCardView: View {
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "checkmark")
+                        Image(panelName: "checkmark")
                             .font(.subheadline.weight(.semibold))
                             .opacity(row.candidate == candidate ? 1 : 0)
                     }
@@ -685,7 +731,7 @@ struct LookupDictionaryStatus: View {
                 }
                 .accessibilityIdentifier("lookup.dictionary.installing")
             case .installed:
-                Label("Dictionary installed", systemImage: "checkmark.circle")
+                Label("Dictionary installed", panelImage: "checkmark.circle")
                     .font(.subheadline)
                     .accessibilityIdentifier("lookup.dictionary.installed")
             }
@@ -701,11 +747,36 @@ struct LookupDictionaryStatus: View {
     }
 }
 
+/// Saves the selected word or phrase to the Word List, or adds this page to
+/// one already saved. Its label says which (`WordSaveState`).
+struct LookupSaveButton: View {
+    let lookup: LookupSession
+    let entry: WordListEntry?
+    let kind: WordListEntry.Kind
+    let id: String
+    @State private var words = WordListModel.shared
+
+    var body: some View {
+        let state = lookup.saveState(entry, in: words)
+        Button {
+            lookup.toggleSave(entry, in: words)
+        } label: {
+            Label(state.title(lookup.text, kind: kind), panelImage: state.symbol)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .disabled(entry == nil)
+        .accessibilityAddTraits(state == .saved ? .isSelected : [])
+        .accessibilityIdentifier(id)
+        .sensoryFeedback(.selection, trigger: state)
+    }
+}
+
 /// The card for Japanese the dictionary doesn't know: what it may be, and
 /// its kanji, so a misread shows itself (潤 "wet" where the page has 猥).
 struct LookupUnknownCard: View {
     let surface: String
     let kanji: [KanjiInfo]
+    let lookup: LookupSession
     let text: LookupText
 
     var body: some View {
@@ -720,7 +791,7 @@ struct LookupUnknownCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("lookup.card.unknown")
             if !kanji.isEmpty {
-                LookupKanjiList(kanji: kanji, text: text)
+                LookupKanjiList(kanji: kanji, lookup: lookup, text: text)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -732,31 +803,24 @@ struct LookupUnknownCard: View {
 }
 
 /// A word's kanji: meanings, readings, strokes and grade, under a divider.
+/// A tap on one opens its page (`LookupKanjiDetail`, John 2026-12-07).
 struct LookupKanjiList: View {
     let kanji: [KanjiInfo]
+    let lookup: LookupSession
     let text: LookupText
+    @State private var opened: LookupOpenedKanji?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Divider()
             ForEach(kanji, id: \.literal) { info in
-                HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-                    Text(info.literal)
-                        .font(.title2)
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(info.meanings.prefix(4).joined(separator: ", "))
-                            .font(.subheadline)
-                        Text(LookupCardView.readings(info))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if let detail = LookupCardView.detail(info, text) {
-                            Text(detail)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                Button {
+                    opened = LookupOpenedKanji(info: info)
+                } label: {
+                    row(info)
                 }
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("lookup.kanji.\(info.literal)")
             }
             if text.language != "en" {
                 Text(text(.kanjiInEnglish))
@@ -764,7 +828,157 @@ struct LookupKanjiList: View {
                     .foregroundStyle(.secondary)
             }
         }
+        // A container of its own, so the rows keep their own ids (lookup.kanji.<kanji>).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.card.kanji")
+        .sheet(item: $opened) { opened in
+            LookupKanjiDetail(info: opened.info, lookup: lookup, text: text)
+        }
+    }
+
+    private func row(_ info: KanjiInfo) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            Text(info.literal)
+                .font(.title2)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(info.meanings.prefix(4).joined(separator: ", "))
+                    .font(.subheadline)
+                Text(LookupCardView.readings(info))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let detail = LookupCardView.detail(info, text) {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // It opens a page: the chevron says so.
+            Image(panelName: "chevron.forward")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The kanji a tap opened (`LookupKanjiList`).
+struct LookupOpenedKanji: Identifiable {
+    var info: KanjiInfo
+    var id: String { info.literal }
+}
+
+/// One kanji's page: every meaning, its on and kun readings, strokes and
+/// grade, and common words written with it. One level only (John,
+/// 2026-12-07): nothing on it opens another page, so one swipe down or the
+/// close button is always the way back to the card.
+struct LookupKanjiDetail: View {
+    let info: KanjiInfo
+    let lookup: LookupSession
+    let text: LookupText
+    @Environment(\.dismiss) private var dismiss
+    @State private var words: [LookupKanjiWord]?
+    @State private var model = LookupModel.shared
+    /// KanjiVG's strokes, once the stroke file is here (nil: none, or not yet).
+    @State private var strokes: [String]?
+    /// The character large enough to see its strokes; grows with text size.
+    @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 72
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(alignment: .center, spacing: Space.m) {
+                        Text(info.literal)
+                            .font(.system(size: glyphSize)) // design-ok: the kanji itself, scaled with Dynamic Type
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text(info.meanings.joined(separator: ", "))
+                                .font(.title3)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let detail = LookupCardView.detail(info, text) {
+                                Text(detail)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("lookup.kanjiDetail.literal")
+                } footer: {
+                    if text.language != "en" { Text(text(.kanjiInEnglish)) }
+                }
+                if let strokes, !strokes.isEmpty {
+                    Section(text(.kanjiStrokeOrder)) {
+                        LookupStrokeOrderView(strokes: strokes, text: text)
+                    }
+                } else if model.strokesLoading {
+                    Section(text(.kanjiStrokeOrder)) {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                if !info.on.isEmpty {
+                    Section(text(.kanjiOnReadings)) {
+                        Text(info.on.joined(separator: "、"))
+                            .font(.title3)
+                            .textSelection(.enabled)
+                    }
+                }
+                if !info.kun.isEmpty {
+                    Section(text(.kanjiKunReadings)) {
+                        Text(info.kun.joined(separator: "、"))
+                            .font(.title3)
+                            .textSelection(.enabled)
+                    }
+                }
+                Section(text(.kanjiWords)) {
+                    if let words {
+                        // Plain rows: nothing here opens a deeper page.
+                        ForEach(words) { word in
+                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                                    Text(word.text)
+                                        .font(.title3)
+                                    if word.reading != word.text {
+                                        Text(word.reading)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                Text(word.meaning)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .accessibilityIdentifier("lookup.kanjiDetail.words")
+            }
+            .navigationTitle(info.literal)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label(text(.close), panelImage: "xmark")
+                            .labelStyle(.iconOnly)
+                    }
+                    .accessibilityIdentifier("lookup.kanjiDetail.close")
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+        .task { words = await lookup.kanjiWords(info.literal) }
+        .task(id: model.hasStrokes) {
+            guard let character = info.literal.first else { return }
+            strokes = model.strokes(for: character)
+        }
     }
 }
 
@@ -785,18 +999,30 @@ enum LookupWordColors {
         default: return .pink
         }
     }
+
+    /// Part-of-speech hues: cool ones only, so orange keeps meaning
+    /// progress and red problems.
+    static func color(_ kind: LookupWordKind) -> Color {
+        switch kind {
+        case .noun: return .blue
+        case .verb: return .green
+        case .adjective: return .purple
+        case .adverb: return .teal
+        }
+    }
 }
 
 /// The ⓘ after the word chips: what the colours and the dashed outline mean.
 struct LookupWordColorsButton: View {
     let text: LookupText
+    var colors = LookupChipColors.standard
     @State private var showsLegend = false
 
     var body: some View {
         Button {
             showsLegend.toggle()
         } label: {
-            Image(systemName: "info.circle")
+            Image(panelName: "info.circle")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .frame(width: Size.minTarget, height: Size.minTarget)
@@ -806,35 +1032,68 @@ struct LookupWordColorsButton: View {
         .accessibilityLabel(text(.wordColors))
         .accessibilityIdentifier("lookup.words.legend")
         .popover(isPresented: $showsLegend) {
-            VStack(alignment: .leading, spacing: Space.s) {
-                Text(text(.wordColors))
-                    .font(.headline)
+            // Whole when it fits; scrolls when the popover is short (a
+            // landscape iPad with the ⓘ low on screen, a small iPhone).
+            ViewThatFits(in: .vertical) {
+                legend
+                ScrollView { legend }
+            }
+            .presentationCompactAdaptation(.popover)
+            .accessibilityIdentifier("lookup.words.legendText")
+        }
+    }
+
+    private var legend: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(text(.wordColors))
+                .font(.headline)
+            switch colors {
+            case .jlpt:
                 ForEach(LookupWordColors.levels, id: \.self) { level in
-                    HStack(spacing: Space.s) {
-                        Capsule().fill(LookupWordColors.color(level).opacity(0.2))
-                            .overlay(Capsule().strokeBorder(LookupWordColors.color(level).opacity(0.75), lineWidth: 1)) // chrome-ok: sample chip in its legend
-                            .frame(width: 28, height: 16)
-                        Text(text(.jlpt, String(level)))
-                            .font(.callout)
-                    }
-                    .accessibilityElement(children: .combine)
+                    swatch(LookupWordColors.color(level), text(.jlpt, String(level)))
                 }
-                HStack(spacing: Space.s) {
-                    Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) // chrome-ok: sample chip in its legend
-                        .frame(width: 28, height: 16)
-                    Text(text(.notInDictionaryShort))
-                        .font(.callout)
+            case .partOfSpeech:
+                ForEach(LookupWordKind.allCases, id: \.self) { kind in
+                    swatch(LookupWordColors.color(kind), text(kind.label))
                 }
-                .accessibilityElement(children: .combine)
+            case .none:
+                EmptyView()
+            }
+            HStack(spacing: Space.s) {
+                Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) // chrome-ok: sample chip in its legend
+                    .frame(width: 28, height: 16)
+                Text(text(.notInDictionaryShort))
+                    .font(.callout)
+            }
+            .accessibilityElement(children: .combine)
+            HStack(spacing: Space.s) {
+                Image(panelName: "character.book.closed.fill")
+                    .font(.caption)
+                    .frame(width: 28, height: 16)
+                Text(text(.saved))
+                    .font(.callout)
+            }
+            .accessibilityElement(children: .combine)
+            if colors == .jlpt {
                 Text(text(.jlptNote))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: 280, alignment: .leading)
-            .padding()
-            .presentationCompactAdaptation(.popover)
-            .accessibilityIdentifier("lookup.words.legendText")
         }
+        .frame(width: 280, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding()
+    }
+
+    private func swatch(_ color: Color, _ label: String) -> some View {
+        HStack(spacing: Space.s) {
+            Capsule().fill(color.opacity(0.2))
+                .overlay(Capsule().strokeBorder(color.opacity(0.75), lineWidth: 1)) // chrome-ok: sample chip in its legend
+                .frame(width: 28, height: 16)
+            Text(label)
+                .font(.callout)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

@@ -7,10 +7,16 @@ import MangaCore
 struct ServerScopeBadge: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
+    /// Settings' server rows sit above the Shared Device switch: they show
+    /// it whatever that switch says, so turning it on or off doesn't change
+    /// their height and move the switch (docs/DESIGN_GUIDE.md, "Switches
+    /// add rows below themselves"). Only a device that had profiles has
+    /// one-profile servers.
+    var evenWithoutProfiles = false
 
     var body: some View {
-        if model.showsProfiles, let name = model.onlyForName(server) {
-            Label(ServerScopeBadge.text(name), systemImage: "person.fill")
+        if model.showsProfiles || evenWithoutProfiles, let name = model.onlyForName(server) {
+            Label(ServerScopeBadge.text(name), panelImage: "person.fill")
                 .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("serverScope.\(server.name)")
@@ -24,7 +30,7 @@ struct ServerScopeBadge: View {
 /// else lists it).
 struct ServerTurnedOffBadge: View {
     var body: some View {
-        Label("Turned off", systemImage: "eye.slash")
+        Label("Turned off", panelImage: "eye.slash")
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)
     }

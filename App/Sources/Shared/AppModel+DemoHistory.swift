@@ -4,8 +4,9 @@ import MangaCore
 extension AppModel {
     /// With `-demoServers -demoHistory`, reading on five "Demo Kavita"
     /// series spread over Today, Yesterday, Last 7 Days and Earlier, and a
-    /// reading log for the last two weeks, for Collection > History and
-    /// Stats screenshots and UI tests. Times are relative to launch, so the
+    /// reading log for the last two weeks (each day's reading on one of
+    /// the five series, today's on series 1 and 2) with the five series'
+    /// genres, for Collection > History and Stats screenshots and UI tests. Times are relative to launch, so the
     /// groups stay the same whatever day the test runs.
     ///
     /// | Series | Read           | Chapters read |
@@ -46,12 +47,26 @@ extension AppModel {
                 s.recordProgress(summary(r.n).ref, chapterID: "\(r.n)-\(r.read + 1)", page: 4, completed: false,
                                  profile: profile, now: r.when, series: summary(r.n))
             }
-            // Minutes per day for the chart and the tiles: most days of the
-            // last two weeks, today included (a streak of 3).
+            // Minutes per day for the chart, the tiles and the calendar:
+            // most days of the last two weeks, today included (a streak of
+            // 3). Each day's reading belongs to one of the five series, so
+            // a day of the calendar lists it; today has two (series 1 for
+            // two thirds of the time, then series 2).
             let minutes: [Int: Double] = [0: 18, 1: 42, 2: 25, 4: 12, 5: 55, 6: 8, 8: 30, 9: 20, 11: 64, 13: 15]
             for (daysAgo, m) in minutes {
-                s.recordReading(ReadingDay(seconds: m * 60, pages: Int(m * 2.5), chapters: m > 30 ? 2 : 1),
-                                profile: profile, at: at(daysAgo: daysAgo, hour: 12))
+                let first = daysAgo % 5 + 1
+                let parts: [(n: Int, share: Double, hour: Int)] = daysAgo == 0
+                    ? [(1, 2.0 / 3, 9), (2, 1.0 / 3, 12)] : [(first, 1, 12)]
+                for part in parts {
+                    let read = m * part.share
+                    s.recordReading(ReadingDay(seconds: read * 60, pages: Int(read * 2.5), chapters: read > 30 ? 2 : 1),
+                                    series: summary(part.n).ref, profile: profile, at: at(daysAgo: daysAgo, hour: part.hour))
+                }
+            }
+            // The five series' genres and tags, as their series pages
+            // would have left them, for the Genres and Tags tally.
+            for n in 1...5 {
+                s.noteFacets(SampleLibraryServer.genres(for: n) + SampleLibraryServer.tags(for: n), for: summary(n).ref)
             }
         }
     }

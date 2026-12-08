@@ -50,6 +50,8 @@ struct ReaderView: View {
     @State private var chromeVisible = true
     /// The open chapter's ink (docs/ANNOTATIONS.md).
     @State private var annotations = ReaderAnnotations()
+    /// Swipe to close moves this whole reader, bars included.
+    @State private var closeDrag = ReaderCloseDrag()
     #endif
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
@@ -66,9 +68,18 @@ struct ReaderView: View {
         }
     }
 
+    /// The page background (black, white, grey…).
+    private var backdrop: Color { session?.settings.background.color ?? .black }
+
     private var imageReader: some View {
         ZStack {
-            (session?.settings.background.color ?? .black).ignoresSafeArea()
+            #if os(iOS)
+            // The backdrop sits under the close drag, which fades it
+            // (`readerCloseDragEffect` below); this keeps the ZStack full size.
+            Color.clear.ignoresSafeArea()
+            #else
+            backdrop.ignoresSafeArea()
+            #endif
             if let session {
                 ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
@@ -105,10 +116,12 @@ struct ReaderView: View {
             ReaderBrightnessIndicator()
                 .ignoresSafeArea()
                 .zIndex(11)
-            if let session, !chromeVisible, !session.isMenuPresented, session.isShowingBookmarkedPage {
+            if let session, !chromeVisible {
                 // The top bar's bookmark is filled while the bars are up.
-                ReaderBookmarkRibbon()
-                    .transition(.opacity)
+                // In a view of its own: it reads the page on screen, which
+                // changes at every page of a scroll, and only it should
+                // redraw then, not the whole reader.
+                ReaderBookmarkRibbonLayer(session: session)
             }
             if let session, let notice = session.notice {
                 // Over the bars' layer, below the top bar when it's up and
@@ -127,14 +140,14 @@ struct ReaderView: View {
                     .onTapGesture { session.tapZonesShowing = false }
                     .accessibilityHidden(true)
             }
-            if let session, !chromeVisible, !session.isMenuPresented, !annotations.isAnnotating,
-               !annotations.hidesPage, annotations.session != nil,
-               annotations.hasAnyInk(on: session.visiblePages) {
+            if let session, !chromeVisible, !annotations.isAnnotating,
+               !annotations.hidesPage, annotations.session != nil {
                 // Show or hide the ink without opening the options (John,
                 // 2026-12-02): only while nothing else is up, and not while
-                // the page is hidden for tracing (a clean screenshot).
-                ReaderAnnotationsToggle(annotations: annotations)
-                    .transition(.opacity)
+                // the page is hidden for tracing (a clean screenshot). Its
+                // own view, as the ribbon above, since it reads the pages
+                // on screen.
+                ReaderAnnotationsToggleLayer(session: session, annotations: annotations)
                     .zIndex(9)
             }
             if annotations.showsDemo {
@@ -147,8 +160,13 @@ struct ReaderView: View {
                                   subtitleDetail: session.timeLeftLabel,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
-                                  isAnnotating: annotations.session == nil ? nil : annotations.isAnnotating,
+                                  // Held in place (dimmed) while a paged chapter loads, so
+                                  // the bar's buttons don't shift when ink opens (John,
+                                  // 2026-12-06: Options sat in Annotate's spot until then).
+                                  isAnnotating: annotations.session != nil ? annotations.isAnnotating
+                                      : (annotateLoading(session) ? false : nil),
                                   onAnnotate: { annotations.isAnnotating.toggle() },
+                                  annotateEnabled: annotations.session != nil,
                                   annotationButtons: annotations.isAnnotating
                                       ? AnyView(AnnotationBarButtons(annotations: annotations)) : nil,
                                   onClose: closeReader,
@@ -169,7 +187,10 @@ struct ReaderView: View {
                                           }
                                       }
                                   },
-                                  optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),
+                                  // While a paged chapter loads, Options already sits where the
+                                  // page bar will put it, so the top bar doesn't change on load.
+                                  optionsAtBottom: !annotations.isAnnotating
+                                      && (ReaderPageBar.shows(session) || annotateLoading(session)),
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
@@ -183,14 +204,26 @@ struct ReaderView: View {
             #endif
         }
         #if os(iOS)
+        // The page's swipe down (or the vertical reader's swipe right)
+        // moves and fades everything here together.
+        .readerCloseDragEffect(closeDrag, backdrop: backdrop)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
-        .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
-        .onChange(of: session?.currentSpread) { _, _ in
-            annotations.flush()
-            // A hidden page comes back with the next page (layers don't).
-            annotations.hidesPage = false
+        // Watched in empty views of their own: what they read (the saved
+        // state for the profile, the spread on screen) changes at every
+        // page of a scroll, and the whole reader mustn't redraw for it.
+        .background {
+            ReaderChangeWatcher(value: { annotationsKey }, initial: true) { _ in openAnnotations() }
+            ReaderChangeWatcher(value: { session?.currentSpread }, initial: false) { _ in
+                annotations.flush()
+                // A hidden page comes back with the next page (layers don't).
+                annotations.hidesPage = false
+            }
+        }
+        // While annotating nothing turns the page (ReaderSession.pageTurnsLocked).
+        .onChange(of: session != nil && annotations.isAnnotating, initial: true) { _, locked in
+            session?.pageTurnsLocked = locked
         }
         // The layer panel's "Layers…" and the demo row: open or close the options.
         .onChange(of: annotations.layersPageRequested) { _, requested in
@@ -268,6 +301,13 @@ struct ReaderView: View {
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
             session = s
+            if tutorial == nil {
+                // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
+                ShortcutRouter.shared.reader = s
+                #if os(iOS)
+                ShortcutRouter.shared.annotations = annotations
+                #endif
+            }
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
                 offeringTutorial = true
@@ -285,6 +325,12 @@ struct ReaderView: View {
             annotations.close()
             #endif
             guard let session else { return }
+            if ShortcutRouter.shared.reader === session {
+                ShortcutRouter.shared.reader = nil
+                #if os(iOS)
+                ShortcutRouter.shared.annotations = nil
+                #endif
+            }
             session.close()
             GameControllerHub.shared.remove(owner: session)
         }
@@ -329,6 +375,11 @@ struct ReaderView: View {
                        profile: model.activeProfile.id, paged: session?.settings.mode == .paged)
     }
 
+    /// A paged chapter still loading, whose ink opens once it loads.
+    private func annotateLoading(_ session: ReaderSession) -> Bool {
+        session.loadState == .loading && session.settings.mode == .paged && !session.isTutorial
+    }
+
     private func openAnnotations() {
         let key = annotationsKey
         guard let session, key.loaded, key.paged else {
@@ -347,6 +398,17 @@ struct ReaderView: View {
             session.holdConsumesRelease = false
             return
         }
+        // The finger that stopped a coasting vertical strip (a scroll
+        // view's tap to stop): its release neither turns nor shows the bars.
+        if session.touchStoppedScrollAt > 0 {
+            let stoppedRecently = CACurrentMediaTime() - session.touchStoppedScrollAt < 1
+            session.touchStoppedScrollAt = 0
+            if stoppedRecently { return }
+        }
+        // A finger that dragged the page (a swipe that sprang back, a
+        // short pull down) and lifted isn't a tap: it turned the page or
+        // toggled the bars as well (CI, 2026-12-05).
+        if session.dragSuppressesTap(location) { return }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
         // A page that didn't load retries only from its Try Again button
@@ -486,7 +548,7 @@ struct ReaderPageTimerBadge: View {
                         PageTimerRing(progress: progress)
                         Text(text)
                     }
-                    .font(TextStyle.caption)
+                    .textStyle(.caption)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                     .infoPlate(in: Capsule())
@@ -586,7 +648,7 @@ struct ReaderHUD: View {
                     .accessibilityIdentifier("reader.hud.title")
                 ReaderClock()
                 HStack(spacing: 12) {
-                    Image(systemName: "playpause.fill")
+                    Image(panelName: "playpause.fill")
                     Text(ReaderControls.hudHint)
                 }
                 .font(.callout)
@@ -648,6 +710,51 @@ struct ReaderClock: View {
     }
 }
 
+#if os(iOS)
+/// The bookmark ribbon (iPhone/iPad) while the bars are hidden, when a page
+/// on screen is bookmarked.
+private struct ReaderBookmarkRibbonLayer: View {
+    let session: ReaderSession
+
+    var body: some View {
+        if !session.isMenuPresented, session.isShowingBookmarkedPage {
+            ReaderBookmarkRibbon()
+                .transition(.opacity)
+        }
+    }
+}
+
+/// The ink's show/hide button while the bars are hidden, when a page on
+/// screen has ink.
+private struct ReaderAnnotationsToggleLayer: View {
+    let session: ReaderSession
+    let annotations: ReaderAnnotations
+
+    var body: some View {
+        if !session.isMenuPresented, annotations.hasAnyInk(on: session.visiblePages) {
+            ReaderAnnotationsToggle(annotations: annotations)
+                .transition(.opacity)
+        }
+    }
+}
+#endif
+
+/// Runs `action` when `value` changes, reading it in a body of its own: the
+/// view that places it doesn't depend on what `value` reads, so it doesn't
+/// redraw each time that changes (the reader at every page of a scroll).
+struct ReaderChangeWatcher<Value: Equatable>: View {
+    let value: () -> Value
+    var initial = false
+    let action: (Value) -> Void
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            .onChange(of: value(), initial: initial) { _, new in action(new) }
+    }
+}
+
 /// A ribbon in the corner while a bookmarked page is on screen, and the
 /// "Bookmarked" notice after toggling one.
 struct ReaderBookmarkOverlay: View {
@@ -658,7 +765,7 @@ struct ReaderBookmarkOverlay: View {
         ZStack {
             // iPhone/iPad: `ReaderBookmarkRibbon`, inside the safe area.
             if Platform.isTV, session.isShowingBookmarkedPage, !session.isMenuPresented {
-                Image(systemName: "bookmark.fill")
+                Image(panelName: "bookmark.fill")
                     .font(.system(size: 44))
                     .foregroundStyle(.red)
                     .shadow(radius: 4)
@@ -670,7 +777,7 @@ struct ReaderBookmarkOverlay: View {
             }
             // iPhone/iPad: `ReaderNoticeBanner`, placed against the bars.
             if Platform.isTV, let notice = session.notice {
-                Label(notice.text, systemImage: notice.systemImage)
+                Label(notice.text, panelImage: notice.systemImage)
                     .font(.callout)
                     .padding(.horizontal, 28)
                     .padding(.vertical, 14)
@@ -702,7 +809,7 @@ struct ReaderNoticeBanner: View {
     let belowTopBar: Bool
 
     var body: some View {
-        Label(notice.text, systemImage: notice.systemImage)
+        Label(notice.text, panelImage: notice.systemImage)
             .font(.callout)
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -732,7 +839,7 @@ struct ReaderBookmarkRibbon: View {
     @State private var safeTop: CGFloat = 0
 
     var body: some View {
-        Image(systemName: "bookmark.fill")
+        Image(panelName: "bookmark.fill")
             .font(.system(size: Self.size))
             .foregroundStyle(.red)
             .shadow(color: .black.opacity(0.3), radius: 2)
@@ -764,7 +871,7 @@ struct ReaderControlsHint: View {
         ZStack {
             // Remote hints; touch screens show their controls at open instead.
             if Platform.isTV, visible, !session.isMenuPresented, session.notice == nil {
-                Label(ReaderControls.hint(for: session.settings.mode), systemImage: "appletvremote.gen4")
+                Label(ReaderControls.hint(for: session.settings.mode), systemImage: "appletvremote.gen4") // system-symbol: hardware keeps Apple's glyph
                     .font(.callout)
                     .padding(.horizontal, 28)
                     .padding(.vertical, 14)

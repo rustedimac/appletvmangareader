@@ -95,10 +95,10 @@ struct ReaderReturnOffer: View {
                 // The icon sits as close to the words as the page timer's
                 // ring does to its own (a Label's default gap is wider).
                 HStack(spacing: PageTimerRing.spacing) {
-                    Image(systemName: "arrow.uturn.backward")
+                    Image(panelName: "arrow.uturn.backward")
                     Text(text)
                 }
-                    .font(TextStyle.caption)
+                    .textStyle(.caption)
                     .monospacedDigit()
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
@@ -131,7 +131,7 @@ struct ReaderPageReturnRow: View {
                     session.goBackToReturnPage()
                 } label: {
                     HStack(spacing: Space.xs) {
-                        Image(systemName: "arrow.uturn.backward")
+                        Image(panelName: "arrow.uturn.backward")
                             .font(.footnote.weight(.semibold))
                         Text(verbatim: "\(page + 1)")
                             .font(.footnote.monospacedDigit().weight(.semibold))

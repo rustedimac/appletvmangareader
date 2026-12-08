@@ -13,7 +13,16 @@ struct WelcomeView: View {
     /// Nil until the person changes a tick; then their choice.
     @State private var picked: Set<String>?
 
-    enum Route: Hashable { case addServer, backup }
+    enum Route: Hashable {
+        case addServer, backup
+
+        var action: Welcome.Action {
+            switch self {
+            case .addServer: return .addServer
+            case .backup: return .restoreBackup
+            }
+        }
+    }
 
     static let title = "Welcome to Manga Reader"
 
@@ -69,7 +78,7 @@ struct WelcomeView: View {
                     Button {
                         model.finishWelcome(collections: selection, allCollections: Set(choices.map(\.id)))
                     } label: {
-                        Label("Start Reading", systemImage: "book")
+                        Label("Start Reading", panelImage: "book")
                     }
                     .disabled(selection.isEmpty)
                     .accessibilityIdentifier("welcome.start")
@@ -77,11 +86,11 @@ struct WelcomeView: View {
 
                 Section(settingsHeader: "Other Ways to Start") {
                     NavigationLink(value: Route.addServer) {
-                        Label("Add a Kavita, Komga, Suwayomi or OPDS Server", systemImage: "server.rack")
+                        Label("Add a Kavita, Komga, Suwayomi or OPDS Server", panelImage: "server.rack")
                     }
                     .accessibilityIdentifier("welcome.addServer")
                     NavigationLink(value: Route.backup) {
-                        Label("Restore from a Backup", systemImage: "arrow.counterclockwise.icloud")
+                        Label("Restore from a Backup", panelImage: "arrow.counterclockwise.icloud")
                     }
                     .accessibilityIdentifier("welcome.restore")
                 }
@@ -96,14 +105,20 @@ struct WelcomeView: View {
             .settingsPage(Self.title) { WelcomeEmblem() }
             #endif
             .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .addServer: ServerEditorView(editing: nil)
-                case .backup:
-                    #if os(tvOS)
-                    WiFiBackupView()
-                    #else
-                    FilesBackupView()
-                    #endif
+                // Both change the whole household, so with a parental PIN
+                // they ask for it, as Settings does (`Welcome.Action`): a
+                // new child profile limited to the Free Library sees this
+                // page too. With no PIN, `PINGate` opens straight away.
+                PINGate(reason: route.action.pinReason) {
+                    switch route {
+                    case .addServer: ServerEditorView(editing: nil)
+                    case .backup:
+                        #if os(tvOS)
+                        WiFiBackupView()
+                        #else
+                        FilesBackupView()
+                        #endif
+                    }
                 }
             }
         }
@@ -172,7 +187,7 @@ struct WelcomeView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Space.m)
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row
+                Image(panelName: isOn ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row
                     .checkMarkStyle(isOn)
             }
             .padding(.vertical, Space.xs)
@@ -211,7 +226,7 @@ private struct WelcomeEmblem: View {
                     .frame(width: width, height: height)
                     .overlay {
                         if i == 2 {
-                            Image(systemName: "books.vertical.fill")
+                            Image(panelName: "books.vertical.fill")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: width * 0.55)

@@ -148,6 +148,59 @@ public enum HomeLoader {
     }
 }
 
+/// One Home row opened full screen as a grid ("See All" on its header).
+public enum HomeRowGrid {
+    /// How many series each server is asked for: far more than a Home row
+    /// (`HomeLoader.load`'s 20), so the grid is worth scrolling, while one
+    /// request per server still answers quickly.
+    public static let limit = 120
+
+    /// How long the grid waits for each server before it keeps that
+    /// server's Home row instead.
+    public static let serverTimeout: Duration = .seconds(15)
+
+    /// Loads `feed` from every source in parallel, up to `limit` series
+    /// each. The result has one entry per source, in the order of
+    /// `sources`: the series, or nil when the server failed or didn't
+    /// answer within `timeout` (the caller keeps what Home already shows
+    /// for it). A source that doesn't sync Continue Reading gives its
+    /// local list, as on Home.
+    public static func load(_ feed: HomeFeed, from sources: [HomeSource], limit: Int = HomeRowGrid.limit,
+                            timeout: Duration = HomeRowGrid.serverTimeout) async -> [[SeriesSummary]?] {
+        await withTaskGroup(of: (Int, [SeriesSummary]?).self) { group in
+            for (index, source) in sources.enumerated() {
+                group.addTask {
+                    if feed == .continueReading, !source.includeContinueReading {
+                        return (index, Array(source.localContinueReading.prefix(limit)))
+                    }
+                    let series = await Deadline.race(timeout) { () -> [SeriesSummary]? in
+                        try? await source.server.feed(feed, limit: limit)
+                    }
+                    return (index, series ?? nil)
+                }
+            }
+            var out = [[SeriesSummary]?](repeating: nil, count: sources.count)
+            for await (index, series) in group { out[index] = series }
+            return out
+        }
+    }
+
+    /// The grid's series for each server: what its Home row shows (`home`),
+    /// in the same order, then the rest of the loaded list. So the grid
+    /// starts exactly like the row it was opened from (Continue Reading
+    /// moves a series to the front before the server knows), never loses
+    /// a series that was on Home, and shows each series once. A server
+    /// that failed (nil) keeps its Home row.
+    public static func combine(loaded: [[SeriesSummary]?], home: [[SeriesSummary]]) -> [[SeriesSummary]] {
+        loaded.indices.map { i in
+            let row = i < home.count ? home[i] : []
+            guard let list = loaded[i] else { return row }
+            var seen = Set(row.map(\.ref))
+            return row + list.filter { seen.insert($0.ref).inserted }
+        }
+    }
+}
+
 /// Merges one Home feed from several servers into a single row.
 public enum HomeMerge {
     /// `lists` holds each server's series for the feed, in server order,
@@ -229,6 +282,20 @@ public enum CrossServerSearch {
             for await (index, result) in group { out[index] = result }
             return out.compactMap { $0 }.filter { !$0.series.isEmpty || $0.errorMessage != nil }
         }
+    }
+
+    /// Search's Merged option: every server's results as one list. Title
+    /// matches come first, best match first (`SearchMatch.rank`); the rest
+    /// (authors, genres) take turns from each server, so one server's long
+    /// list doesn't push the others down.
+    public static func merged(_ results: [ServerSearchResults], query: String) -> [SeriesSummary] {
+        var turns: [SeriesSummary] = []
+        let lists = results.map(\.series)
+        let longest = lists.map(\.count).max() ?? 0
+        for i in 0..<longest {
+            for list in lists where i < list.count { turns.append(list[i]) }
+        }
+        return SearchMatch.rank(SearchMatch.merge(turns), query: query)
     }
 }
 

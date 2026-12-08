@@ -24,35 +24,38 @@ final class SharedDeviceUITests: XCTestCase {
         XCTAssertFalse(element("settings.startGuest").exists, "Read as Guest showed with Shared Device off")
 
         tapSwitch(shared)
-        // The profile rows come in above it and push it along; find it again.
         find(shared)
         XCTAssertEqual(shared.value as? String, "1", "Shared Device didn't turn on")
-        // Read as Guest comes in above Shared Device (with Sync and
-        // Backup), off screen on an iPhone, and iOS 27 lists only rows
-        // near the screen.
-        let guest = element("settings.startGuest")
-        sleep(1)
-        for _ in 0..<4 where !guest.exists { app.swipeDown() }
-        XCTAssertTrue(guest.waitForExistence(timeout: 5), "Read as Guest didn't come back:\n\(app.debugDescription)")
-        scrollTo(element("settings.manageProfiles"), up: true)
-        XCTAssertTrue(element("settings.manageProfiles").exists, "Manage Profiles didn't come back")
+        // The profile rows and Read as Guest come in under the switch, never
+        // above it (docs/DESIGN_GUIDE.md, "Switches add rows below
+        // themselves"; SettingsSwitchStabilityUITests checks nothing above
+        // it moves). iOS 27 lists only rows near the screen: look below.
+        for id in ["settings.switchProfile", "settings.manageProfiles", "settings.startGuest"] {
+            let row = element(id)
+            for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
+            XCTAssertTrue(row.waitForExistence(slow: 5), "\(id) didn't come back:\n\(app.debugDescription)")
+            if shared.exists {
+                XCTAssertGreaterThan(row.frame.minY, shared.frame.maxY - 1, "\(id) came in above Shared Device")
+            }
+        }
 
         // Off again hides them without a relaunch.
-        scrollTo(shared)
+        find(shared)
         tapSwitch(shared)
         find(shared)
         XCTAssertEqual(shared.value as? String, "0", "Shared Device didn't turn off")
-        // Look where they were: rows off screen aren't listed on iOS 27.
-        for _ in 0..<4 { app.swipeDown() }
-        XCTAssertFalse(element("settings.startGuest").waitForExistence(timeout: 2))
+        // Look where they were, under the switch.
+        for _ in 0..<4 { app.swipeUp() }
+        XCTAssertFalse(element("settings.startGuest").waitForExistence(slow: 2))
         XCTAssertFalse(element("settings.manageProfiles").exists)
+        XCTAssertFalse(element("settings.switchProfile").exists)
     }
 
     func testSeveralProfilesKeepPickerAfterUpgrade() {
         // Two saved profiles and no choice made yet: Shared Device starts on.
         app.launchArguments = ["-uiTesting", "-uiTestingSeed", "profiles"]
         app.launch()
-        XCTAssertTrue(element("profilePicker.Kid").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("profilePicker.Kid").waitForExistence(slow: 15),
                       "\"Who's reading?\" didn't show with two profiles:\n\(app.debugDescription)")
     }
 
@@ -60,7 +63,10 @@ final class SharedDeviceUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-sharedDevice"]
         app.launch()
         openSettings()
-        XCTAssertTrue(element("settings.switchProfile").waitForExistence(timeout: 10),
+        // Under the Shared Device switch, near the end of the page.
+        let row = element("settings.switchProfile")
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(slow: 10),
                       "Switch Profile missing with -sharedDevice")
     }
 
@@ -72,14 +78,14 @@ final class SharedDeviceUITests: XCTestCase {
 
     private func openSettings() {
         let inBar = app.tabBars.buttons["Settings"]
-        if inBar.waitForExistence(timeout: 15) {
+        if inBar.waitForExistence(slow: 15) {
             inBar.tap()
         } else {
             let other = app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
-            XCTAssertTrue(other.waitForExistence(timeout: 5), "No Settings tab:\n\(app.debugDescription)")
+            XCTAssertTrue(other.waitForExistence(slow: 5), "No Settings tab:\n\(app.debugDescription)")
             other.tap()
         }
-        XCTAssertTrue(element("settings.readerDefaults").waitForExistence(timeout: 10), "Settings didn't open")
+        XCTAssertTrue(element("settings.readerDefaults").waitForExistence(slow: 10), "Settings didn't open")
     }
 
     private func scrollTo(_ target: XCUIElement, up: Bool = false) {
@@ -89,8 +95,8 @@ final class SharedDeviceUITests: XCTestCase {
         XCTAssertTrue(target.exists && target.isHittable, "Couldn't scroll to \(target):\n\(app.debugDescription)")
     }
 
-    /// Scrolls to an element that rows coming or going above it may have
-    /// pushed either way: down the page first, then back up.
+    /// Scrolls to an element wherever the page has been scrolled: down the
+    /// page first, then back up.
     private func find(_ target: XCUIElement) {
         sleep(1)
         for _ in 0..<4 where !(target.exists && target.isHittable) { app.swipeUp() }
@@ -100,11 +106,62 @@ final class SharedDeviceUITests: XCTestCase {
 
     /// Taps the switch itself: a tap on the middle of a wide toggle row can
     /// land on the label, which doesn't flip it on every iOS version.
-    private func tapSwitch(_ toggle: XCUIElement) {
+    ///
+    /// Waits for the page to stop moving first, then waits for the value to
+    /// change. On 2026-12-07 two full iPhone runs (main and PR #368, iOS
+    /// 27.2) recorded the tap landing on the switch, inside its drawn
+    /// bounds, with the page still, and the switch never moving; the same
+    /// code passed two other full runs and every smoke run. A switch that
+    /// ignores the synthesized tap gets one more, recorded with a screenshot
+    /// so a real "switch ignores taps" bug still shows: it fails if the
+    /// second tap is ignored too.
+    private func tapSwitch(_ toggle: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         liftClearOfTabMenu(toggle)
+        waitUntilStill(toggle)
+        let before = toggle.value as? String
         let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
         control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        sleep(1)
+        if valueChanges(toggle, from: before) { return }
+        // Rows coming in under it can take it out of the accessibility
+        // tree for a moment (iOS 27 lists only rows near the screen).
+        if !toggle.exists {
+            find(toggle)
+            if (toggle.value as? String) != before { return }
+        }
+        XCTContext.runActivity(named: "\(toggle) ignored the first tap (value \(before ?? "nil")); tapping it again") { activity in
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "switch-ignored-tap"
+            shot.lifetime = .keepAlways
+            activity.add(shot)
+        }
+        waitUntilStill(toggle)
+        control.tap()
+        XCTAssertTrue(valueChanges(toggle, from: before),
+                      "\(toggle) ignored two taps (value \(before ?? "nil"))", file: file, line: line)
+    }
+
+    /// True once the element's value differs from `before`, within 3 s.
+    private func valueChanges(_ element: XCUIElement, from before: String?) -> Bool {
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline {
+            // Reading the value of an element that isn't in the tree fails
+            // the test, so look first.
+            if element.exists, (element.value as? String) != before { return true }
+            usleep(200_000)
+        }
+        return false
+    }
+
+    /// Waits for a swipe's fling to settle: the element sits at the same
+    /// place twice in a row, 0.3 s apart (up to 3 s).
+    private func waitUntilStill(_ element: XCUIElement) {
+        var last = element.frame
+        for _ in 0..<10 {
+            usleep(300_000)
+            let now = element.frame
+            if abs(now.minY - last.minY) < 0.5 { return }
+            last = now
+        }
     }
 
     /// iPad: the floating tab menu sits over the bottom right corner, which

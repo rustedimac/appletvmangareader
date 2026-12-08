@@ -26,6 +26,14 @@ struct ReaderMenu: View {
     @Environment(AppModel.self) private var model
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
+    /// iPhone and iPad: the default that Set as Default replaced, while its
+    /// Undo shows in place of the buttons.
+    @State private var replacedDefault: ReaderSettings?
+    /// Apple TV: Set as Default waits for OK.
+    @State private var confirmsMakeDefault = false
+    /// The groups that are open under the everyday rows (`ReaderMenuGroup`
+    /// raw values). They stay as they were left, on this device.
+    @State private var openGroups = ReaderMenuGroups.initial
     #if os(iOS)
     /// The open chapter's ink (docs/ANNOTATIONS.md). Nil in the book reader;
     /// its session is nil in the tutorial and the vertical reader.
@@ -216,9 +224,11 @@ struct ReaderMenu: View {
             }
             #if os(iOS)
             // Opened while annotating: straight to the Annotations group
-            // (John, 2026-12-03), at the top of what shows.
+            // (John, 2026-12-03), opened and at the top of what shows. The
+            // group isn't saved as open for next time.
             .onAppear {
                 guard annotations?.isAnnotating == true else { return }
+                openGroups.insert(ReaderMenuGroup.annotations.rawValue)
                 DispatchQueue.main.async { proxy.scrollTo(Self.annotationsID, anchor: .top) }
             }
             #endif
@@ -304,7 +314,7 @@ struct ReaderMenu: View {
                         // Icon only, so Remove Bookmark and Browse Pages
                         // keep their full names beside it.
                         Label(bookmark.note.isEmpty ? "Add Note" : "Edit Note",
-                              systemImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+                              panelImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
                             .labelStyle(.iconOnly)
                             .font(.callout)
                             .padding(.vertical, RowMetrics.textInset)
@@ -334,7 +344,7 @@ struct ReaderMenu: View {
         return Button {
             session.toggleBookmark()
         } label: {
-            Label(on ? "Remove Bookmark" : "Bookmark This Page", systemImage: on ? "bookmark.fill" : "bookmark")
+            Label(on ? "Remove Bookmark" : "Bookmark This Page", panelImage: on ? "bookmark.fill" : "bookmark")
                 .font(.callout)
                 .lineLimit(1)
                 .padding(.vertical, RowMetrics.textInset)
@@ -350,7 +360,7 @@ struct ReaderMenu: View {
         Button {
             session.openScrubber()
         } label: {
-            Label("Pages", systemImage: "square.grid.3x1.below.line.grid.1x2")
+            Label("Pages", panelImage: "square.grid.3x1.below.line.grid.1x2")
                 .font(.callout)
                 .lineLimit(1)
                 .padding(.vertical, RowMetrics.textInset)
@@ -369,39 +379,32 @@ struct ReaderMenu: View {
     /// Steppers (column width, auto-scroll, brightness, contrast) keep
     /// their − value + buttons.
     private var settingsPane: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            #if os(tvOS)
-            ForEach(ReaderMenuOptions.items(for: settings)) { item in
+        let plan = ReaderMenuOptions.plan(for: settings, touch: !Platform.isTV)
+        return VStack(alignment: .leading, spacing: Space.s) {
+            // The first screen: what people change while reading. The rest
+            // sits in groups that open in place (John, 2026-12-04), the
+            // same on Apple TV, iPhone and iPad.
+            #if os(iOS)
+            sectionTitle(ReaderMenuSection.reading.title, identifier: "reader.menu.section.reading",
+                         changed: ReaderMenuOptions.differs(plan.everyday, settings: settings, defaults: seriesDefaults))
+            #endif
+            ForEach(plan.everyday) { item in
                 row(item)
             }
-            if settings.mode == .paged {
-                stepperSection("Page Timer") { playControls }
-            }
+            #if os(tvOS)
+            // iPhone and iPad use the screen's own brightness instead.
+            pictureRow(.brightness)
+            #endif
             Divider().padding(.vertical, Space.s)
-            #else
-            // iPhone/iPad: titled groups (Reading, Pages, Display, Taps and
-            // Zoom, Vertical Scroll), each closed by a divider like Picture below, so the
-            // list reads as groups however long it grows.
-            ForEach(ReaderMenuOptions.touchSections(for: settings)) { group in
-                sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)",
-                             changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
-                ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
-                    row(item)
-                }
-                // The page timer turns pages: with the page rows, as
-                // Auto-Scroll sits with the vertical reader's.
-                if group.section == .pages {
-                    stepperSection("Page Timer") { playControls }
-                    PanelFootnote(playCaption)
-                }
-                Divider().padding(.vertical, Space.s)
+            ForEach(plan.groups) { group in
+                settingsGroup(group)
             }
+            #if os(iOS)
             // The page reader's ink, its own group between the reading
             // rows and Picture (settings stay grouped, John): never in the
             // tutorial or the vertical reader.
             if let annotations, annotations.session != nil {
                 annotationsPane(annotations)
-                Divider().padding(.vertical, Space.s)
             }
             #endif
             picturePane
@@ -409,6 +412,14 @@ struct ReaderMenu: View {
             if !session.isTutorial {
                 Divider().padding(.vertical, Space.s)
                 defaultsSection
+                    // Apple TV only (iPhone and iPad offer Undo instead).
+                    .alert("Use these settings for every series?", isPresented: $confirmsMakeDefault) {
+                        Button("Set as Default") { model.setMenuDefaultReaderSettings(settings) }
+                            .accessibilityIdentifier("reader.menu.makeDefault.confirm")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Series you changed yourself keep their own settings.")
+                    }
             }
             // The remote and controller legend is for the TV. Touch
             // screens show their controls on screen (and the iOS
@@ -419,6 +430,68 @@ struct ReaderMenu: View {
             }
         }
         .padding(.top, MenuMetrics.paneTop)
+    }
+
+    /// One closed group of setting rows: its title row, and its rows while
+    /// it is open.
+    @ViewBuilder
+    private func settingsGroup(_ group: ReaderMenuOptions.Plan.Group) -> some View {
+        groupHeader(group.group,
+                    changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
+        if openGroups.contains(group.group.rawValue) {
+            ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+                row(item)
+            }
+            // The page timer turns pages: with the page rows, as
+            // Auto-Scroll sits with the vertical reader's.
+            if group.group == .display, settings.mode == .paged {
+                stepperSection("Page Timer") { playControls }
+                #if os(iOS)
+                PanelFootnote(playCaption)
+                #endif
+            }
+        }
+    }
+
+    /// A group's title as a row: a click or tap opens the group in place
+    /// and closes it again. The chevron points down while it is closed and
+    /// up while it is open. `changed`: the series has its own value for
+    /// one of the group's rows, so "This Series" sits before the chevron
+    /// (Reset to Default clears it). Never in the tutorial, which saves
+    /// nothing.
+    private func groupHeader(_ group: ReaderMenuGroup, changed: Bool = false) -> some View {
+        let isOpen = openGroups.contains(group.rawValue)
+        let marked = changed && !session.isTutorial
+        let title = group.title(touch: !Platform.isTV)
+        return Button {
+            if isOpen { openGroups.remove(group.rawValue) } else { openGroups.insert(group.rawValue) }
+            ReaderMenuGroups.save(openGroups)
+        } label: {
+            HStack(spacing: Space.s) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if marked {
+                    Text("This Series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Image(panelName: isOpen ? "chevron.up" : "chevron.down")
+                    .font(.body.weight(.semibold))
+                    .imageScale(.small)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, RowMetrics.textInset)
+            .frame(maxWidth: .infinity, minHeight: RowMetrics.minHeight, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .focused($focus, equals: "group.\(group.rawValue)")
+        .accessibilityLabel(title)
+        .accessibilityValue((isOpen ? "Open" : "Closed") + (marked ? ", changed for this series" : ""))
+        .accessibilityIdentifier(ReaderMenuGroups.identifier(group))
     }
 
     @ViewBuilder
@@ -712,7 +785,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: -1))
             } label: {
-                Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                Image(panelName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: -1))
             .focused($focus, equals: "webtoonWidth.decrease")
@@ -727,7 +800,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: 1))
             } label: {
-                Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                Image(panelName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: 1))
             .focused($focus, equals: "webtoonWidth.increase")
@@ -758,7 +831,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {
-                    Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                    Image(panelName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: -1))
                 .accessibilityLabel("Slower")
@@ -772,7 +845,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: 1))
                 } label: {
-                    Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                    Image(panelName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: 1))
                 .accessibilityLabel("Faster")
@@ -796,7 +869,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {
-                    Image(systemName: "tortoise").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(panelName: "tortoise").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: -1))
                 .focused($focus, equals: "autoScroll.slower")
@@ -811,7 +884,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: 1))
                 } label: {
-                    Image(systemName: "hare").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(panelName: "hare").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: 1))
                 .focused($focus, equals: "autoScroll.faster")
@@ -832,6 +905,22 @@ struct ReaderMenu: View {
         }
     }
 
+    /// Set as Default: iPhone and iPad save it and offer Undo in place;
+    /// Apple TV asks first.
+    private func makeDefault() {
+        if Platform.isTV {
+            confirmsMakeDefault = true
+            return
+        }
+        let previous = model.menuDefaultReaderSettings
+        model.setMenuDefaultReaderSettings(settings)
+        replacedDefault = previous
+        Task { @MainActor in
+            try? await Task.sleep(for: UndoCenter.duration)
+            if replacedDefault == previous { replacedDefault = nil }
+        }
+    }
+
     private var defaultsSection: some View {
         let profileDefault = model.libraryDefaultReaderSettings(for: session.series)
         return VStack(alignment: .leading, spacing: 18) {
@@ -841,26 +930,53 @@ struct ReaderMenu: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MenuMetrics.captionLeading)
                 .accessibilityIdentifier("reader.menu.defaults.hint")
-            HStack(spacing: 20) {
-                Button { model.setMenuDefaultReaderSettings(settings) } label: {
-                    Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+            if let replaced = replacedDefault {
+                // Set as Default changes every series that has no settings
+                // of its own, so it can be taken back right here, where the
+                // finger already is (audit 2026-12-04).
+                HStack(spacing: Space.s) {
+                    Text("Now the default for every series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Undo") {
+                        model.setMenuDefaultReaderSettings(replaced)
+                        replacedDefault = nil
+                    }
+                        .font(.callout)
+                        .frame(minHeight: Size.minTarget)
+                        .accessibilityIdentifier("reader.menu.undoDefault")
                 }
-                    .focused($focus, equals: "makeDefault")
-                    .accessibilityIdentifier("reader.menu.makeDefault")
-                Button { session.updateSettings(profileDefault) } label: {
-                    Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                .padding(.leading, MenuMetrics.captionLeading)
+                .accessibilityIdentifier("reader.menu.defaultSaved")
+            } else {
+                HStack(spacing: 20) {
+                    Button { makeDefault() } label: {
+                        Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                            .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
+                    }
+                        .focused($focus, equals: "makeDefault")
+                        .accessibilityIdentifier("reader.menu.makeDefault")
+                    Button { session.updateSettings(profileDefault) } label: {
+                        Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                            .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
+                    }
+                        .focused($focus, equals: "resetToDefault")
+                        .accessibilityIdentifier("reader.menu.resetToDefault")
                 }
-                    .focused($focus, equals: "resetToDefault")
-                    .accessibilityIdentifier("reader.menu.resetToDefault")
+                // Nothing to set or reset when this series already uses the
+                // default; greyed out rather than a tap that does nothing.
+                // (Apple TV keeps them focusable so focus never jumps.)
+                .disabled(!Platform.isTV && profileDefault == settings)
+                .font(.callout)
             }
-            .font(.callout)
             if profileDefault == settings {
                 // Text first, checkmark after it: a symbol's ink starts 3 pt
                 // inside its frame, so a leading checkmark (or a Label) sat
                 // 3 pt off the line of the captions above.
                 HStack(spacing: Space.xs) {
                     Text("Same as your default")
-                    Image(systemName: "checkmark").accessibilityHidden(true)
+                    Image(panelName: "checkmark").accessibilityHidden(true)
                 }
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
@@ -881,22 +997,24 @@ struct ReaderMenu: View {
     private func annotationsPane(_ annotations: ReaderAnnotations) -> some View {
         let _ = annotations.revision
         return VStack(alignment: .leading, spacing: Space.s) {
-            sectionTitle("Annotations", identifier: "reader.menu.annotations",
-                         changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
-                                                            settings: settings, defaults: seriesDefaults))
-            PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
-                annotations.setShowsAnnotations(!annotations.showsAnnotations)
-            }
-            .accessibilityIdentifier("reader.menu.showAnnotations")
-            PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
-                .accessibilityIdentifier("reader.menu.layers")
-            PanelValueRow(title: "Show Annotation Gestures", value: "") { annotations.showsDemo = true }
-                .accessibilityIdentifier("reader.menu.annotationGestures")
-            ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
-                pickerRow(.setting(item))
-                PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
-                              leading: MenuMetrics.footnoteLeading)
-                    .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+            groupHeader(.annotations,
+                        changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
+                                                           settings: settings, defaults: seriesDefaults))
+            if openGroups.contains(ReaderMenuGroup.annotations.rawValue) {
+                PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
+                    annotations.setShowsAnnotations(!annotations.showsAnnotations)
+                }
+                .accessibilityIdentifier("reader.menu.showAnnotations")
+                PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
+                    .accessibilityIdentifier("reader.menu.layers")
+                PanelValueRow(title: "Show Annotation Gestures", value: "") { annotations.showsDemo = true }
+                    .accessibilityIdentifier("reader.menu.annotationGestures")
+                ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
+                    pickerRow(.setting(item))
+                    PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
+                                  leading: MenuMetrics.footnoteLeading)
+                        .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+                }
             }
         }
         .id(Self.annotationsID)
@@ -911,31 +1029,33 @@ struct ReaderMenu: View {
     /// layout settings in the same pane.
     private var picturePane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            sectionTitle("Picture", identifier: "reader.menu.picture",
-                         changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
-            // iPhone and iPad: no Brightness row; a slide up or down on
-            // the page sets the screen's brightness (ReaderBrightness.swift).
-            ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: Platform.isTV)) { item in
-                pictureRow(item)
+            groupHeader(.picture, changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
+            if openGroups.contains(ReaderMenuGroup.picture.rawValue) {
+                // Brightness isn't here: Apple TV has it with the everyday
+                // rows, and on iPhone and iPad a slide up or down on the
+                // page sets the screen's brightness (ReaderBrightness.swift).
+                ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: false)) { item in
+                    pictureRow(item)
+                }
+                Button {
+                    // iPhone and iPad have no Brightness row; the value saved
+                    // for Apple TV stays as it is.
+                    var reset = PictureSettings.default
+                    if !Platform.isTV { reset.brightness = picture.brightness }
+                    set(\.picture, reset)
+                } label: {
+                    Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                }
+                    .disabled(picture.onThisDevice.isDefault)
+                    .font(.callout)
+                    .focused($focus, equals: "picture.reset")
+                    .accessibilityIdentifier("reader.menu.picture.reset")
+                    // A full-width section, so pressing down from any option
+                    // above (even the right-most) lands here rather than on
+                    // the defaults buttons further down.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .tvFocusSection()
             }
-            Button {
-                // iPhone and iPad have no Brightness row; the value saved
-                // for Apple TV stays as it is.
-                var reset = PictureSettings.default
-                if !Platform.isTV { reset.brightness = picture.brightness }
-                set(\.picture, reset)
-            } label: {
-                Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset)
-            }
-                .disabled(picture.onThisDevice.isDefault)
-                .font(.callout)
-                .focused($focus, equals: "picture.reset")
-                .accessibilityIdentifier("reader.menu.picture.reset")
-                // A full-width section, so pressing down from any option
-                // above (even the right-most) lands here rather than on
-                // the defaults buttons further down.
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .tvFocusSection()
         }
     }
 
@@ -989,7 +1109,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: -1))
             } label: {
-                Image(systemName: less.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                Image(panelName: less.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: -1))
             .focused($focus, equals: "picture.\(item.rawValue).decrease")
@@ -1004,7 +1124,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: 1))
             } label: {
-                Image(systemName: more.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                Image(panelName: more.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: 1))
             .focused($focus, equals: "picture.\(item.rawValue).increase")
@@ -1044,7 +1164,7 @@ struct OptionButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                Image(panelName: isSelected ? "checkmark.circle.fill" : "circle")
                 Text(title)
                     .lineLimit(1)
                     .fixedSize()
@@ -1100,7 +1220,7 @@ private struct ChapterListPane: View {
                 if isCurrent {
                     Text("Reading").foregroundStyle(.secondary)
                 } else if chapter.isRead {
-                    Image(systemName: "checkmark").foregroundStyle(.secondary)
+                    Image(panelName: "checkmark").foregroundStyle(.secondary)
                 }
             }
             .font(.callout)
@@ -1219,7 +1339,7 @@ private struct BookmarkListPane: View {
         Button {
             noteTarget = BookmarkNoteTarget(bookmark: bookmark)
         } label: {
-            Image(systemName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+            Image(panelName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
                 .font(.callout)
                 .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
         }
@@ -1237,7 +1357,7 @@ private struct BookmarkListPane: View {
             session.open(bookmark)
         } label: {
             HStack(spacing: 20) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.red)
+                Image(panelName: "bookmark.fill").foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
                     BookmarkNoteLine(note: bookmark.note)
@@ -1358,3 +1478,36 @@ enum ReaderMenuPage: Hashable {
     case layers
 }
 #endif
+
+/// Which groups of the reader options are open (`ReaderMenuGroup`). Kept
+/// on this device, so a group someone uses stays open for them.
+enum ReaderMenuGroups {
+    static let key = "readerMenu.openGroups"
+
+    /// UI tests start with every group open, so a test reaches any row
+    /// without opening its group first; `-readerMenuGroups` starts them
+    /// closed, as on a new install. Tests never read or write the saved
+    /// value.
+    static var initial: Set<String> {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-uiTesting") {
+            return arguments.contains("-readerMenuGroups") ? [] : Set(ReaderMenuGroup.allCases.map(\.rawValue))
+        }
+        let saved = UserDefaults.standard.string(forKey: key) ?? ""
+        return Set(saved.split(separator: ",").map(String.init))
+    }
+
+    static func save(_ open: Set<String>) {
+        guard !ProcessInfo.processInfo.arguments.contains("-uiTesting") else { return }
+        UserDefaults.standard.set(open.sorted().joined(separator: ","), forKey: key)
+    }
+
+    /// The title rows keep the identifiers the group titles had.
+    static func identifier(_ group: ReaderMenuGroup) -> String {
+        switch group {
+        case .display, .touch: return "reader.menu.section.\(group.rawValue)"
+        case .annotations: return "reader.menu.annotations"
+        case .picture: return "reader.menu.picture"
+        }
+    }
+}

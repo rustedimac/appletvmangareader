@@ -281,11 +281,14 @@ public final class FolderRoutes: @unchecked Sendable {
 }
 
 /// The transport a Folder client hands the archive cache: answers its own
-/// `mangafolder://` URLs straight from the source (errors kept, so "too
-/// big" or a rejected login reach the reader), anything else through
-/// `inner`.
+/// `mangafolder://` URLs straight from the source (errors kept, so a
+/// rejected login reaches the reader), anything else through `inner`.
+/// Downloads go to disk through `downloader`, a piece at a time.
 struct FolderTransport: HTTPTransport {
+    typealias Downloader = @Sendable (URL, URL) async throws -> Void
+
     let handler: FolderRoutes.Handler
+    let downloader: Downloader
     let inner: HTTPTransport
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -295,10 +298,8 @@ struct FolderTransport: HTTPTransport {
     }
 
     func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
-        // Folder files come whole from the source (capped by its size check).
         guard let url = request.url, url.scheme == FolderURL.scheme else { return try await inner.download(request, to: file) }
-        let (data, response) = try await send(request)
-        try data.write(to: file)
-        return response
+        try await downloader(url, file)
+        return HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
     }
 }

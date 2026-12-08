@@ -47,7 +47,7 @@ targets:
     # Only what a free Personal Team can sign, so every build installs.
     # project-paid.yml (tools/paid_project.sh) adds User Management (each
     # Apple TV user is their own profile), iCloud and push for a paid
-    # Apple Developer Program team. See docs/PAID_MEMBERSHIP.md.
+    # Apple Developer Program team. See docs/PAID_BUILD.md.
     entitlements:
       path: App/MangaReader.entitlements
       properties:
@@ -64,9 +64,10 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIRequiredDeviceCapabilities: [arm64]
-        # Always dark: the app is designed dark, and following the system let
-        # screens flip to light mid-edit (Add Server, 2026-11-25).
-        UIUserInterfaceStyle: Dark
+        # No UIUserInterfaceStyle: the app follows Settings > Display >
+        # Appearance (Automatic, Light, Dark), set on the window
+        # (Shared/Design/Appearance.swift). It was locked to Dark from
+        # 2026-11-25 to 2026-12-04.
         # iCloud sync turns on when this is an iCloud container id. Empty by
         # default so builds without a paid Apple Developer membership work;
         # see docs/ICLOUD.md.
@@ -101,7 +102,7 @@ targets:
         # project-paid.yml sets iCloud.com.rustedimac.MangaReader (docs/ICLOUD.md).
         # Empty = sync off, nothing else changes.
         MR_ICLOUD_CONTAINER: ""
-        # App icon layers and Top Shelf images (tools/make_brand_assets.py).
+        # App icon layers and Top Shelf images: the Ato logo v6.40 (tools/check_brand_assets.py).
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
         TARGETED_DEVICE_FAMILY: "3"
         CODE_SIGN_STYLE: Automatic
@@ -221,7 +222,11 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
   MangaReaderTopShelf:
-    type: tv-app-extension
+    # A plain app extension (NSExtensionMain). XcodeGen's `tv-app-extension`
+    # is the old TVML product type: its _TVExtensionMain entry point exits
+    # (status 3) before loading a TVTopShelfContentProvider, so the Top
+    # Shelf showed only the static image (2026-12-03, simulator and device).
+    type: app-extension
     platform: tvOS
     sources:
       - TopShelf

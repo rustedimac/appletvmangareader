@@ -1,34 +1,5 @@
 import SwiftUI
 
-/// How the iPad's floating tab menu is laid out (Settings > Advanced >
-/// iPad Menu). John tries both (2026-12-01); Horizontal by default.
-enum IPadMenuLayout: String, CaseIterable, Identifiable {
-    /// One glass capsule along the bottom, Search as a circle beside it,
-    /// like the iPhone tab bar on iOS 26.
-    case horizontal
-    /// The tabs stacked in a column, Search under them.
-    case stacked
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .horizontal: "Horizontal"
-        case .stacked: "Stacked"
-        }
-    }
-
-    /// The device-local setting (a layout trial, not synced).
-    static let storageKey = "mangareader.ipadMenuLayout"
-
-    /// UI tests start on Horizontal: the setting is kept on the simulator,
-    /// so a test that picked Stacked would leak into the next launch. Runs
-    /// once, before the first read.
-    static let resetForUITesting: Void = {
-        if UITestingSeed.isUITesting { UserDefaults.standard.removeObject(forKey: storageKey) }
-    }()
-}
-
 /// One entry of the iPad tab menu.
 struct IPadTabItem: Identifiable {
     let value: String
@@ -45,41 +16,23 @@ struct IPadTabItem: Identifiable {
 /// iPhone. The selected tab gets a tinted platter.
 ///
 /// It floats over the content: every tab gets a bottom safe-area inset of
-/// `IPadTabMenuMetrics.clearance(_:)`, so the end of every page scrolls
+/// `IPadTabMenuMetrics.clearance`, so the end of every page scrolls
 /// clear of it.
 struct IPadTabMenu: View {
     let items: [IPadTabItem]
     let search: IPadTabItem
-    let layout: IPadMenuLayout
     @Binding var selection: String
 
     var body: some View {
-        switch layout {
-        case .horizontal:
-            HStack(spacing: IPadTabMenuMetrics.groupGap) {
-                group(axis: .horizontal)
-                searchButton
-            }
-            .glassGroup(spacing: IPadTabMenuMetrics.groupGap)
-        case .stacked:
-            VStack(alignment: .trailing, spacing: IPadTabMenuMetrics.groupGap) {
-                group(axis: .vertical)
-                searchButton
-            }
-            .glassGroup(spacing: IPadTabMenuMetrics.groupGap)
+        HStack(spacing: IPadTabMenuMetrics.groupGap) {
+            group
+            searchButton
         }
+        .glassGroup(spacing: IPadTabMenuMetrics.groupGap)
     }
 
-    @ViewBuilder
-    private func group(axis: Axis) -> some View {
-        let buttons = ForEach(items) { item in button(item) }
-        Group {
-            if axis == .horizontal {
-                HStack(spacing: 0) { buttons }
-            } else {
-                VStack(spacing: 0) { buttons }
-            }
-        }
+    private var group: some View {
+        HStack(spacing: 0) { ForEach(items) { item in button(item) } }
         .padding(IPadTabMenuMetrics.inset)
         .glassChrome(in: RoundedRectangle(cornerRadius: IPadTabMenuMetrics.groupRadius, style: .continuous))
         .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
@@ -93,7 +46,7 @@ struct IPadTabMenu: View {
             selection = item.value
         } label: {
             VStack(spacing: IPadTabMenuMetrics.iconGap) {
-                Image(systemName: item.systemImage)
+                Image(panelName: item.systemImage)
                     .font(.system(size: IPadTabMenuMetrics.iconSize))
                     .frame(height: IPadTabMenuMetrics.iconSize + 4)
                     .overlay(alignment: .topTrailing) {
@@ -125,7 +78,7 @@ struct IPadTabMenu: View {
         return Button {
             selection = search.value
         } label: {
-            Image(systemName: search.systemImage)
+            Image(panelName: search.systemImage)
                 .font(.system(size: IPadTabMenuMetrics.iconSize, weight: .medium))
                 .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(width: IPadTabMenuMetrics.searchSize, height: IPadTabMenuMetrics.searchSize)
@@ -167,17 +120,11 @@ enum IPadTabMenuMetrics {
     /// From the screen's trailing and bottom edges (inside the safe area).
     static let edge: CGFloat = 20
 
-    /// The menu's height for `count` tabs.
-    static func height(_ layout: IPadMenuLayout, count: Int) -> CGFloat {
-        switch layout {
-        case .horizontal: searchSize
-        case .stacked: CGFloat(count) * itemHeight + 2 * inset + groupGap + searchSize
-        }
-    }
+    /// Between the menu's top and the end of a page scrolled all the way
+    /// down (John 2026-12-03: the last row must sit clearly above it).
+    static let air: CGFloat = 24
 
     /// The bottom inset every tab gets, so a page's end scrolls clear of the
-    /// menu: its height, its gap to the edge and a little air.
-    static func clearance(_ layout: IPadMenuLayout, count: Int) -> CGFloat {
-        height(layout, count: count) + edge + 8
-    }
+    /// menu: its height, its gap to the edge and some air.
+    static let clearance: CGFloat = searchSize + edge + air
 }

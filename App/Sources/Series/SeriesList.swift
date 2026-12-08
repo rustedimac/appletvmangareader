@@ -83,6 +83,8 @@ struct SeriesListRow: View {
     var focus: FocusState<SeriesRef?>.Binding? = nil
     #if os(tvOS)
     @State private var markError: String?
+    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
+    @State private var confirmsSeriesUnread = false
     #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
@@ -143,15 +145,9 @@ struct SeriesListRow: View {
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         .contextMenu {
             Button {
-                Task {
-                    do {
-                        try await model.markSeriesUnread(series.ref)
-                    } catch {
-                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                    }
-                }
+                confirmsSeriesUnread = true
             } label: {
-                Label("Mark Series as Unread", systemImage: "circle")
+                Label("Mark Series as Unread", panelImage: "circle")
             }
             .accessibilityIdentifier("poster.menu.seriesUnread")
         }
@@ -160,6 +156,15 @@ struct SeriesListRow: View {
         } message: {
             Text(markError ?? "")
         }
+        .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
+            Task {
+                do {
+                    try await model.markSeriesUnread(series.ref)
+                } catch {
+                    markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                }
+            }
+        })
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
@@ -236,11 +241,11 @@ struct SeriesListRow: View {
             // Information, not a control: plain secondary digits like a
             // mail count, no tinted capsule (the row itself is the button).
             Text("\(n)")
-                .font(TextStyle.caption.monospacedDigit())
+                .textStyle(.caption) { $0.monospacedDigit() }
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:
-            Image(systemName: "checkmark.circle.fill")
+            Image(panelName: "checkmark.circle.fill")
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Finished")
         case .none:

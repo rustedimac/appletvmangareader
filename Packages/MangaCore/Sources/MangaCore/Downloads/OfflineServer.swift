@@ -43,8 +43,8 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
         try await base.series(in: category, page: page, pageSize: pageSize, sort: sort, filter: filter)
     }
     public func filterGenres(in category: MangaCategory) async throws -> [String] { try await base.filterGenres(in: category) }
-    public func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? {
-        try await base.titleIndexGroups(in: category, filter: filter)
+    public func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? {
+        try await base.titleIndexLetters(in: category, filter: filter)
     }
 
     public func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] {
@@ -61,6 +61,7 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
     public func seriesCount(in category: MangaCategory) async throws -> Int? { try await base.seriesCount(in: category) }
     public func seriesIDs(in category: MangaCategory) async throws -> [String]? { try await base.seriesIDs(in: category) }
     public var categoriesShareSeries: Bool { base.categoriesShareSeries }
+    public var countsServerTotal: Bool { base.countsServerTotal }
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] { try await base.feed(feed, limit: limit) }
     public func search(_ query: String) async throws -> [SeriesSummary] { try await base.search(query) }
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail { try await base.seriesDetail(seriesID) }

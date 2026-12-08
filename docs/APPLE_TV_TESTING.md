@@ -52,7 +52,7 @@ Free Personal Team limits (same as iPhone): the install stops opening after
 **7 days**; run the script again with the TV on and nothing is lost. The free
 team can't sign tvOS **User Management**, so `project.yml` has App Groups
 only. With the paid membership, `PAID=1 tools/tvos_device_install.sh <TEAM_ID>`
-adds User Management and iCloud (docs/PAID_MEMBERSHIP.md). The app
+adds User Management and iCloud (docs/PAID_BUILD.md). The app
 runs normally; profiles are kept in the app ("Who's reading?") instead of
 following each Apple TV user. Top Shelf still works: App Groups sign on
 the free team (checked on the device build: both the app and the Top Shelf
@@ -179,9 +179,9 @@ Use a Suwayomi webtoon (KR category).
       Favorites) with covers. Play on an item resumes the chapter, Select
       opens the series. A profile with "Ask for PIN to Open" shows only the
       banner image.
-- [ ] Note: the icon and Top Shelf art are simple placeholders; replace the
-      files under `App/Resources/Assets.xcassets` (or edit
-      `tools/make_brand_assets.py`) with final artwork.
+- [ ] The icon is the Ato logo: brackets, "ato。" and READER on three
+      layers that shift apart when the icon tilts under focus. The Top
+      Shelf banner shows the same lockup when there is nothing to continue.
 
 ## Report back
 

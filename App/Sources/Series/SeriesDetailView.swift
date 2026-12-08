@@ -4,8 +4,8 @@ import MangaCore
 /// Cover, synopsis, genres, a favorite toggle, Continue/Start, and the
 /// chapter list. Chapters open the reader full screen. Each chapter row has
 /// a "…" button to its right (and the same items on a long press) with Mark
-/// as Read, Mark as Unread and Mark Previous as Read; the "More" button
-/// marks the whole series. The "…" button means none of this needs a long
+/// as Read, Mark as Unread and Mark Previous as Read; only the series "…"
+/// menu marks the whole series. The "…" button means none of this needs a long
 /// press, which is easy to miss on the remote and in the Simulator.
 struct SeriesDetailView: View {
     @Environment(AppModel.self) private var model
@@ -42,12 +42,17 @@ private struct SeriesDetailContent: View {
     @State private var newestFirst = false
     @State private var reader: ReaderRoute?
     @State private var markError: MarkError?
+    /// Apple TV: a change to many chapters' read marks waiting for OK.
+    @State private var confirmBulk: BulkMark?
     /// Which libraries/categories of its server the series is in.
     @State private var placement: SeriesPlacement?
+    #if os(iOS)
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The genre page a tag opened, or a Search in App's results, on top
-    /// of this page so Back returns here (every platform; John 2026-12-04).
+    #endif
+    /// The genre page a tag opened, or a title's or author's results, on
+    /// top of this page so Back returns here (every platform; John
+    /// 2026-12-04).
     @State private var query: SeriesQuery?
     /// Pushes `query` onto the tab's path; `query` is only the fallback
     /// for a stack without one (`seriesNavigation(path:)`).
@@ -69,26 +74,69 @@ private struct SeriesDetailContent: View {
     @State private var titleTap: CGPoint?
     #endif
 
+    #if os(iOS)
     fileprivate struct Lookup: Identifiable {
         let id = UUID()
         var text: String
-        #if os(iOS)
         /// What was tapped; the choices point at it.
         var source: Source = .title
         enum Source { case title, author }
-        #endif
-        #if os(tvOS)
-        /// What had focus, to put it back when the panel closes.
-        var origin: Field = .title
-        /// The panel shows the web search QR code instead of the choices.
-        var showsWebCode = false
-        #endif
     }
+    #endif
 
     private struct MarkError: Identifiable {
         let id = UUID()
         var title: String
         var message: String
+    }
+
+    /// A change to many chapters' read marks at once. On iPhone and iPad it
+    /// happens right away with Undo at the bottom of the screen; on Apple
+    /// TV it asks first (docs/CONTROLS.md, "Undo and confirmations").
+    private enum BulkMark: Identifiable {
+        /// Chapters to mark read: every unread one, or the ones before a
+        /// chapter (Mark Previous as Read).
+        case read([Chapter], previous: Bool)
+        /// The whole series; the chapters that were read or started, to put back.
+        case seriesUnread(hadProgress: [Chapter])
+
+        var id: String {
+            switch self {
+            case .read(let c, let previous): return "read-\(previous)-\(c.count)"
+            case .seriesUnread: return "unread"
+            }
+        }
+
+        static func chapters(_ n: Int) -> String { n == 1 ? "1 chapter" : "\(n) chapters" }
+
+        var notice: String {
+            switch self {
+            case .read(let c, _): return "Marked \(Self.chapters(c.count)) read"
+            case .seriesUnread: return "Marked the series unread"
+            }
+        }
+
+        var question: String {
+            switch self {
+            case .read(let c, true): return "Mark \(Self.chapters(c.count)) before this one as read?"
+            case .read: return "Mark the whole series as read?"
+            case .seriesUnread: return "Mark the whole series as unread?"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .read(let c, _): return "\(Self.chapters(c.count)) will show as read."
+            case .seriesUnread: return "Every chapter shows as unread and your place in the series is cleared."
+            }
+        }
+
+        var confirm: String {
+            switch self {
+            case .read: return "Mark as Read"
+            case .seriesUnread: return "Mark as Unread"
+            }
+        }
     }
     @FocusState private var focus: Field?
     #if os(iOS)
@@ -99,9 +147,8 @@ private struct SeriesDetailContent: View {
         case primary
         #if os(tvOS)
         case title
+        case author(String)
         case chip(String)
-        case lookupApp
-        case lookupWeb
         #endif
     }
 
@@ -110,8 +157,11 @@ private struct SeriesDetailContent: View {
             VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                 header
                 if let detail {
-                    SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
-                    chapterList(shown(detail), all: detail)
+                    Group {
+                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
+                        chapterList(shown(detail), all: detail)
+                    }
+                    .seriesColumn()
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
                                   systemImage: "exclamationmark.triangle") { Task { await load() } }
@@ -129,14 +179,6 @@ private struct SeriesDetailContent: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .defaultFocus($focus, .primary)
-        #if os(tvOS)
-        // Title and author lookups slide in on the choices panel; Menu
-        // closes it first (docs/DESIGN_GUIDE.md "Choices panel").
-        .choicePanel(isPresented: lookup != nil) { lookupPanel }
-        // The floating tab bar would sit over the panel's top edge.
-        .toolbar(lookup != nil ? .hidden : .automatic, for: .tabBar)
-        .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
-        #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         #if os(iOS)
         .toolbar {
@@ -144,11 +186,10 @@ private struct SeriesDetailContent: View {
                 ToolbarItem(placement: .primaryAction) { downloadMenu(detail, downloads: downloads) }
             }
         }
-        .confirmationDialog(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads, titleVisibility: .visible) {
-            Button("Delete Downloads", role: .destructive) { model.downloads?.deleteAll(of: series.ref) }
-                .accessibilityIdentifier("series.download.deleteConfirm")
-        } message: {
-            Text("They can be downloaded again.")
+        .confirmDestructive(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads,
+                            action: "Delete Downloads", actionID: "series.download.deleteConfirm",
+                            message: "They can be downloaded again.") {
+            model.downloads?.deleteAll(of: series.ref)
         }
         #endif
         .task { await load() }
@@ -164,11 +205,21 @@ private struct SeriesDetailContent: View {
         }
         .sheet(isPresented: $showsTracking) {
             SeriesTrackingView(series: summary)
+                .outsideTabMenu()
         }
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(markError?.message ?? "")
+        }
+        // Apple TV only: iPhone and iPad offer Undo instead of asking.
+        .alert(confirmBulk?.question ?? "", isPresented: Binding(get: { confirmBulk != nil }, set: { if !$0 { confirmBulk = nil } }),
+               presenting: confirmBulk) { mark in
+            Button(mark.confirm, role: .destructive) { perform(mark) }
+                .accessibilityIdentifier("series.bulk.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: { mark in
+            Text(mark.message)
         }
     }
 
@@ -311,9 +362,9 @@ private struct SeriesDetailContent: View {
                 .accessibilityIdentifier("series.meta")
         }
         #else
-        // Click the title for Search in App or a web search on the phone
-        // (John, 2026-11-29). Plain text until it has focus.
-        Button { openLookup(summary.title, from: .title) } label: {
+        // Click the title to search the app for it (John, 2026-11-29; no
+        // web search since 2026-12-04). Plain text until it has focus.
+        Button { searchInApp(summary.title) } label: {
             Text(summary.title)
                 .font(.title2.bold())
                 .lineLimit(2)
@@ -322,16 +373,7 @@ private struct SeriesDetailContent: View {
         .focused($focus, equals: .title)
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
-        // Authors are chips under the title block (`lookupChips`), so the
-        // line holds status, format and how much is read.
-        if let detail {
-            let line = MetaLine.join(metaDetails(detail))
-            if !line.isEmpty {
-                Text(line)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("series.meta")
-            }
-        }
+        if let detail { metaLine(detail) }
         #endif
         if let server = model.state.server(series.ref.serverID),
            let location = SeriesPlacement.line(server: server.name, placement: placement) {
@@ -339,7 +381,7 @@ private struct SeriesDetailContent: View {
             // categories the series is in there.
             // Wraps (only after a dot) into the room beside the cover
             // instead of cutting off (John, 2026-11-29).
-            Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
+            Label(MetaLine.wrapping(location), panelImage: server.kind.symbolName)
                 .foregroundStyle(.secondary)
                 .lineLimit(3)
                 .accessibilityElement(children: .ignore)
@@ -442,8 +484,8 @@ private struct SeriesDetailContent: View {
 
     #endif
 
-    /// A web search for a title or author: the default browser on iPhone
-    /// and iPad, a QR code for the phone on Apple TV.
+    /// A web search for a title or author, in the default browser (iPhone
+    /// and iPad; Apple TV searches the app only).
     static func webSearchURL(_ text: String) -> URL? {
         var parts = URLComponents(string: "https://www.google.com/search")
         parts?.queryItems = [URLQueryItem(name: "q", value: text)]
@@ -456,107 +498,88 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(tvOS)
-    /// Authors, then genres and tags, as focusable chips.
+    /// "Demo Author · Completed · 2 of 8 read", the same line as on iPhone
+    /// and iPad: each author name is text in the link color that takes
+    /// focus like the title, and a click shows their series in this app
+    /// (John, 2026-12-04: not a chip, and no web search). Each part is its
+    /// own piece with the dots `Space.xs` either side (a word space, as on
+    /// the server line below), so every gap matches and a focused name's
+    /// platter (`Space.xs` past it) stays clear of the dot after it.
     @ViewBuilder
-    private var lookupChips: some View {
-        if let detail {
-            let chips = detail.authors.map { LookupChip(kind: .author, text: $0) }
-                + detail.genres.map { LookupChip(kind: .tag, text: $0) }
-            if !chips.isEmpty {
-                TagChips(chips: chips.reduce(into: [LookupChip]()) { if !$0.contains($1) { $0.append($1) } },
-                         focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
-                    switch chip.kind {
-                    case .author: openLookup(chip.text, from: .chip(chip.id))
-                    case .tag: show(.genre(chip.text, serverID: series.ref.serverID))
+    private func metaLine(_ detail: SeriesDetail) -> some View {
+        let authors = detail.authors.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let parts = metaDetails(detail)
+        if !authors.isEmpty || !parts.isEmpty {
+            FlowLayout(spacing: 0, lineSpacing: 0) {
+                ForEach(Array(authors.enumerated()), id: \.element) { index, name in
+                    // The comma rides inside the name's button, so the
+                    // platter never covers it half-way.
+                    Button { searchInApp(name) } label: {
+                        Text(index < authors.count - 1 ? name + ", " : name).lineLimit(1)
                     }
+                    .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
+                    .focused($focus, equals: .author(name))
+                    .accessibilityLabel(name)
+                    .accessibilityHint("Shows this author's series")
+                    .accessibilityIdentifier("series.author.\(name)")
                 }
-            }
-        }
-    }
-
-    private func openLookup(_ text: String, from origin: Field) {
-        lookup = Lookup(text: text, origin: origin)
-        // tvOS drops a focus change made in the pass the panel appears.
-        DispatchQueue.main.async { focus = .lookupApp }
-    }
-
-    private func closeLookup() {
-        let origin = lookup?.origin
-        lookup = nil
-        DispatchQueue.main.async { focus = origin }
-    }
-
-    /// The lookup panel: Search in App, or a QR code that opens a web
-    /// search on the phone (Apple TV has no web browser).
-    @ViewBuilder
-    private var lookupPanel: some View {
-        if let lookup {
-            VStack(alignment: .leading, spacing: Space.s) {
-                Image(systemName: "magnifyingglass")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(lookup.text)
-                    .font(.headline)
-                    .lineLimit(2)
-                    .padding(.bottom, Space.xs)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("series.lookup.title")
-                if lookup.showsWebCode, let url = Self.webSearchURL(lookup.text),
-                   let code = WiFiBackupView.qrImage(url.absoluteString) {
-                    Text("Scan with your phone's camera to search the web.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Image(uiImage: code)
-                        .interpolation(.none)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 360, height: 360)
-                        .padding(Space.s)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: Radius.small))
-                        .padding(.top, Space.s)
-                        .accessibilityLabel("QR code for a web search for \(lookup.text)")
-                        .accessibilityIdentifier("series.lookup.qr")
-                    lookupButton("Close", systemImage: "xmark", field: .lookupWeb,
-                                 identifier: "series.lookup.close") { closeLookup() }
-                        .padding(.top, Space.s)
-                } else {
-                    lookupButton("Search in App", systemImage: "magnifyingglass", field: .lookupApp,
-                                 identifier: "series.lookup.app") {
-                        // Results open on top of this page, so Back comes
-                        // back here with focus where it was (John,
-                        // 2026-12-01: the Search tab's Back closed the app).
-                        let text = lookup.text
-                        closeLookup()
-                        DispatchQueue.main.async { show(.search(text)) }
+                if !parts.isEmpty {
+                    HStack(spacing: 0) {
+                        ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                            if index > 0 || !authors.isEmpty {
+                                // `Space.xxs` more after a name, so its
+                                // focus platter doesn't touch the dot.
+                                metaDot.padding(.leading, index == 0 ? Space.xxs : 0)
+                            }
+                            metaText(part)
+                        }
                     }
-                    lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
-                                 identifier: "series.lookup.web") {
-                        self.lookup?.showsWebCode = true
-                        DispatchQueue.main.async { focus = .lookupWeb }
-                    }
-                    Text("Press Menu to go back.")
-                        .font(TextStyle.detail)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, Space.xs)
+                    // VoiceOver and tests read the details as one line.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(MetaLine.join(parts))
+                    .accessibilityAddTraits(.isStaticText)
+                    .accessibilityIdentifier("series.meta")
                 }
             }
             .tvFocusSection()
-            .defaultFocus($focus, lookup.showsWebCode ? .lookupWeb : .lookupApp)
         }
     }
 
-    private func lookupButton(_ title: String, systemImage: String, field: Field, identifier: String,
-                              action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .lineLimit(1)
-                .padding(.vertical, RowMetrics.textInset)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    /// The dot between parts of the author line.
+    private var metaDot: some View {
+        metaText("·")
+            .padding(.horizontal, Space.xs)
+    }
+
+    /// Plain text on the author line, as tall as the author buttons so the
+    /// line shares one center.
+    private func metaText(_ text: String) -> some View {
+        Text(text)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .frame(minHeight: Size.minTarget)
+    }
+
+    /// Genres and tags, as focusable chips; each opens every series with it
+    /// on this server.
+    @ViewBuilder
+    private var lookupChips: some View {
+        if let detail {
+            let chips = detail.genres.map { LookupChip(text: $0) }
+            if !chips.isEmpty {
+                TagChips(chips: chips.reduce(into: [LookupChip]()) { if !$0.contains($1) { $0.append($1) } },
+                         focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
+                    show(.genre(chip.text, serverID: series.ref.serverID))
+                }
+            }
         }
-        .focused($focus, equals: field)
-        .accessibilityIdentifier(identifier)
+    }
+
+    /// A title's or author's results, on top of this page, so Back comes
+    /// back here with focus where it was (John, 2026-12-01: the Search
+    /// tab's Back closed the app).
+    private func searchInApp(_ text: String) {
+        show(.search(text))
     }
     #endif
 
@@ -600,6 +623,9 @@ private struct SeriesDetailContent: View {
                 sortButton
                 moreMenu
             }
+            // One height for the row: each label fills it (seriesActionFill),
+            // so a taller glyph in one button grows all three alike.
+            .fixedSize(horizontal: false, vertical: true)
             .buttonStyle(.bordered)
         }
         #endif
@@ -611,7 +637,7 @@ private struct SeriesDetailContent: View {
             Button {
                 open(action.chapter)
             } label: {
-                Label(action.label, systemImage: "play.fill")
+                Label(action.label, panelImage: "play.fill")
                     .lineLimit(1)
                     #if os(iOS)
                     .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
@@ -631,7 +657,8 @@ private struct SeriesDetailContent: View {
         return Button {
             model.toggleFavorite(summary)
         } label: {
-            Label(favorite ? "Favorited" : "Favorite", systemImage: favorite ? "heart.fill" : "heart")
+            Label(favorite ? "Favorited" : "Favorite", panelImage: favorite ? "heart.fill" : "heart")
+                .seriesActionFill()
         }
         .accessibilityIdentifier("series.favorite")
         .accessibilityValue(favorite ? "on" : "off")
@@ -643,7 +670,8 @@ private struct SeriesDetailContent: View {
             Button {
                 newestFirst.toggle()
             } label: {
-                Label(newestFirst ? "Newest First" : "Oldest First", systemImage: "arrow.up.arrow.down")
+                Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
+                    .seriesActionFill()
             }
             .accessibilityIdentifier("series.sort")
         }
@@ -654,16 +682,16 @@ private struct SeriesDetailContent: View {
         if let detail {
             Menu {
                 Button {
-                    markRead(detail.chapters.filter { !$0.isRead })
+                    bulk(.read(detail.chapters.filter { !$0.isRead }, previous: false))
                 } label: {
-                    Label("Mark Series as Read", systemImage: "checkmark.circle")
+                    Label("Mark Series as Read", panelImage: "checkmark.circle")
                 }
                 .disabled(detail.chapters.allSatisfy(\.isRead))
                 .accessibilityIdentifier("series.more.read")
                 Button {
-                    markUnread(nil)
+                    bulk(.seriesUnread(hadProgress: detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }))
                 } label: {
-                    Label("Mark Series as Unread", systemImage: "circle")
+                    Label("Mark Series as Unread", panelImage: "circle")
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
@@ -672,7 +700,7 @@ private struct SeriesDetailContent: View {
                     Button {
                         showsTracking = true
                     } label: {
-                        Label("Tracking", systemImage: "chart.line.uptrend.xyaxis")
+                        Label("Tracking", panelImage: "chart.line.uptrend.xyaxis")
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
@@ -682,27 +710,29 @@ private struct SeriesDetailContent: View {
                 // ellipsis alone is a few points high, which made a shorter
                 // capsule (John, 2026-11-29). Hidden, zero-width copies of
                 // the neighbours' labels give it their height; the ellipsis
-                // gives the width, at least a square button.
+                // sits on top, at least a square button.
                 ZStack {
                     // fixedSize first: proposed zero width, a label would
                     // wrap a letter per line and grow very tall.
-                    Label("Favorite", systemImage: "heart")
+                    Label("Favorite", panelImage: "heart")
                         .lineLimit(1)
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
-                    Label("Oldest First", systemImage: "arrow.up.arrow.down")
+                    Label("Oldest First", panelImage: "arrow.up.arrow.down")
                         .lineLimit(1)
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
-                    Image(systemName: "ellipsis")
-                        .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
                 }
+                .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
+                // An overlay, so the glyph never sets the height.
+                .overlay { Image(panelName: "ellipsis") }
+                .seriesActionFill()
                 .accessibilityElement()
                 .accessibilityLabel("More")
                 #else
-                Label("More", systemImage: "ellipsis")
+                Label("More", panelImage: "ellipsis")
                 #endif
             }
             .accessibilityIdentifier("series.more")
@@ -746,7 +776,7 @@ private struct SeriesDetailContent: View {
                         Button {
                             model.setFillsReleaseGaps(nil, for: ref)
                         } label: {
-                            Label("Reset Fill Gaps", systemImage: "arrow.uturn.backward")
+                            Label("Reset Fill Gaps", panelImage: "arrow.uturn.backward")
                         }
                         .accessibilityIdentifier("series.release.fillGaps.reset")
                     }
@@ -754,7 +784,7 @@ private struct SeriesDetailContent: View {
             } label: {
                 #if os(tvOS)
                 // Its whole name: a cut-off "All Releas…" read as broken.
-                Label(picked ?? "All Releases", systemImage: "person.2")
+                Label(picked ?? "All Releases", panelImage: "person.2")
                     .lineLimit(1)
                     .fixedSize()
                 #else
@@ -764,7 +794,7 @@ private struct SeriesDetailContent: View {
                     Text(picked ?? "All Releases")
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    Image(systemName: "chevron.up.chevron.down")
+                    Image(panelName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
                 .font(.callout.weight(.semibold))
@@ -815,13 +845,11 @@ private struct SeriesDetailContent: View {
                 ForEach(chapters) { chapter in
                     let earlier = detail.chapters(before: chapter)
                     ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
-                               seriesHasProgress: detail.hasProgress,
                                hasUnreadBefore: earlier.contains { !$0.isRead },
                                open: { open(chapter) },
                                markRead: { markRead([chapter]) },
                                markUnread: { markUnread([chapter]) },
-                               markPreviousRead: { markRead(earlier.filter { !$0.isRead }) },
-                               markSeriesUnread: { markUnread(nil) })
+                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
                         #if os(iOS)
                         .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                         #endif
@@ -866,7 +894,7 @@ private struct SeriesDetailContent: View {
                     Button {
                         downloads.download(choice, of: detail)
                     } label: {
-                        Label(choice.title, systemImage: "arrow.down.circle")
+                        Label(choice.title, panelImage: "arrow.down.circle")
                     }
                     .disabled(offline || picked.allSatisfy { downloads.rowState(for: $0).isOnDevice })
                     .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
@@ -881,13 +909,13 @@ private struct SeriesDetailContent: View {
                 Button(role: .destructive) {
                     confirmsDeleteDownloads = true
                 } label: {
-                    Label("Delete Downloads", systemImage: "trash")
+                    Label("Delete Downloads", panelImage: "trash")
                 }
                 .disabled(downloads.entries(of: series.ref).isEmpty)
                 .accessibilityIdentifier("series.download.delete")
             }
         } label: {
-            Label("Download", systemImage: "arrow.down.circle")
+            Label("Download", panelImage: "arrow.down.circle")
         }
         .accessibilityIdentifier("series.download")
     }
@@ -907,7 +935,7 @@ private struct SeriesDetailContent: View {
                 Text(value.title).tag(Optional(value))
             }
         } label: {
-            Image(systemName: "clock.arrow.circlepath")
+            Image(panelName: "clock.arrow.circlepath")
             Text("Remove After Reading")
             Text(choice.isOverride ? choice.value.title : "Default (\(choice.profileDefault.title))")
         }
@@ -918,7 +946,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setRemoveAfterReading(nil, for: ref)
             } label: {
-                Label("Reset Remove After Reading", systemImage: "arrow.uturn.backward")
+                Label("Reset Remove After Reading", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.removeAfterReading.reset")
         }
@@ -937,7 +965,7 @@ private struct SeriesDetailContent: View {
                 Text(KeepNextUnread.title(count)).tag(Optional(count))
             }
         } label: {
-            Image(systemName: "arrow.down.to.line.circle")
+            Image(panelName: "arrow.down.to.line.circle")
             Text("Keep Next Chapters Downloaded")
             Text(choice.subtitle)
         }
@@ -948,7 +976,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setKeepNextUnread(nil, for: ref, detail: detail)
             } label: {
-                Label("Reset Keep Next Chapters Downloaded", systemImage: "arrow.uturn.backward")
+                Label("Reset Keep Next Chapters Downloaded", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.keepNextUnread.reset")
         }
@@ -970,7 +998,7 @@ private struct SeriesDetailContent: View {
             Text(AutoDownloadNew.title(true)).tag(Optional(true))
             Text(AutoDownloadNew.title(false)).tag(Optional(false))
         } label: {
-            Image(systemName: "sparkles")
+            Image(panelName: "sparkles")
             Text("Auto-Download New Chapters")
             Text(subtitle)
         }
@@ -982,7 +1010,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setAutoDownloadNew(nil, for: ref, detail: detail)
             } label: {
-                Label("Reset Auto-Download New Chapters", systemImage: "arrow.uturn.backward")
+                Label("Reset Auto-Download New Chapters", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.autoNew.reset")
         }
@@ -1005,6 +1033,37 @@ private struct SeriesDetailContent: View {
         }
         #endif
         reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page)
+    }
+
+    /// A many-chapter change: Apple TV asks first, iPhone and iPad do it
+    /// and offer Undo.
+    private func bulk(_ mark: BulkMark) {
+        if Platform.isTV {
+            confirmBulk = mark
+        } else {
+            perform(mark)
+        }
+    }
+
+    private func perform(_ mark: BulkMark) {
+        let snapshot = model.progressSnapshot(series.ref)
+        let changed: [Chapter]
+        switch mark {
+        case .read(let chapters, _):
+            changed = chapters
+            markRead(chapters)
+        case .seriesUnread(let hadProgress):
+            changed = hadProgress
+            markUnread(nil)
+        }
+        guard !Platform.isTV else { return }
+        let libraryID = summary.libraryID
+        model.undoCenter.post(mark.notice) { [model] in
+            Task {
+                await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
+                await load()
+            }
+        }
     }
 
     /// Shows the chapters as read right away, then saves and reloads.
@@ -1074,18 +1133,28 @@ enum SeriesActionMetrics {
 }
 #endif
 
+private extension View {
+    /// Touch: the label fills the action row's height, so Favorite, the
+    /// sort button and "…" are one height whichever glyph is tallest.
+    @ViewBuilder func seriesActionFill() -> some View {
+        #if os(iOS)
+        frame(maxHeight: .infinity)
+        #else
+        self
+        #endif
+    }
+}
+
 private struct ChapterRow: View {
     let chapter: Chapter
     /// The release group, when the series has more than one.
     let group: String?
-    let seriesHasProgress: Bool
     /// Some chapter before this one is unread.
     let hasUnreadBefore: Bool
     let open: () -> Void
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
-    let markSeriesUnread: () -> Void
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     /// When a swipe last moved this row (`ChapterSwipeAction`).
@@ -1126,7 +1195,7 @@ private struct ChapterRow: View {
             Button(action: tapped) {
                 #if os(tvOS)
                 HStack(spacing: 24) {
-                    Image(systemName: icon)
+                    Image(panelName: icon)
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: 40)
                     Text(chapter.title)
@@ -1157,7 +1226,7 @@ private struct ChapterRow: View {
                 // Touch: the details go under the title so long titles
                 // keep their room on a phone.
                 HStack(spacing: Space.m) {
-                    Image(systemName: icon)
+                    Image(panelName: icon)
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: Size.icon)
                     VStack(alignment: .leading, spacing: Space.xxs) {
@@ -1250,11 +1319,11 @@ private struct ChapterRow: View {
             switch download.state {
             case .none:
                 if download.canDownload {
-                    Button(action: download.download) { Label("Download", systemImage: "arrow.down.circle") }
+                    Button(action: download.download) { Label("Download", panelImage: "arrow.down.circle") }
                         .accessibilityIdentifier("\(prefix).download")
                 }
             case .failed, .paused:
-                Button(action: download.retry) { Label("Retry Download", systemImage: "arrow.clockwise") }
+                Button(action: download.retry) { Label("Retry Download", panelImage: "arrow.clockwise") }
                     .accessibilityIdentifier("\(prefix).retryDownload")
                 deleteDownloadItem(prefix: prefix, download: download)
             case .queued, .downloading, .downloaded:
@@ -1265,7 +1334,7 @@ private struct ChapterRow: View {
 
     private func deleteDownloadItem(prefix: String, download: ChapterDownloadContext) -> some View {
         Button(role: .destructive, action: download.delete) {
-            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", systemImage: "trash")
+            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", panelImage: "trash")
         }
         .accessibilityIdentifier("\(prefix).deleteDownload")
     }
@@ -1278,7 +1347,7 @@ private struct ChapterRow: View {
         Menu {
             items(prefix: "chapter.actions")
         } label: {
-            Label("Chapter Options", systemImage: "ellipsis")
+            Label("Chapter Options", panelImage: "ellipsis")
                 .labelStyle(.iconOnly)
         }
         .accessibilityIdentifier("chapterOptions.\(chapter.id)")
@@ -1290,27 +1359,24 @@ private struct ChapterRow: View {
     private func items(prefix: String) -> some View {
         if chapter.readState != .read {
             Button(action: markRead) {
-                Label("Mark as Read", systemImage: "checkmark.circle")
+                Label("Mark as Read", panelImage: "checkmark.circle")
             }
             .accessibilityIdentifier("\(prefix).read")
         }
         if chapter.readState != .unread {
             Button(action: markUnread) {
-                Label("Mark as Unread", systemImage: "circle")
+                Label("Mark as Unread", panelImage: "circle")
             }
             .accessibilityIdentifier("\(prefix).unread")
         }
         if hasUnreadBefore {
             Button(action: markPreviousRead) {
-                Label("Mark Previous as Read", systemImage: "text.badge.checkmark")
+                Label("Mark Previous as Read", panelImage: "text.badge.checkmark")
             }
             .accessibilityIdentifier("\(prefix).previousRead")
         }
-        Button(action: markSeriesUnread) {
-            Label("Mark Series as Unread", systemImage: "circle.dashed")
-        }
-        .disabled(!seriesHasProgress)
-        .accessibilityIdentifier("\(prefix).seriesUnread")
+        // Mark Series as Unread lives only in the series "…" menu
+        // (John, 2026-12-05), never on a chapter row.
         #if os(iOS)
         Section { downloadItems(prefix: prefix) }
         #endif
@@ -1395,6 +1461,35 @@ private struct LookupChoices: ViewModifier {
         let limit = 40
         guard text.count > limit else { return text }
         return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+}
+#endif
+
+extension View {
+    /// iPhone and iPad: on a large canvas (`LargeCanvas`, a 13-inch iPad or
+    /// an iPad mini in landscape) the bookmarks strip and chapter card are at
+    /// most the readable form column, leading on the content margin, so they
+    /// line up with Settings' forms (888 pt rows read stretched on a 13-inch
+    /// iPad, 2026-12-02). Narrower windows and Apple TV don't change.
+    @ViewBuilder func seriesColumn() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(SeriesColumn())
+        #endif
+    }
+}
+
+#if os(iOS)
+private struct SeriesColumn: ViewModifier {
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
+
+    func body(content: Content) -> some View {
+        // Capped, then full width again, leading: the page's column keeps
+        // the window's width (a narrower column was centered, cover and all).
+        content
+            .frame(maxWidth: isLargeCanvas ? Size.formColumn : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 #endif

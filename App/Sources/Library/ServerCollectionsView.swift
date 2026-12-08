@@ -17,7 +17,7 @@ struct ServerCollectionLinks: View {
             NavigationLink {
                 ServerCollectionsView(server: server, kind: kind)
             } label: {
-                Label(kind.title, systemImage: kind.symbolName)
+                Label(kind.title, panelImage: kind.symbolName)
             }
             .accessibilityIdentifier("library.collections.\(kind.rawValue)")
         }
@@ -27,6 +27,7 @@ struct ServerCollectionLinks: View {
 /// Every list of one kind on a server, as a grid of covers.
 struct ServerCollectionsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
     let server: ServerConfig
     let kind: ServerCollectionKind
 
@@ -64,7 +65,7 @@ struct ServerCollectionsView: View {
 
     private var grid: some View {
         let density = model.gridDensity
-        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points,
+        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
         return LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
@@ -143,9 +144,9 @@ private struct CollectionPoster: View {
         ZStack {
             PosterImage(url: collection.coverURL, server: model.client(for: server), title: collection.title)
             if collection.coverURL == nil {
-                Image(systemName: collection.kind.symbolName)
+                Image(panelName: collection.kind.symbolName)
                     .font(.largeTitle)
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(PosterPlaceholder.text.opacity(0.7))
                     .offset(y: -width * 0.4)
             }
         }
@@ -156,14 +157,14 @@ private struct CollectionPoster: View {
     private var caption: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(collection.title)
-                .font(width < PosterMetrics.width ? TextStyle.badge : TextStyle.caption)
+                .textStyle(width < PosterMetrics.width ? .badge : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if let caption = collection.caption {
                 Text(caption)
-                    .font(TextStyle.badge)
+                    .textStyle(.badge)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -291,7 +292,7 @@ struct ReadingListView: View {
                             Button {
                                 open(resume)
                             } label: {
-                                Label(ReadingListEntry.resumeLabel(in: entries), systemImage: "play.fill")
+                                Label(ReadingListEntry.resumeLabel(in: entries), panelImage: "play.fill")
                                     .actionButtonSizing()
                             }
                             .focused($focus, equals: "resume")
@@ -347,7 +348,7 @@ struct ReadingListView: View {
                     if opening == entry.id {
                         ProgressView()
                     } else if entry.isRead {
-                        Image(systemName: "checkmark.circle.fill")
+                        Image(panelName: "checkmark.circle.fill")
                             .foregroundStyle(.green)
                             .accessibilityHidden(true)
                     }
@@ -365,7 +366,7 @@ struct ReadingListView: View {
             NavigationLink {
                 SeriesDetailView(series: entry.seriesSummary)
             } label: {
-                Image(systemName: "ellipsis")
+                Image(panelName: "ellipsis")
                     #if os(iOS)
                     // The whole trailing end of the row, full height, not
                     // just the glyph (John, 2026-11-29: "…" too hard to hit).

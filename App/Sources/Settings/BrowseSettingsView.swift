@@ -2,7 +2,7 @@ import SwiftUI
 import MangaCore
 
 /// "Customize Home": the order of Home rows, which are shown, whether
-/// server rows are merged, where posters name their server, the poster
+/// Continue Reading is posters or cards, whether server rows are merged, where posters name their server, the poster
 /// size for grids, and what posters show under the title. Opened from the
 /// bottom of Home and from Settings.
 struct BrowseSettingsView: View {
@@ -45,6 +45,27 @@ struct BrowseSettingsView: View {
                 SettingsHeader("Home Rows")
             } footer: {
                 SettingsFooter("Turn a row off to hide it. Tap Edit to change the order.")
+            }
+
+            Section {
+                SettingsPicker("Continue Reading", selection: binding(\.home.continueReadingStyle),
+                               options: ContinueReadingStyle.allCases, systemImage: "book") { $0.title }
+                    .accessibilityIdentifier("homeLayout.continueStyle")
+            } header: {
+                SettingsHeader("Row Style")
+            } footer: {
+                SettingsFooter(Self.continueStyleFootnote)
+            }
+
+            Section {
+                Toggle("Show On Deck", isOn: Binding(
+                    get: { model.showsOnDeck },
+                    set: { model.showsOnDeck = $0 }))
+                    .accessibilityIdentifier("homeLayout.onDeck")
+            } header: {
+                SettingsHeader("On Deck")
+            } footer: {
+                SettingsFooter("When you close the reader before the end, the book waits in a small bar at the bottom of the screen. Tap it to read on, or swipe it sideways to put it away.")
             }
 
             Section {
@@ -156,6 +177,15 @@ struct BrowseSettingsView: View {
                 .disabled(layout.rowsAreDefault)
                 .accessibilityIdentifier("homeLayout.reset")
 
+                Text("Row Style")
+                    .sectionLabelStyle()
+                    .padding(.top, Space.m)
+                SettingsPicker("Continue Reading", selection: binding(\.home.continueReadingStyle),
+                               options: ContinueReadingStyle.allCases, systemImage: "book",
+                               footnote: Self.continueStyleFootnote) { $0.title }
+                    .accessibilityIdentifier("homeLayout.continueStyle")
+                PanelFootnote(Self.continueStyleFootnote)
+
                 Text("Servers on Home")
                     .sectionLabelStyle()
                     .padding(.top, Space.m)
@@ -227,6 +257,13 @@ struct BrowseSettingsView: View {
     /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
     static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Release Gaps reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
 
+    /// Under Continue Reading (`ContinueReadingStyle`).
+    static var continueStyleFootnote: String {
+        Platform.isTV
+            ? "Card shows the chapter and page you're on and how much is left. Click a card to keep reading; hold it for Open Series."
+            : "Posters shows covers, like the other rows. Card shows each series on a wide card with the chapter and page you're on, how much is left and a Resume button."
+    }
+
     /// A binding to one browse preference; writes go through
     /// `updateBrowse`, so they're saved and synced like every other change.
     private func binding<V>(_ keyPath: WritableKeyPath<BrowsePreferences, V>) -> Binding<V> {
@@ -248,7 +285,7 @@ private struct HomeRowEditor: View {
                 change { $0.setHidden(kind, !hidden) }
             } label: {
                 HStack(spacing: 20) {
-                    Image(systemName: hidden ? "eye.slash" : "eye")
+                    Image(panelName: hidden ? "eye.slash" : "eye")
                         .frame(width: 44)
                     Text(kind.title)
                         .lineLimit(1)
@@ -269,7 +306,7 @@ private struct HomeRowEditor: View {
             Button {
                 change { $0.move(kind, by: -1) }
             } label: {
-                Image(systemName: "arrow.up")
+                Image(panelName: "arrow.up")
                     .lineHeightLabel()
             }
             .disabled(!layout.canMove(kind, by: -1))
@@ -279,7 +316,7 @@ private struct HomeRowEditor: View {
             Button {
                 change { $0.move(kind, by: 1) }
             } label: {
-                Image(systemName: "arrow.down")
+                Image(panelName: "arrow.down")
                     .lineHeightLabel()
             }
             .disabled(!layout.canMove(kind, by: 1))

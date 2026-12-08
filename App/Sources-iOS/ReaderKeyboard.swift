@@ -88,12 +88,14 @@ enum ReaderKeyboard {
                         chromeVisible: Binding<Bool>, onClose: () -> Void) -> ReaderKeyAction? {
         guard let action = ReaderKeyMapping.action(for: key, shift: shift, mode: .paged,
                                                    direction: .leftToRight,
-                                                   menuOpen: session.isMenuPresented) else { return nil }
+                                                   menuOpen: session.isMenuPresented || session.panel != nil) else { return nil }
         switch action {
         case .turn(let direction):
             Task { await session.turn(forward: direction == .right) }
         case .back:
-            if session.isMenuPresented { session.isMenuPresented = false } else { onClose() }
+            // One layer at a time: the Chapters or Images panel, then the
+            // options, then the book.
+            if !session.back() { onClose() }
         case .scroll, .jumpPage:
             return nil
         }
@@ -165,6 +167,16 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
         override var canBecomeFirstResponder: Bool { true }
+
+        /// A key's release goes to the first responder: once another view
+        /// takes the keys (the ink canvas when Annotate turns on, a field),
+        /// a key held here would never report its release and would repeat
+        /// on, turning page after page.
+        override func resignFirstResponder() -> Bool {
+            let resigned = super.resignFirstResponder()
+            if resigned { coordinator?.releaseHeldKey() }
+            return resigned
+        }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -278,6 +290,9 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         func keyUp(_ key: ReaderKey) {
             if held?.key == key { stopRepeating() }
         }
+
+        /// The catcher lost the keyboard: whatever it held stops repeating.
+        func releaseHeldKey() { stopRepeating() }
 
         private func repeatHeldKey() {
             guard let held else { return stopRepeating() }

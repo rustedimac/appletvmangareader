@@ -35,13 +35,17 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   its words.
 - **Off means off.** With it off, no page is read and a hold does
   nothing (John, 2026-11-30; holds never bookmark since 2026-12-02).
-- **Hold a bubble.** Taps always do what the tap zones say (turn the page,
-  show the bars), on text too. A finger held still on a bubble for 0.8 s
-  (Settings > Default Reader Settings > Japanese Look Up > Hold Time:
-  0.6 to 1.6 s, `LookupHold`) fills the bubble in while it waits, then
-  opens the panel at the word under the finger. A hold never bookmarks
-  (John, 2026-12-02). The same in the vertical reader and on a zoomed
-  page (`ReaderPageMenu`, `LookupSession.spot(atScreen:)`,
+- **Hold a bubble.** Taps always do what the tap zones say (turn the
+  page, show the bars), on text too. A finger held still on a bubble for
+  0.5 s (Settings > Default Reader Settings > Japanese Look Up > Hold
+  Time: 0.4 to 1.0 s, `LookupHold`; 0.8 s before 2026-12-05, saved 1.2
+  and 1.6 s become 1.0 s) fills the bubble in once its text is read, and
+  the panel opens at the word under the finger as soon as both the hold
+  and the read are done (John, 2026-12-05: the hold took too long). No
+  ring or other mark shows at the finger (John, 2026-12-06: the bubble
+  box alone is enough). A hold never bookmarks (John, 2026-12-02). The same in
+  the vertical reader and on a zoomed page (`ReaderPageMenu`,
+  `LookupSession.spot(atScreen:)`,
   `WebtoonStripController.lookupSpot(atWindowPoint:)`).
 - **Hold then drag** (John, 2026-12-04: "hold then drag should also work
   for text lookup", like text selection in Photos). Once the hold on text
@@ -88,6 +92,14 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
 - Readings are hiragana only, never romaji. Sound effects (ゴゴゴ) and names
   the dictionary doesn't know show as plain text, not chips.
 
+## Saving words and phrases
+
+**Save Word** under the word card's details and **Save Phrase** beside Speak
+and Translate Sentence put the word, or the whole bubble, in Collection >
+Word List with the page it came from (docs/WORD_LIST.md). The button shows the
+Word List's book, filled once saved; its label says Saved, or Add This Page
+when the word was saved from another page.
+
 ## Target language
 
 Everything in the panel can be in another language than English (John,
@@ -124,6 +136,20 @@ with an outline so the text stays primary and reads in Light and Dark.
 Words without a level stay grey. Colour is never the only cue: VoiceOver
 reads the level as the chip's value, and the ⓘ at the end of the row
 explains the colours, the dashed outline, and where the levels come from.
+
+**Word Colors** (Settings > Default Reader Settings > Japanese Look Up, one
+setting for the whole app; John, 2026-12-07) picks what the tint means: Part of
+Speech (the default since 2026-12-07; `LookupWordKind`, from the
+entry's first meaning: noun blue, verb green, adjective purple, adverb teal;
+particles and expressions stay grey; cool hues only, since orange means
+progress and red problems), JLPT Level (above), or None (every chip grey). The chip's VoiceOver
+value and the ⓘ legend follow the choice; the card names the level and the
+part of speech in text either way.
+
+**Saved words.** A word already in the Word List carries its book
+(`character.book.closed.fill`) after the text, in any colour or state,
+matched by dictionary entry so another spelling of it counts too.
+VoiceOver adds "Saved" to the chip's value, and the legend lists it.
 
 **Furigana mends misreads.** The furigana recognition finds is kept out of
 the sentence but stays with the bubble (`PageTextBubble.furigana`, page
@@ -178,10 +204,10 @@ the horizontal bubble so they run on every supported iOS.
 | Long strips | `PageTextTiling` (MangaCore) | A page taller than 1.5 screens is read in tiles 1.5 screens tall with 20 % overlap; a line two tiles both read is kept once. The vertical reader keeps pages as column-width tiles (`WebtoonPageImage`); `WebtoonLookup.render` draws one scan tile at a time from them, never one huge bitmap. |
 | Group into bubbles | `PageTextGrouping` | Vertical columns read right to left, horizontal lines top to bottom; lines without Japanese are dropped. Only lines whose characters are about the same size join (a caption's big lettering and the small narration beside it stay two texts). Furigana (small kana-only lines on a column's right or above a row, `separatingRuby`) is left out; when a page has any, `PageTextRecognizer` paints it white and reads the page again, because furigana pressed against a column also garbles the column's own reading. iOS 27 can read a tight vertical bubble across its columns, as a stack of short rows ("を明", "集日", …); a stack of 3 or more equally short rows that is taller than wide is rebuilt into columns from its characters' boxes (`columnsFromRows`). |
 | Cache | `PageTextCache` | In memory and in Caches/LookUpPageText under a hashed page key, trimmed by size; `PageText.currentVersion` redoes older entries. A guest keeps nothing on disk. |
-| Hold → character | `ReaderPageMenu`, `LookupSession.spot(atScreen:)`, `LookupSession.read(at:)`, `PageTextBubble.characterIndex` | The overlay takes no touches and draws nothing until a hold finds text. Each page overlay reports where it sits on screen (it moves with page turns and zoom), and each loaded page hands its picture to the session (`register(page:source:)`, the newest 6 kept). A finger that comes down starts a read of the area under it; if a bubble lies within 6 pt of the finger, it fills in over what is left of `LookupHold.duration` (at least 0.25 s) and the panel opens unless the finger moves 10 pt. Moving the finger, or lifting it before 0.4 s, stops the read; a finger lifted after that while the text is still being read lets the read finish, and Look Up opens then if it found text (reads take about half a second each in the simulator). A hold off text does nothing, and its release (after 0.4 s) doesn't count as a tap. A read area grows by half the page's width on each side the held bubble runs into, up to 3 times. The vertical reader is UIKit: the hold asks `WebtoonStripController.lookupSpot(atWindowPoint:)`, and `WebtoonLookupLayer` (hosted in each strip page) hands over the page's tiles and draws the highlight. |
+| Hold → character | `ReaderPageMenu`, `LookupSession.spot(atScreen:)`, `LookupSession.read(at:)`, `PageTextBubble.characterIndex` | The overlay takes no touches and draws nothing until a hold finds text. Each page overlay reports where it sits on screen (it moves with page turns and zoom), and each loaded page hands its picture to the session (`register(page:source:)`, the newest 6 kept). A finger that comes down starts a read of the area under it; if a bubble lies within 6 pt of the finger, it fills in over what is left of `LookupHold.duration` (no extra wait after a read that outlasted the hold) and the panel opens unless the finger moves 10 pt. Each read is one recognition pass; when it finds furigana, a second pass with the furigana painted out (`PageTextRecognizer.heldText`, `refine`) runs after the panel opens and replaces the panel's text only when the text differs and nothing was picked, spoken or translated on the panel yet. The recognizer is warmed up once per launch when a reader page registers (`PageTextRecognizer.warmUp`). Timings are logged (category LookUp: each read's ms, the open time). Moving the finger, or lifting it before 0.4 s, stops the read; a finger lifted after that while the text is still being read lets the read finish, and Look Up opens then if it found text (reads take about half a second each in the simulator; the log shows the device's). A hold off text does nothing, and its release (after 0.4 s) doesn't count as a tap. A read area grows by half the page's width on each side the held bubble runs into, up to 3 times. The vertical reader is UIKit: the hold asks `WebtoonStripController.lookupSpot(atWindowPoint:)`, and `WebtoonLookupLayer` (hosted in each strip page) hands over the page's tiles and draws the highlight. |
 | Split into words | `WordFinder` | Longest dictionary match at each position, with a few rules so particles don't swallow the next word, counters and context readings follow the tokenizer's hint, and kana-only words get no furigana. |
 | Conjugations | `Deinflector` | Rule tables written from grammar references for this app (no GPL/AGPL code copied): godan, ichidan, する / 来る, polite forms, て-form auxiliaries, colloquial contractions (てる, とく, ちゃう), い-adjectives. The card says how the form is built: "集めてる = 集める + て-form + progressive (てる)". Slang and emphasis: an ee-slur (すげー → すごい), a drawn-out ending (あついー), and, only when the printed form is no word at all, a stretch inside the word (`stretchedSpellings`): extra っ (あっっつい, only adjectives, adverbs and exclamations), mid-word ー / 〜, a small vowel repeating the one before (すごぉい), a final kana written small (おいしぃ), a kana said three times (すごいいい). The card says "あっっつい = あつい, stretched for emphasis". |
-| Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level as a plain "JLPT N3" with an ⓘ that explains the source once (no official lists since 2010; Jonathan Waller's lists; John, 2026-12-03), up to four meanings per kanji. |
+| Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level as a plain "JLPT N3" with an ⓘ that explains the source once (no official lists since 2010; Jonathan Waller's lists; John, 2026-12-03), up to four meanings per kanji; a tap on a kanji opens its page (`LookupKanjiDetail`): every meaning, on and kun readings, strokes and grade, and up to 12 common words written with it, shortest first (`LookupDictionary.words(containing:)`, a scan of the forms, off the main thread). One level only (John, 2026-12-07): nothing on the page opens another, so the close button or one swipe down is back on the card. Under the character, its **stroke order** (`LookupStrokeOrderView`): KanjiVG's strokes drawn in one by one, the current stroke in the accent colour over a faint copy of the whole character, each numbered where it starts, with a Replay button; Reduce Motion shows the finished drawing. The strokes are their own small download (below), fetched the first time a kanji page opens; until then, or offline, the section is left out. |
 
 ## Meaning in context
 
@@ -222,19 +248,32 @@ on the device:
 3. **Apple Intelligence** (`ModelPick`, `OnDeviceSensePicker`; iOS 26 on a
    device with Apple Intelligence turned on; Settings > Default Reader
    Settings > Japanese Look Up > Apple Intelligence, one setting
-   for the whole app, on by default, hidden on other devices). The model gets
+   for the whole app, off by default, hidden on other devices; John,
+   2026-12-07: an extra for those who want it, everything else works
+   without it). The model gets
    the bubble, the word, and every sense of the same-reading entries that
    fits the grammar, numbered (at most 16, three glosses each), and answers
    a number through guided generation (`@Generable`, greedy sampling,
    permissive guardrails so comic text isn't refused). Asked once per word
-   of a bubble, after the grammar and translation picks show; the model is
-   prewarmed when the panel opens. Its answer leads the card and moves it to
-   that entry. Nothing leaves the device; simulators can't run the model.
+   of a bubble, in the background (`LookupSession.precompute`): when a hold
+   opens a bubble, every word of it is asked in turn, the held word first,
+   after the translation; a tap on a chip the queue hasn't reached moves it
+   to the front. The model is prewarmed when the panel opens. Its answer
+   leads the card and moves it to that entry. Nothing leaves the device; simulators can't run the model.
    The model first writes the sentence and the word's meaning in English,
    then the number (`.reasoned`): on the benchmark's 10 made-up sentences it
    got 8 right against 6 for the bare number, at about 0.6 s a pick warm
    (M4 Pro Mac, macOS 26, 2026-12-03; first pick about 0.6 to 1.3 s). Letting
    the stated meaning override the number (`.reasonedMatched`) got 7.
+
+**Meanings show once, settled.** While the background translation or the
+model is still working on the selected word, the card shows its word with
+grey bars where the meanings go (`LookupSession.meaningsSettling`, at most
+`settleLimit`, 1.5 s), then the meanings in their final order. Once a word's
+meanings have shown, a late answer never reorders them (John, 2026-12-07:
+the card jumped as the pick landed after a tap); it is kept for the next
+time the word opens. With neither layer running (the simulator, no
+installed translation, Apple Intelligence off) the meanings show at once.
 
 **Same reading, can't tell** (`LookupCandidates.undecided`, John
 2026-12-03: "it can just show all 3"). When common entries read the same and
@@ -264,19 +303,32 @@ credits screen the licences ask for.
   Waller's JLPT Resources (CC BY), as prepared by stephenmk
   (yomitan-jlpt-vocab, CC BY-SA 4.0).
 
+**Stroke order** is a separate file, `learner-strokes.sqlite.gz` (manifest
+`learner-strokes.json`, schema `LookupStrokeSchema.version`), built from
+**KanjiVG** (© Ulrich Apel, CC BY-SA 3.0, https://kanjivg.tagaini.net):
+each character's strokes as SVG path data in writing order, on KanjiVG's
+109 × 109 grid. It keeps KanjiVG's licence; the app's code doesn't take it
+on, because the drawings are never built into the app. The credit shows
+under every drawing and in Dictionary Sources. The test inputs
+(`tools/learner-dict/testdata/kanjivg.xml`, `Fixtures/LookupDictionary/strokes.json`)
+are made-up drawings, not KanjiVG's.
+
 The database file is therefore **CC BY-SA 4.0**, separate from the app's
 source code: it is never compiled into the app, and `NOTICE.md` travels
 with every release of it. The test fixture
 (`Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary`) is a
 small extract under the same licence.
 
-**Building and publishing.** `.github/workflows/learner-dict.yml` runs on
-the 3rd of each month (and by hand): `tools/learner-dict/fetch_sources.sh`
+**Building and publishing.** The `learner-dict.yml` workflow in the public
+repo `rustedimac/ato-reader-downloads` runs on the 3rd of each month (and by
+hand), with the builder from this repo: `tools/learner-dict/fetch_sources.sh`
 downloads the sources, `tools/learner-dict/build.py` builds
 `learner-dict.sqlite.gz`, `learner-dict.json` (the manifest) and
-`NOTICE.md`, a check opens the result, and the files go to a dated release
+`NOTICE.md` (plus `learner-strokes.sqlite.gz` and `learner-strokes.json`
+when `kanjivg.xml` sits next to the JMdict input, as `fetch_sources.sh` leaves it), a check opens the result, and the files go to a dated release
 `learner-dict-YYYYMMDD` and to the fixed release `learner-dict-latest` the
-app reads. The database is uploaded before the manifest, so the manifest
+app reads, both in that repo. (Releases up to 2026-12-04 are in this repo;
+builds that predate the move still read them.) The database is uploaded before the manifest, so the manifest
 never names a file that isn't there yet.
 
 To build one locally (about 10 s):

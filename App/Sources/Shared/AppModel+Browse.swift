@@ -16,6 +16,8 @@ extension AppModel {
     var homeServerRows: HomeServerRows { homeLayout.serverRows }
     /// Where posters name their server in rows that mix servers.
     var posterServerLabel: PosterServerLabel { homeLayout.serverLabel }
+    /// Posters (default) or cards for Home's Continue Reading row.
+    var continueReadingStyle: ContinueReadingStyle { homeLayout.continueReadingStyle }
 
     // MARK: Libraries
 
@@ -82,6 +84,13 @@ extension AppModel {
     /// the profile default.
     func readerSettings(for series: SeriesSummary) -> ReaderSettings {
         state.readerSettings(for: series, profile: activeProfile.id)
+    }
+
+    /// Saves a change made in the reader: only the settings that changed
+    /// become the series' own; the rest keep following the default.
+    func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings, for series: SeriesSummary) {
+        let profile = activeProfile.id
+        update { $0.recordReaderSettingsChange(from: old, to: new, for: series, profile: profile) }
     }
 
     /// What "Reset to Default" in the reader goes back to.

@@ -64,7 +64,7 @@ final class AuthorSortUITests: XCTestCase {
         openServer("Demo Kavita")
         openOptions("Sort")
         let author = app.buttons["libraryOptions.sort.authorAscending"]
-        XCTAssertTrue(author.waitForExistence(timeout: 5), "No Author A–Z sort (\(when))")
+        XCTAssertTrue(author.waitForExistence(slow: 5), "No Author A–Z sort (\(when))")
         author.tap()
         closeOptions()
         if landscapeAfterSort {
@@ -114,22 +114,22 @@ final class AuthorSortUITests: XCTestCase {
 
     private func openServer(_ name: String) {
         let library = tab("Library")
-        XCTAssertTrue(library.waitForExistence(timeout: 15), "No Library tab")
+        XCTAssertTrue(library.waitForExistence(slow: 15), "No Library tab")
         library.tap()
         let server = app.buttons["library.server.\(name)"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list:\n\(app.debugDescription)")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No server list:\n\(app.debugDescription)")
         server.tap()
-        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Library didn't open")
+        XCTAssertTrue(app.buttons["category.all"].waitForExistence(slow: 10), "Library didn't open")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-            .waitForExistence(timeout: 10), "No posters")
+            .waitForExistence(slow: 10), "No posters")
     }
 
     private func openOptions(_ tabName: String) {
         let options = app.buttons["library.options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
         tabs.buttons[tabName].tap()
     }
 
@@ -162,7 +162,7 @@ final class AuthorSortUITests: XCTestCase {
     private func revealInSheet(_ element: XCUIElement) -> Bool {
         let tabs = app.segmentedControls["libraryOptions.tabs"]
         for _ in 0..<6 {
-            if element.waitForExistence(timeout: 1) && element.isHittable { return true }
+            if element.waitForExistence(slow: 1) && element.isHittable { return true }
             tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 7))
                 .press(forDuration: 0.05, thenDragTo: tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 2)))
         }

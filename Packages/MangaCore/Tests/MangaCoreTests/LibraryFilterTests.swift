@@ -88,7 +88,7 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertEqual(unset.sort, .recentlyUpdated)
         XCTAssertEqual(unset.gridOrder, .rightToLeft)
         XCTAssertEqual(unset.filter, LibraryFilter(statuses: [.ongoing]))
-        XCTAssertTrue(unset.gridIsRightToLeft)
+        XCTAssertTrue(unset.gridIsRightToLeft(defaultDirection: .leftToRight))
 
         let own = LibraryOptions(sort: .titleDescending, gridOrder: .leftToRight, filter: .empty).resolved(with: defaults)
         XCTAssertEqual(own.sort, .titleDescending)
@@ -185,6 +185,22 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertNil(mock.lastRequest(containing: "api/Series/v2"))
     }
 
+    func testKavitaTagNameFallsBackToTags() async throws {
+        let mock = MockTransport()
+        mock.on("GET", "api/Metadata/genres", body: #"[{"id":4,"title":"Mystery"}]"#)
+        mock.on("GET", "api/Metadata/tags", body: #"[{"id":7,"title":"Time Travel"},{"id":8,"title":"Cats"}]"#)
+        mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Lights","libraryId":1}]"#)
+        let client = kavita(mock)
+        let page = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending,
+                                           filter: LibraryFilter(genres: ["time travel"]))
+        XCTAssertEqual(page.items.map(\.title), ["Harbor Lights"])
+        let body = jsonBody(mock.lastRequest(containing: "api/Series/v2"))
+        let statements = try XCTUnwrap(body["statements"] as? [[String: Any]])
+        let triples = statements.map { "\($0["field"] as? Int ?? -1):\($0["comparison"] as? Int ?? -1):\($0["value"] as? String ?? "")" }
+        XCTAssertEqual(triples, ["19:0:1", "6:5:7"])
+        XCTAssertTrue(mock.lastRequest(containing: "api/Metadata/tags")?.url?.absoluteString.contains("libraryIds=1") ?? false)
+    }
+
     func testKavitaReadProgressStatements() {
         func values(_ read: ReadProgressFilter) -> [String] {
             KavitaClient.statements(for: LibraryFilter(readProgress: read), genreIDs: []).map { "\($0.field):\($0.comparison):\($0.value)" }
@@ -260,7 +276,9 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertEqual(statuses.compactMap { $0["seriesStatus"]?["value"] }, ["ENDED", "ONGOING"])
         let reads = try XCTUnwrap(all[2]["anyOf"] as? [[String: [String: String]]])
         XCTAssertEqual(reads.compactMap { $0["readStatus"]?["value"] }, ["UNREAD", "IN_PROGRESS"])
-        XCTAssertEqual((all[3]["genre"] as? [String: String])?["value"], "mystery")
+        let names = try XCTUnwrap(all[3]["anyOf"] as? [[String: [String: String]]])
+        XCTAssertEqual(names.compactMap { $0["genre"]?["value"] }, ["mystery"])
+        XCTAssertEqual(names.compactMap { $0["tag"]?["value"] }, ["mystery"], "a tag of that name matches too")
 
         let plain = try JSONSerialization.jsonObject(with: JSONEncoder().encode(KomgaClient.condition(library: "LIB", filter: .empty)))
         XCTAssertNotNil((plain as? [String: Any])?["libraryId"], "no filter: just the library")
