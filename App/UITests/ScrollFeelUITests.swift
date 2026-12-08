@@ -125,6 +125,43 @@ final class ScrollFeelUITests: XCTestCase {
         XCTAssertGreaterThan(slow.rows, 4, "Slow presses didn't move focus a row each:\n\(report)")
     }
 
+    /// Holds Down for `seconds` and returns how many rows focus moved.
+    private func holdDown(seconds: TimeInterval, log: String) -> Int {
+        let before = focusLines(log).last
+        let start = CACurrentMediaTime()
+        remote.press(.down, forDuration: seconds)
+        Thread.sleep(forTimeInterval: 2.5)
+        let lines = focusLines(log).filter { $0.t >= start - 0.05 }
+        guard let last = lines.last else { return 0 }
+        let from = before?.index ?? 0
+        return abs(last.index - from) / max(1, last.cols)
+    }
+
+    /// Holding Down for a few seconds starts the fast slide on a sort that
+    /// isn't by title (John, 2026-12-08, "similar to how Plex does"); in
+    /// title order (which has the A–Z bar) a hold moves as it always did.
+    func testHoldingDownSlidesFastExceptInTitleOrder() {
+        let fastLog = logPath("grid-hold-fast")
+        launchLibrary(log: fastLog, extra: ["-uiTestingLibrarySort", "recentlyAdded"])
+        let fast = holdDown(seconds: 6, log: fastLog)
+        let badgeGone = !app.descendants(matching: .any)["library.fastSlide"].exists
+        app.terminate()
+
+        let titleLog = logPath("grid-hold-title")
+        launchLibrary(log: titleLog)
+        let plain = holdDown(seconds: 6, log: titleLog)
+        app.terminate()
+
+        let report = "GRID-HOLD tvOS 6 s: recentlyAdded rows=\(fast) title rows=\(plain)"
+        print(report)
+        let attachment = XCTAttachment(string: report)
+        attachment.name = "grid hold"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertTrue(badgeGone, "The Fast Scroll badge stayed after letting go")
+        XCTAssertGreaterThan(fast, plain + 8, "The fast slide didn't go faster than a plain hold:\n\(report)")
+    }
+
     /// The vertical reader under the remote: quick clicks (each one lands
     /// mid-glide), then a long hold. The meter counts late frames and jumps
     /// in speed (`jumps=`).

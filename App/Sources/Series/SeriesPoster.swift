@@ -725,6 +725,8 @@ struct SeriesGrid: View {
     /// The library's own layout; nil uses the profile's.
     var display: GridDensity? = nil
     var onShow: (Int) -> Void = { _ in }
+    /// The number of columns, whenever it changes (Apple TV fast slide).
+    var onColumns: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
     @Environment(\.isLargeCanvas) private var isLargeCanvas
@@ -734,6 +736,9 @@ struct SeriesGrid: View {
         if density.isList {
             SeriesList(series: series, showsServer: showsServer, rightToLeft: rightToLeft, focus: focus,
                        onShow: onShow)
+                #if os(tvOS)
+                .onAppear { onColumns(SeriesListMetrics.columns) }
+                #endif
         } else {
             grid(density)
         }
@@ -761,13 +766,30 @@ struct SeriesGrid: View {
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
+        .onChange(of: fit.columns.count, initial: true) { _, count in onColumns(count) }
         // `-frameTimingLog`: when focus reaches which poster, for
-        // GridPressSpeedUITests (docs/MEASURING.md).
-        .onChange(of: focus?.wrappedValue) { _, ref in
-            guard FrameTimingLog.shared != nil, let ref,
-                  let index = series.firstIndex(where: { $0.ref == ref }) else { return }
-            FrameTimingLog.note("focus=\(index) cols=\(fit.columns.count)")
+        // ScrollFeelUITests (docs/MEASURING.md). A view of its own, so only
+        // it updates with each focus move, not the grid.
+        .background {
+            if let focus, FrameTimingLog.shared != nil {
+                GridFocusLogger(focus: focus, series: series, columns: fit.columns.count)
+            }
         }
+    }
+}
+
+/// Writes each focus move in a grid to `-frameTimingLog` (index, columns).
+private struct GridFocusLogger: View {
+    var focus: FocusState<SeriesRef?>.Binding
+    let series: [SeriesSummary]
+    let columns: Int
+
+    var body: some View {
+        Color.clear
+            .onChange(of: focus.wrappedValue) { _, ref in
+                guard let ref, let index = series.firstIndex(where: { $0.ref == ref }) else { return }
+                FrameTimingLog.note("focus=\(index) cols=\(columns)")
+            }
     }
 }
 
