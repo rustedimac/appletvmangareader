@@ -27,6 +27,7 @@ extension AppModel {
         onDeck.resetGuest()
         resetClients()
         isPickingProfile = false
+        canCancelProfilePicker = false
     }
 
     /// Ends the guest session and brings back the saved state. With in-app
@@ -40,6 +41,7 @@ extension AppModel {
         update { $0 = owner }
         resetClients()
         isPickingProfile = showPicker && showsProfiles && !perAppleTVUser && state.profiles.count > 1
+        canCancelProfilePicker = false
         // The owner's queued pushes waited while the guest read.
         Task { await retryPendingProgressNow() }
     }

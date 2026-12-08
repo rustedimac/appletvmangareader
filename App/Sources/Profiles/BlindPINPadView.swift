@@ -12,7 +12,9 @@ import MangaCore
 /// - It finishes by itself after `slots` presses (the PIN's length).
 /// - Play/Pause starts over. It clears the dots and says nothing about what
 ///   was entered.
-/// - Menu (Back) leaves, as on any screen.
+/// - Menu (Back) takes back the last press (one dot empties, whichever
+///   button it was); with no presses in, it leaves, as on any screen
+///   (John 2026-12-08).
 /// - Swipes on the touch surface do nothing: only clicks count, and focus
 ///   can't leave the screen (`RemotePressCatcher`).
 ///
@@ -80,15 +82,15 @@ struct BlindPINPadView: View {
 
     #if os(tvOS)
     private var input: some View {
-        Text("Press Up, Down, Left, Right or the center button on the remote. Keep the remote out of sight.\nPlay/Pause starts over.")
+        Text("Press Up, Down, Left, Right or the center button on the remote. Keep the remote out of sight.\nPlay/Pause starts over. Back takes back the last press.")
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: Size.messageText)
             .accessibilityIdentifier("pin.blind.hint")
             .background {
-                RemotePressCatcher(label: "\(title). Press your PIN on the remote. Presses are not spoken. Play/Pause starts over.",
-                                   onPress: press, onStartOver: startOver)
+                RemotePressCatcher(label: "\(title). Press your PIN on the remote. Presses are not spoken. Play/Pause starts over. Back takes back the last press.",
+                                   onPress: press, onStartOver: startOver, onBack: deleteLast)
             }
     }
     #else
@@ -136,6 +138,15 @@ struct BlindPINPadView: View {
         entry.clear()
         error = nil
     }
+
+    /// Back: takes back the last press. False with none in, so Back
+    /// leaves the screen instead.
+    private func deleteLast() -> Bool {
+        guard entry.count > 0 else { return false }
+        entry.deleteLast()
+        error = nil
+        return true
+    }
 }
 
 #if os(tvOS)
@@ -151,14 +162,17 @@ struct BlindPINPadView: View {
 ///   every focus move away from itself while it is on screen.
 ///
 /// Up, Down, Left, Right and Select are taken and go to `onPress`;
-/// Play/Pause goes to `onStartOver`; Menu and everything else pass through,
-/// so Back still leaves the screen. Game controller d-pads arrive as the
-/// same presses.
+/// Play/Pause goes to `onStartOver`; Menu goes to `onBack` first, and is
+/// taken when that took back a press, else it passes through, so Back
+/// still leaves the screen. Everything else passes through. Game
+/// controller d-pads arrive as the same presses.
 struct RemotePressCatcher: UIViewRepresentable {
     /// Read by VoiceOver when the screen opens. Presses are never spoken.
     var label: String
     var onPress: (PINButton, TimeInterval) -> Void
     var onStartOver: () -> Void
+    /// Back: true when it took back a press (then the press stops here).
+    var onBack: () -> Bool = { false }
 
     func makeUIView(context: Context) -> CatcherView {
         let view = CatcherView()
@@ -289,8 +303,12 @@ struct RemotePressCatcher: UIViewRepresentable {
             }
         }
 
-        private static func isTaken(_ press: UIPress) -> Bool {
-            button(press.type) != nil || press.type == .playPause
+        /// Menu presses that took back a press: their later phases stop
+        /// here too, so the system never sees half a Back.
+        private var takenBacks: Set<ObjectIdentifier> = []
+
+        private func isTaken(_ press: UIPress) -> Bool {
+            Self.button(press.type) != nil || press.type == .playPause || takenBacks.contains(ObjectIdentifier(press))
         }
 
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
@@ -299,24 +317,28 @@ struct RemotePressCatcher: UIViewRepresentable {
                     handlers?.onPress(button, press.timestamp)
                 } else if press.type == .playPause {
                     handlers?.onStartOver()
+                } else if press.type == .menu, handlers?.onBack() == true {
+                    takenBacks.insert(ObjectIdentifier(press))
                 }
             }
-            let rest = presses.filter { !Self.isTaken($0) }
+            let rest = presses.filter { !isTaken($0) }
             if !rest.isEmpty { super.pressesBegan(rest, with: event) }
         }
 
         override func pressesChanged(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            let rest = presses.filter { !Self.isTaken($0) }
+            let rest = presses.filter { !isTaken($0) }
             if !rest.isEmpty { super.pressesChanged(rest, with: event) }
         }
 
         override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            let rest = presses.filter { !Self.isTaken($0) }
+            let rest = presses.filter { !isTaken($0) }
+            presses.forEach { takenBacks.remove(ObjectIdentifier($0)) }
             if !rest.isEmpty { super.pressesEnded(rest, with: event) }
         }
 
         override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            let rest = presses.filter { !Self.isTaken($0) }
+            let rest = presses.filter { !isTaken($0) }
+            presses.forEach { takenBacks.remove(ObjectIdentifier($0)) }
             if !rest.isEmpty { super.pressesCancelled(rest, with: event) }
         }
     }

@@ -58,7 +58,7 @@ struct HomeView: View {
                 .accessibilityIdentifier("home.customize")
                 if showsProfileButton {
                     Button {
-                        model.isPickingProfile = true
+                        model.openProfilePicker()
                     } label: {
                         ProfileAvatarView(profile: model.activeProfile, size: Size.barAvatar)
                     }

@@ -81,6 +81,14 @@ final class BlindPINUITests: XCTestCase {
         waitForBlindEntry(app)
         press([.down, .down])
         XCTAssertEqual(dots(app), "2")
+        // Back takes back one press at a time (the screen and focus stay)...
+        remote.press(.menu)
+        XCTAssertTrue(waitUntil(app.element("pin.dots"), "value == '1'"), "Back didn't take back the last press")
+        XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused")
+        remote.press(.menu)
+        XCTAssertTrue(waitUntil(app.element("pin.dots"), "value == '0'"))
+        XCTAssertTrue(app.element("pin.blind.hint").exists, "Back left with presses still in")
+        // ...and with none in, it leaves.
         remote.press(.menu)
         let row = app.element("settings.content")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "Menu didn't leave the entry screen")
