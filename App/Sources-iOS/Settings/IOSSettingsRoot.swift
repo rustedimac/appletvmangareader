@@ -101,7 +101,7 @@ struct IOSSettingsRoot: View {
                     }
                 } label: {
                     SettingsValueLabel(ContentSettingsView.title, panelImage: "eye",
-                                       value: model.hasContentFilter ? "Filtered" : "Everything Shown")
+                                       value: model.hasContentFilter ? "Filtered" : "None")
                 }
                 .accessibilityIdentifier("settings.content")
 

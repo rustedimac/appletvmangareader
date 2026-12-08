@@ -143,6 +143,7 @@ enum ProfileTileMetrics {
     /// the tint (3 pt each).
     static let ringGap: CGFloat = 3
     static let ringWidth: CGFloat = 3
+    static var ringOutset: CGFloat { ringGap + ringWidth }
 }
 
 #if os(iOS)
@@ -165,11 +166,16 @@ extension View {
     /// The violet ring around the profile that's reading now.
     @ViewBuilder func currentProfileRing(_ isCurrent: Bool) -> some View {
         if isCurrent {
-            padding(ProfileTileMetrics.ringGap)
+            // The ring sits outside the avatar: a gap in the page colour,
+            // then the tint, the gap the same all round.
+            padding(ProfileTileMetrics.ringOutset)
                 .overlay {
-                    Circle().strokeBorder(.tint, lineWidth: ProfileTileMetrics.ringWidth)
+                    RoundedRectangle(cornerRadius: ProfileTileMetrics.avatar * ProfileAvatarView.cornerFraction
+                                        + ProfileTileMetrics.ringOutset,
+                                     style: .continuous)
+                        .strokeBorder(.tint, lineWidth: ProfileTileMetrics.ringWidth)
                 }
-                .padding(-ProfileTileMetrics.ringGap)
+                .padding(-ProfileTileMetrics.ringOutset)
                 .accessibilityAddTraits(.isSelected)
         } else {
             self

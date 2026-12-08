@@ -43,7 +43,10 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .environment(\.isTabRoot, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
-            .readableFormColumn()
+            // A tab root has no title to line its column up with, so on a
+            // wide iPad its column is centered (mockup "iPad · Settings,
+            // no title"); a pushed page lines up with its large title.
+            .formColumn(centered: isTabRoot)
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
             .accessibilityIdentifier("settingsPage.form")
@@ -164,11 +167,15 @@ struct SettingsHeader: View {
 
     var body: some View {
         #if os(iOS)
-        // iPhone and iPad: Apple's own group header (small capitals in the
-        // secondary label colour), as the Look update's frames draw it.
+        // iPhone and iPad: Apple's own group header, as the Look update's
+        // frames draw it: 13 pt capitals in the secondary label colour.
+        // The colour is concrete: `.secondary` inside a section header is
+        // dimmed twice and came out paler than the footers.
         Text(title)
             .font(TextStyle.fineDetail)
-            .foregroundStyle(.secondary)
+            .textCase(.uppercase)
+            .tracking(0.26)
+            .foregroundStyle(Color(uiColor: .secondaryLabel))
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
         #else
@@ -362,3 +369,11 @@ struct RowActionLabel: View {
         #endif
     }
 }
+
+#if os(iOS)
+private extension View {
+    @ViewBuilder func formColumn(centered: Bool) -> some View {
+        if centered { centeredFormColumn() } else { readableFormColumn() }
+    }
+}
+#endif

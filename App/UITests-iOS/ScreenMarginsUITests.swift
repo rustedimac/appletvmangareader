@@ -121,9 +121,9 @@ final class ScreenMarginsUITests: XCTestCase {
         let readerDefaults = app.descendants(matching: .any)["settings.readerDefaults"]
         XCTAssertTrue(readerDefaults.waitForExistence(timeout: 10), "No Settings rows")
         // The Settings tab has no title (the profile card is the top of
-        // the screen), so its cards start at the margin the rule gives
-        // this window, like a pushed page's.
-        checkForm(title: "Settings", pushed: true)
+        // the screen): its column is centered on a wide window, and
+        // otherwise starts at the margin the rule gives this window.
+        checkCenteredForm(title: "Settings")
 
         readerDefaults.tap()
         XCTAssertTrue(app.navigationBars["Default Reader Settings"].waitForExistence(timeout: 5))
@@ -325,6 +325,33 @@ final class ScreenMarginsUITests: XCTestCase {
         if Self.isWide(window, leading: margin, margin: expectedMargin(window)) {
             XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
                                      "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
+        }
+    }
+
+    /// A tab root with no title: on a window wider than the column and its
+    /// margins the cards are centered and at most the column wide;
+    /// otherwise they start at the rule's margin.
+    private func checkCenteredForm(title: String, file: StaticString = #filePath, line: UInt = #line) {
+        sleep(1)
+        let snap = snapshot()
+        let window: CGRect = snap.frame
+        let cells: [XCUIElementSnapshot] = Self.all(in: snap) { $0.elementType == .cell && $0.frame.width > 1 }
+        guard let first = cells.first else {
+            XCTFail("No form rows on \(title)", file: file, line: line)
+            return
+        }
+        let card: CGRect = first.frame
+        let margin = expectedMargin(window)
+        // `Layout.centeredColumnInset`: each side at least the margin plus
+        // half the readable slack (24 pt on touch).
+        if window.width >= Self.readableColumn + 2 * margin + 24 {
+            XCTAssertEqual(card.midX, window.midX, accuracy: Self.tolerance,
+                           "\(title): column isn't centered: \(card) in \(window)", file: file, line: line)
+            XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
+                                     "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
+        } else {
+            XCTAssertEqual(card.minX, margin, accuracy: Self.tolerance,
+                           "\(title): form card starts at \(card.minX), the margin is \(margin)", file: file, line: line)
         }
     }
 

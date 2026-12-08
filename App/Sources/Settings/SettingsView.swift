@@ -457,7 +457,17 @@ struct AnnotationGesturesRow: View {
         Button {
             showing = true
         } label: {
-            Label("Annotation Gestures", panelImage: "pencil.tip.crop.circle")
+            // Reads as a row that opens a page (mockup frame "Settings"):
+            // primary text and a chevron, not a tinted action.
+            HStack {
+                Label {
+                    Text("Annotation Gestures").foregroundStyle(Color(uiColor: .label))
+                } icon: {
+                    Image(panelName: "pencil.tip.crop.circle").foregroundStyle(.tint)
+                }
+                Spacer(minLength: Space.m)
+                SettingsChevron()
+            }
         }
         .accessibilityIdentifier("settings.annotationGestures")
         .fullScreenCover(isPresented: $showing) {

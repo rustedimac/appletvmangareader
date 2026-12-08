@@ -266,7 +266,8 @@ struct ContentSettingsView: View {
     }
 
     #if os(iOS)
-    /// The parental PIN rows on iPhone and iPad: shown, never active.
+    /// The parental PIN rows on iPhone and iPad: shown greyed out as plain
+    /// text (nothing to press), never active.
     private var disabledPINSection: some View {
         Section {
             Label("Set Parental PIN", panelImage: "lock")
@@ -277,7 +278,6 @@ struct ContentSettingsView: View {
         } footer: {
             SettingsFooter("A parental PIN can't be set on this \(Platform.deviceName). These filters apply as they are.")
         }
-        .disabled(true)
     }
     #endif
 

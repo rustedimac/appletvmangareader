@@ -52,13 +52,21 @@ public enum ServerConnectionStatus: Hashable, Sendable {
     /// The value of Settings' one "Servers" row, from the statuses of the
     /// servers that are turned on (the Free Library left out: it needs no
     /// connection). "None", "Connected", "3 connected", "1 of 2 reachable",
+    /// "1 needs attention" (answered, but a login or filter is in the way),
     /// or just the count while nothing is known yet.
     public static func summary(_ statuses: [ServerConnectionStatus]) -> String {
         let active = statuses.filter { $0 != .turnedOff }
         guard !active.isEmpty else { return statuses.isEmpty ? "None" : "Off" }
         let connected = active.filter(\.isConnected).count
-        if active.contains(where: \.needsAttention) {
+        // "Reachable" only when a server really didn't answer; a server
+        // that answered but wants a login or is filtered is a different
+        // problem.
+        if active.contains(where: \.cantConnect) {
             return "\(connected) of \(active.count) reachable"
+        }
+        let attention = active.filter(\.needsAttention).count
+        if attention > 0 {
+            return attention == 1 ? "1 needs attention" : "\(attention) need attention"
         }
         if connected == active.count {
             return active.count == 1 ? "Connected" : "\(connected) connected"
