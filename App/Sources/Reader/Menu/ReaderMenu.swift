@@ -314,7 +314,7 @@ struct ReaderMenu: View {
                         // Icon only, so Remove Bookmark and Browse Pages
                         // keep their full names beside it.
                         Label(bookmark.note.isEmpty ? "Add Note" : "Edit Note",
-                              systemImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+                              panelImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
                             .labelStyle(.iconOnly)
                             .font(.callout)
                             .padding(.vertical, RowMetrics.textInset)
@@ -344,7 +344,7 @@ struct ReaderMenu: View {
         return Button {
             session.toggleBookmark()
         } label: {
-            Label(on ? "Remove Bookmark" : "Bookmark This Page", systemImage: on ? "bookmark.fill" : "bookmark")
+            Label(on ? "Remove Bookmark" : "Bookmark This Page", panelImage: on ? "bookmark.fill" : "bookmark")
                 .font(.callout)
                 .lineLimit(1)
                 .padding(.vertical, RowMetrics.textInset)
@@ -360,7 +360,7 @@ struct ReaderMenu: View {
         Button {
             session.openScrubber()
         } label: {
-            Label("Pages", systemImage: "square.grid.3x1.below.line.grid.1x2")
+            Label("Pages", panelImage: "square.grid.3x1.below.line.grid.1x2")
                 .font(.callout)
                 .lineLimit(1)
                 .padding(.vertical, RowMetrics.textInset)
@@ -478,7 +478,7 @@ struct ReaderMenu: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                Image(panelName: isOpen ? "chevron.up" : "chevron.down")
                     .font(.body.weight(.semibold))
                     .imageScale(.small)
                     .foregroundStyle(.secondary)
@@ -785,7 +785,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: -1))
             } label: {
-                Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                Image(panelName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: -1))
             .focused($focus, equals: "webtoonWidth.decrease")
@@ -800,7 +800,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: 1))
             } label: {
-                Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                Image(panelName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: 1))
             .focused($focus, equals: "webtoonWidth.increase")
@@ -831,7 +831,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {
-                    Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                    Image(panelName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: -1))
                 .accessibilityLabel("Slower")
@@ -845,7 +845,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: 1))
                 } label: {
-                    Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                    Image(panelName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: 1))
                 .accessibilityLabel("Faster")
@@ -869,7 +869,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {
-                    Image(systemName: "tortoise").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(panelName: "tortoise").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: -1))
                 .focused($focus, equals: "autoScroll.slower")
@@ -884,7 +884,7 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: 1))
                 } label: {
-                    Image(systemName: "hare").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(panelName: "hare").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: 1))
                 .focused($focus, equals: "autoScroll.faster")
@@ -976,7 +976,7 @@ struct ReaderMenu: View {
                 // 3 pt off the line of the captions above.
                 HStack(spacing: Space.xs) {
                     Text("Same as your default")
-                    Image(systemName: "checkmark").accessibilityHidden(true)
+                    Image(panelName: "checkmark").accessibilityHidden(true)
                 }
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
@@ -1109,7 +1109,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: -1))
             } label: {
-                Image(systemName: less.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
+                Image(panelName: less.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: -1))
             .focused($focus, equals: "picture.\(item.rawValue).decrease")
@@ -1124,7 +1124,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: 1))
             } label: {
-                Image(systemName: more.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
+                Image(panelName: more.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: 1))
             .focused($focus, equals: "picture.\(item.rawValue).increase")
@@ -1164,7 +1164,7 @@ struct OptionButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                Image(panelName: isSelected ? "checkmark.circle.fill" : "circle")
                 Text(title)
                     .lineLimit(1)
                     .fixedSize()
@@ -1220,7 +1220,7 @@ private struct ChapterListPane: View {
                 if isCurrent {
                     Text("Reading").foregroundStyle(.secondary)
                 } else if chapter.isRead {
-                    Image(systemName: "checkmark").foregroundStyle(.secondary)
+                    Image(panelName: "checkmark").foregroundStyle(.secondary)
                 }
             }
             .font(.callout)
@@ -1339,7 +1339,7 @@ private struct BookmarkListPane: View {
         Button {
             noteTarget = BookmarkNoteTarget(bookmark: bookmark)
         } label: {
-            Image(systemName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+            Image(panelName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
                 .font(.callout)
                 .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
         }
@@ -1357,7 +1357,7 @@ private struct BookmarkListPane: View {
             session.open(bookmark)
         } label: {
             HStack(spacing: 20) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.red)
+                Image(panelName: "bookmark.fill").foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
                     BookmarkNoteLine(note: bookmark.note)

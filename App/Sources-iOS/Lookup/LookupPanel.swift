@@ -48,7 +48,7 @@ struct LookupPanel: View {
         .overlay(alignment: .topTrailing) {
             if let onClose {
                 Button(action: onClose) {
-                    Image(systemName: "xmark")
+                    Image(panelName: "xmark")
                         .font(.body.weight(.semibold))
                         .frame(width: Size.minTarget, height: Size.minTarget)
                         .contentShape(Rectangle())
@@ -110,7 +110,7 @@ struct LookupPanel: View {
                     Button {
                         UIPasteboard.general.string = selection.bubble.text
                     } label: {
-                        Label(text(.copySentence), systemImage: "doc.on.doc")
+                        Label(text(.copySentence), panelImage: "doc.on.doc")
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -126,7 +126,7 @@ struct LookupPanel: View {
                         showsVoiceSetup = true
                     }
                 } label: {
-                    Label(text(.speak), systemImage: lookup.speakerSymbol("sentence"))
+                    Label(text(.speak), panelImage: lookup.speakerSymbol("sentence"))
                 }
                 .accessibilityAddTraits(lookup.speaking == "sentence" ? .isSelected : [])
                 .accessibilityIdentifier("lookup.speakSentence")
@@ -134,7 +134,7 @@ struct LookupPanel: View {
                     Button {
                         lookup.requestTranslation()
                     } label: {
-                        Label(text(.translateSentence), systemImage: "translate")
+                        Label(text(.translateSentence), panelImage: "translate")
                     }
                     .accessibilityIdentifier("lookup.translate")
                 }
@@ -203,7 +203,7 @@ struct LookupPanel: View {
                         HStack(spacing: Space.xs) {
                             Text(token.surface)
                             if isSaved {
-                                Image(systemName: "character.book.closed.fill")
+                                Image(panelName: "character.book.closed.fill")
                                     .font(.caption)
                                     .accessibilityHidden(true)
                             }
@@ -376,7 +376,7 @@ struct LookupCardView: View {
                     .accessibilityIdentifier("lookup.card.form")
             }
             if let mended {
-                Label(mended, systemImage: "text.viewfinder")
+                Label(mended, panelImage: "text.viewfinder")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -426,7 +426,7 @@ struct LookupCardView: View {
                     Button {
                         lookup.speak(card.reading ?? card.word, key: "word")
                     } label: {
-                        Image(systemName: lookup.speakerSymbol("word"))
+                        Image(panelName: lookup.speakerSymbol("word"))
                             .frame(width: Size.minTarget, height: Size.minTarget)
                             .contentShape(Rectangle())
                     }
@@ -453,7 +453,7 @@ struct LookupCardView: View {
                         Button {
                             showsLevelNote.toggle()
                         } label: {
-                            Image(systemName: "info.circle")
+                            Image(panelName: "info.circle")
                                 .font(.caption)
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .contentShape(Rectangle())
@@ -498,7 +498,14 @@ struct LookupCardView: View {
     /// their dictionary numbers either way.
     @ViewBuilder
     private var senses: some View {
-        if let pick = card.pick {
+        if lookup.meaningsSettling {
+            // The sentence is still being read (the background translation or
+            // Apple Intelligence): grey bars where the meanings go, so they
+            // appear once, already in order, instead of jumping after a tap.
+            senseList(Array(card.senses.indices.prefix(3)), id: "lookup.card.settling")
+                .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
+        } else if let pick = card.pick {
             let others = card.senses.indices.filter { !pick.senses.contains($0) }
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(text(.inThisSentence))
@@ -601,7 +608,7 @@ struct LookupCardView: View {
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "checkmark")
+                        Image(panelName: "checkmark")
                             .font(.subheadline.weight(.semibold))
                             .opacity(row.candidate == candidate ? 1 : 0)
                     }
@@ -724,7 +731,7 @@ struct LookupDictionaryStatus: View {
                 }
                 .accessibilityIdentifier("lookup.dictionary.installing")
             case .installed:
-                Label("Dictionary installed", systemImage: "checkmark.circle")
+                Label("Dictionary installed", panelImage: "checkmark.circle")
                     .font(.subheadline)
                     .accessibilityIdentifier("lookup.dictionary.installed")
             }
@@ -754,7 +761,7 @@ struct LookupSaveButton: View {
         Button {
             lookup.toggleSave(entry, in: words)
         } label: {
-            Label(state.title(lookup.text, kind: kind), systemImage: state.symbol)
+            Label(state.title(lookup.text, kind: kind), panelImage: state.symbol)
                 .contentTransition(.symbolEffect(.replace))
         }
         .disabled(entry == nil)
@@ -847,7 +854,7 @@ struct LookupKanjiList: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // It opens a page: the chevron says so.
-            Image(systemName: "chevron.forward")
+            Image(panelName: "chevron.forward")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
@@ -873,6 +880,9 @@ struct LookupKanjiDetail: View {
     let text: LookupText
     @Environment(\.dismiss) private var dismiss
     @State private var words: [LookupKanjiWord]?
+    @State private var model = LookupModel.shared
+    /// KanjiVG's strokes, once the stroke file is here (nil: none, or not yet).
+    @State private var strokes: [String]?
     /// The character large enough to see its strokes; grows with text size.
     @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 72
 
@@ -898,6 +908,16 @@ struct LookupKanjiDetail: View {
                     .accessibilityIdentifier("lookup.kanjiDetail.literal")
                 } footer: {
                     if text.language != "en" { Text(text(.kanjiInEnglish)) }
+                }
+                if let strokes, !strokes.isEmpty {
+                    Section(text(.kanjiStrokeOrder)) {
+                        LookupStrokeOrderView(strokes: strokes, text: text)
+                    }
+                } else if model.strokesLoading {
+                    Section(text(.kanjiStrokeOrder)) {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 if !info.on.isEmpty {
                     Section(text(.kanjiOnReadings)) {
@@ -946,7 +966,7 @@ struct LookupKanjiDetail: View {
                     Button {
                         dismiss()
                     } label: {
-                        Label(text(.close), systemImage: "xmark")
+                        Label(text(.close), panelImage: "xmark")
                             .labelStyle(.iconOnly)
                     }
                     .accessibilityIdentifier("lookup.kanjiDetail.close")
@@ -955,6 +975,10 @@ struct LookupKanjiDetail: View {
         }
         .presentationDragIndicator(.visible)
         .task { words = await lookup.kanjiWords(info.literal) }
+        .task(id: model.hasStrokes) {
+            guard let character = info.literal.first else { return }
+            strokes = model.strokes(for: character)
+        }
     }
 }
 
@@ -998,7 +1022,7 @@ struct LookupWordColorsButton: View {
         Button {
             showsLegend.toggle()
         } label: {
-            Image(systemName: "info.circle")
+            Image(panelName: "info.circle")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .frame(width: Size.minTarget, height: Size.minTarget)
@@ -1043,7 +1067,7 @@ struct LookupWordColorsButton: View {
             }
             .accessibilityElement(children: .combine)
             HStack(spacing: Space.s) {
-                Image(systemName: "character.book.closed.fill")
+                Image(panelName: "character.book.closed.fill")
                     .font(.caption)
                     .frame(width: 28, height: 16)
                 Text(text(.saved))

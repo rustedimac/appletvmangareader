@@ -25,7 +25,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ReaderDefaultsView()
                     } label: {
-                        Label("Default Reader Settings", systemImage: "book")
+                        Label("Default Reader Settings", panelImage: "book")
                     }
                     .accessibilityIdentifier("settings.readerDefaults")
 
@@ -38,10 +38,10 @@ struct SettingsView: View {
                         } label: {
                             HStack {
                                 #if os(tvOS)
-                                Label(ContentSettingsView.title, systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                Label(ContentSettingsView.title, panelImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
                                 #else
                                 // No PIN settings on iPhone and iPad: the filters only.
-                                Label(ContentSettingsView.title, systemImage: "eye.slash")
+                                Label(ContentSettingsView.title, panelImage: "eye.slash")
                                 #endif
                                 Spacer()
                                 Text(model.hasContentFilter ? "Filtered" : "Everything shown")
@@ -57,7 +57,7 @@ struct SettingsView: View {
                             NavigationLink {
                                 ResetParentalPINView()
                             } label: {
-                                Label("Forgot Parental PIN?", systemImage: "questionmark.circle")
+                                Label("Forgot Parental PIN?", panelImage: "questionmark.circle")
                             }
                             .accessibilityIdentifier("settings.forgotPIN")
                         }
@@ -66,14 +66,14 @@ struct SettingsView: View {
                     NavigationLink {
                         BrowseSettingsView()
                     } label: {
-                        Label("Customize Home", systemImage: "rectangle.grid.1x2")
+                        Label("Customize Home", panelImage: "rectangle.grid.1x2")
                     }
                     .accessibilityIdentifier("settings.customizeHome")
 
                     NavigationLink {
                         LibraryDefaultsView()
                     } label: {
-                        Label("Library Defaults", systemImage: "square.grid.3x3")
+                        Label("Library Defaults", panelImage: "square.grid.3x3")
                     }
                     .accessibilityIdentifier("settings.libraryDefaults")
 
@@ -96,7 +96,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ControlsHelpView()
                     } label: {
-                        Label("Remote and Controller", systemImage: "appletvremote.gen4")
+                        Label("Remote and Controller", panelImage: "appletvremote.gen4")
                     }
                     .accessibilityIdentifier("settings.controls")
                     #endif
@@ -150,6 +150,8 @@ struct SettingsView: View {
 
         HistorySettingsSection()
 
+        SearchSettingsSection()
+
         Section(settingsHeader: "Sync and Backup") {
             NavigationLink {
                 // Restoring a backup rewrites library choices and settings.
@@ -157,7 +159,7 @@ struct SettingsView: View {
                     ICloudSyncView()
                 }
             } label: {
-                Label("iCloud Sync and Backup", systemImage: "icloud")
+                Label("iCloud Sync and Backup", panelImage: "icloud")
             }
             .accessibilityIdentifier("settings.icloud")
             // AniList and MyAnimeList, per profile; only in builds with
@@ -166,7 +168,7 @@ struct SettingsView: View {
                 NavigationLink {
                     TrackersSettingsView()
                 } label: {
-                    Label(TrackersSettingsView.title, systemImage: "chart.line.uptrend.xyaxis")
+                    Label(TrackersSettingsView.title, panelImage: "chart.line.uptrend.xyaxis")
                 }
                 .accessibilityIdentifier("settings.trackers")
             }
@@ -211,7 +213,7 @@ struct SettingsView: View {
         NavigationLink {
             ProfilesListView()
         } label: {
-            Label("Manage Profiles", systemImage: "person.2")
+            Label("Manage Profiles", panelImage: "person.2")
         }
         .accessibilityIdentifier("settings.manageProfiles")
     }
@@ -226,7 +228,7 @@ struct SettingsView: View {
     private var advancedSection: some View {
         Section {
             Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
-                Label("Shared Device", systemImage: "person.2")
+                Label("Shared Device", panelImage: "person.2")
             }
             .accessibilityIdentifier("settings.sharedDevice")
             if showsInAppProfiles {
@@ -309,7 +311,7 @@ struct ServersSection: View {
                     ServerEditorView(editing: nil)
                 }
             } label: {
-                Label("Add Server", systemImage: "plus")
+                Label("Add Server", panelImage: "plus")
             }
             .accessibilityIdentifier("settings.addServer")
             if !model.state.hasFreeLibrary {
@@ -397,7 +399,7 @@ private struct ServerRow: View {
     private func withIcon<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         #if os(tvOS)
         HStack(spacing: Space.m) {
-            Image(systemName: server.kind.symbolName)
+            Image(panelName: server.kind.symbolName)
                 .frame(width: Size.avatarRow)
             content()
         }
@@ -405,7 +407,7 @@ private struct ServerRow: View {
         Label {
             content()
         } icon: {
-            Image(systemName: server.kind.symbolName)
+            Image(panelName: server.kind.symbolName)
                 .foregroundStyle(Color(uiColor: .label))
         }
         #endif
@@ -470,6 +472,30 @@ private struct HistorySettingsSection: View {
     }
 }
 
+/// Settings > Search, for this profile: results By Server (a shelf per
+/// server, the default) or Merged (one list), and whether the recent
+/// searches are kept (off also clears them). Not offered to a guest, who
+/// keeps no recents.
+private struct SearchSettingsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section {
+            SettingsPicker("Results", selection: Binding(get: { model.searchPreferences.mergesServers },
+                                                         set: { model.setMergesSearchResults($0) }),
+                           options: [false, true], systemImage: "square.stack") { $0 ? "Merged" : "By Server" }
+                .accessibilityIdentifier("settings.searchResults")
+            Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
+                                                         set: { model.setKeepsRecentSearches($0) }))
+                .accessibilityIdentifier("settings.keepRecentSearches")
+        } header: {
+            SettingsHeader("Search")
+        } footer: {
+            SettingsFooter("Merged lists every server's results together, best match first. Search shows your last \(SearchPreferences.recentLimit) searches when you select the search field; turning them off clears them.")
+        }
+    }
+}
+
 /// Settings > Display > Appearance: Automatic follows the device's Light or
 /// Dark setting; Light and Dark keep the app on one. A setting of this
 /// device (not per profile), so guests may change it too.
@@ -506,7 +532,7 @@ private struct AnnotationGesturesRow: View {
         Button {
             showing = true
         } label: {
-            Label("Annotation Gestures", systemImage: "pencil.tip.crop.circle")
+            Label("Annotation Gestures", panelImage: "pencil.tip.crop.circle")
         }
         .accessibilityIdentifier("settings.annotationGestures")
         .fullScreenCover(isPresented: $showing) {

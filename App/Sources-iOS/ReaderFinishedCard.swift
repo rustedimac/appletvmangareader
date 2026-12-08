@@ -41,7 +41,7 @@ struct ReaderFinishedCard: View {
             }
             // Leaving (or coming back to) the picked release.
             if next != nil, let note = session.releaseNote {
-                Label(note, systemImage: "person.2")
+                Label(note, panelImage: "person.2")
                     .font(TextStyle.fineDetail)
                     .foregroundStyle(.tint)
                     .padding(.top, Space.xs)
@@ -90,7 +90,7 @@ struct ReaderFinishedCard: View {
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("reader.transition.target")
-                    Image(systemName: "chevron.forward")
+                    Image(panelName: "chevron.forward")
                         .font(TextStyle.detail.weight(.semibold))
                         .foregroundStyle(ReaderFinishedCardMetrics.secondary)
                         .accessibilityHidden(true)

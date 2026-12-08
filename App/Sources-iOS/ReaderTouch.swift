@@ -390,7 +390,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     private func barButton(_ symbol: String, label: String, id: String, grouped: Bool = false,
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
@@ -571,7 +571,7 @@ struct ReaderPageBar: View {
                 Button {
                     session.togglePlay()
                 } label: {
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                    Image(panelName: playing ? "pause.fill" : "play.fill")
                         .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
@@ -587,7 +587,7 @@ struct ReaderPageBar: View {
                         session.openScrubber(fromMenu: false)
                     }
                 } label: {
-                    Image(systemName: "square.grid.2x2")
+                    Image(panelName: "square.grid.2x2")
                         .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }

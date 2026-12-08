@@ -58,7 +58,7 @@ struct AnnotationBarButtons: View {
     /// The same look as the bar's other grouped buttons (`ReaderTouchChrome`).
     private func button(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)

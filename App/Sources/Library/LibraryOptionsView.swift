@@ -119,7 +119,7 @@ struct LibraryOptionsView: View {
                 NavigationLink {
                     LibraryDefaultsView()
                 } label: {
-                    Label("Library Defaults", systemImage: "square.grid.3x3")
+                    Label("Library Defaults", panelImage: "square.grid.3x3")
                 }
                 .accessibilityIdentifier("libraryOptions.defaults")
             } footer: {
@@ -308,7 +308,7 @@ struct ChoiceRow: View {
             HStack {
                 Text(title).choiceTitleStyle()
                 Spacer()
-                if isSelected { Image(systemName: "checkmark") }
+                if isSelected { Image(panelName: "checkmark") }
             }
         }
         .accessibilityIdentifier(identifier)

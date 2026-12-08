@@ -258,24 +258,24 @@ private struct DownloadQueueRow: View {
         .accessibilityValue(DownloadRowState(entry).accessibilityValue)
         .accessibilityIdentifier("downloads.queue.\(entry.key.chapterID)")
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { cancel() } label: { Label("Cancel", systemImage: "xmark") }
+            Button(role: .destructive) { cancel() } label: { Label("Cancel", panelImage: "xmark") }
         }
         .swipeActions(edge: .leading) {
             if entry.state == .paused || entry.state == .failed {
-                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", systemImage: "arrow.clockwise") }
+                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
                     .tint(.accentColor)
             } else {
-                Button { pause() } label: { Label("Pause", systemImage: "pause") }
+                Button { pause() } label: { Label("Pause", panelImage: "pause") }
                     .tint(.gray)
             }
         }
         .contextMenu {
             if entry.state == .paused || entry.state == .failed {
-                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", systemImage: "arrow.clockwise") }
+                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
             } else {
-                Button { pause() } label: { Label("Pause", systemImage: "pause") }
+                Button { pause() } label: { Label("Pause", panelImage: "pause") }
             }
-            Button(role: .destructive) { cancel() } label: { Label("Cancel Download", systemImage: "xmark") }
+            Button(role: .destructive) { cancel() } label: { Label("Cancel Download", panelImage: "xmark") }
         }
     }
 

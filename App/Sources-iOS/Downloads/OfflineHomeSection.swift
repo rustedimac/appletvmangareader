@@ -44,7 +44,7 @@ struct OfflineHomeSection: View {
             Label {
                 Text(model.offlineHomeNote)
             } icon: {
-                Image(systemName: "wifi.slash")
+                Image(panelName: "wifi.slash")
             }
             .font(.footnote)
             .foregroundStyle(.secondary)

@@ -87,7 +87,7 @@ struct BookPageBar: View {
         return Button {
             session.panel = open ? nil : panel
         } label: {
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
@@ -320,7 +320,7 @@ private struct BookChaptersList: View {
         return Button {
             Task { await session.goToChapter(forward: forward) }
         } label: {
-            Image(systemName: forward ? "forward.end.fill" : "backward.end.fill")
+            Image(panelName: forward ? "forward.end.fill" : "backward.end.fill")
                 .font(.body.weight(.semibold))
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
