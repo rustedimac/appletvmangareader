@@ -148,8 +148,12 @@ enum SavedFormats {
         // `sessions`) to a profile's `activity`. Built on the
         // continue-style fixture, so the newest covers everything.
         "appstate-v1-2026-12-06-reading-sessions",
+        // Adds book reader fonts per language, text colors per theme and
+        // per-series language to bookSettings. Built on the reading-sessions
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-04-book-fonts",
         // Adds `seriesFacets`: the genres and tags of series that were
-        // read, for the Stats tally. Built on the reading-sessions fixture.
+        // read, for the Stats tally. Built on the book-fonts fixture, so the newest covers everything.
         "appstate-v1-2026-12-07-series-facets",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -375,14 +379,19 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.keepNextUnread(for: lantern, profile: me).value, 5)
     }
 
-    /// Slide for Brightness is on for state saved before it existed, and
-    /// keeps what was saved after.
-    func testBrightnessSlideDefaultsOn() throws {
+    /// Slide for Brightness reads as off (its default since 2026-12-06)
+    /// for state saved before it existed, and keeps what was saved after:
+    /// a saved on stays on.
+    func testBrightnessSlideDefaultsOff() throws {
         let me = UUID(uuidString: F.meID)!
         let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
-        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, true)
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, false)
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-brightness-slide"))
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, false)
+        // Saved on (a second profile's default, a series override) stays on.
+        let (later, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-bookmarks-section"))
+        XCTAssertEqual(later.profileData["0E5B8C3A-2222-4A7B-9C3D-000000000002"]?.defaultReaderSettings.brightnessSlide, true)
+        XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?.brightnessSlide, true)
     }
 
     /// A field added after this build saved its state is simply absent. Each

@@ -98,8 +98,18 @@
         "columns": 1,
         "font": "sans",
         "fontSize": 44,
+        "fonts": {
+          "japanese": "ja.gothic",
+          "latin": "georgia"
+        },
         "justified": false,
         "lineSpacing": "relaxed",
+        "seriesLanguages": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "korean"
+        },
+        "textColors": {
+          "sepia": "brown"
+        },
         "theme": "sepia"
       },
       "bookmarks": [

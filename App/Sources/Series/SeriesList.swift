@@ -83,6 +83,8 @@ struct SeriesListRow: View {
     var focus: FocusState<SeriesRef?>.Binding? = nil
     #if os(tvOS)
     @State private var markError: String?
+    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
+    @State private var confirmsSeriesUnread = false
     #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
@@ -143,13 +145,7 @@ struct SeriesListRow: View {
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         .contextMenu {
             Button {
-                Task {
-                    do {
-                        try await model.markSeriesUnread(series.ref)
-                    } catch {
-                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                    }
-                }
+                confirmsSeriesUnread = true
             } label: {
                 Label("Mark Series as Unread", systemImage: "circle")
             }
@@ -160,6 +156,15 @@ struct SeriesListRow: View {
         } message: {
             Text(markError ?? "")
         }
+        .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
+            Task {
+                do {
+                    try await model.markSeriesUnread(series.ref)
+                } catch {
+                    markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                }
+            }
+        })
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
