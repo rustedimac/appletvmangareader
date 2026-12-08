@@ -461,11 +461,10 @@ private struct HistorySettingsSection: View {
                 RowActionLabel("Clear History & Stats", systemImage: "clock.arrow.circlepath")
             }
             .accessibilityIdentifier("settings.clearHistory")
-            .confirmationDialog("Clear History & Stats?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Clear", role: .destructive) { model.clearHistoryAndStats() }
-                    .accessibilityIdentifier("settings.confirmClearHistory")
-            } message: {
-                Text("\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.")
+            .confirmDestructive("Clear History & Stats?", isPresented: $confirming,
+                                action: "Clear", actionID: "settings.confirmClearHistory",
+                                message: "\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.") {
+                model.clearHistoryAndStats()
             }
         }
     }

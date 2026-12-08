@@ -168,7 +168,11 @@ struct IOSMainTabs: View {
     /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
-                  onOpen: openOnDeck, onDismiss: dismissOnDeck, content: content())
+                  onOpen: openOnDeck, onDismiss: dismissOnDeck, content: content()
+                    // Inside the tab's safe area, so on iPhone it sits above
+                    // the On Deck bar (John, 2026-12-07: Undo on top for its
+                    // 6 s), and above the menu's room on iPad.
+                    .undoBar())
     }
 }
 
