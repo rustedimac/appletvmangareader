@@ -1,7 +1,7 @@
 #!/bin/sh
 # Generates MangaReader.xcodeproj for a paid Apple Developer Program team:
 # project.yml plus User Management (Apple TV users), iCloud (CloudKit) and
-# push, from project-paid.yml. See docs/PAID_MEMBERSHIP.md.
+# push, from project-paid.yml. See docs/PAID_BUILD.md.
 #
 #   tools/paid_project.sh <TEAM_ID> [development|production]
 #

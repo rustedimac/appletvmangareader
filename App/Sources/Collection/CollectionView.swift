@@ -6,6 +6,9 @@ import MangaCore
 enum CollectionSection: String, CaseIterable, Identifiable {
     case favorites
     case bookmarks
+    /// Words and phrases saved from Look Up (docs/WORD_LIST.md). iPhone
+    /// and iPad only, like Look Up.
+    case wordList
     case history
     case stats
 
@@ -14,10 +17,20 @@ enum CollectionSection: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The sections this device shows: Apple TV has no Look Up, so no Word List.
+    static var available: [CollectionSection] {
+        #if os(tvOS)
+        allCases.filter { $0 != .wordList }
+        #else
+        allCases
+        #endif
+    }
+
     var title: String {
         switch self {
         case .favorites: "Favorites"
         case .bookmarks: "Bookmarks"
+        case .wordList: "Word List"
         case .history: "History"
         case .stats: "Stats"
         }
@@ -37,6 +50,8 @@ struct CollectionView: View {
     @State private var path = NavigationPath()
     @State private var section: CollectionSection = .favorites
     @State private var restored = false
+    /// The last command request this screen carried out.
+    @State private var handledRequest: UUID?
     @FocusState private var focus: String?
     #if os(iOS)
     /// Offline downloads: a sheet from the bar (docs/DOWNLOADS.md).
@@ -58,12 +73,15 @@ struct CollectionView: View {
                     }
                     content
                         .frame(maxWidth: .infinity)
+                        // Apple TV: Back from anywhere in the section goes to
+                        // its open tab first (John, 2026-12-07).
+                        .backFocusesSectionRow(sectionsInBar ? nil : focusOpenSection)
                 }
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
             }
             .screenMargins()
-            .groupedPageBackground(section == .bookmarks || section == .history)
+            .groupedPageBackground(section == .bookmarks || section == .wordList || section == .history)
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        showsActions: model.downloads?.canDownload == true) {
@@ -78,6 +96,7 @@ struct CollectionView: View {
             }
             .sheet(isPresented: $showsDownloads) {
                 DownloadsView().environment(\.tabBarNamesScreen, false)
+                    .outsideTabMenu()
                     // Escape on a keyboard or the Mac (CloseGestures.swift).
                     .closesOnEscape { showsDownloads = false }
             }
@@ -85,15 +104,40 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
+            // A day of the Stats calendar: what was read on it.
+            .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
         .onAppear {
-            guard !restored else { return }
-            restored = true
-            section = UITestingSeed.initialCollectionSection ?? model.collectionSection
+            if !restored {
+                restored = true
+                section = UITestingSeed.initialCollectionSection ?? model.collectionSection
+            }
+            showRequestedSection()
         }
-        .onChange(of: section) { _, new in model.setCollectionSection(new) }
+        .onChange(of: section) { _, new in
+            model.setCollectionSection(new)
+            // Picking another section ends a command's request.
+            if let request = ShortcutRouter.shared.collectionRequest, request.section != new {
+                ShortcutRouter.shared.collectionRequest = nil
+            }
+        }
+        // "Open Stats in Manga Reader" and the like (docs/SHORTCUTS.md).
+        .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
+    }
+
+    /// A section a Siri or Shortcuts command asked for, at its top screen.
+    /// Each request is carried out once per screen; a screen built later
+    /// (or again) opens on it too.
+    private func showRequestedSection() {
+        guard let request = ShortcutRouter.shared.collectionRequest, request.id != handledRequest else { return }
+        handledRequest = request.id
+        // A command's section wins over the remembered one: on Apple TV the
+        // request can land before onAppear's restore, which would undo it.
+        restored = true
+        section = request.section
+        path = NavigationPath()
     }
 
     #if os(iOS)
@@ -113,8 +157,9 @@ struct CollectionView: View {
 
     #if os(iOS)
     private var barSections: some View {
-        Picker("Section", selection: $section) {
-            ForEach(CollectionSection.allCases) { s in
+        _ = Self.segmentsFitTheirNames
+        return Picker("Section", selection: $section) {
+            ForEach(CollectionSection.available) { s in
                 Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
             }
         }
@@ -122,17 +167,32 @@ struct CollectionView: View {
         .fixedSize()
         .accessibilityIdentifier("collection.sections")
     }
+
+    /// Segments as wide as their names, so the gaps between the names are
+    /// even (equal-width segments left "Stats" far from "History", John
+    /// 2026-12-03). Only the bar's segmented control: Collection's is the
+    /// only one in a bar. Set before the control is first made.
+    private static let segmentsFitTheirNames: Void = {
+        UISegmentedControl.appearance(whenContainedInInstancesOf: [UINavigationBar.self])
+            .apportionsSegmentWidthsByContent = true
+    }()
     #endif
 
+    /// Back from the section's content: focus on the open section's tab.
+    private func focusOpenSection() {
+        focus = "section.\(section.rawValue)"
+    }
+
     private var tabs: some View {
-        SectionTabBar(tabs: CollectionSection.allCases, selection: $section, title: \.title,
+        SectionTabBar(tabs: CollectionSection.available, selection: $section, title: \.title,
                       identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
     }
 
-    /// The section tabs, or on an iPhone too narrow for all four pills
-    /// (they need about 395 pt), the system segmented control, which
-    /// always fits and never hides a section off the edge.
+    /// The section tabs. On an iPhone too narrow for all five pills (they
+    /// need about 470 pt) they scroll sideways from window edge to window
+    /// edge, with the open one kept in view. The system segmented control
+    /// was the fallback for four, but at five it cut "Bookmarks" short.
     @ViewBuilder
     private var sectionPicker: some View {
         #if os(tvOS)
@@ -140,13 +200,14 @@ struct CollectionView: View {
         #else
         ViewThatFits(in: .horizontal) {
             tabs
-            Picker("Section", selection: $section) {
-                ForEach(CollectionSection.allCases) { s in
-                    Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
-                }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) { tabs }
+                    .edgeToEdgeStrip()
+                    .onAppear { proxy.scrollTo(section.id, anchor: .center) }
+                    .onChange(of: section) { _, new in
+                        withAnimation { proxy.scrollTo(new.id, anchor: .center) }
+                    }
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("collection.sections")
         }
         #endif
     }
@@ -156,8 +217,14 @@ struct CollectionView: View {
         switch section {
         case .favorites: FavoritesSection()
         case .bookmarks: BookmarksSection(path: $path)
+        case .wordList:
+            #if os(iOS)
+            WordListSection(path: $path)
+            #else
+            FavoritesSection()
+            #endif
         case .history: HistorySection(path: $path)
-        case .stats: StatsSection()
+        case .stats: StatsSection(path: $path)
         }
     }
 }
@@ -171,7 +238,7 @@ extension AppModel {
     var collectionSection: CollectionSection {
         guard !UITestingSeed.isUITesting else { return .favorites }
         return UserDefaults.standard.string(forKey: collectionSectionKey).flatMap(CollectionSection.init(rawValue:))
-            ?? .favorites
+            .flatMap { CollectionSection.available.contains($0) ? $0 : nil } ?? .favorites
     }
 
     /// Remembers the open section. A guest's choice isn't kept.

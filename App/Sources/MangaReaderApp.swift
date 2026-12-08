@@ -21,6 +21,13 @@ struct MangaReaderApp: App {
         #if os(iOS)
         NewChaptersRefresh.model = model
         #endif
+        // Siri and Shortcuts commands run in this process (docs/SHORTCUTS.md).
+        ShortcutRouter.shared.model = model
+        // Siri learns the profile names for "Switch to <name>".
+        model.stateObservers.append { old, new in
+            if old.profiles != new.profiles { MangaReaderShortcuts.updateAppShortcutParameters() }
+        }
+        MangaReaderShortcuts.updateAppShortcutParameters()
         _model = State(initialValue: model)
         _cloudSync = State(initialValue: cloudSync)
     }
@@ -44,6 +51,9 @@ struct MangaReaderApp: App {
             }
             .environment(model)
             .environment(cloudSync)
+            // Settings > Display > Appearance: Automatic (the device's Light
+            // or Dark setting), Light or Dark, on every platform.
+            .followsAppAppearance()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudSync.syncNow() }

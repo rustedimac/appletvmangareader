@@ -365,6 +365,22 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// Puts the first `count` series on Continue Reading, newest first, at
+    /// different places: odd series partway through a chapter, even ones
+    /// between two chapters (`-demoContinueReading`, for Home's Continue
+    /// Reading cards and their screenshots).
+    public func seedContinueReading(count: Int = 6) {
+        let series = Array(1...max(1, min(count, seriesCount)))
+        store.lock.withLock {
+            for n in series {
+                let current = min(Self.chapterCount(for: n), 2 + n % 3)
+                for c in 1..<current { store.progress["\(n)-\(c)"] = (19, true) }
+                if n % 2 == 1 { store.progress["\(n)-\(current)"] = (max(1, (n * 5 + 8) % 19), false) }
+            }
+            store.lastReadSeries = series.map(String.init)
+        }
+    }
+
     /// Marks the first `read` chapters of every series read and leaves the
     /// next one open at `page`, so UI tests start with progress to undo.
     public func seedProgress(read: Int, inProgressPage page: Int) {

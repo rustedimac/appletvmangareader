@@ -141,6 +141,17 @@ enum SavedFormats {
         // sepia over every page). Built on the authors fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-05-page-tint",
+        // Adds `continueReadingStyle` to the Home layout (Continue Reading as
+        // posters or cards). Built on the page-tint fixture.
+        "appstate-v1-2026-12-06-continue-style",
+        // Adds the reading log's per-series sittings (`seriesKeys`,
+        // `sessions`) to a profile's `activity`. Built on the
+        // continue-style fixture, so the newest covers everything.
+        "appstate-v1-2026-12-06-reading-sessions",
+        // Adds book reader fonts per language, text colors per theme and
+        // per-series language to bookSettings. Built on the reading-sessions
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-04-book-fonts",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -283,6 +294,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(activity.total.chapters, 4)
         XCTAssertEqual(activity.hiddenFromHistory[lantern.storageKey], Date(timeIntervalSinceReferenceDate: 786100000))
         XCTAssertEqual(activity.historyClearedAt, Date(timeIntervalSinceReferenceDate: 786000000))
+        XCTAssertEqual(activity.seriesKeys.count, 2)
+        XCTAssertEqual(activity.sessions(on: "2026-11-30").map(\.start), [480, 1210, 1325])
+        XCTAssertEqual(activity.readingBySeries()[activity.seriesKeys[0]], ReadingDay(seconds: 670, pages: 34, chapters: 1))
 
         let browse = try XCTUnwrap(data.browse)
         XCTAssertEqual(browse.home.serverRows, .perServer)
@@ -362,14 +376,19 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.keepNextUnread(for: lantern, profile: me).value, 5)
     }
 
-    /// Slide for Brightness is on for state saved before it existed, and
-    /// keeps what was saved after.
-    func testBrightnessSlideDefaultsOn() throws {
+    /// Slide for Brightness reads as off (its default since 2026-12-06)
+    /// for state saved before it existed, and keeps what was saved after:
+    /// a saved on stays on.
+    func testBrightnessSlideDefaultsOff() throws {
         let me = UUID(uuidString: F.meID)!
         let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
-        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, true)
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, false)
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-brightness-slide"))
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, false)
+        // Saved on (a second profile's default, a series override) stays on.
+        let (later, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-bookmarks-section"))
+        XCTAssertEqual(later.profileData["0E5B8C3A-2222-4A7B-9C3D-000000000002"]?.defaultReaderSettings.brightnessSlide, true)
+        XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?.brightnessSlide, true)
     }
 
     /// A field added after this build saved its state is simply absent. Each
@@ -574,29 +593,40 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(journal.pending.values.contains { $0.isDeleted })
     }
 
-    /// A backup file from this version restores into a fresh install.
+    /// A backup file restores into a fresh install: one exported by this
+    /// version (`backup-v2`) brings back everything, and an older one
+    /// (`backup-v1`, from before Home's Continue Reading style) everything
+    /// it holds, with Continue Reading as posters.
     func testBackupRestoresIntoAFreshInstall() throws {
-        let records = try MangaBackup.parse(SavedJSON.load("backup-v1"))
-        XCTAssertFalse(records.isEmpty)
-        let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
-        var fresh = AppState.initial()
-        let patch = MangaBackup.restorePatch(state: fresh, backup: records)
-        SyncMapper.apply(patch, to: &fresh)
+        for name in ["backup-v1", "backup-v2"] {
+            let records = try MangaBackup.parse(SavedJSON.load(name))
+            XCTAssertFalse(records.isEmpty, name)
+            let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
+            var fresh = AppState.initial()
+            let patch = MangaBackup.restorePatch(state: fresh, backup: records)
+            SyncMapper.apply(patch, to: &fresh)
 
-        XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)))
-        XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))))
-        for profile in saved.profiles {
-            guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }
-            let before = saved.profileData[profile.id.uuidString] ?? ProfileData()
-            let after = fresh.profileData[restored.id.uuidString] ?? ProfileData()
-            XCTAssertEqual(Set(after.favorites.map(\.series.ref)), Set(before.favorites.map(\.series.ref)), profile.name)
-            for (key, p) in before.progress {
-                XCTAssertEqual(after.progress[key]?.chapterID, p.chapterID, "\(profile.name) \(key)")
-                XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
-                XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
+            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)), name)
+            XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))), name)
+            for profile in saved.profiles {
+                guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }
+                let before = saved.profileData[profile.id.uuidString] ?? ProfileData()
+                let after = fresh.profileData[restored.id.uuidString] ?? ProfileData()
+                XCTAssertEqual(Set(after.favorites.map(\.series.ref)), Set(before.favorites.map(\.series.ref)), profile.name)
+                for (key, p) in before.progress {
+                    XCTAssertEqual(after.progress[key]?.chapterID, p.chapterID, "\(profile.name) \(key)")
+                    XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
+                    XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
+                }
+                XCTAssertEqual(after.readerOverrides.keys.sorted(), before.readerOverrides.keys.sorted(), profile.name)
+                var expected = before.browse?.home
+                if name == "backup-v1", let restoredHome = after.browse?.home {
+                    // Not in a v1 backup: the restored layout keeps the default.
+                    XCTAssertEqual(restoredHome.continueReadingStyle, .posters, profile.name)
+                    expected?.continueReadingStyle = .posters
+                }
+                XCTAssertEqual(after.browse?.home, expected, "\(name) \(profile.name)")
             }
-            XCTAssertEqual(after.readerOverrides.keys.sorted(), before.readerOverrides.keys.sorted(), profile.name)
-            XCTAssertEqual(after.browse?.home, before.browse?.home, profile.name)
         }
     }
 

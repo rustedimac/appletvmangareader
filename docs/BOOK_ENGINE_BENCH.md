@@ -3,7 +3,7 @@
 Which way of drawing EPUB text is fastest on each platform? John
 (2026-12-04): "whichever's the fastest on each platform is better for the
 user experience." This benchmark gives the numbers for that choice
-(decision 9 in the EPUB plan). It is a developer tool: the code only exists
+(an EPUB engine decision). It is a developer tool: the code only exists
 in a build made with the `BOOK_BENCH` condition and never ships.
 
 ## The three engines

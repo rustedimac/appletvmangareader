@@ -139,6 +139,7 @@ public struct SyncRemap: Sendable, Equatable {
             if var a = d.activity {
                 a.hiddenFromHistory = Dictionary(a.hiddenFromHistory.map { (key($0.key), $0.value) },
                                                  uniquingKeysWith: { max($0, $1) })
+                a.remapSeriesKeys(key)
                 d.activity = a
             }
 

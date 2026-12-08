@@ -22,7 +22,7 @@ final class TopBarButtonsUITests: XCTestCase {
 
     private func open(_ tab: String, in app: XCUIApplication) {
         let button = tabButton(tab, in: app)
-        XCTAssertTrue(button.waitForExistence(timeout: 15), "No \(tab) tab:\n\(app.debugDescription)")
+        XCTAssertTrue(button.waitForExistence(slow: 15), "No \(tab) tab:\n\(app.debugDescription)")
         button.tap()
     }
 
@@ -38,12 +38,12 @@ final class TopBarButtonsUITests: XCTestCase {
         let app = launch()
         open("Library", in: app)
         let servers = app.buttons["library.servers"]
-        XCTAssertTrue(servers.waitForExistence(timeout: 5), "No servers button:\n\(app.debugDescription)")
+        XCTAssertTrue(servers.waitForExistence(slow: 5), "No servers button:\n\(app.debugDescription)")
         XCTAssertTrue(servers.isHittable)
         XCTAssertEqual(servers.label, "Add or Remove Servers")
         assertBarButtonsLabelled("Library", in: app)
         servers.tap()
-        XCTAssertTrue(app.buttons["settings.addServer"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.buttons["settings.addServer"].waitForExistence(slow: 5),
                       "Servers page has no Add Server:\n\(app.debugDescription)")
     }
 
@@ -51,7 +51,7 @@ final class TopBarButtonsUITests: XCTestCase {
         let app = launch()
         open("Search", in: app)
         let mic = app.buttons["search.voice"]
-        XCTAssertTrue(mic.waitForExistence(timeout: 5), "No microphone button:\n\(app.debugDescription)")
+        XCTAssertTrue(mic.waitForExistence(slow: 5), "No microphone button:\n\(app.debugDescription)")
         XCTAssertTrue(mic.isHittable)
         XCTAssertEqual(mic.label, "Search by Voice")
         assertBarButtonsLabelled("Search", in: app)

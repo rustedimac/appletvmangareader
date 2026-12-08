@@ -6,13 +6,16 @@ extension AppModel {
     /// backed by `SampleLibraryServer`. Used by UI tests launched with
     /// `-uiTesting -demoServers`, so browsing screens have content.
     /// With `-demoProgress`, every series starts with chapters 1 and 2 read
-    /// and chapter 3 at page 6. With `-demoSignedOut`, Demo Kavita answers
+    /// and chapter 3 at page 6. With `-demoContinueReading`, the first six
+    /// series of each server are on Continue Reading at different places
+    /// (`SampleLibraryServer.seedContinueReading`). With `-demoSignedOut`, Demo Kavita answers
     /// every call with "needs a login": Home shows only Demo Suwayomi's rows
     /// and the Library tab gets its "!" badge (`ServerIssue`). `-demoLatency 4000` makes every
     /// demo call take that many milliseconds (a slow LAN server).
     func installDemoServers() {
         var demos: [UUID: SampleLibraryServer] = [:]
         let seedsProgress = ProcessInfo.processInfo.arguments.contains("-demoProgress")
+        let seedsContinueReading = ProcessInfo.processInfo.arguments.contains("-demoContinueReading")
         let signedOut = ProcessInfo.processInfo.arguments.contains("-demoSignedOut")
         let manyCategories = ProcessInfo.processInfo.arguments.contains("-demoManyCategories")
         // `-demoReleases`: Demo Suwayomi's series 1 has two release groups.
@@ -28,6 +31,7 @@ extension AppModel {
                 let failure: MangaError? = signedOut && config.kind == .kavita ? .missingCredential : nil
                 let server = SampleLibraryServer(config: config, seriesCount: seriesCount, latency: latency ?? .milliseconds(150), failure: failure)
                 if seedsProgress { server.seedProgress(read: 2, inProgressPage: 5) }
+                if seedsContinueReading { server.seedContinueReading() }
                 // `-demoManyCategories` gives Demo Kavita more categories
                 // than fit on one row.
                 if manyCategories && config.kind == .kavita { server.extraCategories = 8 }

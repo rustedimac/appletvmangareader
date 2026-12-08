@@ -15,6 +15,9 @@ final class AppModel {
     @ObservationIgnored let pins: PINStore
     /// Which PIN-protected profiles are unlocked this session.
     private(set) var locks = ProfileLocks()
+    /// The Undo notice at the bottom of the iPhone and iPad screens
+    /// (`UndoCenter`, `UndoBar`).
+    let undoCenter = UndoCenter()
     /// Bumped whenever a PIN is set or removed. The Keychain isn't
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
@@ -300,6 +303,8 @@ final class AppModel {
         trackers.removeProfile(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
+        // And their Word List (docs/WORD_LIST.md).
+        FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
         #if os(iOS)
         downloads?.removeOwner(id)
@@ -525,8 +530,9 @@ final class AppModel {
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
-            $0.recordReading(reading, profile: profile, at: now)
+            $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now)
         }
+        readingClockSeries = chapter.seriesRef
     }
 
     /// The reader closed or the app left the foreground: counts the page
@@ -535,7 +541,8 @@ final class AppModel {
         let reading = readingClock.stop()
         guard !reading.isEmpty else { return }
         let profile = activeProfile.id
-        update { $0.recordReading(reading, profile: profile) }
+        let series = readingClockSeries
+        update { $0.recordReading(reading, series: series, profile: profile) }
     }
 
     /// The page to open `chapter` at when none was asked for.
@@ -576,7 +583,7 @@ final class AppModel {
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
                               now: now, series: series)
-            if finishes { $0.recordReading(ReadingDay(chapters: 1), profile: profile, at: now) }
+            if finishes { $0.recordReading(ReadingDay(chapters: 1), series: ref, profile: profile, at: now) }
             if syncs {
                 $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: saved, at: now),
                                 for: ref, profile: profile)
@@ -606,6 +613,9 @@ final class AppModel {
 
     /// Times the open page reader for the reading log (`ReadingClock`).
     @ObservationIgnored var readingClock = ReadingClock()
+    /// The series the clock is timing, so the page still on screen when
+    /// the reader closes goes to the same series' sitting.
+    @ObservationIgnored var readingClockSeries: SeriesRef?
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -690,6 +700,8 @@ final class AppModel {
     let libraryStats = LibraryStatsStore()
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
+    /// Chapter and page for Home's Continue Reading cards.
+    let continueCards = ContinueCardStore()
 
     /// `series` with any progress changed since it loaded.
     func withCurrentProgress(_ series: SeriesSummary) -> SeriesSummary {
@@ -752,7 +764,7 @@ final class AppModel {
         await refreshUnreadCount(ref)
     }
 
-    private func refreshUnreadCount(_ ref: SeriesRef) async {
+    func refreshUnreadCount(_ ref: SeriesRef) async {
         await refreshProgressOverride(ref)
         refreshHomeAfterReading(ref)
     }

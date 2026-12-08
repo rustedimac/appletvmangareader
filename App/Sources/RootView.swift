@@ -16,6 +16,7 @@ struct RootView: View {
     @State private var splashPending = LaunchSplashPolicy.isEnabled
     /// Restarts the splash's time limit.
     @State private var splashRound = 0
+    private var shortcuts: ShortcutRouter { .shared }
 
     var body: some View {
         content
@@ -34,7 +35,10 @@ struct RootView: View {
             .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
+                runShortcut()
             }
+            // Siri and Shortcuts (docs/SHORTCUTS.md).
+            .onChange(of: shortcuts.pending, initial: true) { _, _ in runShortcut() }
             .task(id: splashRound) {
                 // Never stuck: at most every server's timeout and a moment.
                 try? await Task.sleep(for: LaunchSplashPolicy.limit(serverTimeout: model.homeServerTimeout))
@@ -42,6 +46,14 @@ struct RootView: View {
             }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    #if os(tvOS)
+                    // tvOS gives a full-screen cover no background of its
+                    // own, so the screen that was open (a series page, the
+                    // tab bar) showed through the linked series page
+                    // (John, 2026-12-06). The tvOS app is dark only, and
+                    // iPhone and iPad covers already draw their background.
+                    .background(Color.black.ignoresSafeArea())
+                    #endif
             }
             .onOpenURL { url in
                 if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
@@ -52,6 +64,7 @@ struct RootView: View {
                 model.startTopShelf()
                 #endif
                 if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
             .onChange(of: scenePhase) { _, phase in
                 // PINs are asked for again after the app has been away.
@@ -59,6 +72,11 @@ struct RootView: View {
                     // Time away isn't reading time.
                     model.stopReadingClock()
                     model.lockAll()
+                    // The Top Shelf cover sits above "Who's reading?": when
+                    // the profile it shows now needs the PIN again, close it
+                    // too, or coming back would show that profile's series
+                    // without the PIN.
+                    if model.isPickingProfile { link = nil }
                 }
                 if phase == .active {
                     // Back from another app the network may still be
@@ -70,10 +88,6 @@ struct RootView: View {
                     Task { await model.reloadHomeIfDue(minimumAge: HomeRefreshPolicy.foregroundMinimumAge) }
                 }
             }
-            #if os(tvOS)
-            // The tvOS app is dark only; iPhone and iPad follow the system.
-            .preferredColorScheme(.dark)
-            #endif
     }
 
     /// Whether the main tabs are what's on screen (not the profile picker
@@ -92,6 +106,31 @@ struct RootView: View {
         if model.hasNoNetwork { return true }
         #endif
         return false
+    }
+
+    /// Carries out a Siri or Shortcuts command. A screen waits until the
+    /// main tabs show (after "Who's reading?" and the welcome); a series or
+    /// chapter goes through the Top Shelf route, which closes the picker and
+    /// asks for a PIN where the profile needs one.
+    private func runShortcut() {
+        guard let command = shortcuts.pending else { return }
+        switch command.action {
+        case .open(let screen):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            if let raw = screen.collectionSection, let section = CollectionSection(rawValue: raw) {
+                model.setCollectionSection(section)
+                shortcuts.collectionRequest = CollectionRequest(section: section)
+            }
+            tab = screen.tab
+        case .link(let deepLink):
+            guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
+            shortcuts.pending = nil
+            link = model.route(for: deepLink)
+        case .pickProfile:
+            shortcuts.pending = nil
+            model.isPickingProfile = true
+        }
     }
 
     /// Puts the splash back up for a Home that has yet to load, with a
