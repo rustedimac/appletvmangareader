@@ -12,8 +12,8 @@ import MangaCore
 /// - The app ships Japanese and Korean book fonts (Koburi, Shippori and
 ///   Zen Old Mincho; Nanum Myeongjo, MaruBuri, RIDIBatang, and Gowun
 ///   Batang for quotes) on every device, registered on first use.
-/// - iPhone and iPad can download Apple's extra system fonts (Nanum
-///   Gothic, Chinese Song and Kai, Klee). A downloaded font has to be
+/// - iPhone and iPad can download Apple's extra system fonts (Korean
+///   Myeongjo, Chinese Song and Kai, Klee). A downloaded font has to be
 ///   registered again in every launch: asking for it again finishes at once,
 ///   with no download, when it's already on the device (`activate`).
 /// - A picked font that isn't available yet (still downloading, or picked
