@@ -145,8 +145,13 @@ never saved, so guests leave no history or stats behind.
     and when it was first opened, in that order; a row opens the series.
     Only series the profile can see by name are listed
     (`AppState.dayReading`, History's rule); the totals count everything.
+  - Most Read: up to five series read longest in the range, most time
+    first, with cover, pages and time; a row opens the series. Only series
+    the profile can see by name (`AppState.readingBreakdown`); with none
+    there is no section.
   - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
-    `LargeScreenLayoutUITests.testStatsCalendarOpensADay` (iPhone, iPad).
+    `LargeScreenLayoutUITests.testStatsCalendarOpensADay` and
+    `testStatsYearInDark` (iPhone, iPad).
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 

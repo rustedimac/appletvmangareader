@@ -58,7 +58,7 @@ final class AnnotatingHoldsPageUITests: XCTestCase {
     /// Taps in both side zones and swipes both ways, spaced so no two make
     /// a double tap.
     private func tapsAndSwipes() {
-        for x in [0.08, 0.92, 0.08, 0.92] as [CGFloat] {
+        for x in [0.1, 0.9, 0.1, 0.9] as [CGFloat] {
             point(x, 0.5).tap()
             usleep(500_000)
         }
@@ -77,8 +77,14 @@ final class AnnotatingHoldsPageUITests: XCTestCase {
         tapsAndSwipes()
         setAnnotating(false)
         expectPage("1 / 6")
-        // Annotate off: the same tap turns again.
-        point(0.08, 0.5).tap()
+        // Annotate off: no ink touch is left down (it would keep the
+        // reader's taps and swipes off), and the same tap turns again.
+        let status = element("reader.annotations.status")
+        let up = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS 'ink touch up'"), object: status)
+        XCTAssertEqual(XCTWaiter().wait(for: [up], timeout: 5), .completed,
+                       "An ink touch stayed down: \(status.exists ? (status.value as? String ?? "") : "<no status>")")
+        sleep(1)
+        point(0.1, 0.5).tap()
         expectPage("2 / 6")
     }
 
@@ -105,7 +111,11 @@ final class AnnotatingHoldsPageUITests: XCTestCase {
         }
         setAnnotating(false)
         expectPage("1 / 6")
+        // The reader takes the keys back from the ink canvas: one press,
+        // one page (a press caught mid-handover once ran on to page 3).
         app.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
+        expectPage("2 / 6")
+        sleep(1)
         expectPage("2 / 6")
     }
 

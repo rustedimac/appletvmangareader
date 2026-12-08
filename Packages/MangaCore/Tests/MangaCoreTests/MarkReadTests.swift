@@ -90,6 +90,27 @@ final class MarkReadTests: XCTestCase {
         XCTAssertTrue(s.applyingLocalProgress(to: detail(ref), profile: p).chapters[0].isRead)
     }
 
+    /// Undo after Mark Series as Unread puts back read chapters and the
+    /// resume page exactly; restoring "no progress" removes it again.
+    func testRestoreProgressUndoesSeriesUnread() {
+        var s = AppState.initial()
+        let p = s.profiles[0].id
+        let ref = SeriesRef(serverID: suwayomiConfig.id, seriesID: "1")
+        s.recordProgress(ref, chapterID: "2", page: 7, completed: false, profile: p)
+        s.markRead(ref, chapterIDs: ["1"], profile: p)
+        let before = s.progress(ref, profile: p)
+        s.markSeriesUnread(ref, profile: p)
+        XCTAssertNotEqual(s.progress(ref, profile: p), before)
+        s.restoreProgress(ref, before, profile: p)
+        XCTAssertEqual(s.progress(ref, profile: p), before)
+        XCTAssertTrue(s.applyingLocalProgress(to: detail(ref), profile: p).chapters[0].isRead)
+
+        let other = SeriesRef(serverID: suwayomiConfig.id, seriesID: "2")
+        s.markRead(other, chapterIDs: ["1"], profile: p)
+        s.restoreProgress(other, nil, profile: p)
+        XCTAssertNil(s.progress(other, profile: p))
+    }
+
     func testLocalMarkReadAfterSeriesUnread() {
         var s = AppState.initial()
         let p = s.profiles[0].id

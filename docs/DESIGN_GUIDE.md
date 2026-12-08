@@ -1183,6 +1183,14 @@ then the drawer, and focus goes back to Sort & View.
   wrap a tab's content in a scroll view that offsets itself (custom
   `.offset` scrolling or a `ScrollViewReader` that pins content), since
   it can't reset those.
+- Back (Menu) on Apple TV: on a scrolled-down page, Back first scrolls it
+  to the top (`.backScrollsToTop()` on the scroll content). On a screen with
+  a section or category row (Collection's sections, a Library server's
+  libraries), the first Back from anywhere under the row puts focus on the
+  row's selected button, never the first poster or the tab bar; the next
+  Back goes to the tab bar or the page before. Put
+  `.backFocusesSectionRow { … }` on the content under the row, setting the
+  selected button's `@FocusState` (John, 2026-12-07).
 - A tab left for 10 seconds or more goes back to its top screen
   (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
