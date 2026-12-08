@@ -529,7 +529,9 @@ final class AppModel {
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
         let now = Date()
-        var reading = readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        // Pages shown while the strip moved (`notePageShown`) count too.
+        var reading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        pendingReading = .zero
         if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
@@ -539,10 +541,20 @@ final class AppModel {
         readingClockSeries = chapter.seriesRef
     }
 
+    /// A page came on screen while the vertical strip moved: times it for
+    /// stats without touching `state` (which would update every screen in
+    /// the middle of the scroll). `recordLocalProgress` or
+    /// `stopReadingClock` saves what's collected.
+    func notePageShown(chapter: Chapter, page: Int) {
+        pendingReading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page)
+        readingClockSeries = chapter.seriesRef
+    }
+
     /// The reader closed or the app left the foreground: counts the page
     /// that was showing and stops the clock until the next page change.
     func stopReadingClock() {
-        let reading = readingClock.stop()
+        let reading = pendingReading + readingClock.stop()
+        pendingReading = .zero
         guard !reading.isEmpty else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
@@ -620,6 +632,8 @@ final class AppModel {
     /// The series the clock is timing, so the page still on screen when
     /// the reader closes goes to the same series' sitting.
     @ObservationIgnored var readingClockSeries: SeriesRef?
+    /// Reading timed by `notePageShown`, not saved yet.
+    @ObservationIgnored var pendingReading = ReadingDay.zero
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0

@@ -505,6 +505,8 @@ final class WebtoonScrollDriver {
     /// Each frame while moving: the time since the last frame and the
     /// display's frame duration, in seconds (the frame-rate meter).
     var onFrame: ((CFTimeInterval, CFTimeInterval) -> Void)?
+    /// The strip started moving (the display link started).
+    var onStart: (() -> Void)?
     /// The strip came to rest.
     var onIdle: (() -> Void)?
     /// A finger (or trackpad) is dragging the strip. The display link keeps
@@ -628,6 +630,7 @@ final class WebtoonScrollDriver {
         link.preferredFrameRateRange = Self.frameRateRange(screenMaximum: fps)
         link.add(to: .main, forMode: .common)
         self.link = link
+        onStart?()
     }
 
     private func stopIfIdle() {

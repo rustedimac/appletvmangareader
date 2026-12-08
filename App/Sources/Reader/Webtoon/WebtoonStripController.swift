@@ -178,9 +178,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         driver.onMove = { [weak self] in self?.userHasScrolled = true }
         driver.atEnd = { [weak self] in self?.stripReachesEnd ?? true }
         driver.onAutoScrollEnded = { [weak self] in self?.autoScrollDidStop() }
+        // While the strip moves, page changes don't save (ReaderSession.stripIsMoving).
+        driver.onStart = { [weak self] in self?.session.stripIsMoving = true }
+        driver.onIdle = { [weak self] in
+            self?.session.stripIsMoving = false
+            self?.meter?.flush()
+        }
         if let meter {
             driver.onFrame = { [weak meter] interval, duration in meter?.record(interval: interval, duration: duration) }
-            driver.onIdle = { [weak meter] in meter?.flush() }
             container.meterView = meter.view
             scrollView.meterReport = { [weak meter] in meter?.stats.report ?? "" }
         }
