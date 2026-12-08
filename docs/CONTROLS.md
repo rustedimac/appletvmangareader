@@ -98,7 +98,9 @@ on the page, so it always follows the finger.
 also in Default Reader Settings, and per series like every reader option).
 Holding Select zooms to the first half of the page instead of a fixed
 magnification: each page shows as its top half, then its bottom half, as big
-as fits the screen. Click down for the next half and up for the one before.
+as fits the screen. The two halves overlap by an eighth of the page around the
+middle, so the last lines of the top half show again at the top of the bottom
+half. Click down for the next half and up for the one before.
 A two-page spread is four steps (right to left: top right, bottom right, top
 left, bottom left; left to right: the mirror); a single page is two (top,
 bottom); a wide scanned spread shown as one page reads as two columns. Down on
