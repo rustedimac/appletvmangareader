@@ -313,6 +313,36 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "The title didn't open its series")
     }
 
+    /// Settings > Clear History & Stats: the page opens with its range and
+    /// two switches, Clear asks first, and confirming goes back to Settings.
+    func testClearHistoryAsksFirst() {
+        launchLibrary(tab: "settings", extra: ["-demoHistory"])
+        let row = element("settings.clearHistory")
+        for _ in 0..<30 where !row.exists {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        choose(row)
+        let clear = element("clearHistory.clear")
+        XCTAssertTrue(clear.waitForExistence(timeout: 10), "Clear History & Stats didn't open")
+        XCTAssertTrue(element("clearHistory.range").exists, "No Time Range row")
+        XCTAssertTrue(element("clearHistory.history").exists, "No History List switch")
+        XCTAssertTrue(element("clearHistory.readingTime").exists, "No Reading Time switch")
+        attachScreenshot("clear-history")
+        choose(clear)
+        let confirm = element("clearHistory.confirm")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 8), "Clear didn't ask first")
+        attachScreenshot("clear-history-confirm")
+        for step in 0..<6 where !isFocused(confirm) {
+            remote.press(step % 2 == 0 ? .down : .up)
+            Thread.sleep(forTimeInterval: 0.35)
+        }
+        XCTAssertTrue(isFocused(confirm), "Couldn't focus Clear in the dialog. Focus: \(focusedDescription())")
+        remote.press(.select)
+        wait(clear, "exists == false")
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on Settings after clearing")
+    }
+
     /// With History open, coming down from the tab bar lands on the open
     /// History tab, never on Stats beside it.
     func testSectionTabsTakeFocusOnTheOpenTab() {

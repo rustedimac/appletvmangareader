@@ -513,6 +513,52 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "The title didn't open its series")
     }
 
+    /// Settings > Clear History & Stats: opens with only History List on
+    /// over All Time; Clear asks with Cancel, then History is empty and the
+    /// reading time is still there.
+    func testClearHistoryKeepsReadingTimeByDefault() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "settings"])
+        let any = app.descendants(matching: .any)
+        let row = any["settings.clearHistory"]
+        _ = row.waitForExistence(timeout: 15)
+        for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.exists, "No Clear History & Stats row in Settings:\n\(app.debugDescription)")
+        row.tap()
+
+        let history = app.switches["clearHistory.history"], time = app.switches["clearHistory.readingTime"]
+        XCTAssertTrue(history.waitForExistence(timeout: 8), "Clear History & Stats didn't open:\n\(app.debugDescription)")
+        XCTAssertEqual(history.value as? String, "1", "History List should start on")
+        XCTAssertEqual(time.value as? String, "0", "Reading Time should start off")
+        XCTAssertTrue(app.staticTexts["All Time"].exists, "Time Range should start on All Time")
+        keep("clear-history-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("clear-history-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+
+        any["clearHistory.clear"].tap()
+        let confirm = app.alerts.firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Clear didn't ask first")
+        XCTAssertTrue(confirm.buttons["Cancel"].exists, "No Cancel in the confirmation")
+        keep("clear-history-confirm")
+        confirm.buttons.matching(NSPredicate(format: "label == %@", "Clear")).firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on Settings after clearing")
+
+        tab("Collection").tap()
+        let section = any["collection.section.history"]
+        XCTAssertTrue(section.waitForExistence(timeout: 10), "No History tab in Collection:\n\(app.debugDescription)")
+        section.tap()
+        sleep(1)
+        XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
+        keep("clear-history-after")
+        any["collection.section.stats"].tap()
+        let read = any["stats.range.time"]
+        XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
+        XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
+    }
+
     /// The same screens in Dark, for the screenshots; the year's months
     /// are there under Most Read, Genres and Tags, and a Most Read row
     /// opens a series.

@@ -11,12 +11,16 @@ extension AppModel {
         update { $0.hideFromHistory(ref, profile: profile) }
     }
 
-    /// Settings > Clear History & Stats.
-    func clearHistoryAndStats() {
+    /// Settings > Clear History & Stats: clears what `choices` picks.
+    func clearHistoryAndStats(_ choices: ClearChoices) {
+        guard !choices.isEmpty else { return }
         let profile = activeProfile.id
-        readingClock = ReadingClock()
-        pendingReading = .zero
-        update { $0.clearHistoryAndStats(profile: profile) }
+        if choices.readingTime {
+            // Time counted but not yet logged goes with the log.
+            readingClock = ReadingClock()
+            pendingReading = .zero
+        }
+        update { $0.clearHistoryAndStats(profile: profile, choices: choices) }
     }
 }
 
