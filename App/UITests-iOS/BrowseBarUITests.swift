@@ -261,14 +261,23 @@ final class BrowseBarUITests: XCTestCase {
         origin.withOffset(CGVector(dx: m.midX - 7, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "tap beside M")
         // No N titles: the next letter's.
-        app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
+        indexPoint("N").tap()
         checkTopRow(startsWith: "Orbit", "tap N")
         // Slide from E to T (no T titles): Willow.
-        let e: CGRect = app.descendants(matching: .any)["library.jump.E"].firstMatch.frame
-        let t: CGRect = app.descendants(matching: .any)["library.jump.T"].firstMatch.frame
-        origin.withOffset(CGVector(dx: e.midX, dy: e.midY))
-            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: t.midX, dy: t.midY)))
+        indexPoint("E").press(forDuration: 0.1, thenDragTo: indexPoint("T"))
         checkTopRow(startsWith: "Willow", "slide E to T")
+    }
+
+    /// A point on an index letter, 2 pt left of its centre. On the iPad Pro
+    /// 13" simulator (iOS 27.2, portrait) the letters' centre falls on
+    /// window x = 1024, and a synthesized touch at exactly that x goes to
+    /// the grid's scroll view whatever lies on top (a SwiftUI gesture or a
+    /// UIKit view), while 1022 and 1026 reach the index (logged
+    /// 2026-12-07). `XCUIElement.tap()` taps the exact centre.
+    private func indexPoint(_ letter: String) -> XCUICoordinate {
+        let frame: CGRect = app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.frame
+        return app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.midX - 2, dy: frame.midY))
     }
 
     /// The A–Z index in the default Grid layout: a tap beside a letter, a
@@ -300,12 +309,9 @@ final class BrowseBarUITests: XCTestCase {
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: m.midX - 7, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "grid, tap beside M")
-        app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
+        indexPoint("N").tap()
         checkTopRow(startsWith: "Orbit", "grid, tap N")
-        let e: CGRect = app.descendants(matching: .any)["library.jump.E"].firstMatch.frame
-        let t: CGRect = app.descendants(matching: .any)["library.jump.T"].firstMatch.frame
-        origin.withOffset(CGVector(dx: e.midX, dy: e.midY))
-            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: t.midX, dy: t.midY)))
+        indexPoint("E").press(forDuration: 0.1, thenDragTo: indexPoint("T"))
         checkTopRow(startsWith: "Willow", "grid, slide E to T")
     }
 
@@ -492,7 +498,7 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertLessThan(z.minY, giyeok.minY, "Korean comes after Latin")
         XCTAssertLessThan(giyeok.minY, a.minY, "Japanese comes after Korean")
         XCTAssertGreaterThanOrEqual(index.minY, 0)
-        app.descendants(matching: .any)["library.jump.ㄴ"].firstMatch.tap()
+        indexPoint("ㄴ").tap()
         let korean = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '나무 그늘'")).firstMatch
         XCTAssertTrue(korean.waitForExistence(timeout: 10), "ㄴ didn't reach the ㄴ titles")
         sleep(1)
