@@ -104,6 +104,16 @@ final class HomeServerRowsUITests: XCTestCase {
         wait(button, "value == '\(option)'")
     }
 
+    /// Left until focus stops moving: the first poster of the focused row.
+    private func goToRowStart() {
+        for _ in 0..<20 {
+            let before = focused.frame
+            remote.press(.left)
+            Thread.sleep(forTimeInterval: 0.4)
+            if focused.frame == before { break }
+        }
+    }
+
     // MARK: Tests
 
     func testServersMergeIntoOneRowPerFeedByDefault() {
@@ -195,6 +205,9 @@ final class HomeServerRowsUITests: XCTestCase {
         let rowPosters = app.descendants(matching: .any)["shelfRow.newlyAdded"].buttons
             .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
         moveFocus(to: rowPosters.firstMatch)
+        // The same poster id is in other rows too, so make sure focus is
+        // at the start of this row before counting.
+        goToRowStart()
         var passed: [String] = []
         // The tile is built only once the row scrolls near it (lazy stack).
         for _ in 0..<20 where !(seeAll.exists && isFocused(seeAll)) {
@@ -231,6 +244,9 @@ final class HomeServerRowsUITests: XCTestCase {
         let rowPosters = app.descendants(matching: .any)["shelfRow.continueReading"].buttons
             .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
         moveFocus(to: rowPosters.firstMatch)
+        // The same poster id is in other rows too, so make sure focus is
+        // at the start of this row before counting.
+        goToRowStart()
         var passed = Set<String>()
         for _ in 0..<16 {
             // The same ids are on both demo servers; the label names the server.
