@@ -431,6 +431,32 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
+    /// kind, with no colour it says nothing about one, and the legend follows.
+    func testWordColorsFollowTheSetting() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(cat.waitForExistence(timeout: 3), "No 猫 word")
+        XCTAssertEqual(cat.value as? String, "Noun")
+        app.buttons["lookup.words.legend"].tap()
+        let legend = element("lookup.words.legendText")
+        XCTAssertTrue(legend.waitForExistence(timeout: 3), "No legend")
+        XCTAssertTrue(app.staticTexts["Verb"].exists, "Legend lacks the parts of speech:\n\(app.debugDescription)")
+        XCTAssertFalse(app.staticTexts["JLPT N5"].exists, "Legend still lists JLPT levels")
+        closePanel()
+
+        app.terminate()
+        launchReader(["-readerLookUp", "1", "-lookup.chipColors", "none"])
+        waitForPage()
+        open(spot(.horizontal))
+        let plain = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(plain.waitForExistence(timeout: 3), "No 猫 word")
+        XCTAssertEqual(plain.value as? String ?? "", "", "A grey chip has no colour to explain")
+        closePanel()
+    }
+
     /// Word List (docs/WORD_LIST.md): Save Word and Save Phrase fill in and
     /// say Saved; a second tap takes the word out again.
     func testSaveWordAndPhraseToTheWordList() {
@@ -506,7 +532,7 @@ final class LookupUITests: XCTestCase {
     /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a
     /// made-up name gets a dashed chip whose card says it isn't in the dictionary.
     func testFuriganaMendsAWordAndUnknownWordsAreChips() {
-        launchReader(["-readerLookUp", "1"])
+        launchReader(["-readerLookUp", "1", "-lookup.chipColors", "jlpt"])
         waitForPage()
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         expectPage("2 / 6")
