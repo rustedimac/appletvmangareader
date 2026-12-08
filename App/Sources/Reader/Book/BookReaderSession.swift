@@ -2,6 +2,9 @@ import Foundation
 import Observation
 import UIKit
 import MangaCore
+#if os(iOS)
+import WebKit
+#endif
 
 /// State for reading one text book (EPUB or plain text): which chapter and
 /// section is open, the laid-out pages, the settings, and progress saving.
@@ -494,7 +497,7 @@ final class BookReaderSession {
         let keep = (cursor.section - 2)...(cursor.section + 2)
         for index in layouts.keys where !keep.contains(index) {
             #if os(iOS)
-            (layouts[index] as? BookWebSection)?.webView.removeFromSuperview()
+            if let web = layouts[index] as? BookWebSection { BookWebPool.shared.give(web.webView) }
             webLoads[index] = nil
             #endif
             layouts[index] = nil
@@ -756,12 +759,17 @@ final class BookReaderSession {
 // MARK: - WebKit pages (iPhone and iPad)
 
 extension BookReaderSession {
+    /// The reader closed: its web views go back to the pool.
+    func releaseWebPages() {
+        resetWeb()
+    }
+
     private func resetWeb() {
         for task in webLoads.values { task.cancel() }
         webLoads = [:]
         webRelayout?.cancel()
         webRelayout = nil
-        webStage.removeAll()
+        for page in webStage.subviews.compactMap({ $0 as? WKWebView }) { BookWebPool.shared.give(page) }
         usesWeb = nil
         webPageText = ""
     }
@@ -786,19 +794,19 @@ extension BookReaderSession {
                 guard let document else { return .noDocument }
                 guard let self, await self.waitForViewport(), self.chapter.id == chapter.id,
                       !Task.isCancelled else { return .failed }
-                let rules = await BookWebRules.list()
-                let resources = BookWebResources(origin: BookWebResources.origin(for: document, server: server))
-                let web = BookWebSection(section: index, resources: resources, rules: rules,
+                let entry = await BookWebPool.shared.take()
+                let web = BookWebSection(section: index, entry: entry,
+                                         origin: BookWebResources.origin(for: document, server: server),
                                          background: self.settings.theme.backgroundColor)
                 self.webStage.add(web.webView)
                 do {
                     try await web.load(document, settings: self.settings, script: self.script, viewport: self.viewport)
                 } catch {
-                    web.webView.removeFromSuperview()
+                    BookWebPool.shared.give(web.webView)
                     return .failed
                 }
                 guard self.chapter.id == chapter.id, !Task.isCancelled else {
-                    web.webView.removeFromSuperview()
+                    BookWebPool.shared.give(web.webView)
                     return .failed
                 }
                 return .section(web)

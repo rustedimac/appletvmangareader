@@ -34,31 +34,21 @@ final class BookWebSection: NSObject, BookPages {
     /// Screen page of each picture, by `BookWebResources.key`.
     private var imagePages: [String: Int] = [:]
     private var loaded: CheckedContinuation<Void, Error>?
+    /// This page's navigation; a reused web view may still report on the
+    /// one before it.
+    private var navigation: WKNavigation?
 
-    init(section: Int, resources: BookWebResources, rules: WKContentRuleList?, background: UIColor) {
+    /// A web view from `BookWebPool`, its loader pointed at `origin`.
+    init(section: Int, entry: BookWebPool.Entry, origin: BookWebResources.Origin, background: UIColor) {
         self.section = section
-        self.resources = resources
-        let configuration = WKWebViewConfiguration()
-        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
-        configuration.setURLSchemeHandler(resources, forURLScheme: BookWebResources.scheme)
-        configuration.suppressesIncrementalRendering = true
-        configuration.dataDetectorTypes = []
-        configuration.allowsInlineMediaPlayback = true
-        if let rules { configuration.userContentController.add(rules) }
-        webView = WKWebView(frame: .zero, configuration: configuration)
+        self.resources = entry.resources
+        webView = entry.webView
         super.init()
+        resources.origin = origin
         webView.navigationDelegate = self
-        webView.isOpaque = false
         webView.backgroundColor = background
         webView.scrollView.backgroundColor = background
-        webView.scrollView.isScrollEnabled = false
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.scrollView.bounces = false
-        webView.scrollView.showsHorizontalScrollIndicator = false
-        webView.scrollView.showsVerticalScrollIndicator = false
-        // Taps, swipes and holds belong to the reader around the page.
-        webView.isUserInteractionEnabled = false
-        webView.accessibilityElementsHidden = true
+        webView.scrollView.setContentOffset(.zero, animated: false)
     }
 
     // MARK: Loading and layout
@@ -76,9 +66,9 @@ final class BookWebSection: NSObject, BookPages {
                     continuation.resume(throwing: MangaError.notFound)
                     return
                 }
-                webView.load(URLRequest(url: address))
+                navigation = webView.load(URLRequest(url: address))
             case .html(let html, let base):
-                webView.loadHTMLString(html, baseURL: resources.address(of: base))
+                navigation = webView.loadHTMLString(html, baseURL: resources.address(of: base))
             }
         }
         BookOpenTiming.mark("loaded")
@@ -279,16 +269,19 @@ extension BookWebSection: @preconcurrency WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard navigation === self.navigation else { return }
         loaded?.resume()
         loaded = nil
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        guard navigation === self.navigation else { return }
         loaded?.resume(throwing: error)
         loaded = nil
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard navigation === self.navigation else { return }
         loaded?.resume(throwing: error)
         loaded = nil
     }

@@ -243,7 +243,9 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 - **One web view per section** (`BookWebSection`, `App/Sources-iOS/BookWeb/`).
   The current section and its neighbours stay loaded in `BookWebStage`, so
   turning into the next section is instant. A turn sets the scroll
-  position; nothing is drawn again.
+  position; nothing is drawn again. Web views are reused (`BookWebPool`): one is made
+  shortly after launch and pages go back to the pool when they're done,
+  because starting a new web content process for each page took seconds.
 - **Pages.** The app's own script sets a style on the page: CSS columns as
   wide as `BookPageGeometry`'s, the reader's text size, line spacing,
   theme colours and margins (`!important`, so they win over the book's),

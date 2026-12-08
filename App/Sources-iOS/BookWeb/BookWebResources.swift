@@ -25,7 +25,14 @@ final class BookWebResources: NSObject {
         case server(URL, MangaServer)
     }
 
-    let origin: Origin
+    /// Where the page in this resource loader's web view comes from. Web
+    /// views are reused (`BookWebPool`), so it changes with each page.
+    var origin: Origin {
+        didSet {
+            for task in running.values { task.cancel() }
+            running = [:]
+        }
+    }
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
 
     init(origin: Origin) {
@@ -62,7 +69,9 @@ final class BookWebResources: NSObject {
             guard var components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
             components.scheme = Self.scheme
             components.port = nil
-            components.host = "server"
+            // The same host as files: one site, so WebKit keeps the page
+            // in its process when a reused web view loads the next one.
+            components.host = "book"
             components.fragment = nil
             return components.url
         }

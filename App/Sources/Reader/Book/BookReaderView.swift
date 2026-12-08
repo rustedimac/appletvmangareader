@@ -181,6 +181,9 @@ struct BookReaderView: View {
         }
         .onDisappear {
             session?.close()
+            #if os(iOS)
+            session?.releaseWebPages()
+            #endif
             if let session { GameControllerHub.shared.remove(owner: session) }
         }
         // Home button or screen saver: save before tvOS may suspend the app.
