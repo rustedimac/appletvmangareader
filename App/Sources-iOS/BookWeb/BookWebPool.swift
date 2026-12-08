@@ -50,10 +50,31 @@ final class BookWebPool {
             }
         }
         entry.webView.navigationDelegate = warmWatcher
-        entry.webView.loadHTMLString("<!DOCTYPE html><html><body></body></html>",
+        entry.webView.loadHTMLString(Self.warmPage,
                                      baseURL: URL(string: "\(BookWebResources.scheme)://book/"))
         idle.append(entry)
     }
+
+    /// What the web view made ahead loads: a little text set the way book
+    /// pages are (columns, both system faces, justified and hyphenated), so
+    /// WebKit's fonts, hyphenation and text layout are ready too. An empty
+    /// page left the first book open at 6 s on CI against 0.4 s after.
+    private static let warmPage = """
+    <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <style>
+    body { margin: 0; padding: 40px; height: 600px; column-width: 300px; column-gap: 40px; column-fill: auto;
+           font-family: ui-serif, 'New York', serif; font-size: 17px; line-height: 1.4;
+           text-align: justify; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+    p.sans { font-family: system-ui, -apple-system, sans-serif; font-weight: 600; }
+    </style></head><body>
+    <h1>Warming</h1>
+    <p>Reading begins with a page of ordinary text, set in columns, justified and hyphenated, with <i>italic</i>
+    and <b>bold</b> words, so that the first real chapter finds everything it needs already prepared.</p>
+    <p class="sans">Characteristically, extraordinarily, incomprehensibilities: long words to hyphenate.</p>
+    <p>\u{201C}Quotation marks,\u{201D} dashes \u{2014} and ellipses\u{2026} are drawn as well.</p>
+    </body></html>
+    """
 
     /// A page is done with its web view: it goes back for the next page.
     func give(_ webView: WKWebView) {
