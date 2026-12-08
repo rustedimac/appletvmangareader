@@ -13,7 +13,8 @@ import UIKit
 /// - Tapping the selected tab goes back to the tab's first screen, then to
 ///   the top: the iPhone tab bar does that itself; the iPad menu does it
 ///   through `NavigationReset.reselect` (PR #295).
-/// - A pushed page keeps its title (`PageTitleAppearance`) and ends in a soft
+/// - A pushed page has the small title in the bar beside Back
+///   (`PageTitleAppearance`, John 2026-12-08) and ends in a soft
 ///   fade above the tab bar (`pushedPageEndFade`).
 extension View {
     /// A tab's root with no title of its own. `title` names the screen for
@@ -104,15 +105,23 @@ enum PageGround {
 /// the Fonts PR), following Dynamic Type. Until that font is in the app the
 /// system's own large title stays.
 enum PageTitleAppearance {
-    /// The title face's PostScript name.
+    /// The title face's PostScript name (large titles).
     static let fontName = "DMSerifDisplay-Regular"
+    /// The small bar title beside Back on every pushed page (John
+    /// 2026-12-08): the UI face, semibold, as the system draws it.
+    static let barFontName = "Pretendard-SemiBold"
 
     static func install() {
-        guard let base = UIFont(name: fontName, size: 34) else { return }
-        let font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: base)
         let bar = UINavigationBar.appearance()
-        var attributes = bar.largeTitleTextAttributes ?? [:]
-        attributes[.font] = font
-        bar.largeTitleTextAttributes = attributes
+        if let base = UIFont(name: fontName, size: 34) {
+            var attributes = bar.largeTitleTextAttributes ?? [:]
+            attributes[.font] = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: base)
+            bar.largeTitleTextAttributes = attributes
+        }
+        if let base = UIFont(name: barFontName, size: 17) {
+            var attributes = bar.titleTextAttributes ?? [:]
+            attributes[.font] = UIFontMetrics(forTextStyle: .headline).scaledFont(for: base)
+            bar.titleTextAttributes = attributes
+        }
     }
 }

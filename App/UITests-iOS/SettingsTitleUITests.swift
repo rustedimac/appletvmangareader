@@ -1,10 +1,10 @@
 import XCTest
 
-/// The Look update's titles (John 2026-12-07): pages pushed from Settings open with their large title and it comes back to the same place after a scroll; the Settings tab has no title of its own (the profile card is the top of the screen) but VoiceOver still has a "Settings" heading; Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
+/// The Look update's titles: pages pushed from Settings have the small title in the bar beside Back, never a large title under it, and it stays put through a scroll (John 2026-12-08); the Settings tab has no title of its own (the profile card is the top of the screen) but VoiceOver still has a "Settings" heading; Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
 final class SettingsTitleUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    /// A small (inline) title is about 17 pt tall; a large title is ~41 pt.
+    /// A small (bar) title is about 17-22 pt tall; a large title is ~41 pt.
     private static let smallTitleHeight: CGFloat = 30
     private static let jumpTolerance: CGFloat = 2
     /// Per channel, out of 255.
@@ -18,19 +18,19 @@ final class SettingsTitleUITests: XCTestCase {
         XCTAssertTrue(tab("Home").waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
     }
 
-    // MARK: Large titles on pushed pages
+    // MARK: Small bar titles on pushed pages
 
-    func testPushedSettingsPagesHaveALargeTitle() {
+    func testPushedSettingsPagesHaveASmallBarTitle() {
         openFromSettings("settings.customizeHome")
-        checkLargeTitle("Customize Home")
+        checkBarTitle("Customize Home")
         goBack()
 
         openFromSettings("settings.readerDefaults")
-        checkLargeTitle("Default Reader Settings")
+        checkBarTitle("Default Reader Settings")
         goBack()
 
         openFromSettings("settings.servers")
-        checkLargeTitle("Servers")
+        checkBarTitle("Servers")
         goBack()
     }
 
@@ -101,9 +101,10 @@ final class SettingsTitleUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// The page opens with its large title, and after a scroll down and
-    /// back up the title is large again, in the same place.
-    private func checkLargeTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+    /// The page opens with the small title in the bar, level with the
+    /// Back button, and after a scroll down and back up it is still small
+    /// and in the same place.
+    private func checkBarTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[title]
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "\(title) didn't open:\n\(app.debugDescription)",
                       file: file, line: line)
@@ -112,8 +113,15 @@ final class SettingsTitleUITests: XCTestCase {
                       file: file, line: line)
         sleep(1)
         let before: CGRect = text.frame
-        XCTAssertGreaterThan(before.height, Self.smallTitleHeight,
-                             "\(title): title is \(before.height) pt tall, not a large title", file: file, line: line)
+        XCTAssertLessThan(before.height, Self.smallTitleHeight,
+                          "\(title): title is \(before.height) pt tall, a large title", file: file, line: line)
+        let back = bar.buttons.firstMatch
+        if back.exists {
+            let backFrame: CGRect = back.frame
+            XCTAssertEqual(before.midY, backFrame.midY, accuracy: 6,
+                           "\(title): title at \(before.midY), not level with Back at \(backFrame.midY)",
+                           file: file, line: line)
+        }
 
         let form = formElement()
         form.swipeUp()
@@ -126,8 +134,8 @@ final class SettingsTitleUITests: XCTestCase {
         XCTAssertTrue(after.waitForExistence(timeout: 5), "\(title): title gone after scrolling",
                       file: file, line: line)
         let afterFrame: CGRect = after.frame
-        XCTAssertGreaterThan(afterFrame.height, Self.smallTitleHeight,
-                             "\(title): title is \(afterFrame.height) pt tall after scrolling back", file: file, line: line)
+        XCTAssertLessThan(afterFrame.height, Self.smallTitleHeight,
+                          "\(title): title is \(afterFrame.height) pt tall after scrolling back", file: file, line: line)
         XCTAssertEqual(afterFrame.minY, before.minY, accuracy: Self.jumpTolerance,
                        "\(title): title moved from \(before.minY) to \(afterFrame.minY) after scrolling back",
                        file: file, line: line)

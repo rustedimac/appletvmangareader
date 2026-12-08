@@ -128,11 +128,11 @@ struct BrowseSettingsView: View {
         }
         .formStyle(.grouped)
         .formRowTrailingLine()
-        .readableFormColumn()
-        // Large, like every page pushed from Settings (`SettingsTitleMode`,
-        // the Look update), and ending in the same soft fade.
+        .centeredFormColumn()
+        // The small bar title, like every page pushed from Settings
+        // (`SettingsTitleMode`, John 2026-12-08), and the same end fade.
         .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .pushedPageEndFade()
         .toolbar { EditButton() }
         .accessibilityIdentifier("settingsPage.form")

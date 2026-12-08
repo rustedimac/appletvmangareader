@@ -33,20 +33,19 @@ struct SettingsPage<Hero: View, Content: View>: View {
         #if os(tvOS)
         tvBody
         #else
-        // iOS: a plain inset-grouped form. A pushed page keeps its name as
-        // the page title, large at the top of the content in the title
-        // face, and ends in the soft fade above the tab bar (the Look
-        // update's frames, John 2026-12-07). A tab root has no title of
+        // iOS: a plain inset-grouped form. A pushed page has its name as
+        // the small title in the bar beside Back (John 2026-12-08) and ends
+        // in the soft fade above the tab bar (the Look update's frames). A tab root has no title of
         // its own (`SettingsTitleMode`). No hero column.
         content
             // Pages pushed from this one are never tab roots.
             .environment(\.isTabRoot, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
-            // A tab root has no title to line its column up with, so on a
-            // wide iPad its column is centered (mockup "iPad · Settings,
-            // no title"); a pushed page lines up with its large title.
-            .formColumn(centered: isTabRoot)
+            // No large title to line the column up with (tab roots have
+            // none, pushed pages have the small bar title), so on a wide
+            // iPad the column is centered (mockup "iPad · Settings").
+            .centeredFormColumn()
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
             .accessibilityIdentifier("settingsPage.form")
@@ -336,8 +335,11 @@ private struct SettingsTitleMode: ViewModifier {
         if isTabRoot {
             content.untitledTabRoot(title)
         } else {
+            // Every pushed page: the small title in the bar beside Back,
+            // never a large title under it (John 2026-12-08). A long title
+            // is cut short by the bar and VoiceOver reads it whole.
             content
-                .navigationBarTitleDisplayMode(.large)
+                .navigationBarTitleDisplayMode(.inline)
                 .pushedPageEndFade()
         }
     }
@@ -370,10 +372,3 @@ struct RowActionLabel: View {
     }
 }
 
-#if os(iOS)
-private extension View {
-    @ViewBuilder func formColumn(centered: Bool) -> some View {
-        if centered { centeredFormColumn() } else { readableFormColumn() }
-    }
-}
-#endif
