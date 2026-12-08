@@ -1,4 +1,5 @@
 import SwiftUI
+import MangaCore
 
 /// The iPhone and iPad tabs (docs/IOS.md §2).
 ///
@@ -23,6 +24,10 @@ import SwiftUI
 /// "More". Each server's library opens from the Library tab, on every
 /// device.
 ///
+/// On Deck (`OnDeckBar`): the reader, closed before the end, waits as a
+/// bar above the tab bar (iPhone) or on the menu's row (iPad), and every
+/// tab keeps that much room at its end. A tap opens the reader again.
+///
 /// With the menu the tab view itself is told it's compact (its bottom bar
 /// is the one that can be hidden), while every screen keeps the real size
 /// class (`realSizeClass`) and its regular-width layout.
@@ -30,6 +35,12 @@ struct IOSMainTabs: View {
     @Binding var tab: String
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var onDeckRoute: DeepLinkRoute?
+    /// Where the bottom chrome is, measured, for the On Deck bar and the
+    /// room each tab keeps at its end. Shared by reference, so each tab's
+    /// screen redraws when it changes.
+    @State private var bottom = BottomChrome()
     @State private var width: CGFloat = 0
 
     /// iPad in a regular-width window: the floating menu instead of a tab bar.
@@ -51,11 +62,62 @@ struct IOSMainTabs: View {
                     // menu stays at the bottom (under the keyboard) instead
                     // of riding up over Search's results.
                     IPadTabMenu(items: menuItems, search: searchItem, selection: $tab)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.menuFrame = $0 }
                         .padding([.trailing, .bottom], IPadTabMenuMetrics.edge)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                         .ignoresSafeArea(.keyboard)
                 }
             }
+            .overlay {
+                if usesMenu, let entry = onDeckShown {
+                    padOnDeck(entry)
+                }
+            }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.window = $0 }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                bottom.keyboardShown = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                bottom.keyboardShown = false
+            }
+            .animation(reduceMotion ? nil : .spring(duration: 0.35), value: onDeckShown?.series)
+            .task { DemoReadAloudPlayer.installIfAsked() }
+            .fullScreenCover(item: $onDeckRoute) { route in
+                // Opens the chapter at its saved page; a Blurred series asks
+                // for the PIN first, as from its page.
+                DeepLinkView(link: route.link)
+            }
+    }
+
+    // MARK: On Deck
+
+    /// The entry the bar shows, or nil: none on deck, or the keyboard is up
+    /// (the bar goes with the tab bar, as in Apple Music).
+    private var onDeckShown: OnDeckEntry? {
+        bottom.keyboardShown ? nil : model.onDeckEntry
+    }
+
+    private func openOnDeck(_ entry: OnDeckEntry) {
+        onDeckRoute = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
+    }
+
+    /// iPad: on the menu's row at the leading edge, as tall as the menu,
+    /// as wide as the room up to the menu allows (never over it).
+    @ViewBuilder
+    private func padOnDeck(_ entry: OnDeckEntry) -> some View {
+        if bottom.padWidth > 0 {
+            OnDeckBar(entry: entry, height: OnDeckMetrics.padHeight, onOpen: { openOnDeck(entry) },
+                      onDismiss: { dismissOnDeck() })
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .frame(width: bottom.padWidth)
+                .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .ignoresSafeArea(.keyboard)
+        }
+    }
+
+    private func dismissOnDeck() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { model.dismissOnDeck() }
     }
 
     private var menuItems: [IPadTabItem] {
@@ -105,13 +167,191 @@ struct IOSMainTabs: View {
     /// (`ipadTabMenuClearance`, applied by the screen margin rules inside
     /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            // Inside the tab's safe area, so it sits above the tab bar and
-            // the iPad menu's clearance below.
-            .undoBar()
+        TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
+                  onOpen: openOnDeck, onDismiss: dismissOnDeck, content: content()
+                    // Inside the tab's safe area, so on iPhone it sits above
+                    // the On Deck bar (John, 2026-12-07: Undo on top for its
+                    // 6 s), and above the menu's room on iPad.
+                    .undoBar())
+    }
+}
+
+/// Where the bottom chrome sits, measured in window (global) coordinates:
+/// the window, the iPhone tab bar (`TabBarProbe`) and the iPad menu.
+@MainActor
+@Observable
+final class BottomChrome {
+    var window: CGRect = .zero
+    var tabBar: CGRect = .zero
+    var menuFrame: CGRect = .zero
+    var keyboardShown = false
+
+    /// iPad: the bar's width, on the menu's row from the leading edge up to
+    /// the menu (John, 2026-12-05: always the left of the bottom row, sized
+    /// to fit either orientation), at most `padMaximumWidth`.
+    var padWidth: CGFloat {
+        guard menuFrame.width > 0 else { return 0 }
+        let beside = menuFrame.minX - window.minX - IPadTabMenuMetrics.edge - IPadTabMenuMetrics.groupGap
+        return min(max(beside, 0), OnDeckMetrics.padMaximumWidth)
+    }
+}
+
+/// One tab's screen: the window's real size class, the iPad menu's room
+/// (`ipadTabMenuClearance`; the On Deck bar shares the menu's row, so it
+/// needs none of its own), or the iPhone On Deck bar as the bottom inset. Reads the model and the
+/// measured chrome itself, so it redraws when either changes.
+private struct TabScreen<Content: View>: View {
+    let bottom: BottomChrome
+    let usesMenu: Bool
+    let sizeClass: UserInterfaceSizeClass?
+    let onOpen: (OnDeckEntry) -> Void
+    let onDismiss: () -> Void
+    let content: Content
+
+    @Environment(AppModel.self) private var model
+    @State private var insetFrame: CGRect = .zero
+
+    private var entry: OnDeckEntry? { bottom.keyboardShown ? nil : model.onDeckEntry }
+
+    var body: some View {
+        content
             .environment(\.horizontalSizeClass, sizeClass)
-            .environment(\.ipadTabMenuClearance,
-                         usesMenu ? IPadTabMenuMetrics.clearance : 0)
+            .environment(\.ipadTabMenuClearance, usesMenu ? IPadTabMenuMetrics.clearance : 0)
             .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
+            .background { if !usesMenu { TabBarProbe { bottom.tabBar = $0 } } }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !usesMenu, let entry {
+                    phoneBar(entry)
+                }
+            }
+    }
+
+    /// iPhone (and iPad in a compact window): as wide as the tab bar and
+    /// right above it, `phoneGapAboveTabBar` over it, as Apple Music's mini
+    /// player. The inset's bottom is where the tab bar's safe area starts,
+    /// which in landscape is higher than the bar's top: the measured
+    /// difference moves the bar down onto it. Until the tab bar is measured,
+    /// `phoneSideInset` from the sides.
+    private func phoneBar(_ entry: OnDeckEntry) -> some View {
+        let bar = bottom.tabBar
+        let measured = bar.width > 0 && insetFrame.width > 0
+        let fallback = min(insetFrame.width - 2 * OnDeckMetrics.phoneSideInset, OnDeckMetrics.phoneMaximumWidth)
+        let width = measured ? min(bar.width, insetFrame.width - 2 * OnDeckMetrics.phoneSideInset) : fallback
+        let dx = measured ? bar.midX - insetFrame.midX : 0
+        let lift = measured ? bar.minY - insetFrame.maxY : 0
+        return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
+                         onDismiss: onDismiss)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .frame(width: max(width, 0))
+            .offset(x: dx)
+            .padding(.bottom, OnDeckMetrics.phoneGapAboveTabBar - lift)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { insetFrame = $0 }
+            // After a rotation the bar is redrawn at the tab bar's new width
+            // but VoiceOver (and UI tests) kept the old frame: tell it the
+            // layout changed.
+            .onChange(of: width) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
+    }
+}
+
+/// Reports the window's tab bar frame (global coordinates) whenever this
+/// screen lays out, rotation included, so the On Deck bar can line up with
+/// it. A zero-size, untouchable view.
+private struct TabBarProbe: UIViewRepresentable {
+    let report: (CGRect) -> Void
+
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.report = report
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.report = report
+        view.setNeedsLayout()
+    }
+
+    final class ProbeView: UIView {
+        var report: ((CGRect) -> Void)?
+        private var last: CGRect = .null
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            remeasure()
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            NotificationCenter.default.removeObserver(self)
+            guard window != nil else { return }
+            NotificationCenter.default.addObserver(self, selector: #selector(remeasure),
+                                                   name: UIDevice.orientationDidChangeNotification, object: nil)
+            remeasure()
+        }
+
+        /// Now, and again while the tab bar settles: after a rotation its
+        /// glass animates to its new width (measured mid-way on iPhone
+        /// landscape, the bar came out 160 pt too wide).
+        @objc private func remeasure() {
+            measure()
+            for delay in [0.1, 0.35, 0.7, 1.2, 2.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.measure() }
+            }
+        }
+
+        private func measure() {
+            guard let window, let bar = Self.tabBar(in: window), !bar.isHidden else { return }
+            let frame = Self.glass(of: bar)
+            guard frame != last else { return }
+            last = frame
+            report?(frame)
+        }
+
+        /// The tab bar's visible shape: on iOS 26 the bar's own frame runs
+        /// the full width while its glass (the tabs' platter and the Search
+        /// circle) is inset from the sides, narrower still in landscape.
+        /// First the extent of the tab buttons themselves (the views that
+        /// VoiceOver reads as buttons: the tabs and Search, the same ones UI
+        /// tests see), then every view that stays within 12 pt of that
+        /// extent, which adds the platter around them but not the wider
+        /// containers (iPhone landscape has one 160 pt wider than the glass,
+        /// which an earlier size-based guess picked up). Never more than
+        /// 16 pt beyond the buttons on either side. Button-sized views stand in
+        /// if no view reads as a button; the bar's frame if neither is found.
+        static func glass(of bar: UITabBar) -> CGRect {
+            var all: [CGRect] = []
+            var buttons: [CGRect] = []
+            func walk(_ view: UIView, depth: Int) {
+                guard depth < 10 else { return }
+                for sub in view.subviews where !sub.isHidden && sub.alpha > 0.01 {
+                    let frame = sub.convert(sub.bounds, to: nil)
+                    if frame.width >= 30, frame.height >= 30 {
+                        all.append(frame)
+                        if sub.isAccessibilityElement, sub.accessibilityTraits.contains(.button) {
+                            buttons.append(frame)
+                        }
+                    }
+                    walk(sub, depth: depth + 1)
+                }
+            }
+            walk(bar, depth: 0)
+            // Fallback: button-sized views, if the tabs aren't separate
+            // accessibility elements in this release.
+            if buttons.isEmpty { buttons = all.filter { $0.width <= 140 && $0.height <= 100 } }
+            let extent = buttons.reduce(CGRect.null) { $0.union($1) }
+            guard !extent.isNull else { return bar.convert(bar.bounds, to: nil) }
+            let reach = extent.insetBy(dx: -12, dy: -12)
+            let glass = all.filter { reach.contains($0) }.reduce(extent) { $0.union($1) }
+            return glass.intersection(extent.insetBy(dx: -16, dy: -16))
+        }
+
+        private static func tabBar(in view: UIView) -> UITabBar? {
+            if let bar = view as? UITabBar { return bar }
+            for sub in view.subviews {
+                if let found = tabBar(in: sub) { return found }
+            }
+            return nil
+        }
     }
 }
