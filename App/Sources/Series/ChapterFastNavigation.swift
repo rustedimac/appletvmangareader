@@ -85,9 +85,15 @@ struct ChapterHoldCatchers: View {
             .accessibilityHidden(true)
             .onChange(of: focus.wrappedValue) { _, id in
                 guard let id else {
-                    // Focus left the rows (the "…" button, the header).
-                    state.stopJumping()
-                    state.target = nil
+                    // Focus left the rows (the "…" button, the header). A
+                    // move scrolls the focused row out of the lazy list,
+                    // and focus is nil for a moment until the new row
+                    // takes it: only a nil that lasts ends the jumps.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        guard focus.wrappedValue == nil else { return }
+                        state.stopJumping()
+                        state.target = nil
+                    }
                     return
                 }
                 if id == state.target || state.target == nil { state.target = nil }
