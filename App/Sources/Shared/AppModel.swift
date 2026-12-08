@@ -162,6 +162,9 @@ final class AppModel {
                              sharedServers: KeychainSharedServerStore(),
                              deviceSettings: UserDefaultsStore())
         model.installFreeLibraryIfNeeded()
+        // Series settings saved as full copies keep only what differs from
+        // the default, so default changes reach them (overlap audit O-01).
+        if model.state.hasLegacyReaderOverrides { model.update { _ = $0.adoptSparseReaderOverrides() } }
         #if os(iOS)
         model.adoptSinglePageDefault(flags: .standard)
         model.installDownloads(uiTesting: false)
