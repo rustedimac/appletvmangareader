@@ -189,6 +189,9 @@ final class BlindPINUITests: XCTestCase {
             XCTAssertEqual(dots(app), "2", "round \(round): presses didn't reach the entry screen")
             XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused",
                            "round \(round): a press moved focus: \(focusedDescription())")
+            // Back takes back both presses, then leaves.
+            press([.menu, .menu])
+            XCTAssertTrue(waitUntil(app.element("pin.dots"), "value == '0'"), "round \(round): Back didn't take back the presses")
             remote.press(.menu)
             XCTAssertTrue(row.waitForExistence(timeout: 10), "round \(round): Menu didn't leave the entry screen")
             Thread.sleep(forTimeInterval: 1)
