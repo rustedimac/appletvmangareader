@@ -201,6 +201,13 @@ final class HomeServerRowsUITests: XCTestCase {
         }
         remote.press(.up)
         wait(seeAll, "hasFocus == true")
+        // Down from See All goes back to its own row, not to the next row.
+        remote.press(.down)
+        let rowFocus = rowPosters.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+        XCTAssertTrue(rowFocus.waitForExistence(timeout: 5),
+                      "Down from See All left the row. Focus: \(focusedDescription())")
+        remote.press(.up)
+        wait(seeAll, "hasFocus == true")
 
         remote.press(.select)
         XCTAssertTrue(app.staticTexts["homeGrid.title"].waitForExistence(timeout: 10), "See All didn't open the grid")

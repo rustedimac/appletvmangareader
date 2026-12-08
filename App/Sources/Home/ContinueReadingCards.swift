@@ -85,11 +85,13 @@ struct ContinueReadingCards: View {
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            // The cards are the focus section, not the header with See All
+            // (same as SeriesShelf).
+            .tvFocusSection()
         }
         // minWidth 0: takes the width it's offered, never the cards' own.
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
-        .tvFocusSection()
         // Same identifiers as the poster row, so a test finds the row
         // whichever style is picked.
         .accessibilityElement(children: .contain)

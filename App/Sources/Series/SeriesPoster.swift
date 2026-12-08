@@ -572,8 +572,12 @@ struct SeriesShelf: View {
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            // The posters, not the whole shelf, are the focus section: Down
+            // from the tab bar or from the row's See All lands on this
+            // row's posters even when they don't reach under it, and See
+            // All is reached only by Up from the posters below it.
+            .tvFocusSection()
         }
-        .tvFocusSection()
         // Lets UI tests find a poster within one shelf: the same series id
         // can be on two servers' shelves.
         .accessibilityElement(children: .contain)
