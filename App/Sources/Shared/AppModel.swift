@@ -325,7 +325,7 @@ final class AppModel {
     func client(for server: ServerConfig) -> MangaServer {
         let scope = selectedCategories(for: server)
         let filter = contentFilter(for: server.id)
-        let key = "\(activeProfile.id.uuidString)|\(server.id.uuidString)|\(server.addresses.map(\.absoluteString).joined(separator: ","))|\(Self.scopeKey(scope))|\(filter.cacheKey)"
+        let key = clientKey(for: server)
         if let cached = clientCache[key] { return cached }
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
         // Every screen gets the content filter through the client: the
@@ -338,6 +338,14 @@ final class AppModel {
         let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, reporting), filter: filter)
         clientCache[key] = client
         return client
+    }
+
+    /// Who a client reads as and what it can see: profile, server and its
+    /// addresses, picked libraries and content filter. Stable across
+    /// launches (no hash values), so `LibraryStatsStore` keys its saved
+    /// counts with it too.
+    func clientKey(for server: ServerConfig) -> String {
+        "\(activeProfile.id.uuidString)|\(server.id.uuidString)|\(server.addresses.map(\.absoluteString).joined(separator: ","))|\(Self.scopeKey(selectedCategories(for: server)))|\(contentFilter(for: server.id).cacheKey)"
     }
 
     /// A stable string for a selection, for cache keys and `.task(id:)`.
@@ -363,6 +371,7 @@ final class AppModel {
     /// the login couldn't be stored (it's read back to check), so the form
     /// stays open with the error rather than closing as if it had saved.
     func saveServer(_ server: ServerConfig, credential: ServerCredential?) throws {
+        let previousLogin = secrets.credential(profile: activeProfile.id, server: server.id)
         // Store the login first: a failed write leaves the server list as it was.
         try secrets.saveCredential(credential, profile: activeProfile.id, server: server.id)
         if state.server(server.id) == nil {
@@ -382,6 +391,8 @@ final class AppModel {
         if let credential, secrets is SharedFallbackSecretStore {
             secrets.setCredential(credential, profile: activeProfile.id, server: server.id)
         }
+        // Another login can see other libraries: no old counts.
+        if credential != previousLogin { libraryStats.forget(server: server.id) }
         resetClients()
     }
 
@@ -491,6 +502,7 @@ final class AppModel {
         #if os(iOS)
         downloads?.removeServer(server.id)
         #endif
+        libraryStats.forget(server: server.id)
         resetClients()
     }
 
@@ -720,8 +732,9 @@ final class AppModel {
     /// `OnDeckController`). UI tests start with none on deck.
     let onDeck = OnDeckController(saved: OnDeckStore(
         backing: UITestingSeed.isUITesting ? InMemoryKeyValueStore() : UserDefaultsStore()))
-    /// Series counts under server names and on category buttons.
-    let libraryStats = LibraryStatsStore()
+    /// Series counts under server names and on category buttons, kept
+    /// between launches (UI tests start with none).
+    let libraryStats = LibraryStatsStore(fileURL: UITestingSeed.isUITesting ? nil : LibraryStatsCache.defaultURL)
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
