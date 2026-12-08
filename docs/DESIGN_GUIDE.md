@@ -165,6 +165,18 @@ sheets opt out with `outsideTabMenu()`) so its end scrolls clearly above it. Tab
 Collection centers its sections in that bar. iPhone and compact iPad
 windows (Split View, Slide Over) keep the system bottom tab bar.
 
+**The iPad shell.** iPad in a regular-width window (every iPad size and
+orientation, not Split View or Slide Over) has its own numbers, in one place:
+`IPadShell` (App/Sources-iOS/IPadShell.swift), with the arithmetic in
+MangaCore `IPadShellLayout` (unit-tested in `IPadShellLayoutTests`).
+
+| What | Rule |
+| --- | --- |
+| Reading column | `iPadReadingFormColumn()` (a `Form`) and `iPadReadingScrollColumn()` (any other scroll view) center a column of `IPadShell.columnWidth(available:)`: 700 pt, never less than 40 pt from each side, so 664 pt on an iPad mini in portrait (744 pt) and 700 pt on every larger iPad. On iPhone and compact iPad windows they are `readableFormColumn()` and `readableScrollColumn()` |
+| Grids and shelves | The 20 pt content margins (`screenMargins()`) |
+| Page-end room | `IPadShell.pageEndRoom` (108 pt, `IPadTabMenuMetrics.clearance`), added inside every scroll view by the margin rules |
+| Shelf peek | A sideways shelf ends in half a poster at the trailing edge: `IPadShell.shelfFit(available:spacing:)` picks the count of whole posters whose width is closest to 148 pt, then the width that leaves half a poster. A peek under 40 pt (`IPadShellLayout.minPeek`) reads as a clipped poster |
+
 **Browse bar.** Every browse screen (Home, Library, a server's library,
 Collection, Search) uses `browseBar(_:actions:)`: the title bold
 as the leading item of the bar row itself, right under the status bar, and
