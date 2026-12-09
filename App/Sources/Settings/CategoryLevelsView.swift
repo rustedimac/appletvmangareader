@@ -7,6 +7,13 @@ import MangaCore
 /// profile on this Apple TV; a server added for one profile only is that
 /// profile's anyway. Anything new on the server starts Visible.
 ///
+/// A second section sets each one Not Tracked (`ContentRules
+/// .untrackedCategories`): reading there adds nothing to Stats or History,
+/// never marks a chapter read on its own, sends no progress to the server
+/// and stays out of Continue Reading; the page is still kept on this
+/// device. Separate from the level, so a library can be Blurred and Not
+/// Tracked.
+///
 /// Opened from Content & PIN, so it's behind the parental PIN. Each
 /// profile's own choice of what to import (Library tab) still applies on
 /// top: a library has to be imported and not Hidden to show.
@@ -59,6 +66,21 @@ struct CategoryLevelsView: View {
             } footer: {
                 SettingsFooter(footer)
             }
+
+            if let categories, !categories.isEmpty {
+                Section {
+                    ForEach(categories) { category in
+                        Toggle(category.name, isOn: Binding(
+                            get: { rules.isUntracked(category: category.id, server: server.id) },
+                            set: { on in change { $0.setUntracked(on, category: category.id, server: server.id) } }))
+                            .accessibilityIdentifier("content.untracked.\(category.id)")
+                    }
+                } header: {
+                    SettingsHeader("Not Tracked")
+                } footer: {
+                    SettingsFooter(untrackedFooter)
+                }
+            }
         }
         .settingsPage("\(server.name) \(server.kind.categoryNoun)", systemImage: "eye")
         .task { if categories == nil { await load() } }
@@ -70,6 +92,10 @@ struct CategoryLevelsView: View {
         let who = server.isShared ? "every profile" : (model.state.profiles.first { $0.id == server.onlyForProfileID }?.name ?? "this profile")
         let locked = ContentSettingsView.lockedFooterNote
         return "Applies to \(who). Not on Home: its series stay off \(ContentSettingsView.offHomePlaces) and show everywhere else. Blurred: the same, with blurred covers.\(locked) Hidden: gone everywhere, and its genres leave the lists in \(ContentSettingsView.title). New \(noun) start Visible."
+    }
+
+    private var untrackedFooter: String {
+        "Reading in these \(noun) isn't counted in Stats or History, never marks a chapter read unless you mark it, doesn't send progress to the server and stays out of Continue Reading. The page you're on is still kept on this device."
     }
 
     private func load() async {
@@ -93,6 +119,8 @@ extension ContentRules {
         if hidden > 0 { parts.append("\(hidden) hidden") }
         if blurred > 0 { parts.append("\(blurred) blurred") }
         if offHome > 0 { parts.append("\(offHome) not on Home") }
+        let untracked = untrackedCategoryIDs(server: server).count
+        if untracked > 0 { parts.append("\(untracked) not tracked") }
         return parts.isEmpty ? "All Visible" : parts.joined(separator: ", ")
     }
 }

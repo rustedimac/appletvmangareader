@@ -1,0 +1,9 @@
+# The iPad layout classes (App/UITests-iOS). Full runs (the daily run, a
+# manual full run) run them on a 13-inch iPad Pro and an iPad mini; a PR
+# runs the ones whose files it changes, on the iPad Pro 13 alone
+# (docs/CI.md). One class per line.
+LargeScreenLayoutUITests
+WelcomeLayoutUITests
+ScrollIndicatorUITests
+SharedDeviceUITests
+CoverTagsUITests

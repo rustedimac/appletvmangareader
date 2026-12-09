@@ -85,6 +85,8 @@ struct HistorySection: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
+        // Apple TV: Play/Pause opens the reader, Select the series page.
+        .playOpensReader(entry.series)
         .contextMenu {
             FullTextSection(entry.series.title, detail(entry))
             Button("Go to Series") { path.append(entry.series) }

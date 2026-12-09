@@ -171,11 +171,15 @@ enum SavedFormats {
         // one shuffled, the saved titles of their series and a default
         // sort). Built on the timer-border fixture.
         "appstate-v1-2026-12-04-reading-lists",
+        // Adds the shared `contentRules`' `untrackedCategories` (a library
+        // set to Not Tracked in Content & PIN). Built on the reading-lists
+        // fixture.
+        "appstate-v1-2026-12-09-untracked",
         // Adds `genreLevels` and `tagLevels` to a content filter (Not on Home
         // and Blurred names, by genre and tag) and `offHome` / `coverBlurred`
-        // to `categoryLevels`. Built on the reading-lists fixture, so the
-        // newest covers everything.
-        "appstate-v1-2026-12-08-content-levels",
+        // to `categoryLevels`. Built on the untracked fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-09-content-levels",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -560,13 +564,14 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// over it, dropping every other user's servers and logins.
     func testSharedServerDirectory() throws {
         // v2 adds a server's `alternateURLs` (#34), v3 the levels every
-        // profile shares (`contentRules`), v4 the Not on Home and Blurred
-        // levels (`genreLevels`, `tagLevels`, #284). Only the newest has to
-        // cover every field.
-        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3", "shared-servers-v4"] {
+        // profile shares (`contentRules`), v4 the libraries set to Not
+        // Tracked (`contentRules.untrackedCategories`), v5 the Not on Home
+        // and Blurred levels (`genreLevels`, `tagLevels`, #284). Only the
+        // newest has to cover every field.
+        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3", "shared-servers-v4", "shared-servers-v5"] {
             try checkFormat(name, as: SharedServerDirectory.self,
                             required: ["servers[].id", "servers[].kind", "servers[].baseURL"],
-                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v4",
+                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v5",
                             // Servers for one profile only never join the directory.
                             neverWritten: ["ServerConfig.onlyForProfileID",
                                            "ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
@@ -577,11 +582,16 @@ final class SavedDataUpgradeTests: XCTestCase {
         let v3 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v3"))
         XCTAssertEqual(v3.contentRules?.filter.level(ofGenre: "Romance"), .blurred)
         XCTAssertEqual(v3.contentRules?.level(ofCategory: "2", server: UUID(uuidString: F.kavitaID)!), .hidden)
+        XCTAssertEqual(v3.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), [])
         let v4 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v4"))
-        XCTAssertEqual(v4.contentRules?.filter.level(ofGenre: "Romance"), .blurred, "saved Blurred stays Blurred and Locked")
-        XCTAssertEqual(v4.contentRules?.filter.level(ofGenre: "Thriller"), .coverBlurred)
-        XCTAssertEqual(v4.contentRules?.filter.level(ofTag: "Spoilers"), .offHome)
-        XCTAssertEqual(v4.contentRules?.level(ofCategory: "4", server: UUID(uuidString: F.kavitaID)!), .coverBlurred)
+        XCTAssertEqual(v4.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["4"])
+        XCTAssertEqual(v4.contentRules?.level(ofCategory: "2", server: UUID(uuidString: F.kavitaID)!), .hidden)
+        let v5 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v5"))
+        XCTAssertEqual(v5.contentRules?.filter.level(ofGenre: "Romance"), .blurred, "saved Blurred stays Blurred and Locked")
+        XCTAssertEqual(v5.contentRules?.filter.level(ofGenre: "Thriller"), .coverBlurred)
+        XCTAssertEqual(v5.contentRules?.filter.level(ofTag: "Spoilers"), .offHome)
+        XCTAssertEqual(v5.contentRules?.level(ofCategory: "4", server: UUID(uuidString: F.kavitaID)!), .coverBlurred)
+        XCTAssertEqual(v5.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["4"])
         let v2 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v2"))
         XCTAssertNil(v2.contentRules)
         XCTAssertEqual(v2.servers.first?.alternateURLs, [URL(string: "https://manga.example.com/kavita")!])

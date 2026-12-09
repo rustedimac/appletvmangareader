@@ -3,9 +3,7 @@
     "categoryLevels": {
       "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": {
         "2": "hidden",
-        "3": "blurred",
-        "4": "coverBlurred",
-        "5": "offHome"
+        "3": "blurred"
       }
     },
     "filter": {
@@ -16,28 +14,21 @@
       "blurredTags": [
         "Kiss"
       ],
-      "genreLevels": {
-        "Slice of Life": "offHome",
-        "Thriller": "coverBlurred"
-      },
       "hiddenGenres": [
         "Horror",
-        "Romance",
-        "Slice of Life",
-        "Thriller"
+        "Romance"
       ],
       "hiddenTags": [
-        "Cliffhanger",
         "Gore",
-        "Kiss",
-        "Spoilers"
+        "Kiss"
       ],
       "hideUnrated": true,
-      "maxAgeRating": 8,
-      "tagLevels": {
-        "Cliffhanger": "coverBlurred",
-        "Spoilers": "offHome"
-      }
+      "maxAgeRating": 8
+    },
+    "untrackedCategories": {
+      "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
+        "4"
+      ]
     }
   },
   "credentials": {

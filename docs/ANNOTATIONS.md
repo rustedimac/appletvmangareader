@@ -193,7 +193,9 @@ stroke.
 - The gesture demo (`AnnotationGestureDemo`, steps in MangaCore
   `AnnotationDemo`): the first time a profile turns Annotate on, one step
   per input animated over a drawn sample page, with the reader tutorial's
-  caption card, Next, Back and Skip; Reduce Motion holds the pictures
+  caption card; swipe sideways between steps (page dots under the card),
+  swipe down to close, Got It on the last step (John, 2026-12-05: no Skip
+  or Next); Reduce Motion holds the pictures
   still. Shown again from the options' "Show Annotation Gestures", the
   layers page and Settings > Annotation Gestures (the remote's controls
   help page is Apple TV only). UI tests skip it unless `-annotationDemo`.

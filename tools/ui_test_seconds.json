@@ -1,0 +1,403 @@
+{
+ "_note": "Seconds each UI test class took (sum of its tests' median times), from CI logs of 2026-12-06 to 12-09, per side. tools/ci_pieces.py uses them to split the daily full run into pieces of about equal length; a class with no time here is estimated from its test count.",
+ "ios": {
+  "AnnotatingHoldsPageUITests": {
+   "mac": 149
+  },
+  "AppearanceUITests": {
+   "mac": 63
+  },
+  "AuthorSortUITests": {
+   "mac": 185
+  },
+  "BookDownloadsUITests": {
+   "hosted": 95,
+   "mac": 43
+  },
+  "BookPageBarUITests": {
+   "mac": 182
+  },
+  "BookTypographyUITests": {
+   "mac": 133
+  },
+  "BookmarkNotesUITests": {
+   "mac": 34
+  },
+  "BrowseBarUITests": {
+   "hosted": 961,
+   "mac": 612
+  },
+  "ChapterOpenSpeedUITests": {
+   "mac": 284
+  },
+  "CloseGesturesUITests": {
+   "hosted": 163,
+   "mac": 77
+  },
+  "CoverTagsUITests": {
+   "hosted": 150,
+   "mac": 72
+  },
+  "DoubleTapZoomUITests": {
+   "mac": 250
+  },
+  "DownloadsScreenUITests": {
+   "mac": 142
+  },
+  "FolderUITests": {
+   "mac": 52
+  },
+  "FullTextUITests": {
+   "hosted": 62,
+   "mac": 15
+  },
+  "HomeSeeAllUITests": {
+   "hosted": 192,
+   "mac": 85
+  },
+  "LargeScreenLayoutUITests": {
+   "hosted": 758,
+   "mac": 348
+  },
+  "LaunchSplashUITests": {
+   "hosted": 51,
+   "mac": 22
+  },
+  "ListsUITests": {
+   "hosted": 154,
+   "mac": 55
+  },
+  "LookupUITests": {
+   "mac": 650
+  },
+  "OfflineDownloadsUITests": {
+   "mac": 84
+  },
+  "OfflineHomeUITests": {
+   "hosted": 239,
+   "mac": 70
+  },
+  "OnDeckUITests": {
+   "mac": 212
+  },
+  "PageRetryTouchUITests": {
+   "mac": 88
+  },
+  "PageSwipeUITests": {
+   "mac": 80
+  },
+  "PageToneUITests": {
+   "mac": 157
+  },
+  "PageTurnSpeedUITests": {
+   "mac": 136
+  },
+  "PosterCellTapUITests": {
+   "mac": 93
+  },
+  "ReaderAnnotationsUITests": {
+   "mac": 753
+  },
+  "ReaderDownloadUITests": {
+   "mac": 39
+  },
+  "ReaderKeyboardUITests": {
+   "hosted": 171,
+   "mac": 117
+  },
+  "ReaderOptionsLayoutUITests": {
+   "mac": 210
+  },
+  "ReaderPageReturnTouchUITests": {
+   "hosted": 48,
+   "mac": 18
+  },
+  "ReaderTimeLeftTouchUITests": {
+   "mac": 27
+  },
+  "ReaderTouchUITests": {
+   "mac": 792
+  },
+  "ReleaseGroupsUITests": {
+   "mac": 47
+  },
+  "ReportedIssuesUITests": {
+   "mac": 54
+  },
+  "ScreenMarginsUITests": {
+   "hosted": 149,
+   "mac": 123
+  },
+  "ScrollIndicatorUITests": {
+   "hosted": 251,
+   "mac": 150
+  },
+  "SearchFlowUITests": {
+   "mac": 64
+  },
+  "SeriesLookupUITests": {
+   "hosted": 141,
+   "mac": 80
+  },
+  "SettingsRowLayoutUITests": {
+   "mac": 244
+  },
+  "SettingsSwitchStabilityUITests": {
+   "mac": 330
+  },
+  "SettingsTitleUITests": {
+   "hosted": 174,
+   "mac": 114
+  },
+  "SharedDeviceUITests": {
+   "hosted": 356,
+   "mac": 119
+  },
+  "ShortcutsIOSUITests": {
+   "mac": 27
+  },
+  "SlowScrollUITests": {
+   "mac": 66
+  },
+  "SmokeUITests": {
+   "hosted": 73,
+   "mac": 50
+  },
+  "SystemUITests": {
+   "mac": 38
+  },
+  "TapZonesUITests": {
+   "mac": 227
+  },
+  "TopBarButtonsUITests": {
+   "hosted": 64,
+   "mac": 40
+  },
+  "TouchTextSizeUITests": {
+   "mac": 60
+  },
+  "UndoUITests": {
+   "mac": 23
+  },
+  "WebtoonSmoothnessUITests": {
+   "mac": 72
+  },
+  "WelcomeLayoutUITests": {
+   "hosted": 37,
+   "mac": 22
+  }
+ },
+ "tvos": {
+  "AppearanceUITests": {
+   "mac": 69
+  },
+  "AppleTVUserUITests": {
+   "hosted": 63,
+   "mac": 28
+  },
+  "BackScrollsToTopUITests": {
+   "hosted": 146,
+   "mac": 110
+  },
+  "BlindPINUITests": {
+   "hosted": 380,
+   "mac": 179
+  },
+  "BookReaderUITests": {
+   "hosted": 166,
+   "mac": 139
+  },
+  "BookmarksUITests": {
+   "mac": 219
+  },
+  "BrowseUITests": {
+   "hosted": 111,
+   "mac": 81
+  },
+  "CategorySelectionUITests": {
+   "mac": 201
+  },
+  "ChapterOpenSpeedUITests": {
+   "mac": 183
+  },
+  "CharacterLimitUITests": {
+   "mac": 27
+  },
+  "ContentFilterUITests": {
+   "hosted": 1139,
+   "mac": 500
+  },
+  "ContentRefreshUITests": {
+   "hosted": 436,
+   "mac": 221
+  },
+  "CoverTagsUITests": {
+   "mac": 8
+  },
+  "DesignLayoutUITests": {
+   "mac": 666
+  },
+  "FavoritesSortUITests": {
+   "mac": 73
+  },
+  "FreeLibraryUITests": {
+   "mac": 113
+  },
+  "FullTextUITests": {
+   "hosted": 18,
+   "mac": 13
+  },
+  "GuestUITests": {
+   "mac": 72
+  },
+  "HalfPageZoomUITests": {
+   "hosted": 91,
+   "mac": 78
+  },
+  "HomeServerRowsUITests": {
+   "hosted": 547,
+   "mac": 318
+  },
+  "ICloudSyncUITests": {
+   "mac": 55
+  },
+  "KomgaUITests": {
+   "mac": 72
+  },
+  "LaunchSplashUITests": {
+   "mac": 19
+  },
+  "LibraryBrowsingUITests": {
+   "hosted": 1113,
+   "mac": 775
+  },
+  "LibraryChipFocusUITests": {
+   "mac": 16
+  },
+  "LibraryStatsUITests": {
+   "mac": 22
+  },
+  "ListsUITests": {
+   "hosted": 38
+  },
+  "MarkUnreadUITests": {
+   "hosted": 252,
+   "mac": 204
+  },
+  "NavigationResetUITests": {
+   "mac": 77
+  },
+  "OPDSUITests": {
+   "mac": 74
+  },
+  "PageTurnSpeedUITests": {
+   "mac": 87
+  },
+  "PagedPageRetryUITests": {
+   "mac": 45
+  },
+  "PagedReaderUITests": {
+   "hosted": 86,
+   "mac": 76
+  },
+  "PosterLayoutUITests": {
+   "mac": 42
+  },
+  "ProfilesUITests": {
+   "hosted": 229,
+   "mac": 129
+  },
+  "ProgressSyncUITests": {
+   "mac": 152
+  },
+  "ReaderBackUITests": {
+   "mac": 250
+  },
+  "ReaderControlsUITests": {
+   "hosted": 245,
+   "mac": 204
+  },
+  "ReaderDirectionCueUITests": {
+   "mac": 44
+  },
+  "ReaderDownloadUITests": {
+   "mac": 21
+  },
+  "ReaderFitZoomUITests": {
+   "mac": 228
+  },
+  "ReaderHoldFlipUITests": {
+   "mac": 68
+  },
+  "ReaderMenuUITests": {
+   "mac": 462
+  },
+  "ReaderPageReturnUITests": {
+   "mac": 76
+  },
+  "ReaderPictureScrubberUITests": {
+   "hosted": 260,
+   "mac": 233
+  },
+  "ReaderPreloadUITests": {
+   "mac": 45
+  },
+  "ReaderTimeLeftUITests": {
+   "mac": 37
+  },
+  "ReaderTutorialUITests": {
+   "mac": 108
+  },
+  "SearchFlowUITests": {
+   "hosted": 16,
+   "mac": 15
+  },
+  "SectionRowBackUITests": {
+   "mac": 69
+  },
+  "SeriesLookupUITests": {
+   "hosted": 196,
+   "mac": 161
+  },
+  "ServerAddressesUITests": {
+   "mac": 91
+  },
+  "ServerCollectionsUITests": {
+   "mac": 90
+  },
+  "ServersUITests": {
+   "hosted": 513,
+   "mac": 218
+  },
+  "ShortcutsUITests": {
+   "hosted": 41,
+   "mac": 32
+  },
+  "SmokeUITests": {
+   "hosted": 7,
+   "mac": 5
+  },
+  "TabBarVisibilityUITests": {
+   "mac": 78
+  },
+  "TopShelfLinkUITests": {
+   "mac": 66
+  },
+  "TrackersUITests": {
+   "mac": 76
+  },
+  "WebtoonAutoScrollUITests": {
+   "mac": 61
+  },
+  "WebtoonPageRetryUITests": {
+   "mac": 39
+  },
+  "WebtoonReaderUITests": {
+   "hosted": 139,
+   "mac": 130
+  },
+  "WelcomeUITests": {
+   "mac": 203
+  }
+ }
+}

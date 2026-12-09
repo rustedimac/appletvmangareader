@@ -124,6 +124,8 @@ struct ContinueReadingCard: View {
     var onRemove: () -> Void
     var onOpenSeries: () -> Void
     var onResume: (ReaderRoute) -> Void
+    /// Apple TV's Play/Pause (`PlaySeriesHost`).
+    @Environment(\.playSeries) private var playSeries
     @State private var markError: String?
     /// The text column's height at the default text size (iPhone, iPad):
     /// title, place, bar and the capsule row. Grows with Dynamic Type, and
@@ -190,6 +192,11 @@ struct ContinueReadingCard: View {
         .accessibilityValue(accessibilityValue(card))
         .accessibilityHint(route == nil ? "Opens the series" : "Opens the reader")
         .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
+        // Play/Pause resumes too; while the chapter is still loading it
+        // opens the reader once the series loads, never the series page.
+        .onPlayButton {
+            if let route { onResume(route) } else { playSeries?(series) }
+        }
         .contextMenu {
             Button(action: onOpenSeries) {
                 Label("Open Series", panelImage: "book")

@@ -324,6 +324,8 @@ struct SeriesPoster: View {
             .accessibilityValue([blurNote, badges.accessibilityValue]
                 .filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+            // Apple TV: Play/Pause opens the reader, Select the series page.
+            .playOpensReader(series)
             .contextMenu {
                 // The whole title and lines, which the poster can cut.
                 FullTextSection(lines: fullTextLines)
