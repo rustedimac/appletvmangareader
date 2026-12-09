@@ -301,7 +301,7 @@ struct ListSortBar: View {
                     .accessibilityIdentifier("list.sort.default")
                 }
             } label: {
-                Label("Sort: \(sort.key.title)", systemImage: "chevron.up.chevron.down")
+                Label("Sort: \(sort.key.title)", panelImage: "chevron.up.chevron.down")
                     .font(.callout)
                     .lineLimit(1) // full-text: fixed label
             }
