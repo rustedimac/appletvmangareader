@@ -640,7 +640,18 @@ hold the accessors.
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
   spinner (Favorites and Up to Date wait too); a background reload keeps
-  the old rows until the new set is in. `LaunchSplash` (RootView) covers
+  the old rows until the new set is in. A key's last rows are kept between
+  launches (`HomeRowsStore`, `AppModel.homeRows`: `Caches/HomeRows/rows.json`,
+  `HomeRowsCache`, a disposable cache, not `AppState`; up to 12 entries,
+  unreadable parts dropped). `reloadHome` first puts them in as loaded
+  (`HomeSnapshot.restore`, only when nothing shows for the key yet), so a
+  cold launch has rows, no spinner and no splash wait, and the reload then
+  replaces them in place when every server is in; a server that doesn't
+  answer keeps its saved rows. They're keyed by `AppModel.homeRowsKey`
+  (profile, and per server the client key and whether progress syncs; no
+  hash values, unlike `contentKey`), saved after each finished reload, and
+  forgotten for a server whose login changes or that is removed. A guest's
+  rows are never kept, and UI tests start empty. `LaunchSplash` (RootView) covers
   the first load at launch and after a profile is picked, starting as the
   launch screen's `LaunchBackground` color; it never stays past the
   timeout plus 3.5 s. When "Who's reading?" comes first at launch, the

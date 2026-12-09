@@ -1,7 +1,7 @@
 import Foundation
 
 /// One row of posters on the Home screen.
-public struct HomeRow: Identifiable, Sendable {
+public struct HomeRow: Identifiable, Equatable, Sendable {
     public var feed: HomeFeed
     public var series: [SeriesSummary]
     /// The server has more of this feed than `series` holds (it answered
