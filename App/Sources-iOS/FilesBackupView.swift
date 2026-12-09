@@ -18,13 +18,13 @@ struct FilesBackupView: View {
                 Button {
                     exporting = BackupDocument(data: model.exportBackup())
                 } label: {
-                    Label("Export Backup", systemImage: "square.and.arrow.up")
+                    Label("Export Backup", panelImage: "square.and.arrow.up")
                 }
                 .accessibilityIdentifier("backup.export")
                 Button {
                     importing = true
                 } label: {
-                    Label("Restore from a Backup File", systemImage: "square.and.arrow.down")
+                    Label("Restore from a Backup File", panelImage: "square.and.arrow.down")
                 }
                 .accessibilityIdentifier("backup.import")
             } footer: {
@@ -32,13 +32,13 @@ struct FilesBackupView: View {
             }
             if let result {
                 Section {
-                    Label(result, systemImage: "checkmark.circle")
+                    Label(result, panelImage: "checkmark.circle")
                         .accessibilityIdentifier("backup.restored")
                 }
             }
             if let problem {
                 Section {
-                    Label(problem, systemImage: "exclamationmark.triangle")
+                    Label(problem, panelImage: "exclamationmark.triangle")
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("backup.problem")
                 }

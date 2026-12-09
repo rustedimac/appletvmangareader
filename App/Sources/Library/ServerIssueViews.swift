@@ -16,7 +16,7 @@ struct ServerIssueLabel: View {
     var font: Font = TextStyle.detail
 
     var body: some View {
-        Label(issue.title, systemImage: issue.systemImage)
+        Label(issue.title, panelImage: issue.systemImage)
             .font(font)
             .foregroundStyle(issue.tint)
             .labelStyle(.titleAndIcon)
@@ -34,7 +34,7 @@ struct ServerIssueNotice: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: platformValue(tv: 24, touch: Space.m)) {
-            Image(systemName: issue.systemImage)
+            Image(panelName: issue.systemImage)
                 .foregroundStyle(issue.tint)
                 .frame(width: platformValue(tv: 50, touch: Size.icon))
             VStack(alignment: .leading, spacing: platformValue(tv: 8, touch: Space.xs)) {

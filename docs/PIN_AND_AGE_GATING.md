@@ -130,9 +130,11 @@ way whichever button it was. After the last press it checks by itself.
 | --- | --- |
 | Up, Down, Left, Right (clickpad ring or D-pad), center click | One press of the PIN |
 | Play/Pause | Start over (clears the dots; says nothing about what was entered) |
-| Menu / Back | Leave without entering |
+| Menu / Back | Take back the last press (one dot empties); with none in, leave without entering |
 | Swipes and taps on the touch surface | Nothing |
 
+- **The number pad's Back works the same way**: it takes back the last
+  digit, and leaves only when none is typed.
 - **One click is one press.** Only the button going down counts, so holding
   a direction counts once and never repeats; a second report within 80 ms is
   treated as the same click.

@@ -35,11 +35,12 @@ struct TrackersSettingsView: View {
                         TrackerAccountView(service: service)
                     } label: {
                         HStack {
-                            Label(service.displayName, systemImage: TrackerSymbol.name(service))
+                            Label(service.displayName, panelImage: TrackerSymbol.name(service))
                             Spacer()
                             Text(Self.status(model.trackerAccount(service)))
                                 .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .lineLimit(1) // full-text: long-press menu
+                                .fullTextMenu(Self.status(model.trackerAccount(service)))
                         }
                     }
                     .accessibilityIdentifier("trackers.\(service.rawValue)")
@@ -126,11 +127,10 @@ struct TrackerAccountView: View {
             }
         }
         .settingsPage(service.displayName, systemImage: TrackerSymbol.name(service))
-        .confirmationDialog("Sign out of \(service.displayName)?", isPresented: $confirmingSignOut, titleVisibility: .visible) {
-            Button("Sign Out", role: .destructive) { model.signOutOfTracker(service) }
-                .accessibilityIdentifier("tracker.confirmSignOut")
-        } message: {
-            Text("Series stay linked, so they pick up again if you sign back in.")
+        .confirmDestructive("Sign out of \(service.displayName)?", isPresented: $confirmingSignOut,
+                            action: "Sign Out", actionID: "tracker.confirmSignOut",
+                            message: "Series stay linked, so they pick up again if you sign back in.") {
+            model.signOutOfTracker(service)
         }
     }
 
@@ -141,7 +141,7 @@ struct TrackerAccountView: View {
         NavigationLink {
             TrackerPhoneSignInView(service: service)
         } label: {
-            Label(title, systemImage: "qrcode")
+            Label(title, panelImage: "qrcode")
         }
         .accessibilityIdentifier("tracker.signIn")
         #else

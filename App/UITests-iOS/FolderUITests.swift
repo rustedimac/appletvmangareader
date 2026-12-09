@@ -20,14 +20,14 @@ final class FolderUITests: XCTestCase {
         pickFolderType()
 
         let choose = app.buttons["serverEditor.chooseFolder"]
-        XCTAssertTrue(choose.waitForExistence(timeout: 5), "No Choose a Folder button")
+        XCTAssertTrue(choose.waitForExistence(slow: 5), "No Choose a Folder button")
         XCTAssertTrue(app.textFields["serverEditor.address"].exists, "WebDAV address field before a folder is chosen")
         let onDevice = app.buttons["serverEditor.onThisDevice"]
         XCTAssertTrue(onDevice.exists)
         onDevice.tap()
 
         let folder = app.descendants(matching: .any)["serverEditor.folderName"]
-        XCTAssertTrue(folder.waitForExistence(timeout: 5), "No folder row after choosing the app's folder")
+        XCTAssertTrue(folder.waitForExistence(slow: 5), "No folder row after choosing the app's folder")
         XCTAssertFalse(app.textFields["serverEditor.address"].exists, "address field still shown for a folder")
         XCTAssertFalse(app.textFields["serverEditor.username"].exists, "login still shown for a folder")
         XCTAssertFalse(app.buttons["serverEditor.addAddress"].exists, "Other Addresses still shown for a folder")
@@ -44,14 +44,14 @@ final class FolderUITests: XCTestCase {
         // The result is in the footer under the row, which can be below
         // the fold (and so not built yet) on an iPhone.
         let connected = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Connected'")).firstMatch
-        for _ in 0..<4 where !connected.waitForExistence(timeout: 3) { app.swipeUp() }
-        XCTAssertTrue(connected.waitForExistence(timeout: 5), "Test didn't connect:\n\(app.debugDescription)")
+        for _ in 0..<4 where !connected.waitForExistence(slow: 3) { app.swipeUp() }
+        XCTAssertTrue(connected.waitForExistence(slow: 5), "Test didn't connect:\n\(app.debugDescription)")
 
         // Back to WebDAV brings the address field back.
         let webdav = app.buttons["serverEditor.useWebDAV"]
         XCTAssertTrue(scrollUpTo(webdav))
         webdav.tap()
-        XCTAssertTrue(app.textFields["serverEditor.address"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["serverEditor.address"].waitForExistence(slow: 5))
     }
 
     // MARK: Helpers
@@ -60,30 +60,30 @@ final class FolderUITests: XCTestCase {
     /// the Type menu.
     private func pickFolderType() {
         let segment = app.segmentedControls["serverEditor.kind"].buttons["Folder"]
-        if segment.waitForExistence(timeout: 3) {
+        if segment.waitForExistence(slow: 3) {
             segment.tap()
             return
         }
         let menu = app.buttons["serverEditor.kind"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 5), "No server type picker:\n\(app.debugDescription)")
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No server type picker:\n\(app.debugDescription)")
         menu.tap()
         let item = app.buttons["Folder"]
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "No Folder in the Type menu:\n\(app.debugDescription)")
+        XCTAssertTrue(item.waitForExistence(slow: 5), "No Folder in the Type menu:\n\(app.debugDescription)")
         item.tap()
     }
 
     private func openAddServer() {
         let settings = tab("Settings")
-        XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab:\n\(app.debugDescription)")
+        XCTAssertTrue(settings.waitForExistence(slow: 15), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
         let add = app.descendants(matching: .any)["settings.addServer"]
         // iOS 27 lists only the rows near the screen in the accessibility
         // tree, and the Downloads group pushed Add Server below the fold.
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "Settings didn't open:\n\(app.debugDescription)")
         XCTAssertTrue(scrollTo(add), "Add Server row not reachable:\n\(app.debugDescription)")
         add.tap()
-        XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(timeout: 5), "Add Server didn't open")
+        XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(slow: 5), "Add Server didn't open")
     }
 
     private func tab(_ title: String) -> XCUIElement {

@@ -14,7 +14,7 @@ final class WelcomeLayoutUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-welcome"]
         app.launch()
         let title = app.staticTexts["welcome.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 15), "No welcome title:\n\(app.debugDescription)")
+        XCTAssertTrue(title.waitForExistence(slow: 15), "No welcome title:\n\(app.debugDescription)")
         XCTAssertEqual(title.label, "Welcome to Ato Reader")
 
         // Whole title inside the screen with the form margin on both sides.
@@ -40,14 +40,14 @@ final class WelcomeLayoutUITests: XCTestCase {
         app.launch()
         // Start Reading is below the fold on iPhone (lazy list): wait for
         // the title, which is at the top.
-        XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: 15), "No welcome:\n\(app.debugDescription)")
+        XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(slow: 15), "No welcome:\n\(app.debugDescription)")
         // Below the fold on iPhone; the list is lazy, so scroll to it.
         let add = app.buttons["welcome.addServer"]
         for _ in 0..<6 where !(add.exists && add.isHittable) { app.swipeUp() }
         XCTAssertTrue(add.isHittable, "No Add Server:\n\(app.debugDescription)")
         add.tap()
         let address = app.textFields["serverEditor.address"]
-        XCTAssertTrue(address.waitForExistence(timeout: 5), "No address field:\n\(app.debugDescription)")
+        XCTAssertTrue(address.waitForExistence(slow: 5), "No address field:\n\(app.debugDescription)")
         let window: CGRect = app.windows.firstMatch.frame
         // A text field's accessibility frame is its whole row cell, so it
         // only shows the field sits inside the form's margins. The

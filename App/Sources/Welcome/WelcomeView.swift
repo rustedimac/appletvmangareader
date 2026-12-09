@@ -81,7 +81,7 @@ struct WelcomeView: View {
                     Button {
                         model.finishWelcome(collections: selection, allCollections: Set(choices.map(\.id)))
                     } label: {
-                        Label("Start Reading", systemImage: "book")
+                        Label("Start Reading", panelImage: "book")
                     }
                     .disabled(selection.isEmpty)
                     .accessibilityIdentifier("welcome.start")
@@ -89,11 +89,11 @@ struct WelcomeView: View {
 
                 Section(settingsHeader: "Other Ways to Start") {
                     NavigationLink(value: Route.addServer) {
-                        Label("Add a Kavita, Komga, Suwayomi or OPDS Server", systemImage: "server.rack")
+                        Label("Add a Kavita, Komga, Suwayomi or OPDS Server", panelImage: "server.rack")
                     }
                     .accessibilityIdentifier("welcome.addServer")
                     NavigationLink(value: Route.backup) {
-                        Label("Restore from a Backup", systemImage: "arrow.counterclockwise.icloud")
+                        Label("Restore from a Backup", panelImage: "arrow.counterclockwise.icloud")
                     }
                     .accessibilityIdentifier("welcome.restore")
                 }
@@ -190,7 +190,7 @@ struct WelcomeView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Space.m)
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row
+                Image(panelName: isOn ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row
                     .checkMarkStyle(isOn)
             }
             .padding(.vertical, Space.xs)
@@ -229,7 +229,7 @@ private struct WelcomeEmblem: View {
                     .frame(width: width, height: height)
                     .overlay {
                         if i == 2 {
-                            Image(systemName: "books.vertical.fill")
+                            Image(panelName: "books.vertical.fill")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: width * 0.55)

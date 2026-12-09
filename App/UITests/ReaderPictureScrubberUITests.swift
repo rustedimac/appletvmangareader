@@ -211,6 +211,35 @@ final class ReaderPictureScrubberUITests: XCTestCase {
         expectIndicator("4 / 6")
     }
 
+    /// Holding down keeps jumping 10 pages (`ScrubberHold`); holding up
+    /// goes back the same way. 80 pages (`-readerDemoLongChapter`).
+    func testHoldingDownKeepsJumpingTenPages() {
+        launch(["-readerLayout", "single", "-readerDirection", "leftToRight", "-readerDemoLongChapter", "80"],
+               expect: "1 / 80")
+        openScrubber()
+        wait(thumb(0), "hasFocus == true")
+        remote.press(.down, forDuration: 2.0)
+        let label = element("reader.scrubber.label")
+        let far = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.scrubberPage(label) >= 41 },
+                                            object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [far], timeout: 5), .completed,
+                       "a 2-second hold jumps several times 10 pages, got \(label.label)")
+        let reached = scrubberPage(label)
+        XCTAssertEqual((reached - 1) % 10, 0, "jumps are exactly 10 pages: \(label.label)")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(scrubberPage(label), reached, "it stops when the arrow comes up")
+        remote.press(.up, forDuration: 1.2)
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.scrubberPage(label) <= reached - 20 },
+                                             object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed, "holding up goes back: \(label.label)")
+    }
+
+    /// "Page 41 of 80" → 41.
+    private func scrubberPage(_ label: XCUIElement) -> Int {
+        let words = label.label.split(separator: " ")
+        return words.count > 1 ? Int(words[1]) ?? -1 : -1
+    }
+
     func testScrubberRunsRightToLeftForManga() {
         launch(["-readerDirection", "rightToLeft"])
         openScrubber()

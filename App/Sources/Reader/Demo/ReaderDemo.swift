@@ -148,12 +148,19 @@ enum ReaderDemo {
                 if let natural = defaults.string(forKey: "readerNaturalScrolling") {
                     settings.naturalScrolling = natural == "1"
                 }
-                if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
+                if let slide = defaults.string(forKey: "readerBrightnessSlide") { settings.brightnessSlide = slide == "1" }
                 if let d = defaults.string(forKey: "readerDoubleTap").flatMap(DoubleTapZoom.init(rawValue:)) {
                     settings.doubleTapZoom = d
                 }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
                 if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
+                if let border = defaults.string(forKey: "readerTimerBorder").flatMap(PageTimerBorder.init(rawValue:)) {
+                    settings.pageTimerBorder = border
+                }
+                // The page timer's speed level (`WebtoonAutoScroll.steps`: 1 Very Slow ... 9 Very Fast).
+                if let level = Int(defaults.string(forKey: "readerTimerSpeed") ?? "") {
+                    model.setAutoScrollLevel(level)
+                }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }

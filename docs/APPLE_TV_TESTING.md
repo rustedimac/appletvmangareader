@@ -179,9 +179,9 @@ Use a Suwayomi webtoon (KR category).
       Favorites) with covers. Play on an item resumes the chapter, Select
       opens the series. A profile with "Ask for PIN to Open" shows only the
       banner image.
-- [ ] Note: the icon and Top Shelf art are simple placeholders; replace the
-      files under `App/Resources/Assets.xcassets` (or edit
-      `tools/make_brand_assets.py`) with final artwork.
+- [ ] The icon is the Ato logo: brackets, "ato。" and READER on three
+      layers that shift apart when the icon tilts under focus. The Top
+      Shelf banner shows the same lockup when there is nothing to continue.
 
 ## Report back
 

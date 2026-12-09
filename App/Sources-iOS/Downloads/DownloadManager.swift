@@ -120,6 +120,14 @@ final class DownloadManager {
         return store.series(ref)
     }
 
+    /// Series the active profile has a finished download of, from their
+    /// saved pages (Search's `is:downloaded`).
+    var downloadedSeries: [SeriesSummary] {
+        guard let owner else { return [] }
+        let refs = Set(index.entries.values.filter { $0.owners.contains(owner) && $0.state == .complete }.map(\.key.seriesRef))
+        return refs.compactMap { store.series($0)?.summary }
+    }
+
     func isShowingSavedCopy(_ ref: SeriesRef) -> Bool { savedCopies.contains(ref) }
 
     func noteSavedCopy(_ ref: SeriesRef, shown: Bool) {

@@ -154,8 +154,8 @@ struct RandomSeriesIntent: AppIntent {
 
 /// The phrases Siri knows without any setup. Every phrase names the app;
 /// people can also make their own in the Shortcuts app (iPhone, iPad) with
-/// any wording. At most ten App Shortcuts per app: eight are used (the
-/// reader commands share one), a series by name takes the next.
+/// any wording. At most ten App Shortcuts per app: nine are used (the
+/// reader commands share one); keep the last for the Word List.
 struct MangaReaderShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ContinueReadingIntent(), phrases: [
@@ -168,6 +168,13 @@ struct MangaReaderShortcuts: AppShortcutsProvider {
             "Continue reading as \(\.$profile) in \(.applicationName)",
             "Continue reading for \(\.$profile) in \(.applicationName)",
         ], shortTitle: "Continue Reading", systemImageName: "book")
+        AppShortcut(intent: ReadSeriesIntent(), phrases: [
+            "Read \(\.$series) in \(.applicationName)",
+            "Continue \(\.$series) in \(.applicationName)",
+            "Open the series \(\.$series) in \(.applicationName)",
+            "Read a series in \(.applicationName)",
+            "Read a manga in \(.applicationName)",
+        ], shortTitle: "Read Series", systemImageName: "books.vertical")
         AppShortcut(intent: SwitchProfileIntent(), phrases: [
             "Switch profile in \(.applicationName)",
             "Who's reading in \(.applicationName)",
