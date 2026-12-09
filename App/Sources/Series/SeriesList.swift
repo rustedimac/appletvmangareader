@@ -145,6 +145,8 @@ struct SeriesListRow: View {
         .accessibilityValue(([blurred ? "blurred, needs the parental PIN" : "", detail, badges.accessibilityValue])
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        // Play/Pause opens the reader, Select the series page.
+        .playOpensReader(series)
         .contextMenu {
             CollectionMenuItems(series: series, prompt: $listPrompt)
             Button {

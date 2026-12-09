@@ -372,7 +372,7 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 
 | What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
 | --- | --- | --- | --- |
-| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar, then to the Home Screen (the system's rule). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
+| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar; from Library, Collection, Search or Settings there it goes to Home, and only Menu on Home leaves the app (below). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
 | A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
 | A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
 | Collection's Downloads sheet | Drag down | Escape | – |
@@ -384,6 +384,18 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
 | A Top Shelf / `mangareader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
 | Settings choice panel | – (system pop-up menu) | – | Menu |
+
+**Apple TV: Menu leaves the app only from Home** (John, 2026-12-09: "the
+only way to back out of the app should be when the cursor is on Home").
+With focus on Library, Collection, Search or Settings in the tab bar, Menu
+selects Home and puts focus on it; the next Menu leaves the app. A Menu
+press with nothing focused (and no sheet, alert or cover up) also goes to
+Home in the tab bar instead of leaving. Inside a tab Menu works as in the
+table above. The Home Screen button on the remote always leaves. One gate
+does this for the whole app, `ExitOnlyFromHome` on the main tab view, so no
+screen needs its own fix; `ExitOnlyFromHomeUITests` checks it. New screens
+keep it for free: never let a Menu press that would leave the app through
+from anywhere but Home.
 
 **Why these** (compared with the apps people already know). Photos, Books
 and Music close a full-screen picture, book or player with a swipe down, so
@@ -448,11 +460,27 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 
 Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
 
+## Play on posters and chapters (Apple TV)
+
+Outside the reader, Play/Pause does what Select does on anything that opens
+a chapter, and on a poster it skips the series page (John, 2026-12-09:
+"the consistency is the key").
+
+| Focused on | Play/Pause |
+| --- | --- |
+| A poster or series row (Home shelves, Library grids and lists, Favorites, your Lists, See All, tag, author and search results, Search suggestions and recents, Collection history and stats) | Opens the reader at the chapter the series page's Continue would, or the first chapter of a new series. Menu closes it back to the same screen, not the series page |
+| A chapter row, Continue / Start Reading, a Continue Reading card, a bookmark, a reading list entry | Opens that chapter, the same as Select |
+
+A blurred series asks for the PIN first. The pieces are in
+`App/Sources/Series/PlayToRead.swift`: `playOpensReader(_:)` on a poster,
+`onPlayButton(perform:)` on a chapter control, and `playSeriesHost()` at
+the root, which shows the reader over whatever screen is open.
+
 ## Chapter list (series page)
 
 | Siri Remote | Does |
 | --- | --- |
-| Click a chapter | Read it |
+| Click a chapter, or Play/Pause on it | Read it |
 | Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
