@@ -62,7 +62,8 @@ struct ContinueReadingCards: View {
     var onOpenSeries: (SeriesSummary) -> Void
     /// Opens the reader at the card's chapter (Resume).
     var onResume: (ReaderRoute) -> Void
-    /// When set, the header has See All, which opens the row as a grid.
+    /// When set, the row has See All, which opens the row as a grid: on
+    /// the header (iPhone, iPad) or as a tile after the last card (Apple TV).
     var onSeeAll: (() -> Void)? = nil
     /// The row's width, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
@@ -78,6 +79,14 @@ struct ContinueReadingCards: View {
                                             onRemove: { onRemove(item) },
                                             onOpenSeries: { onOpenSeries(item) }, onResume: onResume)
                     }
+                    #if os(tvOS)
+                    // As tall as a card, shaped like a poster.
+                    if let onSeeAll {
+                        let height = ContinueCardMetrics.coverHeight + 2 * ContinueCardMetrics.padding
+                        SeeAllPosterTile(title: title, identifier: identifier ?? title,
+                                         width: (height / 1.5).rounded(), height: height, action: onSeeAll)
+                    }
+                    #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id(width)

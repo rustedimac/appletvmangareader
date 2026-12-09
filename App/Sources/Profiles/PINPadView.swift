@@ -96,6 +96,12 @@ struct PINPadView: View {
         .padding(60)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { focusedKey = "1" }
+        // Back takes back the last digit; with none typed it leaves the
+        // screen as before (John 2026-12-08).
+        .onExitCommand(perform: entry.digits.isEmpty ? nil : {
+            entry.deleteLast()
+            error = nil
+        })
         #else
         // iPhone and iPad: keys sized to the window, so all twelve fit on
         // the smallest iPhone (the Apple TV sizes ran off both sides and put

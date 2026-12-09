@@ -190,7 +190,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var profileRows: some View {
         Button {
-            model.isPickingProfile = true
+            model.openProfilePicker()
         } label: {
             HStack(spacing: Space.m) {
                 ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)

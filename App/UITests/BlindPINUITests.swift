@@ -81,6 +81,14 @@ final class BlindPINUITests: XCTestCase {
         waitForBlindEntry(app)
         press([.down, .down])
         XCTAssertEqual(dots(app), "2")
+        // Back takes back one press at a time (the screen and focus stay)...
+        remote.press(.menu)
+        XCTAssertTrue(waitUntil(app.element("pin.dots"), "value == '1'"), "Back didn't take back the last press")
+        XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused")
+        remote.press(.menu)
+        XCTAssertTrue(waitUntil(app.element("pin.dots"), "value == '0'"))
+        XCTAssertTrue(app.element("pin.blind.hint").exists, "Back left with presses still in")
+        // ...and with none in, it leaves.
         remote.press(.menu)
         let row = app.element("settings.content")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "Menu didn't leave the entry screen")
@@ -181,6 +189,9 @@ final class BlindPINUITests: XCTestCase {
             XCTAssertEqual(dots(app), "2", "round \(round): presses didn't reach the entry screen")
             XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused",
                            "round \(round): a press moved focus: \(focusedDescription())")
+            // Back takes back both presses, then leaves.
+            press([.menu, .menu])
+            XCTAssertTrue(waitUntil(app.element("pin.dots"), "value == '0'"), "round \(round): Back didn't take back the presses")
             remote.press(.menu)
             XCTAssertTrue(row.waitForExistence(timeout: 10), "round \(round): Menu didn't leave the entry screen")
             Thread.sleep(forTimeInterval: 1)
