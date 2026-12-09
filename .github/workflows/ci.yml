@@ -135,6 +135,7 @@ jobs:
       - run: python3 tools/hang_guard.py self-test
       # The daily run's piece splitter and its iPad class list.
       - run: python3 tools/ci_pieces.py --self-test
+      - run: node tools/ci_infra.js --self-test
 
   core-tests:
     name: MangaCore unit tests

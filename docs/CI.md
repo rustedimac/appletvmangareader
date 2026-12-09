@@ -30,6 +30,15 @@ No PR, merge or manual `ci.yml` run runs a full UI suite: before 2026-12-09 merg
 - **A PR that changes `daily.yml` or its tools** (`ci_pieces.py`, `ci_run_piece.sh`, `ci_sim.py`, `ci_main_issue.js`) runs a sample: the same builds and pieces, one class each, to check the plumbing. It never reports to the issue.
 - Screenshots and logs of each piece are kept for 7 days as the run's artifacts (`daily-tvos-1`, `daily-ios-0` and so on).
 
+### Automatic retry (`ci-retry.yml`)
+
+After every CI and daily full run, *CI retry* (`tools/ci_retry.js`) looks at the jobs that failed:
+
+- **Retry once:** when a run's first attempt failed and every failed job was a Mac or GitHub hiccup, it re-runs the failed jobs (and the jobs after them, such as *Report main status*) once. `tools/ci_infra.js` decides, from each job's log and annotations: a failing test counts as a hiccup only if every error it printed is the app not getting a process ID, the app not stopping, or the app not launching; the hang guard (exit 124), a test runner that crashed before any test, a lost or shut-down runner, or a reset results upload count too. Any other failing test, a build error or a lint error is real, and then nothing in the run is retried. On the failed jobs of 2026-12-06 to 12-09 it would have retried 5 of 43.
+- **Never twice, never stale:** only a first attempt is retried, and not when a newer run of the same branch has started.
+- **Flaky tests issue:** one open issue, "Flaky tests", lists the tests that passed only on their retry inside a job (the "Flaky (passed only on its retry)" warnings) with how often and when last, and each job it retried with how the retry ended. Fix those tests; nothing is skipped or muted. Close the issue to start the list over.
+- `workflow_run` runs this file and its tools as they are on main, so a PR can't change what gets retried. Change `tools/ci_infra.js` together with its `--self-test` cases (UI lint runs them).
+
 ### Where a PR's macOS jobs run (the Mac or GitHub)
 
 Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on mine and 2~3 on github simultaneously"), *Choose jobs* also runs `tools/ci_route.py` for same-repository PRs while `MAC_RUNNER` is `on`. Every job runs on exactly one side; GitHub and the Mac each run different jobs (John, 2026-12-06). Since 2026-12-06 (CI plan step 2) it sends each job to the side where it should **finish** first, not where fewer jobs wait:
