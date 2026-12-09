@@ -203,10 +203,19 @@ private struct SeriesDetailContent: View {
         }) { route in
             ReaderHost(route: route)
         }
+        #if os(tvOS)
+        // Full screen, like every other Apple TV page: a tvOS sheet sizes
+        // to its content, and the Form inside has none, so the sheet showed
+        // only the title with nothing to pick (John, 2026-12-09).
+        .fullScreenCover(isPresented: $showsTracking) {
+            SeriesTrackingView(series: summary)
+        }
+        #else
         .sheet(isPresented: $showsTracking) {
             SeriesTrackingView(series: summary)
                 .outsideTabMenu()
         }
+        #endif
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

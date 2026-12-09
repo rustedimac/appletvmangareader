@@ -29,6 +29,11 @@ extension EnvironmentValues {
         get { self[PosterWidthKey.self] }
         set { self[PosterWidthKey.self] = newValue }
     }
+
+    /// Opens a poster's series in place of its `NavigationLink`, for
+    /// posters hosted outside the NavigationStack's own view tree, where a
+    /// link can't reach the stack (Apple TV Search, `TVSearchField`).
+    @Entry var openSeriesFromPoster: ((SeriesSummary) -> Void)? = nil
 }
 
 /// A focusable poster that opens series detail. Lifts on focus (card
@@ -38,6 +43,7 @@ extension EnvironmentValues {
 struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
+    @Environment(\.openSeriesFromPoster) private var openSeries
     let series: SeriesSummary
     var showsServer = false
     /// Home: a line under the title says where the series lives, the
@@ -311,10 +317,21 @@ struct SeriesPoster: View {
         return lines.isEmpty ? nil : lines.joined(separator: ", ")
     }
 
+    /// A link to the series, or a button that opens it where a link
+    /// can't reach the stack (`openSeriesFromPoster`).
+    @ViewBuilder
+    private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        if let openSeries {
+            Button(action: { openSeries(series) }, label: label)
+        } else {
+            NavigationLink(value: series, label: label)
+        }
+    }
+
     @ViewBuilder
     private func link<Content: View>(_ badges: PosterBadges, @ViewBuilder label: () -> Content) -> some View {
         let blurred = model.isBlurred(series)
-        let base = NavigationLink(value: series, label: label)
+        let base = opener(label: label)
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
