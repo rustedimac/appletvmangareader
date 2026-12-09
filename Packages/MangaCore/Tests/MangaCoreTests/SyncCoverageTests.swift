@@ -154,6 +154,23 @@ final class SyncCoverageTests: XCTestCase {
         XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.halfPageZoom, true)
     }
 
+    /// The page timer's border colour (Apple TV) syncs with the other
+    /// reader settings, per series and as the default.
+    func testPageTimerBorderSyncsWithReaderSettings() {
+        var source = SyncFixtures.populated()
+        let p = source.activeProfile!.id
+        let ref = SeriesRef(serverID: source.servers[0].id, seriesID: "1")
+        source.setReaderSettings(ReaderSettings(pageTimerBorder: .green), for: ref, profile: p)
+        source.setDefaultReaderSettings(ReaderSettings(pageTimerBorder: .white), profile: p)
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: Date(), deviceID: "t")
+        }
+        var target = AppState()
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertEqual(target.readerSettings(for: ref, profile: p).pageTimerBorder, .green)
+        XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.pageTimerBorder, .white)
+    }
+
     /// Saved data kept outside `AppState`, field by field. All of it stays
     /// on this Apple TV; each format also has an upgrade fixture in
     /// `Fixtures/SavedData` (see `SavedDataUpgradeTests`).

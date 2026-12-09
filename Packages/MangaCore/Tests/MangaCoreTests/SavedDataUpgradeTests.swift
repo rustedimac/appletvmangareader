@@ -164,9 +164,13 @@ enum SavedFormats {
         // read, for the Stats tally. Built on the search fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-07-series-facets",
+        // Adds `pageTimerBorder` to reader settings (Apple TV: the border
+        // that fades in as the page timer runs out, and its colour). Built
+        // on the series-facets fixture.
+        "appstate-v1-2026-12-08-timer-border",
         // Adds a profile's `readingLists` (Collection > Lists: two lists,
         // one shuffled, the saved titles of their series and a default
-        // sort). Built on the series-facets fixture, so the newest covers
+        // sort). Built on the timer-border fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-04-reading-lists",
     ]
@@ -368,6 +372,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
         XCTAssertTrue(reader.halfPageZoom)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.halfPageZoom, true)
+        XCTAssertEqual(reader.pageTimerBorder, .off)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pageTimerBorder, .blue)
         // A sparse override: its two settings, the rest from the default.
         let tideReader = s.readerSettings(for: tide, profile: me)
         XCTAssertEqual(tideReader.background, .white)
