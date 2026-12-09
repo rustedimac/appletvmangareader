@@ -32,9 +32,14 @@ enum IPadShell {
 
     /// How a sideways shelf starting at the content margin fills `available`
     /// points.
-    static func shelfFit(available: CGFloat, spacing: CGFloat,
-                         preferred: CGFloat = shelfPoster) -> IPadShellLayout.ShelfFit {
+    static func shelfFit(available: CGFloat, spacing: CGFloat, preferred: CGFloat = shelfPoster,
+                         minimum: CGFloat = 0) -> IPadShellLayout.ShelfFit {
         IPadShellLayout.shelfFit(available: Double(available), leadingMargin: IPadShellLayout.gridMargin,
-                                 spacing: Double(spacing), preferred: Double(preferred))
+                                 spacing: Double(spacing), preferred: Double(preferred), minimum: Double(minimum))
     }
+
+    /// A large canvas's default posters are never narrower than this
+    /// (`LargeCanvas.gridPosterWidth` 180 pt, less a little for the peek;
+    /// TESTING_GUIDE IOS-31).
+    static let largeCanvasMinPoster: CGFloat = 175
 }

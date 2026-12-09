@@ -69,7 +69,7 @@ enum ShortcutError: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .notReady: "Manga Reader is still starting. Try again in a moment."
+        case .notReady: "\(AppName.spoken) is still starting. Try again in a moment."
         }
     }
 }

@@ -78,7 +78,8 @@ extension AppModel {
     func recheckServer(_ id: UUID) async {
         guard let server = servers.first(where: { $0.id == id }) else { return }
         let key = contentKey
-        let section = await HomeLoader.check(homeSource(for: server), timeout: homeRecheckTimeout)
+        let section = await HomeLoader.check(homeSource(for: server), timeout: homeRecheckTimeout,
+                                              log: AppModel.homeLoadLog)
         guard !Task.isCancelled, key == contentKey else { return }
         noteHomeResult(section)
         let current = home.sections(for: key).first { $0.id == id }
