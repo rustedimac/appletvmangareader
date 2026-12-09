@@ -51,11 +51,24 @@ public struct HomeSource: Sendable {
     /// The profile's own Continue Reading for this server, from local
     /// progress. Used when `includeContinueReading` is false.
     public var localContinueReading: [SeriesSummary]
+    /// Libraries and categories set to Not Tracked (`ContentRules`): their
+    /// series stay out of the server's Continue Reading.
+    public var untrackedCategoryIDs: Set<String>
 
-    public init(server: MangaServer, includeContinueReading: Bool = true, localContinueReading: [SeriesSummary] = []) {
+    public init(server: MangaServer, includeContinueReading: Bool = true, localContinueReading: [SeriesSummary] = [],
+                untrackedCategoryIDs: Set<String> = []) {
         self.server = server
         self.includeContinueReading = includeContinueReading
         self.localContinueReading = localContinueReading
+        self.untrackedCategoryIDs = untrackedCategoryIDs
+    }
+
+    /// The server's list for `feed`, without Not Tracked series in
+    /// Continue Reading (the server keeps its own list from other apps and
+    /// its web page, so the app filters what comes back).
+    func tracked(_ series: [SeriesSummary], in feed: HomeFeed) -> [SeriesSummary] {
+        guard feed == .continueReading, !untrackedCategoryIDs.isEmpty else { return series }
+        return series.filter { s in !(s.memberCategoryIDs ?? []).contains(where: untrackedCategoryIDs.contains) }
     }
 }
 
@@ -131,7 +144,7 @@ public enum HomeLoader {
                 group.addTask {
                     // One more than the row shows: says whether the server
                     // has more (the row's See All) without a second call.
-                    do { return (feed, .success(try await server.feed(feed, limit: limit + 1))) }
+                    do { return (feed, .success(source.tracked(try await server.feed(feed, limit: limit + 1), in: feed))) }
                     catch { return (feed, .failure(error)) }
                 }
             }
@@ -204,7 +217,8 @@ public enum HomeRowGrid {
                         return (index, Array(source.localContinueReading.prefix(limit)))
                     }
                     let series = await Deadline.race(timeout) { () -> [SeriesSummary]? in
-                        try? await source.server.feed(feed, limit: limit)
+                        guard let list = try? await source.server.feed(feed, limit: limit) else { return nil }
+                        return source.tracked(list, in: feed)
                     }
                     return (index, series ?? nil)
                 }

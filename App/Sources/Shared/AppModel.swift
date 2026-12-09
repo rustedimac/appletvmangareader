@@ -545,9 +545,14 @@ final class AppModel {
     /// It also feeds the reading log (Collection > Stats): time on the
     /// page that was showing, a page read, and a chapter when this save
     /// finishes it.
+    ///
+    /// A Not Tracked series (`isUntracked`) keeps only the page: no
+    /// reading time, and reaching the last page doesn't mark it read.
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
         let now = Date()
+        let untracked = isUntracked(series)
+        let completed = completed && !untracked
         // Pages shown while the strip moved (`notePageShown`) count too.
         var reading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
         pendingReading = .zero
@@ -555,18 +560,29 @@ final class AppModel {
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
-            $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now)
+            if !untracked { $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now) }
         }
         readingClockSeries = chapter.seriesRef
+        readingClockUntracked = untracked
+    }
+
+    /// Whether reading `series` goes untracked: it's in a library or
+    /// category set to Not Tracked in Content & PIN (`ContentRules`).
+    func isUntracked(_ series: SeriesSummary) -> Bool {
+        state.rules.isUntracked(series)
     }
 
     /// A page came on screen while the vertical strip moved: times it for
     /// stats without touching `state` (which would update every screen in
     /// the middle of the scroll). `recordLocalProgress` or
     /// `stopReadingClock` saves what's collected.
-    func notePageShown(chapter: Chapter, page: Int) {
-        pendingReading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page)
+    func notePageShown(chapter: Chapter, series: SeriesSummary, page: Int) {
+        let shown = readingClock.pageShown(chapterID: chapter.id, page: page)
         readingClockSeries = chapter.seriesRef
+        readingClockUntracked = isUntracked(series)
+        // Not Tracked: the clock runs (so the next page is timed from
+        // here) but nothing is kept.
+        if !readingClockUntracked { pendingReading = pendingReading + shown }
     }
 
     /// The reader closed or the app left the foreground: counts the page
@@ -574,7 +590,7 @@ final class AppModel {
     func stopReadingClock() {
         let reading = pendingReading + readingClock.stop()
         pendingReading = .zero
-        guard !reading.isEmpty else { return }
+        guard !reading.isEmpty, !readingClockUntracked else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
         update { $0.recordReading(reading, series: series, profile: profile) }
@@ -603,7 +619,11 @@ final class AppModel {
         let profile = activeProfile.id
         let ref = chapter.seriesRef
         let now = Date()
-        let syncs = syncsProgress(to: ref.serverID)
+        // Not Tracked: the page is kept here and nothing else happens (no
+        // server push, no reading log, never marked read by finishing).
+        let untracked = isUntracked(series)
+        let completed = completed && !untracked
+        let syncs = syncsProgress(to: ref.serverID) && !untracked
         // The page reader already counted it in `recordLocalProgress`; the
         // book reader saves only here.
         let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
@@ -651,6 +671,9 @@ final class AppModel {
     /// The series the clock is timing, so the page still on screen when
     /// the reader closes goes to the same series' sitting.
     @ObservationIgnored var readingClockSeries: SeriesRef?
+    /// That series is Not Tracked: the page on screen when the reader
+    /// closes isn't logged either.
+    @ObservationIgnored var readingClockUntracked = false
     /// Reading timed by `notePageShown`, not saved yet.
     @ObservationIgnored var pendingReading = ReadingDay.zero
 

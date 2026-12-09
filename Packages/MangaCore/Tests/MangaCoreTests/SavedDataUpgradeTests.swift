@@ -173,6 +173,10 @@ enum SavedFormats {
         // sort). Built on the timer-border fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-04-reading-lists",
+        // Adds the shared `contentRules`' `untrackedCategories` (a library
+        // set to Not Tracked in Content & PIN). Built on the reading-lists
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-09-untracked",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
