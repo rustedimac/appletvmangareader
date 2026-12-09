@@ -4,10 +4,13 @@ name: CI
 # to start a second, identical run for every PR push, which doubled the load
 # on the few free macOS runners. main still runs on every merge.
 #
-# PRs run the UI smoke classes (tools/ui_smoke_tests.txt) plus the UI test
-# files they change. Merges to main, the nightly run and manual runs
-# (workflow_dispatch, any branch) run the full UI suite; a red one opens an
-# issue. See docs/CI.md.
+# PRs, merges to main and manual runs (workflow_dispatch, any branch) run
+# the UI smoke classes (tools/ui_smoke_tests.txt) plus the UI test files
+# they change, never the full suite, with a 60-minute limit per job. The
+# full suites run once a day at 1 PM US Eastern, split into pieces
+# (.github/workflows/daily.yml); a full run by hand, before a release, is
+# that workflow's "Run workflow" button. A red run on main opens an issue.
+# See docs/CI.md.
 on:
   push:
     branches: [main]
@@ -15,29 +18,27 @@ on:
     # "closed" only cancels the PR's stale run (see concurrency below); every
     # job skips on it.
     types: [opened, synchronize, reopened, closed]
-  schedule:
-    - cron: "0 8 * * *"   # 3 AM US Eastern
   workflow_dispatch:
 
 # One run per PR branch: a new push cancels the branch's stale run, queued
 # or running. The group is the branch, not the PR number, because threads
 # reuse a branch for their next PR: a run of the merged PR is cancelled
 # instead of holding a Mac runner. Merging or closing a PR also starts a
-# run (type "closed") whose only effect is cancelling the stale one. Runs on main (merges, nightly, manual) each get a group of
-# their own, so none is ever cancelled or replaced. A shared group with
-# cancel-in-progress off still let a newer main run replace a queued one
-# (runs 46363171417 and 46366617535, 2026-11-30), so those merges never got
-# a full run.
+# run (type "closed") whose only effect is cancelling the stale one.
+# Merges to main share one group with cancel-in-progress off: a running
+# check always finishes, and a newer merge replaces an older one still
+# waiting, since the newer commit contains its changes (newest merge only,
+# 2026-12-09; the daily full run checks every merge of the day).
 concurrency:
-  group: ci-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.run_id) || github.head_ref && format('pr-{0}:{1}', github.event.pull_request.head.repo.full_name, github.head_ref) || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ci-${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'main' || github.head_ref && format('pr-{0}:{1}', github.event.pull_request.head.repo.full_name, github.head_ref) || format('{0}-{1}', github.ref, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Which macOS jobs a PR or a merge to main needs, from the files it
   # changes (tools/ci_changes.py): docs-only changes
-  # skip them, iPhone/iPad-only changes skip the tvOS job, and so on. The
-  # nightly and manual runs run every job. A skipped job shows as "Skipped",
-  # which GitHub counts as passing for a required check.
+  # skip them, iPhone/iPad-only changes skip the tvOS job, and so on.
+  # Manual runs run every job. A skipped job shows as "Skipped", which
+  # GitHub counts as passing for a required check.
   changes:
     name: Choose jobs
     if: github.event.action != 'closed'
@@ -75,24 +76,23 @@ jobs:
             printf 'core=true\ntvos=true\nios=true\n' >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
-      # Same-repository PRs while the Mac runner is on: the Mac first, then
-      # GitHub's runners when it's busy (John, 2026-12-04: "3~4 on mine and
-      # 2~3 on github simultaneously"), then whichever line is shorter.
-      # Merges keep tvOS and MangaCore on the Mac; their iOS job runs on
-      # GitHub's xcode-27 image.
+      # Same-repository PRs, merges and manual runs while the Mac runner is
+      # on: each job goes where it should finish first, and to the Mac only
+      # while it's online (John, 2026-12-09). CI_RUNNERS_TOKEN (optional
+      # secret, Administration: read) lets the router ask GitHub whether the
+      # Mac's runners are online; without it the router infers it from
+      # waiting Mac jobs. Forks always run on GitHub.
       - id: route
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.MAC_RUNNER == 'on'
+        if: vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          CI_RUNNERS_TOKEN: ${{ secrets.CI_RUNNERS_TOKEN }}
           # "on" lets PR iOS jobs go to GitHub (CI plan step 3, docs/CI.md).
           CI_IOS_ON_GITHUB: ${{ vars.CI_IOS_ON_GITHUB }}
         run: |
           python3 tools/ci_route.py --self-test
-          # A full UI suite (select_ui_tests.py prints no class list) stays
-          # on the Mac: GitHub's VMs take over 3 hours for it (PR #270).
-          full() { [ -z "$(python3 tools/select_ui_tests.py "$@" HEAD^1 2>/dev/null)" ] && echo true || echo false; }
           python3 tools/ci_route.py core=${{ steps.pick.outputs.core }} tvos=${{ steps.pick.outputs.tvos }} ios=${{ steps.pick.outputs.ios }} \
-            tvos_full=$(full) ios_full=$(full --ios) | tee -a "$GITHUB_OUTPUT"
+            | tee -a "$GITHUB_OUTPUT"
 
   # Seconds on Linux: catches screen titles or headers that would stay pinned
   # over scrolling rows (see tools/check_pinned_headers.py).
@@ -133,6 +133,8 @@ jobs:
       # The Mac's queue script compiles and its rules hold (tools/mac_slot.py).
       - run: python3 tools/mac_slot.py self-test
       - run: python3 tools/hang_guard.py self-test
+      # The daily run's piece splitter and its iPad class list.
+      - run: python3 tools/ci_pieces.py --self-test
 
   core-tests:
     name: MangaCore unit tests
@@ -144,19 +146,19 @@ jobs:
     concurrency:
       group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'mac-main-core' || format('core-{0}', github.run_id) }}
       cancel-in-progress: false
-    # Merges to main and PRs from this repository run on the maintainer's
-    # Mac (label mangareader-mac) while MAC_RUNNER is "on": plain swift
-    # test, no simulator. Forks, nightly and manual runs, and any run with
-    # MAC_RUNNER off, use GitHub.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.core_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    # Runs on the maintainer's Mac (label mangareader-mac) when Choose jobs
+    # sends it there (MAC_RUNNER "on", the Mac online, its line short):
+    # plain swift test, no simulator. Forks, and any run with MAC_RUNNER
+    # off, use GitHub.
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.core_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
-        # newest released Xcode 27. The nightly used macos-15 with Xcode 16,
-        # where the iOS app stopped compiling on 2026-12-04. The job summary
+        # newest released Xcode 27. The old nightly used macos-15 with Xcode
+        # 16, where the iOS app stopped compiling on 2026-12-04. The job summary
         # says it ran on GitHub (a name with an expression shows raw when
         # the job is skipped, so the name stays plain).
         run: |
@@ -189,41 +191,39 @@ jobs:
     concurrency:
       group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'mac-main-tvos' || format('app-{0}', github.run_id) }}
       cancel-in-progress: false
-    # Merges to main run on the maintainer's Mac (self-hosted runner, label
-    # mangareader-mac, tools/mac_runner_setup.sh) while the repository
-    # variable MAC_RUNNER is "on": ~24 min instead of ~55 on GitHub, and it
-    # frees a GitHub runner for an hour per merge. PRs from this repository
-    # run there too (forks, nightly and manual runs stay on GitHub, so
-    # nightly still checks main with GitHub's Xcode 16). Set MAC_RUNNER to
-    # anything else to send everything back to GitHub. See docs/CI.md.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.tvos_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
-    # The full UI suite took 52 minutes at 125 tests (run 372); the PR smoke
-    # set about 18. Tests run one at a time on purpose: parallel simulator
-    # clones made each test 2-5x slower on these 3-core runners (PR #42).
-    # By 2026-11-26 it ran past 90 minutes (run 472, timed out in the last
-    # classes), so the limit went to 120; a later run (PR #67) reached
-    # the last class at 120, so it is 180. See docs/CI.md.
-    timeout-minutes: 180
+    # Runs on the maintainer's Mac (self-hosted runner, label
+    # mangareader-mac, tools/mac_runner_setup.sh) when Choose jobs sends it
+    # there: the repository variable MAC_RUNNER is "on", the Mac is online
+    # and its line is shorter than GitHub's (tools/ci_route.py). Forks stay
+    # on GitHub. Set MAC_RUNNER to anything else to send everything back to
+    # GitHub. See docs/CI.md.
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.tvos_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    # Tests run one at a time on purpose: parallel simulator clones made
+    # each test 2-5x slower on these 3-core runners (PR #42). This job runs
+    # only the smoke set (the full suite is the daily run's), so it stops at
+    # 60 minutes (2026-12-09): a smoke job takes about 30 minutes with its
+    # build on GitHub, so a longer one is stuck, not slow. See docs/CI.md.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
           # A PR checks out GitHub's merge commit; its first parent is the
-          # base, so HEAD^1..HEAD is exactly the PR's change.
+          # base, so HEAD^1..HEAD is exactly the PR's change. A merge to main
+          # is one squashed commit, so the same holds.
           fetch-depth: 2
+      # The smoke classes plus the classes this change touches, on every
+      # run (2026-12-09); the daily run (daily.yml) runs the full suite.
       - name: Choose UI tests
         id: tests
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            only=$(python3 tools/select_ui_tests.py HEAD^1)
-            echo "only=$only" >> "$GITHUB_OUTPUT"
-          else
-            echo "Full UI suite (${{ github.event_name }})"
-          fi
+          base=HEAD^1; git cat-file -e HEAD^1 2>/dev/null || base=HEAD
+          only=$(python3 tools/select_ui_tests.py $base)
+          echo "only=$only" >> "$GITHUB_OUTPUT"
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
-        # newest released Xcode 27. The nightly used macos-15 with Xcode 16,
-        # where the iOS app stopped compiling on 2026-12-04. The job summary
+        # newest released Xcode 27. The old nightly used macos-15 with Xcode
+        # 16, where the iOS app stopped compiling on 2026-12-04. The job summary
         # says it ran on GitHub (a name with an expression shows raw when
         # the job is skipped, so the name stays plain).
         run: |
@@ -374,23 +374,23 @@ jobs:
 
   # iPhone/iPad app (docs/IOS.md): build for the simulator on every run,
   # plus the iOS UI tests (App/UITests-iOS) on an iPhone simulator, and the
-  # large-screen layout tests on an iPad Pro 13-inch and an iPad mini.
+  # large-screen layout tests for the iPad classes a change touches, on an
+  # iPad Pro 13-inch (2026-12-09). The daily run (daily.yml) runs every
+  # iPad layout class on the iPad Pro 13 and the iPad mini.
   ios:
     name: iOS app build and smoke tests
     needs: [changes, ui-lint]
     if: needs.changes.outputs.ios == 'true'
-    # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
-    # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
-    # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
-    # Full suites (merges, nightly, manual runs) run on the Mac too: on
-    # GitHub's VMs the full iOS suite runs past the 3-hour limit, so every
-    # merge's iOS job there was cancelled (2026-12-07) and main never
-    # reported. Same rule as the tvOS job.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    # Runs on the maintainer's Mac when Choose jobs sends it there (the
+    # tvOS job's rule; forks stay on GitHub), with the tvOS job's guards:
+    # disk check, dedicated "CI ..." simulators per runner,
+    # tools/mac_slot.py, cleanup.
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
-    # for 17 with none failing, and hit the old 60. Same limit as tvOS.
-    timeout-minutes: 180
+    # for 17 with none failing, and hit the old 60. Smoke sets only now
+    # (2026-12-09), so 60 is a stuck job, not a slow one.
+    timeout-minutes: 60
     # Merges: only the newest merge's iOS job waits (John 2026-12-06,
     # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
     # older waiting one, since it contains its changes. On 2026-12-05, 20
@@ -403,24 +403,31 @@ jobs:
         with:
           # HEAD^1..HEAD is the PR's change (see the tvOS job).
           fetch-depth: 2
-      # PRs run the iPhone smoke classes (tools/ios_ui_smoke_tests.txt) plus
-      # the iOS UI test files they change; merges, nightly and manual runs
-      # run every iPhone test (John, 2026-12-04: "Smoke set on PRs"). The
-      # iPad layout passes are the same on both.
+      # Every run (PRs, merges, manual runs) runs the iPhone smoke classes
+      # (tools/ios_ui_smoke_tests.txt) plus the iOS UI test files it
+      # changes, and an iPad pass only for the iPad layout classes
+      # (tools/ios_ipad_ui_tests.txt) it changes, on the iPad Pro 13 alone
+      # (2026-12-09). The daily run (daily.yml) runs every iPhone test and
+      # every iPad layout class on both iPads.
       - name: Choose UI tests
         id: tests
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            only=$(python3 tools/select_ui_tests.py --ios HEAD^1)
-            echo "only=$only" >> "$GITHUB_OUTPUT"
-          else
-            echo "Full iPhone UI suite (${{ github.event_name }})"
-          fi
+          base=HEAD^1; git cat-file -e HEAD^1 2>/dev/null || base=HEAD
+          only=$(python3 tools/select_ui_tests.py --ios $base)
+          echo "only=$only" >> "$GITHUB_OUTPUT"
+          ipad=""
+          for c in $(grep -vE '^(#|$)' tools/ios_ipad_ui_tests.txt); do
+            if git diff --name-only $base HEAD | grep -qx "App/UITests-iOS/$c.swift"; then
+              ipad="$ipad $c"
+            fi
+          done
+          echo "ipad=$ipad" >> "$GITHUB_OUTPUT"
+          echo "iPad pass on this run: ${ipad:-none}"
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
-        # newest released Xcode 27. The nightly used macos-15 with Xcode 16,
-        # where the iOS app stopped compiling on 2026-12-04. The job summary
+        # newest released Xcode 27. The old nightly used macos-15 with Xcode
+        # 16, where the iOS app stopped compiling on 2026-12-04. The job summary
         # says it ran on GitHub (a name with an expression shows raw when
         # the job is skipped, so the name stays plain).
         run: |
@@ -518,13 +525,18 @@ jobs:
           PY
           }
           # The simulators: an iPhone for the UI tests, and a 13-inch iPad
-          # Pro and an iPad mini for the large-screen layout checks
-          # (docs/IOS.md "As built (large iPads)").
+          # Pro for the large-screen layout checks (docs/IOS.md "As built
+          # (large iPads)") when the change touches an iPad layout class.
+          # The daily run adds the iPad mini.
           UDID=$(pick_sim "iPhone")
           [ -n "$UDID" ] || { echo "::error::No iPhone simulator found"; exit 1; }
           echo "Simulator: $UDID"
+          IPAD_ONLY=""
+          for c in ${{ steps.tests.outputs.ipad }}; do IPAD_ONLY="$IPAD_ONLY -only-testing:MangaReaderiOSUITests/$c"; done
+          KINDS=()
+          [ -n "$IPAD_ONLY" ] && KINDS=("iPad Pro 13")
           IPADS=""
-          for kind in "iPad Pro 13" "iPad mini"; do
+          for kind in "${KINDS[@]}"; do
             IPAD=$(pick_sim "$kind")
             if [ -z "$IPAD" ]; then echo "::warning::No $kind simulator on this runner"; continue; fi
             echo "Simulator ($kind): $IPAD"
@@ -586,16 +598,11 @@ jobs:
           for pair in $IPADS; do
             tag=${pair%%=*}; IPAD=${pair#*=}
             echo "Large-screen checks on $tag"
-            run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" \
-              -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
-              -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
-              -only-testing:MangaReaderiOSUITests/ScrollIndicatorUITests \
-              -only-testing:MangaReaderiOSUITests/SharedDeviceUITests \
-              -only-testing:MangaReaderiOSUITests/CoverTagsUITests
+            run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" $IPAD_ONLY
           done
           SH
           ONLY="${{ steps.tests.outputs.only }}"
-          export UDID IPADS DD ONLY MAC
+          export UDID IPADS DD ONLY MAC IPAD_ONLY
           if [ -n "$MAC" ]; then
             # One slot in the shared simulator queue (tools/mac_slot.py) for
             # all three passes. Queuing each pass on its own paid the queue
@@ -643,19 +650,25 @@ jobs:
           python3 tools/mac_slot.py erase-sims "CI iPhone$N" "CI iPad Pro 13$N" "CI iPad mini$N" || true
           rm -rf build
 
-  # A full run on main (merge, nightly or manual) that fails opens an issue,
-  # or comments on the open one; the next green full run closes it. PRs only
-  # run the smoke UI tests, so this is how a break in the rest gets seen.
+  # A run on main (a merge's smoke check) that fails opens the "CI is red on
+  # main" issue, or comments on the open one; the next green run of the same
+  # jobs closes it (tools/ci_main_issue.js). The daily full run
+  # (daily.yml) reports to the same issue with the failing tests.
   main-status:
     name: Report main status
     needs: [changes, ui-lint, core-tests, app, ios]
-    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !cancelled()
+    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       issues: write
       actions: read
+      contents: read
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/ci_main_issue.js
+          sparse-checkout-cone-mode: false
       - uses: actions/github-script@v9
         env:
           # A job Choose jobs picked but that skipped means one it needs
@@ -666,66 +679,10 @@ jobs:
           RAN: ${{ needs.changes.outputs.core == 'true' || needs.changes.outputs.tvos == 'true' || needs.changes.outputs.ios == 'true' }}
         with:
           script: |
-            const title = 'CI is red on main';
-            // The macOS jobs whose state the issue tracks (job names).
-            const TRACKED = ['MangaCore unit tests', 'tvOS app build and UI tests', 'iOS app build and smoke tests'];
-            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,
-              { ...context.repo, run_id: context.runId, filter: 'latest', per_page: 100 });
-            const tracked = jobs.filter(j => TRACKED.includes(j.name));
-            // A job cancelled after it started ran into its time limit: a
-            // running main job is never replaced (cancel-in-progress is off),
-            // so only a waiting one is. Count a timeout as a failure; it isn't
-            // "a newer run replaced this one" (audit 2026-12-06: the 12-03
-            // nightly timed out in both UI jobs and reported nothing).
-            const ranThenCancelled = j => j.conclusion === 'cancelled' && !!j.runner_name &&
-              (j.steps || []).some(s => s.conclusion === 'success');
-            const red = tracked.filter(j => j.conclusion === 'failure' || ranThenCancelled(j)).map(j => j.name);
-            const green = tracked.filter(j => j.conclusion === 'success').map(j => j.name);
-            const superseded = tracked.some(j => j.conclusion === 'cancelled' && !ranThenCancelled(j));
-            const failed = process.env.FAILED === 'true' || red.length > 0;
-            if (!failed && superseded) {
-              core.info('A newer main run replaced a waiting job here; it reports instead.');
-              return;
-            }
-            if (!failed && process.env.RAN !== 'true') {
-              core.info('No macOS job ran for this change; the next full run reports.');
-              return;
-            }
-            const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const { data: open } = await github.rest.issues.listForRepo({
-              ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 50,
+            await require(`${process.env.GITHUB_WORKSPACE}/tools/ci_main_issue.js`)({ github, context, core }, {
+              groups: ['MangaCore unit tests', 'tvOS app build and UI tests', 'iOS app build and smoke tests'],
+              failed: process.env.FAILED === 'true',
+              ran: process.env.RAN === 'true',
+              what: 'Smoke check of a merge',
+              tests: false,
             });
-            const issue = open.find(i => i.title === title);
-            const sha = context.sha.slice(0, 7);
-            // The issue body keeps the jobs that are still red, so a green run
-            // of one job (an iOS-only merge) can't close an issue another job
-            // (tvOS) opened. An issue from before this marker existed counts
-            // every tracked job as red until each has gone green once.
-            const MARK = /<!-- red-jobs: (.*?) -->/;
-            const readRed = body => { const m = (body || '').match(MARK); return m ? m[1].split('|').filter(Boolean) : [...TRACKED]; };
-            const withRed = (body, list) => {
-              const tag = `<!-- red-jobs: ${list.join('|')} -->`;
-              return MARK.test(body || '') ? body.replace(MARK, tag) : `${body || ''}\n\n${tag}`;
-            };
-            const stillRed = list => list.length ? `Still red: ${list.join(', ')}.` : '';
-            if (failed) {
-              const named = red.length ? red : ['(a job this run needed; see the run)'];
-              const body = `Full CI run failed on main at ${sha} (${context.eventName}): ${url}\n\nRed: ${named.join(', ')}.\n\nPRs run only the smoke UI tests, so check whether a recent merge broke a test outside \`tools/ui_smoke_tests.txt\`.`;
-              if (issue) {
-                const list = [...new Set([...readRed(issue.body).filter(n => !green.includes(n)), ...red])];
-                await github.rest.issues.update({ ...context.repo, issue_number: issue.number, body: withRed(issue.body, list) });
-                await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body: `${body}\n\n${stillRed(list)}` });
-              } else {
-                await github.rest.issues.create({ ...context.repo, title, body: withRed(body, red) });
-              }
-            } else if (issue) {
-              const list = readRed(issue.body).filter(n => !green.includes(n));
-              await github.rest.issues.update({ ...context.repo, issue_number: issue.number, body: withRed(issue.body, list) });
-              if (list.length) {
-                await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number,
-                  body: `Green at ${sha} for ${green.join(', ')}: ${url}\n\n${stillRed(list)} The issue stays open until those pass too.` });
-              } else {
-                await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body: `Green again at ${sha}: ${url}` });
-                await github.rest.issues.update({ ...context.repo, issue_number: issue.number, state: 'closed' });
-              }
-            }

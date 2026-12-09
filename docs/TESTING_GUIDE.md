@@ -22,7 +22,7 @@ severity S1 before going on.
 | L0 | Lint | Linux or Mac | seconds | every `tools/check_*.py` (the `ui-lint` CI job), including `check_testing_guide.py` |
 | L1 | MangaCore unit tests | Mac or CI | ~1 min | `cd Packages/MangaCore && swift test` |
 | L2 | UI smoke set | CI on every PR | ~20 min | `tools/ui_smoke_tests.txt` |
-| L3 | Full UI suite | CI on main/nightly, or the maintainer's Mac | ~20 min Mac, ~55 min CI | see [Running L3 on the Mac](#running-l3-on-the-mac) |
+| L3 | Full UI suite | The daily full run (1 PM Eastern, or by hand), or the maintainer's Mac | about 80 min in pieces (daily run) | see [Running L3 on the Mac](#running-l3-on-the-mac) |
 | L4 | Live servers in the simulator | maintainer's Mac, home network | ~30 min | the rows marked **S** below, by hand with the app the maintainer already set up |
 | L5 | Real Apple TV | living room | ~45 min | the rows marked **D** below |
 
