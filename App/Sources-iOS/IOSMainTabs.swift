@@ -87,6 +87,9 @@ struct IOSMainTabs: View {
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.35), value: onDeckShown?.series)
             .task { DemoReadAloudPlayer.installIfAsked() }
+            // A reader closing while these tabs are up morphs into the bar.
+            .onAppear { OnDeckMorph.shared.hostAppeared() }
+            .onDisappear { OnDeckMorph.shared.hostDisappeared() }
             .fullScreenCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
@@ -113,7 +116,7 @@ struct IOSMainTabs: View {
         if bottom.padWidth > 0 {
             OnDeckBar(entry: entry, height: OnDeckMetrics.padHeight, onOpen: { openOnDeck(entry) },
                       onDismiss: { dismissOnDeck() })
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(OnDeckMorph.onDeckTransition)
                 .frame(width: bottom.padWidth)
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -257,7 +260,7 @@ private struct TabScreen<Content: View>: View {
         let lift = measured ? bar.minY - insetFrame.maxY : 0
         return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
                          onDismiss: onDismiss)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(OnDeckMorph.onDeckTransition)
             .frame(width: max(width, 0))
             .offset(x: dx)
             .padding(.bottom, OnDeckMetrics.phoneGapAboveTabBar - lift)

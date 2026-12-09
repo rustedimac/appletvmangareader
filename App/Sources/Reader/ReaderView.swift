@@ -52,6 +52,7 @@ struct ReaderView: View {
     @State private var annotations = ReaderAnnotations()
     /// Swipe to close moves this whole reader, bars included.
     @State private var closeDrag = ReaderCloseDrag()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
@@ -301,6 +302,12 @@ struct ReaderView: View {
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
             session = s
+            #if os(iOS)
+            // A swipe that closes into On Deck skips its slide off the screen.
+            closeDrag.morphsOnClose = { [weak s, model = self.model] in
+                s?.goesOnDeckOnClose == true && OnDeckMorph.shared.canMorph(model: model)
+            }
+            #endif
             if tutorial == nil {
                 // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
                 ShortcutRouter.shared.reader = s
@@ -456,6 +463,11 @@ struct ReaderView: View {
 
     private func closeReader() {
         session?.close()
+        #if os(iOS)
+        // Left On Deck: the reader closes into the bar (docs/ON_DECK.md).
+        if OnDeckMorph.shared.closeReader(series: series.ref, model: model, drag: closeDrag,
+                                          reduceMotion: reduceMotion, dismiss: { dismiss() }) { return }
+        #endif
         dismiss()
     }
 }

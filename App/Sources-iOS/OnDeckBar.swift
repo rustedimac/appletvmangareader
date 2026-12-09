@@ -21,7 +21,10 @@ struct OnDeckBar: View {
     /// removed after the swipe and a new one starts fresh.
     @State private var leaving = false
     @State private var width: CGFloat = 0
+    /// This bar's id when it tells `OnDeckMorph` where it is.
+    @State private var morphID = UUID()
     private var readAloud: ReadAloudSlot { .shared }
+    private var morph: OnDeckMorph { .shared }
 
     var body: some View {
         HStack(spacing: OnDeckMetrics.gap) {
@@ -39,8 +42,13 @@ struct OnDeckBar: View {
         .glassChrome(in: Capsule())
         .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Where a closing reader morphs to (before the swipe's offset).
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { morph.reportBar(morphID, frame: $0) }
+        .onDisappear { morph.removeBar(morphID) }
         .offset(x: offset)
         .opacity(leaving ? 0 : 1 - min(abs(offset) / max(width, 1), 1) * 0.7)
+        // Clear while a reader closes into it, then fades in.
+        .opacity(morph.barOpacity)
         // Sideways only: a vertical drag is left to the page under it.
         .simultaneousGesture(swipe)
         .accessibilityElement(children: .contain)
