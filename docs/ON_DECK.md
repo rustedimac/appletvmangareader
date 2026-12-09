@@ -12,7 +12,9 @@ viewer to the bottom row right above the menu in a widget form."
   except Read Aloud's controls for an EPUB when a Read Aloud player is set.
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
-- A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action).
+- A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
+  it keeps moving off the way it was swiped and fades out as it goes, never
+  sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.
 - Finishing the last chapter takes it off. Opening another series replaces it.
 - Continue Reading on Home stays as it was: On Deck is the one book you just
   closed, Continue Reading is the list of everything started.
