@@ -747,6 +747,10 @@ struct SeriesGrid: View {
     var showsPlace = false
     /// The library's own layout; nil uses the profile's.
     var display: GridDensity? = nil
+    /// Apple TV: the scroll view the grid is in. When set, a Down press
+    /// scrolls on so the rows below the focused one are built
+    /// (`GridFocusFollower`).
+    var scrollProxy: ScrollViewProxy? = nil
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
@@ -803,10 +807,49 @@ struct SeriesGrid: View {
             if let focus, recordsFocus || GridFocusRecording.isOn {
                 GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
             }
+            if let focus, let scrollProxy {
+                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: scrollProxy)
+            }
         }
         #endif
     }
 }
+
+#if os(tvOS)
+/// Apple TV: when focus moves down one row, scrolls the focused row to the
+/// middle of the screen (the last rows: the row below to the bottom edge),
+/// so the lazy grid builds the rows below before the next press
+/// (`GridFocusFollow`). Without it each Down, even held, waited about
+/// 0.6 s for the slide to bring the next row in. A view of its own, so only
+/// it updates with each focus move, not the grid.
+private struct GridFocusFollower: View {
+    var focus: FocusState<SeriesRef?>.Binding
+    let series: [SeriesSummary]
+    let columns: Int
+    let proxy: ScrollViewProxy
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Color.clear
+            .onChange(of: focus.wrappedValue) { old, new in
+                guard let old, let new,
+                      let from = series.firstIndex(where: { $0.ref == old }),
+                      let to = series.firstIndex(where: { $0.ref == new }),
+                      let target = GridFocusFollow.target(from: from, to: to, columns: columns, count: series.count)
+                else { return }
+                let (ref, anchor): (SeriesRef, UnitPoint) = switch target {
+                case .center(let index): (series[index].ref, .center)
+                case .bottom(let index): (series[index].ref, .bottom)
+                }
+                if reduceMotion {
+                    proxy.scrollTo(ref, anchor: anchor)
+                } else {
+                    withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(ref, anchor: anchor) }
+                }
+            }
+    }
+}
+#endif
 
 /// Message shown in place of content (empty, error, nothing set up).
 struct BrowseMessage: View {

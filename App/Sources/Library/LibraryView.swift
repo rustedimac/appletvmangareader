@@ -710,7 +710,7 @@ private struct CategoryGridView: View {
                 BrowseMessage(title: "\(category.name) is empty", systemImage: "tray")
             } else {
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
-                           display: display) { index in
+                           display: display, scrollProxy: proxy) { index in
                     if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
                 }
             }

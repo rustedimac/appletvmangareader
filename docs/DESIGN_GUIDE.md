@@ -520,6 +520,15 @@ that for shelves and library grids: `Grid.posterWidth` 217, height 1.5×,
 `Grid.columnSpacing` 40, `Grid.rowSpacing` 100 (poster bottom to next poster
 top, caption included).
 
+Apple TV library grids: a Down press moves the focused row to the middle of
+the screen (the last two rows: the bottom row to the bottom edge), the way
+Fast Scroll keeps it, so the row below is on screen and built before the
+next press (`GridFocusFollow`). The lazy grid builds only rows near the
+screen and focus moves only to a poster that exists; when the system's own
+scroll left the focused row at the bottom edge, every Down, even held,
+waited about 0.6 s for the slide to bring the next row in (John, 2026-12-09).
+Up, Left, Right and jumps keep the system's scroll.
+
 Under each poster: only the title (`.caption`, two lines, always reserving
 both). Home rows add one `.caption2` line saying where the series lives,
 "Server · Library" (`showsPlace`; the server part follows Customize Home's
