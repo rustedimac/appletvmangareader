@@ -169,6 +169,9 @@ struct RootView: View {
             mainTabs
                 .environment(navigationReset)
                 .onChange(of: tab) { old, new in navigationReset.tabChanged(from: old, to: new) }
+                // Apple TV: Play/Pause on a poster opens the reader over
+                // the screen it's on (docs/CONTROLS.md).
+                .playSeriesHost()
                 // Rebuild every tab for the newly picked profile.
                 .id(model.activeProfile.id)
                 // Which series the filter hides and blurs, for lists built
