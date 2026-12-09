@@ -255,6 +255,13 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// so a favorite or Continue Reading entry can't keep a stale level;
     /// local lists ask `AppModel.contentLevel(of:)` instead.
     public var isBlurred: Bool = false
+    /// Chapters read, counting a started chapter by its pages read (2.25
+    /// = two chapters and a quarter of the third), for series whose
+    /// poster measures chapters. Set from fresh progress after reading
+    /// (`SeriesProgressOverride`), so a series opened for the first time
+    /// gets its bar before a whole chapter is done (John, 2026-12-08).
+    /// Never saved (not in `CodingKeys`).
+    public var chaptersRead: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,

@@ -503,8 +503,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (state, _) = try decodeState(data)
         // A library's level reaches a filter from `ContentRules` for one
         // server at a time; it's never saved in the filter itself.
+        // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
+        // only in memory (not in its `CodingKeys`); the check below shows
+        // nothing new is written.
         let unset = FieldPresence.unsetFields(in: state)
-            .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs"])
+            .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
+                          "SeriesSummary.chaptersRead"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
