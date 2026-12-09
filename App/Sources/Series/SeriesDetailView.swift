@@ -650,6 +650,7 @@ private struct SeriesDetailContent: View {
                     #endif
             }
             .focused($focus, equals: .primary)
+            .onPlayButton { open(action.chapter) }
             #if os(iOS)
             // Offline, Continue opens only a downloaded chapter.
             .disabled(model.downloads.map { $0.isShowingSavedCopy(series.ref) && !$0.isDownloaded(action.chapter) } ?? false)
@@ -1274,6 +1275,8 @@ private struct ChapterRow: View {
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             #endif
             .accessibilityIdentifier("chapter.\(chapter.id)")
+            // Apple TV: Play/Pause opens the chapter too, like Select.
+            .onPlayButton(perform: open)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
             .contextMenu {
                 // The whole title and line, which the row can cut.

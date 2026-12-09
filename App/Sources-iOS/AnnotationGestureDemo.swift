@@ -4,8 +4,13 @@ import MangaCore
 /// The annotation gesture demo (docs/ANNOTATIONS.md, John 2026-12-03):
 /// one step per input (`AnnotationDemo.steps`), each animated over a drawn
 /// sample page, with the reader tutorial's caption card under it (symbol,
-/// "Step 2 of 8", the input, what it does). Next, Back and Skip; the last
-/// step's button is Got It. With Reduce Motion the pictures hold still.
+/// "Step 2 of 8", the input, what it does). With Reduce Motion the
+/// pictures hold still.
+///
+/// Paged like a system walkthrough (John, 2026-12-05: Skip was hard to
+/// read): swipe sideways between steps, page dots under the card, swipe
+/// down anywhere to close. The last step adds a Got It button so the way
+/// out is visible too. VoiceOver: the dots page, Escape closes.
 ///
 /// Shown the first time a profile turns Annotate on, and again from the
 /// reader options' Annotations group, the layers page and Settings >
@@ -13,43 +18,93 @@ import MangaCore
 struct AnnotationGestureDemo: View {
     let onClose: () -> Void
     @State private var index = 0
+    /// How far a swipe down has pulled the demo.
+    @State private var pull: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let steps = AnnotationDemo.steps(pad: Platform.isPad)
+    /// A swipe down this far (or flicked) closes the demo.
+    private static let closeDistance: CGFloat = 90
 
     var body: some View {
-        let step = steps[index]
         ZStack {
-            Color.black.opacity(0.55)
+            Color.black.opacity(0.55 * (1 - min(1, pull / 300)))
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
-            VStack(spacing: Space.m) {
-                DemoPage(motion: step.motion, still: reduceMotion)
-                    .id(step.id)
-                    .accessibilityHidden(true)
-                card(step)
-                controls
+            TabView(selection: $index) {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
+                    page(step, at: i)
+                        .tag(i)
+                }
             }
+            .tabViewStyle(.page(indexDisplayMode: .always))
+            .indexViewStyle(.page(backgroundDisplayMode: .interactive))
             .frame(maxWidth: 460)
-            .padding(Space.l)
+            .offset(y: pull)
+            .opacity(1 - Double(min(1, pull / 400)))
         }
         .environment(\.colorScheme, .dark)
-        .animation(.easeInOut(duration: 0.25), value: index)
+        .simultaneousGesture(closeSwipe)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.annotations.demo")
-        .accessibilityValue(step.id)
+        .accessibilityValue(steps[index].id)
         .accessibilityAction(.escape) { onClose() }
     }
 
+    /// One step: the picture, the card, and on the last step Got It. The
+    /// bottom room keeps the page dots under the card.
+    private func page(_ step: AnnotationDemo.Step, at i: Int) -> some View {
+        VStack(spacing: Space.m) {
+            Spacer(minLength: 0)
+            DemoPage(motion: step.motion, still: reduceMotion || i != index)
+                .accessibilityHidden(true)
+            card(step, at: i)
+            Button("Got It", action: onClose)
+                .buttonStyle(.borderedProminent)
+                .frame(minHeight: Size.minTarget)
+                .accessibilityIdentifier("reader.annotations.demo.close")
+                .opacity(i == steps.count - 1 ? 1 : 0)
+                .accessibilityHidden(i != steps.count - 1)
+                .disabled(i != steps.count - 1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Space.l)
+        .padding(.bottom, Space.xxl + Space.s)
+    }
+
+    /// Down, mostly straight down: follows the finger, closes past
+    /// `closeDistance` or on a flick, springs back otherwise.
+    private var closeSwipe: some Gesture {
+        DragGesture(minimumDistance: 16)
+            .onChanged { value in
+                let t = value.translation
+                guard t.height > 0, t.height > abs(t.width) * 1.5 else { return }
+                var instant = Transaction()
+                instant.disablesAnimations = true
+                withTransaction(instant) { pull = t.height }
+            }
+            .onEnded { value in
+                let t = value.translation
+                let flick = value.predictedEndTranslation.height > Self.closeDistance * 2.5
+                if t.height > abs(t.width) * 1.5, t.height > Self.closeDistance || flick {
+                    onClose()
+                } else {
+                    withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)) {
+                        pull = 0
+                    }
+                }
+            }
+    }
+
     /// The reader tutorial's caption card, at touch sizes.
-    private func card(_ step: AnnotationDemo.Step) -> some View {
+    private func card(_ step: AnnotationDemo.Step, at i: Int) -> some View {
         HStack(alignment: .top, spacing: Space.m) {
             Image(panelName: step.symbol)
                 .font(.system(size: 34))
                 .symbolRenderingMode(.hierarchical)
                 .frame(width: 48)
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text("Step \(index + 1) of \(steps.count)")
+                Text("Step \(i + 1) of \(steps.count)")
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 Text(step.input)
@@ -63,26 +118,7 @@ struct AnnotationGestureDemo: View {
         .padding(Space.m)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("reader.annotations.demo.step")
-    }
-
-    private var controls: some View {
-        HStack(spacing: Space.s) {
-            Button("Skip", action: onClose)
-                .accessibilityIdentifier("reader.annotations.demo.skip")
-                .opacity(index == steps.count - 1 ? 0 : 1)
-            Spacer(minLength: 0)
-            if index > 0 {
-                Button("Back") { index -= 1 }
-                    .accessibilityIdentifier("reader.annotations.demo.back")
-            }
-            Button(index == steps.count - 1 ? "Got It" : "Next") {
-                if index == steps.count - 1 { onClose() } else { index += 1 }
-            }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("reader.annotations.demo.next")
-        }
-        .frame(minHeight: Size.minTarget)
+        .accessibilityIdentifier(i == index ? "reader.annotations.demo.step" : "")
     }
 }
 
