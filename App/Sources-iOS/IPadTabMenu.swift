@@ -46,7 +46,7 @@ struct IPadTabMenu: View {
             selection = item.value
         } label: {
             VStack(spacing: IPadTabMenuMetrics.iconGap) {
-                Image(systemName: item.systemImage)
+                Image(panelName: item.systemImage)
                     .font(.system(size: IPadTabMenuMetrics.iconSize))
                     .frame(height: IPadTabMenuMetrics.iconSize + 4)
                     .overlay(alignment: .topTrailing) {
@@ -54,7 +54,7 @@ struct IPadTabMenu: View {
                     }
                 Text(item.title)
                     .font(.caption.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
             }
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .frame(width: IPadTabMenuMetrics.itemWidth, height: IPadTabMenuMetrics.itemHeight)
@@ -78,7 +78,7 @@ struct IPadTabMenu: View {
         return Button {
             selection = search.value
         } label: {
-            Image(systemName: search.systemImage)
+            Image(panelName: search.systemImage)
                 .font(.system(size: IPadTabMenuMetrics.iconSize, weight: .medium))
                 .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(width: IPadTabMenuMetrics.searchSize, height: IPadTabMenuMetrics.searchSize)

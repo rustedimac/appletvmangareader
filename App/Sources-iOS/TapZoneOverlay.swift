@@ -28,7 +28,7 @@ struct TapZoneOverlay: View {
                     Text(area.action.title)
                         .font(.headline)
                         .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.6)
                         .padding(.horizontal, Space.s)
                         .padding(.vertical, Space.xxs)
@@ -57,7 +57,7 @@ struct TapZoneOverlay: View {
     }
 }
 
-/// Shows the overlay the first time a reader opens on this device and
+/// Shows the overlay the first time a reader opens after each launch and
 /// whenever the zones change (layout, Invert, direction or mode).
 struct TapZoneOverlayModifier: ViewModifier {
     let session: ReaderSession?
@@ -140,25 +140,26 @@ extension View {
     }
 }
 
-/// Remembers that the first-open overlay was shown.
-struct TapZoneOverlayTracker {
-    let defaults: UserDefaults
-    private static let key = "reader.tapZones.firstOpenShown"
+/// Remembers that the first-open overlay was shown in this run of the app.
+/// It shows the first time a reader opens after each launch (John,
+/// 2026-12-04), not just once per device: a reminder of where taps go for
+/// someone coming back to the app, gone at the first tap. Nothing is saved,
+/// so a fresh launch shows it again.
+@MainActor
+final class TapZoneOverlayTracker {
+    private var shown = false
 
     func takeFirstOpen() -> Bool {
-        guard !defaults.bool(forKey: Self.key) else { return false }
-        defaults.set(true, forKey: Self.key)
+        guard !shown else { return false }
+        shown = true
         return true
     }
 
     /// UI tests don't see it (it would cover the first page's check)
-    /// unless they pass `-tapZoneOverlay`, which starts from a clean slate.
-    @MainActor static let app: TapZoneOverlayTracker? = {
+    /// unless they pass `-tapZoneOverlay`.
+    static let app: TapZoneOverlayTracker? = {
         let args = ProcessInfo.processInfo.arguments
-        guard args.contains("-uiTesting") else { return TapZoneOverlayTracker(defaults: .standard) }
-        guard args.contains("-tapZoneOverlay"),
-              let defaults = UserDefaults(suiteName: "uiTesting.tapZoneOverlay") else { return nil }
-        defaults.removePersistentDomain(forName: "uiTesting.tapZoneOverlay")
-        return TapZoneOverlayTracker(defaults: defaults)
+        guard !args.contains("-uiTesting") || args.contains("-tapZoneOverlay") else { return nil }
+        return TapZoneOverlayTracker()
     }()
 }

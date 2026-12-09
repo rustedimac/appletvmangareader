@@ -1,0 +1,118 @@
+import Foundation
+
+/// Search operator autocomplete (iPhone and iPad): field names while a
+/// word is typed (`au` → `author:`), then values once a field is typed
+/// (`genre:ro` → `genre:Romance`). Picking one rewrites the last word of
+/// the query; it never runs the search.
+public struct OperatorSuggestion: Hashable, Sendable {
+    /// What the row shows, such as `author:` or `genre:Romance`.
+    public var label: String
+    /// What it means, such as "Writer or artist".
+    public var detail: String
+    /// The whole query once picked.
+    public var completion: String
+}
+
+public enum OperatorSuggestions {
+    public static let limit = 6
+
+    /// - Parameters:
+    ///   - text: the query as typed so far.
+    ///   - tagNames: genre and tag names the profile may see.
+    ///   - people: authors and artists found for the text so far.
+    /// - Returns: the suggestions, and whether they are values of a field
+    ///   being typed (then they come before the other suggestions).
+    public static func build(text: String, tagNames: [String], serverNames: [String],
+                             people: [String]) -> (items: [OperatorSuggestion], isValue: Bool) {
+        let (head, word) = lastWord(of: text)
+        guard !word.isEmpty else { return ([], false) }
+        let sign = word.hasPrefix("-") ? "-" : ""
+        let token = String(word.dropFirst(sign.count))
+
+        if let colon = token.firstIndex(of: ":"), colon != token.startIndex {
+            let name = String(token[..<colon]).lowercased()
+            guard SearchQuery.fieldTarget(name) != nil else { return ([], false) }
+            let value = String(token[token.index(after: colon)...]).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+            let options = values(for: name, tagNames: tagNames, serverNames: serverNames, people: people)
+            let v = SearchMatch.fold(value)
+            var seen = Set<String>()
+            let picked = options
+                .filter { v.isEmpty || SearchMatch.fold($0.value).contains(v) }
+                .filter { SearchMatch.fold($0.value) != v && seen.insert(SearchMatch.fold($0.value)).inserted }
+                .sorted { a, b in
+                    let ap = SearchMatch.fold(a.value).hasPrefix(v), bp = SearchMatch.fold(b.value).hasPrefix(v)
+                    return ap != bp ? ap : false
+                }
+                .prefix(limit)
+                .map { option in
+                    let shown = "\(name):\(quoted(option.value))"
+                    return OperatorSuggestion(label: sign + shown, detail: option.detail, completion: head + sign + shown + " ")
+                }
+            return (Array(picked), true)
+        }
+
+        // A field name being typed: at least two letters, not inside quotes.
+        let t = token.lowercased()
+        guard t.count >= 2, !token.contains("\"") else { return ([], false) }
+        var out: [OperatorSuggestion] = []
+        for field in fields where field.name.hasPrefix(t) && field.name != t {
+            out.append(OperatorSuggestion(label: sign + field.name, detail: field.detail, completion: head + sign + field.name))
+        }
+        for state in SearchQuery.State.allCases where state.rawValue.hasPrefix(t) {
+            let shown = "is:\(state.rawValue)"
+            out.append(OperatorSuggestion(label: sign + shown, detail: stateDetail(state), completion: head + sign + shown + " "))
+        }
+        return (Array(out.prefix(limit)), false)
+    }
+
+    /// The query before its last word, and the last word. A word with an
+    /// open quote (`author:"le gu`) runs to the end.
+    static func lastWord(of text: String) -> (String, String) {
+        var start = text.startIndex
+        var inQuote = false
+        var i = text.startIndex
+        while i < text.endIndex {
+            let c = text[i]
+            if c == "\"" || c == "“" || c == "”" { inQuote.toggle() }
+            if c.isWhitespace, !inQuote { start = text.index(after: i) }
+            i = text.index(after: i)
+        }
+        return (String(text[..<start]), String(text[start...]))
+    }
+
+    private static func quoted(_ value: String) -> String {
+        value.contains(where: { $0.isWhitespace }) ? "\"\(value)\"" : value
+    }
+
+    static let fields: [(name: String, detail: String)] = [
+        ("title:", "Title contains"), ("author:", "Writer or artist"), ("series:", "Series name"),
+        ("genre:", "Genre"), ("tag:", "Tag"), ("format:", "EPUB, PDF, CBZ or text"),
+        ("server:", "Only this server"), ("is:", "Favorite, unread, reading, finished…"),
+    ]
+
+    static func stateDetail(_ state: SearchQuery.State) -> String {
+        switch state {
+        case .favorite: return "Your favorites"
+        case .downloaded: return "Downloaded to this device"
+        case .unread: return "Not started"
+        case .reading: return "Started, not finished"
+        case .finished: return "Every chapter read"
+        case .ongoing: return "Still being published"
+        case .completed: return "No longer being published"
+        }
+    }
+
+    private static func values(for name: String, tagNames: [String], serverNames: [String],
+                               people: [String]) -> [(value: String, detail: String)] {
+        switch name {
+        case "is": return SearchQuery.State.allCases.map { ($0.rawValue, stateDetail($0)) }
+        case "format", "ext", "type":
+            return [("epub", "EPUB books"), ("pdf", "PDFs"), ("cbz", "Comic archives and folders"), ("txt", "Text files")]
+        case "genre", "tag", "label":
+            return tagNames.map { ($0, GenreVocabulary.kind(of: $0) == .tag ? "Tag" : "Genre") }
+        case "server": return serverNames.map { ($0, "Server") }
+        case "author", "by", "writer", "artist": return people.map { ($0, "Writer or artist") }
+        default: return []
+        }
+    }
+}

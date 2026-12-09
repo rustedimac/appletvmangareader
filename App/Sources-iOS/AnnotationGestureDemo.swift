@@ -44,7 +44,7 @@ struct AnnotationGestureDemo: View {
     /// The reader tutorial's caption card, at touch sizes.
     private func card(_ step: AnnotationDemo.Step) -> some View {
         HStack(alignment: .top, spacing: Space.m) {
-            Image(systemName: step.symbol)
+            Image(panelName: step.symbol)
                 .font(.system(size: 34))
                 .symbolRenderingMode(.hierarchical)
                 .frame(width: 48)
@@ -155,7 +155,7 @@ private struct DemoPage: View {
 
     private func symbol(_ gc: GraphicsContext, _ name: String, at point: CGPoint, size: CGFloat = 30,
                         color: Color = .black) {
-        let image = gc.resolve(Image(systemName: name))
+        let image = gc.resolve(Image(panelName: name))
         var copy = gc
         copy.addFilter(.colorMultiply(color))
         copy.draw(image, in: CGRect(x: point.x - size / 2, y: point.y - size / 2, width: size, height: size))

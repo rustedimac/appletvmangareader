@@ -11,8 +11,27 @@ struct ContinueReadingIntent: AppIntent {
     static let description: IntentDescription? = IntentDescription("Opens the series you read last, on the page where you left off.")
     static let openAppWhenRun = true
 
+    /// "Continue reading as Mina": switches to that profile first.
+    @Parameter(title: "Profile")
+    var profile: ProfileEntity?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Continue reading as \(\.$profile)")
+    }
+
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        if let profile {
+            let model = try ShortcutRouter.shared.loadedModel()
+            if profile.id != model.activeProfile.id || model.isPickingProfile {
+                switch ShortcutRouter.shared.switchProfile(to: profile.id, in: model) {
+                case .switched: break
+                case .picker: return .result(dialog: "Who's reading?")
+                case .needsPIN(let name): return .result(dialog: "\(name) asks for the parental PIN. Pick \(name) to enter it.")
+                case .unavailable(let reason): return .result(dialog: "\(reason)")
+                }
+            }
+        }
         let model = try await ShortcutRouter.shared.readyModel()
         guard let target = model.continueTarget else {
             return .result(dialog: "There's nothing to continue yet. Open a series to start reading.")
@@ -135,8 +154,8 @@ struct RandomSeriesIntent: AppIntent {
 
 /// The phrases Siri knows without any setup. Every phrase names the app;
 /// people can also make their own in the Shortcuts app (iPhone, iPad) with
-/// any wording. At most ten App Shortcuts per app: seven are used (the
-/// reader commands share one), a series by name takes the next.
+/// any wording. At most ten App Shortcuts per app: nine are used (the
+/// reader commands share one); keep the last for the Word List.
 struct MangaReaderShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ContinueReadingIntent(), phrases: [
@@ -146,7 +165,23 @@ struct MangaReaderShortcuts: AppShortcutsProvider {
             "Keep reading in \(.applicationName)",
             "Open my last book in \(.applicationName)",
             "Read \(.applicationName)",
+            "Continue reading as \(\.$profile) in \(.applicationName)",
+            "Continue reading for \(\.$profile) in \(.applicationName)",
         ], shortTitle: "Continue Reading", systemImageName: "book")
+        AppShortcut(intent: ReadSeriesIntent(), phrases: [
+            "Read \(\.$series) in \(.applicationName)",
+            "Continue \(\.$series) in \(.applicationName)",
+            "Open the series \(\.$series) in \(.applicationName)",
+            "Read a series in \(.applicationName)",
+            "Read a manga in \(.applicationName)",
+        ], shortTitle: "Read Series", systemImageName: "books.vertical")
+        AppShortcut(intent: SwitchProfileIntent(), phrases: [
+            "Switch profile in \(.applicationName)",
+            "Who's reading in \(.applicationName)",
+            "Switch to \(\.$profile) in \(.applicationName)",
+            "Switch profile to \(\.$profile) in \(.applicationName)",
+            "I'm \(\.$profile) in \(.applicationName)",
+        ], shortTitle: "Switch Profile", systemImageName: "person.2")
         AppShortcut(intent: OpenScreenIntent(), phrases: [
             "Open \(\.$screen) in \(.applicationName)",
             "Show \(\.$screen) in \(.applicationName)",

@@ -42,7 +42,7 @@ Wi-Fi backup and restore carry the same records.
 | Bookmarks | `ProfileData.bookmarks` | none |
 | Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
-| Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings) |
+| Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings); `AppState.seriesFacets` (genres and tags of series read) |
 
 `ProfileData.activity` (`ReadingActivity`, MangaCore/Storage) is nil until the
 profile first reads after the update.
@@ -133,6 +133,24 @@ never saved, so guests leave no history or stats behind.
   - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
     Day (with its date) and Longest Streak inside the range.
   - Minutes read per day (Swift Charts); per month for Year and All.
+  - Most Read: up to five series read longest in the range, most time
+    first, with cover, pages and time; a row opens the series. Only series
+    the profile can see by name (`AppState.readingBreakdown`); with none
+    there is no section.
+  - Genres and Tags (`StatsFacets`): up to five of each, most time first,
+    each with its time and a bar against the longest; side by side on
+    Apple TV and iPad, Genres over Tags on iPhone. A series counts in full
+    toward each of its names, which the line under the lists says. What is
+    a genre and what is a tag follows `GenreVocabulary`. The names come
+    from `AppState.seriesFacets`: a series' genres and tags as its server
+    listed them, kept (at most 24) whenever its detail loads and someone
+    has read it, on this device only (not synced, not in the sittings).
+    For series read before that, opening Stats asks their servers, the
+    most read first, at most 20 a visit and each series once per launch
+    (`AppModel.fillReadingFacets`). The tally (`AppState.readingFacets`)
+    adds up only series the profile can see by name, so a Hidden or
+    Blurred series adds to no genre or tag. Plain rows: they take no
+    focus on Apple TV.
   - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
     its seven days, Month one block of calendar weeks, Year and All one
     block per month, newest month first. Each week is its own focus area
@@ -140,14 +158,17 @@ never saved, so guests leave no history or stats behind.
     below. A day with reading is shaded in four steps against the range's
     best day and is a button; a day without reading is a plain number and
     takes no focus on Apple TV. The blocks aren't lazy, so on Apple TV Down
-    from the range tabs reaches the days wherever the calendar starts.
+    from Most Read reaches the days wherever the calendar starts. The
+    calendar is the last part: under Year and All it is the longest.
   - A day opens `StatsDayView`: the day's time, pages and chapters
     finished, then each series read that day with its cover, time, pages
     and when it was first opened, in that order; a row opens the series.
     Only series the profile can see by name are listed
     (`AppState.dayReading`, History's rule); the totals count everything.
+  - Each part below the chart asks `StatsPart.isOpen` before it draws.
   - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
-    `LargeScreenLayoutUITests.testStatsCalendarOpensADay` (iPhone, iPad).
+    `LargeScreenLayoutUITests.testStatsCalendarOpensADay` and
+    `testStatsYearInDark` (iPhone, iPad).
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 
@@ -158,10 +179,14 @@ never saved, so guests leave no history or stats behind.
   characters. App-only: Kavita and Suwayomi only store the page or chapter,
   and `BookmarkSync.merge` keeps the local copy (note included). The note is
   part of the bookmark's iCloud record and backup entry.
-- Added or edited from the note button on each row (Collection > Bookmarks and
-  the reader's Bookmarks tab), the long-press menu, and on Apple TV the
-  reader menu header's note icon beside Remove Bookmark. The editor applies
-  as you type (`BookmarkNoteEditor`); no Save button.
+- On iPhone and iPad, added or edited from the note button on each row
+  (Collection > Bookmarks and the reader's Bookmarks tab) and the long-press
+  menu. The editor is a sheet that applies as you type (`BookmarkNoteEditor`);
+  no Save button.
+- Apple TV shows notes read-only (`BookmarkNotes.canEdit` is false): no note
+  button, editor or menu item, so Down from the search box lands on the
+  bookmark itself. A row shows two lines of its note; the focused row shows
+  the whole note, growing downward (`BookmarkNoteLine`).
 - The search box above both lists filters with `Bookmark.matches`: every word
   must appear in the note, chapter name, series title or page label, ignoring
   case and accents.

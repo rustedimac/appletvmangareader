@@ -240,7 +240,7 @@ public enum SyncMapper {
                    guard let profile = UUID(uuidString: id) else { return }
                    data(&state, profile) { $0.defaultReaderSettings = value ?? .default }
                }),
-        domain(.readerOverride, order: 6, ReaderSettings.self,
+        domain(.readerOverride, order: 6, ReaderSettingsOverride.self,
                values: { perProfile($0) { $0.readerOverrides } },
                apply: { state, id, value, _ in
                    guard let (profile, key) = split(id) else { return }

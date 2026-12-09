@@ -83,6 +83,8 @@ struct SeriesListRow: View {
     var focus: FocusState<SeriesRef?>.Binding? = nil
     #if os(tvOS)
     @State private var markError: String?
+    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
+    @State private var confirmsSeriesUnread = false
     #endif
     /// Asks for a new list's name (Add to List > New List).
     @State private var listPrompt: ListNamePrompt?
@@ -122,11 +124,11 @@ struct SeriesListRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
-                        .lineLimit(1)
+                        .fullTextOnFocus(1)
                     Text(detail.isEmpty ? " " : detail)
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .fullTextOnFocus(1)
                 }
                 Spacer(minLength: Space.s)
                 trailing(badges.corner)
@@ -146,15 +148,9 @@ struct SeriesListRow: View {
         .contextMenu {
             CollectionMenuItems(series: series, prompt: $listPrompt)
             Button {
-                Task {
-                    do {
-                        try await model.markSeriesUnread(series.ref)
-                    } catch {
-                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                    }
-                }
+                confirmsSeriesUnread = true
             } label: {
-                Label("Mark Series as Unread", systemImage: "circle")
+                Label("Mark Series as Unread", panelImage: "circle")
             }
             .accessibilityIdentifier("poster.menu.seriesUnread")
         }
@@ -164,6 +160,15 @@ struct SeriesListRow: View {
         } message: {
             Text(markError ?? "")
         }
+        .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
+            Task {
+                do {
+                    try await model.markSeriesUnread(series.ref)
+                } catch {
+                    markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                }
+            }
+        })
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
@@ -196,13 +201,13 @@ struct SeriesListRow: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: long-press menu
                         .accessibilityIdentifier("poster.title.\(series.ref.seriesID)")
                     if let detail = detail(badges) {
                         Text(detail)
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: long-press menu
                     }
                     if let read = badges.titleProgress ?? badges.progress {
                         TitleProgressBar(fraction: read)
@@ -223,8 +228,12 @@ struct SeriesListRow: View {
         .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
-        // Favorite, Add to List and, on a list's page, Remove from List.
-        .contextMenu { CollectionMenuItems(series: series, prompt: $listPrompt) }
+        // The whole title and detail line, then Favorite, Add to List and,
+        // on a list's page, Remove from List.
+        .contextMenu {
+            FullTextSection(series.title, detail(badges))
+            CollectionMenuItems(series: series, prompt: $listPrompt)
+        }
         .listNamePrompt($listPrompt)
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
@@ -247,7 +256,7 @@ struct SeriesListRow: View {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:
-            Image(systemName: "checkmark.circle.fill")
+            Image(panelName: "checkmark.circle.fill")
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Finished")
         case .none:

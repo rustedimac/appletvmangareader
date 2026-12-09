@@ -11,12 +11,23 @@ enum SeriesQuery: Hashable, Identifiable {
     case genre(String, serverID: UUID)
     /// Every server's search for a title or an author, best match first.
     case search(String)
+    /// Every server's series with this genre or tag, a shelf per server
+    /// (a genre or tag picked from Search's suggestions).
+    case tag(String)
 
     var id: Self { self }
 
+    /// Results from every server, a shelf per server like the Search tab.
+    var isShelvedByServer: Bool {
+        switch self {
+        case .genre: return false
+        case .search, .tag: return true
+        }
+    }
+
     var title: String {
         switch self {
-        case .genre(let text, _): return text
+        case .genre(let text, _), .tag(let text): return text
         #if os(iOS)
         // In quotes, so a title search's bar doesn't read as the series
         // page itself (the series name alone did, 2026-12-04).
@@ -82,7 +93,7 @@ struct SeriesQueryView: View {
                 // tvOS pushed pages have no navigation title.
                 Text(heading)
                     .font(.title3.bold())
-                    .lineLimit(2)
+                    .fullTextWraps(2)
                     .accessibilityIdentifier("seriesQuery.title")
                 #endif
                 content
@@ -107,13 +118,16 @@ struct SeriesQueryView: View {
                 case .genre:
                     BrowseMessage(title: "No series", message: "Nothing on this server has “\(query.title)”.",
                                   systemImage: "magnifyingglass")
+                case .tag:
+                    BrowseMessage(title: "No series", message: "Nothing on your servers has “\(query.title)”.",
+                                  systemImage: "magnifyingglass")
                 case .search:
                     BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
                                   systemImage: "magnifyingglass")
                 }
             }
             .emptyStateFocus()
-        } else if case .search = query {
+        } else if query.isShelvedByServer {
             ForEach(results) { group in
                 if let error = group.errorMessage {
                     VStack(alignment: .leading, spacing: 8) {
@@ -166,6 +180,8 @@ struct SeriesQueryView: View {
             return server.map { "\(name) · \($0)" } ?? name
         case .search(let text):
             return "Results for “\(text)”"
+        case .tag(let name):
+            return name
         }
     }
     #endif
@@ -190,6 +206,21 @@ struct SeriesQueryView: View {
             let found = await CrossServerSearch.run(q, on: model.servers.map { model.client(for: $0) })
             guard !Task.isCancelled else { return }
             results = found
+        case .tag(let name):
+            // Servers that can filter by genre or tag; the rest would only
+            // give a text search, which isn't what a tag means.
+            let clients = model.servers.map { model.client(for: $0) }
+            let filtering = clients.filter { $0.libraryFilterSupport.contains(.genres) }
+            let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
+                for (index, client) in (filtering.isEmpty ? clients : filtering).enumerated() {
+                    group.addTask { (index, await GenreSearch.run(name, on: client)) }
+                }
+                var out: [(Int, ServerSearchResults)] = []
+                for await item in group { out.append(item) }
+                return out.sorted { $0.0 < $1.0 }.map(\.1)
+            }
+            guard !Task.isCancelled else { return }
+            results = found.filter { !$0.series.isEmpty || $0.errorMessage != nil }
         }
         loaded = true
         #if os(tvOS)

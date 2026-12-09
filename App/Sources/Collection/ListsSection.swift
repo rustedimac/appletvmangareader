@@ -53,9 +53,9 @@ struct ListsSection: View {
             Button {
                 prompt = .new(adding: nil)
             } label: {
-                Label("New List", systemImage: "plus")
+                Label("New List", panelImage: "plus")
                     .font(.callout)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("lists.new")
             Spacer(minLength: 0)
@@ -79,13 +79,13 @@ struct ListsSection: View {
             HStack(spacing: Space.m) {
                 ListCover(series: cover)
                 Text(list.name)
-                    .lineLimit(ListRowMetrics.nameLines)
+                    .fullTextOnFocus(ListRowMetrics.nameLines)
                     .layoutPriority(1)
                 Spacer(minLength: Space.s)
                 Text(count == 1 ? "1 series" : "\(count) series")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
             }
             .frame(maxWidth: .infinity)
@@ -97,22 +97,24 @@ struct ListsSection: View {
         .accessibilityLabel(list.name)
         .accessibilityValue(count == 1 ? "1 series" : "\(count) series")
         .contextMenu {
+            // The whole name, which the row can cut.
+            FullTextSection(list.name)
             Button {
                 prompt = .rename(list.id)
             } label: {
-                Label("Rename", systemImage: "pencil")
+                Label("Rename", panelImage: "pencil")
             }
             .accessibilityIdentifier("lists.menu.rename")
             Button {
                 model.duplicateList(list.id)
             } label: {
-                Label("Duplicate", systemImage: "plus.square.on.square")
+                Label("Duplicate", panelImage: "plus.square.on.square")
             }
             .accessibilityIdentifier("lists.menu.duplicate")
             Button(role: .destructive) {
                 deleting = list
             } label: {
-                Label("Delete List", systemImage: "trash")
+                Label("Delete List", panelImage: "trash")
             }
             .accessibilityIdentifier("lists.menu.delete")
         }
@@ -142,7 +144,7 @@ private struct ListCover: View {
             } else {
                 ZStack {
                     Color.secondary.opacity(0.18)
-                    Image(systemName: "list.bullet")
+                    Image(panelName: "list.bullet")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -206,13 +208,14 @@ struct ListPage: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(list.name)
                     .font(.title3.bold())
-                    .lineLimit(2)
+                    .fullTextWraps(2)
+                    .fullTextMenu(list.name)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("list.title")
                 Text(count == 1 ? "1 series" : "\(count) series")
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .accessibilityIdentifier("list.count")
             }
             Spacer(minLength: Space.s)
@@ -220,23 +223,23 @@ struct ListPage: View {
                 Button {
                     prompt = .rename(id)
                 } label: {
-                    Label("Rename", systemImage: "pencil")
+                    Label("Rename", panelImage: "pencil")
                 }
                 .accessibilityIdentifier("list.more.rename")
                 Button {
                     model.duplicateList(id)
                 } label: {
-                    Label("Duplicate", systemImage: "plus.square.on.square")
+                    Label("Duplicate", panelImage: "plus.square.on.square")
                 }
                 .accessibilityIdentifier("list.more.duplicate")
                 Button(role: .destructive) {
                     confirmsDelete = true
                 } label: {
-                    Label("Delete List", systemImage: "trash")
+                    Label("Delete List", panelImage: "trash")
                 }
                 .accessibilityIdentifier("list.more.delete")
             } label: {
-                Label("More", systemImage: "ellipsis")
+                Label("More", panelImage: "ellipsis")
                     #if os(iOS)
                     .labelStyle(.iconOnly)
                     .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
@@ -293,14 +296,14 @@ struct ListSortBar: View {
                         let model = self.model, id = self.id
                         Task { @MainActor in model.setListSort(nil, list: id) }
                     } label: {
-                        Label("Use Default", systemImage: "arrow.uturn.backward")
+                        Label("Use Default", panelImage: "arrow.uturn.backward")
                     }
                     .accessibilityIdentifier("list.sort.default")
                 }
             } label: {
                 Label("Sort: \(sort.key.title)", systemImage: "chevron.up.chevron.down")
                     .font(.callout)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("list.sort.menu")
             .accessibilityValue(sort.key.rawValue)
@@ -308,9 +311,9 @@ struct ListSortBar: View {
                 Button {
                     change { $0.reversed() }
                 } label: {
-                    Label(direction, systemImage: sort.ascending ? "arrow.up" : "arrow.down")
+                    Label(direction, panelImage: sort.ascending ? "arrow.up" : "arrow.down")
                         .font(.callout)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                 }
                 .accessibilityIdentifier("list.sort.direction")
                 .accessibilityValue(sort.ascending ? "ascending" : "descending")
@@ -319,9 +322,9 @@ struct ListSortBar: View {
                 let model = self.model, id = self.id
                 Task { @MainActor in model.shuffleList(id) }
             } label: {
-                Label("Shuffle", systemImage: "shuffle")
+                Label("Shuffle", panelImage: "shuffle")
                     .font(.callout)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("list.shuffle")
             .accessibilityValue(sort.seed.map(String.init) ?? "")

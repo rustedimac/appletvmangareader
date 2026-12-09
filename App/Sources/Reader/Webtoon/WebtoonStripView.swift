@@ -306,7 +306,7 @@ final class WebtoonPageView: UIView {
 /// as the focused control (the strip holds focus, and Select retries); on
 /// touch screens it's a real button.
 final class WebtoonPageFailureView: UIView {
-    private let icon = UIImageView(image: UIImage(systemName: "exclamationmark.triangle"))
+    private let icon = UIImageView(image: UIImage(panelName: "exclamationmark.triangle"))
     private let titleLabel = UILabel()
     private let messageLabel = UILabel()
     private let stack = UIStackView()
@@ -505,6 +505,8 @@ final class WebtoonScrollDriver {
     /// Each frame while moving: the time since the last frame and the
     /// display's frame duration, in seconds (the frame-rate meter).
     var onFrame: ((CFTimeInterval, CFTimeInterval) -> Void)?
+    /// The strip started moving (the display link started).
+    var onStart: (() -> Void)?
     /// The strip came to rest.
     var onIdle: (() -> Void)?
     /// A finger (or trackpad) is dragging the strip. The display link keeps
@@ -542,6 +544,9 @@ final class WebtoonScrollDriver {
     }
 
     var isActive: Bool { link != nil }
+
+    /// Coasting after a swipe: a finger touching down stops it.
+    var isCoasting: Bool { flingVelocity != 0 }
 
     /// The display link's frame rate: the screen's full rate (120 Hz on
     /// ProMotion, 60 elsewhere). Without asking, a ProMotion screen may run
@@ -625,6 +630,7 @@ final class WebtoonScrollDriver {
         link.preferredFrameRateRange = Self.frameRateRange(screenMaximum: fps)
         link.add(to: .main, forMode: .common)
         self.link = link
+        onStart?()
     }
 
     private func stopIfIdle() {
@@ -639,7 +645,11 @@ final class WebtoonScrollDriver {
         guard let scrollView else { stop(); return }
         if lastFrame > 0 { onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp) }
         lastFrame = link.timestamp
-        let now = CACurrentMediaTime()
+        // Positions are for the moment this frame reaches the screen, and
+        // steps are measured between those moments, so every frame moves by
+        // the same amount at a steady rate (the time this code happens to
+        // run at varies, which reads as judder at 120 Hz).
+        let now = link.targetTimestamp
         let dt = min(0.25, max(0, now - lastTick))
         lastTick = now
         let scale = max(1, scrollView.traitCollection.displayScale)

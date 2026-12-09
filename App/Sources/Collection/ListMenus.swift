@@ -20,7 +20,7 @@ struct AddToListMenu: View {
                     model.setSeries(series, inList: list.id, !member)
                 } label: {
                     if member {
-                        Label(list.name, systemImage: "checkmark")
+                        Label(list.name, panelImage: "checkmark")
                     } else {
                         Text(list.name)
                     }
@@ -31,11 +31,11 @@ struct AddToListMenu: View {
             Button {
                 prompt = .new(adding: series)
             } label: {
-                Label("New List…", systemImage: "plus")
+                Label("New List…", panelImage: "plus")
             }
             .accessibilityIdentifier("listMenu.new")
         } label: {
-            Label("Add to List", systemImage: "text.badge.plus")
+            Label("Add to List", panelImage: "text.badge.plus")
         }
         .accessibilityIdentifier("listMenu")
     }
@@ -55,7 +55,7 @@ struct CollectionMenuItems: View {
         Button {
             model.toggleFavorite(series)
         } label: {
-            Label(favorite ? "Unfavorite" : "Favorite", systemImage: favorite ? "heart.slash" : "heart")
+            Label(favorite ? "Unfavorite" : "Favorite", panelImage: favorite ? "heart.slash" : "heart")
         }
         .accessibilityIdentifier("poster.menu.favorite")
         AddToListMenu(series: series, prompt: $prompt)
@@ -63,7 +63,7 @@ struct CollectionMenuItems: View {
             Button(role: .destructive) {
                 model.setSeries(series, inList: currentList, false)
             } label: {
-                Label("Remove from List", systemImage: "minus.circle")
+                Label("Remove from List", panelImage: "minus.circle")
             }
             .accessibilityIdentifier("poster.menu.removeFromList")
         }
