@@ -52,6 +52,8 @@ extension AppModel {
         homeRefresh.lastStarted = Date()
         let key = contentKey
         let servers = self.servers
+        // A cold launch shows the rows saved last time while this loads.
+        restoreSavedHomeRows()
         let reload = home.beginReload(key: key, order: servers.map(\.id))
         // Queued progress goes up first so Continue Reading is current, and
         // filtered clients cache the hidden ids for the feeds to reuse. A
@@ -80,6 +82,7 @@ extension AppModel {
             return keepingRows(section, previous: previous[section.id])
         }
         home.apply(sections, for: reload)
+        saveHomeRows()
         // The Top Shelf's Continue Reading includes the servers' rows.
         scheduleTopShelf()
         // An Up to Date series that shows up with unread chapters isn't anymore.
@@ -90,7 +93,8 @@ extension AppModel {
     func homeSource(for server: ServerConfig) -> HomeSource {
         let syncs = syncsProgress(to: server.id)
         return HomeSource(server: client(for: server), includeContinueReading: syncs,
-                          localContinueReading: syncs ? [] : localContinueReading(for: server))
+                          localContinueReading: syncs ? [] : localContinueReading(for: server),
+                          untrackedCategoryIDs: state.rules.untrackedCategoryIDs(server: server.id))
     }
 
     /// Reloads Home when its last reload started at least `minimumAge`

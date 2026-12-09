@@ -104,6 +104,11 @@ struct WelcomeView: View {
             #else
             .settingsPage(Self.title) { WelcomeEmblem() }
             #endif
+            // Apple TV: Back on this first page does nothing, so it never
+            // leaves the app (John 2026-12-09); the remote's Home Screen
+            // button still does. Add a Server and Restore keep their own
+            // Back to this page.
+            .onRemoteExit {}
             .navigationDestination(for: Route.self) { route in
                 // Both change the whole household, so with a parental PIN
                 // they ask for it, as Settings does (`Welcome.Action`): a

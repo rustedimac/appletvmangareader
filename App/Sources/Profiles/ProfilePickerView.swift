@@ -38,8 +38,8 @@ struct ProfilePickerView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .screenMargins()
             .onAppear { focused = model.activeProfile.id }
-            // Opened from Settings or Home, Back goes back there instead of
-            // leaving the app; at launch it leaves as before.
+            // Opened from Settings or Home, Back goes back there; at launch
+            // it does nothing, so Back never leaves the app from here.
             .onRemoteExit(perform: backAction)
             .navigationDestination(item: $unlocking) { profile in
                 ParentalPINEntry(message: "\(profile.name) asks for the parental PIN to open.", opening: profile.id) {
@@ -106,7 +106,8 @@ struct ProfilePickerView: View {
 
     private var backAction: (() -> Void)? {
         switch model.profilePickerBack {
-        case .leave: return nil
+        // Taken and ignored: a nil action would let tvOS leave the app.
+        case .stay: return {}
         case .close: return { model.cancelProfilePicker() }
         case .askPIN(let profile): return { unlocking = profile }
         }
