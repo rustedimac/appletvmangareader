@@ -35,6 +35,7 @@ const JOB_HICCUPS = [
   [/lost communication with the server/, 'the runner lost its connection to GitHub'],
   [/The runner has received a shutdown signal/, 'the runner was shut down'],
   [/Unable to boot (?:the )?(?:Simulator|device)/i, "the simulator wouldn't start"],
+  [/was not acquired by Runner of type \S+ even after multiple attempts/, 'no runner picked the job up'],
 ];
 
 // Strips the timestamp GitHub puts on every log line.
@@ -104,6 +105,7 @@ if (require.main === module && process.argv.includes('--self-test')) {
     ['test runner crash before tests', [
       `${ts}\tMangaReaderiOSUITests-Runner (8223) encountered an error (The test runner crashed while preparing to run tests: MangaReaderiOSUITests-Runner at -[XCTWaiter(StallHandling) handleStalledWait:])`,
       `${ts}##[error]Process completed with exit code 65.`], true],
+    ['no runner picked the job up', ['The job was not acquired by Runner of type hosted even after multiple attempts'], true],
     ['artifact upload reset', [`${ts}##[error]Failed to CreateArtifact: Unable to make request: ECONNRESET`], true],
     ['build error is real', [`${ts}/Users/x/App/Sources/Home.swift:40:9: error: cannot find 'shelf' in scope`, `${ts}** BUILD FAILED **`, `${ts}##[error]Process completed with exit code 65.`], false],
     ['lint error is real', [`${ts}App/Sources/Home.swift:12: pinned header missing`, `${ts}##[error]Process completed with exit code 1.`], false],
