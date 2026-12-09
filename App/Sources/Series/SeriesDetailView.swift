@@ -142,12 +142,6 @@ private struct SeriesDetailContent: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
-    /// Apple TV: the focused chapter row, by id; the chapter list's fast
-    /// navigation (`ChapterHold`) moves it.
-    @FocusState private var chapterFocus: String?
-    #if os(tvOS)
-    @State private var chapterHold = ChapterHoldState()
-    #endif
 
     fileprivate enum Field: Hashable {
         case primary
@@ -183,9 +177,6 @@ private struct SeriesDetailContent: View {
         .screenMargins()
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
-        #endif
-        #if os(tvOS)
-        .overlay(alignment: .bottom) { ChapterJumpBadge(state: chapterHold) }
         #endif
         .defaultFocus($focus, .primary)
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
@@ -858,8 +849,7 @@ private struct SeriesDetailContent: View {
                                open: { open(chapter) },
                                markRead: { markRead([chapter]) },
                                markUnread: { markUnread([chapter]) },
-                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
-                               listFocus: $chapterFocus)
+                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
                         #if os(iOS)
                         .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                         #endif
@@ -868,9 +858,6 @@ private struct SeriesDetailContent: View {
                 }
             }
             .tvFocusSection()
-            #if os(tvOS)
-            .background(ChapterHoldCatchers(state: chapterHold, chapters: chapters, focus: $chapterFocus))
-            #endif
         }
     }
 
@@ -1168,9 +1155,6 @@ private struct ChapterRow: View {
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
-    /// Apple TV: the chapter list's focus, by chapter id, for its fast
-    /// navigation (`ChapterHold`). Unused on touch screens.
-    var listFocus: FocusState<String?>.Binding? = nil
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     /// When a swipe last moved this row (`ChapterSwipeAction`).
@@ -1278,9 +1262,6 @@ private struct ChapterRow: View {
             .accessibilityIdentifier("chapter.\(chapter.id)")
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
             .contextMenu { items(prefix: "chapter.menu") }
-            #if os(tvOS)
-            .modifier(OptionalFocus(binding: listFocus, value: chapter.id))
-            #endif
         }
     }
 
