@@ -32,6 +32,12 @@ final class BookmarksUITests: XCTestCase {
 
     /// Moves focus by geometry until `target` has it, then clicks.
     private func choose(_ target: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        moveFocus(to: target, file: file, line: line)
+        remote.press(.select)
+    }
+
+    /// Moves focus by geometry until `target` has it, without clicking.
+    private func moveFocus(to target: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(target.waitForExistence(timeout: 8), "\(target) missing", file: file, line: line)
         var stuck = false
         for _ in 0..<25 {
@@ -53,7 +59,6 @@ final class BookmarksUITests: XCTestCase {
             stuck = vertical && !stuck && focused.frame == a
         }
         XCTAssertTrue(isFocused(target), "Couldn't focus \(target). Focus: \(focusedDescription())", file: file, line: line)
-        remote.press(.select)
     }
 
     private func launchReader() {
@@ -125,21 +130,18 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").exists)
     }
 
-    /// A note from the reader menu header: Menu closes the editor (and
-    /// its keyboard) without closing the options behind it.
-    func testReaderMenuNoteKeepsTheOptionsOpen() {
+    /// Apple TV doesn't add or edit notes (John, 2026-12-08): the reader
+    /// menu has no note button in its header or beside its bookmarks.
+    func testReaderMenuHasNoNoteButtons() {
         launchReader()
         openMenu()
         let bookmark = element("reader.menu.bookmark")
         choose(bookmark)
         wait(bookmark, "value == 'on'")
-        choose(element("reader.menu.bookmarkNote"))
-        let field = element("bookmarkNote.field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "No note editor")
-        XCTAssertGreaterThan(field.frame.width, 400, "Note field is \(field.frame.width) pt wide")
-        remote.press(.menu)
-        wait(field, "exists == false")
-        XCTAssertTrue(element("reader.menu").exists, "Menu closed the options too")
+        XCTAssertFalse(element("reader.menu.bookmarkNote").exists, "Header still has a note button")
+        choose(element("reader.menu.tab.bookmarks"))
+        XCTAssertTrue(element("reader.menu.bookmark.demo-1.0").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("reader.menu.bookmarkNote.demo-1.0").exists, "Bookmark row still has a note button")
     }
 
     func testBookmarkInAnotherChapterOpensThatChapter() {
@@ -195,19 +197,31 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").waitForExistence(timeout: 5))
     }
 
-    /// The note button opens an editor with a full-width field that takes
-    /// focus (in a tvOS sheet the settings page's form column was 0 pt
-    /// wide and couldn't be typed in).
-    func testBookmarkNoteEditorOpensWithAWideField() {
-        launchLibrary(tab: "bookmarks")
-        let note = element("bookmark.note.1-2.4")
-        XCTAssertTrue(note.waitForExistence(timeout: 15))
-        choose(note)
-        let field = element("bookmarkNote.field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "No note editor")
-        XCTAssertGreaterThan(field.frame.width, 400, "Note field is \(field.frame.width) pt wide")
-        // The field is the only control, so it holds focus.
-        wait(field, "hasFocus == true")
+    /// Apple TV shows notes read-only (John, 2026-12-08): no note button,
+    /// so Down from the search box lands on the bookmark itself, and the
+    /// focused row grows to show the whole note.
+    func testBookmarkNotesAreReadOnlyAndWholeWhenFocused() {
+        launchLibrary(tab: "bookmarks", extra: ["-demoBookmarkNote"])
+        let row = element("bookmark.1-2.4")
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        XCTAssertFalse(element("bookmark.note.1-2.4").exists, "Bookmark row still has a note button")
+        XCTAssertTrue(row.label.contains("ending here"), "Row label doesn't carry the note: \(row.label)")
+        // Series 2 has the newest bookmark, so its group comes first.
+        let first = element("bookmark.2-1.0")
+        moveFocus(to: element("bookmarks.search"))
+        remote.press(.down)
+        wait(first, "hasFocus == true")
+        remote.press(.down)
+        wait(row, "hasFocus == true")
+        Thread.sleep(forTimeInterval: 0.6)
+        let focusedHeight = row.frame.height
+        remote.press(.up)
+        wait(first, "hasFocus == true")
+        // Unfocused, the note is two lines again; focused it was taller.
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertGreaterThan(focusedHeight, row.frame.height + 40,
+                             "Focused row (\(focusedHeight) pt) isn't taller than unfocused (\(row.frame.height) pt)")
+        XCTAssertGreaterThan(row.frame.minY, first.frame.maxY, "Rows overlap")
     }
 
     /// Collection opens on Favorites; its Bookmarks section tab switches
@@ -256,15 +270,25 @@ final class BookmarksUITests: XCTestCase {
         add(shot)
     }
 
-    /// Stats: the range tabs switch the range, Down from them reaches the
-    /// calendar's days, and a day opens what was read on it, each title
-    /// opening its series. -demoHistory reads series 1 and then 2 today.
+    /// Stats: the range tabs switch the range; Down from them goes through
+    /// Most Read to the calendar's days, past Genres and Tags; a day opens
+    /// what was read on it, each title opening its series. -demoHistory
+    /// reads series 1 and then 2 today.
     func testStatsRangeAndDayOpen() {
         launchLibrary(tab: "stats", extra: ["-demoHistory"])
         let week = element("stats.range.week")
         XCTAssertTrue(week.waitForExistence(timeout: 15), "No range tabs on Stats")
         XCTAssertTrue(element("stats.range.month").isSelected, "Stats should open on Month")
         attachScreenshot("stats-month")
+        // Genres and Tags, this month: Mystery (series 2 and 5, 152 min)
+        // leads Comedy (series 1 and 4, 112 min); every series has the
+        // tag "Demo".
+        let mystery = element("stats.facet.genre.mystery"), comedy = element("stats.facet.genre.comedy")
+        XCTAssertTrue(mystery.waitForExistence(timeout: 8), "Mystery isn't under Genres")
+        XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
+        XCTAssertTrue(element("stats.facet.tag.demo").exists, "Demo isn't under Tags")
+        XCTAssertLessThan(element("stats.mostRead").frame.maxY, element("stats.genres").frame.minY,
+                          "Genres should be under Most Read")
         choose(week)
         wait(week, "isSelected == true")
 
@@ -273,10 +297,23 @@ final class BookmarksUITests: XCTestCase {
         format.dateFormat = "yyyy-MM-dd"
         let today = element("stats.day.\(format.string(from: Date()))")
         XCTAssertTrue(today.waitForExistence(timeout: 8), "Today isn't on the calendar")
+        // Most Read, under the chart: this week series 1 (67 min) leads
+        // series 2 (56 min).
+        let top = element("stats.mostRead.1"), next = element("stats.mostRead.2")
+        XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 1 isn't under Most Read")
+        XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
+        XCTAssertLessThan(element("stats.genres").frame.maxY, today.frame.minY, "The calendar should be under Genres")
         remote.press(.down)
         Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertTrue(focused.identifier.hasPrefix("stats.mostRead."),
+                      "Down from the range tabs didn't reach Most Read. Focus: \(focusedDescription())")
+        attachScreenshot("stats-week-most-read")
+        for _ in 0..<8 where !focused.identifier.hasPrefix("stats.day.") {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
         XCTAssertTrue(focused.identifier.hasPrefix("stats.day."),
-                      "Down from the range tabs didn't reach a day. Focus: \(focusedDescription())")
+                      "Down from Most Read didn't reach a day. Focus: \(focusedDescription())")
         attachScreenshot("stats-week-calendar")
         choose(today)
 

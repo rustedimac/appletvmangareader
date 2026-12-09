@@ -52,9 +52,9 @@ struct ICloudSyncView: View {
                     #endif
                 } label: {
                     #if os(tvOS)
-                    Label("Back Up and Restore over Wi‑Fi", systemImage: "arrow.up.arrow.down.circle")
+                    Label("Back Up and Restore over Wi‑Fi", panelImage: "arrow.up.arrow.down.circle")
                     #else
-                    Label("Back Up and Restore", systemImage: "arrow.up.arrow.down.circle")
+                    Label("Back Up and Restore", panelImage: "arrow.up.arrow.down.circle")
                     #endif
                 }
                 .accessibilityIdentifier("icloud.backup")

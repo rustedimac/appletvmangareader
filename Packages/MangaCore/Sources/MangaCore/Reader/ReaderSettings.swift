@@ -356,6 +356,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// through the halves with Down (`HalfPageZoom`) instead of zooming to
     /// `zoomScale`. Off by default. Ignored on iPhone and iPad.
     public var halfPageZoom: Bool
+    /// Apple TV paged reader: the border that fades in around the screen
+    /// in the last seconds of the page timer (`PageTimerBorder`), and its
+    /// colour. Orange by default. Ignored on iPhone and iPad.
+    public var pageTimerBorder: PageTimerBorder
     /// Single-page paged layout: show a wide page (a scanned two-page
     /// spread) as two screens, one half at a time, in reading order.
     public var splitWidePages: Bool
@@ -386,7 +390,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// iPhone and iPad always follow the finger (it's on the page).
     public var naturalScrolling: Bool
     /// Touch screens, paged reader: sliding up or down on a page sets the
-    /// screen's brightness. On by default. Ignored on Apple TV.
+    /// screen's brightness. Off by default (John, 2026-12-06); settings
+    /// saved with it on keep it on. Ignored on Apple TV.
     public var brightnessSlide: Bool
     /// iPhone and iPad: a hold on Japanese text opens Look Up (word lookup,
     /// docs/LOOKUP.md), at any time, with no mode to turn on (John,
@@ -416,6 +421,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 fit: PageFit = .screen,
                 zoomScale: Double = 2.0,
                 halfPageZoom: Bool = false,
+                pageTimerBorder: PageTimerBorder = .orange,
                 splitWidePages: Bool = false,
                 picture: PictureSettings = .default,
                 tapZones: TapZones = .standard,
@@ -425,7 +431,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 keepZoom: Bool = true,
                 doubleTapZoom: DoubleTapZoom = .center,
                 naturalScrolling: Bool = false,
-                brightnessSlide: Bool = true,
+                brightnessSlide: Bool = false,
                 lookUp: Bool = true,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
@@ -441,6 +447,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.fit = fit
         self.zoomScale = zoomScale
         self.halfPageZoom = halfPageZoom
+        self.pageTimerBorder = pageTimerBorder
         self.splitWidePages = splitWidePages
         self.picture = picture
         self.tapZones = tapZones
@@ -467,6 +474,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case lookUpLanguage
         case pencilDraws
         case halfPageZoom
+        case pageTimerBorder
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -490,6 +498,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         fit = value(.fit, d.fit)
         zoomScale = value(.zoomScale, d.zoomScale)
         halfPageZoom = value(.halfPageZoom, d.halfPageZoom)
+        pageTimerBorder = value(.pageTimerBorder, d.pageTimerBorder)
         splitWidePages = value(.splitWidePages, d.splitWidePages)
         picture = value(.picture, d.picture)
         tapZones = value(.tapZones, d.tapZones)

@@ -16,6 +16,11 @@ struct RootView: View {
     @State private var splashPending = LaunchSplashPolicy.isEnabled
     /// Restarts the splash's time limit.
     @State private var splashRound = 0
+    /// At launch, when "Who's reading?" comes first: the splash stays up
+    /// while every server is reached, whichever profile is picked next
+    /// (John 2026-12-08: splash first, then the picker). Then the picked
+    /// profile's Home loads behind the splash as usual.
+    @State private var launchConnecting = LaunchSplashPolicy.isEnabled
     private var shortcuts: ShortcutRouter { .shared }
 
     var body: some View {
@@ -71,6 +76,12 @@ struct RootView: View {
                 #endif
                 if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
+            }
+            .task {
+                if launchConnecting, model.isPickingProfile {
+                    await model.connectAllServers()
+                }
+                launchConnecting = false
             }
             .onChange(of: scenePhase) { _, phase in
                 // PINs are asked for again after the app has been away.
@@ -135,7 +146,7 @@ struct RootView: View {
             link = model.route(for: deepLink)
         case .pickProfile:
             shortcuts.pending = nil
-            model.isPickingProfile = true
+            model.openProfilePicker()
         }
     }
 
@@ -148,7 +159,7 @@ struct RootView: View {
     }
 
     private var showsSplash: Bool {
-        splashPending && showsMainTabs && !homeReady
+        (splashPending && showsMainTabs && !homeReady) || (launchConnecting && model.isPickingProfile)
     }
 
     #if os(tvOS)

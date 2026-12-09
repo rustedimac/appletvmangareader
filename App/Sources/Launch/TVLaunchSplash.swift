@@ -139,7 +139,7 @@ private struct TVServerNotice: View {
             Text(text)
         } icon: {
             // The orange of the server's "Can't connect" (`ServerIssue.tint`).
-            Image(systemName: "exclamationmark.triangle.fill")
+            Image(panelName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
         }
         .font(TextStyle.detail)

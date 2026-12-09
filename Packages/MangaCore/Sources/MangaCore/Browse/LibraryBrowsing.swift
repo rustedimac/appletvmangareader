@@ -114,18 +114,16 @@ public enum LibraryReadingStyle: String, Codable, CaseIterable, Sendable, Identi
         }
     }
 
-    /// `settings` with this style's mode and direction.
+    /// `settings` with this style applied. Right to Left and Left to Right
+    /// set only the direction (John, 2026-12-06, Q-O3): a profile that
+    /// reads in Vertical Scroll stays vertical. Vertical Scroll sets the
+    /// mode. A series' own settings still win, setting by setting.
     public func apply(to settings: ReaderSettings) -> ReaderSettings {
         var s = settings
         switch self {
-        case .rightToLeft:
-            s.mode = .paged
-            s.direction = .rightToLeft
-        case .leftToRight:
-            s.mode = .paged
-            s.direction = .leftToRight
-        case .vertical:
-            s.mode = .webtoon
+        case .rightToLeft: s.direction = .rightToLeft
+        case .leftToRight: s.direction = .leftToRight
+        case .vertical: s.mode = .webtoon
         }
         return s
     }
@@ -198,10 +196,17 @@ public struct LibraryOptions: Codable, Hashable, Sendable {
     public var activeFilter: LibraryFilter { filter ?? .empty }
 
     /// Whether the grid fills right to left: when asked to, or
-    /// automatically when the library reads right to left.
-    public var gridIsRightToLeft: Bool {
+    /// automatically when the library reads right to left. A library on My
+    /// Default reads the way the profile default does (`defaultDirection`),
+    /// so "Match Reading" follows it (overlap audit O-21).
+    public func gridIsRightToLeft(defaultDirection: ReadingDirection) -> Bool {
         switch gridOrder ?? .automatic {
-        case .automatic: return readingStyle == .rightToLeft
+        case .automatic:
+            switch readingStyle {
+            case .rightToLeft?: return true
+            case .leftToRight?, .vertical?: return false
+            case nil: return defaultDirection == .rightToLeft
+            }
         case .leftToRight: return false
         case .rightToLeft: return true
         }
