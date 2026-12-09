@@ -119,7 +119,8 @@ final class SyncMapperTests: XCTestCase {
         let p = source.activeProfile!.id
         let server = source.servers[0].id
         source.updateBrowse(profile: p) {
-            $0.gridDensity = .list
+            $0.gridDensity = .large
+            $0.home.seeAllLayout = .list
             $0.home.setHidden(.newlyAdded, true)
             $0.setOptions(LibraryOptions(sort: .recentlyAdded, readingStyle: .rightToLeft),
                           for: LibraryKey(serverID: server, categoryID: "2"))

@@ -63,6 +63,22 @@ public enum GridDensity: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var isList: Bool { self == .list }
 
+    /// The choices of Customize Home's Poster Size (John, 2026-12-08:
+    /// "Normal/Large. I don't think we need posters smaller than it
+    /// already is"). List is a library's own layout or See All's switch.
+    public static let posterSizes: [GridDensity] = [.standard, .large]
+
+    /// The name in Poster Size: Normal or Large. List never shows there.
+    public var sizeTitle: String {
+        switch self {
+        case .list, .standard: return "Normal"
+        case .large: return "Large"
+        }
+    }
+
+    /// As a poster size: a List (which has no poster size) is Normal.
+    public var posterSize: GridDensity { self == .list ? .standard : self }
+
     /// Accepts the old "compact" value as `.list`; other unknown values
     /// throw, so the tolerant decoders fall back to the default.
     public init(from decoder: Decoder) throws {

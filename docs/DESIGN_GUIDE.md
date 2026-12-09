@@ -227,7 +227,9 @@ View page.
 **List layout.** The Display tab's Layout is List, Grid or Large Grid
 (`GridDensity`; the old Small poster size is the List). The list is rows in
 a card (`SeriesList`): small cover, title, the poster caption line and the
-unread count. Per library, with the profile's default from Customize Home.
+unread count. Per library, and on a Home row's See All with the switch in
+its top right corner. Customize Home's Poster Size is only Normal or Large
+(John, 2026-12-08): Home's rows are always posters.
 
 **Chips.** A strip that switches what a screen shows (a server's
 libraries and categories; on tvOS with Sort & View and the list buttons
@@ -1134,8 +1136,8 @@ Again". Focus stays on the button while the grid reloads.
 
 ### List layout (Apple TV)
 
-Layout → List (`GridDensity.list`, in Sort & View and as the Poster Size
-default) replaces the grid with rows (`SeriesList`): **two equal columns**
+Layout → List (`GridDensity.list`, in a library's Sort & View, and See
+All's grid/list switch on a Home row) replaces the grid with rows (`SeriesList`): **two equal columns**
 of focus platters across the 1,760 pt safe width, `Space.l` (40) between
 the columns and `Space.m` (24) between rows. One full-width column would
 be a runway (§1); two keep the left edge on the server name's line and the

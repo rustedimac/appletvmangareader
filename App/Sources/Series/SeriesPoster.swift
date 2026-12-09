@@ -226,8 +226,8 @@ struct SeriesPoster: View {
         model.seriesCounts.request(series.ref, client: client)
     }
 
-    /// Home's line under the title: the server (unless Customize Home puts
-    /// it on the cover or turns it off) and the series' library or
+    /// Home's line under the title: the server (unless Customize Home turns
+    /// it off) and the series' library or
     /// catalog, once its name has loaded.
     private var placeText: String {
         let server = serverLabel == .underTitle ? model.state.server(series.ref.serverID)?.name : nil
@@ -265,9 +265,6 @@ struct SeriesPoster: View {
             .frame(width: width, height: width * 1.5)
             .clipped()
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
-            .overlay(alignment: .topLeading) {
-                if serverLabel == .onCover, let serverName { ServerTag(name: serverName, maxWidth: width * 0.62) }
-            }
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
@@ -380,7 +377,7 @@ struct TopRect: Shape {
 
 /// The unread-chapter count in a cover's top-right corner: a flat tag,
 /// white bold digits on a dark rounded plate (60 % black on iOS, 70 % on
-/// tvOS), the same family as `ServerTag` and `FormatBadge`. No rim and no
+/// tvOS), the same family as `FormatBadge`. No rim and no
 /// shadow: a rimmed, lifted capsule reads as a button, and this isn't one
 /// (John, 2026-11-28). On a white cover the digits keep about 6:1. The
 /// width follows the digits (one digit is a square-ish tag), with
@@ -421,28 +418,6 @@ enum PosterTagStyle {
         #else
         .caption2.bold()
         #endif
-    }
-}
-
-/// The `.onCover` server label: the server's name in a small dark tag in
-/// the cover's top-left corner, clear of the unread count on the right.
-private struct ServerTag: View {
-    let name: String
-    let maxWidth: CGFloat
-
-    var body: some View {
-        Text(name)
-            .textStyle(.badge) { $0.bold() }
-            .lineLimit(1) // full-text: long-press menu (server line); Apple TV: the series page names the server
-            .truncationMode(.middle) // full-text: long-press menu (server line)
-            .padding(.horizontal, 10) // margin-ok: inside a badge
-            .padding(.vertical, 4)
-            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
-            .frame(maxWidth: maxWidth, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(10)
-            .accessibilityIdentifier("poster.serverTag")
-            .accessibilityLabel(name)
     }
 }
 
