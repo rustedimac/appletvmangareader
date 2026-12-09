@@ -20,10 +20,11 @@ struct UndoBar: View {
                         .accessibilityHidden(true)
                     Text(notice.text)
                         .font(.subheadline)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: long-press menu
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("undo.text")
+                        .fullTextMenu(notice.text)
                     Button("Undo") { center.undo() }
                         .font(.subheadline.weight(.semibold))
                         .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)

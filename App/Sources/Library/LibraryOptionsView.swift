@@ -216,7 +216,7 @@ struct LibraryFilterSections<Genres: View>: View {
                         Text("Genres")
                         Spacer()
                         Text(filter.genres.isEmpty ? "Any" : LibraryFilter.genreList(filter.genres).joined(separator: ", "))
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: opens the genre list
                             .foregroundStyle(.secondary)
                     }
                 }

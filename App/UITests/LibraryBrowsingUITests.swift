@@ -306,7 +306,14 @@ final class LibraryBrowsingUITests: XCTestCase {
         let drawer = app.element("libraryOptions")
         let poster = app.buttons["poster.1"]
         XCTAssertTrue(poster.exists)
-        XCTAssertLessThan(poster.frame.maxX, drawer.frame.maxX - 800, "the grid stays visible beside the drawer")
+        // The grid's left side stays in view. Which end the first series
+        // sits at follows Shelf Direction (right to left by default, #354),
+        // so look at the leftmost poster, not poster 1.
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .map(\.frame).filter { $0.width > 0 }
+        let leftmost = posters.min { $0.minX < $1.minX } ?? .zero
+        XCTAssertGreaterThan(leftmost.width, 0, "no posters beside the drawer")
+        XCTAssertLessThan(leftmost.maxX, drawer.frame.minX, "the grid stays visible beside the drawer: \(leftmost), drawer \(drawer.frame)")
 
         // Nothing sits over the drawer: the tab bar hides while it's open.
         XCTAssertFalse(app.tabBars.firstMatch.isHittable, "the tab bar covers the drawer")
@@ -403,8 +410,14 @@ final class LibraryBrowsingUITests: XCTestCase {
         openKavitaLibrary()
         let first = app.buttons["poster.1"], second = app.buttons["poster.9"]
         XCTAssertTrue(second.waitForExistence(timeout: 10))
-        XCTAssertLessThan(first.frame.minX, second.frame.minX, "left to right by default")
+        // Match Reading by default, and the profile reads right to left
+        // (#354, overlap audit O-21).
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "right to left by default, like the reader")
         let standardWidth = first.frame.width
+
+        pickOption("libraryOptions.gridOrder.leftToRight")
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series at the top left")
 
         pickOption("libraryOptions.gridOrder.rightToLeft")
         XCTAssertTrue(second.waitForExistence(timeout: 10))
@@ -518,9 +531,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
         XCTAssertEqual(leftColumn[0].minY, rightColumn[0].minY, accuracy: 1, "columns start at different heights")
 
-        // Read across, then down.
+        // Read across, then down. Shelf Direction is Match Reading by
+        // default, and the profile reads right to left, so the list starts
+        // in the right column (#354, overlap audit O-21).
         XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 1)
-        XCTAssertLessThan(first.frame.minX, second.frame.minX, "left to right by default")
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "right to left by default, like the reader")
 
         // The A–Z bar keeps its place in the margin.
         let letter = app.buttons["library.jump.M"]
@@ -535,11 +550,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(first.waitForExistence(timeout: 10))
 
-        // Right-to-left grid order starts the list at the top right.
-        pickOption("libraryOptions.gridOrder.rightToLeft")
+        // Left-to-right grid order starts the list at the top left.
+        pickOption("libraryOptions.gridOrder.leftToRight")
         XCTAssertTrue(second.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series in the right column")
-        XCTAssertEqual(first.frame.maxX, right, accuracy: 2, "right column moved")
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series in the left column")
+        XCTAssertEqual(first.frame.minX, left, accuracy: 2, "left column moved")
     }
 
     // MARK: Under the posters
@@ -744,11 +759,14 @@ final class LibraryBrowsingUITests: XCTestCase {
         // Continue Reading is the first row, so the first poster down from
         // the tab bar is the series just read.
         let focusedPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        var path: [String] = []
         for _ in 0..<4 where !focusedPoster.exists {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.4)
+            path.append(focused.exists ? "\(focused.identifier) \(focused.frame)" : "nothing")
         }
-        XCTAssertEqual(focusedPoster.identifier, "poster.1")
+        XCTAssertEqual(focusedPoster.identifier, "poster.1",
+                       "Down from the tab bar went: \(path). Continue Reading: \(app.element("shelfRow.continueReading").frame)")
         remote.press(.select, forDuration: 1.5)
         // The menu item may come through as a button, a cell or a menu item.
         let remove = app.descendants(matching: .any).matching(
@@ -786,16 +804,20 @@ final class LibraryBrowsingUITests: XCTestCase {
         moveFocus(to: customize)
 
         // Up lands in the last row. Its first poster sits far left of the
-        // centered button, its last one far right: Down must work from both.
+        // centered button, its last item far right: Down must work from both.
+        // A long row ends with the See All tile (#425), so the last item
+        // can be that tile instead of a poster.
+        let focusedRowItem = app.buttons.matching(NSPredicate(
+            format: "(identifier BEGINSWITH 'poster.' OR identifier BEGINSWITH 'shelf.seeAll.') AND hasFocus == true")).firstMatch
         for edge in [XCUIRemote.Button.left, .right] {
             remote.press(.up)
             wait(focusedPoster, "exists == true")
             pressUntilFocusStops(edge)
-            let poster = focusedPoster
-            XCTAssertTrue(poster.exists, "focus left the row. Focus: \(focusedDescription())")
-            let frame = poster.frame
+            let item = focusedRowItem
+            XCTAssertTrue(item.exists, "focus left the row. Focus: \(focusedDescription())")
+            let frame = item.frame
             XCTAssertTrue(frame.maxX < customize.frame.minX || frame.minX > customize.frame.maxX,
-                          "\(edge == .left ? "first" : "last") poster \(frame) should not sit above the button \(customize.frame)")
+                          "\(edge == .left ? "first" : "last") item \(frame) should not sit above the button \(customize.frame)")
             remote.press(.down)
             wait(customize, "hasFocus == true")
         }

@@ -164,10 +164,11 @@ struct SeriesDownloadsLine: View {
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
-            .lineLimit(2)
+            .lineLimit(2) // full-text: long-press menu
             .padding(.horizontal, RowCardMetrics.inset)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("series.downloads")
+            .fullTextMenu(isOffline ? (summary.map { "Offline · \($0)" } ?? "Offline") : summary)
         }
     }
 }
@@ -235,7 +236,7 @@ struct ChapterSwipeAction: ViewModifier {
                                 .font(.body.weight(.semibold))
                             Text(shortTitle)
                                 .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
+                                .lineLimit(1) // full-text: one word that scales to fit; VoiceOver reads the full name
                                 .minimumScaleFactor(0.8)
                         }
                         .foregroundStyle(.white)

@@ -18,9 +18,10 @@ chapter number (two teams' releases of a chapter share it).
 
 ## What people see
 
-- **Chapter rows** name their team (first in the detail line on iPhone and
-  iPad, before the page count on Apple TV), only when the series has two or
-  more team labels.
+- **Chapter rows** name their team last, after the date and the page count
+  ("Jan 26, 2023 · 17 pages · Kizen Manga", `Chapter.detailLine`), on every
+  platform, so a long team name is what gets cut and the date never is
+  (John, 2026-12-08). Only when the series has two or more team labels.
 - **Release menu**: only on a series with two or more real teams ("Uploaded
   by" one-offs don't count), at the trailing end of the Chapters header
   (iPhone, iPad and Apple TV; in Apple TV's button row it squeezed "Start
