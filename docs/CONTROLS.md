@@ -390,8 +390,11 @@ only way to back out of the app should be when the cursor is on Home").
 With focus on Library, Collection, Search or Settings in the tab bar, Menu
 selects Home and puts focus on it; the next Menu leaves the app. A Menu
 press with nothing focused (and no sheet, alert or cover up) also goes to
-Home in the tab bar instead of leaving. Inside a tab Menu works as in the
-table above. The Home Screen button on the remote always leaves. One gate
+Home in the tab bar instead of leaving. Before the tabs show, Menu does
+nothing on "Who's reading?" at launch and on the welcome page (only shown
+with no source connected), since there's nothing behind them; opened from
+Settings or Home's avatar, "Who's reading?" still closes on Menu. Inside a
+tab Menu works as in the table above. The Home Screen button on the remote always leaves. One gate
 does this for the whole app, `ExitOnlyFromHome` on the main tab view, so no
 screen needs its own fix; `ExitOnlyFromHomeUITests` checks it. New screens
 keep it for free: never let a Menu press that would leave the app through
