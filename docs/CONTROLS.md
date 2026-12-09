@@ -448,11 +448,27 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 
 Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
 
+## Play on posters and chapters (Apple TV)
+
+Outside the reader, Play/Pause does what Select does on anything that opens
+a chapter, and on a poster it skips the series page (John, 2026-12-09:
+"the consistency is the key").
+
+| Focused on | Play/Pause |
+| --- | --- |
+| A poster or series row (Home shelves, Library grids and lists, Favorites, your Lists, See All, tag, author and search results, Search suggestions and recents, Collection history and stats) | Opens the reader at the chapter the series page's Continue would, or the first chapter of a new series. Menu closes it back to the same screen, not the series page |
+| A chapter row, Continue / Start Reading, a Continue Reading card, a bookmark, a reading list entry | Opens that chapter, the same as Select |
+
+A blurred series asks for the PIN first. The pieces are in
+`App/Sources/Series/PlayToRead.swift`: `playOpensReader(_:)` on a poster,
+`onPlayButton(perform:)` on a chapter control, and `playSeriesHost()` at
+the root, which shows the reader over whatever screen is open.
+
 ## Chapter list (series page)
 
 | Siri Remote | Does |
 | --- | --- |
-| Click a chapter | Read it |
+| Click a chapter, or Play/Pause on it | Read it |
 | Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
