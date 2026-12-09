@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: OfflineDownloadsUITests/testSwipeDownloadsAndMenuDeletes SlowScrollUITests/testSlowLeftSwipeStillDownloads
+Commit: 126616a7aca07c62af5ef96906cbc9cae5e075e3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/48289232170
+Tests passed: yes
