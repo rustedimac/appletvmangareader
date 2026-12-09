@@ -54,8 +54,11 @@ public enum IPadShellLayout {
     /// width so the row ends in half a poster. iPad 11-inch landscape
     /// (1,194 pt): 7 posters of 145 pt and a 72 pt peek; iPad mini portrait
     /// (744 pt): 4 of 150 pt and a 75 pt peek.
+    /// `minimum`: posters never narrower than this (a large canvas keeps
+    /// its larger posters); the row then ends in a little less than half a
+    /// poster, still never under `minPeek`.
     public static func shelfFit(available: Double, leadingMargin: Double = gridMargin,
-                                spacing: Double, preferred: Double) -> ShelfFit {
+                                spacing: Double, preferred: Double, minimum: Double = 0) -> ShelfFit {
         let run = available - leadingMargin
         guard run > 0, preferred > 0 else {
             return ShelfFit(visible: 1, posterWidth: preferred, peek: 0)
@@ -70,7 +73,12 @@ public enum IPadShellLayout {
             if candidate <= 0 { break }
             if abs(candidate - preferred) < abs(width(best) - preferred) { best = count }
         }
-        let posterWidth = width(best)
+        var posterWidth = width(best)
+        if posterWidth < minimum {
+            posterWidth = minimum
+            // Fewer whole posters until the next one shows at least minPeek.
+            while best > 1, run - Double(best) * (posterWidth + spacing) < minPeek { best -= 1 }
+        }
         let peek = run - Double(best) * (posterWidth + spacing)
         return ShelfFit(visible: best, posterWidth: posterWidth, peek: peek)
     }

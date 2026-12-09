@@ -83,7 +83,9 @@ struct CollectionView: View {
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
             }
-            .screenMargins()
+            // iPad: the reading column, centered (the look update's iPad
+            // shell); iPhone: the screen margins.
+            .iPadReadingScrollColumn()
             .groupedPageBackground(section == .lists || section == .bookmarks || section == .wordList || section == .history)
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,

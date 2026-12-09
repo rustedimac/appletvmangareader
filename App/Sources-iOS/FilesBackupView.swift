@@ -44,7 +44,7 @@ struct FilesBackupView: View {
                 }
             }
         }
-        .readableFormColumn()
+        .iPadReadingFormColumn()
         .navigationTitle("Back Up and Restore")
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
