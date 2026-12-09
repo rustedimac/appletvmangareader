@@ -592,6 +592,15 @@ hold the accessors.
   past a letter; `.needsMore` means the grid loads the next page and tries
   again. `AlphabetJumpBar` sits beside title-sorted grids; picking a letter
   scrolls to the poster and focuses it.
+- **Full-length grids (Apple TV).** `CategoryGridView` asks
+  `LibraryPager.reservedSlots(expected:)` for how many places are still
+  missing up to the library's count (`LibraryStats.seriesCount(in:)`), and
+  `SeriesGrid(reservedSlots:)` draws a blank `PosterSlot` for each, so the
+  scroll content has its full height before the pages load. A slot's
+  `onAppear` loads pages until `needsPages(toReach:)` is false. None with a
+  filter or an unknown count. `hidesSystemScrollIndex(_:)` sets the
+  enclosing `UIScrollView`'s `indexDisplayMode` to `.alwaysHidden` while
+  the A–Z bar shows.
 - **Reading direction by library.** `AppState.readerSettings(for: SeriesSummary)`:
   the series' own settings, else the profile default with the first of its
   libraries/categories' styles applied. The reader menu's "Reset to Default"

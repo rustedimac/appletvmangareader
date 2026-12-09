@@ -445,6 +445,10 @@ struct ServerLibraryView: View {
             // Apple TV: Back scrolls up before it goes to the tab bar or
             // back to the server list, onto the open library's chip.
             .backScrollsToTop(focusTop: focusSelectedCategory)
+            // Apple TV's own quick-scroll index (dots and a marker) would
+            // draw over the A–Z bar; the bar is the index here (John
+            // 2026-12-09: "it's all jumbled").
+            .hidesSystemScrollIndex(showsJumpBar)
         }
     }
 
@@ -677,6 +681,9 @@ private struct CategoryGridView: View {
     /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
     @State private var isJumping = false
+    /// The furthest blank poster shown so far (`fillReservedSlots`).
+    @State private var wantedPlace = 0
+    @State private var isFillingSlots = false
     #if os(iOS)
     /// Where and when the index last scrolled.
     @State private var lastJump: (ref: SeriesRef, at: Date)?
@@ -710,8 +717,15 @@ private struct CategoryGridView: View {
                 BrowseMessage(title: "\(category.name) is empty", systemImage: "tray")
             } else {
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
-                           display: display, scrollProxy: proxy) { index in
-                    if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
+                           display: display, scrollProxy: proxy, reservedSlots: reservedSlots) { index in
+                    if index >= pager.items.count {
+                        // A blank poster came on screen: load pages until
+                        // they reach it (a fast scroll can go far ahead).
+                        wantedPlace = max(wantedPlace, index)
+                        Task { await fillReservedSlots() }
+                    } else if pager.shouldLoadMore(afterShowing: index) {
+                        Task { await loadMore() }
+                    }
                 }
             }
             if let error = pager.errorMessage {
@@ -719,7 +733,7 @@ private struct CategoryGridView: View {
                     pager.retry()
                     Task { await loadMore() }
                 }
-            } else if pager.isLoading || (isJumping && pager.hasMore) {
+            } else if reservedSlots == 0, pager.isLoading || (isJumping && pager.hasMore) {
                 // A jump within the loaded series is instant: no spinner,
                 // which grew the grid's end each time a finger slid over
                 // the index and made it spring back (John 2026-12-03).
@@ -747,6 +761,39 @@ private struct CategoryGridView: View {
             #else
             Task { await perform(request) }
             #endif
+        }
+    }
+
+    /// Apple TV: blank posters after the loaded ones, up to the library's
+    /// count (Library > the library's number), so the grid is its full
+    /// length from the start (John 2026-12-09: the scroll bar jumped back
+    /// up each time a page arrived, and a fast scroll stopped at the last
+    /// loaded poster). Only without filters, which the count doesn't
+    /// reflect, and with a known count; none once every page is in.
+    private var reservedSlots: Int {
+        #if os(tvOS)
+        guard filter.isEmpty else { return 0 }
+        return pager.reservedSlots(expected: model.libraryStats(for: server)?.seriesCount(in: category.id))
+        #else
+        return 0
+        #endif
+    }
+
+    /// Loads pages, one after another, until they reach the furthest blank
+    /// poster that has come on screen (`wantedPlace`).
+    private func fillReservedSlots() async {
+        guard !isFillingSlots else { return }
+        isFillingSlots = true
+        defer { isFillingSlots = false }
+        while !Task.isCancelled, pager.needsPages(toReach: wantedPlace) {
+            if pager.isLoading {
+                try? await Task.sleep(for: .milliseconds(100))
+                continue
+            }
+            let before = pager.items.count
+            await loadMore()
+            // A page with nothing new (or a failure): stop rather than spin.
+            if pager.items.count == before { break }
         }
     }
 
