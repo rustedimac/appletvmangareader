@@ -1,0 +1,96 @@
+import XCTest
+
+/// Menu (Back) leaves the app only from Home in the tab bar (John,
+/// 2026-12-09). From any other tab in the bar it selects Home and keeps focus
+/// there; the next Menu leaves (`ExitOnlyFromHome`, docs/CONTROLS.md).
+final class ExitOnlyFromHomeUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private let remote = XCUIRemote.shared
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch(tab: String = "home") {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", tab]
+        app.launch()
+    }
+
+    private var focusedTab: XCUIElement {
+        app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+    }
+
+    private func tabButton(_ name: String) -> XCUIElement { app.tabBars.buttons[name] }
+
+    /// Presses Up until a tab has focus.
+    private func focusTabBar(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(tabButton("Home").waitForExistence(timeout: 15), "no tab bar", file: file, line: line)
+        for _ in 0..<14 where !focusedTab.exists {
+            remote.press(.up)
+            usleep(400_000)
+        }
+        XCTAssertTrue(focusedTab.exists, "the tab bar never took focus. Focus: \(focusedDescription())",
+                      file: file, line: line)
+    }
+
+    /// Moves sideways in the tab bar until `name` has focus (which selects it).
+    private func focusTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let tab = tabButton(name)
+        for direction in [XCUIRemote.Button.right, .left] {
+            for _ in 0..<6 where !tab.hasFocus {
+                remote.press(direction)
+                usleep(400_000)
+            }
+        }
+        XCTAssertTrue(tab.hasFocus, "couldn't focus the \(name) tab. Focus: \(focusedDescription())",
+                      file: file, line: line)
+    }
+
+    /// Menu lands on Home in the tab bar and the app stays open.
+    private func assertMenuGoesHome(from name: String, file: StaticString = #filePath, line: UInt = #line) {
+        remote.press(.menu)
+        let home = tabButton("Home")
+        let focusedHome = NSPredicate(format: "hasFocus == true")
+        let landed = XCTWaiter().wait(for: [expectation(for: focusedHome, evaluatedWith: home)], timeout: 5)
+        XCTAssertEqual(app.state, .runningForeground, "Menu on \(name) left the app", file: file, line: line)
+        XCTAssertEqual(landed, .completed, "Menu on \(name) didn't put focus on Home. Focus: \(focusedDescription())",
+                       file: file, line: line)
+        // XCUITest doesn't report `isSelected` for tvOS tab bar buttons
+        // (always false), so check Home's own content is showing instead.
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15),
+                      "Menu on \(name) didn't show Home", file: file, line: line)
+    }
+
+    private func assertMenuLeavesTheApp(file: StaticString = #filePath, line: UInt = #line) {
+        remote.press(.menu)
+        let left = NSPredicate { [app] _, _ in app?.state != .runningForeground }
+        let waited = XCTWaiter().wait(for: [expectation(for: left, evaluatedWith: nil)], timeout: 10)
+        XCTAssertEqual(waited, .completed, "Menu on Home didn't leave the app", file: file, line: line)
+    }
+
+    /// Each of the other four tabs: Menu goes to Home. Then Menu on Home
+    /// leaves the app.
+    func testMenuOnAnyOtherTabGoesHomeAndOnlyHomeLeaves() {
+        launch()
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15), "Home didn't load")
+        focusTabBar()
+        for name in ["Library", "Collection", "Search", "Settings"] {
+            focusTab(name)
+            Thread.sleep(forTimeInterval: 0.8)
+            assertMenuGoesHome(from: name)
+        }
+        assertMenuLeavesTheApp()
+    }
+
+    /// A tab with a page pushed (Settings > Customize Home): Menu with focus
+    /// in the tab bar still goes to Home, not out of the app.
+    func testMenuOnTabWithPushedPageGoesHome() {
+        launch(tab: "settings")
+        select(app.element("settings.customizeHome"))
+        XCTAssertTrue(app.element("homeLayout.reset").waitForExistence(timeout: 10), "Customize Home didn't open")
+        focusTabBar()
+        XCTAssertTrue(tabButton("Settings").hasFocus, "focus went to another tab: \(focusedDescription())")
+        assertMenuGoesHome(from: "Settings")
+    }
+}

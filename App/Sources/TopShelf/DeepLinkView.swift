@@ -197,6 +197,9 @@ struct DeepLinkView: View {
                     .seriesNavigation(path: $path)
                     .deepLinkCloseItem { dismiss() }
             }
+            // The tabs' Play host is behind this cover: posters on the
+            // pages pushed here (a tag's series) open the reader from here.
+            .playSeriesHost()
         case .read(_, let chapterID, let page, _):
             if let chapter = detail.chapters.first(where: { $0.id == chapterID }) ?? detail.continueChapter {
                 let series = summary(detail)

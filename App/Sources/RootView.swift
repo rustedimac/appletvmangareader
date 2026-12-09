@@ -195,6 +195,9 @@ struct RootView: View {
             mainTabs
                 .environment(navigationReset)
                 .onChange(of: tab) { old, new in navigationReset.tabChanged(from: old, to: new) }
+                // Apple TV: Play/Pause on a poster opens the reader over
+                // the screen it's on (docs/CONTROLS.md).
+                .playSeriesHost()
                 // Rebuild every tab for the newly picked profile.
                 .id(model.activeProfile.id)
                 // Which series the filter hides and blurs, for lists built
@@ -245,6 +248,9 @@ struct RootView: View {
             }
             // Library is the second tab.
             .background(TVTabBadge(index: 1, value: model.serversWithIssues.isEmpty ? nil : "!"))
+            // Menu leaves the app only from Home in the tab bar; anywhere
+            // else that would leave, it goes to Home (`ExitOnlyFromHome`).
+            .background(ExitOnlyFromHome(isHome: tab == "home", goHome: { tab = "home" }))
     }
     #endif
 }

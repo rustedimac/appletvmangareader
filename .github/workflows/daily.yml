@@ -1,0 +1,321 @@
+name: Daily full run
+
+# The full UI suites, once a day at 1 PM US Eastern (John works at night,
+# 2026-12-09), split into pieces that run at the same time (docs/CI.md,
+# "Daily full run"):
+#   - tvOS: 3 pieces, on the Mac while it's online and its line is short
+#     (tools/ci_route.py --daily), otherwise on GitHub.
+#   - iPhone: 4 pieces on GitHub.
+#   - iPads: the iPad layout classes (tools/ios_ipad_ui_tests.txt) on a
+#     13-inch iPad Pro, then an iPad mini, on GitHub.
+# Each platform builds once and every piece tests that build, so a piece
+# pays only for its simulator. tools/ci_pieces.py splits each suite by the
+# measured class times in tools/ui_test_seconds.json.
+#
+# A red run on main opens or updates the "CI is red on main" issue with the
+# failing tests and the merges since the last green daily run.
+#
+# By hand (before a release or a TestFlight build): Actions > Daily full run >
+# Run workflow, on any branch. A PR that changes this workflow or its tools
+# runs a sample: one class per piece, to check the plumbing.
+on:
+  schedule:
+    # 1 PM in New York is 17:00 UTC in summer and 18:00 UTC in winter; the
+    # plan job runs only the one that is 1 PM there.
+    - cron: "5 17 * * *"
+    - cron: "5 18 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/daily.yml
+      - tools/ci_pieces.py
+      - tools/ci_run_piece.sh
+      - tools/ci_sim.py
+      - tools/ci_main_issue.js
+
+concurrency:
+  group: daily-${{ github.head_ref || github.ref }}
+  # A PR's newer push replaces its sample run; a daily or manual run always
+  # finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: Plan the pieces
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      go: ${{ steps.when.outputs.go }}
+      tvos_runs_on: ${{ steps.pieces.outputs.tvos_runs_on }}
+      tvos_mac: ${{ steps.pieces.outputs.tvos_mac }}
+      tvos: ${{ steps.pieces.outputs.tvos }}
+      ios: ${{ steps.pieces.outputs.ios }}
+    steps:
+      - id: when
+        run: |
+          h=$(TZ=America/New_York date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$h" != "13" ]; then
+            echo "It's ${h}:00 in New York; the other schedule line is the 1 PM one."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.when.outputs.go == 'true'
+      - id: route
+        if: steps.when.outputs.go == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CI_RUNNERS_TOKEN: ${{ secrets.CI_RUNNERS_TOKEN }}
+          MAC_RUNNER: ${{ vars.MAC_RUNNER }}
+          # The Mac only for this repository's own runs (never a fork's PR).
+          OWN: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          python3 tools/ci_route.py --self-test
+          python3 tools/ci_pieces.py --self-test
+          if [ "$MAC_RUNNER" = "on" ] && [ "$OWN" = "true" ]; then
+            python3 tools/ci_route.py --daily >> "$GITHUB_OUTPUT"
+          else
+            echo "tvos_side=hosted" >> "$GITHUB_OUTPUT"
+          fi
+      - id: pieces
+        if: steps.when.outputs.go == 'true'
+        run: |
+          side=${{ steps.route.outputs.tvos_side }}
+          sample=""
+          [ "${{ github.event_name }}" = "pull_request" ] && sample="--sample"
+          python3 tools/ci_pieces.py tvos 3 "$side" $sample > "$RUNNER_TEMP/tvos.json"
+          python3 tools/ci_pieces.py ios 4 hosted $sample > "$RUNNER_TEMP/iphone.json"
+          python3 - "$RUNNER_TEMP" "$side" "$sample" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, subprocess, sys
+          tmp, side, sample = sys.argv[1], sys.argv[2], sys.argv[3]
+          tvos = json.load(open(f"{tmp}/tvos.json"))
+          ios = [dict(p, label=f"iPhone piece {p['piece']} of {p['of']}", kinds="iPhone")
+                 for p in json.load(open(f"{tmp}/iphone.json"))]
+          ipad = subprocess.check_output(["python3", "tools/ci_pieces.py", "ipad"], text=True).split()
+          if sample:
+              ipad = ipad[:1]
+          ios.append({"label": "iPads", "kinds": "iPad Pro 13,iPad mini", "only": " ".join(ipad),
+                      "classes": " ".join(a.split("/")[-1] for a in ipad)})
+          mac = side == "mac"
+          print("tvos_runs_on=" + json.dumps(["self-hosted", "macOS", "mangareader-mac"] if mac else "xcode-27"))
+          print("tvos_mac=" + ("true" if mac else "false"))
+          print("tvos=" + json.dumps(tvos))
+          print("ios=" + json.dumps(ios))
+          PY
+          cat "$GITHUB_OUTPUT"
+
+  # Build each app once; every piece downloads the build.
+  build:
+    name: Build the ${{ matrix.platform == 'tvos' && 'tvOS' || 'iOS' }} app
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [tvos, ios]
+    runs-on: ${{ matrix.platform == 'tvos' && fromJSON(needs.plan.outputs.tvos_runs_on) || 'xcode-27' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        if: runner.environment == 'github-hosted'
+        run: |
+          echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME)." >> "$GITHUB_STEP_SUMMARY"
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
+      - name: Check the Mac
+        if: runner.environment == 'self-hosted'
+        run: |
+          xcodebuild -version
+          free_gb=$(df -g /System/Volumes/Data | awk 'NR==2 {print $4}')
+          echo "Free: ${free_gb} GB"
+          if [ "$free_gb" -lt 5 ]; then echo "::error::Under 5 GB free on the Mac"; exit 1; fi
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build for testing
+        run: |
+          mkdir -p build
+          if [ "${{ matrix.platform }}" = "tvos" ]; then
+            scheme=MangaReader; dest='generic/platform=tvOS Simulator'
+          else
+            scheme=MangaReaderiOS; dest='generic/platform=iOS Simulator'
+          fi
+          DD="$RUNNER_TEMP/DerivedData"
+          BUILD=()
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # The PR jobs' DerivedData on this runner, so the build is
+            # incremental; the queue's build lane (docs/CI.md).
+            N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N="-$rn";; esac
+            DD="$(python3 tools/mac_slot.py where derived)/MangaReader-ci${N}"
+            [ "${{ matrix.platform }}" = "ios" ] && DD="$(python3 tools/mac_slot.py where derived)/MangaReader-ci-ios${N}"
+            BUILD=(python3 tools/mac_slot.py build --lock "$DD" --)
+          fi
+          set +e
+          "${BUILD[@]}" xcodebuild build-for-testing \
+            -project MangaReader.xcodeproj -scheme "$scheme" -destination "$dest" \
+            -derivedDataPath "$DD" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/build.log | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then tail -80 build/build.log; exit $status; fi
+          # Only this platform's products and its test plan (tar keeps the
+          # app bundles' symlinks and permissions).
+          sdk=appletvsimulator; [ "${{ matrix.platform }}" = "ios" ] && sdk=iphonesimulator
+          cd "$DD/Build/Products"
+          tar -czf "$GITHUB_WORKSPACE/build/products.tgz" "Debug-$sdk" $(ls *.xctestrun | grep "$sdk")
+          ls -la "$GITHUB_WORKSPACE/build/products.tgz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: daily-${{ matrix.platform }}-products
+          path: build/products.tgz
+          retention-days: 1
+      - name: Clean up the Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: rm -rf build
+
+  tvos:
+    name: tvOS full suite, piece ${{ matrix.piece }} of ${{ matrix.of }}
+    needs: [plan, build]
+    if: needs.plan.outputs.go == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.tvos) }}
+    runs-on: ${{ fromJSON(needs.plan.outputs.tvos_runs_on) }}
+    # About 46 minutes of tests a piece on the Mac, 75 on GitHub, plus the
+    # wait for a Mac slot.
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: daily-tvos-products
+          path: ${{ runner.temp }}/dl
+      - name: Select Xcode
+        if: runner.environment == 'github-hosted'
+        run: |
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
+      - name: Test
+        env:
+          CI_MAC: ${{ runner.environment == 'self-hosted' && '1' || '' }}
+          ONLY: ${{ matrix.only }}
+          CLASSES: ${{ matrix.classes }}
+          MINUTES: ${{ matrix.minutes }}
+        run: |
+          echo "Classes (~$MINUTES min): $CLASSES"
+          P="$RUNNER_TEMP/daily-tvos/Build/Products"
+          rm -rf "$RUNNER_TEMP/daily-tvos"; mkdir -p "$P"
+          tar -xzf "$RUNNER_TEMP/dl/products.tgz" -C "$P"
+          tools/ci_run_piece.sh tvos "Apple TV" "$P" $ONLY
+      - name: Export screenshots
+        if: always()
+        run: |
+          for r in build/*.xcresult; do
+            [ -d "$r" ] || continue
+            xcrun xcresulttool export attachments --path "$r" --output-path "build/shots/$(basename "$r" .xcresult)" || true
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: daily-tvos-${{ matrix.piece }}
+          path: |
+            build/shots/
+            build/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Clean up the Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N=" $rn";; esac
+          xcrun simctl shutdown "CI Apple TV$N" 2>/dev/null || true
+          python3 tools/mac_slot.py erase-sims "CI Apple TV$N" || true
+          rm -rf build "$RUNNER_TEMP/daily-tvos" "$RUNNER_TEMP/dl"
+
+  ios:
+    name: iOS full suite, ${{ matrix.label }}
+    needs: [plan, build]
+    if: needs.plan.outputs.go == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.ios) }}
+    runs-on: xcode-27
+    # About 70 minutes of tests a piece on GitHub (waits scaled by CI_SLOW,
+    # one retry per failed test).
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: daily-ios-products
+          path: ${{ runner.temp }}/dl
+      - name: Select Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
+      - name: Test
+        env:
+          ONLY: ${{ matrix.only }}
+          CLASSES: ${{ matrix.classes }}
+          KINDS: ${{ matrix.kinds }}
+        run: |
+          echo "Classes: $CLASSES"
+          P="$RUNNER_TEMP/daily-ios/Build/Products"
+          mkdir -p "$P"
+          tar -xzf "$RUNNER_TEMP/dl/products.tgz" -C "$P"
+          tools/ci_run_piece.sh ios "$KINDS" "$P" $ONLY
+      - name: Export screenshots
+        if: always()
+        run: |
+          for r in build/*.xcresult; do
+            [ -d "$r" ] || continue
+            xcrun xcresulttool export attachments --path "$r" --output-path "build/shots/$(basename "$r" .xcresult)" || true
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: daily-ios-${{ strategy.job-index }}
+          path: |
+            build/shots/
+            build/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  report:
+    name: Report main status
+    needs: [plan, build, tvos, ios]
+    if: always() && !cancelled() && needs.plan.outputs.go == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/ci_main_issue.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@v9
+        env:
+          FAILED: ${{ needs.plan.result != 'success' || needs.build.result != 'success' || needs.tvos.result != 'success' || needs.ios.result != 'success' }}
+        with:
+          script: |
+            await require(`${process.env.GITHUB_WORKSPACE}/tools/ci_main_issue.js`)({ github, context, core }, {
+              groups: ['Build the tvOS app', 'Build the iOS app', 'tvOS full suite', 'iOS full suite, iPhone', 'iOS full suite, iPads'],
+              failed: process.env.FAILED === 'true',
+              ran: true,
+              what: 'Daily full run',
+              tests: true,
+              workflow: 'daily.yml',
+            });

@@ -7,7 +7,8 @@ import MangaCore
 /// or get one row per server if the profile picked that. Home appears
 /// whole: every server is loaded (each gets a few seconds,
 /// `HomeLoader.serverTimeout`) before any row shows, and the splash
-/// (`LaunchSplash`) covers the first load. Rows can be reordered or
+/// (`LaunchSplash`) covers the first load. After a relaunch the rows saved
+/// last time show at once and are replaced in place (`HomeRowsStore`). Rows can be reordered or
 /// hidden in "Customize Home", and long-pressing a Continue Reading poster
 /// removes it from that row. Continue Reading is a row of posters, or of
 /// cards with the chapter, the pages left and Resume
@@ -15,10 +16,12 @@ import MangaCore
 /// more series than it shows has See All, which opens the row as a
 /// full-screen grid (`HomeRowGridView`): on its header on iPhone and iPad,
 /// as a poster-shaped tile after the 15th poster on Apple TV
-/// (`HomeRowCap`).
+/// (`HomeRowCap`). Apple TV builds every row at once (`HomeRowStack`).
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    /// The iPad menu's page-end room (0 without the menu).
+    @Environment(\.ipadTabMenuClearance) private var menuClearance
     @State private var path = NavigationPath()
     /// The reader a Continue Reading card's Resume opened.
     @State private var reader: ReaderRoute?
@@ -35,12 +38,12 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                HomeRowStack {
                     content
                     #if os(tvOS)
                     // Not while the rows load: as the only thing on Home it
                     // took focus (after switching profiles), then the rows
-                    // pushed it out of the lazy stack and focus was left on
+                    // pushed it off the screen and focus was left on
                     // nothing (John, 2026-12-08). With it gone focus stays
                     // in the tab bar, and Down reaches the first poster.
                     if !isLoading {
@@ -54,7 +57,10 @@ struct HomeView: View {
                     }
                     #endif
                 }
-                .padding(.bottom, 60)
+                // The iPad menu's page-end room already holds the end clear
+                // of the menu (`IPadShell.pageEndRoom`); 60 pt more left
+                // 96 pt of air above it, against 24 pt on Settings.
+                .padding(.bottom, menuClearance > 0 ? 0 : 60)
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
             }
@@ -308,4 +314,22 @@ private struct HomePollKey: Hashable {
     var contentKey: String
     var isActive: Bool
     var isAtRoot: Bool
+}
+
+/// Home's rows, top to bottom. Apple TV builds every row at once in a
+/// plain stack: after a slow first load, a lazy stack built only the rows
+/// that fit on screen and never the ones below, so Down from the second
+/// row reached nothing, and the rest showed up only at the next reload
+/// (John, 2026-12-09). Home has about five rows, and each row's posters
+/// stay lazy (`SeriesShelf`). iPhone and iPad keep the lazy stack.
+private struct HomeRowStack<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        #if os(tvOS)
+        VStack(alignment: .leading, spacing: 40) { content }
+        #else
+        LazyVStack(alignment: .leading, spacing: Space.xl) { content }
+        #endif
+    }
 }

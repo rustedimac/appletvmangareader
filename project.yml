@@ -56,7 +56,13 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Manga Reader
+        CFBundleDisplayName: "ato。Reader"
+        # VoiceOver reads the Home Screen name as "Ato Reader", and Siri
+        # takes "Ato Reader" or "Ato" in App Shortcut phrases (John 2026-12-07).
+        CFBundleSpokenName: Ato Reader
+        INAlternativeAppNames:
+          - INAlternativeAppName: Ato Reader
+          - INAlternativeAppName: Ato
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # The splash's first frame (TVLaunchSplash): the logo in the iOS
@@ -94,7 +100,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
             CFBundleURLSchemes: [mangareader]
-        NSLocalNetworkUsageDescription: Manga Reader connects to your Kavita and Suwayomi servers on your local network.
+        NSLocalNetworkUsageDescription: ato。Reader connects to your Kavita and Suwayomi servers on your local network.
         # Servers are plain HTTP on home hostnames (e.g. kavita.home). Don't add
         # NSAllowsLocalNetworking: when present, ATS ignores NSAllowsArbitraryLoads
         # and only exempts .local names and IP addresses.
@@ -143,7 +149,13 @@ targets:
     info:
       path: App/iOS-Info.plist
       properties:
-        CFBundleDisplayName: Manga Reader
+        CFBundleDisplayName: "ato。Reader"
+        # VoiceOver reads the Home Screen name as "Ato Reader", and Siri
+        # takes "Ato Reader" or "Ato" in App Shortcut phrases (John 2026-12-07).
+        CFBundleSpokenName: Ato Reader
+        INAlternativeAppNames:
+          - INAlternativeAppName: Ato Reader
+          - INAlternativeAppName: Ato
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
@@ -189,14 +201,14 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
             CFBundleURLSchemes: [mangareader]
-        NSLocalNetworkUsageDescription: Manga Reader connects to your Kavita and Suwayomi servers on your local network.
+        NSLocalNetworkUsageDescription: ato。Reader connects to your Kavita and Suwayomi servers on your local network.
         # Search's microphone button: say a title, author or genre
         # (VoiceSearch). Recognized on the device where it can be.
-        NSMicrophoneUsageDescription: Manga Reader listens only while you search by voice.
-        NSSpeechRecognitionUsageDescription: Manga Reader turns what you say into search text.
+        NSMicrophoneUsageDescription: ato。Reader listens only while you search by voice.
+        NSSpeechRecognitionUsageDescription: ato。Reader turns what you say into search text.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        # Files → On My iPhone → Manga Reader: books put there are the
+        # Files → On My iPhone → ato。Reader: books put there are the
         # "On This iPhone" Folder server (docs/FOLDERS.md).
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
@@ -245,7 +257,7 @@ targets:
     info:
       path: App/TopShelf-Info.plist
       properties:
-        CFBundleDisplayName: Manga Reader
+        CFBundleDisplayName: "ato。Reader"
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

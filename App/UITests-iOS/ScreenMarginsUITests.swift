@@ -73,10 +73,16 @@ final class ScreenMarginsUITests: XCTestCase {
 
         open("Collection")
         XCTAssertTrue(poster.waitForExistence(slow: 10), "No favorites")
-        checkLeadingEdge(title: "Collection", content: { snap in
-            Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
-        })
         if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad: no title (the sections in the bar name the screen); the
+            // posters start on the centered reading column.
+            let window: CGRect = app.windows.firstMatch.frame
+            let firstPoster: CGRect = poster.frame
+            XCTAssertEqual(firstPoster.minX - window.minX, formLine(window), accuracy: Self.tolerance,
+                           "Collection's posters aren't on the column: \(firstPoster)")
+            XCTAssertFalse(app.staticTexts.matching(identifier: "browseBar.title").allElementsBoundByIndex
+                            .contains { $0.label == "Collection" && $0.isHittable },
+                           "Collection draws a title beside its sections")
             // iPad: the sections are centered in the top bar (the floating
             // tab menu left it free), not a second row under it.
             let sections = app.descendants(matching: .any)["collection.sections"]
@@ -86,6 +92,9 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertEqual(frame.midX, bar.midX, accuracy: 2, "Sections aren't centered in the bar: \(frame) in \(bar)")
             XCTAssertTrue(bar.contains(CGPoint(x: frame.midX, y: frame.midY)), "Sections aren't in the bar: \(frame) in \(bar)")
         } else {
+            checkLeadingEdge(title: "Collection", content: { snap in
+                Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
+            })
             // The section tabs' track starts on the same line as the posters.
             // On a narrow iPhone the five tabs scroll sideways past the edge.
             checkLeadingEdge(title: "Collection", content: { snap in
@@ -167,7 +176,7 @@ final class ScreenMarginsUITests: XCTestCase {
         let segments = app.segmentedControls["serverEditor.kind"].buttons
         XCTAssertGreaterThan(segments.count, 1, "No server type segments:\n\(app.debugDescription)")
         let firstSegment: CGRect = segments.element(boundBy: 0).frame
-        XCTAssertEqual(firstSegment.minX - window.minX, expectedMargin(window), accuracy: Self.tolerance,
+        XCTAssertEqual(firstSegment.minX - window.minX, formLine(window), accuracy: Self.tolerance,
                        "Server type picker isn't on the cards' edge: \(firstSegment)")
     }
 
@@ -294,7 +303,7 @@ final class ScreenMarginsUITests: XCTestCase {
         sleep(1)
         let snap = snapshot()
         let window: CGRect = snap.frame
-        guard let titleX = pushed ? expectedMargin(window) : Self.titleEdge(title, in: snap) else {
+        guard let titleX = pushed ? formLine(window) : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
@@ -309,7 +318,7 @@ final class ScreenMarginsUITests: XCTestCase {
         // A page whose title is inline (centered in the bar) has no large
         // title edge; use the margin the rule gives this window instead.
         let largeTitle: Bool = titleX < window.midX / 2
-        let margin: CGFloat = largeTitle ? titleX : expectedMargin(window)
+        let margin: CGFloat = largeTitle ? titleX : formLine(window)
         for cell in cells {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)
@@ -320,6 +329,14 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
                                      "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
         }
+    }
+
+    /// Where a form's cards start: on iPad the centered reading column
+    /// (`IPadShellLayout.columnInset`), elsewhere the content margin.
+    private func formLine(_ window: CGRect) -> CGFloat {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return expectedMargin(window) }
+        let column = max(0, min(700, window.width - 80))
+        return ((window.width - column) / 2).rounded(.down)
     }
 
     /// `Layout.contentMargin`: 20 pt from 414 pt wide (and on every iPad
