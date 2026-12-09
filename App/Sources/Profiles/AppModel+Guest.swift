@@ -24,8 +24,10 @@ extension AppModel {
         // Not saved: `update` skips saving once the session is set.
         update { $0 = session.makeState(from: owner) }
         guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
+        onDeck.resetGuest()
         resetClients()
         isPickingProfile = false
+        canCancelProfilePicker = false
     }
 
     /// Ends the guest session and brings back the saved state. With in-app
@@ -35,9 +37,11 @@ extension AppModel {
         setGuestSession(nil)
         ownerState = nil
         guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
+        onDeck.resetGuest()
         update { $0 = owner }
         resetClients()
         isPickingProfile = showPicker && showsProfiles && !perAppleTVUser && state.profiles.count > 1
+        canCancelProfilePicker = false
         // The owner's queued pushes waited while the guest read.
         Task { await retryPendingProgressNow() }
     }

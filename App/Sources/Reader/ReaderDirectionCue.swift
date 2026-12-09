@@ -54,12 +54,12 @@ struct ReaderDirectionCue: View {
         ZStack {
             if session.isDirectionCueVisible, !session.isMenuPresented {
                 VStack(spacing: Platform.isTV ? Space.m : Space.s) {
-                    Image(systemName: cue.systemImage)
+                    Image(panelName: cue.systemImage)
                         .font(.system(size: Self.arrowSize, weight: .bold))
                         .offset(nudgeOffset(cue))
                     Text(cue.label)
                         .font(.callout.weight(.semibold))
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .fixedSize()
                 }
                 .padding(.horizontal, Space.l)

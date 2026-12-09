@@ -37,18 +37,17 @@ struct LookupSettingsView: View {
                 NavigationLink {
                     LookupSourcesView()
                 } label: {
-                    Label("Dictionary Sources", systemImage: "books.vertical")
+                    Label("Dictionary Sources", panelImage: "panel.dictionary")
                 }
                 .accessibilityIdentifier("lookupSettings.sources")
             }
         }
         .settingsPage("Japanese Look Up", systemImage: "character.book.closed")
         .task { model.refreshAvailable() }
-        .confirmationDialog("Delete the dictionary?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { model.delete() }
-                .accessibilityIdentifier("lookupSettings.confirmDelete")
-        } message: {
-            Text("Look Up stops working until the dictionary is downloaded again.")
+        .confirmDestructive("Delete the dictionary?", isPresented: $confirmingDelete,
+                            action: "Delete", actionID: "lookupSettings.confirmDelete",
+                            message: "Look Up stops working until the dictionary is downloaded again.") {
+            model.delete()
         }
     }
 
@@ -97,6 +96,10 @@ struct LookupSourcesView: View {
                text: "JLPT levels are unofficial: no official word lists have been published since 2010. They come from Jonathan Waller's JLPT Resources (CC BY), as prepared by stephenmk (CC BY-SA 4.0).",
                links: [("JLPT Resources", "https://www.tanos.co.uk/jlpt/"),
                        ("yomitan-jlpt-vocab", "https://github.com/stephenmk/yomitan-jlpt-vocab")]),
+        Source(id: "kanjivg", title: "Stroke order",
+               text: "Stroke order drawings come from KanjiVG, copyright Ulrich Apel, released under the Creative Commons Attribution-ShareAlike 3.0 licence. They are a separate download that keeps that licence.",
+               links: [("KanjiVG", "https://kanjivg.tagaini.net"),
+                       ("CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/")]),
         Source(id: "database", title: "The dictionary file",
                text: "The dictionary file this app downloads is built from the sources above and is distributed under CC BY-SA 4.0. The files were converted to JSON by the jmdict-simplified project.",
                links: [("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
@@ -114,14 +117,14 @@ struct LookupSourcesView: View {
                     ForEach(source.links, id: \.1) { title, address in
                         if let url = URL(string: address) {
                             Link(destination: url) {
-                                Label(title, systemImage: "arrow.up.right.square")
+                                Label(title, panelImage: "arrow.up.right.square")
                             }
                         }
                     }
                 }
             }
         }
-        .settingsPage("Dictionary Sources", systemImage: "books.vertical")
+        .settingsPage("Dictionary Sources", systemImage: "panel.dictionary")
     }
 }
 
@@ -160,7 +163,7 @@ struct LookupVoiceSettingsView: View {
                     utterance.rate = LookupVoices.rate
                     synthesizer.speak(utterance)
                 } label: {
-                    Label("Play Sample", systemImage: "play.circle")
+                    Label("Play Sample", panelImage: "play.circle")
                 }
                 .accessibilityIdentifier("lookupVoice.sample")
             } header: {
@@ -175,7 +178,7 @@ struct LookupVoiceSettingsView: View {
                         Button {
                             openURL(url)
                         } label: {
-                            Label("Open Settings", systemImage: "gear")
+                            Label("Open Settings", panelImage: "gear")
                         }
                         .accessibilityIdentifier("lookupVoice.openSettings")
                     }

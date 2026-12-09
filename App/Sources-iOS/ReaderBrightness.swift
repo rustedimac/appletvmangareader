@@ -163,7 +163,7 @@ struct ReaderBrightnessIndicator: View {
         ZStack {
             if let level = brightness.indicator {
                 HStack(spacing: Space.m) {
-                    Image(systemName: "sun.max.fill")
+                    Image(panelName: "sun.max.fill")
                         .font(.body.weight(.semibold))
                     ZStack(alignment: .leading) {
                         Capsule().fill(.white.opacity(0.3))
@@ -177,7 +177,7 @@ struct ReaderBrightnessIndicator: View {
                         Text(verbatim: ReaderTouch.brightnessLabel(level))
                     }
                     .font(.footnote.monospacedDigit().weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)

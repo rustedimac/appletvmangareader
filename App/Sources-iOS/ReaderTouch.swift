@@ -107,7 +107,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Not a Button: a button merges its label for accessibility,
                 // and the time left needs to stay its own element.
                 VStack(spacing: 0) {
-                    Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1)
+                    Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1) // full-text: tap opens the whole-title popover
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint("Shows the full title")
                         .accessibilityAction { showsFullTitle = true }
@@ -116,10 +116,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         // over a white page; the smaller size sets it apart.
                         // A long chapter title truncates; the time left stays.
                         HStack(spacing: 0) {
-                            Text(subtitle).lineLimit(1)
+                            Text(subtitle).lineLimit(1) // full-text: tap opens the whole-title popover
                             if let subtitleDetail {
                                 Text(" · \(subtitleDetail)")
-                                    .lineLimit(1)
+                                    .lineLimit(1) // full-text: fixed label
                                     .fixedSize()
                                     .layoutPriority(1)
                                     .accessibilityIdentifier("reader.chrome.timeLeft")
@@ -277,7 +277,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     private func barButton(_ symbol: String, label: String, id: String, grouped: Bool = false,
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
@@ -441,7 +441,7 @@ struct ReaderPageBar: View {
                 Button {
                     session.togglePlay()
                 } label: {
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                    Image(panelName: playing ? "pause.fill" : "play.fill")
                         .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
@@ -457,7 +457,7 @@ struct ReaderPageBar: View {
                         session.openScrubber(fromMenu: false)
                     }
                 } label: {
-                    Image(systemName: "square.grid.2x2")
+                    Image(panelName: "square.grid.2x2")
                         .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
@@ -542,7 +542,7 @@ struct PageCounter: View {
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
         .textStyle(.readerCounter, digits: true)
-        .lineLimit(1)
+        .lineLimit(1) // full-text: fixed label
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

@@ -399,6 +399,8 @@ struct PagedReaderView: View {
                     .allowsHitTesting(false)
                 }
             }
+            // The paper too, so ink stays readable on it under Night.
+            .inkFollowsNight(session.settings.picture)
             .frame(width: size.width, height: size.height)
             .offset(x: swipeOffset)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
@@ -1224,13 +1226,14 @@ private struct SpreadView: View {
         .frame(width: container.width, height: container.height, alignment: .topLeading)
         .pictureAdjustments(session.settings.picture)
         #if os(iOS)
-        // After the picture controls, so they never recolor the ink.
+        // After the picture controls, so only Night (Invert) touches the ink.
         .overlay {
             if let ink {
                 SpreadInkOverlay(annotations: ink,
                                  pages: layout.inkPages(viewport: viewport, transform: transform,
                                                         container: container, scale: scale, session: session),
                                  acceptsInput: false, revision: ink.revision, isAnnotating: false)
+                    .inkFollowsNight(session.settings.picture)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -1509,7 +1512,7 @@ struct PageFailureCard: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "exclamationmark.triangle")
+            Image(panelName: "exclamationmark.triangle")
                 .font(.title2)
                 .foregroundStyle(.secondary)
             Text("Page \(page) didn't load")
@@ -1518,7 +1521,8 @@ struct PageFailureCard: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
+                .fullTextWraps(3)
+                .fullTextMenu(message)
             #if os(tvOS)
             pill
                 // Select presses it, so VoiceOver calls it a button.
@@ -1565,7 +1569,7 @@ private struct PageIndicator: View {
                 if let half {
                     HalfCueBadge(cue: half)
                 } else if viewport.isZoomed {
-                    Label(ReaderMenuOptions.zoomLabel(viewport.zoom), systemImage: "plus.magnifyingglass")
+                    Label(ReaderMenuOptions.zoomLabel(viewport.zoom), panelImage: "plus.magnifyingglass")
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Zoomed \(ReaderMenuOptions.zoomLabel(viewport.zoom))")
                         .accessibilityIdentifier("reader.zoom")
@@ -1691,7 +1695,8 @@ struct ChapterTransitionCard: View {
                 .foregroundStyle(.secondary)
             Text(session.chapter.title)
                 .font(.title2)
-                .lineLimit(2)
+                .fullTextWraps(2)
+                .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
             if let other {
                 Text(edge == .end ? "Next" : "Previous")
@@ -1699,11 +1704,12 @@ struct ChapterTransitionCard: View {
                     .foregroundStyle(.secondary)
                 Text(other.title)
                     .font(.title2)
-                    .lineLimit(2)
+                    .fullTextWraps(2)
+                    .fullTextMenu(other.title)
                     .accessibilityIdentifier("reader.transition.target")
                 // Leaving (or coming back to) the picked release.
                 if edge == .end, let note = session.releaseNote {
-                    Label(note, systemImage: "person.2")
+                    Label(note, panelImage: "person.2")
                         .font(.callout)
                         .foregroundStyle(.tint)
                         .accessibilityIdentifier("reader.transition.release")
