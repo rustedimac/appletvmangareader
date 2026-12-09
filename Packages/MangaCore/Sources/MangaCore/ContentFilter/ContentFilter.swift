@@ -61,10 +61,20 @@ public enum AgeRating: Int, Codable, CaseIterable, Comparable, Sendable, Identif
 public enum ContentLevel: String, Codable, CaseIterable, Comparable, Sendable, Identifiable {
     /// Shown everywhere, as usual.
     case visible
-    /// Listed in Library, Search, Favorites and collections with its title
-    /// and a blurred poster; opening it asks for the parental PIN every
-    /// time. Never on Home, Top Shelf, Bookmarks or reading lists, which
-    /// open the reader or show pages without the series page.
+    /// "Not on Home": left off Home and Top Shelf, and otherwise as usual
+    /// (Library, Search, Favorites, collections, Bookmarks, History), with
+    /// its cover as it is. Opens freely.
+    case offHome
+    /// "Blurred": like `offHome`, with the cover blurred wherever it's
+    /// listed. Opens freely: no PIN is asked for and none has to be set.
+    case coverBlurred
+    /// "Blurred and Locked" (saved as `blurred`, which is what Blurred
+    /// meant before `coverBlurred` existed, so saved choices keep their
+    /// behaviour): listed in Library, Search, Favorites and collections
+    /// with its title and a blurred poster; opening it asks for the
+    /// parental PIN every time. Never on Home, Top Shelf, Bookmarks,
+    /// History or reading lists, which open the reader or show pages
+    /// without the series page.
     case blurred
     /// Gone everywhere, as if the server didn't have it.
     case hidden
@@ -74,8 +84,10 @@ public enum ContentLevel: String, Codable, CaseIterable, Comparable, Sendable, I
     private var rank: Int {
         switch self {
         case .visible: return 0
-        case .blurred: return 1
-        case .hidden: return 2
+        case .offHome: return 1
+        case .coverBlurred: return 2
+        case .blurred: return 3
+        case .hidden: return 4
         }
     }
 
@@ -84,22 +96,44 @@ public enum ContentLevel: String, Codable, CaseIterable, Comparable, Sendable, I
     public var title: String {
         switch self {
         case .visible: return "Visible"
-        case .blurred: return "Blurred"
+        case .offHome: return "Not on Home"
+        case .coverBlurred: return "Blurred"
+        case .blurred: return "Blurred and Locked"
         case .hidden: return "Hidden"
         }
     }
+
+    /// The levels between Visible and Hidden, mildest first: all of them
+    /// keep a series off Home and Top Shelf and in Library.
+    public static let partial: [ContentLevel] = [.offHome, .coverBlurred, .blurred]
+
+    /// The partial levels that open freely (no PIN).
+    public static let mild: [ContentLevel] = [.offHome, .coverBlurred]
+
+    /// The strictest level that still opens without the PIN: what lists
+    /// that open the reader directly (Bookmarks, History, reading lists)
+    /// may show.
+    public static let strictestOpen: ContentLevel = .coverBlurred
+
+    /// Whether the cover is blurred wherever the series is listed.
+    public var blursCover: Bool { self == .coverBlurred || self == .blurred }
+
+    /// Whether opening the series asks for the parental PIN (when one is set).
+    public var asksPIN: Bool { self == .blurred }
 }
 
 /// What a profile is not allowed to see, on every server. Libraries and
 /// categories are chosen per server (`ProfileServerSettings.selectedCategoryIDs`);
 /// this covers what cuts across servers: genres, tags and an age limit.
 ///
-/// Each genre and tag is Visible, Blurred or Hidden (`ContentLevel`); so is
-/// whatever is over the age limit. `hiddenGenres`/`hiddenTags` hold the
-/// Hidden ones, `blurredGenres`/`blurredTags` the Blurred ones (never both).
-/// Server clients only ever see the Hidden half (`hidingPart`) or the
-/// Blurred half (`blurringPart`) through `hiddenSeriesIDs(for:)`, so each
-/// client's filter code is the same for both levels.
+/// Each genre and tag has a `ContentLevel`; so does whatever is over the
+/// age limit. `hiddenGenres`/`hiddenTags` hold the Hidden ones,
+/// `blurredGenres`/`blurredTags` the Blurred and Locked ones, and
+/// `mildGenres`/`mildTags` the Not on Home and Blurred ones (a name is in
+/// one place only). Server clients only ever see one level at a time,
+/// written as a filter that hides it (`part(_:)`), through
+/// `hiddenSeriesIDs(for:)`, so each client's filter code is the same for
+/// every level.
 ///
 /// Genre and tag names are matched without regard to case, accents or
 /// surrounding spaces, so hiding "Horror" also hides "horror".
@@ -112,6 +146,11 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     public var blurredGenres: Set<String>
     /// Tags whose series show blurred and need the PIN to open.
     public var blurredTags: Set<String>
+    /// Genres at the levels that open freely (`ContentLevel.mild`: Not on
+    /// Home, Blurred), by display name.
+    public var mildGenres: [String: ContentLevel]
+    /// Tags at the levels that open freely, by display name.
+    public var mildTags: [String: ContentLevel]
     /// The highest age rating shown, or nil for no limit (Kavita and Komga).
     public var maxAgeRating: AgeRating?
     /// With an age limit, also hide series that have no rating. Most
@@ -119,7 +158,7 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     /// off by default.
     public var hideUnrated: Bool
     /// What happens to series over the age limit (and unrated ones, with
-    /// `hideUnrated`): `.hidden` (the default) or `.blurred`.
+    /// `hideUnrated`): `.hidden` (the default) or one of the partial levels.
     public var ageLimitLevel: ContentLevel
     /// One server's libraries or categories set to Hidden or Blurred
     /// (`ContentRules.categoryLevels`), by `MangaCategory.id`. Only in the
@@ -128,10 +167,13 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     /// `ContentRules`. Matched against `SeriesSummary.memberCategoryIDs`.
     public var hiddenCategoryIDs: Set<String> = []
     public var blurredCategoryIDs: Set<String> = []
+    /// The same for the levels that open freely, id to level.
+    public var mildCategoryLevels: [String: ContentLevel] = [:]
 
     public init(hiddenGenres: Set<String> = [], hiddenTags: Set<String> = [], maxAgeRating: AgeRating? = nil,
                 hideUnrated: Bool = false, blurredGenres: Set<String> = [], blurredTags: Set<String> = [],
-                ageLimitLevel: ContentLevel = .hidden) {
+                ageLimitLevel: ContentLevel = .hidden,
+                mildGenres: [String: ContentLevel] = [:], mildTags: [String: ContentLevel] = [:]) {
         self.hiddenGenres = hiddenGenres
         self.hiddenTags = hiddenTags
         self.maxAgeRating = maxAgeRating
@@ -141,12 +183,18 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         let hiddenG = Set(hiddenGenres.map(Self.normalize)), hiddenT = Set(hiddenTags.map(Self.normalize))
         self.blurredGenres = blurredGenres.filter { !hiddenG.contains(Self.normalize($0)) }
         self.blurredTags = blurredTags.filter { !hiddenT.contains(Self.normalize($0)) }
+        // The stricter level wins for the same name here too.
+        let takenG = hiddenG.union(self.blurredGenres.map(Self.normalize))
+        let takenT = hiddenT.union(self.blurredTags.map(Self.normalize))
+        self.mildGenres = mildGenres.filter { ContentLevel.mild.contains($0.value) && !takenG.contains(Self.normalize($0.key)) }
+        self.mildTags = mildTags.filter { ContentLevel.mild.contains($0.value) && !takenT.contains(Self.normalize($0.key)) }
     }
 
     public static let none = ContentFilter()
 
     enum CodingKeys: String, CodingKey {
         case hiddenGenres, hiddenTags, maxAgeRating, hideUnrated, blurredGenres, blurredTags, ageLimitLevel
+        case mildGenres = "genreLevels", mildTags = "tagLevels"
     }
 
     /// Tolerant, like all saved data (see `TolerantDecoding.swift`): a
@@ -156,14 +204,31 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     /// Saved filters from before Blurred existed have only `hiddenGenres`
     /// and `hiddenTags`, and those stay Hidden. Blurred names are saved in
     /// `hiddenGenres` too (see `encode(to:)`), so a build that doesn't know
-    /// Blurred hides them rather than showing them: it fails closed.
+    /// Blurred hides them rather than showing them: it fails closed. The
+    /// same goes for the Not on Home and Blurred names (`genreLevels`,
+    /// `tagLevels`); a level this build can't read leaves its name Hidden.
+    /// A saved `blurredGenres` name is Blurred and Locked, as it always was.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let blurredG = Set(c.tolerantArray(.blurredGenres) as [String])
         let blurredT = Set(c.tolerantArray(.blurredTags) as [String])
         let blurredGKeys = Set(blurredG.map(Self.normalize)), blurredTKeys = Set(blurredT.map(Self.normalize))
-        hiddenGenres = Set((c.tolerantArray(.hiddenGenres) as [String]).filter { !blurredGKeys.contains(Self.normalize($0)) })
-        hiddenTags = Set((c.tolerantArray(.hiddenTags) as [String]).filter { !blurredTKeys.contains(Self.normalize($0)) })
+        func mild(_ key: CodingKeys, not taken: Set<String>) -> [String: ContentLevel] {
+            let raw: [String: String] = c.tolerant(key) ?? [:]
+            var out: [String: ContentLevel] = [:]
+            for (name, value) in raw {
+                guard let level = ContentLevel(rawValue: value), ContentLevel.mild.contains(level),
+                      !taken.contains(Self.normalize(name)) else { continue }
+                out[name] = level
+            }
+            return out
+        }
+        mildGenres = mild(.mildGenres, not: blurredGKeys)
+        mildTags = mild(.mildTags, not: blurredTKeys)
+        let notHiddenG = blurredGKeys.union(mildGenres.keys.map(Self.normalize))
+        let notHiddenT = blurredTKeys.union(mildTags.keys.map(Self.normalize))
+        hiddenGenres = Set((c.tolerantArray(.hiddenGenres) as [String]).filter { !notHiddenG.contains(Self.normalize($0)) })
+        hiddenTags = Set((c.tolerantArray(.hiddenTags) as [String]).filter { !notHiddenT.contains(Self.normalize($0)) })
         blurredGenres = blurredG
         blurredTags = blurredT
         // An age limit this build can't read (from a newer build, say)
@@ -176,55 +241,109 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         hideUnrated = c.tolerant(.hideUnrated, default: false)
         // Unreadable or "visible" (never written) falls back to Hidden.
         let level: ContentLevel = c.tolerant(.ageLimitLevel, default: .hidden)
-        ageLimitLevel = level == .blurred ? .blurred : .hidden
+        ageLimitLevel = level == .visible ? .hidden : level
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        // Blurred names also go in the Hidden lists, for builds that don't
-        // know Blurred (they hide those series); this build takes them back
-        // out when it reads `blurredGenres`.
-        try c.encode(hiddenGenres.union(blurredGenres).sorted(), forKey: .hiddenGenres)
-        try c.encode(hiddenTags.union(blurredTags).sorted(), forKey: .hiddenTags)
+        // Names at the partial levels also go in the Hidden lists, for
+        // builds that don't know those levels (they hide those series);
+        // this build takes them back out when it reads `blurredGenres` and
+        // `genreLevels`.
+        try c.encode(hiddenGenres.union(blurredGenres).union(mildGenres.keys).sorted(), forKey: .hiddenGenres)
+        try c.encode(hiddenTags.union(blurredTags).union(mildTags.keys).sorted(), forKey: .hiddenTags)
         try c.encodeIfPresent(maxAgeRating, forKey: .maxAgeRating)
         try c.encode(hideUnrated, forKey: .hideUnrated)
         if !blurredGenres.isEmpty { try c.encode(blurredGenres.sorted(), forKey: .blurredGenres) }
         if !blurredTags.isEmpty { try c.encode(blurredTags.sorted(), forKey: .blurredTags) }
         if ageLimitLevel != .hidden { try c.encode(ageLimitLevel, forKey: .ageLimitLevel) }
+        if !mildGenres.isEmpty { try c.encode(mildGenres.mapValues(\.rawValue), forKey: .mildGenres) }
+        if !mildTags.isEmpty { try c.encode(mildTags.mapValues(\.rawValue), forKey: .mildTags) }
     }
 
-    /// False when the filter hides and blurs nothing.
-    public var isActive: Bool { hidesAnything || blursAnything }
+    /// False when every series is Visible.
+    public var isActive: Bool { hidesAnything || keepsAnythingOffHome }
 
     /// True when some series can be Hidden.
     public var hidesAnything: Bool { hidesByMetadata || !hiddenCategoryIDs.isEmpty }
 
-    /// True when some series can be Blurred.
-    public var blursAnything: Bool { blursByMetadata || !blurredCategoryIDs.isEmpty }
+    /// True when some series can be at a partial level (Not on Home,
+    /// Blurred, Blurred and Locked): off Home, still in Library.
+    public var keepsAnythingOffHome: Bool { ContentLevel.partial.contains(where: uses) }
 
-    /// Genres, tags or the age limit hide something: the server has to be
-    /// asked which series (`MangaServer.seriesGate(for:)`).
-    public var hidesByMetadata: Bool {
-        !hiddenGenres.isEmpty || !hiddenTags.isEmpty || (maxAgeRating != nil && ageLimitLevel == .hidden)
+    /// True when some series can show with a blurred cover (Blurred, or
+    /// Blurred and Locked).
+    public var blursAnything: Bool { uses(.coverBlurred) || uses(.blurred) }
+
+    /// True when some series can ask for the parental PIN (Blurred and Locked).
+    public var locksAnything: Bool { uses(.blurred) }
+
+    /// Whether anything (genre, tag, age limit, library or category) is
+    /// set to `level`.
+    public func uses(_ level: ContentLevel) -> Bool {
+        usesByMetadata(level) || !categoryIDs(at: level).isEmpty
     }
 
-    /// Genres, tags or the age limit blur something.
-    public var blursByMetadata: Bool {
-        !blurredGenres.isEmpty || !blurredTags.isEmpty || (maxAgeRating != nil && ageLimitLevel == .blurred)
+    /// Genres, tags or the age limit put something at `level`: the server
+    /// has to be asked which series (`MangaServer.seriesGate(for:)`).
+    public func usesByMetadata(_ level: ContentLevel) -> Bool {
+        level != .visible
+            && (!genres(at: level).isEmpty || !tags(at: level).isEmpty || (maxAgeRating != nil && ageLimitLevel == level))
     }
+
+    /// Genres, tags or the age limit hide something.
+    public var hidesByMetadata: Bool { usesByMetadata(.hidden) }
+
+    /// Genres, tags or the age limit put something at a partial level.
+    public var blursByMetadata: Bool { ContentLevel.partial.contains(where: usesByMetadata) }
 
     /// Whether a server must report a `SeriesGate` for this filter. Library
     /// and category levels don't need one: series carry their library.
     public var needsGate: Bool { hidesByMetadata || blursByMetadata }
 
+    /// The genres set to `level`.
+    public func genres(at level: ContentLevel) -> Set<String> {
+        switch level {
+        case .visible: return []
+        case .hidden: return hiddenGenres
+        case .blurred: return blurredGenres
+        case .offHome, .coverBlurred: return Set(mildGenres.filter { $0.value == level }.keys)
+        }
+    }
+
+    /// The tags set to `level`.
+    public func tags(at level: ContentLevel) -> Set<String> {
+        switch level {
+        case .visible: return []
+        case .hidden: return hiddenTags
+        case .blurred: return blurredTags
+        case .offHome, .coverBlurred: return Set(mildTags.filter { $0.value == level }.keys)
+        }
+    }
+
+    /// This server's libraries and categories set to `level`.
+    public func categoryIDs(at level: ContentLevel) -> Set<String> {
+        switch level {
+        case .visible: return []
+        case .hidden: return hiddenCategoryIDs
+        case .blurred: return blurredCategoryIDs
+        case .offHome, .coverBlurred: return Set(mildCategoryLevels.filter { $0.value == level }.keys)
+        }
+    }
+
+    /// Whether any library or category has a level.
+    public var hasCategoryLevels: Bool {
+        !hiddenCategoryIDs.isEmpty || !blurredCategoryIDs.isEmpty || !mildCategoryLevels.isEmpty
+    }
+
     /// The level a series gets from its libraries or categories alone: the
     /// strictest among them. A series whose library isn't known shows, the
     /// same as with a profile's library choices.
     public func categoryLevel(of series: SeriesSummary) -> ContentLevel {
-        guard !hiddenCategoryIDs.isEmpty || !blurredCategoryIDs.isEmpty,
-              let ids = series.memberCategoryIDs else { return .visible }
+        guard hasCategoryLevels, let ids = series.memberCategoryIDs else { return .visible }
         if ids.contains(where: hiddenCategoryIDs.contains) { return .hidden }
-        return ids.contains(where: blurredCategoryIDs.contains) ? .blurred : .visible
+        if ids.contains(where: blurredCategoryIDs.contains) { return .blurred }
+        return ids.compactMap { mildCategoryLevels[$0] }.max() ?? .visible
     }
 
     /// The same filter with one server's library and category levels.
@@ -232,49 +351,48 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         var f = self
         f.hiddenCategoryIDs = Set(levels.filter { $0.value == .hidden }.keys)
         f.blurredCategoryIDs = Set(levels.filter { $0.value == .blurred }.keys)
+        f.mildCategoryLevels = levels.filter { ContentLevel.mild.contains($0.value) }
         return f
     }
 
     /// The strictest of several filters, item by item: a genre Hidden in one
-    /// and Blurred in another is Hidden; the lowest age limit wins, Hidden
-    /// over Blurred, and unrated series are left out if any filter did.
+    /// and Blurred in another is Hidden; the lowest age limit wins, with
+    /// the strictest level among the limits, and unrated series are left
+    /// out if any filter did.
     /// Used to move each profile's own choices into the one set every
     /// profile shares (`ContentRules`).
     public static func strictest(_ filters: [ContentFilter]) -> ContentFilter {
         var out = ContentFilter()
         for f in filters {
-            for g in f.blurredGenres where out.level(ofGenre: g) < .blurred { out.setGenre(g, level: .blurred) }
-            for g in f.hiddenGenres { out.setGenre(g, level: .hidden) }
-            for t in f.blurredTags where out.level(ofTag: t) < .blurred { out.setTag(t, level: .blurred) }
-            for t in f.hiddenTags { out.setTag(t, level: .hidden) }
+            for level in ContentLevel.partial + [.hidden] {
+                for g in f.genres(at: level) where out.level(ofGenre: g) < level { out.setGenre(g, level: level) }
+                for t in f.tags(at: level) where out.level(ofTag: t) < level { out.setTag(t, level: level) }
+            }
             if let limit = f.maxAgeRating {
                 out.maxAgeRating = out.maxAgeRating.map { min($0, limit) } ?? limit
                 if f.hideUnrated { out.hideUnrated = true }
-                if f.ageLimitLevel == .hidden { out.ageLimitLevel = .hidden }
             }
         }
-        // Blurred only when every limit that was set blurred.
-        let limits = filters.filter { $0.maxAgeRating != nil }
-        if !limits.isEmpty { out.ageLimitLevel = limits.allSatisfy { $0.ageLimitLevel == .blurred } ? .blurred : .hidden }
+        // The strictest level among the limits that were set.
+        if let level = filters.filter({ $0.maxAgeRating != nil }).map(\.ageLimitLevel).max() { out.ageLimitLevel = level }
         return out
     }
 
-    /// Only what this filter hides, as a filter of its own (no Blurred).
-    /// Server clients get this one to find the Hidden series.
-    public var hidingPart: ContentFilter {
-        ContentFilter(hiddenGenres: hiddenGenres, hiddenTags: hiddenTags,
-                      maxAgeRating: ageLimitLevel == .hidden ? maxAgeRating : nil,
-                      hideUnrated: ageLimitLevel == .hidden && maxAgeRating != nil && hideUnrated)
+    /// What this filter puts at `level`, written as a filter that hides
+    /// it, so a server client's `hiddenSeriesIDs(for:)` finds the series
+    /// at any level with the same code that finds Hidden ones.
+    public func part(_ level: ContentLevel) -> ContentFilter {
+        ContentFilter(hiddenGenres: genres(at: level), hiddenTags: tags(at: level),
+                      maxAgeRating: ageLimitLevel == level ? maxAgeRating : nil,
+                      hideUnrated: ageLimitLevel == level && maxAgeRating != nil && hideUnrated)
     }
 
-    /// What this filter blurs, written as a filter that hides it, so a
-    /// server client's `hiddenSeriesIDs(for:)` finds the Blurred series
-    /// with the same code that finds Hidden ones.
-    public var blurringPart: ContentFilter {
-        ContentFilter(hiddenGenres: blurredGenres, hiddenTags: blurredTags,
-                      maxAgeRating: ageLimitLevel == .blurred ? maxAgeRating : nil,
-                      hideUnrated: ageLimitLevel == .blurred && maxAgeRating != nil && hideUnrated)
-    }
+    /// Only what this filter hides, as a filter of its own.
+    /// Server clients get this one to find the Hidden series.
+    public var hidingPart: ContentFilter { part(.hidden) }
+
+    /// What this filter blurs and locks, written as a filter that hides it.
+    public var blurringPart: ContentFilter { part(.blurred) }
 
     /// Matching key for a genre or tag name.
     public static func normalize(_ name: String) -> String {
@@ -290,28 +408,35 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     public func isGenreHidden(_ name: String) -> Bool { hiddenGenreKeys.contains(Self.normalize(name)) }
     public func isTagHidden(_ name: String) -> Bool { hiddenTagKeys.contains(Self.normalize(name)) }
 
-    /// Visible, Blurred or Hidden, for one genre.
+    /// One genre's level.
     public func level(ofGenre name: String) -> ContentLevel {
         let key = Self.normalize(name)
         if hiddenGenreKeys.contains(key) { return .hidden }
-        return blurredGenreKeys.contains(key) ? .blurred : .visible
+        if blurredGenreKeys.contains(key) { return .blurred }
+        return Self.mildLevel(key, in: mildGenres)
     }
 
-    /// Visible, Blurred or Hidden, for one tag.
+    /// One tag's level.
     public func level(ofTag name: String) -> ContentLevel {
         let key = Self.normalize(name)
         if hiddenTagKeys.contains(key) { return .hidden }
-        return blurredTagKeys.contains(key) ? .blurred : .visible
+        if blurredTagKeys.contains(key) { return .blurred }
+        return Self.mildLevel(key, in: mildTags)
+    }
+
+    private static func mildLevel(_ key: String, in levels: [String: ContentLevel]) -> ContentLevel {
+        guard !levels.isEmpty else { return .visible }
+        return levels.filter { normalize($0.key) == key }.values.max() ?? .visible
     }
 
     /// Sets a genre's level, keeping one entry per normalized name.
     public mutating func setGenre(_ name: String, level: ContentLevel) {
-        Self.set(name, level: level, hidden: &hiddenGenres, blurred: &blurredGenres)
+        Self.set(name, level: level, hidden: &hiddenGenres, blurred: &blurredGenres, mild: &mildGenres)
     }
 
     /// Sets a tag's level, keeping one entry per normalized name.
     public mutating func setTag(_ name: String, level: ContentLevel) {
-        Self.set(name, level: level, hidden: &hiddenTags, blurred: &blurredTags)
+        Self.set(name, level: level, hidden: &hiddenTags, blurred: &blurredTags, mild: &mildTags)
     }
 
     /// Hides or shows a genre, keeping one entry per normalized name.
@@ -323,14 +448,17 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         setTag(name, level: hidden ? .hidden : .visible)
     }
 
-    private static func set(_ name: String, level: ContentLevel, hidden: inout Set<String>, blurred: inout Set<String>) {
+    private static func set(_ name: String, level: ContentLevel, hidden: inout Set<String>, blurred: inout Set<String>,
+                            mild: inout [String: ContentLevel]) {
         let key = normalize(name)
         hidden = hidden.filter { normalize($0) != key }
         blurred = blurred.filter { normalize($0) != key }
+        mild = mild.filter { normalize($0.key) != key }
         guard !key.isEmpty else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         switch level {
         case .visible: break
+        case .offHome, .coverBlurred: mild[trimmed] = level
         case .blurred: blurred.insert(trimmed)
         case .hidden: hidden.insert(trimmed)
         }
@@ -361,7 +489,7 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     /// its genres, tags and age rating.
     public func level(genres: [String], tags: [String] = [], ageRating: AgeRating? = nil,
                       supportsAgeRating: Bool = true) -> ContentLevel {
-        let levels = genres.map(level(ofGenre:)) + tags.map(level(ofTag:))
+        let levels: [ContentLevel] = genres.map(level(ofGenre:)) + tags.map(level(ofTag:))
             + (supportsAgeRating && hidesRating(ageRating) ? [ageLimitLevel] : [])
         return levels.max() ?? .visible
     }
@@ -371,18 +499,33 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         guard isActive else { return "none" }
         let g = hiddenGenreKeys.sorted().joined(separator: ",")
         let t = hiddenTagKeys.sorted().joined(separator: ",")
-        let a = maxAgeRating.map { "\($0.rawValue)\(hideUnrated ? "u" : "")\(ageLimitLevel == .blurred ? "b" : "")" } ?? "-"
+        func ageMark(_ level: ContentLevel) -> String {
+            switch level {
+            case .blurred: return "b"
+            case .coverBlurred: return "c"
+            case .offHome: return "o"
+            case .hidden, .visible: return ""
+            }
+        }
+        let a = maxAgeRating.map { "\($0.rawValue)\(hideUnrated ? "u" : "")\(ageMark(ageLimitLevel))" } ?? "-"
         var key = "g:\(g)|t:\(t)|a:\(a)"
         if !blurredGenres.isEmpty || !blurredTags.isEmpty {
             key += "|bg:\(blurredGenreKeys.sorted().joined(separator: ","))|bt:\(blurredTagKeys.sorted().joined(separator: ","))"
         }
+        func mild(_ levels: [String: ContentLevel], normalized: Bool) -> String {
+            levels.map { "\(normalized ? Self.normalize($0.key) : $0.key)=\($0.value.rawValue)" }.sorted().joined(separator: ",")
+        }
+        if !mildGenres.isEmpty || !mildTags.isEmpty {
+            key += "|mg:\(mild(mildGenres, normalized: true))|mt:\(mild(mildTags, normalized: true))"
+        }
         if !hiddenCategoryIDs.isEmpty || !blurredCategoryIDs.isEmpty {
             key += "|hc:\(hiddenCategoryIDs.sorted().joined(separator: ","))|bc:\(blurredCategoryIDs.sorted().joined(separator: ","))"
         }
+        if !mildCategoryLevels.isEmpty { key += "|mc:\(mild(mildCategoryLevels, normalized: false))" }
         return key
     }
 
-    /// One line for Settings: "Hides 2 genres, 1 tag · Blurs 1 genre · Up to Teen".
+    /// One line for Settings: "Hides 2 genres, 1 tag · Blurs 1 genre · 1 genre not on Home · Up to Teen".
     public var summary: String {
         guard isActive else { return "Everything is shown" }
         var parts: [String] = []
@@ -395,35 +538,64 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         }
         let hidden = list(hiddenGenres, hiddenTags)
         if !hidden.isEmpty { parts.append("Hides " + hidden) }
-        let blurred = list(blurredGenres, blurredTags)
+        let blurred = list(blurredGenres.union(genres(at: .coverBlurred)), blurredTags.union(tags(at: .coverBlurred)))
         if !blurred.isEmpty { parts.append("Blurs " + blurred) }
+        let offHome = list(genres(at: .offHome), tags(at: .offHome))
+        if !offHome.isEmpty { parts.append(offHome + " not on Home") }
         if let max = maxAgeRating {
-            parts.append("Up to \(max.title)" + (ageLimitLevel == .blurred ? ", others blurred" : ""))
+            let others: String
+            switch ageLimitLevel {
+            case .blurred, .coverBlurred: others = ", others blurred"
+            case .offHome: others = ", others not on Home"
+            case .hidden, .visible: others = ""
+            }
+            parts.append("Up to \(max.title)" + others)
         }
         return parts.joined(separator: " · ")
     }
 }
 
-/// Which of a server's series a profile's filter hides and which it blurs.
-/// A series in both lists is Hidden (the most restrictive level wins).
+/// Which of a server's series a profile's filter puts at each level.
+/// A series in several lists takes the most restrictive level.
 public struct SeriesGate: Hashable, Sendable {
     public var hidden: Set<String>
+    /// Blurred and Locked.
     public var blurred: Set<String>
+    /// Blurred (cover only, opens freely).
+    public var coverBlurred: Set<String>
+    /// Not on Home.
+    public var offHome: Set<String>
 
-    public init(hidden: Set<String> = [], blurred: Set<String> = []) {
+    public init(hidden: Set<String> = [], blurred: Set<String> = [], coverBlurred: Set<String> = [],
+                offHome: Set<String> = []) {
         self.hidden = hidden
         self.blurred = blurred.subtracting(hidden)
+        self.coverBlurred = coverBlurred.subtracting(hidden).subtracting(blurred)
+        self.offHome = offHome.subtracting(hidden).subtracting(blurred).subtracting(coverBlurred)
     }
 
     public static let open = SeriesGate()
 
     public func level(of seriesID: String) -> ContentLevel {
         if hidden.contains(seriesID) { return .hidden }
-        return blurred.contains(seriesID) ? .blurred : .visible
+        if blurred.contains(seriesID) { return .blurred }
+        if coverBlurred.contains(seriesID) { return .coverBlurred }
+        return offHome.contains(seriesID) ? .offHome : .visible
     }
 
-    /// Hidden and Blurred together: what Home and Top Shelf leave out.
-    public var notOnHome: Set<String> { hidden.union(blurred) }
+    /// The series at one level.
+    public func ids(at level: ContentLevel) -> Set<String> {
+        switch level {
+        case .visible: return []
+        case .offHome: return offHome
+        case .coverBlurred: return coverBlurred
+        case .blurred: return blurred
+        case .hidden: return hidden
+        }
+    }
+
+    /// Everything that isn't Visible: what Home and Top Shelf leave out.
+    public var notOnHome: Set<String> { hidden.union(blurred).union(coverBlurred).union(offHome) }
 }
 
 /// The genres and tags a server knows about, for the filter checklist.
@@ -453,8 +625,8 @@ public struct ContentFacets: Hashable, Sendable {
             }
             return byKey.values.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         }
-        return ContentFacets(genres: merge(all.map(\.genres), filter.hiddenGenres.union(filter.blurredGenres)),
-                             tags: merge(all.map(\.tags), filter.hiddenTags.union(filter.blurredTags)),
+        return ContentFacets(genres: merge(all.map(\.genres), filter.hiddenGenres.union(filter.blurredGenres).union(filter.mildGenres.keys)),
+                             tags: merge(all.map(\.tags), filter.hiddenTags.union(filter.blurredTags).union(filter.mildTags.keys)),
                              supportsAgeRating: all.contains(where: \.supportsAgeRating))
     }
 
@@ -501,7 +673,8 @@ public enum ContentVisibility {
     }
 
     /// Series at or below `maxLevel`: `.visible` for Home-style lists
-    /// (Continue Reading, Top Shelf, Bookmarks), `.blurred` for
+    /// (Continue Reading, Top Shelf), `.strictestOpen` for lists that open
+    /// the reader directly (Bookmarks, History), `.blurred` for
     /// Library-style lists (Favorites) that show Blurred series blurred.
     public static func visible(_ series: [SeriesSummary], filter: ContentFilter, gates: [UUID: SeriesGate],
                                upTo maxLevel: ContentLevel) -> [SeriesSummary] {

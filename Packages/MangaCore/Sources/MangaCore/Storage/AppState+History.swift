@@ -82,7 +82,7 @@ public extension AppState {
         }
         let allowed = Set(ContentVisibility.visible(listed.map(\.series),
                                                     filter: { contentFilter(profile: profile, server: $0) },
-                                                    gates: gates, upTo: .visible).map(\.ref))
+                                                    gates: gates, upTo: .strictestOpen).map(\.ref))
         return listed.filter { allowed.contains($0.series.ref) }
             .sorted { ($0.readAt, $0.series.title) > ($1.readAt, $1.series.title) }
     }
@@ -153,8 +153,9 @@ public extension AppState {
             !hidesServer($0.ref.serverID, from: profile)
                 && serverSettings(profile: profile, server: $0.ref.serverID).includes($0)
         }
+        // The same series History names: locked ones stay unnamed.
         let allowed = ContentVisibility.visible(listed, filter: { contentFilter(profile: profile, server: $0) },
-                                                gates: gates, upTo: .visible)
+                                                gates: gates, upTo: .strictestOpen)
         return Dictionary(allowed.map { ($0.ref.storageKey, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
