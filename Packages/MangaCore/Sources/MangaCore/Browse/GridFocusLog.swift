@@ -1,7 +1,7 @@
 import Foundation
 
-/// One entry of the poster grid's focus log: focus reaching a poster, or
-/// the screen missing frames while a grid is on screen. Settings >
+/// One entry of the poster grid's focus log: focus reaching or leaving a
+/// poster, or the screen missing frames while a grid is on screen. Settings >
 /// Diagnostics > Grid Focus lists them, to find what a Down press in an
 /// Apple TV grid waits on (John 2026-12-09: "it has to wait for the
 /// initial row down animation to finish before i can click down", every
@@ -17,6 +17,12 @@ public struct GridFocusEvent: Sendable, Identifiable, Equatable {
                    sincePrevious: TimeInterval?)
         /// The screen showed no new frame for `seconds`.
         case stall(seconds: TimeInterval)
+        /// Focus left the grid's posters: to another control on the page,
+        /// or to nothing, as when Apple TV's quick scroll takes over and
+        /// slides the page on its own (John 2026-12-09: three Up presses
+        /// "sent me right back up to the top"). The next focus entry says
+        /// where it came back.
+        case left
     }
 
     public let id: Int
@@ -100,6 +106,13 @@ public final class GridFocusLog: @unchecked Sendable {
         guard seconds >= Self.stallThreshold else { return }
         let time = now()
         lock.withLock { append(.stall(seconds: seconds), at: time, previousRow: nil) }
+    }
+
+    /// Focus left the grid's posters. The next focus move still counts
+    /// from the last poster, so its direction shows how far the page went.
+    public func recordLeft() {
+        let time = now()
+        lock.withLock { append(.left, at: time, previousRow: lastFocus?.row) }
     }
 
     /// Empties the log and counts time from now.

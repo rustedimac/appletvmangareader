@@ -29,6 +29,12 @@ enum GridFocusRecording {
         if let event = log.events.last { logger.notice("\(GridFocusLogText.line(event), privacy: .public)") }
     }
 
+    static func left() {
+        let log = GridFocusLog.shared
+        log.recordLeft()
+        if let event = log.events.last { logger.notice("\(GridFocusLogText.line(event), privacy: .public)") }
+    }
+
     static func stall(seconds: TimeInterval) {
         guard seconds >= GridFocusLog.stallThreshold else { return }
         let log = GridFocusLog.shared
@@ -63,9 +69,12 @@ struct GridFocusRecorder: View {
 
     var body: some View {
         Color.clear
-            .onChange(of: focus.wrappedValue) { _, ref in
-                guard let ref, let index = series.firstIndex(where: { $0.ref == ref }) else { return }
-                GridFocusRecording.focus(index: index, columns: columns, built: built)
+            .onChange(of: focus.wrappedValue) { old, ref in
+                if let ref, let index = series.firstIndex(where: { $0.ref == ref }) {
+                    GridFocusRecording.focus(index: index, columns: columns, built: built)
+                } else if let old, series.contains(where: { $0.ref == old }) {
+                    GridFocusRecording.left()
+                }
             }
             .background(FrameGapWatcher())
     }
@@ -103,7 +112,8 @@ private final class FrameGapView: UIView {
 /// The log as text: each row's line, and the whole log to read on a Mac.
 enum GridFocusLogText {
     /// "+3.52 s · Down to row 4, column 2 of 6 · 0 rows built below · 420 ms after the last move"
-    /// or "+3.60 s · Stall · 180 ms without a frame".
+    /// "+3.60 s · Stall · 180 ms without a frame", or
+    /// "+3.70 s · Left the posters".
     static func line(_ event: GridFocusEvent) -> String {
         let time = "+" + String(format: "%.2f s", event.at)
         switch event.kind {
@@ -114,6 +124,8 @@ enum GridFocusLogText {
             return parts.joined(separator: " · ")
         case let .stall(seconds):
             return [time, "Stall", "\(GridFocusLog.format(seconds)) without a frame"].joined(separator: " · ")
+        case .left:
+            return [time, "Left the posters"].joined(separator: " · ")
         }
     }
 
