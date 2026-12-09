@@ -57,6 +57,19 @@ final class GridFocusLogTests: XCTestCase {
         XCTAssertNil(log.events[0].rowsBuiltBelow)
     }
 
+    func testLeavingThePostersIsLoggedAndTheReturnCountsFromTheLastPoster() {
+        let log = GridFocusLog()
+        log.recordFocus(index: 200, columns: 6, firstBuilt: 180, lastBuilt: 230) // row 33
+        log.recordLeft()
+        log.recordFocus(index: 2, columns: 6, firstBuilt: 0, lastBuilt: 40) // row 0
+        let events = log.events
+        XCTAssertEqual(events.map(\.kind)[1], .left)
+        XCTAssertNil(events[1].direction)
+        XCTAssertNil(events[1].rowsBuiltBelow)
+        XCTAssertEqual(events[2].previousRow, 33, "the return is measured from the poster focus left")
+        XCTAssertEqual(events[2].direction, "Up")
+    }
+
     func testKeepsOnlyTheNewestEntriesAndClears() {
         let log = GridFocusLog(capacity: 3)
         for i in 0..<5 { log.recordFocus(index: i, columns: 1, firstBuilt: 0, lastBuilt: 10) }
