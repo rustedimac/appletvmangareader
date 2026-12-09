@@ -3,7 +3,8 @@
 Start with the project tracker sheet's **Handoff & Continuity** tab, and update
 your own rows on merge or decision (rules: `docs/TRACKER_RULES.md` in
 `rustedimac/project-tracker`). Ship through PRs, never push to `main`. Mac
-simulator jobs go through the queue in `docs/CI.md`.
+simulator jobs go through the queue in `docs/CI.md`; its "For threads: working
+with CI" rules say what to do with a red or waiting run.
 A switch or picker shows or hides rows only below itself, never above it, so
 the page never jumps (`docs/DESIGN_GUIDE.md`, "Switches add rows below
 themselves"; `tools/check_switch_rows.py` and `SettingsSwitchStabilityUITests`
