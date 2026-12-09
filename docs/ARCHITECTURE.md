@@ -646,7 +646,7 @@ hold the accessors.
   `HomeLoader.each`, `check` and `load` record into the log they're given;
   the app passes `AppModel.homeLoadLog`, which also writes each step to the
   system log (category HomeLoad). Settings → Diagnostics → Home Loading
-  (`HomeLoadLogView`) shows it on every platform. Rows come from
+  (`HomeLoadLogView`) shows it on every platform. On Apple TV, `GridFocusLog` (MangaCore, in memory, newest 400 entries) records each focus move in a `SeriesGrid` with the rows its lazy grid had built at that moment (`GridBuiltItems`, from each poster's appear and disappear) and each gap between frames of 50 ms or more (a display link), while Settings → Diagnostics → Grid Focus (`GridFocusLogView`) is set to Record or the app runs with `-gridFocusLog`; `GridFocusRecorder` writes each entry to the system log too (category GridFocus). Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
   (`HomeLayout.serverLabel`: on the caption's line, a tag on the cover, or
