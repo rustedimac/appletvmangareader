@@ -30,10 +30,17 @@ struct ProfilePickerView: View {
                     Label("Manage Profiles", panelImage: "pencil")
                 }
                 .accessibilityIdentifier("profilePicker.manage")
+                // Down from any profile reaches it, not only from the tile
+                // straight above it (John 2026-12-08: with two profiles
+                // and Guest, only the middle one could).
+                .centeredFocusRow()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .screenMargins()
             .onAppear { focused = model.activeProfile.id }
+            // Opened from Settings or Home, Back goes back there instead of
+            // leaving the app; at launch it leaves as before.
+            .onRemoteExit(perform: backAction)
             .navigationDestination(item: $unlocking) { profile in
                 ParentalPINEntry(message: "\(profile.name) asks for the parental PIN to open.", opening: profile.id) {
                     unlocking = nil
@@ -94,6 +101,14 @@ struct ProfilePickerView: View {
         }
         .tvPadding(.horizontal, 80)
         .padding(.vertical, platformValue(tv: 40, touch: Space.l))
+    }
+
+    private var backAction: (() -> Void)? {
+        switch model.profilePickerBack {
+        case .leave: return nil
+        case .close: return { model.cancelProfilePicker() }
+        case .askPIN(let profile): return { unlocking = profile }
+        }
     }
 
     private func open(_ profile: Profile) {

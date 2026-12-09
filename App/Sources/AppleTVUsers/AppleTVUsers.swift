@@ -35,6 +35,7 @@ extension AppModel {
         switchProfile(id)
         if perAppleTVUser { update { $0.pickProfile(id, remember: true) } }
         isPickingProfile = false
+        canCancelProfilePicker = false
     }
 
     /// True when the profile is using a login another Apple TV user entered.
