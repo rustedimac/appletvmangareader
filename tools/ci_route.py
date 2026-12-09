@@ -27,6 +27,13 @@ Fixed rules on top:
     every job goes to GitHub.
   - PRs never run a full UI suite (2026-12-09): the full suites run in the
     daily run, so the old rule that kept full PR suites on the Mac is gone.
+  - GitHub gets a job only while it has a free runner (2026-12-09): a job
+    queued past GitHub's 5 macOS runners can sit for up to hours and then
+    end "not acquired by Runner of type hosted" (16 jobs on 2026-12-09,
+    after waits of 15 minutes to 4 hours), while the Mac's queue always
+    holds. So while the Mac is online, a job that would go to GitHub goes
+    to the Mac's line when GitHub's 5 are taken by other runs' jobs or this
+    run's earlier ones.
   - PR iOS jobs are weighed like the others since 2026-12-07 (the Mac's
     line reached 26 iOS jobs, about 8 hours, while GitHub sat idle; the
     iOS tests now wait longer and retry once on GitHub, PR #368). Set the
@@ -87,11 +94,13 @@ def finish(side, kind, backlog):
     return backlog[side] / cap + MINUTES[side][kind]
 
 
-def assign(need, backlog, mac_online=True):
+def assign(need, backlog, mac_online=True, hosted_jobs=0):
     """need: {"core","tvos","ios"} -> bool;
-    backlog: {"mac": minutes, "hosted": minutes} of other runs' jobs.
+    backlog: {"mac": minutes, "hosted": minutes} of other runs' jobs;
+    hosted_jobs: how many of those are on GitHub (waiting or running).
     Returns {"core","tvos","ios"} -> "mac" | "hosted"."""
     backlog = dict(backlog)
+    hosted_free = HOSTED_CAP - hosted_jobs
     where = {}
     for kind in ("core", "tvos", "ios"):
         if not need.get(kind):
@@ -103,6 +112,10 @@ def assign(need, backlog, mac_online=True):
             side = "mac"
         else:
             side = "hosted" if finish("hosted", kind, backlog) < finish("mac", kind, backlog) else "mac"
+            if side == "hosted" and hosted_free <= 0:
+                side = "mac"  # GitHub full: a queued GitHub job can be dropped
+        if side == "hosted":
+            hosted_free -= 1
         where[kind] = side
         backlog[side] += MINUTES[side][kind]
     return where
@@ -213,6 +226,20 @@ def self_test():
     if got != dict(core="hosted", tvos="hosted", ios="hosted"):
         bad += 1
         print(f"FAIL Mac offline: got {got}", file=sys.stderr)
+    # GitHub's 5 runners taken: what would go there waits in the Mac's line.
+    full_cases = [
+        # need, mac minutes, hosted minutes, GitHub jobs, Mac online -> want
+        (dict(core=True, tvos=True, ios=False), 75, 0, 5, True, dict(core="mac", tvos="mac", ios="mac")),
+        # One free: the first job decided (MangaCore) takes it, tvOS waits.
+        (dict(core=True, tvos=True, ios=False), 75, 0, 4, True, dict(core="hosted", tvos="mac", ios="mac")),
+        # Mac off: GitHub anyway, full or not (the retry catches a drop).
+        (dict(core=True, tvos=True, ios=True), 0, 400, 5, False, dict(core="hosted", tvos="hosted", ios="hosted")),
+    ]
+    for need, mac, hosted, n, online, want in full_cases:
+        got = assign(need, {"mac": mac, "hosted": hosted}, mac_online=online, hosted_jobs=n)
+        if got != want:
+            bad += 1
+            print(f"FAIL GitHub {n}/{HOSTED_CAP} busy, Mac online={online}: got {got}, want {want}", file=sys.stderr)
     now = datetime.datetime(2026, 12, 9, 12, 0, tzinfo=datetime.timezone.utc)
     online_cases = [
         ([], True),                                                # nothing to go by: on
@@ -245,7 +272,7 @@ def self_test():
             or kind_of("iOS app build and smoke tests") != "ios":
         bad += 1
         print("FAIL job names in ci.yml no longer match JOB_NAMES", file=sys.stderr)
-    total = len(cases) + len(online_cases) + len(daily_cases) + 1
+    total = len(cases) + len(online_cases) + len(daily_cases) + len(full_cases) + 1
     print(f"{total - bad}/{total} cases pass", file=sys.stderr)
     return 1 if bad else 0
 
@@ -293,8 +320,8 @@ def main():
     for a in sys.argv[1:]:
         k, _, v = a.partition("=")
         need[k] = v == "true"
-    backlog, _, online, _ = mac_state()
-    where = assign(need, backlog, mac_online=online)
+    backlog, counts, online, _ = mac_state()
+    where = assign(need, backlog, mac_online=online, hosted_jobs=counts["hosted"])
     print(f"iOS on GitHub {'allowed' if IOS_ON_GITHUB else 'off'}", file=sys.stderr)
     for job in ("core", "tvos", "ios"):
         print(f"{job}_where={where[job]}")
