@@ -56,7 +56,10 @@ final class ExitOnlyFromHomeUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, "Menu on \(name) left the app", file: file, line: line)
         XCTAssertEqual(landed, .completed, "Menu on \(name) didn't put focus on Home. Focus: \(focusedDescription())",
                        file: file, line: line)
-        XCTAssertTrue(home.isSelected, "Menu on \(name) didn't select Home", file: file, line: line)
+        // XCUITest doesn't report `isSelected` for tvOS tab bar buttons
+        // (always false), so check Home's own content is showing instead.
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15),
+                      "Menu on \(name) didn't show Home", file: file, line: line)
     }
 
     private func assertMenuLeavesTheApp(file: StaticString = #filePath, line: UInt = #line) {
