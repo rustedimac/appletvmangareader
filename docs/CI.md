@@ -6,7 +6,7 @@ runs in the UI lint job).
 
 ## GitHub Actions: smoke checks on every change, full suites once a day
 
-Two workflows (since 2026-12-09):
+Two workflows run the tests (since 2026-12-09), and two help around them: *CI retry* (`ci-retry.yml`) re-runs a job that failed only because of a Mac or GitHub hiccup, and *Screenshots on request* (`screenshots.yml`) takes a thread's screenshots when it asks (both below).
 
 | | `ci.yml`: every PR push, every merge to main, manual run | `daily.yml`: daily full run, 1 PM US Eastern, or by hand |
 |---|---|---|
@@ -38,6 +38,34 @@ After every CI and daily full run, *CI retry* (`tools/ci_retry.js`) looks at the
 - **Never twice, never stale:** only a first attempt is retried, and not when a newer run of the same branch has started.
 - **Flaky tests issue:** one open issue, "Flaky tests", lists the tests that passed only on their retry inside a job (the "Flaky (passed only on its retry)" warnings) with how often and when last, and each job it retried with how the retry ended. Fix those tests; nothing is skipped or muted. Close the issue to start the list over.
 - `workflow_run` runs this file and its tools as they are on main, so a PR can't change what gets retried. Change `tools/ci_infra.js` together with its `--self-test` cases (UI lint runs them).
+
+### Screenshots on request (`screenshots.yml`, trial)
+
+A thread that needs to see screens (a layout change, a look it can't judge from a test's assertions) asks for them; they aren't taken on every run. Trial since 2026-12-09, until a few threads have used it.
+
+- **Ask:** `gh api -X POST repos/rustedimac/appletvmangareader/actions/workflows/screenshots.yml/dispatches -f ref=<branch> -f 'inputs[device]=iPhone' -f 'inputs[tests]=HomeUITests LibraryBrowsingUITests/testListLayoutRowsAndMargins'`. Devices: `Apple TV`, `iPhone`, `iPad Pro 13`, `iPad mini`. Tests: up to 20 classes or `Class/testMethod`, separated by spaces.
+- **What it does:** builds that branch on GitHub's `xcode-27` (never the Mac, so it takes no Mac slot), runs only those tests, sorts every attachment by test (`tools/ci_shots.py`) and commits them to the `ci-screenshots` branch under `<branch>/<date>-<run id>/<result>/`, with an `index.md` that lists each test's pictures and marks the ones taken at a failure, and a `request.txt`.
+- **Read:** `gh api repos/rustedimac/appletvmangareader/contents/<folder>/index.md?ref=ci-screenshots -H 'Accept: application/vnd.github.raw'`, then fetch only the pictures you need the same way. This works where artifact downloads don't. The run's summary names the folder.
+- **Never blocks:** a failing test still delivers its screenshots and only warns. The tests use demo data only, so nothing private reaches the public branch. Folders older than 14 days are removed.
+- A test names a screenshot with `XCTAttachment(screenshot:)` and `.name`; that name becomes the file name.
+
+### Real-device checks (with John)
+
+Some checks need eyes on real hardware: focus feel and motion on an Apple TV, a gesture on a phone, a real server on the LAN. Those are Claude-assisted sessions, not CI:
+
+- The thread asks in its report, naming the device (Apple TV, iPhone or iPad), the branch, and the steps and what to look for in each.
+- John connects the device. Installing uses `tools/tvos_device_install.sh` or `tools/ios_device_install.sh`, run by John on the MacBook (see [APPLE_TV_TESTING.md](APPLE_TV_TESTING.md) and [IOS_DEVICE.md](IOS_DEVICE.md)).
+- The thread walks him through the steps one at a time and writes what he saw into the PR. A device check never replaces or blocks the PR's CI.
+
+### For threads: working with CI
+
+- **One run per push.** A newer push cancels the older run of the same branch. Don't re-run a superseded run.
+- **Don't re-run a hiccup by hand.** *CI retry* re-runs a job that failed only because of the Mac or GitHub, once, by itself. A job that failed twice, or failed on a real test, is yours to fix.
+- **Read failures from the log:** `gh api repos/rustedimac/appletvmangareader/actions/jobs/<job id>/logs` and look for `error: -[` lines. Artifact downloads don't work from a thread; ask for screenshots instead (above).
+- **PRs run the smoke set.** Before a release, or for a PR that reaches screens the smoke set doesn't cover, start the daily full run by hand on the branch (Actions, *Daily full run*, Run workflow).
+- **Red main:** the "CI is red on main" issue names the failing tests and the merges since the last green run. Fix main before stacking more merges on it.
+- **Flaky tests:** a test in the "Flaky tests" issue needs fixing, never skipping or muting.
+- **Waiting is normal.** A queued run is waiting for a runner, not stuck (compare a job's `created_at` with its `started_at`).
 
 ### Where a PR's macOS jobs run (the Mac or GitHub)
 
@@ -115,7 +143,7 @@ John chose "Mac for merges" on 2026-11-30, and since 2026-12-01 the Mac does mos
 - **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Every job goes back to GitHub's runners on the next run. `remove` unregisters the runner.
 - **Fork code never runs on the Mac.** Only `push` runs on `main` and PRs whose branch is in this repository pick the Mac, and fork PRs need approval before any workflow runs.
 - **Mac asleep:** new jobs, the daily run's included, go to GitHub (above). Jobs already sent to the Mac wait in the queue until the Mac is back (up to 24 hours).
-- On the Mac a job checks for 5 GB free and runs its simulator tests through the shared queue (`tools/mac_slot.py`, 4 at once). The iOS job takes one queue slot for all three of its passes (iPhone, then the 13-inch iPad Pro and iPad mini layout checks), so it waits in the queue once: queuing each pass on its own paid the wait three times and ran PR #246's job into the 180-minute limit (2026-12-03). The queue's own messages, such as why a job is waiting ("disk below 5 GB", "3 running, 2 ahead"), show in the job log. It always shuts its simulator down (pass, fail or cancel) and deletes its result bundle afterwards. Every 3 days it also erases its runner's CI simulators (`mac_slot.py erase-sims`): each test install and its data stayed behind, and the four runners' simulators grew 5 to 8 GB each (2026-12-03). The erase happens only when the simulator is shut down and no queued or running job names it, and only for "CI ..." simulators; the date of each erase is in `~/Developer/Agentic/_ci/erased/<UDID>`. The next run installs the app again, as every run does.
+- On the Mac a job checks for 5 GB free and runs its simulator tests through the shared queue (`tools/mac_slot.py`, 4 at once). The iOS job takes one queue slot for all its passes (iPhone, then a 13-inch iPad Pro pass when the PR changes an iPad layout class), so it waits in the queue once: queuing each pass on its own paid the wait for every pass and ran PR #246's job into the 180-minute limit (2026-12-03). The queue's own messages, such as why a job is waiting ("disk below 5 GB", "3 running, 2 ahead"), show in the job log. It always shuts its simulator down (pass, fail or cancel) and deletes its result bundle afterwards. Every 3 days it also erases its runner's CI simulators (`mac_slot.py erase-sims`): each test install and its data stayed behind, and the four runners' simulators grew 5 to 8 GB each (2026-12-03). The erase happens only when the simulator is shut down and no queued or running job names it, and only for "CI ..." simulators; the date of each erase is in `~/Developer/Agentic/_ci/erased/<UDID>`. The next run installs the app again, as every run does.
 
 ## Quick tests: the maintainer's Mac
 
