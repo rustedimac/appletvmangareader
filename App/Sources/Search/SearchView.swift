@@ -342,6 +342,8 @@ private struct SearchRecentsList: View {
                 ForEach(recents) { entry in
                     Button { open(entry) } label: { SearchRow(entry: entry) }
                         .accessibilityIdentifier("search.recent.\(entry.text)")
+                        // A series: Play/Pause opens the reader (Apple TV).
+                        .playOpensReader(entry.kind == .series ? entry.series : nil)
                         #if os(iOS)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) { remove(entry.id) } label: { Label("Remove", panelImage: "trash") }
@@ -414,6 +416,7 @@ private struct SearchSuggestionsList: View {
                         let entry = RecentSearch(kind: .series, text: series.title, series: series)
                         Button { open(entry) } label: { SearchRow(entry: entry) }
                             .accessibilityIdentifier("search.suggestion.title.\(series.title)")
+                            .playOpensReader(series)
                     }
                 }
             }

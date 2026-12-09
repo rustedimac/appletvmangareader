@@ -121,6 +121,8 @@ struct SeriesBookmarksSection: View {
         .cardButtonStyle()
         .disabled(chapter == nil)
         .accessibilityIdentifier("series.bookmark.\(bookmark.chapterID).\(bookmark.page)")
+        // Apple TV: Play/Pause opens the page too, like Select.
+        .onPlayButton { if let chapter { open(chapter, bookmark.page) } }
         .contextMenu {
             FullTextSection(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle))
             Button(role: .destructive) { model.removeBookmark(bookmark) } label: {

@@ -35,7 +35,7 @@ final class FolderUITests: XCTestCase {
         XCTAssertTrue(app.buttons["serverEditor.useWebDAV"].exists)
         let name = app.textFields["serverEditor.name"]
         XCTAssertTrue((name.value as? String)?.hasPrefix("On This") == true, "name not filled in: \(String(describing: name.value))")
-        XCTAssertTrue(folder.label.contains("Manga Reader Folder"), "folder row: \(folder.label)")
+        XCTAssertTrue(folder.label.contains("Ato Reader Folder"), "folder row: \(folder.label)")
 
         // The app's folder is empty in a fresh simulator, which still connects.
         let test = app.buttons["serverEditor.test"]

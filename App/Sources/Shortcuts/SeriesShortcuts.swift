@@ -1,7 +1,7 @@
 import AppIntents
 import MangaCore
 
-// A series by name (docs/SHORTCUTS.md): "Read <series> in Manga Reader".
+// A series by name (docs/SHORTCUTS.md): "Read <series> in Ato Reader".
 // English Siri hears Japanese titles loosely, so a series answers to every
 // name the app knows for it (the server's title, and the titles of its
 // AniList / MyAnimeList links, usually romaji or English), matched

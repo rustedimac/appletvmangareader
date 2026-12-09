@@ -524,7 +524,8 @@ final class ReaderAnnotationsUITests: XCTestCase {
     }
 
     /// The demo shows on the first Annotate only (for a fresh profile with
-    /// `-annotationDemo`), Skip closes it, and the options row replays it.
+    /// `-annotationDemo`), pages with a sideways swipe, closes with a swipe
+    /// down, and the options row replays it; its last step has Got It.
     func testGestureDemoShowsOnceAndReplays() {
         launch(["-annotationDemo"])
         let annotate = element("reader.chrome.annotate")
@@ -533,10 +534,16 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let demo = element("reader.annotations.demo")
         XCTAssertTrue(demo.waitForExistence(slow: 5), "No demo on the first Annotate:\n\(app.debugDescription)")
         expectValue(demo, "draw")
-        app.buttons["reader.annotations.demo.next"].tap()
+        XCTAssertFalse(app.buttons["Skip"].exists, "No Skip button (John, 2026-12-05)")
+        XCTAssertFalse(app.buttons["Next"].exists, "No Next button: swipe")
+        XCTAssertTrue(app.pageIndicators.firstMatch.exists, "No page dots:\n\(app.debugDescription)")
+        snap("20-demo")
+        demo.swipeLeft()
         expectValue(demo, "undo")
-        app.buttons["reader.annotations.demo.skip"].tap()
-        XCTAssertTrue(demo.waitForNonExistence(timeout: 3), "Skip should close the demo")
+        demo.swipeRight()
+        expectValue(demo, "draw")
+        demo.swipeDown(velocity: .fast)
+        XCTAssertTrue(demo.waitForNonExistence(timeout: 3), "A swipe down should close the demo")
         annotate.tap()
         expectStatus(containing: "annotating off")
         annotate.tap()
@@ -546,10 +553,11 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
         openOptions(scrollTo: "reader.menu.annotationGestures").tap()
         XCTAssertTrue(demo.waitForExistence(slow: 5), "The options row should replay the demo")
-        let next = app.buttons["reader.annotations.demo.next"]
-        for _ in 0..<10 where next.label != "Got It" { next.tap() }
-        XCTAssertEqual(next.label, "Got It")
-        next.tap()
+        let close = app.buttons["reader.annotations.demo.close"]
+        for _ in 0..<10 where !close.isHittable { demo.swipeLeft() }
+        XCTAssertEqual(close.label, "Got It")
+        snap("21-demo-last")
+        close.tap()
         XCTAssertTrue(demo.waitForNonExistence(timeout: 3))
     }
 
