@@ -158,8 +158,16 @@ enum SavedFormats {
         "appstate-v1-2026-12-06-sparse-overrides",
         // Adds `search` to profile data (Search's recent list, its off
         // switch, By Server or Merged results). Built on the
-        // sparse-overrides fixture, so the newest covers everything.
+        // sparse-overrides fixture.
         "appstate-v1-2026-12-06-search",
+        // Adds `seriesFacets`: the genres and tags of series that were
+        // read, for the Stats tally. Built on the search fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-07-series-facets",
+        // Adds `pageTimerBorder` to reader settings (Apple TV: the border
+        // that fades in as the page timer runs out, and its colour). Built
+        // on the series-facets fixture, so the newest covers everything.
+        "appstate-v1-2026-12-08-timer-border",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -352,6 +360,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
         XCTAssertTrue(reader.halfPageZoom)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.halfPageZoom, true)
+        XCTAssertEqual(reader.pageTimerBorder, .off)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pageTimerBorder, .blue)
         // A sparse override: its two settings, the rest from the default.
         let tideReader = s.readerSettings(for: tide, profile: me)
         XCTAssertEqual(tideReader.background, .white)

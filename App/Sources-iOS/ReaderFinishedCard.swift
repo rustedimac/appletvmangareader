@@ -29,7 +29,8 @@ struct ReaderFinishedCard: View {
                 .font(.headline)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(2) // full-text: long-press menu
+                .fullTextMenu("\(session.chapter.title) finished")
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reader.finished.title")
             if let position {
@@ -87,7 +88,7 @@ struct ReaderFinishedCard: View {
                     Text(next.title)
                         .font(TextStyle.detail.weight(.semibold))
                         .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: a tap opens that chapter, whose title the top bar's popover shows whole
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("reader.transition.target")
                     Image(panelName: "chevron.forward")

@@ -68,11 +68,11 @@ struct OnDeckBar: View {
                 Text(entry.title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu
                 Text(detailLine)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu
             }
             Spacer(minLength: 0)
         }
@@ -87,6 +87,7 @@ struct OnDeckBar: View {
         .accessibilityAction { onOpen() }
         .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
         .accessibilityIdentifier("onDeck.open")
+        .fullTextMenu(entry.title, detailLine)
     }
 
     /// "Author · Chapter 12", or the place alone.

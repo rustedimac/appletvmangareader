@@ -411,6 +411,8 @@ struct PagedReaderView: View {
                     .allowsHitTesting(false)
                 }
             }
+            // The paper too, so ink stays readable on it under Night.
+            .inkFollowsNight(session.settings.picture)
             .frame(width: size.width, height: size.height)
             .offset(x: swipeOffset)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
@@ -1236,13 +1238,14 @@ private struct SpreadView: View {
         .frame(width: container.width, height: container.height, alignment: .topLeading)
         .pictureAdjustments(session.settings.picture)
         #if os(iOS)
-        // After the picture controls, so they never recolor the ink.
+        // After the picture controls, so only Night (Invert) touches the ink.
         .overlay {
             if let ink {
                 SpreadInkOverlay(annotations: ink,
                                  pages: layout.inkPages(viewport: viewport, transform: transform,
                                                         container: container, scale: scale, session: session),
                                  acceptsInput: false, revision: ink.revision, isAnnotating: false)
+                    .inkFollowsNight(session.settings.picture)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -1530,7 +1533,8 @@ struct PageFailureCard: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
+                .fullTextWraps(3)
+                .fullTextMenu(message)
             #if os(tvOS)
             pill
                 // Select presses it, so VoiceOver calls it a button.
@@ -1703,7 +1707,8 @@ struct ChapterTransitionCard: View {
                 .foregroundStyle(.secondary)
             Text(session.chapter.title)
                 .font(.title2)
-                .lineLimit(2)
+                .fullTextWraps(2)
+                .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
             if let other {
                 Text(edge == .end ? "Next" : "Previous")
@@ -1711,7 +1716,8 @@ struct ChapterTransitionCard: View {
                     .foregroundStyle(.secondary)
                 Text(other.title)
                     .font(.title2)
-                    .lineLimit(2)
+                    .fullTextWraps(2)
+                    .fullTextMenu(other.title)
                     .accessibilityIdentifier("reader.transition.target")
                 // Leaving (or coming back to) the picked release.
                 if edge == .end, let note = session.releaseNote {
