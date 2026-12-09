@@ -16,7 +16,7 @@ import MangaCore
 /// more series than it shows has See All, which opens the row as a
 /// full-screen grid (`HomeRowGridView`): on its header on iPhone and iPad,
 /// as a poster-shaped tile after the 15th poster on Apple TV
-/// (`HomeRowCap`).
+/// (`HomeRowCap`). Apple TV builds every row at once (`HomeRowStack`).
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
@@ -36,12 +36,12 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                HomeRowStack {
                     content
                     #if os(tvOS)
                     // Not while the rows load: as the only thing on Home it
                     // took focus (after switching profiles), then the rows
-                    // pushed it out of the lazy stack and focus was left on
+                    // pushed it off the screen and focus was left on
                     // nothing (John, 2026-12-08). With it gone focus stays
                     // in the tab bar, and Down reaches the first poster.
                     if !isLoading {
@@ -309,4 +309,22 @@ private struct HomePollKey: Hashable {
     var contentKey: String
     var isActive: Bool
     var isAtRoot: Bool
+}
+
+/// Home's rows, top to bottom. Apple TV builds every row at once in a
+/// plain stack: after a slow first load, a lazy stack built only the rows
+/// that fit on screen and never the ones below, so Down from the second
+/// row reached nothing, and the rest showed up only at the next reload
+/// (John, 2026-12-09). Home has about five rows, and each row's posters
+/// stay lazy (`SeriesShelf`). iPhone and iPad keep the lazy stack.
+private struct HomeRowStack<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        #if os(tvOS)
+        VStack(alignment: .leading, spacing: 40) { content }
+        #else
+        LazyVStack(alignment: .leading, spacing: Space.xl) { content }
+        #endif
+    }
 }

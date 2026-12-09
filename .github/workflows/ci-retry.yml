@@ -1,0 +1,40 @@
+name: CI retry
+
+# After every CI and daily full run (docs/CI.md, "Automatic retry"):
+#   - a first attempt that failed only because of a Mac or GitHub hiccup
+#     (tools/ci_infra.js: the app never got a process, the hang guard, a
+#     lost runner, a reset upload) has its failed jobs re-run once;
+#   - the "Flaky tests" issue lists tests that passed only on a retry and
+#     the jobs retried here (tools/ci_retry.js).
+# A run with any real failure is never retried, and no test is skipped.
+#
+# workflow_run always runs this file as it is on main, with main's tools,
+# never a PR's: a PR's code can't change what gets retried.
+on:
+  workflow_run:
+    workflows: [CI, Daily full run]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  issues: write
+  contents: read
+
+jobs:
+  retry:
+    name: Retry hiccups, list flaky tests
+    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tools/ci_retry.js
+            tools/ci_infra.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            await require(`${process.env.GITHUB_WORKSPACE}/tools/ci_retry.js`)({ github, context, core });
