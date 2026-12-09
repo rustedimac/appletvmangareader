@@ -128,13 +128,22 @@ struct SettingsView: View {
                         Label("Home Loading", panelImage: "list.bullet")
                     }
                     .accessibilityIdentifier("settings.homeLoading")
+                    #if os(tvOS)
+                    // Focus moves and frame gaps in poster grids (`GridFocusLogView`).
+                    NavigationLink {
+                        GridFocusLogView()
+                    } label: {
+                        Label("Grid Focus", panelImage: "list.bullet")
+                    }
+                    .accessibilityIdentifier("settings.gridFocus")
+                    #endif
                 } header: {
                     SettingsHeader("Diagnostics")
                 } footer: {
                     #if os(iOS)
                     SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
                     #else
-                    SettingsFooter("Home Loading lists how long each server and row took to load.")
+                    SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
                     #endif
                 }
 
