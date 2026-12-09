@@ -69,6 +69,20 @@ final class ProfilesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Kid"].exists, "Back changed the profile")
     }
 
+    /// At launch there's nothing behind "Who's reading?", and Back does
+    /// nothing there: it never leaves the app (John 2026-12-09).
+    func testBackAtLaunchStaysInTheApp() {
+        let app = XCUIApplication.launched(seed: "profiles", tab: "settings")
+        XCTAssertTrue(app.staticTexts["Who's reading?"].waitForExistence(timeout: 10))
+        XCUIRemote.shared.press(.menu)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(app.state, .runningForeground, "Back left the app from the launch picker")
+        XCTAssertTrue(app.staticTexts["Who's reading?"].exists, "the picker went away")
+        // The picker still works after the ignored press.
+        select(app.element("profilePicker.Kid"), .right)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10))
+    }
+
     func testDeleteProfile() {
         let app = XCUIApplication.launched(seed: "profiles", tab: "settings")
         select(app.element("profilePicker.Me"), .left)
