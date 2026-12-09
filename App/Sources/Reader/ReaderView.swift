@@ -638,7 +638,7 @@ struct ReaderHUD: View {
             if session.isHUDVisible, !session.isMenuPresented {
                 Text("\(session.series.title) · \(session.chapter.title)")
                     .font(.callout)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: brief HUD; the reader menu header shows series and chapter whole
                     .padding(.horizontal, 28)
                     .padding(.vertical, 12)
                     .infoPlate(in: Capsule())
@@ -811,7 +811,8 @@ struct ReaderNoticeBanner: View {
     var body: some View {
         Label(notice.text, panelImage: notice.systemImage)
             .font(.callout)
-            .lineLimit(2)
+            // full-text: wraps (a short notice; never cut)
+            .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.center)
             .padding(.horizontal, Space.l)
             .padding(.vertical, Space.s)

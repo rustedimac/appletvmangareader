@@ -12,7 +12,9 @@ import MangaCore
 /// - It finishes by itself after `slots` presses (the PIN's length).
 /// - Play/Pause starts over. It clears the dots and says nothing about what
 ///   was entered.
-/// - Menu (Back) leaves, as on any screen.
+/// - Menu (Back) takes back the last press (one dot empties, whichever
+///   button it was); with no presses in, it leaves, as on any screen
+///   (John 2026-12-08).
 /// - Swipes on the touch surface do nothing: only clicks count, and focus
 ///   can't leave the screen (`RemotePressCatcher`).
 ///
@@ -76,18 +78,23 @@ struct BlindPINPadView: View {
         }
         .padding(60)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Back takes back the last press. A SwiftUI exit command, not the
+        // UIKit catcher: a pushed screen's navigation takes Menu before
+        // the focused view's pressesBegan, so only this stops the pop.
+        // With no presses in, nil lets Back leave as before.
+        .onRemoteExit(perform: entry.count > 0 ? deleteLast : nil)
     }
 
     #if os(tvOS)
     private var input: some View {
-        Text("Press Up, Down, Left, Right or the center button on the remote. Keep the remote out of sight.\nPlay/Pause starts over.")
+        Text("Press Up, Down, Left, Right or the center button on the remote. Keep the remote out of sight.\nPlay/Pause starts over. Back takes back the last press.")
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: Size.messageText)
             .accessibilityIdentifier("pin.blind.hint")
             .background {
-                RemotePressCatcher(label: "\(title). Press your PIN on the remote. Presses are not spoken. Play/Pause starts over.",
+                RemotePressCatcher(label: "\(title). Press your PIN on the remote. Presses are not spoken. Play/Pause starts over. Back takes back the last press.",
                                    onPress: press, onStartOver: startOver)
             }
     }
@@ -136,6 +143,12 @@ struct BlindPINPadView: View {
         entry.clear()
         error = nil
     }
+
+    /// Back: takes back the last press.
+    private func deleteLast() {
+        entry.deleteLast()
+        error = nil
+    }
 }
 
 #if os(tvOS)
@@ -151,9 +164,9 @@ struct BlindPINPadView: View {
 ///   every focus move away from itself while it is on screen.
 ///
 /// Up, Down, Left, Right and Select are taken and go to `onPress`;
-/// Play/Pause goes to `onStartOver`; Menu and everything else pass through,
-/// so Back still leaves the screen. Game controller d-pads arrive as the
-/// same presses.
+/// Play/Pause goes to `onStartOver`; Menu and everything else pass through
+/// (Back is handled by the screen's exit command: it takes back a press,
+/// or leaves). Game controller d-pads arrive as the same presses.
 struct RemotePressCatcher: UIViewRepresentable {
     /// Read by VoiceOver when the screen opens. Presses are never spoken.
     var label: String

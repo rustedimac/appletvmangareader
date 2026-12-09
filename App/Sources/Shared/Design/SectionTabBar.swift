@@ -85,7 +85,7 @@ private struct SectionTabLabel: View {
     var body: some View {
         configuration.label
             .font(.callout.weight(isSelected || isFocused ? .semibold : .medium))
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .foregroundStyle(foreground)
             .padding(.horizontal, SectionTabMetrics.labelHorizontal)

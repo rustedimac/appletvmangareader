@@ -281,7 +281,7 @@ struct ReaderLayersPage: View {
             } label: {
                 HStack(spacing: Space.s) {
                     Text(layer.name)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu
                         .foregroundStyle(layer.isVisible ? .primary : .secondary)
                     Spacer(minLength: 0)
                     if isActive {
@@ -298,6 +298,7 @@ struct ReaderLayersPage: View {
             .accessibilityValue(isActive ? "active" : "")
             .accessibilityAddTraits(isActive ? .isSelected : [])
             .accessibilityIdentifier("reader.layers.layer.\(index)")
+            .fullTextMenu(layer.name)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // No destructive role: that removes the row before the

@@ -397,7 +397,7 @@ private struct SearchSuggestionsList: View {
                 #if os(tvOS)
                 Button(action: search) {
                     Label {
-                        Text("Search “\(query)”").lineLimit(1)
+                        Text("Search “\(query)”").fullTextOnFocus(1)
                     } icon: {
                         Image(panelName: "magnifyingglass")
                     }
@@ -453,15 +453,15 @@ private struct SearchSuggestionsList: View {
                     Button { complete(item.completion) } label: {
                         HStack(spacing: Space.m) {
                             Label {
-                                Text(item.label).lineLimit(1)
+                                Text(item.label).lineLimit(1) // full-text: fixed label (the app's own filter names)
                             } icon: {
-                                Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
+                                Image(panelName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
                             }
                             Spacer(minLength: Space.m)
                             Text(item.detail)
                                 .font(TextStyle.detail)
                                 .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .lineLimit(1) // full-text: fixed label
                         }
                         #if os(iOS)
                         .foregroundStyle(Color(uiColor: .label))
@@ -485,7 +485,7 @@ private struct SearchRow: View {
     var body: some View {
         HStack(spacing: Space.m) {
             Label {
-                Text(entry.text).lineLimit(1)
+                Text(entry.text).fullTextOnFocus(1)
             } icon: {
                 Image(panelName: icon).foregroundStyle(.secondary)
             }
@@ -494,9 +494,10 @@ private struct SearchRow: View {
                 Text(trailing)
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fullTextOnFocus(1)
             }
         }
+        .fullTextMenu(entry.text, detail ?? serverName)
         #if os(iOS)
         .foregroundStyle(Color(uiColor: .label))
         #endif
