@@ -560,12 +560,13 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// over it, dropping every other user's servers and logins.
     func testSharedServerDirectory() throws {
         // v2 adds a server's `alternateURLs` (#34), v3 the levels every
-        // profile shares (`contentRules`). Only the newest has to cover
-        // every field.
-        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3"] {
+        // profile shares (`contentRules`), v4 the libraries set to Not
+        // Tracked (`contentRules.untrackedCategories`). Only the newest has
+        // to cover every field.
+        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3", "shared-servers-v4"] {
             try checkFormat(name, as: SharedServerDirectory.self,
                             required: ["servers[].id", "servers[].kind", "servers[].baseURL"],
-                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v3",
+                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v4",
                             // Servers for one profile only never join the directory.
                             neverWritten: ["ServerConfig.onlyForProfileID",
                                            "ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs"])
@@ -575,6 +576,10 @@ final class SavedDataUpgradeTests: XCTestCase {
         let v3 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v3"))
         XCTAssertEqual(v3.contentRules?.filter.level(ofGenre: "Romance"), .blurred)
         XCTAssertEqual(v3.contentRules?.level(ofCategory: "2", server: UUID(uuidString: F.kavitaID)!), .hidden)
+        XCTAssertEqual(v3.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), [])
+        let v4 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v4"))
+        XCTAssertEqual(v4.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["4"])
+        XCTAssertEqual(v4.contentRules?.level(ofCategory: "2", server: UUID(uuidString: F.kavitaID)!), .hidden)
         let v2 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v2"))
         XCTAssertNil(v2.contentRules)
         XCTAssertEqual(v2.servers.first?.alternateURLs, [URL(string: "https://manga.example.com/kavita")!])
