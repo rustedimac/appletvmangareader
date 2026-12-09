@@ -5,6 +5,8 @@ import MangaCore
 /// things, never a server's.
 enum CollectionSection: String, CaseIterable, Identifiable {
     case favorites
+    /// The profile's own lists of series (`ListsSection`).
+    case lists
     case bookmarks
     /// Words and phrases saved from Look Up (docs/WORD_LIST.md). iPhone
     /// and iPad only, like Look Up.
@@ -29,6 +31,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .favorites: "Favorites"
+        case .lists: "Lists"
         case .bookmarks: "Bookmarks"
         case .wordList: "Word List"
         case .history: "History"
@@ -37,7 +40,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Collection tab: Favorites, Bookmarks, History and Stats as sections
+/// The Collection tab: Favorites, Lists, Bookmarks, History and Stats as sections
 /// under one title,
 /// switched with the section tabs (`SectionTabBar`, as in the reader menu).
 /// The section bar sits at the content's leading edge, on the same line as
@@ -83,7 +86,7 @@ struct CollectionView: View {
             // iPad: the reading column, centered (the look update's iPad
             // shell); iPhone: the screen margins.
             .iPadReadingScrollColumn()
-            .groupedPageBackground(section == .bookmarks || section == .wordList || section == .history)
+            .groupedPageBackground(section == .lists || section == .bookmarks || section == .wordList || section == .history)
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        showsActions: model.downloads?.canDownload == true) {
@@ -106,6 +109,7 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
+            .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id) }
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
         }
@@ -191,10 +195,10 @@ struct CollectionView: View {
                       focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
     }
 
-    /// The section tabs. On an iPhone too narrow for all five pills (they
-    /// need about 470 pt) they scroll sideways from window edge to window
-    /// edge, with the open one kept in view. The system segmented control
-    /// was the fallback for four, but at five it cut "Bookmarks" short.
+    /// The section tabs. On an iPhone too narrow for all the pills they
+    /// scroll sideways from window edge to window edge, with the open one
+    /// kept in view. The system segmented control was the fallback for
+    /// four, but at five it cut "Bookmarks" short.
     @ViewBuilder
     private var sectionPicker: some View {
         #if os(tvOS)
@@ -218,6 +222,7 @@ struct CollectionView: View {
     private var content: some View {
         switch section {
         case .favorites: FavoritesSection()
+        case .lists: ListsSection(path: $path)
         case .bookmarks: BookmarksSection(path: $path)
         case .wordList:
             #if os(iOS)
