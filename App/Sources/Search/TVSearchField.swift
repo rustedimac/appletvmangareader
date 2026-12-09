@@ -44,8 +44,6 @@ struct TVSearchField<Content: View>: UIViewControllerRepresentable {
         let search = UISearchController(searchResultsController: host)
         search.searchResultsUpdater = context.coordinator
         search.obscuresBackgroundDuringPresentation = false
-        // The recents show under the keyboard before anything is typed.
-        search.showsSearchResultsController = true
         search.searchBar.placeholder = prompt
         search.searchBar.text = text
         search.searchBar.delegate = context.coordinator
@@ -60,14 +58,25 @@ struct TVSearchField<Content: View>: UIViewControllerRepresentable {
         coordinator.parent = self
         coordinator.host?.rootView = hosted(context)
         guard let search = coordinator.search else { return }
-        search.showsSearchResultsController = true
         let bar = search.searchBar
         if bar.placeholder != prompt { bar.placeholder = prompt }
         // Only a change the app made goes into the field, and never in the
         // middle of a syllable: typing reports through `lastReported`.
-        guard text != coordinator.lastReported, bar.searchTextField.markedTextRange == nil else { return }
+        guard text != coordinator.lastReported, !Self.isComposing(bar) else { return }
         coordinator.lastReported = text
         if bar.text != text { bar.text = text }
+    }
+
+    /// Whether the keyboard is building text in the field (marked text).
+    /// tvOS has no `searchTextField`, so the field is found among the
+    /// bar's views.
+    private static func isComposing(_ bar: UISearchBar) -> Bool {
+        func field(in view: UIView) -> UITextField? {
+            if let field = view as? UITextField { return field }
+            for sub in view.subviews { if let found = field(in: sub) { return found } }
+            return nil
+        }
+        return field(in: bar)?.markedTextRange != nil
     }
 
     private func hosted(_ context: Context) -> AnyView {
