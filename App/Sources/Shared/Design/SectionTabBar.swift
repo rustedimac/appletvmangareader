@@ -27,11 +27,27 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
     let focusKey: (Tab) -> String
     let trackIdentifier: String
 
+    /// Whether one of the tabs has focus.
+    private var isFocusInBar: Bool {
+        guard let key = focus.wrappedValue else { return false }
+        return tabs.contains { focusKey($0) == key }
+    }
+
     var body: some View {
         HStack(spacing: SectionTabMetrics.tabSpacing) {
             ForEach(tabs) { tab in
                 Button { selection = tab } label: { Text(title(tab)) }
                     .buttonStyle(SectionTabStyle(isSelected: selection == tab))
+                    #if os(tvOS)
+                    // Until focus is in the bar, only the open tab can take
+                    // it, so focus arriving from above or below lands there
+                    // directly instead of on the nearest tab first and then
+                    // jumping (John, 2026-12-08: Up from Reading Mode
+                    // flashed Chapters before Settings). Once inside, every
+                    // tab is reachable with Left and Right. The style draws
+                    // the same either way.
+                    .disabled(!isFocusInBar && selection != tab)
+                    #endif
                     .focused(focus, equals: focusKey(tab))
                     .accessibilityLabel(title(tab))
                     .accessibilityAddTraits(selection == tab ? .isSelected : [])
@@ -45,7 +61,8 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
         #if os(tvOS)
         // Moving into the bar lands on the open tab, not the nearest one,
         // so a stray click doesn't switch sections. (`defaultFocus` isn't
-        // consulted when focus arrives from the tab bar above.)
+        // consulted when focus arrives from the tab bar above.) A fallback:
+        // the other tabs can't take focus from outside the bar (above).
         .onChange(of: focus.wrappedValue) { old, new in
             let keys = Set(tabs.map(focusKey))
             let open = focusKey(selection)
