@@ -75,6 +75,19 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertEqual(value(app.element("welcome.collection.comics")), "on")
     }
 
+    /// Back on the welcome page never leaves the app (John 2026-12-09).
+    /// Back from Add a Server and Restore still returns here
+    /// (`testOtherWaysToStartOpenAndComeBack`).
+    func testBackStaysInTheApp() {
+        let app = launch()
+        let start = app.element("welcome.start")
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "no welcome on an empty install")
+        remote.press(.menu)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(app.state, .runningForeground, "Back left the app from the welcome")
+        XCTAssertTrue(start.exists, "the welcome page went away")
+    }
+
     func testNeverShownWhenServersExist() {
         let app = launch(["-uiTestingSeed", "servers"])
         // The seeded servers don't exist, so Home only shows error rows;
