@@ -104,6 +104,16 @@ profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
 With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
 Each profile's own import ticks (Library tab) still apply on top.
 
+Libraries and categories can also be **Not Tracked**
+(`ContentRules.untrackedCategories`, a second section in
+`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+matches a series by `memberCategoryIDs`. `AppModel.recordLocalProgress`
+and `startRecordingProgress` then keep only the page: no reading log, no
+read mark from finishing, no server push (so no tracker update either).
+History (`AppState.history`), the local Continue Reading, the Top Shelf's
+and the server's Continue Reading (`HomeSource.untrackedCategoryIDs`, the
+server keeps its own list) leave those series out.
+
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
   backend once for the ids it hides (`MangaServer.hiddenSeriesIDs(for:)`,
@@ -630,7 +640,18 @@ hold the accessors.
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
   spinner (Favorites and Up to Date wait too); a background reload keeps
-  the old rows until the new set is in. On Apple TV `LaunchSplash`
+  the old rows until the new set is in. A key's last rows are kept between
+  launches (`HomeRowsStore`, `AppModel.homeRows`: `Caches/HomeRows/rows.json`,
+  `HomeRowsCache`, a disposable cache, not `AppState`; up to 12 entries,
+  unreadable parts dropped). `reloadHome` first puts them in as loaded
+  (`HomeSnapshot.restore`, only when nothing shows for the key yet), so a
+  cold launch has rows, no spinner and no splash wait, and the reload then
+  replaces them in place when every server is in; a server that doesn't
+  answer keeps its saved rows. They're keyed by `AppModel.homeRowsKey`
+  (profile, and per server the client key and whether progress syncs; no
+  hash values, unlike `contentKey`), saved after each finished reload, and
+  forgotten for a server whose login changes or that is removed. A guest's
+  rows are never kept, and UI tests start empty. On Apple TV `LaunchSplash`
   (RootView) covers the first load at launch and after a profile is
   picked, starting as the launch screen's `LaunchBackground` color. On
   iPhone and iPad `LaunchMotionSplash` (App/Sources-iOS/Launch) starts as
@@ -644,7 +665,16 @@ hold the accessors.
   `connectAllServers()` reaches every server saved on the device (all
   profiles', at most one server timeout), so the order is splash, picker,
   then the picked profile's Home. UI tests get it only with `-splash`;
-  `-homeServerTimeout <s>` shortens the limit. Rows come from
+  `-homeServerTimeout <s>` shortens the limit. A server whose feeds fail
+  only in part (one row errors, the others load) gets no `ServerIssue`;
+  the failed row is left out until the next reload. `HomeLoadLog` (MangaCore,
+  in memory, newest 300 steps) times each step: every server's launch
+  connect and the address it answered at, the preparation, each server's
+  load or timeout, each feed's series count or error, and rechecks.
+  `HomeLoader.each`, `check` and `load` record into the log they're given;
+  the app passes `AppModel.homeLoadLog`, which also writes each step to the
+  system log (category HomeLoad). Settings → Diagnostics → Home Loading
+  (`HomeLoadLogView`) shows it on every platform. Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
   (`HomeLayout.serverLabel`: on the caption's line, a tag on the cover, or

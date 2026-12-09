@@ -186,6 +186,11 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
             chapters: Self.chapters(from: books, seriesRef: ref)
         )
         if let name = library?.name, !name.isEmpty { detail.placement = SeriesPlacement(categories: [name]) }
+        var seenTags = Set<String>()
+        detail.tags = ((series.metadata?.tags ?? []) + (series.booksMetadata?.tags ?? []))
+            .filter { seenTags.insert(ContentFilter.normalize($0)).inserted }
+        detail.language = series.metadata?.language
+        detail.ageRating = Self.ageRating(years: series.metadata?.ageRating)
         detail.webLinks = (series.metadata?.links ?? []).compactMap { $0.url.flatMap(URL.init(string:)) }
         return detail
     }

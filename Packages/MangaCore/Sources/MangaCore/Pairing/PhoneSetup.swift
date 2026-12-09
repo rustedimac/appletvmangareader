@@ -173,7 +173,7 @@ public enum PhoneSetupHTTP {
         <!doctype html>
         <html lang="en"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Manga Reader server setup</title>
+        <title>ato。Reader server setup</title>
         <style>
         body{font:17px -apple-system,system-ui,sans-serif;max-width:560px;margin:32px auto;padding:0 16px;color:#1d1d1f;background:#fff}
         @media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#111}input,select{color:#f5f5f7;background:#222;border-color:#444}}
@@ -182,7 +182,7 @@ public enum PhoneSetupHTTP {
         .alt{margin-top:8px}button{margin-top:24px;font:inherit;padding:12px 20px;border-radius:10px;border:0;background:#0a84ff;color:#fff;cursor:pointer}
         p.small{opacity:.7;font-size:15px}#result{margin-top:16px;white-space:pre-wrap}.hidden{display:none}
         </style></head><body>
-        <h1>Add a server to Manga Reader</h1>
+        <h1 aria-label="Add a server to Ato Reader">Add a server to ato。Reader</h1>
         <p>Fill this in and press Send. It appears in the form on the Apple TV, where you check it and save.</p>
         <form id="f">
         <label for="kind">Type</label>
