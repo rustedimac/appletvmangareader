@@ -148,6 +148,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Release groups picked per series, and Fill Gaps (`ReleasePreferences`).
     /// Nil until changed.
     public var releases: ReleasePreferences? = nil
+    /// Search's recent list, its off switch and By Server or Merged
+    /// results (`SearchPreferences`). Nil until changed.
+    public var search: SearchPreferences? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -177,7 +180,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity, releases
+             contentFilter, requiresPINToOpen, downloads, activity, releases, search
     }
 
     // State saved by older versions lacks the newer fields.
@@ -206,6 +209,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         activity = try? c.decodeIfPresent(ReadingActivity.self, forKey: .activity)
         // A shape this build can't read puts every series on All Releases.
         releases = c.tolerant(.releases)
+        // A shape this build can't read costs the recent list, never the profile.
+        search = c.tolerant(.search)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -227,6 +232,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(downloads, forKey: .downloads)
         try c.encodeIfPresent(activity, forKey: .activity)
         try c.encodeIfPresent(releases, forKey: .releases)
+        try c.encodeIfPresent(search, forKey: .search)
     }
 }
 
@@ -263,10 +269,15 @@ public struct AppState: Codable, Hashable, Sendable {
     /// only in states made in code; reading a state saved before it
     /// existed fills it from the profiles' own filters (`migratedRules`).
     public var contentRules: ContentRules?
+    /// The genres and tags of series someone here has read, as their
+    /// server last listed them, keyed by `SeriesRef.storageKey`
+    /// (`ReadingFacets.swift`). A cache for the Stats tally, refilled
+    /// whenever a series page loads; stays on this device. Nil while empty.
+    public var seriesFacets: [String: [String]]?
 
     private enum CodingKeys: String, CodingKey {
         case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
-             contentRules
+             contentRules, seriesFacets
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -282,6 +293,8 @@ public struct AppState: Codable, Hashable, Sendable {
         profileData = try c.decodeIfPresent([String: ProfileData].self, forKey: .profileData) ?? [:]
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
+        let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
+        seriesFacets = facets.isEmpty ? nil : facets
         if c.contains(.contentRules) {
             // Damaged rules fall back to the strictest of the profiles'
             // own filters rather than to "everything shown".
@@ -396,6 +409,9 @@ public struct AppState: Codable, Hashable, Sendable {
         servers.removeAll { $0.id == id }
         contentRules?.removeServer(id)
         let prefix = id.uuidString + "|"
+        if let facets = seriesFacets?.filter({ !$0.key.hasPrefix(prefix) }) {
+            seriesFacets = facets.isEmpty ? nil : facets
+        }
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }
             data.serverSettings[id.uuidString] = nil

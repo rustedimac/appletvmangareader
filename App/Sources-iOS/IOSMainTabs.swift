@@ -14,8 +14,11 @@ import MangaCore
 ///   bar shared its row with the screens' own bars (Collection's sections
 ///   sat in a second bar under it).
 ///
-/// Unlike tvOS, tabs keep their screens while out of sight (iOS convention),
-/// so none of them opt in to `NavigationReset`.
+/// Unlike tvOS, tabs keep their screens while out of sight (iOS convention):
+/// `NavigationReset` never resets them on a timer. Each tab is still named
+/// for it (`navigationResetTab`), so the iPad menu's tap on the selected
+/// tab pops it to its first screen or scrolls it to the top
+/// (`NavigationReset.reselect`), as the iPhone's tab bar does on its own.
 ///
 /// Five tabs on every device: Home, Library, Collection, Settings and
 /// Search. Collection holds Favorites and Bookmarks as sections
@@ -35,6 +38,7 @@ struct IOSMainTabs: View {
     @Binding var tab: String
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(AppModel.self) private var model
+    @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onDeckRoute: DeepLinkRoute?
     /// Where the bottom chrome is, measured, for the On Deck bar and the
@@ -61,7 +65,8 @@ struct IOSMainTabs: View {
                     // A full-size layer that ignores the keyboard, so the
                     // menu stays at the bottom (under the keyboard) instead
                     // of riding up over Search's results.
-                    IPadTabMenu(items: menuItems, search: searchItem, selection: $tab)
+                    IPadTabMenu(items: menuItems, search: searchItem, selection: $tab,
+                                onReselect: { navigationReset?.reselect($0) })
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.menuFrame = $0 }
                         .padding([.trailing, .bottom], IPadTabMenuMetrics.edge)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -134,27 +139,37 @@ struct IOSMainTabs: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            Tab("Home", systemImage: "house", value: "home") {
-                screen { HomeView() }
+            Tab(value: "home") {
+                screen("home") { HomeView() }
+            } label: {
+                Label("Home", panelImage: "house")
             }
             .accessibilityIdentifier("tab.home")
-            Tab("Library", systemImage: "books.vertical", value: "library") {
-                screen { LibraryView() }
+            Tab(value: "library") {
+                screen("library") { LibraryView() }
+            } label: {
+                Label("Library", panelImage: "books.vertical")
             }
             // A server that can't load (Home leaves it out).
             .badge(model.serversWithIssues.isEmpty ? nil : Text("!"))
             .accessibilityIdentifier("tab.library")
-            Tab("Collection", systemImage: "heart.text.square", value: CollectionSection.tab) {
-                screen { CollectionView() }
+            Tab(value: CollectionSection.tab) {
+                screen(CollectionSection.tab) { CollectionView() }
+            } label: {
+                Label("Collection", panelImage: "heart.text.square")
             }
             .accessibilityIdentifier("tab.collection")
             // Never a sixth tab: Bookmarks is a Collection section.
-            Tab("Settings", systemImage: "gearshape", value: "settings") {
-                screen { SettingsView() }
+            Tab(value: "settings") {
+                screen("settings") { SettingsView() }
+            } label: {
+                Label("Settings", panelImage: "gearshape")
             }
             .accessibilityIdentifier("tab.settings")
-            Tab("Search", systemImage: "magnifyingglass", value: "search", role: .search) {
-                screen { SearchView() }
+            Tab(value: "search", role: .search) {
+                screen("search") { SearchView() }
+            } label: {
+                Label("Search", panelImage: "magnifyingglass")
             }
             .accessibilityIdentifier("tab.search")
         }
@@ -166,9 +181,10 @@ struct IOSMainTabs: View {
     /// no system tab bar and the room every page leaves at its end
     /// (`ipadTabMenuClearance`, applied by the screen margin rules inside
     /// each scroll view) to scroll clear of the menu.
-    private func screen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    private func screen<Content: View>(_ value: String, @ViewBuilder _ content: () -> Content) -> some View {
         TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
                   onOpen: openOnDeck, onDismiss: dismissOnDeck, content: content()
+                    .navigationResetTab(value)
                     // Inside the tab's safe area, so on iPhone it sits above
                     // the On Deck bar (John, 2026-12-07: Undo on top for its
                     // 6 s), and above the menu's room on iPad.

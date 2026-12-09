@@ -59,7 +59,7 @@ struct HomeRowGridView: View {
                 HStack(alignment: .center, spacing: Space.l) {
                     Text(route.title)
                         .font(.title3.bold())
-                        .lineLimit(2)
+                        .fullTextWraps(2)
                         .accessibilityIdentifier("homeGrid.title")
                     Spacer(minLength: 0)
                     layoutSwitch
@@ -109,11 +109,11 @@ struct HomeRowGridView: View {
             model.updateBrowse { $0.home.seeAllLayout = next }
         } label: {
             #if os(tvOS)
-            Image(systemName: next.symbolName)
+            Image(panelName: next.symbolName)
                 .font(.body.weight(.semibold))
                 .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
             #else
-            Label("Show as \(next.title)", systemImage: next.symbolName)
+            Label("Show as \(next.title)", panelImage: next.symbolName)
             #endif
         }
         .accessibilityLabel("Show as \(next.title)")

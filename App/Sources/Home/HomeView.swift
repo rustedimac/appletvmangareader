@@ -12,9 +12,11 @@ import MangaCore
 /// hidden in "Customize Home", and long-pressing a Continue Reading poster
 /// removes it from that row. Continue Reading is a row of posters, or of
 /// cards with the chapter, the pages left and Resume
-/// (`ContinueReadingStyle`, Customize Home > Continue Reading). Every
-/// row's header has See All, which opens the row as a full-screen grid
-/// (`HomeRowGridView`).
+/// (`ContinueReadingStyle`, Customize Home > Continue Reading). A row with
+/// more series than it shows has See All, which opens the row as a
+/// full-screen grid (`HomeRowGridView`): on its header on iPhone and iPad,
+/// as a poster-shaped tile after the 15th poster on Apple TV
+/// (`HomeRowCap`).
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
@@ -37,13 +39,20 @@ struct HomeView: View {
                 LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                     content
                     #if os(tvOS)
-                    NavigationLink(value: Route.customize) {
-                        Label("Customize Home", systemImage: "rectangle.grid.1x2")
+                    // Not while the rows load: as the only thing on Home it
+                    // took focus (after switching profiles), then the rows
+                    // pushed it out of the lazy stack and focus was left on
+                    // nothing (John, 2026-12-08). With it gone focus stays
+                    // in the tab bar, and Down reaches the first poster.
+                    if !isLoading {
+                        NavigationLink(value: Route.customize) {
+                            Label("Customize Home", panelImage: "rectangle.grid.1x2")
+                        }
+                        .accessibilityIdentifier("home.customize")
+                        // Down from any poster in the last row reaches it.
+                        .centeredFocusRow()
+                        .padding(.top, 20)
                     }
-                    .accessibilityIdentifier("home.customize")
-                    // Down from any poster in the last row reaches it.
-                    .centeredFocusRow()
-                    .padding(.top, 20)
                     #endif
                 }
                 .padding(.bottom, 60)
@@ -54,12 +63,12 @@ struct HomeView: View {
             .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
-                    Label("Customize Home", systemImage: "rectangle.grid.1x2")
+                    Label("Customize Home", panelImage: "rectangle.grid.1x2")
                 }
                 .accessibilityIdentifier("home.customize")
                 if showsProfileButton {
                     Button {
-                        model.isPickingProfile = true
+                        model.openProfilePicker()
                     } label: {
                         ProfileAvatarView(profile: model.activeProfile, size: Size.barAvatar)
                     }
@@ -171,24 +180,28 @@ struct HomeView: View {
             // Blurred favorites stay in the Favorites tab, not on Home.
             let favorites = model.favorites.map(\.series).filter { !model.isBlurred($0) }
             if !favorites.isEmpty {
-                SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer,
-                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title))
+                let row = HomeRowCap.shelf(favorites, hasMore: false, limit: rowLimit)
+                SeriesShelf(title: kind.title, series: row.shown, identifier: "favorites", showsServer: isMultiServer,
+                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
             if !caughtUp.isEmpty {
-                SeriesShelf(title: kind.title, series: caughtUp, identifier: "caughtUp", showsServer: isMultiServer,
-                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title))
+                let row = HomeRowCap.shelf(caughtUp, hasMore: false, limit: rowLimit)
+                SeriesShelf(title: kind.title, series: row.shown, identifier: "caughtUp", showsServer: isMultiServer,
+                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .continueReading, .recentlyUpdated, .newlyAdded:
             if let feed = kind.feed, mergesServers(kind) {
                 let merged = HomeMerge.merge(currentSections.map { series(feed, in: $0) })
                 if !merged.isEmpty {
-                    let onSeeAll = seeAll(kind, title: kind.title)
+                    let row = HomeRowCap.shelf(merged, hasMore: currentSections.contains { hasMore(feed, in: $0) },
+                                               limit: rowLimit)
+                    let onSeeAll = seeAll(kind, title: kind.title, if: row.seeAll)
                     if showsCards(feed) {
-                        continueCards(title: kind.title, series: merged, identifier: feed.rawValue, onSeeAll: onSeeAll)
+                        continueCards(title: kind.title, series: row.shown, identifier: feed.rawValue, onSeeAll: onSeeAll)
                     } else {
-                        SeriesShelf(title: kind.title, series: merged, identifier: feed.rawValue,
+                        SeriesShelf(title: kind.title, series: row.shown, identifier: feed.rawValue,
                                     showsServer: isMultiServer, showsPlace: true,
                                     onRemove: feed == .continueReading ? removeFromContinueReading : nil,
                                     onSeeAll: onSeeAll)
@@ -200,11 +213,12 @@ struct HomeView: View {
                     if !series.isEmpty {
                         let title = isMultiServer ? "\(kind.title) · \(section.server.name)" : kind.title
                         let identifier = "\(section.server.name).\(feed.rawValue)"
-                        let onSeeAll = seeAll(kind, title: title, serverID: section.server.id)
+                        let row = HomeRowCap.shelf(series, hasMore: hasMore(feed, in: section), limit: rowLimit)
+                        let onSeeAll = seeAll(kind, title: title, serverID: section.server.id, if: row.seeAll)
                         if showsCards(feed) {
-                            continueCards(title: title, series: series, identifier: identifier, onSeeAll: onSeeAll)
+                            continueCards(title: title, series: row.shown, identifier: identifier, onSeeAll: onSeeAll)
                         } else {
-                            SeriesShelf(title: title, series: series, identifier: identifier, showsPlace: true,
+                            SeriesShelf(title: title, series: row.shown, identifier: identifier, showsPlace: true,
                                         onRemove: feed == .continueReading ? removeFromContinueReading : nil,
                                         onSeeAll: onSeeAll)
                         }
@@ -214,13 +228,22 @@ struct HomeView: View {
         }
     }
 
+    /// Apple TV rows stop at 15 series and end with the See All tile;
+    /// iPhone and iPad rows show everything they loaded (`HomeRowCap`).
+    private var rowLimit: Int? { Platform.isTV ? HomeRowCap.tvLimit : nil }
+
+    /// Whether the server has more of `feed` than its Home row holds.
+    private func hasMore(_ feed: HomeFeed, in section: HomeServerSection) -> Bool {
+        section.rows.first { $0.feed == feed }?.hasMore ?? false
+    }
+
     /// Continue Reading drawn as cards (Customize Home > Continue Reading).
     private func showsCards(_ feed: HomeFeed) -> Bool {
         feed == .continueReading && model.continueReadingStyle == .card
     }
 
     private func continueCards(title: String, series: [SeriesSummary], identifier: String,
-                               onSeeAll: @escaping () -> Void) -> some View {
+                               onSeeAll: (() -> Void)?) -> some View {
         // Continue Reading is always one row for every server, so cards
         // name their server whenever there is more than one.
         ContinueReadingCards(title: title, series: series, identifier: identifier, showsServer: isMultiServer,
@@ -233,8 +256,12 @@ struct HomeView: View {
                              onSeeAll: onSeeAll)
     }
 
-    /// See All on a row's header: pushes the row as a grid.
-    private func seeAll(_ kind: HomeRowKind, title: String, serverID: UUID? = nil) -> () -> Void {
+    /// A row's See All: pushes the row as a grid. Nil, so the row has no
+    /// See All, when `shows` is false: the row already shows every series
+    /// (John, 2026-12-08).
+    private func seeAll(_ kind: HomeRowKind, title: String, serverID: UUID? = nil,
+                        if shows: Bool) -> (() -> Void)? {
+        guard shows else { return nil }
         let route = Route.grid(HomeRowGridRoute(kind: kind, serverID: serverID, title: title))
         return { path.append(route) }
     }

@@ -685,6 +685,16 @@ final class ChapterRowDetailTests: XCTestCase {
         XCTAssertEqual(Chapter(id: "1", seriesRef: ref, title: "C", number: 1, pageCount: 20, lastPageRead: 4).rowDetail, "Page 5 of 20")
         XCTAssertEqual(Chapter(id: "1", seriesRef: ref, title: "C", number: 1, pageCount: 20, isRead: true).rowDetail, "Read")
     }
+
+    /// Date, pages, release group (John, 2026-12-08): the group goes last so
+    /// it's what a short row cuts, never the date.
+    func testChapterDetailLineOrder() {
+        XCTAssertEqual(Chapter.detailLine(date: "Jan 26, 2023", rowDetail: "17 pages", group: "Cirno9baka"),
+                       "Jan 26, 2023 · 17 pages · Cirno9baka")
+        XCTAssertEqual(Chapter.detailLine(date: "Jan 26, 2023", rowDetail: "17 pages", group: nil), "Jan 26, 2023 · 17 pages")
+        XCTAssertEqual(Chapter.detailLine(date: nil, rowDetail: "", group: "Kizen Manga"), "Kizen Manga")
+        XCTAssertEqual(Chapter.detailLine(date: "Jan 26, 2023", rowDetail: "Page 5 of 20", group: ""), "Jan 26, 2023 · Page 5 of 20")
+    }
 }
 
 final class DemoFinishedSeriesTests: XCTestCase {

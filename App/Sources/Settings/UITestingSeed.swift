@@ -22,6 +22,8 @@ import MangaCore
 /// - `-posterServerLabel off`: posters don't name their server (Under
 ///   Title is the default; the old `onCover` reads as Under Title).
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
+///   (series open in the vertical reader).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
 ///   with these fields filled in, as if pasted (the tvOS simulator can't
 ///   paste from the Mac). Works in Debug builds even without `-uiTesting`,
@@ -108,6 +110,13 @@ enum UITestingSeed {
             let suwayomi = ServerConfig(kind: .suwayomi, name: "Test Suwayomi", baseURL: URL(string: "http://suwayomi.test")!)
             s.addServer(suwayomi)
             s.setServerTurnedOff(true, profile: me, server: suwayomi.id)
+        case "searchRecents":
+            // Search's recent list (SearchFlowUITests): newest first.
+            guard let me = s.activeProfileID else { return nil }
+            s.updateSearchPreferences(profile: me) {
+                $0.record(RecentSearch(kind: .tag, text: "Romance"))
+                $0.record(RecentSearch(kind: .query, text: "Lantern"))
+            }
         case "multiAddress":
             s.addServer(ServerConfig(kind: .kavita, name: "Home Kavita", baseURL: URL(string: "http://kavita.test")!,
                                      alternateURLs: [URL(string: "https://kavita-remote.test")!]))
@@ -172,6 +181,18 @@ extension AppModel {
 }
 
 extension AppModel {
+    /// `-uiTestingReaderMode <mode>` (see `UITestingSeed`).
+    func applyUITestingReaderMode() {
+        guard let mode = UITestingSeed.value(after: "-uiTestingReaderMode").flatMap(ReadingMode.init(rawValue:)) else { return }
+        update { state in
+            for profile in state.profiles.map(\.id) {
+                var settings = state.profileData[profile.uuidString]?.defaultReaderSettings ?? .default
+                settings.mode = mode
+                state.setDefaultReaderSettings(settings, profile: profile)
+            }
+        }
+    }
+
     /// `-homePerServer`, `-posterServerLabel <value>` and
     /// `-continueReadingStyle <value>` (see `UITestingSeed`).
     func applyUITestingHomeLayout() {

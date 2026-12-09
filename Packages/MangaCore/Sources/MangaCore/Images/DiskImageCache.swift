@@ -42,6 +42,9 @@ final class DiskImageCache: @unchecked Sendable {
         }
     }
 
+    /// Whether a file is cached for `key` (for `ImageStats`; reads nothing).
+    func contains(_ key: String) -> Bool { fm.fileExists(atPath: fileURL(key).path) }
+
     func store(_ data: Data, for key: String) {
         queue.async { [self] in
             try? fm.createDirectory(at: directory, withIntermediateDirectories: true)

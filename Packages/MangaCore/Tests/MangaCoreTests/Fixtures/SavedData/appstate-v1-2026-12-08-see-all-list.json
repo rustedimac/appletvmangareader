@@ -98,19 +98,19 @@
         "columns": 1,
         "font": "sans",
         "fontSize": 44,
-        "justified": false,
-        "lineSpacing": "relaxed",
-        "theme": "sepia",
         "fonts": {
           "japanese": "ja.gothic",
           "latin": "georgia"
         },
+        "justified": false,
+        "lineSpacing": "relaxed",
+        "seriesLanguages": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "korean"
+        },
         "textColors": {
           "sepia": "brown"
         },
-        "seriesLanguages": {
-          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "korean"
-        }
+        "theme": "sepia"
       },
       "bookmarks": [
         {
@@ -458,6 +458,52 @@
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "Fixture Scans"
         }
       },
+      "search": {
+        "keepsRecents": true,
+        "mergesServers": true,
+        "recents": [
+          {
+            "date": 786000000,
+            "kind": "query",
+            "text": "lantern"
+          },
+          {
+            "date": 785990000,
+            "kind": "series",
+            "series": {
+              "authors": [
+                "Mira Tolland"
+              ],
+              "chapterCount": 9,
+              "countUnit": "volume",
+              "coverURL": "http://komga.local:25600/api/v1/series/k-55/thumbnail",
+              "feedDate": 785000400,
+              "format": "epub",
+              "libraryID": "k1",
+              "pageCount": 240,
+              "pagesRead": 60,
+              "ref": {
+                "seriesID": "k-55",
+                "serverID": "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C"
+              },
+              "title": "Tidewater Notes",
+              "unreadChapters": 3,
+              "unreadCount": 2
+            },
+            "text": "Tidewater Notes"
+          },
+          {
+            "date": 785980000,
+            "kind": "person",
+            "text": "Aiko Example"
+          },
+          {
+            "date": 785970000,
+            "kind": "tag",
+            "text": "Time Travel"
+          }
+        ]
+      },
       "serverSettings": {
         "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": {
           "selectedCategoryIDs": [
@@ -615,6 +661,14 @@
     }
   ],
   "rememberedProfileID": "0E5B8C3A-2222-4A7B-9C3D-000000000002",
+  "seriesFacets": {
+    "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": [
+      "Fantasy",
+      "Adventure",
+      "Seinen",
+      "Time Travel"
+    ]
+  },
   "servers": [
     {
       "alternateURLs": [

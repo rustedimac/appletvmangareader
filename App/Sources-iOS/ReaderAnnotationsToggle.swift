@@ -26,7 +26,7 @@ struct ReaderAnnotationsToggle: View {
         Button {
             annotations.setShowsAnnotations(!shown)
         } label: {
-            Image(systemName: shown ? "pencil.tip.crop.circle" : "pencil.slash")
+            Image(panelName: shown ? "pencil.tip.crop.circle" : "pencil.slash")
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .foregroundStyle(.white)

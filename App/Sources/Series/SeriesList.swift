@@ -122,11 +122,11 @@ struct SeriesListRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
-                        .lineLimit(1)
+                        .fullTextOnFocus(1)
                     Text(detail.isEmpty ? " " : detail)
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .fullTextOnFocus(1)
                 }
                 Spacer(minLength: Space.s)
                 trailing(badges.corner)
@@ -147,7 +147,7 @@ struct SeriesListRow: View {
             Button {
                 confirmsSeriesUnread = true
             } label: {
-                Label("Mark Series as Unread", systemImage: "circle")
+                Label("Mark Series as Unread", panelImage: "circle")
             }
             .accessibilityIdentifier("poster.menu.seriesUnread")
         }
@@ -197,13 +197,13 @@ struct SeriesListRow: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: long-press menu
                         .accessibilityIdentifier("poster.title.\(series.ref.seriesID)")
                     if let detail = detail(badges) {
                         Text(detail)
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: long-press menu
                     }
                     if let read = badges.titleProgress ?? badges.progress {
                         TitleProgressBar(fraction: read)
@@ -224,6 +224,7 @@ struct SeriesListRow: View {
         .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        .fullTextMenu(series.title, detail(badges))
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
@@ -245,7 +246,7 @@ struct SeriesListRow: View {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:
-            Image(systemName: "checkmark.circle.fill")
+            Image(panelName: "checkmark.circle.fill")
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Finished")
         case .none:

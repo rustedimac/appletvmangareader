@@ -77,7 +77,7 @@ struct SeriesBookmarksSection: View {
                 }
                 // After the text: a leading symbol's ink starts inside its
                 // frame and would put the title off the row text line.
-                Image(systemName: "chevron.right") // row-ok: a collapsible header's disclosure chevron, not navigation
+                Image(panelName: "chevron.right") // row-ok: a collapsible header's disclosure chevron, not navigation
                     .font(.caption.weight(.semibold))
                     .rotationEffect(.degrees(collapsed ? 0 : 90))
                 Spacer(minLength: 0)
@@ -106,12 +106,12 @@ struct SeriesBookmarksSection: View {
                 Label {
                     Text(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle))
                 } icon: {
-                    Image(systemName: "bookmark.fill")
+                    Image(panelName: "bookmark.fill")
                         #if os(iOS)
                         .foregroundStyle(.red)
                         #endif
                 }
-                .lineLimit(1)
+                .fullTextOnFocus(1)
                 Text(bookmark.pageLabel)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -122,8 +122,9 @@ struct SeriesBookmarksSection: View {
         .disabled(chapter == nil)
         .accessibilityIdentifier("series.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
+            FullTextSection(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle))
             Button(role: .destructive) { model.removeBookmark(bookmark) } label: {
-                Label("Remove Bookmark", systemImage: "bookmark.slash")
+                Label("Remove Bookmark", panelImage: "bookmark.slash")
             }
         }
     }
