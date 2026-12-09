@@ -15,10 +15,21 @@ extension AppModel {
         let servers = savedState.servers
         guard !servers.isEmpty else { return }
         let transport = self.transport
+        // Each server's connect time and address go in Settings >
+        // Diagnostics > Home Loading (`HomeLoadLog`).
+        let log = AppModel.homeLoadLog
         _ = await Deadline.race(homeServerTimeout) {
             await withTaskGroup(of: Void.self) { group in
                 for server in servers {
-                    group.addTask { _ = await ServerAddressRouter.shared.connect(server, transport: transport) }
+                    group.addTask {
+                        let start = log.mark()
+                        let answered = await ServerAddressRouter.shared.connect(server, transport: transport)
+                        let url = ServerAddressRouter.shared.currentAddress(for: server)
+                        let address = HomeLoadLog.address(url)
+                        log.record(.launchConnect, server: server.name, since: start,
+                                   outcome: answered ? "Answered at \(address)" : "No answer (\(address))",
+                                   failed: !answered)
+                    }
                 }
             }
         }

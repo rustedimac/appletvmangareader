@@ -56,14 +56,18 @@ extension AppModel {
         // Queued progress goes up first so Continue Reading is current, and
         // filtered clients cache the hidden ids for the feeds to reuse. A
         // server that doesn't answer mustn't hold Home up here either.
+        // Each step's time goes in Settings > Diagnostics > Home Loading.
+        let log = AppModel.homeLoadLog
+        let preparing = log.mark()
         await Deadline.waitAtMost(Self.homePreparationLimit) { [weak self] in
             await self?.syncPendingProgress()
             await self?.refreshHiddenSeries()
         }
+        log.record(.preparation, since: preparing, outcome: "\(servers.count) servers to load")
         guard !Task.isCancelled, home.isCurrent(reload) else { return }
         let sources = servers.map(homeSource(for:))
         var sections: [HomeServerSection] = []
-        for await (_, section) in HomeLoader.each(sources, timeout: homeServerTimeout) {
+        for await (_, section) in HomeLoader.each(sources, timeout: homeServerTimeout, log: log) {
             guard !Task.isCancelled, home.isCurrent(reload) else { return }
             sections.append(section)
         }

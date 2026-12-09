@@ -637,7 +637,16 @@ hold the accessors.
   splash covers it while `connectAllServers()` reaches every server saved
   on the device (all profiles', at most one server timeout), so the order
   is splash, picker, then the picked profile's Home. UI tests get it only with `-splash`;
-  `-homeServerTimeout <s>` shortens the limit. Rows come from
+  `-homeServerTimeout <s>` shortens the limit. A server whose feeds fail
+  only in part (one row errors, the others load) gets no `ServerIssue`;
+  the failed row is left out until the next reload. `HomeLoadLog` (MangaCore,
+  in memory, newest 300 steps) times each step: every server's launch
+  connect and the address it answered at, the preparation, each server's
+  load or timeout, each feed's series count or error, and rechecks.
+  `HomeLoader.each`, `check` and `load` record into the log they're given;
+  the app passes `AppModel.homeLoadLog`, which also writes each step to the
+  system log (category HomeLoad). Settings → Diagnostics → Home Loading
+  (`HomeLoadLogView`) shows it on every platform. Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
   (`HomeLayout.serverLabel`: on the caption's line, a tag on the cover, or
