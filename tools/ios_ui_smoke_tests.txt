@@ -2,8 +2,8 @@
 # serial, against about 70 for all of them). The full iOS suite runs on
 # every merge to main and nightly; see docs/CI.md. Keep the total near
 # 15 minutes: every minute here is paid by every PR push. The iPad layout
-# passes (LargeScreenLayout, WelcomeLayout, ScrollIndicator, SharedDevice
-# on a 13-inch iPad Pro and an iPad mini) still run on every PR.
+# passes run on a PR only for the iPad layout classes it changes (on the
+# 13-inch iPad Pro); merges and the nightly run run all of them.
 SmokeUITests
 LaunchSplashUITests
 TopBarButtonsUITests

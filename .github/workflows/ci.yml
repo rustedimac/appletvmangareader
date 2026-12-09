@@ -5,9 +5,9 @@ name: CI
 # on the few free macOS runners. main still runs on every merge.
 #
 # PRs run the UI smoke classes (tools/ui_smoke_tests.txt) plus the UI test
-# files they change. Merges to main, the nightly run and manual runs
-# (workflow_dispatch, any branch) run the full UI suite; a red one opens an
-# issue. See docs/CI.md.
+# files they change, never the full suite, with a 60-minute limit per job.
+# Merges to main, the nightly run and manual runs (workflow_dispatch, any
+# branch) run the full UI suite; a red one opens an issue. See docs/CI.md.
 on:
   push:
     branches: [main]
@@ -75,24 +75,24 @@ jobs:
             printf 'core=true\ntvos=true\nios=true\n' >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
-      # Same-repository PRs while the Mac runner is on: the Mac first, then
-      # GitHub's runners when it's busy (John, 2026-12-04: "3~4 on mine and
-      # 2~3 on github simultaneously"), then whichever line is shorter.
+      # Same-repository PRs while the Mac runner is on: each job goes where
+      # it should finish first, and to the Mac only while it's online (John,
+      # 2026-12-09). CI_RUNNERS_TOKEN (optional secret, Administration: read)
+      # lets the router ask GitHub whether the Mac's runners are online;
+      # without it the router infers it from waiting Mac jobs.
       # Merges keep tvOS and MangaCore on the Mac; their iOS job runs on
       # GitHub's xcode-27 image.
       - id: route
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.MAC_RUNNER == 'on'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          CI_RUNNERS_TOKEN: ${{ secrets.CI_RUNNERS_TOKEN }}
           # "on" lets PR iOS jobs go to GitHub (CI plan step 3, docs/CI.md).
           CI_IOS_ON_GITHUB: ${{ vars.CI_IOS_ON_GITHUB }}
         run: |
           python3 tools/ci_route.py --self-test
-          # A full UI suite (select_ui_tests.py prints no class list) stays
-          # on the Mac: GitHub's VMs take over 3 hours for it (PR #270).
-          full() { [ -z "$(python3 tools/select_ui_tests.py "$@" HEAD^1 2>/dev/null)" ] && echo true || echo false; }
           python3 tools/ci_route.py core=${{ steps.pick.outputs.core }} tvos=${{ steps.pick.outputs.tvos }} ios=${{ steps.pick.outputs.ios }} \
-            tvos_full=$(full) ios_full=$(full --ios) | tee -a "$GITHUB_OUTPUT"
+            | tee -a "$GITHUB_OUTPUT"
 
   # Seconds on Linux: catches screen titles or headers that would stay pinned
   # over scrolling rows (see tools/check_pinned_headers.py).
@@ -202,8 +202,10 @@ jobs:
     # clones made each test 2-5x slower on these 3-core runners (PR #42).
     # By 2026-11-26 it ran past 90 minutes (run 472, timed out in the last
     # classes), so the limit went to 120; a later run (PR #67) reached
-    # the last class at 120, so it is 180. See docs/CI.md.
-    timeout-minutes: 180
+    # the last class at 120, so it is 180. PRs, which run only the smoke set,
+    # stop at 60 (2026-12-09): a smoke job takes about 30 minutes with its
+    # build on GitHub, so a longer one is stuck, not slow. See docs/CI.md.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 180 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -374,7 +376,9 @@ jobs:
 
   # iPhone/iPad app (docs/IOS.md): build for the simulator on every run,
   # plus the iOS UI tests (App/UITests-iOS) on an iPhone simulator, and the
-  # large-screen layout tests on an iPad Pro 13-inch and an iPad mini.
+  # large-screen layout tests on an iPad Pro 13-inch and an iPad mini. PRs
+  # run the iPad passes only for the iPad test classes they change, on the
+  # iPad Pro 13 alone (2026-12-09); full runs run all of them on both.
   ios:
     name: iOS app build and smoke tests
     needs: [changes, ui-lint]
@@ -389,8 +393,9 @@ jobs:
     runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
-    # for 17 with none failing, and hit the old 60. Same limit as tvOS.
-    timeout-minutes: 180
+    # for 17 with none failing, and hit the old 60. Same limits as tvOS:
+    # 60 minutes on PRs, 180 for full suites.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 180 }}
     # Merges: only the newest merge's iOS job waits (John 2026-12-06,
     # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
     # older waiting one, since it contains its changes. On 2026-12-05, 20
@@ -405,17 +410,29 @@ jobs:
           fetch-depth: 2
       # PRs run the iPhone smoke classes (tools/ios_ui_smoke_tests.txt) plus
       # the iOS UI test files they change; merges, nightly and manual runs
-      # run every iPhone test (John, 2026-12-04: "Smoke set on PRs"). The
-      # iPad layout passes are the same on both.
+      # run every iPhone test (John, 2026-12-04: "Smoke set on PRs"). PRs
+      # run an iPad pass only for the iPad layout classes they change.
       - name: Choose UI tests
         id: tests
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             only=$(python3 tools/select_ui_tests.py --ios HEAD^1)
             echo "only=$only" >> "$GITHUB_OUTPUT"
+            ipad=""
+            for c in $IPAD_CLASSES; do
+              if git diff --name-only HEAD^1 HEAD | grep -qx "App/UITests-iOS/$c.swift"; then
+                ipad="$ipad $c"
+              fi
+            done
+            echo "ipad=$ipad" >> "$GITHUB_OUTPUT"
+            echo "iPad pass on this PR: ${ipad:-none}"
           else
             echo "Full iPhone UI suite (${{ github.event_name }})"
+            echo "ipad=$IPAD_CLASSES" >> "$GITHUB_OUTPUT"
           fi
+        env:
+          # The large-screen layout classes the iPad passes run.
+          IPAD_CLASSES: LargeScreenLayoutUITests WelcomeLayoutUITests ScrollIndicatorUITests SharedDeviceUITests CoverTagsUITests
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
@@ -519,12 +536,20 @@ jobs:
           }
           # The simulators: an iPhone for the UI tests, and a 13-inch iPad
           # Pro and an iPad mini for the large-screen layout checks
-          # (docs/IOS.md "As built (large iPads)").
+          # (docs/IOS.md "As built (large iPads)"). A PR uses the iPad Pro
+          # 13 alone, and only when it changes an iPad layout class.
           UDID=$(pick_sim "iPhone")
           [ -n "$UDID" ] || { echo "::error::No iPhone simulator found"; exit 1; }
           echo "Simulator: $UDID"
+          IPAD_ONLY=""
+          for c in ${{ steps.tests.outputs.ipad }}; do IPAD_ONLY="$IPAD_ONLY -only-testing:MangaReaderiOSUITests/$c"; done
+          KINDS=()
+          if [ -n "$IPAD_ONLY" ]; then
+            KINDS=("iPad Pro 13")
+            [ "${{ github.event_name }}" = "pull_request" ] || KINDS+=("iPad mini")
+          fi
           IPADS=""
-          for kind in "iPad Pro 13" "iPad mini"; do
+          for kind in "${KINDS[@]}"; do
             IPAD=$(pick_sim "$kind")
             if [ -z "$IPAD" ]; then echo "::warning::No $kind simulator on this runner"; continue; fi
             echo "Simulator ($kind): $IPAD"
@@ -586,16 +611,11 @@ jobs:
           for pair in $IPADS; do
             tag=${pair%%=*}; IPAD=${pair#*=}
             echo "Large-screen checks on $tag"
-            run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" \
-              -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
-              -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
-              -only-testing:MangaReaderiOSUITests/ScrollIndicatorUITests \
-              -only-testing:MangaReaderiOSUITests/SharedDeviceUITests \
-              -only-testing:MangaReaderiOSUITests/CoverTagsUITests
+            run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" $IPAD_ONLY
           done
           SH
           ONLY="${{ steps.tests.outputs.only }}"
-          export UDID IPADS DD ONLY MAC
+          export UDID IPADS DD ONLY MAC IPAD_ONLY
           if [ -n "$MAC" ]; then
             # One slot in the shared simulator queue (tools/mac_slot.py) for
             # all three passes. Queuing each pass on its own paid the queue
