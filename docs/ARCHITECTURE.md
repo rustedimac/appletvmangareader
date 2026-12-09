@@ -104,6 +104,16 @@ profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
 With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
 Each profile's own import ticks (Library tab) still apply on top.
 
+Libraries and categories can also be **Not Tracked**
+(`ContentRules.untrackedCategories`, a second section in
+`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+matches a series by `memberCategoryIDs`. `AppModel.recordLocalProgress`
+and `startRecordingProgress` then keep only the page: no reading log, no
+read mark from finishing, no server push (so no tracker update either).
+History (`AppState.history`), the local Continue Reading, the Top Shelf's
+and the server's Continue Reading (`HomeSource.untrackedCategoryIDs`, the
+server keeps its own list) leave those series out.
+
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
   backend once for the ids it hides (`MangaServer.hiddenSeriesIDs(for:)`,
