@@ -41,6 +41,11 @@ Usage (CI, in "Choose jobs"):
       prints core_where=, tvos_where=, ios_where= lines (mac or hosted) for
       $GITHUB_OUTPUT. Needs GITHUB_TOKEN with actions: read,
       GITHUB_REPOSITORY, GITHUB_RUN_ID; CI_RUNNERS_TOKEN is optional.
+  ci_route.py --daily
+      For the daily full run (.github/workflows/daily.yml): prints
+      tvos_side=mac or hosted. The tvOS pieces go to the Mac while it's
+      online and its line is at most DAILY_MAC_WAIT_MIN minutes; otherwise
+      GitHub takes them. The iPhone and iPad pieces always run on GitHub.
   ci_route.py --self-test
 """
 import datetime
@@ -66,6 +71,9 @@ MINUTES = {
 # Without CI_RUNNERS_TOKEN: a Mac job waiting this long while no Mac job
 # runs means the Mac is asleep or away.
 OFFLINE_AFTER_MIN = 10
+# The daily run sends its tvOS pieces to the Mac only if they'd start within
+# this many minutes; a longer line would hold the run past the afternoon.
+DAILY_MAC_WAIT_MIN = 45
 
 JOB_NAMES = {  # job name prefix in ci.yml -> kind
     "MangaCore": "core",
@@ -212,6 +220,16 @@ def self_test():
         ([("queued", "2026-12-09T11:45:00Z")], False),             # waiting 15 min, none running: off
         ([("queued", "2026-12-09T11:00:00Z"), ("in_progress", "2026-12-09T11:30:00Z")], True),  # busy, not off
     ]
+    daily_cases = [
+        ({"mac": 0, "hosted": 0}, True, "mac"),         # idle Mac: the Mac
+        ({"mac": 135, "hosted": 0}, True, "mac"),       # 45-minute line: still the Mac
+        ({"mac": 300, "hosted": 0}, True, "hosted"),    # 100-minute line: GitHub
+        ({"mac": 0, "hosted": 0}, False, "hosted"),     # Mac off: GitHub
+    ]
+    for backlog, online, want in daily_cases:
+        if daily_side(backlog, online) != want:
+            bad += 1
+            print(f"FAIL daily_side({backlog}, online={online}): want {want}", file=sys.stderr)
     for jobs, want in online_cases:
         if infer_online(jobs, now) != want:
             bad += 1
@@ -227,18 +245,14 @@ def self_test():
             or kind_of("iOS app build and smoke tests") != "ios":
         bad += 1
         print("FAIL job names in ci.yml no longer match JOB_NAMES", file=sys.stderr)
-    total = len(cases) + len(online_cases) + 1
+    total = len(cases) + len(online_cases) + len(daily_cases) + 1
     print(f"{total - bad}/{total} cases pass", file=sys.stderr)
     return 1 if bad else 0
 
 
-def main():
-    if sys.argv[1:] == ["--self-test"]:
-        return self_test()
-    need = {}
-    for a in sys.argv[1:]:
-        k, _, v = a.partition("=")
-        need[k] = v == "true"
+def mac_state():
+    """(backlog, counts, online, how): other runs' macOS jobs and whether
+    the Mac is online, as main() and --daily need them."""
     try:
         backlog, counts, mac_jobs = load()
     except Exception as e:  # API trouble: GitHub, which is always there
@@ -254,11 +268,34 @@ def main():
     if online is None:
         online = infer_online(mac_jobs, datetime.datetime.now(datetime.timezone.utc))
         how = f"inferred from Mac jobs (one waiting {OFFLINE_AFTER_MIN}+ min with none running = off)"
-    where = assign(need, backlog, mac_online=online)
     print(f"Mac {'online' if online else 'OFF, everything on GitHub'} ({how})", file=sys.stderr)
     print(f"Waiting or running: Mac {counts['mac']} jobs (~{backlog['mac'] / MAC_CAP:.0f} min line), "
-          f"GitHub {counts['hosted']} jobs (~{backlog['hosted'] / HOSTED_CAP:.0f} min line); "
-          f"iOS on GitHub {'allowed' if IOS_ON_GITHUB else 'off'}", file=sys.stderr)
+          f"GitHub {counts['hosted']} jobs (~{backlog['hosted'] / HOSTED_CAP:.0f} min line)", file=sys.stderr)
+    return backlog, counts, online, how
+
+
+def daily_side(backlog, online):
+    """Where the daily run's tvOS pieces go: "mac" or "hosted"."""
+    return "mac" if online and backlog["mac"] / MAC_CAP <= DAILY_MAC_WAIT_MIN else "hosted"
+
+
+def main():
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
+    if sys.argv[1:] == ["--daily"]:
+        backlog, _, online, _ = mac_state()
+        side = daily_side(backlog, online)
+        print(f"Daily tvOS pieces: {'the Mac' if side == 'mac' else 'GitHub'} "
+              f"(Mac line limit {DAILY_MAC_WAIT_MIN} min)", file=sys.stderr)
+        print(f"tvos_side={side}")
+        return 0
+    need = {}
+    for a in sys.argv[1:]:
+        k, _, v = a.partition("=")
+        need[k] = v == "true"
+    backlog, _, online, _ = mac_state()
+    where = assign(need, backlog, mac_online=online)
+    print(f"iOS on GitHub {'allowed' if IOS_ON_GITHUB else 'off'}", file=sys.stderr)
     for job in ("core", "tvos", "ios"):
         print(f"{job}_where={where[job]}")
     return 0
