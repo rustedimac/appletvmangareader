@@ -19,6 +19,9 @@ final class SyncCoverageTests: XCTestCase {
         // device), historyHidden,
         // historyCleared. Only its own device id stays local.
         "activity",
+        // Collection > Lists: readingList (one record per list, with its
+        // series' titles) and readingListSort (the default sort).
+        "readingLists",
     ]
 
     /// `ProfileData` fields that stay on this device by design.
@@ -108,7 +111,7 @@ final class SyncCoverageTests: XCTestCase {
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
         for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
                      .bookmark, .bookSettings, .favoritesSort, .autoScroll,
-                     .readingDay, .readingSessions, .historyHidden, .historyCleared] {
+                     .readingDay, .readingSessions, .historyHidden, .historyCleared, .readingList, .readingListSort] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
         }
     }
@@ -149,6 +152,23 @@ final class SyncCoverageTests: XCTestCase {
         SyncMapper.apply(SyncPatch(records: records), to: &target)
         XCTAssertTrue(target.readerSettings(for: ref, profile: p).halfPageZoom)
         XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.halfPageZoom, true)
+    }
+
+    /// The page timer's border colour (Apple TV) syncs with the other
+    /// reader settings, per series and as the default.
+    func testPageTimerBorderSyncsWithReaderSettings() {
+        var source = SyncFixtures.populated()
+        let p = source.activeProfile!.id
+        let ref = SeriesRef(serverID: source.servers[0].id, seriesID: "1")
+        source.setReaderSettings(ReaderSettings(pageTimerBorder: .green), for: ref, profile: p)
+        source.setDefaultReaderSettings(ReaderSettings(pageTimerBorder: .white), profile: p)
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: Date(), deviceID: "t")
+        }
+        var target = AppState()
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertEqual(target.readerSettings(for: ref, profile: p).pageTimerBorder, .green)
+        XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.pageTimerBorder, .white)
     }
 
     /// Saved data kept outside `AppState`, field by field. All of it stays
@@ -232,6 +252,13 @@ final class SyncCoverageTests: XCTestCase {
                                         sessions: ["2026-11-30": ["device-a": [
                                             ReadingSession(series: 0, start: 600, end: 610, seconds: 600, pages: 40, chapters: 2),
                                         ]]])
+        data.readingLists = ReadingLists(
+            lists: [ReadingList(name: "Fixture List",
+                                items: [ReadingListItem(ref: ref, addedAt: Date(timeIntervalSince1970: 1_700_000_200))],
+                                sort: .shuffled(seed: 7), createdAt: Date(timeIntervalSince1970: 1_700_000_100),
+                                modifiedAt: Date(timeIntervalSince1970: 1_700_000_200))],
+            series: [ref.storageKey: series],
+            defaultSort: ReadingListSort(key: .title, ascending: true))
         return data
     }
 
