@@ -23,6 +23,8 @@ import MangaCore
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
 /// - `-posterServerLabel onCover|off`: where posters name their server.
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
+///   (series open in the vertical reader).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
 ///   with these fields filled in, as if pasted (the tvOS simulator can't
 ///   paste from the Mac). Works in Debug builds even without `-uiTesting`,
@@ -182,6 +184,18 @@ extension AppModel {
 }
 
 extension AppModel {
+    /// `-uiTestingReaderMode <mode>` (see `UITestingSeed`).
+    func applyUITestingReaderMode() {
+        guard let mode = UITestingSeed.value(after: "-uiTestingReaderMode").flatMap(ReadingMode.init(rawValue:)) else { return }
+        update { state in
+            for profile in state.profiles.map(\.id) {
+                var settings = state.profileData[profile.uuidString]?.defaultReaderSettings ?? .default
+                settings.mode = mode
+                state.setDefaultReaderSettings(settings, profile: profile)
+            }
+        }
+    }
+
     /// `-homePerServer`, `-posterServerLabel <value>` and
     /// `-continueReadingStyle <value>` (see `UITestingSeed`).
     func applyUITestingHomeLayout() {

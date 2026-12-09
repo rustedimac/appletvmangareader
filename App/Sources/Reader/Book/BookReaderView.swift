@@ -328,7 +328,8 @@ private struct BookPositionLine: View {
         HStack(spacing: 16) {
             let title = session.currentTOCEntry?.title ?? session.chapter.title
             if !title.isEmpty {
-                Text(title).lineLimit(1)
+                Text(title).lineLimit(1) // full-text: long-press menu; Contents shows it on Apple TV
+                .fullTextMenu(title)
                 Text("·")
             }
             Text(label).accessibilityIdentifier("book.position")

@@ -158,11 +158,14 @@ enum SavedFormats {
         "appstate-v1-2026-12-06-sparse-overrides",
         // Adds `search` to profile data (Search's recent list, its off
         // switch, By Server or Merged results). Built on the
-        // sparse-overrides fixture, so the newest covers everything.
+        // sparse-overrides fixture.
         "appstate-v1-2026-12-06-search",
+        // Adds `seriesFacets`: the genres and tags of series that were
+        // read, for the Stats tally. Built on the search fixture.
+        "appstate-v1-2026-12-07-series-facets",
         // Adds `genreLevels` and `tagLevels` to a content filter (Not on Home
         // and Blurred names, by genre and tag) and `offHome` / `coverBlurred`
-        // to `categoryLevels`. Built on the search fixture, so the
+        // to `categoryLevels`. Built on the series-facets fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-08-content-levels",
     ]

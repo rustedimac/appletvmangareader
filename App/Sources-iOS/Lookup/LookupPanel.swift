@@ -245,11 +245,11 @@ struct FuriganaText: View {
                     Text(piece.ruby ?? " ")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixedSize, never cut
                         .fixedSize()
                     Text(piece.text)
                         .font(.title3)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixedSize, never cut
                         .fixedSize()
                 }
                 // Narrower than the reading when it hangs over its neighbours.

@@ -93,7 +93,7 @@ struct SeriesQueryView: View {
                 // tvOS pushed pages have no navigation title.
                 Text(heading)
                     .font(.title3.bold())
-                    .lineLimit(2)
+                    .fullTextWraps(2)
                     .accessibilityIdentifier("seriesQuery.title")
                 #endif
                 content

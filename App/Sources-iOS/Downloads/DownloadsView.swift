@@ -209,17 +209,18 @@ private struct DownloadedSeriesRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(item.series.title)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: long-press menu
                     Text(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu
                 }
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(item.blurNote)
         .accessibilityIdentifier("downloads.series.\(item.series.ref.seriesID)")
+        .fullTextMenu(item.series.title, detail)
     }
 
     private var detail: String {
@@ -240,11 +241,11 @@ private struct DownloadQueueRow: View {
         HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu
                 // The series in grey, a failure in orange.
                 Text("\(Text(entry.seriesTitle.isEmpty ? "" : entry.seriesTitle + " · ").foregroundColor(.secondary))\(Text(status).foregroundColor(entry.state == .failed ? .orange : .secondary))")
                     .font(.caption)
-                    .lineLimit(2)
+                    .lineLimit(2) // full-text: long-press menu
             }
             Spacer(minLength: Space.s)
             Button(action: primary) {
@@ -272,6 +273,7 @@ private struct DownloadQueueRow: View {
             }
         }
         .contextMenu {
+            FullTextSection(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle, entry.seriesTitle, status)
             if entry.state == .paused || entry.state == .failed {
                 Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
             } else {
@@ -368,7 +370,7 @@ struct DownloadsStorageBar: View {
         HStack(spacing: Space.xs) {
             Circle().fill(color).frame(width: 8, height: 8)
             Text("\(title) \(DownloadSize.label(bytes))")
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
         }
     }
 

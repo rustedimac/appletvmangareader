@@ -32,9 +32,15 @@ final class AppModel {
     private(set) var contentGates: [UUID: SeriesGate] = [:]
     @ObservationIgnored let transport: HTTPTransport
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
+    /// Series whose genres Stats already asked a server for since launch.
+    @ObservationIgnored var facetsAsked: Set<SeriesRef> = []
     /// True while the "Who's reading?" picker is showing. Set at launch when
     /// there's more than one profile, and by "Switch Profile" in Settings.
     var isPickingProfile = false
+    /// True when the picker was opened from inside the app (Settings,
+    /// Home's avatar, Siri), so Back closes it and goes back to where the
+    /// person was instead of leaving the app (`openProfilePicker`).
+    var canCancelProfilePicker = false
     /// True while the first-run welcome has a screen pushed (the server
     /// editor or the backup page), so it stays up until the person comes
     /// back from that screen even if a saved server or a restore means
@@ -151,6 +157,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
             if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { model.updateBrowse { $0.showsProgressPercent = true } }
             model.applyUITestingHomeLayout()
+            model.applyUITestingReaderMode()
             #if os(iOS)
             model.installDownloads(uiTesting: true)
             #endif
@@ -322,7 +329,7 @@ final class AppModel {
     func client(for server: ServerConfig) -> MangaServer {
         let scope = selectedCategories(for: server)
         let filter = contentFilter(for: server.id)
-        let key = "\(activeProfile.id.uuidString)|\(server.id.uuidString)|\(server.addresses.map(\.absoluteString).joined(separator: ","))|\(Self.scopeKey(scope))|\(filter.cacheKey)"
+        let key = clientKey(for: server)
         if let cached = clientCache[key] { return cached }
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
         // Every screen gets the content filter through the client: the
@@ -335,6 +342,14 @@ final class AppModel {
         let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, reporting), filter: filter)
         clientCache[key] = client
         return client
+    }
+
+    /// Who a client reads as and what it can see: profile, server and its
+    /// addresses, picked libraries and content filter. Stable across
+    /// launches (no hash values), so `LibraryStatsStore` keys its saved
+    /// counts with it too.
+    func clientKey(for server: ServerConfig) -> String {
+        "\(activeProfile.id.uuidString)|\(server.id.uuidString)|\(server.addresses.map(\.absoluteString).joined(separator: ","))|\(Self.scopeKey(selectedCategories(for: server)))|\(contentFilter(for: server.id).cacheKey)"
     }
 
     /// A stable string for a selection, for cache keys and `.task(id:)`.
@@ -360,6 +375,7 @@ final class AppModel {
     /// the login couldn't be stored (it's read back to check), so the form
     /// stays open with the error rather than closing as if it had saved.
     func saveServer(_ server: ServerConfig, credential: ServerCredential?) throws {
+        let previousLogin = secrets.credential(profile: activeProfile.id, server: server.id)
         // Store the login first: a failed write leaves the server list as it was.
         try secrets.saveCredential(credential, profile: activeProfile.id, server: server.id)
         if state.server(server.id) == nil {
@@ -379,6 +395,8 @@ final class AppModel {
         if let credential, secrets is SharedFallbackSecretStore {
             secrets.setCredential(credential, profile: activeProfile.id, server: server.id)
         }
+        // Another login can see other libraries: no old counts.
+        if credential != previousLogin { libraryStats.forget(server: server.id) }
         resetClients()
     }
 
@@ -488,6 +506,7 @@ final class AppModel {
         #if os(iOS)
         downloads?.removeServer(server.id)
         #endif
+        libraryStats.forget(server: server.id)
         resetClients()
     }
 
@@ -528,7 +547,9 @@ final class AppModel {
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
         let now = Date()
-        var reading = readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        // Pages shown while the strip moved (`notePageShown`) count too.
+        var reading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        pendingReading = .zero
         if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
@@ -538,10 +559,20 @@ final class AppModel {
         readingClockSeries = chapter.seriesRef
     }
 
+    /// A page came on screen while the vertical strip moved: times it for
+    /// stats without touching `state` (which would update every screen in
+    /// the middle of the scroll). `recordLocalProgress` or
+    /// `stopReadingClock` saves what's collected.
+    func notePageShown(chapter: Chapter, page: Int) {
+        pendingReading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page)
+        readingClockSeries = chapter.seriesRef
+    }
+
     /// The reader closed or the app left the foreground: counts the page
     /// that was showing and stops the clock until the next page change.
     func stopReadingClock() {
-        let reading = readingClock.stop()
+        let reading = pendingReading + readingClock.stop()
+        pendingReading = .zero
         guard !reading.isEmpty else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
@@ -619,6 +650,8 @@ final class AppModel {
     /// The series the clock is timing, so the page still on screen when
     /// the reader closes goes to the same series' sitting.
     @ObservationIgnored var readingClockSeries: SeriesRef?
+    /// Reading timed by `notePageShown`, not saved yet.
+    @ObservationIgnored var pendingReading = ReadingDay.zero
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -703,8 +736,9 @@ final class AppModel {
     /// `OnDeckController`). UI tests start with none on deck.
     let onDeck = OnDeckController(saved: OnDeckStore(
         backing: UITestingSeed.isUITesting ? InMemoryKeyValueStore() : UserDefaultsStore()))
-    /// Series counts under server names and on category buttons.
-    let libraryStats = LibraryStatsStore()
+    /// Series counts under server names and on category buttons, kept
+    /// between launches (UI tests start with none).
+    let libraryStats = LibraryStatsStore(fileURL: UITestingSeed.isUITesting ? nil : LibraryStatsCache.defaultURL)
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
@@ -810,6 +844,15 @@ final class AppModel {
         return detail
     }
 
+    /// Keeps the genres and tags of a series someone has read, for the
+    /// Stats tally (`AppState.noteFacets`). Saves only when they changed.
+    func noteFacets(of detail: SeriesDetail, for ref: SeriesRef) {
+        guard guestSession == nil else { return }
+        var next = state
+        guard next.noteFacets(detail.genres, for: ref) else { return }
+        update { $0 = next }
+    }
+
     private func resolvedSeriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
         let detail: SeriesDetail
@@ -825,6 +868,7 @@ final class AppModel {
         #if os(iOS)
         noteServerSeriesDetail(detail)
         #endif
+        noteFacets(of: detail, for: ref)
         let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
             // What the server says is the owner's reading, not the guest's.
@@ -1162,6 +1206,9 @@ final class AppModel {
     /// the picker if the active profile needs its PIN to open.
     func lockAll() {
         locks.lockAll()
-        if needsPINToOpen(activeProfile.id) { isPickingProfile = true }
+        if needsPINToOpen(activeProfile.id) {
+            isPickingProfile = true
+            canCancelProfilePicker = false
+        }
     }
 }

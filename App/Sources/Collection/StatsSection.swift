@@ -37,12 +37,13 @@ extension AppModel {
 
 /// Collection > Stats. From the top: tiles for now (today, streak, read
 /// state), then one stretch of the reading log picked with the range tabs:
-/// its tiles, minutes per day (per month for Year and All), a calendar
-/// whose days open what was read that day (`StatsDayView`), and the series
-/// read longest (Most Read).
+/// its tiles, minutes per day (per month for Year and All), the series
+/// read longest (Most Read), the genres and tags the reading went to
+/// (`StatsFacets`), and a calendar whose days open what was read that day
+/// (`StatsDayView`).
 ///
-/// On Apple TV the range tabs, the days with reading and the Most Read
-/// rows take focus; days without reading and everything else are plain.
+/// On Apple TV the range tabs, the Most Read rows and the days with
+/// reading take focus; days without reading and everything else are plain.
 struct StatsSection: View {
     @Environment(AppModel.self) private var model
     @Binding var path: NavigationPath
@@ -74,12 +75,24 @@ struct StatsSection: View {
                     .accessibilityIdentifier("stats.empty")
             } else {
                 chart(summary)
-                StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
-                              best: summary.bestDay?.reading.seconds ?? 0) { day in
-                    path.append(StatsDayRoute(day: day.day))
+                if StatsPart.mostRead.isOpen {
+                    mostRead(model.mostRead(summary))
                 }
-                mostRead(model.mostRead(summary))
+                let tally = model.readingFacets(summary)
+                if StatsPart.genres.isOpen, !tally.isEmpty {
+                    StatsFacets(tally: tally)
+                }
+                // Last: under Year and All it is the longest part.
+                if StatsPart.calendar.isOpen {
+                    StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
+                                  best: summary.bestDay?.reading.seconds ?? 0) { day in
+                        path.append(StatsDayRoute(day: day.day))
+                    }
+                }
             }
+        }
+        .task(id: range) {
+            if StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range)) }
         }
         // On the screen margin line with the section tabs and Favorites.
         .padding(.top, Space.l)
@@ -251,12 +264,12 @@ private struct StatTile: View {
             Text(value)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)
@@ -278,6 +291,12 @@ enum StatsMetrics {
     static let blockGap: CGFloat = platformValue(tv: Space.l, touch: Space.xl)
     /// Series listed under Most Read.
     static let mostReadCount = 5
+    /// Names listed under Genres and under Tags.
+    static let facetCount = 5
+    /// Series whose genres one visit to Stats asks the servers for.
+    static let facetFetches = 20
+    static let facetRowGap: CGFloat = Space.s
+    static let facetBarHeight: CGFloat = platformValue(tv: 8, touch: 6)
     /// Between two days.
     static let cellGap: CGFloat = platformValue(tv: Space.xs, touch: Space.xs)
 }

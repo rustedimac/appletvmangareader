@@ -54,7 +54,7 @@ struct HomeRowGridView: View {
                 // tvOS pushed pages have no navigation title.
                 Text(route.title)
                     .font(.title3.bold())
-                    .lineLimit(2)
+                    .fullTextWraps(2)
                     .accessibilityIdentifier("homeGrid.title")
                 #endif
                 content

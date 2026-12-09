@@ -491,10 +491,11 @@ private struct BarTitleLabel: View {
         let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
         let text = Text(title)
             .font(isLarge ? .largeTitle.bold() : .title3.bold())
-            .lineLimit(1)
-            .truncationMode(.tail)
+            .lineLimit(1) // full-text: long-press menu
+            .truncationMode(.tail) // full-text: long-press menu
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
+            .fullTextMenu(title)
             .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), cap),
                    alignment: .leading)
         // The probe is the background of the offset text, so it stays at
