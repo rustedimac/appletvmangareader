@@ -98,7 +98,9 @@ on the page, so it always follows the finger.
 also in Default Reader Settings, and per series like every reader option).
 Holding Select zooms to the first half of the page instead of a fixed
 magnification: each page shows as its top half, then its bottom half, as big
-as fits the screen. Click down for the next half and up for the one before.
+as fits the screen. The two halves overlap by an eighth of the page around the
+middle, so the last lines of the top half show again at the top of the bottom
+half. Click down for the next half and up for the one before.
 A two-page spread is four steps (right to left: top right, bottom right, top
 left, bottom left; left to right: the mirror); a single page is two (top,
 bottom); a wide scanned spread shown as one page reads as two columns. Down on
@@ -133,12 +135,26 @@ vertical). The pace is kept per profile on the device only: it is not synced,
 never sent to a server, and nothing is kept from a guest. On Apple TV the same
 tap shows the time of day in the bottom left corner.
 
+**Page thumbnails.** Left and right move one page, up and down 10 pages.
+Holding up or down keeps jumping 10 pages, faster after 3 seconds. Holding
+left or right moves page by page, and after 3 seconds skips 10 pages at a
+time. Letting go stops at once. A move left always plays the same short tick
+and a move right a slightly higher one.
+
 **Page timer ring.** While the page timer runs, the "Page timer · Slow" badge
 at the bottom has a small ring that fills clockwise and closes as the page
 turns. It shows no numbers. Any page turn (the timer's or yours) starts a full
 interval. Zooming in pauses the timer and hides the badge; zooming out resumes
 from where it was. Opening the options stops the timer, and it stops at the
 end of the chapter. With Reduce Motion the ring moves in small steps.
+
+**Page timer border.** In the last 5 seconds before the page timer turns the
+page, a border around the screen fades in from clear to 90% opacity, so you
+can tell the turn is coming out of the corner of your eye. Pick its colour (or
+Off) with Timer Border under Page Timer in the options' Page Display group, or
+in Default Reader Settings; a series can keep its own colour. Play/Pause stops
+the timer and the border goes with it; it also hides while zoomed in and while
+the options are open. With Reduce Motion it steps every half second.
 
 ## Book reader (EPUB and text)
 

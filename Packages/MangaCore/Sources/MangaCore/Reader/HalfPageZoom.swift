@@ -32,7 +32,15 @@ public struct ZoomRegion: Hashable, Sendable {
 /// - Down on the last half turns the page and opens the next one on its
 ///   first half; Up on the first half goes back to the previous page's
 ///   last half. Reading on is one button.
+/// - The two halves of a page overlap (John, 2026-12-08: "it's difficult
+///   to see what i was reading"): each reaches `overlap` past the middle,
+///   so the bottom of the top half shows again at the top of the next.
 public enum HalfPageZoom {
+    /// How much of a page's height the top and bottom halves share: an
+    /// eighth, so each half is 9/16 of the page and about a fifth of every
+    /// view repeats the one before.
+    public static let overlap = 0.125
+
     /// The halves of a spread in reading order, in content coordinates.
     /// `frames` are the spread's page frames in screen order (left to
     /// right), as `SpreadGeometry.canvas` lays them out; `origin` is
@@ -52,9 +60,10 @@ public enum HalfPageZoom {
             } else {
                 columns = [(x, f.width)]
             }
+            let height = f.height * (1 + overlap) / 2
             for c in columns {
-                result.append(ZoomRegion(x: c.x, y: y, width: c.width, height: f.height / 2))
-                result.append(ZoomRegion(x: c.x, y: y + f.height / 2, width: c.width, height: f.height / 2))
+                result.append(ZoomRegion(x: c.x, y: y, width: c.width, height: height))
+                result.append(ZoomRegion(x: c.x, y: y + f.height - height, width: c.width, height: height))
             }
         }
         return result
