@@ -3,10 +3,20 @@ import MangaCore
 
 /// Series detail's bookmarked pages, above the chapter list. Picking one
 /// opens the reader on that page; holding select offers Remove.
-struct SeriesBookmarksSection: View {
+///
+/// Apple TV: each card is focused through the series page's own focus
+/// state (`focus`, `focusKey`), so the page can send focus to a card, and
+/// Right from the last card calls `rightFromLast` (the page sends it to
+/// All Releases, John 2026-12-08). The section is not a focus section of
+/// its own: its strip spans the page, and as one it caught every Down
+/// from the buttons above and every Up from All Releases.
+struct SeriesBookmarksSection<FocusKey: Hashable>: View {
     @Environment(AppModel.self) private var model
     let series: SeriesRef
     let chapters: [Chapter]
+    var focus: FocusState<FocusKey?>.Binding
+    let focusKey: (Bookmark) -> FocusKey
+    var rightFromLast: (() -> Void)? = nil
     let open: (Chapter, Int) -> Void
 
     #if os(iOS)
@@ -38,7 +48,6 @@ struct SeriesBookmarksSection: View {
                     .accessibilityIdentifier("series.bookmarks")
                 strip(bookmarks)
             }
-            .tvFocusSection()
             #endif
         }
     }
@@ -49,7 +58,7 @@ struct SeriesBookmarksSection: View {
             // preview) just makes the strip taller.
             LazyHStack(alignment: .top, spacing: platformValue(tv: 30, touch: Space.m)) {
                 ForEach(bookmarks) { bookmark in
-                    card(bookmark)
+                    card(bookmark, isLast: bookmark.id == bookmarks.last?.id)
                 }
             }
             .padding(.vertical, platformValue(tv: 20, touch: 0))
@@ -97,7 +106,7 @@ struct SeriesBookmarksSection: View {
     }
     #endif
 
-    private func card(_ bookmark: Bookmark) -> some View {
+    private func card(_ bookmark: Bookmark, isLast: Bool) -> some View {
         let chapter = chapters.first { $0.id == bookmark.chapterID }
         return Button {
             if let chapter { open(chapter, bookmark.page) }
@@ -119,6 +128,14 @@ struct SeriesBookmarksSection: View {
             .frame(width: platformValue(tv: 380, touch: 180), alignment: .leading)
         }
         .cardButtonStyle()
+        #if os(tvOS)
+        .focused(focus, equals: focusKey(bookmark))
+        .onMoveCommand { direction in
+            // Nothing is to the right of the last card for the remote to
+            // find on its own.
+            if direction == .right, isLast { rightFromLast?() }
+        }
+        #endif
         .disabled(chapter == nil)
         .accessibilityIdentifier("series.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {

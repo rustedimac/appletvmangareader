@@ -197,8 +197,9 @@ final class BackScrollsToTopUITests: XCTestCase {
         XCTAssertTrue(focusedTab(app).exists, "Back at the top didn't reach the tab bar: \(focusedDescription())")
     }
 
-    /// Series page: Back from down in the chapters scrolls up to the
-    /// header with focus on it; Back again leaves the series.
+    /// Series page: Back from down in the chapters puts focus on Continue
+    /// (its own rule since 2026-12-08, `SeriesFocusUITests`); Back again
+    /// leaves the series.
     func testSeriesPageBackScrollsToTopThenLeaves() {
         let app = XCUIApplication.launched(extra: ["-demoServers"])
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
@@ -207,17 +208,17 @@ final class BackScrollsToTopUITests: XCTestCase {
         let title = app.buttons["series.title"]
         XCTAssertTrue(app.buttons["series.continue"].waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1)
-        let top = scrollDown(app, presses: 5, marker: title)
-
-        backScrollsUp(app, marker: title, top: top)
-        let now = focused(app)
-        XCTAssertTrue(now.identifier.hasPrefix("series."),
-                      "focus isn't in the series header: \(focusedDescription())")
-        XCTAssertFalse(now.identifier.hasPrefix("chapter."))
+        _ = scrollDown(app, presses: 5, marker: title)
 
         remote.press(.menu)
         settle()
-        XCTAssertFalse(title.exists, "Back at the top didn't leave the series page")
+        XCTAssertTrue(app.buttons["series.continue"].hasFocus,
+                      "Back didn't put focus on Continue: \(focusedDescription())")
+        XCTAssertTrue(title.exists, "Back left the series page")
+
+        remote.press(.menu)
+        settle()
+        XCTAssertFalse(title.exists, "Back on Continue didn't leave the series page")
     }
 
     /// Search: Back from lower results scrolls them up onto the first
