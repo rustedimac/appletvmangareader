@@ -13,7 +13,7 @@ final class SearchFlowUITests: XCTestCase {
     func testRecentsThenSuggestionsThenResults() {
         let app = XCUIApplication.launched(seed: "searchRecents", tab: "search", extra: ["-demoServers"])
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no search field: \(fieldsSummary(app))")
         XCTAssertTrue(app.element("search.recent.Lantern").waitForExistence(timeout: 10), "no recents under the keyboard")
         XCTAssertTrue(app.element("search.clearRecents").exists)
 
@@ -40,6 +40,15 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(poster.waitForExistence(timeout: 10), "no result posters")
         select(poster, .down)
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "a result poster didn't open its series")
+    }
+
+    /// The app's fields and keyboard on one line, so a CI log that keeps
+    /// only "error:" lines shows what the search field turned into.
+    private func fieldsSummary(_ app: XCUIApplication) -> String {
+        let lines = app.debugDescription.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let fields = lines.filter { $0.range(of: "field|search|keyboard", options: .caseInsensitive) != nil }
+        let shown = fields.isEmpty ? Array(lines.prefix(60)) : Array(fields.prefix(40))
+        return String(shown.joined(separator: " ¦ ").prefix(6000))
     }
 
     private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 10) -> Bool {
