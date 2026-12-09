@@ -164,10 +164,11 @@ struct SeriesDownloadsLine: View {
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
-            .lineLimit(2)
+            .lineLimit(2) // full-text: long-press menu
             .padding(.horizontal, RowCardMetrics.inset)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("series.downloads")
+            .fullTextMenu(isOffline ? (summary.map { "Offline · \($0)" } ?? "Offline") : summary)
         }
     }
 }

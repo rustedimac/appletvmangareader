@@ -109,7 +109,11 @@ public struct HomeSnapshot: Sendable {
         } else {
             list.removeAll { $0.ref == series.ref }
             list.insert(entry, at: 0)
-            if list.count > limit { list.removeLast(list.count - limit) }
+            if list.count > limit {
+                list.removeLast(list.count - limit)
+                // The series pushed off the end is still on the server.
+                sections[s].rows[r].hasMore = true
+            }
         }
         sections[s].rows[r].series = list
         return true

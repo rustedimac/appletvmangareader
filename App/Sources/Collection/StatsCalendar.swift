@@ -24,7 +24,7 @@ struct StatsCalendar: View {
                         Text(month.formatted(.dateTime.month(.wide).year()))
                             .font(.callout.weight(.semibold))
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: fixed label
                             .accessibilityAddTraits(.isHeader)
                     }
                     days(block)
@@ -49,7 +49,7 @@ struct StatsCalendar: View {
                     Text(block.weekdays[index])
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
                 }
@@ -77,7 +77,7 @@ struct StatsCalendar: View {
         let number = Text(day.day.formatted(.dateTime.day()))
             .font(.callout)
             .monospacedDigit()
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .aspectRatio(1, contentMode: .fit)
         if level == 0 {

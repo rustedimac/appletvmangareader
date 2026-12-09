@@ -74,7 +74,7 @@ struct ExpandableText: View {
     private var touchBody: some View {
         VStack(spacing: 0) {
             Text(text)
-                .lineLimit(expanded ? nil : collapsedLines)
+                .lineLimit(expanded ? nil : collapsedLines) // full-text: ExpandableText
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mask { fade }
                 .background { measurements }
@@ -130,7 +130,7 @@ struct ExpandableText: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fullHeight = $0 }
             Text(text)
-                .lineLimit(collapsedLines)
+                .lineLimit(collapsedLines) // full-text: ExpandableText
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { collapsedHeight = $0 }
         }

@@ -1521,7 +1521,8 @@ struct PageFailureCard: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
+                .fullTextWraps(3)
+                .fullTextMenu(message)
             #if os(tvOS)
             pill
                 // Select presses it, so VoiceOver calls it a button.
@@ -1694,7 +1695,8 @@ struct ChapterTransitionCard: View {
                 .foregroundStyle(.secondary)
             Text(session.chapter.title)
                 .font(.title2)
-                .lineLimit(2)
+                .fullTextWraps(2)
+                .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
             if let other {
                 Text(edge == .end ? "Next" : "Previous")
@@ -1702,7 +1704,8 @@ struct ChapterTransitionCard: View {
                     .foregroundStyle(.secondary)
                 Text(other.title)
                     .font(.title2)
-                    .lineLimit(2)
+                    .fullTextWraps(2)
+                    .fullTextMenu(other.title)
                     .accessibilityIdentifier("reader.transition.target")
                 // Leaving (or coming back to) the picked release.
                 if edge == .end, let note = session.releaseNote {
