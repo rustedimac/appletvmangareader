@@ -56,6 +56,8 @@ struct SeriesPoster: View {
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
     @State private var markError: String?
+    /// Asks for a new list's name (Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
     /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
     @State private var confirmsSeriesUnread = false
     /// Whether this poster's button has focus (moves the title down).
@@ -70,6 +72,7 @@ struct SeriesPoster: View {
             } message: {
                 Text(markError ?? "")
             }
+            .listNamePrompt($listPrompt)
             .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
                 Task {
                     do {
@@ -327,6 +330,7 @@ struct SeriesPoster: View {
                     }
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
+                CollectionMenuItems(series: series, prompt: $listPrompt)
                 Button {
                     confirmsSeriesUnread = true
                 } label: {

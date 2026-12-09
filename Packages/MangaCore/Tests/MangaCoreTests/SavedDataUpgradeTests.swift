@@ -135,7 +135,7 @@ enum SavedFormats {
         "appstate-v1-2026-12-04-bookmarks-section",
         // Adds `authors` to series summaries (author line under poster
         // titles, Author sort) and `showsAuthor` to browse. Built on the
-        // bookmarks-section fixture, so the newest covers everything.
+        // bookmarks-section fixture.
         "appstate-v1-2026-12-02-authors",
         // Adds `tint` to reader settings' picture (Page Tone: warm or
         // sepia over every page). Built on the authors fixture, so the
@@ -167,9 +167,13 @@ enum SavedFormats {
         // that fades in as the page timer runs out, and its colour). Built
         // on the series-facets fixture.
         "appstate-v1-2026-12-08-timer-border",
+        // Adds a profile's `readingLists` (Collection > Lists: two lists,
+        // one shuffled, the saved titles of their series and a default
+        // sort). Built on the timer-border fixture.
+        "appstate-v1-2026-12-04-reading-lists",
         // Adds the Home layout's `seeAllLayout` (See All as a list, John
         // 2026-12-08), and Server Name Off where "On Cover" was (removed
-        // that day). Built on the timer-border fixture, so the newest
+        // that day). Built on the reading-lists fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-08-see-all-list",
     ]
@@ -199,6 +203,13 @@ enum SavedFormats {
         "profileData.*.search.recents[].kind", "profileData.*.search.recents[].text",
         "profileData.*.search.recents[].series.ref", "profileData.*.search.recents[].series.ref.serverID",
         "profileData.*.search.recents[].series.ref.seriesID",
+        // A list is known by its id, and what is in it by the series' refs.
+        "profileData.*.readingLists.lists[].id",
+        "profileData.*.readingLists.lists[].items[].ref",
+        "profileData.*.readingLists.lists[].items[].ref.serverID",
+        "profileData.*.readingLists.lists[].items[].ref.seriesID",
+        "profileData.*.readingLists.series.*.ref", "profileData.*.readingLists.series.*.ref.serverID",
+        "profileData.*.readingLists.series.*.ref.seriesID",
         // Where the profile is: without these there is no position.
         "profileData.*.progress.*.chapterID", "profileData.*.progress.*.page",
         "profileData.*.progress.*.pending[].chapterID", "profileData.*.progress.*.pending[].page",
@@ -374,6 +385,30 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(tideReader.picture.tint, .warm)
         XCTAssertEqual(tideReader.picture.tone, s.profileData[me.uuidString]?.defaultReaderSettings.picture.tone)
         XCTAssertEqual(tideReader.mode, s.profileData[me.uuidString]?.defaultReaderSettings.mode)
+    }
+
+    /// State saved before lists existed has none; saved lists load with
+    /// their order, series, sorts and titles.
+    func testReadingListsLoad() throws {
+        let me = UUID(uuidString: F.meID)!
+        let kavita = UUID(uuidString: F.kavitaID)!
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-bookmarks-section"))
+        XCTAssertEqual(old.readingLists(profile: me), [])
+        XCTAssertEqual(old.readingListDefaultSort(profile: me), .default)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-reading-lists"))
+        let lists = new.readingLists(profile: me)
+        XCTAssertEqual(lists.map(\.name), ["Rainy Day Rereads", "Try Next"])
+        XCTAssertEqual(lists.map(\.items.count), [3, 1])
+        XCTAssertEqual(lists[0].sort, .shuffled(seed: 8675309))
+        XCTAssertNil(lists[1].sort)
+        XCTAssertEqual(new.readingListSort(lists[1].id, profile: me), ReadingListSort(key: .title, ascending: true))
+        XCTAssertEqual(lists[0].modifiedAt, Date(timeIntervalSinceReferenceDate: 786200300))
+        // Favorites draw from the favorite; the rest from the saved titles.
+        XCTAssertEqual(new.readingListEntries(lists[0].id, profile: me).map(\.series.title),
+                       ["Lantern Harbor", "Quiet Orchard", "Paper Comet"])
+        let orchard = SeriesRef(serverID: kavita, seriesID: "31")
+        XCTAssertFalse(new.isFavorite(orchard, profile: me))
+        XCTAssertEqual(new.readingListIDs(containing: orchard, profile: me), Set(lists.map(\.id)))
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.

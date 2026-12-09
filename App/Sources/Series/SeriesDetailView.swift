@@ -61,6 +61,8 @@ private struct SeriesDetailContent: View {
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
     @State private var showsTracking = false
+    /// Asks for a new list's name (More > Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
@@ -207,6 +209,7 @@ private struct SeriesDetailContent: View {
             SeriesTrackingView(series: summary)
                 .outsideTabMenu()
         }
+        .listNamePrompt($listPrompt)
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -698,6 +701,8 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                // The profile's own lists (Collection > Lists).
+                AddToListMenu(series: summary, prompt: $listPrompt)
                 // Only with a tracker signed in (docs/TRACKERS.md).
                 if model.showsTrackers && model.hasActiveTracker {
                     Button {
