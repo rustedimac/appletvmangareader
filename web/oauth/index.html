@@ -20,7 +20,7 @@ h1{font-size:26px}p.small{color:var(--muted);font-size:15px}a{color:var(--accent
 <script>
 // AniList and MyAnimeList allow one redirect address per app, so both
 // send the browser here (docs/TRACKERS.md). The result goes back to:
-//  - "app": the iPhone/iPad app, through mangareader-tracker://callback
+//  - "app": the iPhone/iPad app, through atoreader-tracker://callback
 //  - anything else: base64url of the Apple TV's sign-in page on the local
 //    network (http, private IPv4 address, with a port), path "callback".
 (function () {
@@ -40,7 +40,7 @@ h1{font-size:26px}p.small{color:var(--muted);font-size:15px}a{color:var(--accent
   var back = parts.slice(2).join('.');
   var query = params.toString();
   if (back === 'app') {
-    var target = 'mangareader-tracker://callback?' + query;
+    var target = 'atoreader-tracker://callback?' + query;
     document.getElementById('open').href = target;
     document.getElementById('link').hidden = false;
     location.replace(target);

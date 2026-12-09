@@ -86,10 +86,10 @@ targets:
         # Only HTTPS through URLSession (exempt), as on iOS: skips the export
         # compliance question on every TestFlight upload (docs/HIG_AUDIT.md A3).
         ITSAppUsesNonExemptEncryption: false
-        # Top Shelf items open mangareader://series and mangareader://read links.
+        # Top Shelf items open atoreader://series and atoreader://read links.
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
-            CFBundleURLSchemes: [mangareader]
+            CFBundleURLSchemes: [atoreader]
         NSLocalNetworkUsageDescription: Manga Reader connects to your Kavita and Suwayomi servers on your local network.
         # Servers are plain HTTP on home hostnames (e.g. kavita.home). Don't add
         # NSAllowsLocalNetworking: when present, ATS ignores NSAllowsArbitraryLoads
@@ -184,7 +184,7 @@ targets:
           - ProfileName: ExtendedGamepad
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
-            CFBundleURLSchemes: [mangareader]
+            CFBundleURLSchemes: [atoreader]
         NSLocalNetworkUsageDescription: Manga Reader connects to your Kavita and Suwayomi servers on your local network.
         # Search's microphone button: say a title, author or genre
         # (VoiceSearch). Recognized on the device where it can be.

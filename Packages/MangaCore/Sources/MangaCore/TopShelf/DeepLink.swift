@@ -2,8 +2,8 @@ import Foundation
 
 /// A link into the app, used by Top Shelf items.
 ///
-///     mangareader://series?server=<uuid>&series=<id>&profile=<uuid>
-///     mangareader://read?server=<uuid>&series=<id>&chapter=<id>&page=<n>&profile=<uuid>
+///     atoreader://series?server=<uuid>&series=<id>&profile=<uuid>
+///     atoreader://read?server=<uuid>&series=<id>&chapter=<id>&page=<n>&profile=<uuid>
 ///
 /// `profile` is the profile the item was made for; opening the link
 /// switches to it. `page` is zero-based and optional.
@@ -13,7 +13,7 @@ public enum DeepLink: Hashable, Sendable {
     /// Open the reader on a chapter.
     case read(SeriesRef, chapterID: String, page: Int?, profile: UUID?)
 
-    public static let scheme = "mangareader"
+    public static let scheme = "atoreader"
 
     public var ref: SeriesRef {
         switch self {

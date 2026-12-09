@@ -1,6 +1,6 @@
 import XCTest
 
-/// Top Shelf items open `mangareader://` links. These launch with
+/// Top Shelf items open `atoreader://` links. These launch with
 /// `-uiTestingOpenLink`, which routes a link the same way `onOpenURL` does.
 final class TopShelfLinkUITests: XCTestCase {
     override func setUp() {

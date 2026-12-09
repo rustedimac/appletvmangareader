@@ -431,7 +431,7 @@ private struct SeriesDetailContent: View {
         return out.characters.isEmpty ? nil : out
     }
 
-    private static let lookupScheme = "mangareader-lookup"
+    private static let lookupScheme = "atoreader-lookup"
 
     private static func lookupURL(_ text: String) -> URL? {
         var parts = URLComponents()

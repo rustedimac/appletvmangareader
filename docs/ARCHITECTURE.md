@@ -964,8 +964,8 @@ on Home) and Favorites (favorites with new chapters first, labelled
   Favorites' new-chapter counts are `Favorite.unreadChapters` (see Favorites
   sorting), refreshed by `refreshStaleFavorites()` when the app becomes
   active and when the Favorites tab opens.
-- Items link back with `DeepLink` (`mangareader://series?…` for select,
-  `mangareader://read?…&chapter=…&page=…` for Play). `RootView.onOpenURL`
+- Items link back with `DeepLink` (`atoreader://series?…` for select,
+  `atoreader://read?…&chapter=…&page=…` for Play). `RootView.onOpenURL`
   switches to the link's profile, closes "Who's reading?", and presents
   `DeepLinkView` over the tabs.
 - Without the App Group (unsigned CI simulator builds) and in UI tests the
