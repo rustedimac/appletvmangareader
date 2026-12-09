@@ -7,7 +7,8 @@ import MangaCore
 /// or get one row per server if the profile picked that. Home appears
 /// whole: every server is loaded (each gets a few seconds,
 /// `HomeLoader.serverTimeout`) before any row shows, and the splash
-/// (`LaunchSplash`) covers the first load. Rows can be reordered or
+/// (`LaunchSplash`) covers the first load. After a relaunch the rows saved
+/// last time show at once and are replaced in place (`HomeRowsStore`). Rows can be reordered or
 /// hidden in "Customize Home", and long-pressing a Continue Reading poster
 /// removes it from that row. Continue Reading is a row of posters, or of
 /// cards with the chapter, the pages left and Resume
