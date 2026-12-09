@@ -804,16 +804,20 @@ final class LibraryBrowsingUITests: XCTestCase {
         moveFocus(to: customize)
 
         // Up lands in the last row. Its first poster sits far left of the
-        // centered button, its last one far right: Down must work from both.
+        // centered button, its last item far right: Down must work from both.
+        // A long row ends with the See All tile (#425), so the last item
+        // can be that tile instead of a poster.
+        let focusedRowItem = app.buttons.matching(NSPredicate(
+            format: "(identifier BEGINSWITH 'poster.' OR identifier BEGINSWITH 'shelf.seeAll.') AND hasFocus == true")).firstMatch
         for edge in [XCUIRemote.Button.left, .right] {
             remote.press(.up)
             wait(focusedPoster, "exists == true")
             pressUntilFocusStops(edge)
-            let poster = focusedPoster
-            XCTAssertTrue(poster.exists, "focus left the row. Focus: \(focusedDescription())")
-            let frame = poster.frame
+            let item = focusedRowItem
+            XCTAssertTrue(item.exists, "focus left the row. Focus: \(focusedDescription())")
+            let frame = item.frame
             XCTAssertTrue(frame.maxX < customize.frame.minX || frame.minX > customize.frame.maxX,
-                          "\(edge == .left ? "first" : "last") poster \(frame) should not sit above the button \(customize.frame)")
+                          "\(edge == .left ? "first" : "last") item \(frame) should not sit above the button \(customize.frame)")
             remote.press(.down)
             wait(customize, "hasFocus == true")
         }
