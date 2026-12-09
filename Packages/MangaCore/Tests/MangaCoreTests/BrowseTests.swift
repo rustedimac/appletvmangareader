@@ -159,6 +159,40 @@ final class BrowseLoaderTests: XCTestCase {
         XCTAssertNil(sections[0].errorMessage)
     }
 
+    /// A row knows whether the server has more than it holds (See All,
+    /// John 2026-12-08): the loader asks for one more than the row shows.
+    func testHomeRowSaysWhetherTheServerHasMore() async {
+        // 30 series: Recently Updated has all 30, Newly Added every
+        // second one from 25 down (13).
+        let section = await HomeLoader.load(HomeSource(server: demo("A")), limit: 13)
+        let updated = section.rows.first { $0.feed == .recentlyUpdated }
+        let added = section.rows.first { $0.feed == .newlyAdded }
+        XCTAssertEqual(updated?.series.count, 13)
+        XCTAssertEqual(updated?.hasMore, true)
+        XCTAssertEqual(added?.series.count, 13)
+        XCTAssertEqual(added?.hasMore, false, "exactly the limit is the whole feed")
+
+        let small = await HomeLoader.load(HomeSource(server: demo("B", count: 8)), limit: 20)
+        XCTAssertTrue(small.rows.allSatisfy { !$0.hasMore })
+    }
+
+    func testHomeRowCapOnAppleTVAndTouch() {
+        let ten = (1...10).map { SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: String($0)), title: "\($0)", coverURL: nil) }
+        let twenty = ten + ten.map { var s = $0; s.ref = SeriesRef(serverID: UUID(), seriesID: s.ref.seriesID + "b"); return s }
+        // Touch: the whole row; See All only when the server has more.
+        XCTAssertEqual(HomeRowCap.shelf(twenty, hasMore: false, limit: nil).shown.count, 20)
+        XCTAssertFalse(HomeRowCap.shelf(twenty, hasMore: false, limit: nil).seeAll)
+        XCTAssertTrue(HomeRowCap.shelf(ten, hasMore: true, limit: nil).seeAll)
+        // Apple TV: 15, then the See All tile.
+        let tv = HomeRowCap.shelf(twenty, hasMore: false, limit: HomeRowCap.tvLimit)
+        XCTAssertEqual(tv.shown.map(\.ref), Array(twenty.prefix(15)).map(\.ref))
+        XCTAssertTrue(tv.seeAll)
+        XCTAssertFalse(HomeRowCap.shelf(ten, hasMore: false, limit: HomeRowCap.tvLimit).seeAll)
+        XCTAssertEqual(HomeRowCap.shelf(Array(twenty.prefix(15)), hasMore: false, limit: 15).shown.count, 15)
+        XCTAssertFalse(HomeRowCap.shelf(Array(twenty.prefix(15)), hasMore: false, limit: 15).seeAll)
+        XCTAssertTrue(HomeRowCap.shelf(ten, hasMore: true, limit: HomeRowCap.tvLimit).seeAll)
+    }
+
     func testHomeContinueReadingRespectsSyncSetting() async throws {
         let a = demo("A")
         let detail = try await a.seriesDetail("4")

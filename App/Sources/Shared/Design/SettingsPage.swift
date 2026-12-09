@@ -64,7 +64,8 @@ struct SettingsPage<Hero: View, Content: View>: View {
                     Text(title)
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.center)
-                        .lineLimit(3)
+                        .fullTextWraps(3)
+                        .fullTextMenu(title)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("settingsPage.title")
                 }
@@ -169,7 +170,8 @@ struct SettingsHeader: View {
             // header style, which is hard to read across a room.
             .foregroundColor(Color(uiColor: .label).opacity(0.8))
             .textCase(nil)
-            .lineLimit(1)
+            .fullTextWraps(1)
+            .fullTextMenu(title)
             .padding(.top, Space.m)
             .padding(.bottom, Space.s)
             .accessibilityAddTraits(.isHeader)

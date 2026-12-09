@@ -107,7 +107,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Not a Button: a button merges its label for accessibility,
                 // and the time left needs to stay its own element.
                 VStack(spacing: 0) {
-                    Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1)
+                    Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1) // full-text: tap opens the whole-title popover
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint("Shows the full title")
                         .accessibilityAction { showsFullTitle = true }
@@ -116,10 +116,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         // over a white page; the smaller size sets it apart.
                         // A long chapter title truncates; the time left stays.
                         HStack(spacing: 0) {
-                            Text(subtitle).lineLimit(1)
+                            Text(subtitle).lineLimit(1) // full-text: tap opens the whole-title popover
                             if let subtitleDetail {
                                 Text(" · \(subtitleDetail)")
-                                    .lineLimit(1)
+                                    .lineLimit(1) // full-text: fixed label
                                     .fixedSize()
                                     .layoutPriority(1)
                                     .accessibilityIdentifier("reader.chrome.timeLeft")
@@ -550,7 +550,7 @@ struct PageCounter: View {
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
         .textStyle(.readerCounter) { $0.monospacedDigit() }
-        .lineLimit(1)
+        .lineLimit(1) // full-text: fixed label
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

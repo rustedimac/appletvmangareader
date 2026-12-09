@@ -24,7 +24,7 @@ struct SearchView: View {
     @State private var resultsQuery: String?
     /// Results for the text being typed, behind the suggestions; reused
     /// when Search is pressed for the same text.
-    @State private var typed: (query: String, results: [ServerSearchResults])?
+    @State private var typed: (query: String, text: String, results: [ServerSearchResults])?
     @State private var tagNames: [String]?
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
@@ -99,7 +99,8 @@ struct SearchView: View {
         case .suggestions:
             SearchSuggestionsList(query: CrossServerSearch.normalize(query) ?? query, suggestions: suggestions,
                                   isLoading: typed?.query != CrossServerSearch.normalize(query),
-                                  search: { submit(query) }, open: open)
+                                  operators: operatorSuggestions,
+                                  search: { submit(query) }, open: open, complete: { query = $0 })
         case .results:
             scrolling { resultsContent }
         }
@@ -147,6 +148,14 @@ struct SearchView: View {
                     } else {
                         SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
                                     identifier: "search.\(group.server.name)")
+                        if group.skippedFilters > 0 {
+                            Text(group.skippedFilters == 1
+                                 ? "\(group.server.name) can't filter by genre, tag or status, so one filter was skipped."
+                                 : "\(group.server.name) can't filter by genre, tag or status, so \(group.skippedFilters) filters were skipped.")
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("search.skipped.\(group.server.name)")
+                        }
                     }
                 }
             }
@@ -176,7 +185,7 @@ struct SearchView: View {
             group.series = group.series.filter { !$0.isBlurred }
             return group
         }
-        return SearchSuggestions.build(query: typed.query, results: shown, tagNames: tagNames ?? [])
+        return SearchSuggestions.build(query: typed.text, results: shown, tagNames: tagNames ?? [])
     }
 
     private var isListening: Bool {
@@ -207,6 +216,28 @@ struct SearchView: View {
     /// The search field's placeholder.
     static let prompt = "Title, author or genre"
 
+    /// The query with operators, or nil when it is plain words. Operators
+    /// are for iPhone and iPad (John, 2026-12-07): Apple TV searches the
+    /// text as typed.
+    private static func operatorQuery(_ text: String) -> SearchQuery? {
+        #if os(iOS)
+        let query = SearchQuery(text)
+        return query.usesOperators ? query : nil
+        #else
+        return nil
+        #endif
+    }
+
+    /// Operator autocomplete for the last word typed (iPhone and iPad).
+    private var operatorSuggestions: (items: [OperatorSuggestion], isValue: Bool) {
+        #if os(iOS)
+        OperatorSuggestions.build(text: query, tagNames: tagNames ?? [], serverNames: model.servers.map(\.name),
+                                  people: suggestions.people.map(\.name))
+        #else
+        ([], false)
+        #endif
+    }
+
     // MARK: Actions
 
     /// Search pressed (or the suggestions' first row): shows the results
@@ -217,7 +248,7 @@ struct SearchView: View {
         submitted = q
         model.recordRecentSearch(RecentSearch(kind: .query, text: q))
         // The results behind the suggestions are the same search.
-        if let typed, typed.query == q, loadedContentKey == model.contentKey {
+        if let typed, typed.query == q, typed.text == q, loadedContentKey == model.contentKey {
             results = typed.results
             resultsQuery = q
         }
@@ -251,9 +282,19 @@ struct SearchView: View {
         }
         guard let q = CrossServerSearch.normalize(query) else { return }
         let servers = model.servers.map { model.client(for: $0) }
+        let operators = Self.operatorQuery(q)
         if q == submitted {
             guard resultsQuery != q else { return }
-            let found = await CrossServerSearch.run(q, on: servers)
+            let found: [ServerSearchResults]
+            #if os(iOS)
+            if let operators {
+                found = await OperatorSearch.run(operators, on: servers, local: model.operatorSearchLocal())
+            } else {
+                found = await CrossServerSearch.run(q, on: servers)
+            }
+            #else
+            found = await CrossServerSearch.run(q, on: servers)
+            #endif
             guard !Task.isCancelled else { return }
             results = found
             resultsQuery = q
@@ -264,11 +305,15 @@ struct SearchView: View {
         guard !Task.isCancelled else { return }
         let needsNames = tagNames == nil
         async let names: [String]? = needsNames ? model.searchTagNames() : nil
-        let found = await CrossServerSearch.run(q, on: servers)
+        // With operators, the suggestions come from the query's own text
+        // (`author:lan` suggests from "lan").
+        let text = operators.map { $0.textSearches.first ?? "" } ?? q
+        var found: [ServerSearchResults] = []
+        if !text.isEmpty { found = await CrossServerSearch.run(text, on: servers) }
         let loadedNames = await names
         guard !Task.isCancelled else { return }
         if let loadedNames { tagNames = loadedNames }
-        typed = (q, found)
+        typed = (q, text, found)
     }
 }
 
@@ -336,18 +381,23 @@ private struct SearchSuggestionsList: View {
     let query: String
     let suggestions: SearchSuggestions
     let isLoading: Bool
+    /// Operator autocomplete; values of a field being typed come first.
+    let operators: (items: [OperatorSuggestion], isValue: Bool)
     let search: () -> Void
     let open: (RecentSearch) -> Void
+    /// Rewrites the query with a picked operator.
+    let complete: (String) -> Void
 
     var body: some View {
         List {
+            if operators.isValue { operatorSection }
             Section {
                 // Apple TV's keyboard has no Return, so this row runs the
                 // search there; iPhone and iPad use Return (John, 2026-12-07).
                 #if os(tvOS)
                 Button(action: search) {
                     Label {
-                        Text("Search “\(query)”").lineLimit(1)
+                        Text("Search “\(query)”").fullTextOnFocus(1)
                     } icon: {
                         Image(panelName: "magnifyingglass")
                     }
@@ -388,9 +438,40 @@ private struct SearchSuggestionsList: View {
                     }
                 }
             }
+            if !operators.isValue { operatorSection }
         }
         .listStyle(searchListStyle)
         .accessibilityIdentifier("search.suggestions")
+    }
+
+    /// Picking one writes it into the box and keeps the keyboard up.
+    @ViewBuilder
+    private var operatorSection: some View {
+        if !operators.items.isEmpty {
+            Section(settingsHeader: "Filters") {
+                ForEach(operators.items, id: \.completion) { item in
+                    Button { complete(item.completion) } label: {
+                        HStack(spacing: Space.m) {
+                            Label {
+                                Text(item.label).lineLimit(1) // full-text: fixed label (the app's own filter names)
+                            } icon: {
+                                Image(panelName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: Space.m)
+                            Text(item.detail)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1) // full-text: fixed label
+                        }
+                        #if os(iOS)
+                        .foregroundStyle(Color(uiColor: .label))
+                        #endif
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("search.operator.\(item.label)")
+                }
+            }
+        }
     }
 }
 
@@ -404,7 +485,7 @@ private struct SearchRow: View {
     var body: some View {
         HStack(spacing: Space.m) {
             Label {
-                Text(entry.text).lineLimit(1)
+                Text(entry.text).fullTextOnFocus(1)
             } icon: {
                 Image(panelName: icon).foregroundStyle(.secondary)
             }
@@ -413,9 +494,10 @@ private struct SearchRow: View {
                 Text(trailing)
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fullTextOnFocus(1)
             }
         }
+        .fullTextMenu(entry.text, detail ?? serverName)
         #if os(iOS)
         .foregroundStyle(Color(uiColor: .label))
         #endif

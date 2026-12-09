@@ -633,7 +633,10 @@ hold the accessors.
   the old rows until the new set is in. `LaunchSplash` (RootView) covers
   the first load at launch and after a profile is picked, starting as the
   launch screen's `LaunchBackground` color; it never stays past the
-  timeout plus 3.5 s. UI tests get it only with `-splash`;
+  timeout plus 3.5 s. When "Who's reading?" comes first at launch, the
+  splash covers it while `connectAllServers()` reaches every server saved
+  on the device (all profiles', at most one server timeout), so the order
+  is splash, picker, then the picked profile's Home. UI tests get it only with `-splash`;
   `-homeServerTimeout <s>` shortens the limit. Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server

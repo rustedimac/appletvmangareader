@@ -27,13 +27,13 @@ struct StatsDayView: View {
                     // tvOS pushed pages have no navigation title.
                     Text(title)
                         .font(.title3.bold())
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .accessibilityIdentifier("stats.day.title")
                     #endif
                     Text(totals(reading.day.reading))
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: fixed label
                         .padding(.horizontal, platformValue(tv: 0, touch: RowCardMetrics.inset)) // margin-ok: lines up with the row text inside the card, like RowCardHeader
                         .accessibilityIdentifier("stats.day.totals")
                 }
@@ -121,11 +121,11 @@ struct StatsSeriesRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(series.title).lineLimit(HistoryMetrics.textLines)
+                    Text(series.title).fullTextOnFocus(HistoryMetrics.textLines)
                     Text(detail)
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .lineLimit(HistoryMetrics.textLines)
+                        .fullTextOnFocus(HistoryMetrics.textLines)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: Space.s)
@@ -133,7 +133,7 @@ struct StatsSeriesRow: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
             }
             .frame(maxWidth: .infinity)
@@ -141,5 +141,6 @@ struct StatsSeriesRow: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier(identifier)
+        .fullTextMenu(series.title, detail)
     }
 }

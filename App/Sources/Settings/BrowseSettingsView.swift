@@ -288,11 +288,11 @@ private struct HomeRowEditor: View {
                     Image(panelName: hidden ? "eye.slash" : "eye")
                         .frame(width: 44)
                     Text(kind.title)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .foregroundStyle(hidden ? Color.secondary : Color.primary)
                     Spacer(minLength: Space.m)
                     Text(hidden ? "Hidden" : "Shown")
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, RowMetrics.textInset)

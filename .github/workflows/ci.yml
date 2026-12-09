@@ -112,6 +112,8 @@ jobs:
       # Settings apply as they change; only the server form has Save.
       - run: python3 tools/check_save_buttons.py
       - run: python3 tools/check_switch_rows.py
+      # Cut-off text always says where the whole text is (tools/check_full_text.py).
+      - run: python3 tools/check_full_text.py
       # Settings are rows, not side-by-side chips; labels never wrap.
       - run: python3 tools/check_option_chips.py
       # Every slide-up sheet closes on a tap outside it (tools/check_sheets.py).
