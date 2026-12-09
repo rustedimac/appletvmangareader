@@ -651,18 +651,23 @@ hold the accessors.
   (profile, and per server the client key and whether progress syncs; no
   hash values, unlike `contentKey`), saved after each finished reload, and
   forgotten for a server whose login changes or that is removed. A guest's
-  rows are never kept, and UI tests start empty. `LaunchSplash` (RootView) covers
-  the first load at launch and after a profile is picked, starting as the
-  launch screen's `LaunchBackground` color; it never stays past the
-  timeout plus 3.5 s. When "Who's reading?" comes first at launch, the
-  splash covers it while `connectAllServers()` reaches every server saved
-  on the device (all profiles', at most one server timeout), so the order
-  is splash, picker, then the picked profile's Home. On Apple TV,
-  `TVLaunchSplashOverlay` replaces it: the launch screen's image
-  (`TVLaunchFrame`) holds until Home is ready, then the logo motion
-  (`LaunchSplashMark`, drawn from the logo masters in code) plays once per
-  cold launch and the splash fades, naming any server that didn't answer.
-  UI tests get it only with `-splash`;
+  rows are never kept, and UI tests start empty. On Apple TV
+  `TVLaunchSplashOverlay` (RootView) covers the first load at launch and
+  after a profile is picked: the launch screen's image (`TVLaunchFrame`)
+  holds until Home is ready, then the logo motion (`LaunchSplashMark`,
+  drawn from the logo masters in code) plays once per cold launch and the
+  splash fades, naming any server that didn't answer. On
+  iPhone and iPad `LaunchMotionSplash` (App/Sources-iOS/Launch) starts as
+  the launch screen (`LaunchScreen.storyboard`: the logo motion's first
+  frame, `LaunchMark` on `LaunchBackdrop`), holds while Home loads, plays
+  the logo motion (`LaunchSplashMark`) once per cold launch and lets the
+  app in; after a profile pick it shows the finished lockup, still.
+  `SlowServersBanner` then names any server Home stopped waiting for
+  (`SlowServersNotice`). Neither stays past the timeout plus 3.5 s. When
+  "Who's reading?" comes first at launch, the splash covers it while
+  `connectAllServers()` reaches every server saved on the device (all
+  profiles', at most one server timeout), so the order is splash, picker,
+  then the picked profile's Home. UI tests get it only with `-splash`;
   `-homeServerTimeout <s>` shortens the limit. A server whose feeds fail
   only in part (one row errors, the others load) gets no `ServerIssue`;
   the failed row is left out until the next reload. `HomeLoadLog` (MangaCore,

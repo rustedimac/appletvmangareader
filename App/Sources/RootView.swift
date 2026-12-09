@@ -16,6 +16,12 @@ struct RootView: View {
     @State private var splashPending = LaunchSplashPolicy.isEnabled
     /// Restarts the splash's time limit.
     @State private var splashRound = 0
+    #if os(iOS)
+    /// iPhone and iPad: the launch motion (`LaunchMotionSplash`) is up from
+    /// launch until it has played once. Never again in this run, so a
+    /// return from the background doesn't replay it.
+    @State private var launchMotionPending = LaunchSplashPolicy.isEnabled
+    #endif
     /// At launch, when "Who's reading?" comes first: the splash stays up
     /// while every server is reached, whichever profile is picked next
     /// (John 2026-12-08: splash first, then the picker). Then the picked
@@ -30,6 +36,17 @@ struct RootView: View {
                 // Plays on every cold launch once Home is ready, then
                 // names any server that didn't answer.
                 TVLaunchSplashOverlay(waiting: showsSplash, unreachableServers: { unreachableServerNames })
+                #elseif os(iOS)
+                if launchMotionPending {
+                    // Holds the launch screen's picture while Home loads
+                    // (or gives up), then plays.
+                    LaunchMotionSplash(ready: !showsSplash) { finishLaunchMotion() }
+                        .transition(.opacity)
+                } else if showsSplash {
+                    // After a profile is picked: the finished lockup, still.
+                    LaunchMotionSplash(mode: .mask)
+                        .transition(.opacity)
+                }
                 #else
                 if showsSplash {
                     LaunchSplash()
@@ -38,6 +55,9 @@ struct RootView: View {
                 #endif
             }
             .animation(.easeOut(duration: 0.3), value: showsSplash)
+            #if os(iOS)
+            .animation(.easeOut(duration: 0.3), value: launchMotionPending)
+            #endif
             .onChange(of: homeReady, initial: true) { _, ready in
                 if ready { splashPending = false }
             }
@@ -179,6 +199,17 @@ struct RootView: View {
             return issue.kind == .connection && !issue.interrupted
         }
         .map(\.name)
+    }
+    #endif
+
+    #if os(iOS)
+    /// The launch motion has played: the app comes in, with a note naming
+    /// any server Home stopped waiting for (John 2026-12-07).
+    private func finishLaunchMotion() {
+        launchMotionPending = false
+        guard showsMainTabs else { return }
+        // Shown above Home's tab bar (`IOSMainTabs`).
+        SlowServersNote.shared.names = SlowServersNotice.servers(in: model.home.sections(for: model.contentKey)).map(\.name)
     }
     #endif
 

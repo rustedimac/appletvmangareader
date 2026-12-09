@@ -158,8 +158,9 @@ targets:
           - INAlternativeAppName: Ato
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen:
-          UIColorName: LaunchBackground
+        # The launch splash's first frame (App/Sources-iOS/Launch), so the
+        # splash starts exactly where the launch screen leaves off.
+        UILaunchStoryboardName: LaunchScreen
         # Follows the system light/dark setting (docs/IOS.md §1).
         MRCloudKitContainer: $(MR_ICLOUD_CONTAINER)
         ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
