@@ -82,7 +82,7 @@ struct MenuValueRow<ID: Hashable>: View {
     /// The name gives way first when space is short.
     private var titleText: some View {
         Text(title)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .layoutPriority(-1)
     }
 
@@ -124,10 +124,10 @@ struct MenuValueRow<ID: Hashable>: View {
             // Full width at once: a new, longer value used to show cut off
             // while the label animated its width.
             Text(value)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: menu lists it
                 .fixedSize()
                 .contentTransition(.identity)
-            Image(systemName: "chevron.up.chevron.down")
+            Image(panelName: "chevron.up.chevron.down")
                 .font(.footnote.weight(.semibold))
                 .accessibilityHidden(true)
                 .padding(.trailing, -MenuValueRowMetrics.chevronBearing)

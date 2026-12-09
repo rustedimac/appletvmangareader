@@ -31,6 +31,9 @@ final class SyncCoverageTests: XCTestCase {
         // its PIN, and PINs don't sync: a filter that synced could be
         // loosened from a device that has no PIN. Kept local on purpose.
         "contentFilter",
+        // Search's recent list stays on the device it was typed on, like a
+        // browser's; the off switch and By Server or Merged go with it.
+        "search",
     ]
 
     /// `ProfileData` fields that should sync but have no domain yet.
@@ -59,6 +62,9 @@ final class SyncCoverageTests: XCTestCase {
         // The visibility levels every profile shares: a parental control
         // behind this device's PIN, so local like profiles' filters.
         "contentRules",
+        // Genres and tags of series that were read: a cache of what the
+        // servers say, refilled when a series page loads on this device.
+        "seriesFacets",
     ]
     static let stateSyncGaps: Set<String> = []
 
@@ -76,6 +82,7 @@ final class SyncCoverageTests: XCTestCase {
         state.rememberedProfileID = state.activeProfileID
         state.freeLibraryRemoved = true
         state.contentRules = ContentRules(filter: ContentFilter(blurredGenres: ["Romance"]))
+        state.seriesFacets = ["server|1": ["Fantasy"]]
         let keys = try jsonKeys(of: state)
         let classified = Self.syncedStateFields.union(Self.localStateFields).union(Self.stateSyncGaps)
         let unclassified = keys.subtracting(classified)
@@ -144,6 +151,23 @@ final class SyncCoverageTests: XCTestCase {
         XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.halfPageZoom, true)
     }
 
+    /// The page timer's border colour (Apple TV) syncs with the other
+    /// reader settings, per series and as the default.
+    func testPageTimerBorderSyncsWithReaderSettings() {
+        var source = SyncFixtures.populated()
+        let p = source.activeProfile!.id
+        let ref = SeriesRef(serverID: source.servers[0].id, seriesID: "1")
+        source.setReaderSettings(ReaderSettings(pageTimerBorder: .green), for: ref, profile: p)
+        source.setDefaultReaderSettings(ReaderSettings(pageTimerBorder: .white), profile: p)
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: Date(), deviceID: "t")
+        }
+        var target = AppState()
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertEqual(target.readerSettings(for: ref, profile: p).pageTimerBorder, .green)
+        XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.pageTimerBorder, .white)
+    }
+
     /// Saved data kept outside `AppState`, field by field. All of it stays
     /// on this Apple TV; each format also has an upgrade fixture in
     /// `Fixtures/SavedData` (see `SavedDataUpgradeTests`).
@@ -204,7 +228,7 @@ final class SyncCoverageTests: XCTestCase {
             progress: [ref.storageKey: SeriesProgress(chapterID: "c1", page: 3,
                                                       updatedAt: Date(timeIntervalSince1970: 1_700_000_000))],
             defaultReaderSettings: .default,
-            readerOverrides: [ref.storageKey: .default],
+            readerOverrides: [ref.storageKey: ReaderSettingsOverride(fields: ["mode": .string("webtoon")])],
             bookSettings: BookSettings(),
             bookmarks: [Bookmark(series: series, chapterID: "c1", chapterTitle: "Chapter 1", page: 2)],
             favoritesSort: FavoritesSort(key: .title, ascending: true),

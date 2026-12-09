@@ -62,7 +62,8 @@ struct SettingsPage<Hero: View, Content: View>: View {
                     Text(title)
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.center)
-                        .lineLimit(3)
+                        .fullTextWraps(3)
+                        .fullTextMenu(title)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("settingsPage.title")
                 }
@@ -110,7 +111,7 @@ struct SettingsHeroSymbol: View {
     var body: some View {
         // Same height for every symbol (wide ones get wider, not shorter),
         // so the gap to the title matches on every page.
-        Image(systemName: systemImage)
+        Image(panelName: systemImage)
             .resizable()
             .scaledToFit()
             .frame(maxWidth: Size.heroSymbol * 1.4, maxHeight: Size.heroSymbol * 0.75)
@@ -167,7 +168,8 @@ struct SettingsHeader: View {
             // header style, which is hard to read across a room.
             .foregroundColor(Color(uiColor: .label).opacity(0.8))
             .textCase(nil)
-            .lineLimit(1)
+            .fullTextWraps(1)
+            .fullTextMenu(title)
             .padding(.top, Space.m)
             .padding(.bottom, Space.s)
             .accessibilityAddTraits(.isHeader)
@@ -334,12 +336,12 @@ struct RowActionLabel: View {
 
     var body: some View {
         #if os(tvOS)
-        Label(title, systemImage: systemImage)
+        Label(title, panelImage: systemImage)
         #else
         Label {
             Text(title).foregroundStyle(Color(uiColor: .label))
         } icon: {
-            Image(systemName: systemImage).foregroundStyle(.tint)
+            Image(panelName: systemImage).foregroundStyle(.tint)
         }
         #endif
     }

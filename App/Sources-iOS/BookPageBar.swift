@@ -86,7 +86,7 @@ struct BookPageBar: View {
         return Button {
             session.panel = open ? nil : panel
         } label: {
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
@@ -109,7 +109,7 @@ struct BookPercentCounter: View {
                 .accessibilityIdentifier("book.bar.percent")
         }
         .font(.footnote.monospacedDigit())
-        .lineLimit(1)
+        .lineLimit(1) // full-text: fixed label
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -126,7 +126,7 @@ private struct BookSliderLabel: View {
     var body: some View {
         VStack(spacing: Space.xxs) {
             if let title, !title.isEmpty {
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1) // full-text: shown while dragging; the Contents list has the whole title (long-press menu)
             }
             Text(verbatim: "\(percent)%").font(.caption.monospacedDigit())
         }
@@ -214,7 +214,7 @@ private struct BookPanelHeader<Trailing: View>: View {
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu
                     .accessibilityIdentifier(detailIdentifier)
             }
             Spacer(minLength: Space.s)
@@ -224,6 +224,7 @@ private struct BookPanelHeader<Trailing: View>: View {
         .padding(.top, Space.xs)
         .padding(.bottom, Space.s)
         .contentShape(Rectangle())
+        .fullTextMenu(title, detail)
         .gesture(DragGesture(minimumDistance: 6)
             .onChanged { onDrag($0.translation.height) }
             .onEnded { onDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
@@ -294,7 +295,7 @@ private struct BookChaptersList: View {
             HStack(spacing: Space.s) {
                 Text(stop.entry.title)
                     .font(isCurrent ? .body.weight(.semibold) : .body)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu
                 Spacer(minLength: Space.s)
                 if isCurrent {
                     Text("Now")
@@ -312,6 +313,7 @@ private struct BookChaptersList: View {
         .accessibilityLabel(stop.entry.title)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("book.toc.\(stop.index)")
+        .fullTextMenu(stop.entry.title)
     }
 
     private func arrow(forward: Bool) -> some View {
@@ -319,7 +321,7 @@ private struct BookChaptersList: View {
         return Button {
             Task { await session.goToChapter(forward: forward) }
         } label: {
-            Image(systemName: forward ? "forward.end.fill" : "backward.end.fill")
+            Image(panelName: forward ? "forward.end.fill" : "backward.end.fill")
                 .font(.body.weight(.semibold))
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
@@ -406,7 +408,7 @@ private struct BookImageStrip: View {
                 Text(isCurrent ? "\(number) · Now" : "\(number)")
                     .font(.caption)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
                     .foregroundStyle(isCurrent ? .primary : .secondary)
                     .frame(height: ReaderPageStripMetrics.captionHeight)

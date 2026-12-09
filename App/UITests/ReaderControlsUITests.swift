@@ -125,6 +125,32 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertFalse(element("reader.menu.autoScroll.start").exists, "Play/Pause starts it, not a menu button")
     }
 
+    /// The page timer's border fades in over the last 5 seconds (at Very
+    /// Fast the whole 5-second interval) and goes when Play/Pause stops the
+    /// timer. Off shows none.
+    func testPageTimerBorderFadesInBeforeTheTurnAndStopsWithPlayPause() {
+        launchReader("paged", ["-readerLayout", "single", "-readerTimerSpeed", "9"])
+        let border = element("reader.paged.pageTimerBorder")
+        XCTAssertFalse(border.exists)
+        remote.press(.playPause)
+        XCTAssertTrue(border.waitForExistence(timeout: 5), "the border shows while the page timer runs")
+        let rises = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.ringPercent(border) >= 30 },
+                                              object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [rises], timeout: 6), .completed,
+                       "the border fades in as the turn nears (value \(String(describing: border.value)))")
+        XCTAssertLessThanOrEqual(ringPercent(border), 90, "never more than 90% opaque")
+        remote.press(.playPause)
+        wait(border, "exists == false")
+    }
+
+    func testPageTimerBorderOffShowsNone() {
+        launchReader("paged", ["-readerTimerSpeed", "9", "-readerTimerBorder", "off"])
+        remote.press(.playPause)
+        XCTAssertTrue(element("reader.paged.pageTimer").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertFalse(element("reader.paged.pageTimerBorder").exists)
+    }
+
     private func ringPercent(_ timer: XCUIElement) -> Int {
         let value = (timer.value as? String) ?? ""
         return Int(value.replacingOccurrences(of: "%", with: "")) ?? -1

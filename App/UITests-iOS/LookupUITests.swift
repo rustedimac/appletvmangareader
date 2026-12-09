@@ -14,6 +14,10 @@ final class LookupUITests: XCTestCase {
     private static let fixture: String = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary/fixture.json").path
+    /// A made-up stroke drawing for 猫 (the real one comes from KanjiVG).
+    private static var strokesFixture: String {
+        (fixture as NSString).deletingLastPathComponent + "/strokes.json"
+    }
 
     /// Text recognition runs when a finger holds the page; the first read in
     /// a fresh simulator loads the models and can take a while.
@@ -68,7 +72,7 @@ final class LookupUITests: XCTestCase {
 
     /// The reader's first page is on screen.
     private func waitForPage(file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element("reader.page.0").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("reader.page.0").waitForExistence(slow: 15),
                       "No first page:\n\(app.debugDescription)", file: file, line: line)
     }
 
@@ -76,7 +80,7 @@ final class LookupUITests: XCTestCase {
         let label = element("reader.chrome.pageNumber")
         if !label.exists { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
@@ -89,7 +93,7 @@ final class LookupUITests: XCTestCase {
 
     /// The panel is up: a sheet on iPhone and an upright iPad, a side panel on a wide iPad.
     private func waitForPanel(file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element("lookup.panel").waitForExistence(timeout: 5),
+        XCTAssertTrue(element("lookup.panel").waitForExistence(slow: 5),
                       "Look Up panel didn't open:\n\(app.debugDescription)", file: file, line: line)
     }
 
@@ -99,7 +103,7 @@ final class LookupUITests: XCTestCase {
     /// panel with its card straight away, and doesn't turn or bookmark the page.
     func testAHoldOpensTheCardWithNothingToTurnOn() {
         launchReader([])
-        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15), "Reader did not appear")
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15), "Reader did not appear")
         waitForPage()
         open(spot(.horizontal))
         XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
@@ -194,9 +198,9 @@ final class LookupUITests: XCTestCase {
         waitForPage()
         let english = spot(.english)
         english.tap()
-        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on English text opened Look Up")
+        XCTAssertFalse(element("lookup.panel").waitForExistence(slow: 2), "A tap on English text opened Look Up")
         english.press(forDuration: 1.5)
-        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A hold on English text opened Look Up")
+        XCTAssertFalse(element("lookup.panel").waitForExistence(slow: 2), "A hold on English text opened Look Up")
         assertNoPageMenu()
         XCTAssertFalse(isBookmarked, "A hold on English text bookmarked the page:\n\(app.debugDescription)")
         expectPage("1 / 6")
@@ -211,8 +215,8 @@ final class LookupUITests: XCTestCase {
         // reading-direction arrow: try again until the options are up.
         for _ in 0..<3 where !element("reader.menu").exists {
             if !element("reader.chrome.options").exists { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-            if element("reader.chrome.options").waitForExistence(timeout: 2) { element("reader.chrome.options").tap() }
-            _ = element("reader.menu").waitForExistence(timeout: 3)
+            if element("reader.chrome.options").waitForExistence(slow: 2) { element("reader.chrome.options").tap() }
+            _ = element("reader.menu").waitForExistence(slow: 3)
         }
         XCTAssertTrue(element("reader.menu").exists, "Options didn't open:\n\(app.debugDescription)")
         let row = element("reader.menu.lookUp")
@@ -221,7 +225,7 @@ final class LookupUITests: XCTestCase {
         row.tap()
         closeOptions()
         spot(.horizontal).press(forDuration: Self.hold)
-        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 3), "Look Up opened with the option off")
+        XCTAssertFalse(element("lookup.panel").waitForExistence(slow: 3), "Look Up opened with the option off")
         XCTAssertFalse(isBookmarked, "With the option off, a hold on text bookmarked the page")
     }
 
@@ -247,13 +251,13 @@ final class LookupUITests: XCTestCase {
         launchReader(["-readerTapZones", "disabled"])
         waitForPage()
         spot(.horizontal).tap()
-        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on text opened Look Up")
+        XCTAssertFalse(element("lookup.panel").waitForExistence(slow: 2), "A tap on text opened Look Up")
         assertNoPageMenu()
         open(spot(.horizontal))
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
         spot(.horizontal).tap()
-        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on text it had read opened Look Up")
+        XCTAssertFalse(element("lookup.panel").waitForExistence(slow: 2), "A tap on text it had read opened Look Up")
         assertNoPageMenu()
     }
 
@@ -264,13 +268,13 @@ final class LookupUITests: XCTestCase {
         waitForPage()
         open(spot(.horizontal))
         let language = element("lookup.language")
-        XCTAssertTrue(language.waitForExistence(timeout: 3), "No language button:\n\(app.debugDescription)")
+        XCTAssertTrue(language.waitForExistence(slow: 3), "No language button:\n\(app.debugDescription)")
         XCTAssertEqual(language.value as? String, "Deutsch")
         if app.buttons["lookup.speakSentence"].exists {
             XCTAssertEqual(app.buttons["lookup.speakSentence"].label, "Vorlesen")
         }
         let note = element("lookup.card.meaningNote")
-        XCTAssertTrue(note.waitForExistence(timeout: 3), "No note on the English meanings:\n\(app.debugDescription)")
+        XCTAssertTrue(note.waitForExistence(slow: 3), "No note on the English meanings:\n\(app.debugDescription)")
         XCTAssertTrue(note.label.contains("separat"), "Note: \(note.label)")
         // Speak and Translate Sentence share the language button's height.
         if app.buttons["lookup.speakSentence"].exists {
@@ -287,20 +291,20 @@ final class LookupUITests: XCTestCase {
         waitForPage()
         open(spot(.horizontal))
         let language = element("lookup.language")
-        XCTAssertTrue(language.waitForExistence(timeout: 3), "No language button:\n\(app.debugDescription)")
+        XCTAssertTrue(language.waitForExistence(slow: 3), "No language button:\n\(app.debugDescription)")
         language.tap()
         let german = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Deutsch'")).firstMatch
-        XCTAssertTrue(german.waitForExistence(timeout: 3), "No Deutsch in the menu:\n\(app.debugDescription)")
+        XCTAssertTrue(german.waitForExistence(slow: 3), "No Deutsch in the menu:\n\(app.debugDescription)")
         german.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Deutsch'"), object: language)],
-                                        timeout: 3), .completed, "Language: \(String(describing: language.value))")
+                                        timeout: 3 * ciSlow), .completed, "Language: \(String(describing: language.value))")
         // Picking German brings up German meanings: their download starts at once (John, 2026-12-04).
-        XCTAssertTrue(element("lookup.card.downloadFailed").waitForExistence(timeout: 5),
+        XCTAssertTrue(element("lookup.card.downloadFailed").waitForExistence(slow: 5),
                       "Picking German didn't start its meanings' download:\n\(app.debugDescription)")
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
         open(spot(.horizontal))
-        XCTAssertTrue(language.waitForExistence(timeout: 3))
+        XCTAssertTrue(language.waitForExistence(slow: 3))
         XCTAssertEqual(language.value as? String, "Deutsch", "The pick didn't stay")
     }
 
@@ -311,7 +315,7 @@ final class LookupUITests: XCTestCase {
         waitForPage()
         open(spot(.horizontal))
         let speak = app.buttons["lookup.speakSentence"]
-        XCTAssertTrue(speak.waitForExistence(timeout: 3), "No Speak button")
+        XCTAssertTrue(speak.waitForExistence(slow: 3), "No Speak button")
         XCTAssertFalse(speak.isSelected)
         speak.tap()
         // Checked at once: the demo sentence takes only ~2.5 s to say, and a
@@ -325,7 +329,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(speak.isSelected, "Speak isn't shown as playing")
         speak.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: speak)],
-                                        timeout: 3), .completed, "Speak still shown as playing after a second tap")
+                                        timeout: 3 * ciSlow), .completed, "Speak still shown as playing after a second tap")
     }
 
     /// Vertical Japanese and a conjugated verb: the card shows the
@@ -338,11 +342,11 @@ final class LookupUITests: XCTestCase {
 
         // The word chip for the conjugated verb: its card shows the dictionary form.
         let verb = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '集めてる'")).firstMatch
-        XCTAssertTrue(verb.waitForExistence(timeout: 3), "No 集めてる word:\n\(element("lookup.words").debugDescription)")
+        XCTAssertTrue(verb.waitForExistence(slow: 3), "No 集めてる word:\n\(element("lookup.words").debugDescription)")
         verb.tap()
         let word = element("lookup.card.word")
         let lemma = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '集める'"), object: word)
-        XCTAssertEqual(XCTWaiter().wait(for: [lemma], timeout: 3), .completed, "Card shows \(word.label)")
+        XCTAssertEqual(XCTWaiter().wait(for: [lemma], timeout: 3 * ciSlow), .completed, "Card shows \(word.label)")
         XCTAssertTrue(element("lookup.card.form").label.contains("集める"), "Form: \(element("lookup.card.form").label)")
         assertHiragana(element("lookup.card.reading").label)
         XCTAssertTrue(element("lookup.card.kanji").exists, "No kanji section")
@@ -362,9 +366,9 @@ final class LookupUITests: XCTestCase {
         open(spot(.quite))
         XCTAssertTrue(element("lookup.sentence").label.contains("結構"), "Sentence: \(element("lookup.sentence").label)")
         let word = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '結構'")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 3), "No 結構 word:\n\(element("lookup.words").debugDescription)")
+        XCTAssertTrue(word.waitForExistence(slow: 3), "No 結構 word:\n\(element("lookup.words").debugDescription)")
         word.tap()
-        XCTAssertTrue(element("lookup.card.inThisSentence").waitForExistence(timeout: 3), "No In this sentence:\n\(element("lookup.card").debugDescription)")
+        XCTAssertTrue(element("lookup.card.inThisSentence").waitForExistence(slow: 3), "No In this sentence:\n\(element("lookup.card").debugDescription)")
         let senses = element("lookup.card.senses")
         XCTAssertTrue(senses.label.contains("rather"), "Picked: \(senses.label)")
         XCTAssertFalse(senses.label.contains("splendid"), "The other meanings start folded: \(senses.label)")
@@ -372,10 +376,10 @@ final class LookupUITests: XCTestCase {
         // The fold's own button: the group's identifier can land on its parts,
         // so find it by its label.
         let others = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Other meanings'")).firstMatch
-        XCTAssertTrue(others.waitForExistence(timeout: 3), "No Other meanings:\n\(element("lookup.card").debugDescription)")
+        XCTAssertTrue(others.waitForExistence(slow: 3), "No Other meanings:\n\(element("lookup.card").debugDescription)")
         others.tap()
         let unfolded = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'splendid'")).firstMatch
-        XCTAssertTrue(unfolded.waitForExistence(timeout: 3), "Other meanings didn't unfold:\n\(element("lookup.card").debugDescription)")
+        XCTAssertTrue(unfolded.waitForExistence(slow: 3), "Other meanings didn't unfold:\n\(element("lookup.card").debugDescription)")
         attachScreenshot("other-meanings")
     }
 
@@ -395,18 +399,18 @@ final class LookupUITests: XCTestCase {
         open(spot(.horizontal))
         XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
         let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
-        XCTAssertTrue(cat.waitForExistence(timeout: 3), "No 猫 word")
+        XCTAssertTrue(cat.waitForExistence(slow: 3), "No 猫 word")
         cat.tap()
         let word = element("lookup.card.word")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
-                                        timeout: 3), .completed, "Card shows \(word.label)")
+                                        timeout: 3 * ciSlow), .completed, "Card shows \(word.label)")
         assertHiragana(element("lookup.card.reading").label)
         // The JLPT level is plain ("JLPT N5"); its ⓘ says where levels come from.
         let tags = element("lookup.card.tags")
         if tags.exists, tags.label.contains("JLPT") {
             XCTAssertFalse(tags.label.contains("unofficial"), "Tags: \(tags.label)")
             app.buttons["lookup.card.jlptInfo"].tap()
-            XCTAssertTrue(element("lookup.card.jlptNote").waitForExistence(timeout: 3), "No JLPT note")
+            XCTAssertTrue(element("lookup.card.jlptNote").waitForExistence(slow: 3), "No JLPT note")
             XCTAssertTrue(element("lookup.card.jlptNote").label.contains("2010"))
             // A tap outside the note puts it away. The note opens over the
             // headword, so tap the system's outside-the-popover region (or,
@@ -426,6 +430,76 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// A kanji in the card opens its own page (John, 2026-12-07): every
+    /// meaning, on and kun readings, common words with it. One level only:
+    /// the close button or one swipe down is back on the card.
+    func testAKanjiOpensItsPageOneLevelDeep() {
+        launchReader(["-readerLookUp", "1", "-lookupStrokesFixture", Self.strokesFixture])
+        waitForPage()
+        open(spot(.horizontal))
+        let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(cat.waitForExistence(timeout: 3), "No 猫 word")
+        cat.tap()
+        let kanji = app.buttons["lookup.kanji.猫"]
+        XCTAssertTrue(kanji.waitForExistence(timeout: 3), "No 猫 kanji row:\n\(app.debugDescription)")
+        for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
+        kanji.tap()
+        let literal = element("lookup.kanjiDetail.literal")
+        XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page:\n\(app.debugDescription)")
+        XCTAssertTrue(literal.label.contains("猫"), "Page shows \(literal.label)")
+        XCTAssertTrue(element("lookup.kanjiDetail.words").waitForExistence(timeout: 5), "No words section")
+        // Stroke order: the drawing (its value is the stroke count) and Replay.
+        let strokes = element("lookup.kanjiDetail.strokes")
+        XCTAssertTrue(strokes.waitForExistence(timeout: 5), "No stroke order:\n\(app.debugDescription)")
+        XCTAssertEqual(strokes.value as? String, "10")
+        XCTAssertTrue(app.buttons["lookup.kanjiDetail.replay"].exists, "No Replay")
+        app.buttons["lookup.kanjiDetail.replay"].tap()
+        // Nothing on the page opens a deeper one.
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.kanji.'")).firstMatch.isHittable,
+                       "A kanji row is still tappable under the page")
+        app.buttons["lookup.kanjiDetail.close"].tap()
+        XCTAssertTrue(literal.waitForNonExistence(timeout: 3), "Close didn't go back")
+        XCTAssertTrue(element("lookup.card.word").exists, "The card went away")
+
+        for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
+        kanji.tap()
+        XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page the second time")
+        // One fast swipe down from the page's header, once the sheet has settled.
+        sleep(1)
+        let top = literal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: window.frame.height * 0.45)),
+                  withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(literal.waitForNonExistence(timeout: 3), "A swipe down didn't go back")
+        XCTAssertTrue(element("lookup.card.word").exists, "The card went away")
+        closePanel()
+    }
+
+    /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
+    /// kind, with no colour it says nothing about one, and the legend follows.
+    func testWordColorsFollowTheSetting() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(cat.waitForExistence(timeout: 3), "No 猫 word")
+        XCTAssertEqual(cat.value as? String, "Noun")
+        app.buttons["lookup.words.legend"].tap()
+        let legend = element("lookup.words.legendText")
+        XCTAssertTrue(legend.waitForExistence(timeout: 3), "No legend")
+        XCTAssertTrue(app.staticTexts["Verb"].exists, "Legend lacks the parts of speech:\n\(app.debugDescription)")
+        XCTAssertFalse(app.staticTexts["JLPT N5"].exists, "Legend still lists JLPT levels")
+        closePanel()
+
+        app.terminate()
+        launchReader(["-readerLookUp", "1", "-lookup.chipColors", "none"])
+        waitForPage()
+        open(spot(.horizontal))
+        let plain = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(plain.waitForExistence(timeout: 3), "No 猫 word")
+        XCTAssertEqual(plain.value as? String ?? "", "", "A grey chip has no colour to explain")
+        closePanel()
+    }
+
     /// Word List (docs/WORD_LIST.md): Save Word and Save Phrase fill in and
     /// say Saved; a second tap takes the word out again.
     func testSaveWordAndPhraseToTheWordList() {
@@ -433,22 +507,67 @@ final class LookupUITests: XCTestCase {
         waitForPage()
         open(spot(.horizontal))
         let saveWord = app.buttons["lookup.card.saveWord"]
-        XCTAssertTrue(saveWord.waitForExistence(timeout: 5), "No Save Word:\n\(app.debugDescription)")
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
         XCTAssertEqual(saveWord.label, "Save Word")
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
-                                        timeout: 3), .completed, "Save Word says \(saveWord.label)")
+                                        timeout: 3 * ciSlow), .completed, "Save Word says \(saveWord.label)")
+        // Its chip carries the Word List's book, and VoiceOver says Saved.
+        let savedChip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND value CONTAINS 'Saved'")).firstMatch
+        XCTAssertTrue(savedChip.waitForExistence(timeout: 3 * ciSlow), "No saved chip:\n\(app.debugDescription)")
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Save Word'"), object: saveWord)],
-                                        timeout: 3), .completed, "A second tap didn't remove it: \(saveWord.label)")
+                                        timeout: 3 * ciSlow), .completed, "A second tap didn't remove it: \(saveWord.label)")
+        XCTAssertTrue(savedChip.waitForNonExistence(timeout: 3 * ciSlow), "The chip still says Saved")
 
         let savePhrase = app.buttons["lookup.savePhrase"]
         XCTAssertTrue(savePhrase.exists, "No Save Phrase")
         XCTAssertEqual(savePhrase.label, "Save Phrase")
         savePhrase.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: savePhrase)],
-                                        timeout: 3), .completed, "Save Phrase says \(savePhrase.label)")
+                                        timeout: 3 * ciSlow), .completed, "Save Phrase says \(savePhrase.label)")
         closePanel()
+    }
+
+    /// Word List (docs/WORD_LIST.md): a tap on a saved word opens its
+    /// dictionary card in Look Up, not the page (John, 2026-12-06). Saves in
+    /// the demo reader, then relaunches on Collection
+    /// > Word List with the same list (`-wordListPersist`).
+    func testTappingASavedWordOpensItsDictionaryCard() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(timeout: 5), "No Save Word:\n\(app.debugDescription)")
+        let word = element("lookup.card.word").label
+        if saveWord.label != "Saved" { saveWord.tap() }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
+                                        timeout: 3), .completed, "Save Word says \(saveWord.label)")
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label BEGINSWITH %@", word)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No \(word) row:\n\(app.debugDescription)")
+        row.tap()
+        let card = element("lookup.card.word")
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "No dictionary card:\n\(app.debugDescription)")
+        XCTAssertEqual(card.label, word)
+        XCTAssertTrue(element("lookup.sentence").label.contains(word), "Sentence: \(element("lookup.sentence").label)")
+        // The demo is the tutorial, whose pages aren't saved with a word:
+        // no page to open, so no Open Page (a library page shows one).
+        XCTAssertFalse(app.buttons["wordList.lookup.openPage"].exists, "Open Page without a page")
+        attachScreenshot("word-list-lookup")
+        // Saved here says so; a tap takes it out of the list, as in the reader.
+        let saved = app.buttons["lookup.card.saveWord"]
+        XCTAssertEqual(saved.label, "Saved")
+        saved.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Save Word'"), object: saved)],
+                                        timeout: 3), .completed, "Not removed: \(saved.label)")
+        app.buttons["lookup.close"].tap()
+        XCTAssertTrue(element("wordList.lookup").waitForNonExistence(timeout: 5), "The sheet stayed")
     }
 
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
@@ -456,39 +575,39 @@ final class LookupUITests: XCTestCase {
     /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a
     /// made-up name gets a dashed chip whose card says it isn't in the dictionary.
     func testFuriganaMendsAWordAndUnknownWordsAreChips() {
-        launchReader(["-readerLookUp", "1"])
+        launchReader(["-readerLookUp", "1", "-lookup.chipColors", "jlpt"])
         waitForPage()
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         expectPage("2 / 6")
         let page = element("reader.page.1")
-        XCTAssertTrue(page.waitForExistence(timeout: 5), "No second page:\n\(app.debugDescription)")
+        XCTAssertTrue(page.waitForExistence(slow: 5), "No second page:\n\(app.debugDescription)")
         let aspect = page.frame.height > 0 ? page.frame.width / page.frame.height : 0.7
         let cell = 0.062 * 1.25, padding = 0.062 * 0.7
         // 学長に行く: its first two characters.
         open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + cell, dy: 0.44 + (cell / 2 + padding) * aspect)))
         let mended = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '学校'")).firstMatch
-        XCTAssertTrue(mended.waitForExistence(timeout: 3), "学長 wasn't mended to 学校:\n\(app.debugDescription)")
+        XCTAssertTrue(mended.waitForExistence(slow: 3), "学長 wasn't mended to 学校:\n\(app.debugDescription)")
         mended.tap()
         // Chips are coloured by JLPT level, and say the level to VoiceOver (John, 2026-12-05).
         XCTAssertEqual(mended.value as? String, "JLPT N5")
         let legend = app.buttons["lookup.words.legend"]
         XCTAssertTrue(legend.exists, "No ⓘ for the word colours")
         legend.tap()
-        XCTAssertTrue(element("lookup.words.legendText").waitForExistence(timeout: 3), "No word colour legend")
+        XCTAssertTrue(element("lookup.words.legendText").waitForExistence(slow: 3), "No word colour legend")
         let outside = app.otherElements["PopoverDismissRegion"]
         if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap() }
         XCTAssertTrue(element("lookup.words.legendText").waitForNonExistence(timeout: 3), "The legend stayed")
         let note = element("lookup.card.mended")
-        XCTAssertTrue(note.waitForExistence(timeout: 3), "No note on the mended word")
+        XCTAssertTrue(note.waitForExistence(slow: 3), "No note on the mended word")
         XCTAssertTrue(note.label.contains("学長") && note.label.contains("がっこう"), "Note: \(note.label)")
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
         // ピョンタ！: a name no dictionary has.
         open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + 1.5 * cell, dy: 0.12 + (cell / 2 + padding) * aspect)))
         let unknown = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.unknown.'")).firstMatch
-        XCTAssertTrue(unknown.waitForExistence(timeout: 3), "No dashed chip for the name:\n\(app.debugDescription)")
+        XCTAssertTrue(unknown.waitForExistence(slow: 3), "No dashed chip for the name:\n\(app.debugDescription)")
         unknown.tap()
-        XCTAssertTrue(element("lookup.card.unknown").waitForExistence(timeout: 3), "No card for the unknown word")
+        XCTAssertTrue(element("lookup.card.unknown").waitForExistence(slow: 3), "No card for the unknown word")
         closePanel()
     }
 
@@ -516,7 +635,7 @@ final class LookupUITests: XCTestCase {
         // A spread when sideways on iPad: whatever shows first must still show at the end.
         let pageNumber = element("reader.chrome.pageNumber")
         if !pageNumber.exists { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-        let firstPage = pageNumber.waitForExistence(timeout: 5) ? pageNumber.label : "1 / 6"
+        let firstPage = pageNumber.waitForExistence(slow: 5) ? pageNumber.label : "1 / 6"
         // The first hold reads the bubble (slow in a fresh simulator).
         open(spot(.horizontal))
         closePanel()
@@ -529,7 +648,7 @@ final class LookupUITests: XCTestCase {
         waitForPanel()
         let word = element("lookup.card.word")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
-                                        timeout: 3), .completed, "Card shows \(word.label) after the drag")
+                                        timeout: 3 * ciSlow), .completed, "Card shows \(word.label) after the drag")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
@@ -541,7 +660,7 @@ final class LookupUITests: XCTestCase {
                    withVelocity: .fast, thenHoldForDuration: 0.2)
         waitForPanel()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '魚'"), object: word)],
-                                        timeout: 3), .completed, "Card shows \(word.label) after a drag off the bubble")
+                                        timeout: 3 * ciSlow), .completed, "Card shows \(word.label) after a drag off the bubble")
         XCTAssertTrue(element("reader.paged").exists, "A drag after a hold on text closed the reader")
         closePanel()
         expectPage(firstPage)
@@ -555,10 +674,10 @@ final class LookupUITests: XCTestCase {
         open(spot(.horizontal))
         XCTAssertTrue(element("lookup.needsDictionary").exists, "No dictionary prompt:\n\(app.debugDescription)")
         let download = app.buttons["lookup.dictionary.download"]
-        XCTAssertTrue(download.waitForExistence(timeout: 3), "No Download button")
+        XCTAssertTrue(download.waitForExistence(slow: 3), "No Download button")
         download.tap()
         let message = element("lookup.dictionary.message")
-        XCTAssertTrue(message.waitForExistence(timeout: 10), "No message:\n\(app.debugDescription)")
+        XCTAssertTrue(message.waitForExistence(slow: 10), "No message:\n\(app.debugDescription)")
         XCTAssertEqual(message.label, "Dictionary isn't available yet. Try again later.")
     }
 
@@ -572,14 +691,14 @@ final class LookupUITests: XCTestCase {
         launchReader(["-readerLookUp", "1", "-readerMode", "webtoon", "-readerTapZones", "disabled"])
         let page = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'reader.webtoon.page.' AND identifier ENDSWITH '.0'")).firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 15), "No first strip page:\n\(app.debugDescription)")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "No first strip page:\n\(app.debugDescription)")
         // The horizontal bubble's middle (`DemoJapanesePage`: starts at x 0.08, y 0.62 of the page),
         // which every supported iOS reads.
         let spot = page.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.67))
         let deadline = Date().addingTimeInterval(Self.scanTimeout)
         while !element("lookup.panel").exists, Date() < deadline {
             spot.press(forDuration: Self.hold)
-            if element("lookup.panel").waitForExistence(timeout: 3) { break }
+            if element("lookup.panel").waitForExistence(slow: 3) { break }
         }
         waitForPanel()
         XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
@@ -596,10 +715,10 @@ final class LookupUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-lookupDictionaryFixture", Self.fixture]
         app.launch()
         let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "No Settings tab")
+        XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
         tab.tap()
         let readerDefaults = element("settings.readerDefaults")
-        XCTAssertTrue(readerDefaults.waitForExistence(timeout: 10), "No Default Reader Settings row")
+        XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
         readerDefaults.tap()
         let dictionary = element("readerDefaults.lookUpDictionary")
         for _ in 0..<8 where !(dictionary.exists && dictionary.isHittable) { app.swipeUp() }
@@ -608,7 +727,7 @@ final class LookupUITests: XCTestCase {
             XCTAssertTrue(element(id).exists, "No \(id) row")
         }
         dictionary.tap()
-        XCTAssertTrue(element("lookupSettings.installed").waitForExistence(timeout: 5), "Test dictionary not shown as installed")
+        XCTAssertTrue(element("lookupSettings.installed").waitForExistence(slow: 5), "Test dictionary not shown as installed")
         // The test file can't be deleted.
         XCTAssertFalse(element("lookupSettings.delete").exists)
         let sources = element("lookupSettings.sources")
@@ -639,7 +758,7 @@ final class LookupUITests: XCTestCase {
         let deadline = Date().addingTimeInterval(Self.scanTimeout)
         while Date() < deadline {
             spot.press(forDuration: Self.hold)
-            if element("lookup.panel").waitForExistence(timeout: 3) { return }
+            if element("lookup.panel").waitForExistence(slow: 3) { return }
         }
         waitForPanel(file: file, line: line)
     }

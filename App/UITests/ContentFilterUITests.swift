@@ -45,6 +45,30 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Me"].waitForExistence(timeout: 5))
     }
 
+    /// On the number pad, Back takes back the last digit; with none typed
+    /// it leaves the screen (John 2026-12-08).
+    func testBackDeletesTheLastDigit() {
+        let app = launch(["-uiTestingSeed", "pins", "-uiTestingTab", "settings"])
+        select(app.element("profilePicker.Kid"), .right)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10), "Kid should open without a PIN")
+        select(app.element("settings.content"))
+        let key = app.element("pin.key.2")
+        XCTAssertTrue(focus(key, .right))
+        remote.press(.select); usleep(300_000)
+        remote.press(.select); usleep(300_000)
+        let dots = app.element("pin.dots")
+        XCTAssertTrue(waitUntil(dots, "value == '2'"))
+        remote.press(.menu)
+        XCTAssertTrue(waitUntil(dots, "value == '1'"), "Back didn't take back the last digit")
+        XCTAssertTrue(isFocused(key), "Back moved focus off the keypad")
+        remote.press(.menu)
+        XCTAssertTrue(waitUntil(dots, "value == '0'"))
+        XCTAssertTrue(app.element("pin.title").exists, "Back left with a digit still typed")
+        remote.press(.menu)
+        XCTAssertTrue(app.element("settings.content").waitForExistence(timeout: 10), "Back with nothing typed didn't leave")
+        XCTAssertFalse(app.element("pin.title").exists)
+    }
+
     func testKidOpensFreelyButContentSettingsNeedThePIN() {
         let app = launch(["-uiTestingSeed", "pins", "-uiTestingTab", "settings"])
         select(app.element("profilePicker.Kid"), .right)
@@ -180,6 +204,7 @@ final class ContentFilterUITests: XCTestCase {
         remote.press(.down)
         usleep(500_000)
         field.typeText("Lantern")
+        submitSearch(app)
         // 11 demo series match "Lantern"; 35 and 75 are Horror.
         let kavita = app.staticTexts["shelf.search.Demo Kavita"]
         XCTAssertTrue(kavita.waitForExistence(timeout: 15))
@@ -237,6 +262,7 @@ final class ContentFilterUITests: XCTestCase {
             usleep(500_000)
         }
         XCTAssertTrue(((field.value as? String) ?? "").contains("Lantern"), "the search field never took the query")
+        submitSearch(app)
         // 11 demo series match "Lantern"; 35 and 75 are Horror, now blurred.
         let kavita = app.staticTexts["shelf.search.Demo Kavita"]
         XCTAssertTrue(kavita.waitForExistence(timeout: 15))

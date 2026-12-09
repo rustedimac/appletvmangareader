@@ -104,14 +104,14 @@ struct PanelChoiceList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             if let systemImage {
-                Image(systemName: systemImage)
+                Image(panelName: systemImage)
                     .font(.title2)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
             Text(title)
                 .font(.headline)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("\(identifierPrefix).title")
@@ -122,10 +122,11 @@ struct PanelChoiceList: View {
                 } label: {
                     HStack(spacing: Space.m) {
                         Text(choice.title)
+                            // full-text: fixed label (the app's own option names; one line by rule, check_option_chips)
                             .lineLimit(1)
                         Spacer(minLength: 0)
                         if isSelected {
-                            Image(systemName: "checkmark")
+                            Image(panelName: "checkmark")
                                 .font(.body.weight(.semibold))
                                 .accessibilityHidden(true)
                         }

@@ -98,7 +98,29 @@ final class LookupSession {
     /// Apple Intelligence's picks (`ModelPick`), by bubble text and word
     /// range: the candidate entry and its sense.
     @ObservationIgnored private var modelPicks: [String: (candidate: Int, sense: Int)] = [:]
+    /// Works out every word's pick for the open bubble, one at a time,
+    /// the selected word first (`precompute`).
     @ObservationIgnored private var modelTask: Task<Void, Never>?
+    /// The word the model is answering now.
+    @ObservationIgnored private var pickingKey: String?
+    /// Bubble texts whose background translation is still running.
+    @ObservationIgnored private var translating: Set<String> = []
+    /// Words (`modelKey`) the model has answered or can't answer.
+    @ObservationIgnored private var modelDone: Set<String> = []
+    /// Words whose meanings have shown: their card no longer moves on its
+    /// own when a late answer comes (John, 2026-12-07: the card jumped as
+    /// the context pick landed after the tap).
+    @ObservationIgnored private var revealed: Set<String> = []
+    /// Words that waited the longest allowed and showed what was there.
+    @ObservationIgnored private var settleTimedOut: Set<String> = []
+    @ObservationIgnored private var settleTask: Task<Void, Never>?
+    @ObservationIgnored private var settleKey: String?
+    /// The selected word's meanings are still being worked out (the
+    /// background translation or the model): the card holds them back,
+    /// briefly, so they show once, already in order.
+    private(set) var meaningsSettling = false
+    /// The longest a card waits for its meanings to settle.
+    static let settleLimit: Duration = .milliseconds(1500)
     /// The card's meanings machine-translated (languages JMdict has no meanings in).
     var meaningTranslation: Translation = .none
     private(set) var meaningTranslationRequest = 0
@@ -116,6 +138,10 @@ final class LookupSession {
     /// (set by the reader, `ReaderSession.lookup`). Nil for a page it can't
     /// place: the word is still saved, without a page to open.
     @ObservationIgnored var wordSource: ((String) -> LookupPageSource?)?
+
+    /// The page a Word List entry was last saved from, while the panel
+    /// shows it (`show(_:)`): saving again keeps that page.
+    @ObservationIgnored var savedAppearance: WordAppearance?
 
     /// Saves a language picked in the panel (set by the reader, `ReaderSession.lookup`).
     @ObservationIgnored var onChooseLanguage: ((String) -> Void)?
@@ -142,6 +168,19 @@ final class LookupSession {
         guard let dictionary = model.finder?.dictionary else { return [] }
         var seen: Set<Character> = []
         return text.filter { JapaneseText.isKanji($0) && seen.insert($0).inserted }.compactMap { dictionary.kanji($0) }
+    }
+
+    /// Common words written with a kanji, for its detail page, read off the
+    /// main thread (the dictionary scans its forms for this).
+    func kanjiWords(_ literal: String) async -> [LookupKanjiWord] {
+        guard let dictionary = model.finder?.dictionary, let character = literal.first else { return [] }
+        return await Task.detached(priority: .userInitiated) {
+            dictionary.words(containing: character).compactMap { word in
+                guard let entry = dictionary.entry(word.entry) else { return nil }
+                return LookupKanjiWord(id: word.entry, text: word.text, reading: entry.reading(for: word.text),
+                                       meaning: entry.senses.first?.glosses.prefix(3).joined(separator: "; ") ?? "")
+            }
+        }.value
     }
 
     /// The language results are shown in (`LookupLanguage.resolve`).
@@ -481,7 +520,7 @@ final class LookupSession {
             current.tokenIndex = nil
         }
         let changed = current.token?.range != before
-        if changed { current.candidate = 0 }
+        if changed { current.candidate = settledCandidate(current) }
         guard current != selection else { return false }
         if changed { apply(current) } else { selection = current }
         return changed
@@ -518,7 +557,7 @@ final class LookupSession {
                 current.tokenIndex = index
                 current.run = nil
                 current.dragged = nil
-                current.candidate = 0
+                current.candidate = settledCandidate(current)
                 apply(current)
             }
             return
@@ -531,26 +570,153 @@ final class LookupSession {
         let tokens = finder.segment(text, furigana: bubble.furigana ?? [])
         var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
         next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
+        if LookupModelPick.isOn { OnDeviceSensePicker.prewarm() }
+        if contextTranslations[text] == nil, !LookupTranslation.isSimulator { translating.insert(text) }
         apply(next)
         translateForContext(text)
-        if LookupModelPick.isOn { OnDeviceSensePicker.prewarm() }
+    }
+
+    /// Opens the panel on a Word List entry (docs/WORD_LIST.md): a word's
+    /// card inside the sentence it was last saved from, or a phrase with its
+    /// words, the way Look Up showed them on the page. A word whose sentence
+    /// no longer finds it (a dictionary update) shows on its own.
+    func show(_ entry: WordListEntry) {
+        stopSpeaking()
+        translation = .none
+        meaningTranslation = .none
+        savedAppearance = entry.latest
+        guard let finder = model.finder else {
+            needsDictionary = true
+            return
+        }
+        needsDictionary = false
+        selectionFrame = nil
+        let sentence = entry.latest?.sentence ?? ""
+        var next: Selection?
+        switch entry.kind {
+        case .word:
+            for text in [sentence, entry.text] where !text.isEmpty {
+                if let found = Self.selection(of: entry, in: text, finder: finder) { next = found; break }
+            }
+        case .phrase:
+            let tokens = finder.segment(entry.text)
+            var phrase = Self.selection(text: entry.text, tokens: tokens, key: entry.id)
+            phrase.tokenIndex = tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
+            next = phrase
+            if let saved = entry.translation, !saved.isEmpty { translation = .done(saved) }
+        }
+        if next == nil {
+            // Not in this dictionary any more: the word alone, its first word picked.
+            let tokens = finder.segment(entry.text)
+            var alone = Self.selection(text: entry.text, tokens: tokens, key: entry.id)
+            alone.tokenIndex = tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
+            next = alone
+        }
+        guard let next else { return }
+        apply(next)
+        translateForContext(next.bubble.text)
+    }
+
+    /// The saved word inside `text`: the token whose entries hold its
+    /// dictionary entry (or, without one, its written form), that entry picked.
+    private static func selection(of entry: WordListEntry, in text: String, finder: WordFinder) -> Selection? {
+        let tokens = finder.segment(text)
+        // The form saved first (生 read なま, not せい), then any form of its entry.
+        let tests: [(WordMatch) -> Bool] = [
+            { $0.entry.id == entry.entryID && $0.lemma == entry.text && $0.reading == (entry.reading ?? $0.lemma) },
+            { entry.entryID == nil ? $0.lemma == entry.text : $0.entry.id == entry.entryID },
+        ]
+        for test in tests {
+            for (index, token) in tokens.enumerated() {
+                let candidates = token.match.map { [$0] + token.alternatives } ?? []
+                guard let found = candidates.firstIndex(where: test) else { continue }
+                var selection = Self.selection(text: text, tokens: tokens, key: entry.id)
+                selection.tokenIndex = index
+                selection.candidate = found
+                return selection
+            }
+        }
+        return nil
+    }
+
+    /// A selection on text that isn't on a page on screen (a Word List
+    /// entry): one line, no boxes.
+    private static func selection(text: String, tokens: [LookupToken], key: String) -> Selection {
+        let box = TextBox(x: 0, y: 0, width: 0, height: 0)
+        let line = PageTextLine(text: text, box: box, characterBoxes: Array(repeating: nil, count: text.count), isVertical: false)
+        return Selection(page: "wordList|\(key)", bubble: PageTextBubble(id: 0, lines: [line], box: box),
+                         tokens: tokens, furigana: WordFinder.furigana(tokens))
     }
 
     /// Translates the bubble into English in the background, once per text,
-    /// then lets the card pick again with it.
+    /// then works out every word's pick with it (`precompute`).
     private func translateForContext(_ text: String) {
-        guard contextTranslations[text] == nil else { return }
+        guard contextTranslations[text] == nil else { precompute(text); return }
         Task {
-            guard let english = await LookupTranslation.translateInstalled(text) else { return }
-            if contextTranslations.count > 40 { contextTranslations.removeAll() }
-            contextTranslations[text] = english
-            guard var current = selection, current.bubble.text == text else { return }
-            if current.candidate == 0, let better = TranslationMatch.betterCandidate(current.candidates, translation: english) {
-                current.candidate = better
-                selection = current
+            let english = await LookupTranslation.translateInstalled(text)
+            translating.remove(text)
+            if let english {
+                if contextTranslations.count > 40 { contextTranslations.removeAll() }
+                contextTranslations[text] = english
             }
-            refreshCard()
+            guard selection?.bubble.text == text else { return }
+            settleIfWaiting()
+            precompute(text)
         }
+    }
+
+    /// Asks the model about every word of the open bubble in the background,
+    /// the selected one first, so a tap on a chip finds its meaning already
+    /// settled (John, 2026-12-07).
+    private func precompute(_ text: String) {
+        guard let current = selection, current.bubble.text == text else { return }
+        // Already answering this word, from a queue that starts with it.
+        if let picking = pickingKey, picking == Self.modelKey(current), modelTask?.isCancelled == false { return }
+        var queue: [Selection] = [current]
+        for index in current.tokens.indices where current.tokens[index].isWord && index != current.tokenIndex {
+            var word = current
+            word.tokenIndex = index
+            word.run = nil
+            word.candidate = 0
+            queue.append(word)
+        }
+        runPicks(queue)
+    }
+
+    /// One worker for the model, so picks never race each other; a new
+    /// bubble or word replaces what is left of the queue.
+    private func runPicks(_ queue: [Selection]) {
+        modelTask?.cancel()
+        modelTask = Task {
+            for word in queue {
+                guard !Task.isCancelled else { return }
+                let key = Self.modelKey(word)
+                guard !modelDone.contains(key) else { continue }
+                guard let plan = modelPlan(word), let token = word.token else {
+                    modelDone.insert(key)
+                    continue
+                }
+                pickingKey = key
+                let result = await OnDeviceSensePicker.pick(sentence: word.bubble.text, surface: token.surface, options: plan.options)
+                if pickingKey == key { pickingKey = nil }
+                guard !Task.isCancelled else { return }
+                if modelPicks.count > 200 { modelPicks.removeAll() }
+                if modelDone.count > 400 { modelDone.removeAll() }
+                if let result {
+                    Self.log.info("Model pick \(result.seconds, format: .fixed(precision: 2)) s, \(plan.options.count) options")
+                    modelPicks[key] = (result.option.candidate, result.option.sense)
+                }
+                modelDone.insert(key)
+                if let current = selection, Self.modelKey(current) == key { settleIfWaiting() }
+            }
+        }
+    }
+
+    /// A late answer for the word on screen: show it only while the card is
+    /// still holding its meanings back, never once they have shown.
+    private func settleIfWaiting() {
+        guard let current = selection, !revealed.contains(Self.modelKey(current)) else { return }
+        refreshCard()
     }
 
     /// The word token under a point; a tap on punctuation picks the nearest word.
@@ -575,7 +741,7 @@ final class LookupSession {
         current.tokenIndex = index
         current.run = nil
         current.dragged = nil
-        current.candidate = 0
+        current.candidate = settledCandidate(current)
         apply(current)
     }
 
@@ -583,11 +749,7 @@ final class LookupSession {
     /// of it was picked under Could Also Be).
     func selectRun() {
         guard var current = selection, current.run != nil, current.candidate != 0 else { return }
-        current.candidate = 0
-        if let english = contextTranslations[current.bubble.text],
-           let better = TranslationMatch.betterCandidate(current.candidates, translation: english) {
-            current.candidate = better
-        }
+        current.candidate = settledCandidate(current)
         apply(current)
     }
 
@@ -606,7 +768,47 @@ final class LookupSession {
     /// The selected word's card, with meanings in the target language when
     /// the dictionary has them (`LookupModel.glosses(for:)`).
     func refreshCard() {
-        guard let selection, let match = selection.match, let finder = model.finder else { card = nil; return }
+        guard var selection, selection.match != nil, let finder = model.finder else { card = nil; return }
+        let key = Self.modelKey(selection)
+        if !revealed.contains(key) {
+            if isSettling(selection), !settleTimedOut.contains(key) {
+                // Hold the meanings back until they are worked out, or the
+                // limit passes; the card's word shows meanwhile.
+                meaningsSettling = true
+                buildCard(selection, finder: finder)
+                // A tap on a word the queue hasn't reached yet: it goes first.
+                if !translating.contains(selection.bubble.text), !modelDone.contains(key), pickingKey != key {
+                    precompute(selection.bubble.text)
+                }
+                // One limit per word, counted from its first wait.
+                guard settleKey != key else { return }
+                settleKey = key
+                settleTask?.cancel()
+                settleTask = Task {
+                    try? await Task.sleep(for: Self.settleLimit)
+                    guard !Task.isCancelled, let current = self.selection, Self.modelKey(current) == key else { return }
+                    settleTimedOut.insert(key)
+                    refreshCard()
+                }
+                return
+            }
+            // First showing: the entry the sentence settled on leads.
+            if revealed.count > 400 { revealed.removeAll(); settleTimedOut.removeAll() }
+            revealed.insert(key)
+            settleTask?.cancel()
+            settleKey = nil
+            let settled = settledCandidate(selection)
+            if selection.candidate != settled {
+                selection.candidate = settled
+                self.selection = selection
+            }
+        }
+        meaningsSettling = false
+        buildCard(selection, finder: finder)
+    }
+
+    private func buildCard(_ selection: Selection, finder: WordFinder) {
+        guard let match = selection.match else { card = nil; return }
         let code = LookupLanguage.jmdictCode(for: target)
         let picked = modelPicks[Self.modelKey(selection)]
         card = LookupCard(match: match, dictionary: finder.dictionary,
@@ -614,41 +816,47 @@ final class LookupSession {
                           usage: selection.token?.usage,
                           translation: contextTranslations[selection.bubble.text],
                           modelSense: picked?.candidate == selection.candidate ? picked?.sense : nil)
-        if picked == nil { askModel(selection) }
     }
 
     private static func modelKey(_ selection: Selection) -> String {
-        "\(selection.bubble.text)|\(selection.token?.range.lowerBound ?? -1)"
+        let range = selection.token?.range
+        return "\(selection.bubble.text)|\(range?.lowerBound ?? -1)-\(range?.upperBound ?? -1)"
     }
 
-    /// Asks Apple's on-device model which meaning fits (iOS 26, Apple
-    /// Intelligence on, `LookupModelPick` on), once per word of a bubble,
-    /// among the entries the sentence can't choose between. The card shows
-    /// the grammar and translation pick until the answer comes.
-    private func askModel(_ selection: Selection) {
-        guard LookupModelPick.isOn, OnDeviceSensePicker.isAvailable, let token = selection.token else { return }
+    /// The translation or the model is still working on this word.
+    private func isSettling(_ selection: Selection) -> Bool {
+        if translating.contains(selection.bubble.text) { return true }
+        guard modelPlan(selection) != nil else { return false }
+        return !modelDone.contains(Self.modelKey(selection))
+    }
+
+    /// What Apple's on-device model is asked for a word (iOS 26, Apple
+    /// Intelligence on, `LookupModelPick` on): the entries the sentence
+    /// can't choose between and their meanings. Nil when there's nothing to ask.
+    private func modelPlan(_ selection: Selection) -> (options: [ModelPick.Option], group: [Int])? {
+        guard LookupModelPick.isOn, OnDeviceSensePicker.isAvailable, let token = selection.token else { return nil }
         let matches = selection.candidates
         let english = contextTranslations[selection.bubble.text]
         var group = LookupCandidates.undecided(matches, usage: token.usage, translation: english)
-        if group.isEmpty { group = [selection.candidate] }
+        if group.isEmpty { group = [0] }
         let options = ModelPick.options(matches, candidates: group, usage: token.usage)
-        guard options.count > 1 else { return }
-        let key = Self.modelKey(selection)
-        let sentence = selection.bubble.text
-        modelTask?.cancel()
-        modelTask = Task {
-            guard let result = await OnDeviceSensePicker.pick(sentence: sentence, surface: token.surface, options: options),
-                  !Task.isCancelled else { return }
-            Self.log.info("Model pick \(result.seconds, format: .fixed(precision: 2)) s, \(options.count) options")
-            if modelPicks.count > 200 { modelPicks.removeAll() }
-            modelPicks[key] = (result.option.candidate, result.option.sense)
-            guard var current = self.selection, Self.modelKey(current) == key else { return }
-            if current.candidate != result.option.candidate, group.contains(current.candidate) {
-                current.candidate = result.option.candidate
-                self.selection = current
-            }
-            refreshCard()
+        return options.count > 1 ? (options, group) : nil
+    }
+
+    /// The entry a word opens on, from what is already worked out: the one
+    /// the translation uses, then the model's pick among the entries the
+    /// sentence can't choose between.
+    private func settledCandidate(_ selection: Selection) -> Int {
+        var candidate = 0
+        if let english = contextTranslations[selection.bubble.text],
+           let better = TranslationMatch.betterCandidate(selection.candidates, translation: english) {
+            candidate = better
         }
+        if let picked = modelPicks[Self.modelKey(selection)],
+           let plan = modelPlan(selection), plan.group.contains(candidate), selection.candidates.indices.contains(picked.candidate) {
+            candidate = picked.candidate
+        }
+        return candidate
     }
 
     /// One of the entries the sentence can't choose between, for the card's
@@ -682,7 +890,11 @@ final class LookupSession {
 
     func dismiss() {
         stopSpeaking()
+        savedAppearance = nil
         modelTask?.cancel()
+        settleTask?.cancel()
+        settleKey = nil
+        meaningsSettling = false
         selection = nil
         card = nil
         selectionFrame = nil
@@ -794,4 +1006,12 @@ private final class LookupSpeechEvents: NSObject, AVSpeechSynthesizerDelegate, @
         nonisolated(unsafe) let utterance = utterance
         Task { @MainActor in self.ended(utterance) }
     }
+}
+
+/// A common word written with a kanji, on the kanji's detail page.
+struct LookupKanjiWord: Identifiable, Equatable, Sendable {
+    var id: Int
+    var text: String
+    var reading: String
+    var meaning: String
 }

@@ -9,6 +9,7 @@ struct MangaReaderApp: App {
     @State private var cloudSync: CloudSyncController
 
     init() {
+        FrameTimingLog.startIfAsked()
         AudioSessionSetup.configure()
         #if os(iOS)
         FolderBookmarks.install()
@@ -22,6 +23,11 @@ struct MangaReaderApp: App {
         #endif
         // Siri and Shortcuts commands run in this process (docs/SHORTCUTS.md).
         ShortcutRouter.shared.model = model
+        // Siri learns the profile names for "Switch to <name>".
+        model.stateObservers.append { old, new in
+            if old.profiles != new.profiles { MangaReaderShortcuts.updateAppShortcutParameters() }
+        }
+        MangaReaderShortcuts.updateAppShortcutParameters()
         _model = State(initialValue: model)
         _cloudSync = State(initialValue: cloudSync)
     }
@@ -54,6 +60,8 @@ struct MangaReaderApp: App {
             // Saves run in the background; finish them before the app can
             // be suspended or quit.
             if phase != .active { model.stateStore.flush() }
+            // Siri relearns the recent and favorite series by name.
+            if phase == .background { MangaReaderShortcuts.updateAppShortcutParameters() }
             #if os(iOS)
             if phase == .background { NewChaptersRefresh.schedule(model: model) }
             #endif

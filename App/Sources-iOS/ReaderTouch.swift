@@ -75,6 +75,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     var panel: AnyView? = nil
     /// Closes `panel`: a tap anywhere outside it (SlideUpSheet.swift).
     var onPanelDismiss: () -> Void = {}
+    /// Reader Options on a solid dark ground instead of see-through glass:
+    /// the book reader's Light and Sepia pages showed through the glass and
+    /// washed out its white titles and blue values (John, 2026-12-04).
+    var opaqueOptions: Bool = false
     // Internal, not private (see below).
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
@@ -103,7 +107,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Not a Button: a button merges its label for accessibility,
                 // and the time left needs to stay its own element.
                 VStack(spacing: 0) {
-                    Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1)
+                    Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1) // full-text: tap opens the whole-title popover
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint("Shows the full title")
                         .accessibilityAction { showsFullTitle = true }
@@ -112,10 +116,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         // over a white page; the smaller size sets it apart.
                         // A long chapter title truncates; the time left stays.
                         HStack(spacing: 0) {
-                            Text(subtitle).lineLimit(1)
+                            Text(subtitle).lineLimit(1) // full-text: tap opens the whole-title popover
                             if let subtitleDetail {
                                 Text(" · \(subtitleDetail)")
-                                    .lineLimit(1)
+                                    .lineLimit(1) // full-text: fixed label
                                     .fixedSize()
                                     .layoutPriority(1)
                                     .accessibilityIdentifier("reader.chrome.timeLeft")
@@ -242,7 +246,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // rows past its left edge.
                 .frame(idealWidth: 420, idealHeight: 640)
                 // The system's Liquid Glass sheet/popover, which
-                // follows Clear/Tinted and Reduce Transparency.
+                // follows Clear/Tinted and Reduce Transparency, unless
+                // the options are set to be solid.
+                .readerOptionsBackground(opaque: opaqueOptions)
                 // The reader is dark-backed whatever the system
                 // setting; a popover doesn't inherit the chrome's
                 // scheme, so set it on the presentation.
@@ -265,7 +271,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     private func barButton(_ symbol: String, label: String, id: String, grouped: Bool = false,
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
@@ -297,6 +303,19 @@ extension View {
             // (16 / 20 pt, `Layout.contentMargin`), the same line the
             // large titles and form cards start on.
             .modifier(ReaderBarSideInset())
+    }
+
+    /// The options popover / sheet: the system's glass, or a solid dark
+    /// ground when `opaque`.
+    @ViewBuilder
+    func readerOptionsBackground(opaque: Bool = false) -> some View {
+        if opaque {
+            // The dark sheet/popover ground (resolved dark: the panel has
+            // `.preferredColorScheme(.dark)`).
+            presentationBackground(Color(uiColor: .secondarySystemBackground))
+        } else {
+            self
+        }
     }
 }
 
@@ -397,7 +416,7 @@ struct ReaderPageBar: View {
                 Button {
                     session.togglePlay()
                 } label: {
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                    Image(panelName: playing ? "pause.fill" : "play.fill")
                         .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
@@ -413,7 +432,7 @@ struct ReaderPageBar: View {
                         session.openScrubber(fromMenu: false)
                     }
                 } label: {
-                    Image(systemName: "square.grid.2x2")
+                    Image(panelName: "square.grid.2x2")
                         .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
@@ -496,7 +515,7 @@ struct PageCounter: View {
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
         .textStyle(.readerCounter) { $0.monospacedDigit() }
-        .lineLimit(1)
+        .lineLimit(1) // full-text: fixed label
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

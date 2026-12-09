@@ -3,8 +3,10 @@ import MangaCore
 
 /// Collection > Bookmarks: every bookmarked page of the active profile,
 /// grouped by series, the series with the newest bookmark first. Picking a
-/// bookmark opens the reader on that page; the note button beside it adds or
-/// edits its note; holding select offers the note, Remove and Go to Series.
+/// bookmark opens the reader on that page. On iPhone and iPad the note button
+/// beside it adds or edits its note; on Apple TV notes are read-only and the
+/// focused row shows the whole note. Holding select offers the note (iPhone
+/// and iPad), Remove and Go to Series.
 /// The search box filters by note, chapter, series and page. Lives inside `CollectionView`'s scroll view and navigation
 /// stack, whose path Go to Series pushes onto.
 struct BookmarksSection: View {
@@ -83,7 +85,7 @@ struct BookmarksSection: View {
     private func row(_ bookmark: Bookmark) -> some View {
         HStack(spacing: platformValue(tv: Space.m, touch: Space.s)) {
             openButton(bookmark)
-            noteButton(bookmark)
+            if BookmarkNotes.canEdit { noteButton(bookmark) }
         }
     }
 
@@ -101,7 +103,7 @@ struct BookmarksSection: View {
         Button {
             noteTarget = BookmarkNoteTarget(bookmark: bookmark)
         } label: {
-            Image(systemName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+            Image(panelName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
                 .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
         }
         #if os(iOS)
@@ -116,18 +118,18 @@ struct BookmarksSection: View {
             Task { await open(bookmark) }
         } label: {
             HStack(spacing: BookmarkRowMetrics.spacing) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.red)
+                Image(panelName: "bookmark.fill").foregroundStyle(.red)
                     // Leading, so the icon starts on the series heading's line.
                     .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
+                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).fullTextOnFocus(1)
                     // On a phone the page and date go under the chapter,
                     // so the chapter and note keep the row's width.
                     if stacksDetails {
                         Text("\(bookmark.pageLabel) · \(bookmark.createdAt.formatted(.dateTime.year().month(.abbreviated).day()))")
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: fixed label
                     }
                     BookmarkNoteLine(note: bookmark.note)
                 }
@@ -148,8 +150,11 @@ struct BookmarksSection: View {
         .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
-            Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
-                noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+            FullTextSection(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
+            if BookmarkNotes.canEdit {
+                Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
+                    noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+                }
             }
             Button("Go to Series") { path.append(bookmark.series) }
             Button("Remove Bookmark", role: .destructive) { model.removeBookmark(bookmark) }
