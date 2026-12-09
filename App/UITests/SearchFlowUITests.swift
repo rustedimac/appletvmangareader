@@ -19,14 +19,31 @@ final class SearchFlowUITests: XCTestCase {
 
         remote.press(.down)
         usleep(500_000)
-        field.typeText("Lantern")
+        // The page changes under the field while typing (recents, then
+        // suggestions and their results); the field keeps what was typed
+        // (John, 2026-12-09: Korean syllables broke when it was rewritten).
+        field.typeText("Lan")
         let title = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'search.suggestion.title.'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15), "no title suggestions")
         XCTAssertFalse(app.element("search.recents").exists, "recents stayed while typing")
+        field.typeText("tern")
+        XCTAssertTrue(waitForValue(field, "Lantern"), "the field lost typed text: \(field.value ?? "nil")")
         XCTAssertFalse(app.staticTexts["shelf.search.Demo Kavita"].exists, "results showed before Search")
 
         submitSearch(app)
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15))
+        XCTAssertEqual(field.value as? String, "Lantern", "the field changed after Search")
+
+        // A result poster opens its series page.
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 10), "no result posters")
+        select(poster, .down)
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "a result poster didn't open its series")
+    }
+
+    private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 10) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 }

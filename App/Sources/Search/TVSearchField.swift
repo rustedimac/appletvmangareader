@@ -1,0 +1,101 @@
+import SwiftUI
+import UIKit
+
+#if os(tvOS)
+/// Apple TV's search field and keyboard, with `content` under them: UIKit's
+/// own search screen (`UISearchContainerViewController`), the one Apple's
+/// apps use, in place of SwiftUI's `.searchable`.
+///
+/// Why: Korean typed into `.searchable` on Apple TV came out as separate
+/// letters (ㅎㅏㄴ, not 한; John, 2026-12-09). A Korean keyboard builds each
+/// syllable in the field from the letters typed, and anything that sets the
+/// field's text while it does starts a new syllable. `.searchable` sets the
+/// field from its binding when the page under it updates, so the page
+/// changing as you type (recents, then suggestions, then their results)
+/// broke every syllable. Here the field is the only thing that changes its
+/// text while you type: it reports each change to `text`, and `text` is
+/// written back to the field only when the app changed it (Search pressed,
+/// a recent or a suggestion picked, the 100 character limit), never while
+/// a syllable is being built.
+///
+/// `content` is hosted in a UIKit controller of its own, so it gets this
+/// view's environment, but a `NavigationLink` inside it can't reach the
+/// NavigationStack: posters open through `openSeriesFromPoster`, which the
+/// caller sets.
+struct TVSearchField<Content: View>: UIViewControllerRepresentable {
+    @Binding var text: String
+    let prompt: String
+    let onSubmit: () -> Void
+    let content: Content
+
+    init(text: Binding<String>, prompt: String, onSubmit: @escaping () -> Void,
+         @ViewBuilder content: () -> Content) {
+        _text = text
+        self.prompt = prompt
+        self.onSubmit = onSubmit
+        self.content = content()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    func makeUIViewController(context: Context) -> UISearchContainerViewController {
+        let host = UIHostingController(rootView: hosted(context))
+        host.view.backgroundColor = .clear
+        let search = UISearchController(searchResultsController: host)
+        search.searchResultsUpdater = context.coordinator
+        search.obscuresBackgroundDuringPresentation = false
+        // The recents show under the keyboard before anything is typed.
+        search.showsSearchResultsController = true
+        search.searchBar.placeholder = prompt
+        search.searchBar.text = text
+        search.searchBar.delegate = context.coordinator
+        context.coordinator.host = host
+        context.coordinator.search = search
+        context.coordinator.lastReported = text
+        return UISearchContainerViewController(searchController: search)
+    }
+
+    func updateUIViewController(_ container: UISearchContainerViewController, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        coordinator.host?.rootView = hosted(context)
+        guard let search = coordinator.search else { return }
+        search.showsSearchResultsController = true
+        let bar = search.searchBar
+        if bar.placeholder != prompt { bar.placeholder = prompt }
+        // Only a change the app made goes into the field, and never in the
+        // middle of a syllable: typing reports through `lastReported`.
+        guard text != coordinator.lastReported, bar.searchTextField.markedTextRange == nil else { return }
+        coordinator.lastReported = text
+        if bar.text != text { bar.text = text }
+    }
+
+    private func hosted(_ context: Context) -> AnyView {
+        AnyView(content.environment(\.self, context.environment))
+    }
+
+    final class Coordinator: NSObject, UISearchResultsUpdating, UISearchBarDelegate {
+        var parent: TVSearchField
+        weak var host: UIHostingController<AnyView>?
+        weak var search: UISearchController?
+        /// The field's text as last reported to `text` (or written to the
+        /// field by the app).
+        var lastReported = ""
+
+        init(parent: TVSearchField) {
+            self.parent = parent
+        }
+
+        func updateSearchResults(for searchController: UISearchController) {
+            let typed = searchController.searchBar.text ?? ""
+            guard typed != lastReported else { return }
+            lastReported = typed
+            parent.text = typed
+        }
+
+        func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+            parent.onSubmit()
+        }
+    }
+}
+#endif

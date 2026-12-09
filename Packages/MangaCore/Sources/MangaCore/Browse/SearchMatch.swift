@@ -11,9 +11,12 @@ import Foundation
 /// only by author or genre follow in the order the client gave (author
 /// before genre, each by title).
 public enum SearchMatch {
-    /// Case, width and accent insensitive form for comparing.
+    /// Case, width and accent insensitive form for comparing. Hangul stays
+    /// in whole syllables: accent folding splits 한 into its letters
+    /// (ᄒ ᅡ ᆫ), so the result is composed again.
     public static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .precomposedStringWithCanonicalMapping
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
