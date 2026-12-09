@@ -157,4 +157,3 @@ public enum HomeRowsCache {
     }
 }
 
-extension HomeRow: Equatable {}
