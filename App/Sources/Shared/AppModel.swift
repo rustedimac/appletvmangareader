@@ -148,6 +148,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
             if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
+            if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
             } else if ProcessInfo.processInfo.arguments.contains("-welcome") {
@@ -396,7 +397,10 @@ final class AppModel {
             secrets.setCredential(credential, profile: activeProfile.id, server: server.id)
         }
         // Another login can see other libraries: no old counts.
-        if credential != previousLogin { libraryStats.forget(server: server.id) }
+        if credential != previousLogin {
+            libraryStats.forget(server: server.id)
+            homeRows.forget(server: server.id)
+        }
         resetClients()
     }
 
@@ -507,6 +511,7 @@ final class AppModel {
         downloads?.removeServer(server.id)
         #endif
         libraryStats.forget(server: server.id)
+        homeRows.forget(server: server.id)
         resetClients()
     }
 
@@ -544,9 +549,14 @@ final class AppModel {
     /// It also feeds the reading log (Collection > Stats): time on the
     /// page that was showing, a page read, and a chapter when this save
     /// finishes it.
+    ///
+    /// A Not Tracked series (`isUntracked`) keeps only the page: no
+    /// reading time, and reaching the last page doesn't mark it read.
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
         let now = Date()
+        let untracked = isUntracked(series)
+        let completed = completed && !untracked
         // Pages shown while the strip moved (`notePageShown`) count too.
         var reading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
         pendingReading = .zero
@@ -554,18 +564,29 @@ final class AppModel {
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
-            $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now)
+            if !untracked { $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now) }
         }
         readingClockSeries = chapter.seriesRef
+        readingClockUntracked = untracked
+    }
+
+    /// Whether reading `series` goes untracked: it's in a library or
+    /// category set to Not Tracked in Content & PIN (`ContentRules`).
+    func isUntracked(_ series: SeriesSummary) -> Bool {
+        state.rules.isUntracked(series)
     }
 
     /// A page came on screen while the vertical strip moved: times it for
     /// stats without touching `state` (which would update every screen in
     /// the middle of the scroll). `recordLocalProgress` or
     /// `stopReadingClock` saves what's collected.
-    func notePageShown(chapter: Chapter, page: Int) {
-        pendingReading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page)
+    func notePageShown(chapter: Chapter, series: SeriesSummary, page: Int) {
+        let shown = readingClock.pageShown(chapterID: chapter.id, page: page)
         readingClockSeries = chapter.seriesRef
+        readingClockUntracked = isUntracked(series)
+        // Not Tracked: the clock runs (so the next page is timed from
+        // here) but nothing is kept.
+        if !readingClockUntracked { pendingReading = pendingReading + shown }
     }
 
     /// The reader closed or the app left the foreground: counts the page
@@ -573,7 +594,7 @@ final class AppModel {
     func stopReadingClock() {
         let reading = pendingReading + readingClock.stop()
         pendingReading = .zero
-        guard !reading.isEmpty else { return }
+        guard !reading.isEmpty, !readingClockUntracked else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
         update { $0.recordReading(reading, series: series, profile: profile) }
@@ -602,7 +623,11 @@ final class AppModel {
         let profile = activeProfile.id
         let ref = chapter.seriesRef
         let now = Date()
-        let syncs = syncsProgress(to: ref.serverID)
+        // Not Tracked: the page is kept here and nothing else happens (no
+        // server push, no reading log, never marked read by finishing).
+        let untracked = isUntracked(series)
+        let completed = completed && !untracked
+        let syncs = syncsProgress(to: ref.serverID) && !untracked
         // The page reader already counted it in `recordLocalProgress`; the
         // book reader saves only here.
         let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
@@ -650,6 +675,9 @@ final class AppModel {
     /// The series the clock is timing, so the page still on screen when
     /// the reader closes goes to the same series' sitting.
     @ObservationIgnored var readingClockSeries: SeriesRef?
+    /// That series is Not Tracked: the page on screen when the reader
+    /// closes isn't logged either.
+    @ObservationIgnored var readingClockUntracked = false
     /// Reading timed by `notePageShown`, not saved yet.
     @ObservationIgnored var pendingReading = ReadingDay.zero
 
@@ -739,6 +767,9 @@ final class AppModel {
     /// Series counts under server names and on category buttons, kept
     /// between launches (UI tests start with none).
     let libraryStats = LibraryStatsStore(fileURL: UITestingSeed.isUITesting ? nil : LibraryStatsCache.defaultURL)
+    /// Home's last rows, kept between launches so a cold launch shows them
+    /// at once (UI tests start with none).
+    @ObservationIgnored let homeRows = HomeRowsStore(fileURL: UITestingSeed.isUITesting ? nil : HomeRowsCache.defaultURL)
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.

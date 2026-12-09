@@ -1,0 +1,129 @@
+import SwiftUI
+import MangaCore
+
+/// "Add to List" for a series: a submenu with every list (a checkmark on
+/// the ones that hold the series; picking one adds or removes it) and New
+/// List. Goes in the series page's More menu and in the long-press menu of
+/// posters and list rows, on iPhone, iPad and Apple TV alike.
+struct AddToListMenu: View {
+    @Environment(AppModel.self) private var model
+    let series: SeriesSummary
+    /// Set to ask for a new list's name; the view that owns the menu hosts
+    /// the prompt with `listNamePrompt(_:)`.
+    @Binding var prompt: ListNamePrompt?
+
+    var body: some View {
+        Menu {
+            ForEach(model.readingLists) { list in
+                let member = list.contains(series.ref)
+                Button {
+                    model.setSeries(series, inList: list.id, !member)
+                } label: {
+                    if member {
+                        Label(list.name, panelImage: "checkmark")
+                    } else {
+                        Text(list.name)
+                    }
+                }
+                .accessibilityIdentifier("listMenu.list.\(list.name)")
+                .accessibilityValue(member ? "on" : "off")
+            }
+            Button {
+                prompt = .new(adding: series)
+            } label: {
+                Label("New List…", panelImage: "plus")
+            }
+            .accessibilityIdentifier("listMenu.new")
+        } label: {
+            Label("Add to List", panelImage: "text.badge.plus")
+        }
+        .accessibilityIdentifier("listMenu")
+    }
+}
+
+/// What a series' long-press menu offers about the profile's own
+/// collection, on posters and list rows everywhere: Favorite or Unfavorite,
+/// Add to List and, on a list's own page, Remove from List.
+struct CollectionMenuItems: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.currentReadingList) private var currentList
+    let series: SeriesSummary
+    @Binding var prompt: ListNamePrompt?
+
+    var body: some View {
+        let favorite = model.isFavorite(series.ref)
+        Button {
+            model.toggleFavorite(series)
+        } label: {
+            Label(favorite ? "Unfavorite" : "Favorite", panelImage: favorite ? "heart.slash" : "heart")
+        }
+        .accessibilityIdentifier("poster.menu.favorite")
+        AddToListMenu(series: series, prompt: $prompt)
+        if let currentList {
+            Button(role: .destructive) {
+                model.setSeries(series, inList: currentList, false)
+            } label: {
+                Label("Remove from List", panelImage: "minus.circle")
+            }
+            .accessibilityIdentifier("poster.menu.removeFromList")
+        }
+    }
+}
+
+private struct CurrentReadingListKey: EnvironmentKey {
+    static let defaultValue: UUID? = nil
+}
+
+extension EnvironmentValues {
+    /// The list whose page the posters are on, so their menu can offer
+    /// Remove from List. Nil everywhere else.
+    var currentReadingList: UUID? {
+        get { self[CurrentReadingListKey.self] }
+        set { self[CurrentReadingListKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Hosts the name prompt for a new list or a rename: one text field,
+    /// the action and Cancel. A name another list has gets a number.
+    func listNamePrompt(_ prompt: Binding<ListNamePrompt?>) -> some View {
+        modifier(ListNamePromptHost(prompt: prompt))
+    }
+}
+
+private struct ListNamePromptHost: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var prompt: ListNamePrompt?
+    @State private var name = ""
+
+    private var isRename: Bool {
+        if case .rename = prompt { return true }
+        return false
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .alert(isRename ? "Rename List" : "New List",
+                   isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }),
+                   presenting: prompt) { prompt in
+                TextField("Name", text: $name) // design-ok: a system alert's own field
+                    .accessibilityIdentifier("listName.field")
+                Button(isRename ? "Rename" : "Create") {
+                    switch prompt {
+                    case .new(let series): model.createList(named: name, adding: series)
+                    case .rename(let id): model.renameList(id, to: name)
+                    }
+                }
+                .accessibilityIdentifier("listName.confirm")
+                Button("Cancel", role: .cancel) {}
+            }
+            .onChange(of: prompt) { _, new in
+                // Start from the list's own name when renaming, empty otherwise.
+                if case .rename(let id) = new {
+                    name = model.readingList(id)?.name ?? ""
+                } else if new != nil {
+                    name = ""
+                }
+            }
+    }
+}
