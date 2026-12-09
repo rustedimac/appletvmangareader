@@ -23,7 +23,7 @@ struct LaunchSplash: View {
         ZStack {
             Color.launchBackground.ignoresSafeArea()
             VStack(spacing: LaunchSplashMetrics.markSpacing) {
-                Image(systemName: "books.vertical.fill")
+                Image(systemName: "books.vertical.fill") // system-symbol: launch splash stays Apple's (keep_system)
                     .font(.system(size: LaunchSplashMetrics.symbol, weight: .regular))
                     .foregroundStyle(.primary)
                     .accessibilityHidden(true)

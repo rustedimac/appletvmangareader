@@ -32,7 +32,7 @@ struct FreeLibrarySettingsView: View {
                 NavigationLink {
                     CategorySelectionView(server: server)
                 } label: {
-                    Label("Choose Collections", systemImage: "checklist")
+                    Label("Choose Collections", panelImage: "checklist")
                 }
                 .accessibilityIdentifier("freeLibrary.collections")
             } header: {

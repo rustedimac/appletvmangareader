@@ -28,7 +28,7 @@ struct TapZoneOverlay: View {
                     Text(area.action.title)
                         .font(.headline)
                         .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.6)
                         .padding(.horizontal, Space.s)
                         .padding(.vertical, Space.xxs)

@@ -639,7 +639,11 @@ hold the accessors.
   the logo motion (`LaunchSplashMark`) once per cold launch and lets the
   app in; after a profile pick it shows the finished lockup, still.
   `SlowServersBanner` then names any server Home stopped waiting for
-  (`SlowServersNotice`). Neither stays past the timeout plus 3.5 s. UI tests get it only with `-splash`;
+  (`SlowServersNotice`). Neither stays past the timeout plus 3.5 s. When
+  "Who's reading?" comes first at launch, the splash covers it while
+  `connectAllServers()` reaches every server saved on the device (all
+  profiles', at most one server timeout), so the order is splash, picker,
+  then the picked profile's Home. UI tests get it only with `-splash`;
   `-homeServerTimeout <s>` shortens the limit. Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
@@ -697,11 +701,20 @@ bar holds the name, and the chips carry the counts.
   many series a filter hides. If the hidden ids can't load, the count
   fails (fails closed) and no number shows. Wrapper servers must forward
   these like the rest of the protocol.
-- **App.** `LibraryStatsStore` (`AppModel.libraryStats`) loads in the
-  background when the server list or a server page appears, never blocking
-  it, and keeps results in memory for 10 minutes per profile, guest
-  session, server, picked libraries, filter and login
-  (`AppModel.libraryStatsKey`). A failed reload keeps the last counts.
+- **App.** `LibraryStatsStore` (`AppModel.libraryStats`) shows the last
+  counts the moment the server list or a server page appears, then loads
+  fresh ones in the background and swaps in only numbers that changed. The
+  last counts are kept between launches in `Caches/LibraryStats/stats.json`
+  (`LibraryStatsCache`: a disposable cache, not `AppState`; up to 60
+  entries, unreadable ones dropped). Entries are keyed by the client key
+  (`AppModel.clientKey`: profile, server, addresses, picked libraries and
+  content filter), so a count made under one filter never shows under
+  another; a server that was never counted under the current key shows no
+  number until its first answer. Each launch loads every count again on
+  first look; within a launch an answer is reused for 10 minutes unless the
+  login changed. Saving a different login, or removing the server, forgets
+  its counts. A guest's counts stay in memory, and UI tests start empty. A
+  failed reload keeps the last counts.
 
 UI tests: `LibraryStatsUITests` (row value, `library.stats`, category
 button labels "All Series, 90 series"; `-uiTestingSeed filtered` for the

@@ -272,6 +272,27 @@ final class ReaderSession {
     @ObservationIgnored private var started = false
     /// How long page turns settle before progress is written.
     @ObservationIgnored var saveDelay: Duration = .seconds(2)
+    /// The vertical strip is moving (a finger, a fling, a held button,
+    /// auto-scroll). Saving the position changes the app's saved state,
+    /// and every screen that reads it, the ones behind the reader too,
+    /// updates on the main thread: a dropped frame at each page boundary
+    /// (John, 2026-12-08: "like a car running over a bump"). So while it
+    /// moves, a page change only moves the page number; the position is
+    /// written once the strip rests (`WebtoonStripController`), or at the
+    /// latest `longestSaveWait` after the first postponed save.
+    @ObservationIgnored var stripIsMoving = false {
+        didSet {
+            guard oldValue != stripIsMoving else { return }
+            if stripIsMoving { return }
+            postponedSaveSince = nil
+            writeLocalProgress()
+        }
+    }
+    /// The longest a save waits for a moving strip (auto-scroll can run
+    /// for minutes).
+    @ObservationIgnored var longestSaveWait: TimeInterval = 20
+    /// When a save first waited for the strip to rest.
+    @ObservationIgnored private var postponedSaveSince: CFTimeInterval?
 
     private struct SavedProgress: Equatable {
         var chapterID: String
@@ -708,13 +729,15 @@ final class ReaderSession {
 
     // MARK: Settings
 
-    /// Applies settings live and saves them for this series.
+    /// Applies settings live and saves what changed for this series (only
+    /// the changed settings become its own; the rest follow the default).
     func updateSettings(_ newSettings: ReaderSettings) {
         guard newSettings != settings else { return }
+        let old = settings
         settings = newSettings
         navigator.updateSettings(layoutSettings)
         guard !isTutorial else { return }
-        model.setReaderSettings(newSettings, for: series.ref)
+        model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
 
     /// Sets the auto-scroll / page-turn speed and saves it for the profile.
@@ -1045,8 +1068,29 @@ final class ReaderSession {
     private func progressChanged() {
         preloader?.moved(to: navigator.currentPage)
         notePaceAfterMove()
-        writeLocalProgress()
+        if stripIsMoving {
+            notePageShownWhileMoving()
+        } else {
+            writeLocalProgress()
+        }
         scheduleSave()
+    }
+
+    /// A page change while the strip moves: only the reading clock (stats)
+    /// hears of it now; `writeLocalProgress` follows when it rests.
+    private func notePageShownWhileMoving() {
+        guard !isTutorial, let progress = pendingProgress else { return }
+        visitedPages[progress.chapterID] = progress.page
+        model.notePageShown(chapter: chapter, page: progress.page)
+    }
+
+    /// Whether a save that's due should wait for the strip to rest.
+    private func saveWaitsForStrip() -> Bool {
+        guard stripIsMoving else { return false }
+        let now = CACurrentMediaTime()
+        let since = postponedSaveSince ?? now
+        postponedSaveSince = since
+        return now - since < longestSaveWait
     }
 
     /// Writes the position to this profile's saved state if it moved. Cheap
@@ -1065,6 +1109,12 @@ final class ReaderSession {
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
+            // A moving strip: wait for it to rest (`stripIsMoving`).
+            while self?.saveWaitsForStrip() == true {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+            }
+            self?.postponedSaveSince = nil
             self?.flushProgress()
         }
     }
@@ -1102,7 +1152,17 @@ final class ReaderSession {
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {
             refreshedOnClose = true
+            noteOnDeck()
             model.refreshSeriesProgress(series.ref)
         }
+    }
+
+    /// Leaves the series On Deck (iPhone and iPad) unless the reader closed
+    /// at the end of the last chapter. Nothing when the chapter never loaded.
+    private func noteOnDeck() {
+        guard let progress = pendingProgress else { return }
+        model.noteReaderClosed(series: series, chapter: chapter, chapterCount: chapters.count,
+                               isLastChapter: nextChapterInList == nil, chapterFinished: progress.completed,
+                               page: progress.page, pageCount: pageCount)
     }
 }

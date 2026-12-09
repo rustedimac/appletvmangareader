@@ -80,10 +80,16 @@ struct ReaderDefaultsView: View {
                 }
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
+                // The page timer's border (`PageTimerBorder`), Apple TV's
+                // page reader only.
+                SettingsPicker(ReaderMenuItem.pageTimerBorder.title, selection: settings.pageTimerBorder,
+                               options: PageTimerBorder.allCases, systemImage: "timer",
+                               footnote: ReaderMenuOptions.pageTimerBorderFootnote) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.pageTimerBorder")
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
+                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout. Timer Border fades in around the screen in the last 5 seconds of the page timer.")
             }
 
             Section {
@@ -260,26 +266,26 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.lookUpChipColors")
                 if LookupModelPick.isEligibleDevice {
                     Toggle(isOn: $lookupModelPick) {
-                        Label("Apple Intelligence", systemImage: "apple.intelligence")
+                        Label("Apple Intelligence", panelImage: "apple.intelligence")
                     }
                     .accessibilityIdentifier("readerDefaults.lookUpModelPick")
                 }
                 NavigationLink {
                     LookupVoiceSettingsView()
                 } label: {
-                    Label("Voice", systemImage: "speaker.wave.2")
+                    Label("Voice", panelImage: "speaker.wave.2")
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpVoice")
                 NavigationLink {
                     LookupSettingsView()
                 } label: {
-                    Label("Dictionary", systemImage: "character.book.closed")
+                    Label("Dictionary", panelImage: "character.book.closed")
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpDictionary")
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence: Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

@@ -19,15 +19,15 @@ struct SlowServersBanner: View {
                 // One short line, so it covers as little of the screen
                 // under it as it can while it's up.
                 HStack(spacing: Space.s) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    Image(panelName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.yellow)
                         .accessibilityHidden(true)
                     Text(title)
                         .font(TextStyle.detail.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: a tap opens Library, where each server's row names it and says what's wrong
                         .multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.forward")
+                    Image(panelName: "chevron.forward")
                         .font(TextStyle.fineDetail.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)

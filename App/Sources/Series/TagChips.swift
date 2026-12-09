@@ -30,7 +30,7 @@ struct TagChipStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: opens results headed with the whole tag
             .foregroundStyle(Color.primary)
             .padding(.horizontal, Space.s + Space.xxs)
             .frame(minHeight: Self.height)
@@ -89,7 +89,7 @@ struct TagChipStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(.callout)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: opens results headed with the whole tag
                 .foregroundStyle(isFocused ? Color.black : Color.primary)
                 .padding(.horizontal, Space.m)
                 .frame(minHeight: Size.minTarget)

@@ -96,6 +96,12 @@ struct PINPadView: View {
         .padding(60)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { focusedKey = "1" }
+        // Back takes back the last digit; with none typed it leaves the
+        // screen as before (John 2026-12-08).
+        .onExitCommand(perform: entry.digits.isEmpty ? nil : {
+            entry.deleteLast()
+            error = nil
+        })
         #else
         // iPhone and iPad: keys sized to the window, so all twelve fit on
         // the smallest iPhone (the Apple TV sizes ran off both sides and put
@@ -133,7 +139,7 @@ struct PINPadView: View {
     private func heading(_ metrics: PINPadMetrics) -> some View {
         VStack(spacing: metrics.headingSpacing) {
             if metrics.showsLock {
-                Image(systemName: "lock.fill")
+                Image(panelName: "lock.fill")
                     .font(.system(size: metrics.lockSize))
                     .foregroundStyle(.secondary)
             }
@@ -187,7 +193,7 @@ struct PINPadView: View {
                 Button {
                     entry.deleteLast()
                 } label: {
-                    keyFace(metrics) { Image(systemName: "delete.left").font(.title2) }
+                    keyFace(metrics) { Image(panelName: "delete.left").font(.title2) }
                 }
                 .pinKeyStyle()
                 .accessibilityIdentifier("pin.delete")

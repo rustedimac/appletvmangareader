@@ -146,12 +146,28 @@ enum SavedFormats {
         "appstate-v1-2026-12-06-continue-style",
         // Adds the reading log's per-series sittings (`seriesKeys`,
         // `sessions`) to a profile's `activity`. Built on the
-        // continue-style fixture, so the newest covers everything.
+        // continue-style fixture.
         "appstate-v1-2026-12-06-reading-sessions",
         // Adds book reader fonts per language, text colors per theme and
         // per-series language to bookSettings. Built on the reading-sessions
-        // fixture, so the newest covers everything.
+        // fixture.
         "appstate-v1-2026-12-04-book-fonts",
+        // A series' reader settings saved sparse: only the settings changed
+        // for it (2026-12-06), here Background and the picture's Page Tone,
+        // next to an older full copy. Built on the book-fonts fixture.
+        "appstate-v1-2026-12-06-sparse-overrides",
+        // Adds `search` to profile data (Search's recent list, its off
+        // switch, By Server or Merged results). Built on the
+        // sparse-overrides fixture.
+        "appstate-v1-2026-12-06-search",
+        // Adds `seriesFacets`: the genres and tags of series that were
+        // read, for the Stats tally. Built on the search fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-07-series-facets",
+        // Adds `pageTimerBorder` to reader settings (Apple TV: the border
+        // that fades in as the page timer runs out, and its colour). Built
+        // on the series-facets fixture, so the newest covers everything.
+        "appstate-v1-2026-12-08-timer-border",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -174,6 +190,11 @@ enum SavedFormats {
         "profileData.*.progress.*.series.ref.seriesID",
         "profileData.*.recentSeries.*.ref", "profileData.*.recentSeries.*.ref.serverID",
         "profileData.*.recentSeries.*.ref.seriesID",
+        // A recent search is its kind and text (and a series by its ref);
+        // without them the entry is skipped (`SearchPreferences`).
+        "profileData.*.search.recents[].kind", "profileData.*.search.recents[].text",
+        "profileData.*.search.recents[].series.ref", "profileData.*.search.recents[].series.ref.serverID",
+        "profileData.*.search.recents[].series.ref.seriesID",
         // Where the profile is: without these there is no position.
         "profileData.*.progress.*.chapterID", "profileData.*.progress.*.page",
         "profileData.*.progress.*.pending[].chapterID", "profileData.*.progress.*.pending[].page",
@@ -198,6 +219,9 @@ enum SavedFormats {
         // dropped: the series follows the default again (a view choice,
         // not data).
         "profileData.*.browse.seriesBookmarksSection.*",
+        // A recent search of a kind this build doesn't know is skipped: the
+        // list is a convenience, and the rest of it stays.
+        "profileData.*.search.recents[].kind",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
@@ -261,6 +285,13 @@ final class SavedDataUpgradeTests: XCTestCase {
 
         let favorite = try XCTUnwrap(s.favorites(profile: me).first { $0.series.ref == tide })
         XCTAssertEqual(favorite.unreadChapters, 2)
+        let search = s.searchPreferences(profile: me)
+        XCTAssertEqual(search.recents.map(\.kind), [.query, .series, .person, .tag])
+        XCTAssertEqual(search.recents.map(\.text), ["lantern", "Tidewater Notes", "Aiko Example", "Time Travel"])
+        XCTAssertEqual(search.recents[1].series?.ref, tide)
+        XCTAssertTrue(search.keepsRecents)
+        XCTAssertTrue(search.mergesServers)
+        XCTAssertNil(s.profileData[F.kidID]?.search, "Kid never searched: defaults, nothing saved")
         XCTAssertEqual(favorite.latestChapterAt, Date(timeIntervalSinceReferenceDate: 785000450))
         XCTAssertEqual(favorite.series.format, .epub)
         XCTAssertEqual(favorite.series.countUnit, .volume)
@@ -329,6 +360,14 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
         XCTAssertTrue(reader.halfPageZoom)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.halfPageZoom, true)
+        XCTAssertEqual(reader.pageTimerBorder, .off)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pageTimerBorder, .blue)
+        // A sparse override: its two settings, the rest from the default.
+        let tideReader = s.readerSettings(for: tide, profile: me)
+        XCTAssertEqual(tideReader.background, .white)
+        XCTAssertEqual(tideReader.picture.tint, .warm)
+        XCTAssertEqual(tideReader.picture.tone, s.profileData[me.uuidString]?.defaultReaderSettings.picture.tone)
+        XCTAssertEqual(tideReader.mode, s.profileData[me.uuidString]?.defaultReaderSettings.mode)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.
@@ -388,7 +427,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         // Saved on (a second profile's default, a series override) stays on.
         let (later, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-bookmarks-section"))
         XCTAssertEqual(later.profileData["0E5B8C3A-2222-4A7B-9C3D-000000000002"]?.defaultReaderSettings.brightnessSlide, true)
-        XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?.brightnessSlide, true)
+        XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?["brightnessSlide"], .bool(true))
     }
 
     /// A field added after this build saved its state is simply absent. Each
@@ -594,11 +633,16 @@ final class SavedDataUpgradeTests: XCTestCase {
     }
 
     /// A backup file restores into a fresh install: one exported by this
-    /// version (`backup-v2`) brings back everything, and an older one
-    /// (`backup-v1`, from before Home's Continue Reading style) everything
-    /// it holds, with Continue Reading as posters.
+    /// version (`backup-v3`) brings back everything, and older ones
+    /// (`backup-v1`, from before Home's Continue Reading style, with
+    /// Continue Reading as posters; `backup-v2`, from before sparse series
+    /// reader settings) everything they hold.
     func testBackupRestoresIntoAFreshInstall() throws {
-        for name in ["backup-v1", "backup-v2"] {
+        // v1 and v2 predate sparse series reader settings and lack the
+        // newest fixture's second series override; v3 was exported from it.
+        let sparse = "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55"
+        for name in ["backup-v1", "backup-v2", "backup-v3"] {
+            let missingOverrides: Set<String> = name == "backup-v3" ? [] : [sparse]
             let records = try MangaBackup.parse(SavedJSON.load(name))
             XCTAssertFalse(records.isEmpty, name)
             let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
@@ -618,7 +662,12 @@ final class SavedDataUpgradeTests: XCTestCase {
                     XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
                     XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
                 }
-                XCTAssertEqual(after.readerOverrides.keys.sorted(), before.readerOverrides.keys.sorted(), profile.name)
+                XCTAssertEqual(after.readerOverrides.keys.sorted(),
+                               before.readerOverrides.keys.filter { !missingOverrides.contains($0) }.sorted(),
+                               "\(name) \(profile.name)")
+                for (key, override) in after.readerOverrides where !override.isLegacyFullCopy {
+                    XCTAssertEqual(override, before.readerOverrides[key], "\(name) \(key)")
+                }
                 var expected = before.browse?.home
                 if name == "backup-v1", let restoredHome = after.browse?.home {
                     // Not in a v1 backup: the restored layout keeps the default.
