@@ -163,6 +163,7 @@ server behaviour is worth a look.
 | NAV-02 | A | Back scrolls to the top (Apple TV) | On Home, Library (server list and a server's page), Collection, a series page and Search results, Menu on a scrolled-down page scrolls it all the way up and focus lands on the top left item (Home: the first row's first poster; Library: the open library's chip; Collection: the open section's tab; series: the header; Search: the first result); Menu at the top goes to the tab bar or back a page as before, with no extra press | `BackScrollsToTopUITests` |
 | NAV-03 | A | Back goes to the section row first (Apple TV) | On Collection and a Library server's page, the first Menu from anywhere in the grid (scrolled down or not) puts focus on the selected section tab or library chip, never the first poster or the tab bar; the second Menu goes to the tab bar (or back to the server list) | `SectionRowBackUITests` |
 | NAV-01 | A | Coming back after a while | Home and Settings return to the top level after being away; a quick back keeps the sub-screen | `NavigationResetUITests` |
+| NAV-04 | A | Menu leaves only from Home (Apple TV) | With focus on Library, Collection, Search or Settings in the tab bar (also with a page pushed in that tab), Menu selects Home and focus lands on Home in the tab bar, and the app stays open; Menu on Home in the tab bar leaves the app; with nothing focused and no sheet or cover up, Menu goes to Home instead of leaving; Menu inside a tab works as before | `ExitOnlyFromHomeUITests` |
 
 ### 3.4 Series page
 
