@@ -119,10 +119,10 @@ struct TrackerAccountView: View {
                 if let problem {
                     SettingsFooter(problem).accessibilityIdentifier("tracker.problem")
                 } else {
-                    SettingsFooter("Opens \(service.displayName)'s sign-in page. Manga Reader only reads and updates your manga list.")
+                    SettingsFooter("Opens \(service.displayName)'s sign-in page. \(AppName.written) only reads and updates your manga list." as String)
                 }
                 #else
-                SettingsFooter("You sign in on your phone: the Apple TV shows a code to scan. Manga Reader only reads and updates your manga list.")
+                SettingsFooter("You sign in on your phone: the Apple TV shows a code to scan. \(AppName.written) only reads and updates your manga list." as String)
                 #endif
             }
         }

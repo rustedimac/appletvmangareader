@@ -49,7 +49,7 @@ struct FilesBackupView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .json,
-                      defaultFilename: "Manga Reader Backup \(Date().formatted(.iso8601.year().month().day()))") { outcome in
+                      defaultFilename: "\(AppName.written) Backup \(Date().formatted(.iso8601.year().month().day()))") { outcome in
             if case .failure(let error) = outcome { problem = error.localizedDescription }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .data]) { outcome in

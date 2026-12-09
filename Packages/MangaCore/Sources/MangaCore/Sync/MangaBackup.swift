@@ -31,7 +31,7 @@ public enum MangaBackup {
 
         public var errorDescription: String? {
             switch self {
-            case .notABackup: return "This file isn't a Manga Reader backup."
+            case .notABackup: return "This file isn't an \(AppName.written) backup."
             case .newerVersion(let v): return "This backup was made by a newer version of the app (format \(v)). Update the app first."
             }
         }

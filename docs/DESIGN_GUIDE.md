@@ -1297,6 +1297,30 @@ on 2026-11-28 because it couldn't restyle Apple's own controls and screens
 mixed the theme with system platters. Section labels use
 `sectionLabelStyle()` or `SettingsHeader`, titles a text style.
 
+### The app's name (`MangaCore/Models/AppName.swift`)
+
+- **Written:** always lowercase "ato" with the Japanese full stop. With
+  "Reader" it takes no space: "ato。Reader" (`AppName.written`); the mark on
+  its own is "ato。" (`AppName.mark`). Never "Ato。", "ATO", "ato Reader" or
+  "Manga Reader". Code uses the constants, not the literal. Where the
+  mark alone is enough, use it: the Welcome title is "Welcome to ato。".
+- **Heard:** "Ato Reader" (`AppName.spoken`). Wherever the name or the
+  mark shows, the accessibility label says "Ato Reader"
+  (`AppName.spoken(text)` swaps it into a whole string), so VoiceOver never
+  reads the full stop.
+  `SettingsFooter` and the `settingsPage` title do this by themselves.
+  Siri answers use `AppName.spoken`.
+- **Siri phrases** keep `\(.applicationName)`; the Info.plist gives
+  `CFBundleSpokenName` "Ato Reader" and the synonyms "Ato Reader" and "Ato"
+  (`INAlternativeAppNames`), so "Continue reading in Ato Reader" works.
+  Docs write the phrases as spoken: "… in Ato Reader".
+- **Artwork:** the logo, app icon and Top Shelf art are drawn, not set in
+  type; this rule is for text only.
+- Identifiers keep the old name (bundle ID `com.rustedimac.MangaReader`,
+  app group, keychain services, log subsystems, the Kavita auth key
+  "Apple TV Manga Reader"): changing them would lose saved data or
+  sign-ins.
+
 ### Light and dark (`Shared/Design/Appearance.swift`)
 
 John (2026-12-04): "support dark mode, based on system settings". Settings >
