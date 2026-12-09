@@ -82,6 +82,34 @@ struct TrackerSearchView: View {
     @State private var problem: String?
 
     var body: some View {
+        searchPage
+            .characterLimit(.search, text: $query)
+            .settingsPage("Find on \(service.displayName)", systemImage: "magnifyingglass")
+            .onAppear { if query.isEmpty { query = series.title } }
+            .task(id: query) {
+                // Wait for typing to pause; both services rate-limit.
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { return }
+                await search(query)
+            }
+    }
+
+    /// The matches under the search field.
+    @ViewBuilder
+    private var searchPage: some View {
+        #if os(tvOS)
+        // UIKit's search field, not `.searchable`, which broke Korean
+        // syllables as they were typed (`TVSearchField`, John 2026-12-09).
+        TVSearchField(text: $query, prompt: prompt, onSubmit: {}) { matches }
+            .ignoresSafeArea()
+        #else
+        matches.searchable(text: $query, prompt: prompt)
+        #endif
+    }
+
+    private var prompt: String { "Title on \(service.displayName)" }
+
+    private var matches: some View {
         Form {
             Section {
                 if loading && results.isEmpty {
@@ -111,16 +139,6 @@ struct TrackerSearchView: View {
             } footer: {
                 SettingsFooter("Pick the entry for “\(series.title)”. Finishing a chapter then moves it forward on \(service.displayName).")
             }
-        }
-        .searchable(text: $query, prompt: "Title on \(service.displayName)")
-        .characterLimit(.search, text: $query)
-        .settingsPage("Find on \(service.displayName)", systemImage: "magnifyingglass")
-        .onAppear { if query.isEmpty { query = series.title } }
-        .task(id: query) {
-            // Wait for typing to pause; both services rate-limit.
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled else { return }
-            await search(query)
         }
     }
 
