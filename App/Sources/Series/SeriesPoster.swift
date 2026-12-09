@@ -163,6 +163,7 @@ struct SeriesPoster: View {
                 .textStyle(width < PosterMetrics.width ? .badge : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
+                // full-text: long-press menu; Apple TV: opens the series page
                 .lineLimit(2, reservesSpace: reservesTitleLines)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
@@ -200,7 +201,7 @@ struct SeriesPoster: View {
         let line = Text(text.isEmpty ? " " : text)
             .textStyle(.badge)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page
         if text.isEmpty {
             line.accessibilityHidden(true)
         } else if let identifier {
@@ -296,6 +297,14 @@ struct SeriesPoster: View {
         return "\(series.title), \(extra)"
     }
 
+    /// The long-press menu's title (`FullTextSection`): the whole title,
+    /// the lines under it and the server, which the poster can cut.
+    private var fullTextLines: [String?] {
+        let lines = secondaryText
+        let server = showsServer ? serverName : nil
+        return [series.title, lines, lines?.contains(server ?? "\u{0}") == true ? nil : server]
+    }
+
     /// The text of the lines under the title, if this poster has any.
     private var secondaryText: String? {
         if let captionOverride { return captionOverride }
@@ -316,6 +325,8 @@ struct SeriesPoster: View {
                 .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
             .contextMenu {
+                // The whole title and lines, which the poster can cut.
+                FullTextSection(lines: fullTextLines)
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
                         Label("Remove from Continue Reading", panelImage: "minus.circle")
@@ -381,7 +392,7 @@ private struct UnreadBadge: View {
         Text("\(count)")
             .font(PosterTagStyle.font)
             .monospacedDigit()
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .padding(.horizontal, PosterTagStyle.side)
             .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
@@ -423,8 +434,8 @@ private struct ServerTag: View {
     var body: some View {
         Text(name)
             .textStyle(.badge) { $0.bold() }
-            .lineLimit(1)
-            .truncationMode(.middle)
+            .lineLimit(1) // full-text: long-press menu (server line); Apple TV: the series page names the server
+            .truncationMode(.middle) // full-text: long-press menu (server line)
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
@@ -514,7 +525,7 @@ struct CoverTag: View {
         Text(text)
             .textStyle(.badge) { $0.bold() }
             .monospacedDigit()
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .padding(CoverTag.padding)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
@@ -555,7 +566,9 @@ struct SeriesShelf: View {
     var caption: ((SeriesSummary) -> String?)? = nil
     /// Lets the page move focus to a poster (the first search result).
     var focus: FocusState<SeriesRef?>.Binding? = nil
-    /// When set, the header has See All, which opens the row as a grid.
+    /// When set, the row has See All, which opens the row as a grid: on
+    /// the header (iPhone, iPad) or as a poster-shaped tile after the last
+    /// poster (Apple TV).
     var onSeeAll: (() -> Void)? = nil
 
     @Environment(\.isLargeCanvas) private var isLargeCanvas
@@ -573,6 +586,13 @@ struct SeriesShelf: View {
                                      onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
                                      focus: focus, captionOverride: caption?(item))
                     }
+                    #if os(tvOS)
+                    if let onSeeAll {
+                        let width = density.points(largeCanvas: isLargeCanvas)
+                        SeeAllPosterTile(title: title, identifier: identifier ?? title,
+                                         width: width, height: width * 1.5, action: onSeeAll)
+                    }
+                    #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id(density)
@@ -590,10 +610,13 @@ struct SeriesShelf: View {
     }
 }
 
-/// A row's title over its posters or cards, and, when the row can open
-/// full screen, See All at the trailing edge, on the same line as the title
-/// and ending on the screen margin like the posters below (Home rows, John
-/// 2026-12-06: "a button that expands that into a full screen grid view").
+/// A row's title over its posters or cards. iPhone and iPad: when the row
+/// can open full screen, See All sits at the trailing edge, on the same
+/// line as the title and ending on the screen margin like the posters below
+/// (Home rows, John 2026-12-06: "a button that expands that into a full
+/// screen grid view"). Apple TV has no header button: the row ends with a
+/// See All tile instead (`SeeAllPosterTile`, John 2026-12-08: the header
+/// button was out of reach above a short row).
 struct ShelfHeader: View {
     let title: String
     let identifier: String
@@ -604,76 +627,72 @@ struct ShelfHeader: View {
             Text(title)
                 .font(.headline).foregroundStyle(.secondary)
                 .accessibilityIdentifier("shelf.\(identifier)")
+            #if !os(tvOS)
             if let onSeeAll {
                 Spacer(minLength: 0)
                 seeAll(onSeeAll)
             }
+            #endif
         }
     }
 
+    #if !os(tvOS)
     @ViewBuilder private func seeAll(_ action: @escaping () -> Void) -> some View {
-        let label = HStack(spacing: Space.xs) {
-            Text("See All")
-            Image(panelName: "chevron.right") // row-ok: a See All link on a row header, not a list row
-                .imageScale(.small)
-                .fontWeight(.semibold)
-        }
-        .font(TextStyle.detail)
-        .lineLimit(1)
-        .fixedSize()
-        #if os(tvOS)
-        // Up from the posters under it reaches it.
-        Button(action: action) { label }
-            .buttonStyle(SeeAllButtonStyle())
-            .accessibilityLabel("See All \(title)")
-            .accessibilityIdentifier("shelf.seeAll.\(identifier)")
-        #else
         Button(action: action) {
-            label
-                .foregroundStyle(.tint)
-                // A 44 pt tap target without making the header taller.
-                .padding(.vertical, Self.touchSlop)
-                .padding(.leading, Space.m)
-                .contentShape(Rectangle())
-                .padding(.vertical, -Self.touchSlop)
+            HStack(spacing: Space.xs) {
+                Text("See All")
+                Image(panelName: "chevron.right") // row-ok: a See All link on a row header, not a list row
+                    .imageScale(.small)
+                    .fontWeight(.semibold)
+            }
+            .font(TextStyle.detail)
+            .lineLimit(1) // full-text: fixed label
+            .fixedSize()
+            .foregroundStyle(.tint)
+            // A 44 pt tap target without making the header taller.
+            .padding(.vertical, Self.touchSlop)
+            .padding(.leading, Space.m)
+            .contentShape(Rectangle())
+            .padding(.vertical, -Self.touchSlop)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("See All \(title)")
         .accessibilityIdentifier("shelf.seeAll.\(identifier)")
-        #endif
     }
 
     /// The tap area added above and below See All's text on touch screens.
     private static let touchSlop: CGFloat = 12
+    #endif
 }
 
 #if os(tvOS)
-/// See All on Apple TV: plain text on the header line until it takes
-/// focus, then a white capsule around the whole "See All ›" that reaches
-/// past the text, so unfocused the text still ends on the screen margin and
-/// the header keeps its height (the borderless style lit only the chevron).
-private struct SeeAllButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        SeeAllBody(configuration: configuration)
-    }
+/// The last item of a Home row on Apple TV when the row has more than it
+/// shows (John, 2026-12-08: "each row should only show 15 titles, and the
+/// 16th title is a See all button but the shape of a poster with the text
+/// see all in the poster. No text below the see all."). A cover-sized card
+/// that lifts like a poster and opens the row as a grid; nothing under it.
+/// Right from the last poster reaches it, so it's never out of reach the
+/// way a header button above a short row was.
+struct SeeAllPosterTile: View {
+    /// The row's title, for VoiceOver ("See All Newly Added").
+    let title: String
+    let identifier: String
+    let width: CGFloat
+    let height: CGFloat
+    let action: () -> Void
 
-    private struct SeeAllBody: View {
-        let configuration: ButtonStyleConfiguration
-        @Environment(\.isFocused) private var isFocused
-
-        var body: some View {
-            configuration.label
-                .foregroundStyle(isFocused ? Color.black : Color.secondary)
-                .background(
-                    Capsule()
-                        .fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear))
-                        .padding(.horizontal, -Space.s)
-                        .padding(.vertical, -Space.xs)
-                        .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0,
-                                y: isFocused ? Space.xs : 0))
-                .scaleEffect(isFocused ? 1.05 : (configuration.isPressed ? 0.97 : 1), anchor: .trailing)
-                .animation(.easeOut(duration: 0.15), value: isFocused)
+    var body: some View {
+        Button(action: action) {
+            Text("See All")
+                .font(.headline)
+                .foregroundStyle(PosterPlaceholder.text)
+                .multilineTextAlignment(.center)
+                .frame(width: width, height: height)
+                .background(PosterPlaceholder.bottom)
         }
+        .buttonStyle(.card)
+        .accessibilityLabel("See All \(title)")
+        .accessibilityIdentifier("shelf.seeAll.\(identifier)")
     }
 }
 #endif

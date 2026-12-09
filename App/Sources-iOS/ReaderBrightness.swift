@@ -177,7 +177,7 @@ struct ReaderBrightnessIndicator: View {
                         Text(verbatim: ReaderTouch.brightnessLabel(level))
                     }
                     .font(.footnote.monospacedDigit().weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)

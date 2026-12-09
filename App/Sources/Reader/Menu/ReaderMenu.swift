@@ -41,8 +41,6 @@ struct ReaderMenu: View {
     /// Pages pushed over the options (iPhone/iPad): the layers page.
     @State private var pages: [ReaderMenuPage] = []
     #endif
-    /// Apple TV: the page on screen being given a note from the header.
-    @State private var headerNote: BookmarkNoteTarget?
 
     enum Tab: String, CaseIterable, Identifiable {
         case settings
@@ -214,8 +212,6 @@ struct ReaderMenu: View {
             }
             // An open list of choices belongs to the Settings tab.
             .onChange(of: tab) { _, _ in session.menuPicker = nil }
-            .bookmarkNoteEditor(item: $headerNote)
-            .onChange(of: headerNote?.id) { _, id in session.isEditingNote = id != nil }
             .onChange(of: focus) { _, key in
                 // Focus moving up onto the tabs only scrolls them into view;
                 // bring the title back too.
@@ -286,7 +282,7 @@ struct ReaderMenu: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(session.series.title)
                 .font(.headline)
-                .lineLimit(1)
+                .fullTextWraps(1)
                 .accessibilityIdentifier("reader.menu.title")
             HStack(spacing: 16) {
                 Text(session.chapter.title)
@@ -299,31 +295,15 @@ struct ReaderMenu: View {
             }
             .font(.callout)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
+            .fullTextWraps(1)
             // iPhone/iPad: the top bar has Bookmark and the page bar has
             // Pages (John, 2026-11-29), so the options don't repeat them.
             #if os(tvOS)
             HStack(spacing: Space.l) {
                 #if os(tvOS)
                 bookmarkButton
-                if let bookmark = session.visibleBookmarks.first {
-                    // Right after bookmarking: give the page a note.
-                    Button {
-                        headerNote = BookmarkNoteTarget(bookmark: bookmark)
-                    } label: {
-                        // Icon only, so Remove Bookmark and Browse Pages
-                        // keep their full names beside it.
-                        Label(bookmark.note.isEmpty ? "Add Note" : "Edit Note",
-                              panelImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
-                            .labelStyle(.iconOnly)
-                            .font(.callout)
-                            .padding(.vertical, RowMetrics.textInset)
-                    }
-                    .fixedSize()
-                    .accessibilityLabel(bookmark.note.isEmpty ? "Add Note" : "Edit Note")
-                    .focused($focus, equals: "bookmarkNote")
-                    .accessibilityIdentifier("reader.menu.bookmarkNote")
-                }
+                // No note button: Apple TV shows notes written on iPhone or
+                // iPad but doesn't add or edit them (John, 2026-12-08).
                 #endif
                 // iPhone/iPad: the top bar's bookmark button already does
                 // this; one more in the options was noise (John, 2026-11-29).
@@ -336,6 +316,7 @@ struct ReaderMenu: View {
         // (even the right-most) reaches the bookmark button.
         .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
+        .fullTextMenu(session.series.title, session.chapter.title)
     }
 
     /// Bookmarks the page on screen, or removes its bookmark.
@@ -346,7 +327,7 @@ struct ReaderMenu: View {
         } label: {
             Label(on ? "Remove Bookmark" : "Bookmark This Page", panelImage: on ? "bookmark.fill" : "bookmark")
                 .font(.callout)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .padding(.vertical, RowMetrics.textInset)
         }
         .disabled(session.loadState != .loaded || session.edge != nil)
@@ -362,7 +343,7 @@ struct ReaderMenu: View {
         } label: {
             Label("Pages", panelImage: "square.grid.3x1.below.line.grid.1x2")
                 .font(.callout)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .padding(.vertical, RowMetrics.textInset)
         }
         .disabled(session.loadState != .loaded || session.pageCount == 0)
@@ -439,7 +420,9 @@ struct ReaderMenu: View {
         groupHeader(group.group,
                     changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
         if openGroups.contains(group.group.rawValue) {
-            ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+            ForEach(group.items.filter {
+                ($0 != .orientationLock || Platform.canLockOrientation) && $0 != .pageTimerBorder
+            }) { item in
                 row(item)
             }
             // The page timer turns pages: with the page rows, as
@@ -449,6 +432,10 @@ struct ReaderMenu: View {
                 #if os(iOS)
                 PanelFootnote(playCaption)
                 #endif
+                // Its border's colour, right under the timer's speed.
+                if group.items.contains(.pageTimerBorder) {
+                    row(.pageTimerBorder)
+                }
             }
         }
     }
@@ -470,13 +457,13 @@ struct ReaderMenu: View {
             HStack(spacing: Space.s) {
                 Text(title)
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                 Spacer(minLength: 0)
                 if marked {
                     Text("This Series")
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                 }
                 Image(panelName: isOpen ? "chevron.up" : "chevron.down")
                     .font(.body.weight(.semibold))
@@ -498,7 +485,7 @@ struct ReaderMenu: View {
     private func row(_ item: ReaderMenuItem) -> some View {
         switch item {
         case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
-             .pencilDraws:
+             .pencilDraws, .pageTimerBorder:
             pickerRow(.setting(item))
         case .doubleTapZoom:
             pickerRow(.setting(item))
@@ -661,6 +648,10 @@ struct ReaderMenu: View {
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
+            case .pageTimerBorder:
+                return spec(item, PageTimerBorder.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.pageTimerBorder,
+                            footnote: ReaderMenuOptions.pageTimerBorderFootnote) { set(\.pageTimerBorder, $0) }
             case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
                  .brightnessSlide,
                  .webtoonWidth, .autoScroll, .lookUp:
@@ -701,9 +692,10 @@ struct ReaderMenu: View {
     }
 
     private func spec<V: Hashable>(_ item: ReaderMenuItem, _ options: [(V, String, String)], selected: V,
-                                   enabled: (V) -> Bool = { _ in true },
+                                   footnote: String? = nil, enabled: (V) -> Bool = { _ in true },
                                    select: @escaping (V) -> Void) -> PickerSpec {
-        spec(item.rawValue, Self.title(item), options, selected: selected, enabled: enabled, select: select)
+        spec(item.rawValue, Self.title(item), options, selected: selected, footnote: footnote,
+             enabled: enabled, select: select)
     }
 
     /// The row's name on this device: on touch screens the zoom row is how
@@ -721,7 +713,7 @@ struct ReaderMenu: View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Text(title)
                 .font(.headline)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(identifier)
             Spacer(minLength: 0)
@@ -729,7 +721,7 @@ struct ReaderMenu: View {
                 Text("This Series")
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .accessibilityLabel("Changed for this series")
                     .accessibilityIdentifier("\(identifier).changed")
             }
@@ -762,14 +754,14 @@ struct ReaderMenu: View {
             Text(title)
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
             content()
         }
         .padding(.vertical, Space.xs)
         #else
         HStack(spacing: Space.m) {
             Text(title)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             content()
@@ -952,13 +944,13 @@ struct ReaderMenu: View {
             } else {
                 HStack(spacing: 20) {
                     Button { makeDefault() } label: {
-                        Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                        Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                             .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
                     }
                         .focused($focus, equals: "makeDefault")
                         .accessibilityIdentifier("reader.menu.makeDefault")
                     Button { session.updateSettings(profileDefault) } label: {
-                        Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                        Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                             .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
                     }
                         .focused($focus, equals: "resetToDefault")
@@ -1044,7 +1036,7 @@ struct ReaderMenu: View {
                     if !Platform.isTV { reset.brightness = picture.brightness }
                     set(\.picture, reset)
                 } label: {
-                    Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                    Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                 }
                     .disabled(picture.onThisDevice.isDefault)
                     .font(.callout)
@@ -1166,7 +1158,7 @@ struct OptionButton: View {
             HStack(spacing: 12) {
                 Image(panelName: isSelected ? "checkmark.circle.fill" : "circle")
                 Text(title)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixedSize, never cut
                     .fixedSize()
             }
             .font(.callout)
@@ -1214,7 +1206,7 @@ private struct ChapterListPane: View {
         } label: {
             HStack(spacing: 20) {
                 Text(chapter.title)
-                    .lineLimit(1)
+                    .fullTextOnFocus(1)
                     .foregroundStyle(chapter.isRead && !isCurrent ? .secondary : .primary)
                 Spacer(minLength: 20)
                 if isCurrent {
@@ -1229,6 +1221,7 @@ private struct ChapterListPane: View {
         .focused(focus, equals: "chapter.\(chapter.id)")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("reader.menu.chapter.\(chapter.id)")
+        .fullTextMenu(chapter.title)
     }
 }
 
@@ -1261,7 +1254,7 @@ private struct OutlineListPane: View {
                     session.jump(toPage: stop.page)
                 } label: {
                     HStack(spacing: 20) {
-                        Text(stop.title).lineLimit(1)
+                        Text(stop.title).fullTextOnFocus(1)
                         Spacer(minLength: 20)
                         if stop.index == current {
                             Text("Reading").foregroundStyle(.secondary)
@@ -1277,6 +1270,7 @@ private struct OutlineListPane: View {
                 .focused(focus, equals: "outline.\(stop.index)")
                 .accessibilityAddTraits(stop.index == current ? .isSelected : [])
                 .accessibilityIdentifier("reader.menu.outline.\(stop.index)")
+                .fullTextMenu(stop.title)
             }
         }
         .padding(.top, ReaderMenu.MenuMetrics.paneTop)
@@ -1293,8 +1287,9 @@ private struct OutlineListPane: View {
 }
 
 /// This series' bookmarks. Picking one turns to its page (opening its
-/// chapter if needed) and closes the menu; the note button beside it adds or
-/// edits its note, and the search box filters by note, chapter and page.
+/// chapter if needed) and closes the menu; on iPhone and iPad the note button
+/// beside it adds or edits its note (Apple TV shows notes read-only, whole
+/// on the focused row), and the search box filters by note, chapter and page.
 /// Lives inside the menu's ScrollView, below the header and tabs.
 private struct BookmarkListPane: View {
     let session: ReaderSession
@@ -1326,7 +1321,7 @@ private struct BookmarkListPane: View {
             ForEach(bookmarks) { bookmark in
                 HStack(spacing: platformValue(tv: Space.s, touch: Space.xs)) {
                     row(bookmark)
-                    noteButton(bookmark)
+                    if BookmarkNotes.canEdit { noteButton(bookmark) }
                 }
             }
         }
@@ -1359,7 +1354,7 @@ private struct BookmarkListPane: View {
             HStack(spacing: 20) {
                 Image(panelName: "bookmark.fill").foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
+                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).fullTextOnFocus(1)
                     BookmarkNoteLine(note: bookmark.note)
                 }
                 Spacer(minLength: 20)
@@ -1372,8 +1367,11 @@ private struct BookmarkListPane: View {
         .focused(focus, equals: "bookmark.\(bookmark.id)")
         .accessibilityIdentifier("reader.menu.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
-            Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
-                noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+            FullTextSection(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
+            if BookmarkNotes.canEdit {
+                Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
+                    noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+                }
             }
             Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark) }
         }

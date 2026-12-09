@@ -37,6 +37,10 @@ final class AppModel {
     /// True while the "Who's reading?" picker is showing. Set at launch when
     /// there's more than one profile, and by "Switch Profile" in Settings.
     var isPickingProfile = false
+    /// True when the picker was opened from inside the app (Settings,
+    /// Home's avatar, Siri), so Back closes it and goes back to where the
+    /// person was instead of leaving the app (`openProfilePicker`).
+    var canCancelProfilePicker = false
     /// True while the first-run welcome has a screen pushed (the server
     /// editor or the backup page), so it stays up until the person comes
     /// back from that screen even if a saved server or a restore means
@@ -1182,6 +1186,9 @@ final class AppModel {
     /// the picker if the active profile needs its PIN to open.
     func lockAll() {
         locks.lockAll()
-        if needsPINToOpen(activeProfile.id) { isPickingProfile = true }
+        if needsPINToOpen(activeProfile.id) {
+            isPickingProfile = true
+            canCancelProfilePicker = false
+        }
     }
 }
