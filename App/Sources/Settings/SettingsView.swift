@@ -199,16 +199,17 @@ struct SettingsView: View {
                 // its whole label accent blue otherwise).
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     #if os(tvOS)
-                    Text(model.activeProfile.name).lineLimit(1)
+                    Text(model.activeProfile.name).fullTextOnFocus(1)
                     Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
                     #else
-                    Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
+                    Text(model.activeProfile.name).fullTextOnFocus(1).foregroundStyle(Color(uiColor: .label))
                     Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
                     #endif
                 }
             }
         }
         .accessibilityIdentifier("settings.switchProfile")
+        .fullTextMenu(model.activeProfile.name)
 
         NavigationLink {
             ProfilesListView()
@@ -416,7 +417,8 @@ private struct ServerRow: View {
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: Space.s) {
-                Text(server.name).lineLimit(2)
+                // full-text: opens the server editor (Name field)
+                Text(server.name).fullTextOnFocus(2)
                 ServerScopeBadge(server: server, evenWithoutProfiles: true)
                 if turnedOff { ServerTurnedOffBadge() }
             }

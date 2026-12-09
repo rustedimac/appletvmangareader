@@ -163,6 +163,7 @@ struct SeriesPoster: View {
                 .textStyle(width < PosterMetrics.width ? .badge : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
+                // full-text: long-press menu; Apple TV: opens the series page
                 .lineLimit(2, reservesSpace: reservesTitleLines)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
@@ -200,7 +201,7 @@ struct SeriesPoster: View {
         let line = Text(text.isEmpty ? " " : text)
             .textStyle(.badge)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page
         if text.isEmpty {
             line.accessibilityHidden(true)
         } else if let identifier {
@@ -293,6 +294,14 @@ struct SeriesPoster: View {
         return "\(series.title), \(extra)"
     }
 
+    /// The long-press menu's title (`FullTextSection`): the whole title,
+    /// the lines under it and the server, which the poster can cut.
+    private var fullTextLines: [String?] {
+        let lines = secondaryText
+        let server = showsServer ? serverName : nil
+        return [series.title, lines, lines?.contains(server ?? "\u{0}") == true ? nil : server]
+    }
+
     /// The text of the lines under the title, if this poster has any.
     private var secondaryText: String? {
         if let captionOverride { return captionOverride }
@@ -313,6 +322,8 @@ struct SeriesPoster: View {
                 .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
             .contextMenu {
+                // The whole title and lines, which the poster can cut.
+                FullTextSection(lines: fullTextLines)
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
                         Label("Remove from Continue Reading", panelImage: "minus.circle")
@@ -377,7 +388,7 @@ private struct UnreadBadge: View {
         Text("\(count)")
             .font(PosterTagStyle.font)
             .monospacedDigit()
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .padding(.horizontal, PosterTagStyle.side)
             .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
@@ -418,8 +429,8 @@ private struct ServerTag: View {
     var body: some View {
         Text(name)
             .textStyle(.badge) { $0.bold() }
-            .lineLimit(1)
-            .truncationMode(.middle)
+            .lineLimit(1) // full-text: long-press menu (server line); Apple TV: the series page names the server
+            .truncationMode(.middle) // full-text: long-press menu (server line)
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
@@ -505,7 +516,7 @@ struct CoverTag: View {
         Text(text)
             .textStyle(.badge) { $0.bold() }
             .monospacedDigit()
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .padding(CoverTag.padding)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
@@ -626,7 +637,7 @@ struct ShelfHeader: View {
                     .fontWeight(.semibold)
             }
             .font(TextStyle.detail)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .foregroundStyle(.tint)
             // A 44 pt tap target without making the header taller.

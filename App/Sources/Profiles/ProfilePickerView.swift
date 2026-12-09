@@ -73,13 +73,14 @@ struct ProfilePickerView: View {
                             }
                         Text(profile.name)
                             .font(.headline)
-                            .lineLimit(1)
+                            .fullTextOnFocus(1)
                             .frame(maxWidth: ProfileTileMetrics.nameWidth)
                     }
                 }
                 .buttonStyle(ProfileTileButtonStyle())
                 .focused($focused, equals: profile.id)
                 .accessibilityIdentifier("profilePicker.\(profile.name)")
+                .fullTextMenu(profile.name)
             }
             // Reads with the logins of the profile used last; see GuestSession.
             // Not offered when that profile asks for its PIN to open.
@@ -91,7 +92,7 @@ struct ProfilePickerView: View {
                         ProfileAvatarView(profile: GuestSession.profile, size: ProfileTileMetrics.avatar)
                         Text(GuestSession.profile.name)
                             .font(.headline)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: fixed label
                             .frame(maxWidth: ProfileTileMetrics.nameWidth)
                     }
                 }

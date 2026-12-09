@@ -206,7 +206,10 @@ struct ContinueReadingCard: View {
             .accessibilityLabel(accessibilityTitle(card))
             .accessibilityValue(accessibilityValue(card))
             .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
-            .contextMenu { menuItems }
+            .contextMenu {
+                FullTextSection(series.title, placeLine(card), serverName)
+                menuItems
+            }
             if let route, let card {
                 // Over the label's hidden copy of the capsule, so the two
                 // buttons aren't nested. The touch area is 44 pt tall.
@@ -241,12 +244,12 @@ struct ContinueReadingCard: View {
                 Text(series.title)
                     .font(Self.titleFont)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page or the reader, which show it whole
                     .accessibilityIdentifier("continueCard.title.\(series.ref.seriesID)")
                 Text(placeLine(card))
                     .font(Self.placeFont)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page or the reader, which show it whole
                     .padding(.top, Space.xxs)
                     .accessibilityIdentifier("continueCard.place.\(series.ref.seriesID)")
                 // Before the chapter is known the place line names it.
@@ -254,7 +257,7 @@ struct ContinueReadingCard: View {
                     Text(server)
                         .font(Self.serverFont)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page or the reader, which show it whole
                         .padding(.top, Space.xxs)
                         .accessibilityIdentifier("continueCard.server.\(series.ref.seriesID)")
                 }
@@ -265,7 +268,7 @@ struct ContinueReadingCard: View {
                     Text(card?.remaining ?? " ")
                         .font(Self.remainingFont)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         // "12 chapters left" beside Read Again on a narrow card.
                         .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
                         .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
@@ -406,7 +409,7 @@ private struct ActionCapsule: View {
         Label(title, panelImage: "play.fill")
             .labelStyle(.titleAndIcon)
             .font(Self.font)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .padding(.horizontal, platformValue(tv: Space.m, touch: Space.m)) // margin-ok: inside a capsule
             .frame(height: ContinueCardMetrics.actionHeight)

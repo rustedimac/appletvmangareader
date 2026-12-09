@@ -610,6 +610,7 @@ struct ChipButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout.weight(isSelected ? .semibold : .regular))
+            // full-text: a chip is one short word or filter name; a Look Up chip opens its word whole in the panel
             .lineLimit(1)
             .foregroundStyle(isSelected ? Color.white : Color.primary)
             .padding(.horizontal, Space.l - Space.xxs)

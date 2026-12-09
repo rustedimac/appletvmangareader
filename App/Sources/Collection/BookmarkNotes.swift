@@ -61,7 +61,7 @@ struct BookmarkNoteEditor: View {
             Form {
                 Section {
                     TextField("Add a note", text: $text, axis: .vertical)
-                        .lineLimit(3...8)
+                        .lineLimit(3...8) // full-text: editable field, scrolls
                         .font(SettingsFieldFont.text)
                         .characterLimit(.bookmarkNote, text: $text, identifier: "bookmarkNote.field")
                         .accessibilityIdentifier("bookmarkNote.field")
@@ -161,7 +161,7 @@ struct BookmarkNoteLine: View {
             Text(note)
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                .lineLimit(lineLimit)
+                .lineLimit(lineLimit) // full-text: Edit Note opens the whole note; Apple TV: whole while focused
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

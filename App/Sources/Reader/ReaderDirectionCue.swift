@@ -59,7 +59,7 @@ struct ReaderDirectionCue: View {
                         .offset(nudgeOffset(cue))
                     Text(cue.label)
                         .font(.callout.weight(.semibold))
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .fixedSize()
                 }
                 .padding(.horizontal, Space.l)
