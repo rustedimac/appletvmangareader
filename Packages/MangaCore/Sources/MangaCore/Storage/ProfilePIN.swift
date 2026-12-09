@@ -290,6 +290,13 @@ public struct ButtonPINEntry: Hashable, Sendable {
         return true
     }
 
+    /// Takes back the last press (Back on the remote, John 2026-12-08).
+    /// The next press is never dropped as a bounce of the one taken back.
+    public mutating func deleteLast() {
+        if !sequence.isEmpty { sequence.removeLast() }
+        lastPressAt = nil
+    }
+
     public mutating func clear() {
         sequence = ""
         lastPressAt = nil

@@ -114,16 +114,16 @@ struct SettingsValueRow: View {
         HStack(spacing: Space.m) {
             Group {
                 if let systemImage {
-                    Label(title, systemImage: systemImage)
+                    Label(title, panelImage: systemImage)
                 } else {
                     Text(title)
                 }
             }
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             Spacer(minLength: 0)
             HStack(spacing: Space.s) {
                 Text(value)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: opens the choices, which list it
                     .foregroundStyle(.secondary)
                 if showsChevron {
                     SettingsChevron()
@@ -137,7 +137,7 @@ struct SettingsValueRow: View {
 /// The trailing chevron of a row that opens another page.
 struct SettingsChevron: View {
     var body: some View {
-        Image(systemName: "chevron.right")
+        Image(panelName: "chevron.right")
             .font(.body.weight(.semibold))
             .imageScale(.small)
             .foregroundStyle(.secondary)

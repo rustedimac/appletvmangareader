@@ -13,6 +13,11 @@ With --jmdict-all, each language in --gloss-langs also gets a small
 meanings file of its own (learner-gloss-<code>.sqlite.gz and its manifest
 learner-gloss-<code>.json): optional downloads in the app.
 
+With --kanjivg (default: kanjivg.xml next to --jmdict, when it is there),
+KanjiVG's stroke order becomes learner-strokes.sqlite.gz and its manifest
+learner-strokes.json: the drawings on the kanji page, downloaded the first
+time one opens. That file is KanjiVG's licence, CC BY-SA 3.0.
+
 The database is a derived work of the sources and is licensed CC BY-SA 4.0
 (NOTICE.md next to this script). Only the Python standard library is used.
 """
@@ -22,6 +27,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -49,6 +55,15 @@ CREATE TABLE pitch(text TEXT NOT NULL, reading TEXT NOT NULL, accents TEXT NOT N
                    PRIMARY KEY(text, reading)) WITHOUT ROWID;
 CREATE TABLE jlpt(entry INTEGER PRIMARY KEY, level INTEGER NOT NULL);
 """
+
+# Must equal LookupStrokeSchema.version in MangaCore.
+STROKE_SCHEMA = "k1"
+STROKE_CREATE = """
+CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
+CREATE TABLE stroke(literal TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
+"""
+STROKE_FILE_NAME = "learner-strokes.sqlite"
+STROKE_MANIFEST_NAME = "learner-strokes.json"
 
 FILE_NAME = "learner-dict.sqlite"
 MANIFEST_NAME = "learner-dict.json"
@@ -227,6 +242,59 @@ def build_glosses(args, version):
     return manifests
 
 
+KANJI_RE = re.compile(r'<kanji\s+id="kvg:kanji_([0-9a-f]+)"\s*>(.*?)</kanji>', re.S)
+PATH_RE = re.compile(r"<path\b[^>]*>")
+STROKE_ID_RE = re.compile(r'\bid="kvg:[0-9a-f]+-s(\d+)"')
+D_RE = re.compile(r'\bd="([^"]+)"')
+
+
+def kanjivg_strokes(path):
+    """(character, [path data in writing order]) for each character of KanjiVG's
+    combined kanjivg-*.xml. Variant drawings (ids with a suffix such as
+    "-Kaisho") are left out: their pattern doesn't match."""
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as f:
+        text = f.read()
+    for match in KANJI_RE.finditer(text):
+        strokes = []
+        for tag in PATH_RE.findall(match.group(2)):
+            number, data = STROKE_ID_RE.search(tag), D_RE.search(tag)
+            if number and data:
+                strokes.append((int(number.group(1)), " ".join(data.group(1).split())))
+        if strokes:
+            strokes.sort(key=lambda item: item[0])
+            yield chr(int(match.group(1), 16)), [data for _, data in strokes]
+
+
+def build_strokes(args, version):
+    """KanjiVG's stroke order as its own file (learner-strokes.sqlite.gz)."""
+    database = os.path.join(args.out, STROKE_FILE_NAME)
+    if os.path.exists(database):
+        os.remove(database)
+    db = sqlite3.connect(database)
+    db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + STROKE_CREATE)
+    count = 0
+    for literal, strokes in kanjivg_strokes(args.kanjivg):
+        db.execute("INSERT OR REPLACE INTO stroke VALUES (?,?)", (literal, dumps(strokes)))
+        count += 1
+    db.executemany("INSERT INTO meta VALUES (?,?)", {
+        "schema": STROKE_SCHEMA, "built": version, "entries": str(count),
+        "licence": "CC BY-SA 3.0. KanjiVG © Ulrich Apel (https://kanjivg.tagaini.net).",
+    }.items())
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
+    if count < args.min_stroke_entries:
+        sys.exit("error: only %d KanjiVG characters (expected at least %d); not publishing" % (count, args.min_stroke_entries))
+    manifest = compress(database, version, STROKE_SCHEMA, count)
+    with open(os.path.join(args.out, STROKE_MANIFEST_NAME), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    print("built stroke order: %d characters, %.1f MB (%.1f MB gzip)" % (
+        count, manifest["bytes"] / 1e6, manifest["compressedBytes"] / 1e6))
+    return manifest
+
+
 def compress(database, version, schema, entries):
     """Gzips a database next to itself and returns its manifest."""
     compressed = database + ".gz"
@@ -292,6 +360,11 @@ def build(args):
         sys.exit("error: only %d entries (expected at least %d); not publishing" % (entries, args.min_entries))
     if args.jmdict_all:
         build_glosses(args, version)
+    if args.kanjivg is None:
+        nearby = os.path.join(os.path.dirname(os.path.abspath(args.jmdict)), "kanjivg.xml")
+        args.kanjivg = nearby if os.path.exists(nearby) else ""
+    if args.kanjivg:
+        build_strokes(args, version)
     return manifest
 
 
@@ -307,6 +380,8 @@ def main():
     parser.add_argument("--jmdict-all", help="jmdict-all-*.json from jmdict-simplified (every language), for --gloss-langs")
     parser.add_argument("--gloss-langs", default=",".join(GLOSS_LANGS), help="JMdict codes to build meanings files for")
     parser.add_argument("--min-gloss-entries", type=int, default=0, help="leave out a language with fewer entries")
+    parser.add_argument("--kanjivg", help="KanjiVG's combined kanjivg-*.xml (or .xml.gz); default: kanjivg.xml next to --jmdict, if any")
+    parser.add_argument("--min-stroke-entries", type=int, default=0, help="fail below this many KanjiVG characters")
     build(parser.parse_args())
 
 

@@ -336,7 +336,7 @@ whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
 iPad a popover beside the options button. Picking a **Tap Zones** layout or
 **Invert Tap Zones** closes the options so the new zones show over the whole
 page for a moment; every other setting keeps them open. The zones also show
-when a book first opens; a tap anywhere puts them away at once and does
+the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
 nothing else (or they go by themselves after a couple of seconds).
 
 **Every slide-up sheet closes with a tap outside it**: Pages, the reader
@@ -466,6 +466,22 @@ Only when the parental PIN was set as **Remote Buttons**
 | Play/Pause | Start over |
 | Menu / Back | Leave |
 | Swipes, taps | Nothing |
+
+## Undo and confirmations (every screen)
+
+A feature you didn't ask for should never act on you (audit 2026-12-04).
+One rule for actions that change many things at once:
+
+| The action | iPhone and iPad | Apple TV |
+| --- | --- | --- |
+| Can be put back exactly: Mark Series as Read / Unread and Mark Previous as Read on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
+| Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page, Mark Series as Unread from a poster or list row, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+
+Undo of a read-state change restores this device's read marks and resume
+page exactly; on a server the profile syncs to, each changed chapter gets
+its earlier read mark back, and a half-read chapter its page. Downloads that Remove After Reading already
+deleted, and tracker updates, are not put back.
 
 ## Simulator
 

@@ -148,7 +148,7 @@ enum ReaderDemo {
                 if let natural = defaults.string(forKey: "readerNaturalScrolling") {
                     settings.naturalScrolling = natural == "1"
                 }
-                if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
+                if let slide = defaults.string(forKey: "readerBrightnessSlide") { settings.brightnessSlide = slide == "1" }
                 if let d = defaults.string(forKey: "readerDoubleTap").flatMap(DoubleTapZoom.init(rawValue:)) {
                     settings.doubleTapZoom = d
                 }
