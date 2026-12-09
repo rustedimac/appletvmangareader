@@ -353,6 +353,24 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// Links the server keeps for the series (Kavita's web links, Komga's
     /// links), e.g. its AniList or MyAnimeList page (`TrackerWebLinks`).
     public var webLinks: [URL] = []
+    /// Tags, where the server keeps them apart from genres (Kavita, Komga,
+    /// ComicInfo in folders). Nil when it doesn't.
+    public var tags: [String]? = nil
+    /// The series' language as the server gives it, usually a code ("en",
+    /// "pt-BR"). See `SeriesFacts.languageName(_:)`.
+    public var language: String? = nil
+    /// The server's rating on a 0 to 5 scale, when it has one.
+    public var rating: Double? = nil
+    /// The series' age rating, when the server sets one.
+    public var ageRating: AgeRating? = nil
+
+    /// What smart lists may ask about the series (`SmartListRules`).
+    public var facts: SeriesFacts {
+        let rated = ageRating.flatMap { $0 == .unknown || $0 == .notApplicable ? nil : $0.title }
+        return SeriesFacts(authors: authors, genres: genres, tags: tags ?? [],
+                           language: language.flatMap(SeriesFacts.languageName), status: status,
+                           rating: rating, ageRating: rated)
+    }
 
     public init(summary: SeriesSummary, synopsis: String?, authors: [String], genres: [String],
                 status: String?, chapters: [Chapter]) {
