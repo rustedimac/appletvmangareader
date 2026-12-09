@@ -397,7 +397,10 @@ final class AppModel {
             secrets.setCredential(credential, profile: activeProfile.id, server: server.id)
         }
         // Another login can see other libraries: no old counts.
-        if credential != previousLogin { libraryStats.forget(server: server.id) }
+        if credential != previousLogin {
+            libraryStats.forget(server: server.id)
+            homeRows.forget(server: server.id)
+        }
         resetClients()
     }
 
@@ -508,6 +511,7 @@ final class AppModel {
         downloads?.removeServer(server.id)
         #endif
         libraryStats.forget(server: server.id)
+        homeRows.forget(server: server.id)
         resetClients()
     }
 
@@ -740,6 +744,9 @@ final class AppModel {
     /// Series counts under server names and on category buttons, kept
     /// between launches (UI tests start with none).
     let libraryStats = LibraryStatsStore(fileURL: UITestingSeed.isUITesting ? nil : LibraryStatsCache.defaultURL)
+    /// Home's last rows, kept between launches so a cold launch shows them
+    /// at once (UI tests start with none).
+    @ObservationIgnored let homeRows = HomeRowsStore(fileURL: UITestingSeed.isUITesting ? nil : HomeRowsCache.defaultURL)
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
