@@ -151,6 +151,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Search's recent list, its off switch and By Server or Merged
     /// results (`SearchPreferences`). Nil until changed.
     public var search: SearchPreferences? = nil
+    /// The profile's own lists of series (Collection > Lists, see
+    /// `ReadingLists`). Nil until the first list is made.
+    public var readingLists: ReadingLists? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -180,7 +183,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity, releases, search
+             contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists
     }
 
     // State saved by older versions lacks the newer fields.
@@ -211,6 +214,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         releases = c.tolerant(.releases)
         // A shape this build can't read costs the recent list, never the profile.
         search = c.tolerant(.search)
+        // A list this build can't read costs that list, never the profile.
+        readingLists = c.tolerant(.readingLists)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -233,6 +238,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(activity, forKey: .activity)
         try c.encodeIfPresent(releases, forKey: .releases)
         try c.encodeIfPresent(search, forKey: .search)
+        try c.encodeIfPresent(readingLists, forKey: .readingLists)
     }
 }
 
@@ -429,6 +435,10 @@ public struct AppState: Codable, Hashable, Sendable {
                 releases.groups = releases.groups.filter { !$0.key.hasPrefix(prefix) }
                 releases.fillsGapsOverrides = releases.fillsGapsOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.releases = releases.isEmpty ? nil : releases
+            }
+            if var lists = data.readingLists {
+                lists.removeServer(id)
+                data.readingLists = lists.isEmpty ? nil : lists
             }
             // Time already read stays in the stats; only its History choices go.
             if var activity = data.activity {

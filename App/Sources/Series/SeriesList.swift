@@ -86,6 +86,8 @@ struct SeriesListRow: View {
     /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
     @State private var confirmsSeriesUnread = false
     #endif
+    /// Asks for a new list's name (Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
     /// height (the two text lines need 72), so every row is the same.
@@ -144,6 +146,7 @@ struct SeriesListRow: View {
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         .contextMenu {
+            CollectionMenuItems(series: series, prompt: $listPrompt)
             Button {
                 confirmsSeriesUnread = true
             } label: {
@@ -151,6 +154,7 @@ struct SeriesListRow: View {
             }
             .accessibilityIdentifier("poster.menu.seriesUnread")
         }
+        .listNamePrompt($listPrompt)
         .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -224,7 +228,13 @@ struct SeriesListRow: View {
         .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
-        .fullTextMenu(series.title, detail(badges))
+        // The whole title and detail line, then Favorite, Add to List and,
+        // on a list's page, Remove from List.
+        .contextMenu {
+            FullTextSection(series.title, detail(badges))
+            CollectionMenuItems(series: series, prompt: $listPrompt)
+        }
+        .listNamePrompt($listPrompt)
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }

@@ -108,6 +108,7 @@ public enum MangaBackup {
             (.readerOverride, "series reader setting", "series reader settings"),
             (.serverSettings, "server setting", "server settings"),
             (.bookmark, "bookmark", "bookmarks"),
+            (.readingList, "list", "lists"),
         ]
         let parts = names.compactMap { kind, one, many -> String? in
             guard let n = effects.appliedCount[kind], n > 0 else { return nil }
