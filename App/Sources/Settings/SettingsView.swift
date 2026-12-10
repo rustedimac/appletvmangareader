@@ -114,16 +114,38 @@ struct SettingsView: View {
                 if !model.isGuest {
                     advancedSection
                 }
-                // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
+                #endif
                 Section {
+                    #if os(iOS)
+                    // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
                     Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
                         .accessibilityIdentifier("settings.frameMeter")
+                    #endif
+                    // Each step of loading Home, timed (`HomeLoadLogView`).
+                    NavigationLink {
+                        HomeLoadLogView()
+                    } label: {
+                        Label("Home Loading", panelImage: "list.bullet")
+                    }
+                    .accessibilityIdentifier("settings.homeLoading")
+                    #if os(tvOS)
+                    // Focus moves and frame gaps in poster grids (`GridFocusLogView`).
+                    NavigationLink {
+                        GridFocusLogView()
+                    } label: {
+                        Label("Grid Focus", panelImage: "list.bullet")
+                    }
+                    .accessibilityIdentifier("settings.gridFocus")
+                    #endif
                 } header: {
                     SettingsHeader("Diagnostics")
                 } footer: {
-                    SettingsFooter("Shows the frame rate and any stutter at the top of the vertical reader while it scrolls.")
+                    #if os(iOS)
+                    SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    #else
+                    SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
+                    #endif
                 }
-                #endif
 
                 // Which build this is, last on the page (John, 2026-11-29).
                 Section {} footer: {

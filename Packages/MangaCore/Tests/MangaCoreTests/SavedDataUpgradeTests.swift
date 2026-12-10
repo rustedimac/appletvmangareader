@@ -135,7 +135,7 @@ enum SavedFormats {
         "appstate-v1-2026-12-04-bookmarks-section",
         // Adds `authors` to series summaries (author line under poster
         // titles, Author sort) and `showsAuthor` to browse. Built on the
-        // bookmarks-section fixture, so the newest covers everything.
+        // bookmarks-section fixture.
         "appstate-v1-2026-12-02-authors",
         // Adds `tint` to reader settings' picture (Page Tone: warm or
         // sepia over every page). Built on the authors fixture, so the
@@ -161,13 +161,25 @@ enum SavedFormats {
         // sparse-overrides fixture.
         "appstate-v1-2026-12-06-search",
         // Adds `seriesFacets`: the genres and tags of series that were
-        // read, for the Stats tally. Built on the search fixture, so the
-        // newest covers everything.
+        // read, for the Stats tally. Built on the search fixture.
         "appstate-v1-2026-12-07-series-facets",
         // Adds `pageTimerBorder` to reader settings (Apple TV: the border
         // that fades in as the page timer runs out, and its colour). Built
-        // on the series-facets fixture, so the newest covers everything.
+        // on the series-facets fixture.
         "appstate-v1-2026-12-08-timer-border",
+        // Adds a profile's `readingLists` (Collection > Lists: two lists,
+        // one shuffled, the saved titles of their series and a default
+        // sort). Built on the timer-border fixture.
+        "appstate-v1-2026-12-04-reading-lists",
+        // Adds the shared `contentRules`' `untrackedCategories` (a library
+        // set to Not Tracked in Content & PIN). Built on the reading-lists
+        // fixture.
+        "appstate-v1-2026-12-09-untracked",
+        // Adds `genreLevels` and `tagLevels` to a content filter (Not on Home
+        // and Blurred names, by genre and tag) and `offHome` / `coverBlurred`
+        // to `categoryLevels`. Built on the untracked fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-09-content-levels",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -195,6 +207,13 @@ enum SavedFormats {
         "profileData.*.search.recents[].kind", "profileData.*.search.recents[].text",
         "profileData.*.search.recents[].series.ref", "profileData.*.search.recents[].series.ref.serverID",
         "profileData.*.search.recents[].series.ref.seriesID",
+        // A list is known by its id, and what is in it by the series' refs.
+        "profileData.*.readingLists.lists[].id",
+        "profileData.*.readingLists.lists[].items[].ref",
+        "profileData.*.readingLists.lists[].items[].ref.serverID",
+        "profileData.*.readingLists.lists[].items[].ref.seriesID",
+        "profileData.*.readingLists.series.*.ref", "profileData.*.readingLists.series.*.ref.serverID",
+        "profileData.*.readingLists.series.*.ref.seriesID",
         // Where the profile is: without these there is no position.
         "profileData.*.progress.*.chapterID", "profileData.*.progress.*.page",
         "profileData.*.progress.*.pending[].chapterID", "profileData.*.progress.*.pending[].page",
@@ -370,6 +389,30 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(tideReader.mode, s.profileData[me.uuidString]?.defaultReaderSettings.mode)
     }
 
+    /// State saved before lists existed has none; saved lists load with
+    /// their order, series, sorts and titles.
+    func testReadingListsLoad() throws {
+        let me = UUID(uuidString: F.meID)!
+        let kavita = UUID(uuidString: F.kavitaID)!
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-bookmarks-section"))
+        XCTAssertEqual(old.readingLists(profile: me), [])
+        XCTAssertEqual(old.readingListDefaultSort(profile: me), .default)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-reading-lists"))
+        let lists = new.readingLists(profile: me)
+        XCTAssertEqual(lists.map(\.name), ["Rainy Day Rereads", "Try Next"])
+        XCTAssertEqual(lists.map(\.items.count), [3, 1])
+        XCTAssertEqual(lists[0].sort, .shuffled(seed: 8675309))
+        XCTAssertNil(lists[1].sort)
+        XCTAssertEqual(new.readingListSort(lists[1].id, profile: me), ReadingListSort(key: .title, ascending: true))
+        XCTAssertEqual(lists[0].modifiedAt, Date(timeIntervalSinceReferenceDate: 786200300))
+        // Favorites draw from the favorite; the rest from the saved titles.
+        XCTAssertEqual(new.readingListEntries(lists[0].id, profile: me).map(\.series.title),
+                       ["Lantern Harbor", "Quiet Orchard", "Paper Comet"])
+        let orchard = SeriesRef(serverID: kavita, seriesID: "31")
+        XCTAssertFalse(new.isFavorite(orchard, profile: me))
+        XCTAssertEqual(new.readingListIDs(containing: orchard, profile: me), Set(lists.map(\.id)))
+    }
+
     /// Tap zones saved before the Mihon-style layouts keep what they did.
     func testOldTapZonesMapToLayouts() throws {
         let (s, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-27-orientation"))
@@ -504,7 +547,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         // A library's level reaches a filter from `ContentRules` for one
         // server at a time; it's never saved in the filter itself.
         let unset = FieldPresence.unsetFields(in: state)
-            .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs"])
+            .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
+                          "ContentFilter.mildCategoryLevels"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
@@ -520,21 +564,34 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// over it, dropping every other user's servers and logins.
     func testSharedServerDirectory() throws {
         // v2 adds a server's `alternateURLs` (#34), v3 the levels every
-        // profile shares (`contentRules`). Only the newest has to cover
-        // every field.
-        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3"] {
+        // profile shares (`contentRules`), v4 the libraries set to Not
+        // Tracked (`contentRules.untrackedCategories`), v5 the Not on Home
+        // and Blurred levels (`genreLevels`, `tagLevels`, #284). Only the
+        // newest has to cover every field.
+        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3", "shared-servers-v4", "shared-servers-v5"] {
             try checkFormat(name, as: SharedServerDirectory.self,
                             required: ["servers[].id", "servers[].kind", "servers[].baseURL"],
-                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v3",
+                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v5",
                             // Servers for one profile only never join the directory.
                             neverWritten: ["ServerConfig.onlyForProfileID",
-                                           "ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs"])
+                                           "ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
+                                           "ContentFilter.mildCategoryLevels"])
             let dir = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load(name))
             XCTAssertEqual(dir.servers.map(\.kind), [.kavita, .suwayomi, .komga], name)
         }
         let v3 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v3"))
         XCTAssertEqual(v3.contentRules?.filter.level(ofGenre: "Romance"), .blurred)
         XCTAssertEqual(v3.contentRules?.level(ofCategory: "2", server: UUID(uuidString: F.kavitaID)!), .hidden)
+        XCTAssertEqual(v3.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), [])
+        let v4 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v4"))
+        XCTAssertEqual(v4.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["4"])
+        XCTAssertEqual(v4.contentRules?.level(ofCategory: "2", server: UUID(uuidString: F.kavitaID)!), .hidden)
+        let v5 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v5"))
+        XCTAssertEqual(v5.contentRules?.filter.level(ofGenre: "Romance"), .blurred, "saved Blurred stays Blurred and Locked")
+        XCTAssertEqual(v5.contentRules?.filter.level(ofGenre: "Thriller"), .coverBlurred)
+        XCTAssertEqual(v5.contentRules?.filter.level(ofTag: "Spoilers"), .offHome)
+        XCTAssertEqual(v5.contentRules?.level(ofCategory: "4", server: UUID(uuidString: F.kavitaID)!), .coverBlurred)
+        XCTAssertEqual(v5.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["4"])
         let v2 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v2"))
         XCTAssertNil(v2.contentRules)
         XCTAssertEqual(v2.servers.first?.alternateURLs, [URL(string: "https://manga.example.com/kavita")!])

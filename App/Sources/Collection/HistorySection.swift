@@ -59,7 +59,7 @@ struct HistorySection: View {
         } label: {
             HStack(spacing: Space.m) {
                 PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
-                            title: entry.series.title)
+                            title: entry.series.title, blurred: model.isBlurred(entry.series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .accessibilityHidden(true)
@@ -85,6 +85,8 @@ struct HistorySection: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
+        // Apple TV: Play/Pause opens the reader, Select the series page.
+        .playOpensReader(entry.series)
         .contextMenu {
             FullTextSection(entry.series.title, detail(entry))
             Button("Go to Series") { path.append(entry.series) }

@@ -141,6 +141,10 @@ struct IOSMainTabs: View {
         TabView(selection: $tab) {
             Tab(value: "home") {
                 screen("home") { HomeView() }
+                    // After the launch splash: the servers Home stopped
+                    // waiting for, just above the tab bar or the iPad menu,
+                    // clear of the title and the first rows.
+                    .overlay(alignment: usesMenu ? .bottomTrailing : .bottom) { slowServersNote }
             } label: {
                 Label("Home", panelImage: "house")
             }
@@ -175,6 +179,22 @@ struct IOSMainTabs: View {
         }
         // Not `.sidebarAdaptable`: no sidebar button, no sidebar.
         .tabViewStyle(.tabBarOnly)
+    }
+
+    @ViewBuilder
+    private var slowServersNote: some View {
+        let note = SlowServersNote.shared
+        SlowServersBanner(names: note.names) {
+            tab = "library"
+            note.names = []
+        } dismiss: {
+            note.names = []
+        }
+        // iPad: stacked on the menu, its trailing edge on the menu's, the
+        // menu's own gap between them. iPhone: centred over the tab bar.
+        .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
+        .padding(.horizontal, usesMenu ? IPadTabMenuMetrics.edge : Space.l) // margin-ok: floating note lines up with the menu or the tab bar
+        .animation(.easeOut(duration: 0.3), value: note.names)
     }
 
     /// A tab's screen: the window's real size class, and with the iPad menu

@@ -15,7 +15,7 @@
 | `MangaCore/OPDS` | `OPDSClient` (OPDS 1.2 Atom and 2.0 JSON), `OPDSParser`, `ZipArchive` and `LocalArchiveCache` for CBZ files. See `docs/SERVERS.md`. |
 | `MangaCore/FreeLibrary` | `FreeLibraryClient`, the built-in source of public-domain Internet Archive items (IIIF) and Pepper&Carrot, read from the curated `catalog.json`. See [FREE_LIBRARY.md](FREE_LIBRARY.md). |
 | `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, latest-wins merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
-| `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Blurred / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
+| `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Not on Home / Blurred / Blurred and Locked / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
 | `MangaCore/Trackers` | AniList and MyAnimeList: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
@@ -88,7 +88,7 @@ answers, as a safety net.
 
 ## Content filters and profile PINs
 
-Content is Visible, Blurred or Hidden by genre, tag, age rating, and by
+Content is Visible, Not on Home, Blurred, Blurred and Locked or Hidden by genre, tag, age rating, and by
 whole library or category. The levels are **one set for every profile**
 on the device: `AppState.contentRules` (`ContentRules`: a `ContentFilter`
 for genres, tags and age limit, plus `categoryLevels` per server), edited
@@ -103,6 +103,16 @@ saved before the shared set existed migrates to the strictest of the
 profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
 With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
 Each profile's own import ticks (Library tab) still apply on top.
+
+Libraries and categories can also be **Not Tracked**
+(`ContentRules.untrackedCategories`, a second section in
+`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+matches a series by `memberCategoryIDs`. `AppModel.recordLocalProgress`
+and `startRecordingProgress` then keep only the page: no reading log, no
+read mark from finishing, no server push (so no tracker update either).
+History (`AppState.history`), the local Continue Reading, the Top Shelf's
+and the server's Continue Reading (`HomeSource.untrackedCategoryIDs`, the
+server keeps its own list) leave those series out.
 
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
@@ -630,14 +640,41 @@ hold the accessors.
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
   spinner (Favorites and Up to Date wait too); a background reload keeps
-  the old rows until the new set is in. `LaunchSplash` (RootView) covers
-  the first load at launch and after a profile is picked, starting as the
-  launch screen's `LaunchBackground` color; it never stays past the
-  timeout plus 3.5 s. When "Who's reading?" comes first at launch, the
-  splash covers it while `connectAllServers()` reaches every server saved
-  on the device (all profiles', at most one server timeout), so the order
-  is splash, picker, then the picked profile's Home. UI tests get it only with `-splash`;
-  `-homeServerTimeout <s>` shortens the limit. Rows come from
+  the old rows until the new set is in. A key's last rows are kept between
+  launches (`HomeRowsStore`, `AppModel.homeRows`: `Caches/HomeRows/rows.json`,
+  `HomeRowsCache`, a disposable cache, not `AppState`; up to 12 entries,
+  unreadable parts dropped). `reloadHome` first puts them in as loaded
+  (`HomeSnapshot.restore`, only when nothing shows for the key yet), so a
+  cold launch has rows, no spinner and no splash wait, and the reload then
+  replaces them in place when every server is in; a server that doesn't
+  answer keeps its saved rows. They're keyed by `AppModel.homeRowsKey`
+  (profile, and per server the client key and whether progress syncs; no
+  hash values, unlike `contentKey`), saved after each finished reload, and
+  forgotten for a server whose login changes or that is removed. A guest's
+  rows are never kept, and UI tests start empty. On Apple TV `LaunchSplash`
+  (RootView) covers the first load at launch and after a profile is
+  picked, starting as the launch screen's `LaunchBackground` color. On
+  iPhone and iPad `LaunchMotionSplash` (App/Sources-iOS/Launch) starts as
+  the launch screen (`LaunchScreen.storyboard`: the logo motion's first
+  frame, `LaunchMark` on `LaunchBackdrop`), holds while Home loads, plays
+  the logo motion (`LaunchSplashMark`) once per cold launch and lets the
+  app in; after a profile pick it shows the finished lockup, still.
+  `SlowServersBanner` then names any server Home stopped waiting for
+  (`SlowServersNotice`). Neither stays past the timeout plus 3.5 s. When
+  "Who's reading?" comes first at launch, the splash covers it while
+  `connectAllServers()` reaches every server saved on the device (all
+  profiles', at most one server timeout), so the order is splash, picker,
+  then the picked profile's Home. UI tests get it only with `-splash`;
+  `-homeServerTimeout <s>` shortens the limit. A server whose feeds fail
+  only in part (one row errors, the others load) gets no `ServerIssue`;
+  the failed row is left out until the next reload. `HomeLoadLog` (MangaCore,
+  in memory, newest 300 steps) times each step: every server's launch
+  connect and the address it answered at, the preparation, each server's
+  load or timeout, each feed's series count or error, and rechecks.
+  `HomeLoader.each`, `check` and `load` record into the log they're given;
+  the app passes `AppModel.homeLoadLog`, which also writes each step to the
+  system log (category HomeLoad). Settings → Diagnostics → Home Loading
+  (`HomeLoadLogView`) shows it on every platform. On Apple TV, `GridFocusLog` (MangaCore, in memory, newest 400 entries) records each focus move in a `SeriesGrid` with the rows its lazy grid had built at that moment (`GridBuiltItems`, from each poster's appear and disappear) and each time focus leaves its posters and each gap between frames of 50 ms or more (a display link), while Settings → Diagnostics → Grid Focus (`GridFocusLogView`) is set to Record or the app runs with `-gridFocusLog`; `GridFocusRecorder` writes each entry to the system log too (category GridFocus). Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
   (`HomeLayout.serverLabel`: on the caption's line, a tag on the cover, or

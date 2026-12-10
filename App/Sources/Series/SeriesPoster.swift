@@ -56,6 +56,8 @@ struct SeriesPoster: View {
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
     @State private var markError: String?
+    /// Asks for a new list's name (Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
     /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
     @State private var confirmsSeriesUnread = false
     /// Whether this poster's button has focus (moves the title down).
@@ -70,6 +72,7 @@ struct SeriesPoster: View {
             } message: {
                 Text(markError ?? "")
             }
+            .listNamePrompt($listPrompt)
             .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
                 Task {
                     do {
@@ -313,14 +316,16 @@ struct SeriesPoster: View {
 
     @ViewBuilder
     private func link<Content: View>(_ badges: PosterBadges, @ViewBuilder label: () -> Content) -> some View {
-        let blurred = model.isBlurred(series)
+        let blurNote = model.blurNote(series)
         let base = NavigationLink(value: series, label: label)
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
-                .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
+            .accessibilityValue([blurNote, badges.accessibilityValue]
+                .filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+            // Apple TV: Play/Pause opens the reader, Select the series page.
+            .playOpensReader(series)
             .contextMenu {
                 // The whole title and lines, which the poster can cut.
                 FullTextSection(lines: fullTextLines)
@@ -330,6 +335,7 @@ struct SeriesPoster: View {
                     }
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
+                CollectionMenuItems(series: series, prompt: $listPrompt)
                 Button {
                     confirmsSeriesUnread = true
                 } label: {
@@ -563,11 +569,18 @@ struct SeriesShelf: View {
     var onSeeAll: (() -> Void)? = nil
 
     @Environment(\.isLargeCanvas) private var isLargeCanvas
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.contentMargin) private var contentMargin
+    /// The shelf's own width (inside the screen margins).
+    @State private var shelfWidth: CGFloat = 0
+    #endif
 
     var body: some View {
         // Shelves follow the profile's poster size too, and change as soon
         // as it's picked (Customize Home or a library's Sort & View).
         let density = model.gridDensity
+        let width = posterWidth(density)
         VStack(alignment: .leading, spacing: 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
@@ -586,18 +599,40 @@ struct SeriesShelf: View {
                     #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
-                .id(density)
-                .environment(\.posterWidth, density.points(largeCanvas: isLargeCanvas))
+                .id("\(density)|\(width)")
+                .environment(\.posterWidth, width)
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            #if os(iOS)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shelfWidth = $0 }
+            #endif
         }
         .tvFocusSection()
         // Lets UI tests find a poster within one shelf: the same series id
         // can be on two servers' shelves.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shelfRow.\(identifier ?? title)")
+    }
+
+    /// The posters' width. iPad (the iPad shell): sized so the row ends in
+    /// half a poster at the window's trailing edge, never a sliver that
+    /// reads as a clipped poster (`IPadShell.shelfFit`); 148 pt or close to
+    /// it for the default Grid, the picked size's width for the others.
+    private func posterWidth(_ density: GridDensity) -> CGFloat {
+        let width = density.points(largeCanvas: isLargeCanvas)
+        #if os(iOS)
+        if Layout.usesIPadShell(sizeClass: sizeClass), shelfWidth > 0 {
+            let preferred = density == .large || isLargeCanvas ? width : IPadShell.shelfPoster
+            // The shelf starts at the margin and runs to the window's edge.
+            let available = shelfWidth + 2 * contentMargin
+            let minimum = isLargeCanvas && density != .large ? IPadShell.largeCanvasMinPoster : 0
+            return CGFloat(IPadShell.shelfFit(available: available, spacing: density.spacingPoints,
+                                              preferred: preferred, minimum: minimum).posterWidth)
+        }
+        #endif
+        return width
     }
 }
 
@@ -747,6 +782,12 @@ struct SeriesGrid: View {
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
     @Environment(\.isLargeCanvas) private var isLargeCanvas
+    #if os(tvOS)
+    /// Settings > Diagnostics > Grid Focus is recording (`GridFocusRecorder`).
+    @AppStorage(GridFocusRecording.defaultsKey) private var recordsFocus = false
+    /// The posters the lazy grid has built, for that log.
+    @State private var built = GridBuiltItems()
+    #endif
 
     var body: some View {
         let density = display ?? model.gridDensity
@@ -766,7 +807,15 @@ struct SeriesGrid: View {
                 SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                              showsAuthor: model.browsePreferences.showsAuthor, focus: focus)
                     .id(item.ref)
-                    .onAppear { onShow(index) }
+                    .onAppear {
+                        onShow(index)
+                        #if os(tvOS)
+                        built.appeared(index)
+                        #endif
+                    }
+                    #if os(tvOS)
+                    .onDisappear { built.disappeared(index) }
+                    #endif
             }
         }
         // minWidth 0: the frame takes the width it's offered, never the
@@ -780,6 +829,13 @@ struct SeriesGrid: View {
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
+        #if os(tvOS)
+        .background {
+            if let focus, recordsFocus || GridFocusRecording.isOn {
+                GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
+            }
+        }
+        #endif
     }
 }
 

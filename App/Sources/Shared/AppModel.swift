@@ -148,6 +148,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
             if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
+            if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
             } else if ProcessInfo.processInfo.arguments.contains("-welcome") {
@@ -396,7 +397,10 @@ final class AppModel {
             secrets.setCredential(credential, profile: activeProfile.id, server: server.id)
         }
         // Another login can see other libraries: no old counts.
-        if credential != previousLogin { libraryStats.forget(server: server.id) }
+        if credential != previousLogin {
+            libraryStats.forget(server: server.id)
+            homeRows.forget(server: server.id)
+        }
         resetClients()
     }
 
@@ -507,6 +511,7 @@ final class AppModel {
         downloads?.removeServer(server.id)
         #endif
         libraryStats.forget(server: server.id)
+        homeRows.forget(server: server.id)
         resetClients()
     }
 
@@ -544,9 +549,14 @@ final class AppModel {
     /// It also feeds the reading log (Collection > Stats): time on the
     /// page that was showing, a page read, and a chapter when this save
     /// finishes it.
+    ///
+    /// A Not Tracked series (`isUntracked`) keeps only the page: no
+    /// reading time, and reaching the last page doesn't mark it read.
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
         let now = Date()
+        let untracked = isUntracked(series)
+        let completed = completed && !untracked
         // Pages shown while the strip moved (`notePageShown`) count too.
         var reading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
         pendingReading = .zero
@@ -554,18 +564,29 @@ final class AppModel {
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
-            $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now)
+            if !untracked { $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now) }
         }
         readingClockSeries = chapter.seriesRef
+        readingClockUntracked = untracked
+    }
+
+    /// Whether reading `series` goes untracked: it's in a library or
+    /// category set to Not Tracked in Content & PIN (`ContentRules`).
+    func isUntracked(_ series: SeriesSummary) -> Bool {
+        state.rules.isUntracked(series)
     }
 
     /// A page came on screen while the vertical strip moved: times it for
     /// stats without touching `state` (which would update every screen in
     /// the middle of the scroll). `recordLocalProgress` or
     /// `stopReadingClock` saves what's collected.
-    func notePageShown(chapter: Chapter, page: Int) {
-        pendingReading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page)
+    func notePageShown(chapter: Chapter, series: SeriesSummary, page: Int) {
+        let shown = readingClock.pageShown(chapterID: chapter.id, page: page)
         readingClockSeries = chapter.seriesRef
+        readingClockUntracked = isUntracked(series)
+        // Not Tracked: the clock runs (so the next page is timed from
+        // here) but nothing is kept.
+        if !readingClockUntracked { pendingReading = pendingReading + shown }
     }
 
     /// The reader closed or the app left the foreground: counts the page
@@ -573,7 +594,7 @@ final class AppModel {
     func stopReadingClock() {
         let reading = pendingReading + readingClock.stop()
         pendingReading = .zero
-        guard !reading.isEmpty else { return }
+        guard !reading.isEmpty, !readingClockUntracked else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
         update { $0.recordReading(reading, series: series, profile: profile) }
@@ -602,7 +623,11 @@ final class AppModel {
         let profile = activeProfile.id
         let ref = chapter.seriesRef
         let now = Date()
-        let syncs = syncsProgress(to: ref.serverID)
+        // Not Tracked: the page is kept here and nothing else happens (no
+        // server push, no reading log, never marked read by finishing).
+        let untracked = isUntracked(series)
+        let completed = completed && !untracked
+        let syncs = syncsProgress(to: ref.serverID) && !untracked
         // The page reader already counted it in `recordLocalProgress`; the
         // book reader saves only here.
         let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
@@ -650,6 +675,9 @@ final class AppModel {
     /// The series the clock is timing, so the page still on screen when
     /// the reader closes goes to the same series' sitting.
     @ObservationIgnored var readingClockSeries: SeriesRef?
+    /// That series is Not Tracked: the page on screen when the reader
+    /// closes isn't logged either.
+    @ObservationIgnored var readingClockUntracked = false
     /// Reading timed by `notePageShown`, not saved yet.
     @ObservationIgnored var pendingReading = ReadingDay.zero
 
@@ -739,6 +767,9 @@ final class AppModel {
     /// Series counts under server names and on category buttons, kept
     /// between launches (UI tests start with none).
     let libraryStats = LibraryStatsStore(fileURL: UITestingSeed.isUITesting ? nil : LibraryStatsCache.defaultURL)
+    /// Home's last rows, kept between launches so a cold launch shows them
+    /// at once (UI tests start with none).
+    @ObservationIgnored let homeRows = HomeRowsStore(fileURL: UITestingSeed.isUITesting ? nil : HomeRowsCache.defaultURL)
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
@@ -1039,9 +1070,8 @@ final class AppModel {
         contentGates = loaded
     }
 
-    /// Series from local data that may show where the reader opens straight
-    /// away (Continue Reading kept here, Up to Date, Bookmarks): neither
-    /// Hidden nor Blurred.
+    /// Series from local data that may show on Home (Continue Reading
+    /// kept here, Up to Date): only Visible ones.
     func visibleSeries(_ series: [SeriesSummary]) -> [SeriesSummary] {
         visibleSeries(series, upTo: .visible)
     }
@@ -1057,33 +1087,54 @@ final class AppModel {
                                          upTo: level)
     }
 
-    /// Visible, Blurred or Hidden for the active profile. A series a
-    /// filtered client marked `isBlurred` is Blurred; otherwise the loaded
+    /// The series' level for the active profile. A series a filtered
+    /// client marked (`filterLevel`) is at least that; otherwise the loaded
     /// gates decide (a server not loaded yet counts as Hidden, so callers
     /// treat anything but `.visible` as gated).
     func contentLevel(of series: SeriesSummary) -> ContentLevel {
         let filter = contentFilter(for: series.ref.serverID)
         guard filter.isActive else { return .visible }
         let local = ContentVisibility.level(of: series, filter: filter, gates: contentGates)
-        return series.isBlurred ? max(local, .blurred) : local
+        return max(local, series.filterLevel)
     }
 
-    /// Whether a poster or page preview of this series is blurred and
-    /// opening it asks for the parental PIN.
-    /// Server lists mark their Blurred series themselves (`isBlurred`);
-    /// series from local data are only listed once their server's gate
-    /// has loaded, so a missing gate doesn't blur a whole server's posters.
-    func isBlurred(_ series: SeriesSummary) -> Bool {
+    /// The level of a series that's already listed, for how to show it.
+    /// Server lists mark their series themselves (`filterLevel`); series
+    /// from local data are only listed once their server's gate has
+    /// loaded, so a missing gate counts as Visible here (it doesn't blur a
+    /// whole server's posters).
+    func listedLevel(of series: SeriesSummary) -> ContentLevel {
         let filter = contentFilter(for: series.ref.serverID)
-        guard filter.blursAnything else { return false }
-        if series.isBlurred || filter.categoryLevel(of: series) != .visible { return true }
-        return (contentGates[series.ref.serverID]?.level(of: series.ref.seriesID) ?? .visible) != .visible
+        guard filter.keepsAnythingOffHome else { return .visible }
+        let gate = contentGates[series.ref.serverID]?.level(of: series.ref.seriesID) ?? .visible
+        return max(series.filterLevel, filter.categoryLevel(of: series), gate)
+    }
+
+    /// Whether a poster or page preview of this series is blurred
+    /// (Blurred, or Blurred and Locked).
+    func isBlurred(_ series: SeriesSummary) -> Bool { listedLevel(of: series).blursCover }
+
+    /// Whether opening this series asks for the parental PIN first:
+    /// Blurred and Locked, with a PIN set (without one there's nothing to
+    /// ask for, so it opens).
+    func asksPIN(toOpen series: SeriesSummary) -> Bool {
+        hasParentalPIN && listedLevel(of: series).asksPIN
+    }
+
+    /// Whether a listed series may show on Home: only Visible ones.
+    func showsOnHome(_ series: SeriesSummary) -> Bool { listedLevel(of: series) == .visible }
+
+    /// What VoiceOver says about a listed series' cover, or "".
+    func blurNote(_ series: SeriesSummary) -> String {
+        let level = listedLevel(of: series)
+        guard level.blursCover else { return "" }
+        return level.asksPIN && hasParentalPIN ? "blurred, needs the parental PIN" : "blurred"
     }
 
     /// The active profile's bookmarks, leaving out series its content
-    /// filter hides.
+    /// filter hides or locks (a bookmark opens the reader directly).
     var visibleBookmarks: [Bookmark] {
-        let allowed = Set(visibleSeries(bookmarks.map(\.series)).map(\.ref))
+        let allowed = Set(visibleSeries(bookmarks.map(\.series), upTo: .strictestOpen).map(\.ref))
         return bookmarks.filter { allowed.contains($0.series.ref) }
     }
 

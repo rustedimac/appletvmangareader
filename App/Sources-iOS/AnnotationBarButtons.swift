@@ -4,32 +4,47 @@ import SwiftUI
 /// 2026-12-05): Undo, Redo and Layers, the quick layer panel
 /// (`AnnotationLayersPanel`) as a popover. Undo and Redo go through the
 /// same history as Apple's tool picker and the two- and three-finger taps.
+///
+/// On an iPhone (compact width) the Look splits them (the mockup's
+/// "Annotating" frame): Undo and Redo at the top bar's start, Layers at its
+/// end beside Done (`parts`).
 struct AnnotationBarButtons: View {
+    enum Parts {
+        case all
+        case undoRedo
+        case layers
+    }
+
     let annotations: ReaderAnnotations
+    var parts: Parts = .all
     @State private var canUndo = false
     @State private var canRedo = false
     @State private var showsLayers = false
 
     var body: some View {
         HStack(spacing: 0) {
-            button("arrow.uturn.backward", label: "Undo", id: "reader.annotations.undo") {
-                annotations.undo()
-                refresh()
+            if parts != .layers {
+                button("arrow.uturn.backward", label: "Undo", id: "reader.annotations.undo") {
+                    annotations.undo()
+                    refresh()
+                }
+                .disabled(!canUndo)
+                button("arrow.uturn.forward", label: "Redo", id: "reader.annotations.redo") {
+                    annotations.redo()
+                    refresh()
+                }
+                .disabled(!canRedo)
             }
-            .disabled(!canUndo)
-            button("arrow.uturn.forward", label: "Redo", id: "reader.annotations.redo") {
-                annotations.redo()
-                refresh()
-            }
-            .disabled(!canRedo)
-            button("square.3.layers.3d", label: "Layers", id: "reader.annotations.layers") {
-                showsLayers = true
-            }
-            .accessibilityValue(annotations.layersSummary)
-            .popover(isPresented: $showsLayers, arrowEdge: .top) {
-                AnnotationLayersPanel(annotations: annotations, dismiss: { showsLayers = false })
-                    .presentationCompactAdaptation(.popover)
-                    .preferredColorScheme(.dark)
+            if parts != .undoRedo {
+                button("square.3.layers.3d", label: "Layers", id: "reader.annotations.layers") {
+                    showsLayers = true
+                }
+                .accessibilityValue(annotations.layersSummary)
+                .popover(isPresented: $showsLayers, arrowEdge: .top) {
+                    AnnotationLayersPanel(annotations: annotations, dismiss: { showsLayers = false })
+                        .presentationCompactAdaptation(.popover)
+                        .preferredColorScheme(.dark)
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidCloseUndoGroup)) { _ in refresh() }

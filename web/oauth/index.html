@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Manga Reader sign-in</title>
+<title>ato。Reader sign-in</title>
 <style>
 :root{--fg:#1d1d1f;--bg:#fff;--muted:#6e6e73;--accent:#0066cc}
 @media (prefers-color-scheme:dark){:root{--fg:#f5f5f7;--bg:#111;--muted:#a1a1a6;--accent:#4da3ff}}
@@ -14,9 +14,9 @@ h1{font-size:26px}p.small{color:var(--muted);font-size:15px}a{color:var(--accent
 </head>
 <body>
 <h1 id="title">Signing in…</h1>
-<p id="message">Taking you back to Manga Reader.</p>
-<p id="link" hidden><a id="open" href="#">Open Manga Reader</a></p>
-<p class="small">This page only passes the sign-in result back to Manga Reader on your phone, tablet or Apple TV. It stores nothing and sends nothing anywhere else.</p>
+<p id="message" aria-label="Taking you back to Ato Reader.">Taking you back to ato。Reader.</p>
+<p id="link" hidden><a id="open" href="#" aria-label="Open Ato Reader">Open ato。Reader</a></p>
+<p class="small">This page only passes the sign-in result back to ato。Reader on your phone, tablet or Apple TV. It stores nothing and sends nothing anywhere else.</p>
 <script>
 // AniList and MyAnimeList allow one redirect address per app, so both
 // send the browser here (docs/TRACKERS.md). The result goes back to:
@@ -26,7 +26,10 @@ h1{font-size:26px}p.small{color:var(--muted);font-size:15px}a{color:var(--accent
 (function () {
   function show(title, message) {
     document.getElementById('title').textContent = title;
-    document.getElementById('message').textContent = message;
+    var el = document.getElementById('message');
+    el.textContent = message;
+    // Screen readers say "Ato Reader", not the full stop in "ato。Reader".
+    el.setAttribute('aria-label', message.replace(/ato。Reader/g, 'Ato Reader'));
   }
   var params = new URLSearchParams(location.search);
   if (location.hash.length > 1) {
@@ -36,7 +39,7 @@ h1{font-size:26px}p.small{color:var(--muted);font-size:15px}a{color:var(--accent
   history.replaceState(null, '', location.pathname);
   var state = params.get('state') || '';
   var parts = state.split('.');
-  if (parts.length < 3) { show('Sign-in didn’t finish', 'Start signing in again from Manga Reader.'); return; }
+  if (parts.length < 3) { show('Sign-in didn’t finish', 'Start signing in again from ato。Reader.'); return; }
   var back = parts.slice(2).join('.');
   var query = params.toString();
   if (back === 'app') {

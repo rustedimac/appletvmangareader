@@ -249,12 +249,15 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// the server knows the series has none. Shown under the poster title
     /// and used by the Author sort (`AuthorOrder`).
     public var authors: [String]? = nil
-    /// Set by `ContentFilteredServer` on series the profile's filter blurs
-    /// (`ContentLevel.blurred`): the poster is blurred and opening the
-    /// series asks for the parental PIN. Never saved (not in `CodingKeys`),
-    /// so a favorite or Continue Reading entry can't keep a stale level;
-    /// local lists ask `AppModel.contentLevel(of:)` instead.
-    public var isBlurred: Bool = false
+    /// Set by `ContentFilteredServer` on series the profile's filter puts
+    /// at a partial level (Not on Home, Blurred, Blurred and Locked).
+    /// Never saved (not in `CodingKeys`), so a favorite or Continue
+    /// Reading entry can't keep a stale level; local lists ask
+    /// `AppModel.contentLevel(of:)` instead.
+    public var filterLevel: ContentLevel = .visible
+
+    /// Whether the filter blurs this series' cover (`filterLevel`).
+    public var isBlurred: Bool { filterLevel.blursCover }
 
     enum CodingKeys: String, CodingKey {
         case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
@@ -350,6 +353,24 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// Links the server keeps for the series (Kavita's web links, Komga's
     /// links), e.g. its AniList or MyAnimeList page (`TrackerWebLinks`).
     public var webLinks: [URL] = []
+    /// Tags, where the server keeps them apart from genres (Kavita, Komga,
+    /// ComicInfo in folders). Nil when it doesn't.
+    public var tags: [String]? = nil
+    /// The series' language as the server gives it, usually a code ("en",
+    /// "pt-BR"). See `SeriesFacts.languageName(_:)`.
+    public var language: String? = nil
+    /// The server's rating on a 0 to 5 scale, when it has one.
+    public var rating: Double? = nil
+    /// The series' age rating, when the server sets one.
+    public var ageRating: AgeRating? = nil
+
+    /// What smart lists may ask about the series (`SmartListRules`).
+    public var facts: SeriesFacts {
+        let rated = ageRating.flatMap { $0 == .unknown || $0 == .notApplicable ? nil : $0.title }
+        return SeriesFacts(authors: authors, genres: genres, tags: tags ?? [],
+                           language: language.flatMap(SeriesFacts.languageName), status: status,
+                           rating: rating, ageRating: rated)
+    }
 
     public init(summary: SeriesSummary, synopsis: String?, authors: [String], genres: [String],
                 status: String?, chapters: [Chapter]) {
