@@ -93,8 +93,9 @@ struct BookReaderView: View {
             }
             #if os(iOS)
             if let session, barsVisible(session) {
-                ReaderTouchChrome(title: series.title,
-                                  subtitle: session.currentTOCEntry?.title ?? session.chapter.title,
+                // The chapter first, the series under it, as the page reader.
+                ReaderTouchChrome(title: session.currentTOCEntry?.title ?? session.chapter.title,
+                                  subtitle: series.title,
                                   subtitleDetail: pageLabel(session),
                                   onClose: { session.close(); dismiss() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },

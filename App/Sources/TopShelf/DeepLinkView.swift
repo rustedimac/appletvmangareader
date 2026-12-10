@@ -203,9 +203,10 @@ struct DeepLinkView: View {
         case .read(_, let chapterID, let page, _):
             if let chapter = detail.chapters.first(where: { $0.id == chapterID }) ?? detail.continueChapter {
                 let series = summary(detail)
-                // Top Shelf leaves Blurred series out, but an older shelf
-                // can still link to one: ask for the PIN like its page does.
-                if model.isBlurred(series) && model.hasParentalPIN {
+                // Top Shelf leaves Blurred and Locked series out, but an
+                // older shelf can still link to one: ask for the PIN like
+                // its page does.
+                if model.asksPIN(toOpen: series) {
                     // The ✕ (iPhone/iPad) or Menu (Apple TV) only while the
                     // PIN shows: the reader has its own Close.
                     PINGate(reason: "Enter the parental PIN to open \(series.title).",

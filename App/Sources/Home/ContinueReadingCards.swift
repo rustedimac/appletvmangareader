@@ -145,7 +145,7 @@ struct ContinueReadingCard: View {
 
     private var card: ContinueCard? { detail.flatMap(ContinueCard.init(detail:)) }
 
-    private var isLocked: Bool { model.isBlurred(series) && model.hasParentalPIN }
+    private var isLocked: Bool { model.asksPIN(toOpen: series) }
 
     /// What Resume opens, or nil while the card can't open the reader.
     private var route: ReaderRoute? {
@@ -333,7 +333,8 @@ struct ContinueReadingCard: View {
 
     private func accessibilityValue(_ card: ContinueCard?) -> String {
         var parts: [String] = []
-        if isLocked || model.isBlurred(series) { parts.append("blurred, needs the parental PIN") }
+        let blurNote = model.blurNote(series)
+        if !blurNote.isEmpty { parts.append(blurNote) }
         if let remaining = card?.remaining { parts.append(remaining) }
         return parts.joined(separator: ", ")
     }

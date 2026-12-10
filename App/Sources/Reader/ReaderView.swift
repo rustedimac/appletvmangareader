@@ -156,7 +156,9 @@ struct ReaderView: View {
                     .zIndex(20)
             }
             if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
-                ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
+                // The chapter first, the series under it (the Look mockup;
+                // on a narrow iPad the series gives way first).
+                ReaderTouchChrome(title: session.chapter.title, subtitle: session.series.title,
                                   subtitleDetail: session.timeLeftLabel,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
@@ -169,6 +171,9 @@ struct ReaderView: View {
                                   annotateEnabled: annotations.session != nil,
                                   annotationButtons: annotations.isAnnotating
                                       ? AnyView(AnnotationBarButtons(annotations: annotations)) : nil,
+                                  compactAnnotationButtons: annotations.isAnnotating
+                                      ? (AnyView(AnnotationBarButtons(annotations: annotations, parts: .undoRedo)),
+                                         AnyView(AnnotationBarButtons(annotations: annotations, parts: .layers))) : nil,
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
@@ -208,6 +213,11 @@ struct ReaderView: View {
         // moves and fades everything here together.
         .readerCloseDragEffect(closeDrag, backdrop: backdrop)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
+        // The bars coming back bring Return to page back for its few
+        // seconds, when there is a page to go back to.
+        .onChange(of: chromeVisible) { _, visible in
+            if visible, let session, session.pageReturn.origin != nil { session.refreshReturnOffer() }
+        }
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
         // Watched in empty views of their own: what they read (the saved
@@ -688,7 +698,10 @@ enum ReaderHUDPolicy {
         // iPhone/iPad: the tap shows the page bar, which has the page
         // number; a second one under it only crowded the home indicator.
         // Also while a held arrow flips pages, so it's clear where you are.
-        alwaysShowPageNumber || ((session.isHUDVisible || session.isHoldFlipping) && Platform.isTV)
+        // UI tests on Apple TV read it all the time; on iPhone and iPad it
+        // drew a faint second "1 / 6" under the page bar's glass in
+        // landscape (critique batch 2), so touch screens never show it.
+        (alwaysShowPageNumber || session.isHUDVisible || session.isHoldFlipping) && Platform.isTV
     }
 }
 

@@ -316,13 +316,13 @@ struct SeriesPoster: View {
 
     @ViewBuilder
     private func link<Content: View>(_ badges: PosterBadges, @ViewBuilder label: () -> Content) -> some View {
-        let blurred = model.isBlurred(series)
+        let blurNote = model.blurNote(series)
         let base = NavigationLink(value: series, label: label)
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
-                .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
+            .accessibilityValue([blurNote, badges.accessibilityValue]
+                .filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
             // Apple TV: Play/Pause opens the reader, Select the series page.
             .playOpensReader(series)
@@ -782,6 +782,12 @@ struct SeriesGrid: View {
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
     @Environment(\.isLargeCanvas) private var isLargeCanvas
+    #if os(tvOS)
+    /// Settings > Diagnostics > Grid Focus is recording (`GridFocusRecorder`).
+    @AppStorage(GridFocusRecording.defaultsKey) private var recordsFocus = false
+    /// The posters the lazy grid has built, for that log.
+    @State private var built = GridBuiltItems()
+    #endif
 
     var body: some View {
         let density = display ?? model.gridDensity
@@ -801,7 +807,15 @@ struct SeriesGrid: View {
                 SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                              showsAuthor: model.browsePreferences.showsAuthor, focus: focus)
                     .id(item.ref)
-                    .onAppear { onShow(index) }
+                    .onAppear {
+                        onShow(index)
+                        #if os(tvOS)
+                        built.appeared(index)
+                        #endif
+                    }
+                    #if os(tvOS)
+                    .onDisappear { built.disappeared(index) }
+                    #endif
             }
         }
         // minWidth 0: the frame takes the width it's offered, never the
@@ -815,6 +829,13 @@ struct SeriesGrid: View {
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
+        #if os(tvOS)
+        .background {
+            if let focus, recordsFocus || GridFocusRecording.isOn {
+                GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
+            }
+        }
+        #endif
     }
 }
 

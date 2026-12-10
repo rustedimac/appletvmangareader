@@ -142,7 +142,7 @@ struct SeriesListRow: View {
             .environment(\.layoutDirection, .leftToRight)
         }
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
-        .accessibilityValue(([blurred ? "blurred, needs the parental PIN" : "", detail, badges.accessibilityValue])
+        .accessibilityValue(([model.blurNote(series), detail, badges.accessibilityValue])
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         // Play/Pause opens the reader, Select the series page.
@@ -227,8 +227,8 @@ struct SeriesListRow: View {
         .buttonStyle(.plain)
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
         // Same as the poster: a Blurred cover says so (content levels).
-        .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
-            .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
+        .accessibilityValue([model.blurNote(series), badges.accessibilityValue]
+            .filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         // The whole title and detail line, then Favorite, Add to List and,
         // on a list's page, Remove from List.

@@ -249,10 +249,14 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // No wider than the bars' column: at most 700 pt on iPad (820 pt on
         // a window at least 1000 pt wide), between the safe areas on a
         // sideways iPhone (710 pt on a 17 Pro, so the iPad cap doesn't apply
-        // there). The top bar's element frame is its buttons, a few points
-        // inside its glass, hence the slack.
+        // there). The top bar's element frame is its contents (Close, the
+        // title's words, any buttons), not its glass, so the column comes
+        // from Close: the bars are centred and Close sits 2 pt inside the
+        // column's start; the slack covers that and rounding.
+        let close: CGRect = app.buttons["reader.chrome.close"].firstMatch.frame
+        let barColumn = 2 * (window.midX - close.minX) + 6
         let iPadCap: CGFloat = window.width >= 1000 ? 821 : 701
-        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(top.width + 12, iPadCap) : top.width + 12
+        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(barColumn, iPadCap) : barColumn
         XCTAssertLessThanOrEqual(strip.width, column,
                                  "Pages is wider than the bars' column (\(orientation)): \(strip) \(top)")
         // The current page's thumbnail is whole and inside the panel (half a

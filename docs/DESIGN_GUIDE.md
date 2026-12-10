@@ -1006,6 +1006,22 @@ options drawer, page scrubber, notices, setting choices) use
 Reduce Motion is on. Repeating animations (page timer ring) drop to a slow
 step. Focus and press effects are the system's and need nothing.
 
+#### Chapter finished
+
+Turning past a chapter's last page on iPhone and iPad shows one dark card
+near the bottom (`ReaderFinishedCard`, the same on every page colour): the
+。 ring (`CompletionRing`, timings in MangaCore `CompletionMotion`),
+"<chapter> finished", "Chapter 3 of 10" and Next. The arc draws for 700 ms
+from 12 o'clock, lands with a small swell and one soft haptic (iPhone), and
+5 to 9 dots fly off. After the last chapter the ring ends in eight fixed
+2.2 pt ticks instead, and the button reads Close Reader.
+
+- The motion is decoration: the words and the button are there from the
+  first frame, and Next, a swipe or a tap zone works at once.
+- Reduce Motion: the whole ring, still, from the start; the haptic stays.
+- The ring is flat orange, no glow; the card is dark so it keeps contrast.
+- `-completionSeed <n>` fixes the dots for tests and screenshots.
+
 ### Buttons
 
 - Default: system `Button` in its default (bordered) style. On tvOS that is a

@@ -27,6 +27,14 @@ Fixed rules on top:
     every job goes to GitHub.
   - PRs never run a full UI suite (2026-12-09): the full suites run in the
     daily run, so the old rule that kept full PR suites on the Mac is gone.
+  - GitHub gets a job only while it has a free runner (2026-12-09): a job
+    queued past GitHub's 5 macOS runners can sit for up to hours and then
+    end "not acquired by Runner of type hosted" (16 jobs on 2026-12-09,
+    after waits of 15 minutes to 4 hours), while the Mac's queue always
+    holds. So while the Mac is online, a job that would go to GitHub goes
+    to the Mac's line when GitHub's 5 are taken by other runs' jobs or this
+    run's earlier ones, or when a GitHub job has already waited
+    HOSTED_STALL_MIN minutes (GitHub is short of runners even below 5).
   - PR iOS jobs are weighed like the others since 2026-12-07 (the Mac's
     line reached 26 iOS jobs, about 8 hours, while GitHub sat idle; the
     iOS tests now wait longer and retry once on GitHub, PR #368). Set the
@@ -71,6 +79,9 @@ MINUTES = {
 # Without CI_RUNNERS_TOKEN: a Mac job waiting this long while no Mac job
 # runs means the Mac is asleep or away.
 OFFLINE_AFTER_MIN = 10
+# A GitHub job waiting this long means GitHub is short of runners now:
+# new jobs go to the Mac's line while it's online.
+HOSTED_STALL_MIN = 10
 # The daily run sends its tvOS pieces to the Mac only if they'd start within
 # this many minutes; a longer line would hold the run past the afternoon.
 DAILY_MAC_WAIT_MIN = 45
@@ -87,11 +98,14 @@ def finish(side, kind, backlog):
     return backlog[side] / cap + MINUTES[side][kind]
 
 
-def assign(need, backlog, mac_online=True):
+def assign(need, backlog, mac_online=True, hosted_jobs=0, stalled=False):
     """need: {"core","tvos","ios"} -> bool;
-    backlog: {"mac": minutes, "hosted": minutes} of other runs' jobs.
+    backlog: {"mac": minutes, "hosted": minutes} of other runs' jobs;
+    hosted_jobs: how many of those are on GitHub (waiting or running);
+    stalled: a GitHub job has waited HOSTED_STALL_MIN minutes.
     Returns {"core","tvos","ios"} -> "mac" | "hosted"."""
     backlog = dict(backlog)
+    hosted_free = 0 if stalled else HOSTED_CAP - hosted_jobs
     where = {}
     for kind in ("core", "tvos", "ios"):
         if not need.get(kind):
@@ -103,6 +117,10 @@ def assign(need, backlog, mac_online=True):
             side = "mac"
         else:
             side = "hosted" if finish("hosted", kind, backlog) < finish("mac", kind, backlog) else "mac"
+            if side == "hosted" and hosted_free <= 0:
+                side = "mac"  # GitHub full: a queued GitHub job can be dropped
+        if side == "hosted":
+            hosted_free -= 1
         where[kind] = side
         backlog[side] += MINUTES[side][kind]
     return where
@@ -141,6 +159,16 @@ def infer_online(mac_jobs, now):
                    for st, c in mac_jobs)
 
 
+def hosted_full(hosted_jobs, now):
+    """hosted_jobs: [(status, created_at)] of GitHub macOS jobs in other
+    runs. Full when HOSTED_CAP of them wait or run, or one has waited
+    HOSTED_STALL_MIN minutes or more."""
+    if len(hosted_jobs) >= HOSTED_CAP:
+        return True
+    return any(st in ("queued", "waiting") and _minutes_since(c, now) >= HOSTED_STALL_MIN
+               for st, c in hosted_jobs)
+
+
 def runners_online(token):
     """True/False from GitHub's runner list (needs Administration: read)."""
     runners = _get("actions/runners?per_page=100", token)["runners"]
@@ -149,9 +177,9 @@ def runners_online(token):
 
 
 def load():
-    """({"mac": minutes, "hosted": minutes}, counts, mac_jobs): the typical
-    minutes of other runs' macOS jobs still waiting, plus half for those
-    running, and (status, created_at) of each Mac job."""
+    """({"mac": minutes, "hosted": minutes}, counts, mac_jobs, hosted_jobs):
+    the typical minutes of other runs' macOS jobs still waiting, plus half
+    for those running, and (status, created_at) of each Mac and GitHub job."""
     me = os.environ.get("GITHUB_RUN_ID", "")
     runs = set()
     for status in ("in_progress", "queued", "waiting"):
@@ -161,6 +189,7 @@ def load():
     backlog = {"mac": 0.0, "hosted": 0.0}
     counts = {"mac": 0, "hosted": 0}
     mac_jobs = []
+    hosted_jobs = []
     for rid in runs:
         for j in _get(f"actions/runs/{rid}/jobs?per_page=100")["jobs"]:
             if j["status"] not in ("queued", "in_progress", "waiting"):
@@ -171,13 +200,14 @@ def load():
                 mac_jobs.append((j["status"], j.get("created_at")))
             elif any(l.startswith(("macos", "xcode")) for l in labels):
                 side = "hosted"
+                hosted_jobs.append((j["status"], j.get("created_at")))
             else:
                 continue
             kind = kind_of(j.get("name", "")) or "tvos"
             share = 0.5 if j["status"] == "in_progress" else 1.0
             backlog[side] += MINUTES[side][kind] * share
             counts[side] += 1
-    return backlog, counts, mac_jobs
+    return backlog, counts, mac_jobs, hosted_jobs
 
 
 def self_test():
@@ -213,6 +243,36 @@ def self_test():
     if got != dict(core="hosted", tvos="hosted", ios="hosted"):
         bad += 1
         print(f"FAIL Mac offline: got {got}", file=sys.stderr)
+    # GitHub's 5 runners taken: what would go there waits in the Mac's line.
+    full_cases = [
+        # need, mac minutes, hosted minutes, GitHub jobs, Mac online -> want
+        (dict(core=True, tvos=True, ios=False), 75, 0, 5, True, dict(core="mac", tvos="mac", ios="mac")),
+        # One free: the first job decided (MangaCore) takes it, tvOS waits.
+        (dict(core=True, tvos=True, ios=False), 75, 0, 4, True, dict(core="hosted", tvos="mac", ios="mac")),
+        # Mac off: GitHub anyway, full or not (the retry catches a drop).
+        (dict(core=True, tvos=True, ios=True), 0, 400, 5, False, dict(core="hosted", tvos="hosted", ios="hosted")),
+    ]
+    stall_now = datetime.datetime(2026, 12, 9, 12, 0, tzinfo=datetime.timezone.utc)
+    stall_cases = [
+        ([], False),                                                         # GitHub idle
+        ([("in_progress", "2026-12-09T11:00:00Z")] * 2, False),             # 2 running: room
+        ([("queued", "2026-12-09T11:55:00Z")], False),                      # waiting 5 min: normal
+        ([("in_progress", "2026-12-09T11:00:00Z"), ("queued", "2026-12-09T11:45:00Z")], True),  # 15 min: short
+        ([("in_progress", "2026-12-09T11:00:00Z")] * 5, True),              # all 5 taken
+    ]
+    for jobs, want in stall_cases:
+        if hosted_full(jobs, stall_now) != want:
+            bad += 1
+            print(f"FAIL hosted_full({jobs}): want {want}", file=sys.stderr)
+    # Stalled with room on paper: still the Mac while it's online.
+    if assign(dict(core=True), {"mac": 300, "hosted": 0}, hosted_jobs=1, stalled=True)["core"] != "mac":
+        bad += 1
+        print("FAIL stalled GitHub should send MangaCore to the Mac", file=sys.stderr)
+    for need, mac, hosted, n, online, want in full_cases:
+        got = assign(need, {"mac": mac, "hosted": hosted}, mac_online=online, hosted_jobs=n)
+        if got != want:
+            bad += 1
+            print(f"FAIL GitHub {n}/{HOSTED_CAP} busy, Mac online={online}: got {got}, want {want}", file=sys.stderr)
     now = datetime.datetime(2026, 12, 9, 12, 0, tzinfo=datetime.timezone.utc)
     online_cases = [
         ([], True),                                                # nothing to go by: on
@@ -245,19 +305,20 @@ def self_test():
             or kind_of("iOS app build and smoke tests") != "ios":
         bad += 1
         print("FAIL job names in ci.yml no longer match JOB_NAMES", file=sys.stderr)
-    total = len(cases) + len(online_cases) + len(daily_cases) + 1
+    total = len(cases) + len(online_cases) + len(daily_cases) + len(full_cases) + len(stall_cases) + 2
     print(f"{total - bad}/{total} cases pass", file=sys.stderr)
     return 1 if bad else 0
 
 
 def mac_state():
-    """(backlog, counts, online, how): other runs' macOS jobs and whether
-    the Mac is online, as main() and --daily need them."""
+    """(backlog, counts, online, how, stalled): other runs' macOS jobs,
+    whether the Mac is online and whether GitHub is full, as main() and
+    --daily need them."""
     try:
-        backlog, counts, mac_jobs = load()
+        backlog, counts, mac_jobs, hosted_jobs = load()
     except Exception as e:  # API trouble: GitHub, which is always there
         print(f"Couldn't count running jobs ({e}); everything on GitHub", file=sys.stderr)
-        backlog, counts, mac_jobs = {"mac": 10 ** 6, "hosted": 0}, {"mac": 0, "hosted": 0}, []
+        backlog, counts, mac_jobs, hosted_jobs = {"mac": 10 ** 6, "hosted": 0}, {"mac": 0, "hosted": 0}, [], []
     online, how = None, ""
     token = os.environ.get("CI_RUNNERS_TOKEN", "")
     if token:
@@ -271,7 +332,11 @@ def mac_state():
     print(f"Mac {'online' if online else 'OFF, everything on GitHub'} ({how})", file=sys.stderr)
     print(f"Waiting or running: Mac {counts['mac']} jobs (~{backlog['mac'] / MAC_CAP:.0f} min line), "
           f"GitHub {counts['hosted']} jobs (~{backlog['hosted'] / HOSTED_CAP:.0f} min line)", file=sys.stderr)
-    return backlog, counts, online, how
+    stalled = hosted_full(hosted_jobs, datetime.datetime.now(datetime.timezone.utc))
+    if stalled:
+        print(f"GitHub full ({HOSTED_CAP} jobs, or one waiting {HOSTED_STALL_MIN}+ min): "
+              f"{'new jobs join the Mac line' if online else 'Mac off, GitHub anyway'}", file=sys.stderr)
+    return backlog, counts, online, how, stalled
 
 
 def daily_side(backlog, online):
@@ -283,7 +348,7 @@ def main():
     if sys.argv[1:] == ["--self-test"]:
         return self_test()
     if sys.argv[1:] == ["--daily"]:
-        backlog, _, online, _ = mac_state()
+        backlog, _, online, _, _ = mac_state()
         side = daily_side(backlog, online)
         print(f"Daily tvOS pieces: {'the Mac' if side == 'mac' else 'GitHub'} "
               f"(Mac line limit {DAILY_MAC_WAIT_MIN} min)", file=sys.stderr)
@@ -293,8 +358,8 @@ def main():
     for a in sys.argv[1:]:
         k, _, v = a.partition("=")
         need[k] = v == "true"
-    backlog, _, online, _ = mac_state()
-    where = assign(need, backlog, mac_online=online)
+    backlog, counts, online, _, stalled = mac_state()
+    where = assign(need, backlog, mac_online=online, hosted_jobs=counts["hosted"], stalled=stalled)
     print(f"iOS on GitHub {'allowed' if IOS_ON_GITHUB else 'off'}", file=sys.stderr)
     for job in ("core", "tvos", "ios"):
         print(f"{job}_where={where[job]}")
