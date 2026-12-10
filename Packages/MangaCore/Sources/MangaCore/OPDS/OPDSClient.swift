@@ -523,6 +523,11 @@ extension OPDSClient: DownloadsBookFiles {
         guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
         return try await download.section(index)
     }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
+        return try await download.document(index)
+    }
 }
 
 /// Series ids: `f:<feed URL>` for a folder, `b:<encoded OPDSBook>` for a

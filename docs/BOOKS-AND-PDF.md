@@ -229,6 +229,50 @@ Suwayomi goes through the image readers; format labels don't apply.
     section is kept locally (as a fraction of the section), so reopening a
     book lands on the same screen page even after the font size changes.
 
+## Book engine
+
+iPhone and iPad draw EPUB and text books with WebKit; Apple TV, which has
+no WebKit, with the TextKit renderer above (John, 2026-12-05: "whichever's
+the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
+
+- **The page.** `BookProviding.bookDocument(_:of:)` hands over a section
+  as the web engine loads it (`BookDocument`): an unpacked EPUB's own
+  XHTML file, Kavita's HTML page, or a small page made from plain text or
+  a picture. A server that returns `nil` is read with the TextKit
+  renderer instead, for the whole chapter.
+- **One web view per section** (`BookWebSection`, `App/Sources-iOS/BookWeb/`).
+  The current section and its neighbours stay loaded in `BookWebStage`, so
+  turning into the next section is instant. A turn sets the scroll
+  position; nothing is drawn again. Web views are reused (`BookWebPool`): one is made
+  shortly after launch and pages go back to the pool when they're done,
+  because starting a new web content process for each page took seconds.
+- **Pages.** The app's own script sets a style on the page: CSS columns as
+  wide as `BookPageGeometry`'s, the reader's text size, line spacing,
+  theme colours and margins (`!important`, so they win over the book's),
+  horizontal writing. It waits for the book's fonts, then measures the
+  page count (content width over screen width), the page of every `id`
+  (Contents entries) and of every picture (Images).
+- **Fonts.** The page's font is the one picked for the book's script
+  (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
+  block quotes use the quote face. WebKit can't see fonts the app
+  registers for itself, so the fonts it ships load into the page as
+  `@font-face` rules from `atobook://appfont/` (`BookWebFonts`). The
+  book's own fonts still win where its CSS names them. Text colour is
+  the picked one or the theme's. A page with no `lang` gets the book's
+  script, and the first page's text tells the script when the book
+  doesn't say.
+- **Loading safely.** Pages load under the app's `atobook:` scheme
+  (`BookWebResources`): a book on the device reads only files inside its
+  own folder; a Kavita page fetches from the server address the app was
+  given, signed in. Web addresses never load (`BookWebRules`), links don't
+  navigate, and the book's scripts are off. The page takes no touches:
+  taps, swipes and holds go to the reader's own controls.
+- **VoiceOver.** `book.page` reads the text on the screen page.
+- **Open time** is measured from the reader appearing to the first page on
+  screen (`BookOpenTiming`, `-turnTimingLog`). `BookOpenSpeedUITests` opens
+  a long chapter (about 200,000 characters) three times and fails if the
+  first open takes 1.5 s or more, or the faster reopen 0.8 s or more. It first waits for the web view the app makes a second after launch (`book-web-warm` in the log), as a person opens a book later than that.
+
 ## PDF chapters (the outline)
 
 A PDF's own chapter list is its outline (the Bookmarks sidebar in a PDF
