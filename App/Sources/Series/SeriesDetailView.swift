@@ -1254,10 +1254,20 @@ private struct ChapterRow: View {
                             .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
                             .lineLimit(2) // full-text: long-press menu
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
-                        Text(touchDetail)
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1) // full-text: long-press menu
+                        if let failure = downloadFailure {
+                            // A failed download says why, where the
+                            // details were; the orange arrow retries.
+                            Text(failure)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.orange)
+                                .lineLimit(2) // full-text: Downloads screen queue
+                                .accessibilityIdentifier("chapter.downloadFailed")
+                        } else {
+                            Text(touchDetail)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1) // full-text: long-press menu
+                        }
                     }
                     Spacer(minLength: 0)
                     if let badge = chapter.format?.badge {
@@ -1313,10 +1323,12 @@ private struct ChapterRow: View {
         }
     }
 
-    /// Swipe left: Download, or Delete Download once it's on the device.
+    /// Swipe left shows a button: Download, or Delete once it's on the
+    /// device. Only a tap on that button does it.
     private var swipe: ChapterSwipeAction {
         let onDevice = download?.state.isOnDevice ?? false
         return ChapterSwipeAction(title: onDevice ? "Delete Download" : "Download",
+                                  shortTitle: onDevice ? "Delete" : "Download",
                                   systemImage: onDevice ? "trash" : "arrow.down.circle",
                                   tint: onDevice ? .red : AppColor.tintFill,
                                   isEnabled: download.map { onDevice || $0.canDownload } ?? false,
@@ -1411,6 +1423,12 @@ private struct ChapterRow: View {
     #endif
 
     #if os(iOS)
+    /// "Download failed: no connection", for a chapter whose download gave up.
+    private var downloadFailure: String? {
+        guard case .failed(let message)? = download?.state else { return nil }
+        return DownloadRowState.failureLine(message)
+    }
+
     /// "Nov 15, 2023 · 20 pages · Kizen Manga" (`Chapter.detailLine`): the
     /// date first, the group last, so the group is what gets cut.
     private var touchDetail: String { chapter.detailLine(group: group) }
