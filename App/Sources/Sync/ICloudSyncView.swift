@@ -16,7 +16,9 @@ struct ICloudSyncView: View {
                 Toggle("Sync with iCloud", isOn: isOn)
                     .disabled(!sync.isAvailableInBuild)
                     .accessibilityIdentifier("icloud.toggle")
-                LabeledContent("Status", value: statusText)
+                LabeledContent("Status") {
+                    Text(statusText).foregroundStyle(statusColor)
+                }
                     .accessibilityIdentifier("icloud.status")
                 if let last = sync.lastSyncAt {
                     LabeledContent("Last synced", value: last.formatted(date: .abbreviated, time: .shortened))
@@ -69,6 +71,15 @@ struct ICloudSyncView: View {
             }
         }
         .settingsPage("iCloud Sync and Backup", systemImage: "icloud")
+    }
+
+    /// Up to date green, Couldn't sync red, the rest grey (John, 2026-12-06).
+    private var statusColor: Color {
+        switch sync.phase {
+        case .upToDate: return AppColor.successText
+        case .failed: return AppColor.errorText
+        default: return .secondary
+        }
     }
 
     private var statusText: String {

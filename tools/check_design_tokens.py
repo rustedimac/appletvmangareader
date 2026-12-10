@@ -30,6 +30,18 @@ Rules for App/Sources and App/Sources-iOS (see docs/DESIGN_GUIDE.md and docs/CON
    Shared/Design. Lists of rows on iPhone and iPad are inset-grouped (a
    `Form`, `RowCard`, `cardRow`) and navigation rows use `rowChevron()`.
    `// row-ok: <reason>` allows one line (e.g. tvOS-only code).
+9. colour: brand colours come from AppColor (Shared/Design/AppColor.swift,
+   generated from docs/colors/tokens.json by tools/make_color_assets.py)
+   or the tint (`.tint`, `Color.accentColor`). Rejected: a literal colour
+   (`Color(red:…)`, `UIColor(hue:…)`, a "#RRGGBB" or 0xRRGGBB value);
+   system blue or orange (orange is reading progress only, so it's
+   `AppColor.progress`, `AppColor.badge` or `AppColor.accentText`; blue
+   was the old progress bar); `.borderedProminent` (use
+   `filledButtonStyle()`, the deeper violet that keeps a white label
+   readable); a literal hue as a control's tint (`.tint(.purple)`).
+   Apple's status colours (`.green`, `.red`, `.yellow`) and neutrals
+   (`.black`, `.white`, `Color(white:)`) are fine. `// color-ok: <reason>`
+   allows one line (page themes, code-drawn test patterns).
 
 To allow one line anyway, end it with `// design-ok: <reason>`.
 
@@ -70,15 +82,30 @@ RULES = {
                       "literal side margin; use screenMargins() / readableFormColumn() / tvPadding (ScreenLayout.swift)"),
     "row-list": (re.compile(r"\.listStyle\(\s*(\.plain|PlainListStyle)|\"chevron\.right\""),
                  "plain list or hand-drawn chevron; use an inset-grouped list, RowCard and rowChevron()"),
+    "colour": (re.compile(r"\b(UI|CG)?Color\(\s*(red|hue|hex)\s*:"
+                          r"|\"#[0-9A-Fa-f]{6}\b|\b0x[0-9A-Fa-f]{6}\b"
+                          r"|\.(blue|orange)\b|systemBlue|systemOrange"
+                          r"|\.borderedProminent\b"
+                          r"|\.tint\(\s*(Color\.)?(purple|indigo|pink|teal|cyan|mint|brown)\b"),
+               "literal or off-brand colour; use AppColor (tokens.json), .tint, or filledButtonStyle()"),
 }
 # Rules with their own allow comment, and the folders they skip.
-RULE_ALLOW = {"screen-margin": "margin-ok:", "row-list": "row-ok:"}
-RULE_SKIP_DIRS = {"screen-margin": ("App/Sources/Reader/", "App/Sources/Shared/Design/ScreenLayout.swift"), "row-list": ("App/Sources/Shared/Design/",)}
+RULE_ALLOW = {"screen-margin": "margin-ok:", "row-list": "row-ok:", "colour": "color-ok:"}
+RULE_SKIP_DIRS = {"screen-margin": ("App/Sources/Reader/", "App/Sources/Shared/Design/ScreenLayout.swift"), "row-list": ("App/Sources/Shared/Design/",),
+                  "colour": ("App/Sources/Shared/Design/AppColor.swift",)}
 
 # (file, rule) -> problems allowed. Only for files open PRs are changing;
 # fix them once those PRs merge. Keep this list shrinking.
-# Empty since 2026-11-28: the reader cases were fixed after #67 merged.
-BASELINE = {}
+# 2026-11-28 to 2026-12-06: empty (the reader cases were fixed after #67).
+# colour (rule 9, 2026-12-06): the
+# avatar palette, the sepia book theme, the demo pages (ink palette, touch
+# marks), the JLPT level colours and an OCR mask draw literal hues.
+BASELINE = {
+    ("App/Sources-iOS/AnnotationGestureDemo.swift", "colour"): 4,
+    ("App/Sources-iOS/Lookup/PageTextRecognizer.swift", "colour"): 1,
+    ("App/Sources/Profiles/ProfileAvatarView.swift", "colour"): 8,
+    ("App/Sources/Reader/Demo/ReaderDemo.swift", "colour"): 2,
+}
 
 counts = collections.Counter()
 lines_by_key = collections.defaultdict(list)

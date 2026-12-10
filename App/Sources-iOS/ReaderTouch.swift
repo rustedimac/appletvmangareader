@@ -714,7 +714,7 @@ struct ReaderPageSlider: View {
                 Capsule().fill(.white.opacity(0.25))
                     .frame(height: Self.track)
                     .padding(.horizontal, inset)
-                Capsule().fill(.tint)
+                Capsule().fill(AppColor.progress)
                     .frame(width: rtl ? geo.size.width - inset - x : x - inset, height: Self.track)
                     .offset(x: rtl ? x : inset)
                 Circle().fill(.white)

@@ -657,12 +657,12 @@ struct PitchAccentView: View {
                         .font(.subheadline)
                         .padding(.vertical, Space.xxs)
                         .overlay(alignment: pitch.pattern[index] ? .top : .bottom) {
-                            Rectangle().fill(Color.orange).frame(height: 1.5)
+                            Rectangle().fill(Color.secondary).frame(height: 1.5) // grey: not tappable, orange is reading progress (John 2026-12-06)
                         }
                         .overlay(alignment: .trailing) {
                             // The step between a high and a low mora.
                             if index + 1 < pitch.pattern.count, pitch.pattern[index] != pitch.pattern[index + 1] {
-                                Rectangle().fill(Color.orange).frame(width: 1.5)
+                                Rectangle().fill(Color.secondary).frame(width: 1.5)
                             }
                         }
                 }
@@ -708,7 +708,7 @@ struct LookupDictionaryStatus: View {
             switch model.state {
             case .notInstalled, .failed:
                 Button(downloadTitle) { model.download() }
-                    .buttonStyle(.borderedProminent)
+                    .filledButtonStyle()
                     .accessibilityIdentifier("lookup.dictionary.download")
                 if case .failed(let error) = model.state {
                     Text(LookupDictionaryState.message(for: error))
@@ -994,7 +994,7 @@ enum LookupWordColors {
         switch level {
         case 5: return .green
         case 4: return .teal
-        case 3: return .blue
+        case 3: return .blue // color-ok: JLPT level hue, a data category, not a control
         case 2: return .purple
         default: return .pink
         }
@@ -1004,7 +1004,7 @@ enum LookupWordColors {
     /// progress and red problems.
     static func color(_ kind: LookupWordKind) -> Color {
         switch kind {
-        case .noun: return .blue
+        case .noun: return .blue // color-ok: part-of-speech hue (John, PR 391), a data category
         case .verb: return .green
         case .adjective: return .purple
         case .adverb: return .teal

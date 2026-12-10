@@ -235,7 +235,7 @@ struct ReaderPageStrip: View {
                     .overlay {
                         if isCurrent {
                             RoundedRectangle(cornerRadius: Radius.small)
-                                .strokeBorder(Color.accentColor, lineWidth: 3)
+                                .strokeBorder(AppColor.progress, lineWidth: 3) // where you are in the book: orange
                         }
                     }
                     .overlay(alignment: .topTrailing) {
