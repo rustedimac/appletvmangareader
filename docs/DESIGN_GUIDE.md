@@ -531,6 +531,21 @@ scroll left the focused row at the bottom edge, every Down, even held,
 waited about 0.6 s for the slide to bring the next row in (John, 2026-12-09).
 Up, Left, Right and jumps keep the system's scroll.
 
+Apple TV library grids are their full length from the start: past the
+loaded posters, blank posters (the cover's placeholder gradient, no title)
+fill the grid up to the library's count, and turn into posters as their
+pages arrive. A blank poster coming on screen loads pages until they reach
+it, so a fast scroll can go to the end. Without them the scroll bar sprang
+back up each time a page added rows, and a fast scroll stopped at the last
+loaded poster (John, 2026-12-09). Only for a library with a known count and
+no filters (the count doesn't count filters); iPhone and iPad page as
+before.
+
+Where the A–Z bar shows, Apple TV's own fast-scroll index (a column of dots
+and a round marker at the right edge) is hidden, since the two drew over
+each other; the A–Z bar is the index there (John, 2026-12-09). Fast
+scrolling itself is the system's.
+
 Under each poster: only the title (`.caption`, two lines, always reserving
 both). Home rows add one `.caption2` line saying where the series lives,
 "Server · Library" (`showsPlace`; the server part follows Customize Home's

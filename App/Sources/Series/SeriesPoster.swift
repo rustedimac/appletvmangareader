@@ -9,6 +9,8 @@ enum PosterMetrics {
     /// How much `.posterButtonStyle()` scales a focused poster (measured
     /// on tvOS 26: about 1.1).
     static let focusScale: CGFloat = 1.1
+    /// The gap between a poster's cover and its title.
+    static var cellSpacing: CGFloat { platformValue(tv: 14, touch: Space.xs) }
 
     /// How far the title under a poster moves down while the poster has
     /// focus: the half of the scale-up that grows below the cover, plus a
@@ -91,7 +93,7 @@ struct SeriesPoster: View {
             .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
 
-    private var cellSpacing: CGFloat { platformValue(tv: 14, touch: Space.xs) }
+    private var cellSpacing: CGFloat { PosterMetrics.cellSpacing }
 
     /// The cover and the lines under it.
     ///
@@ -782,6 +784,10 @@ struct SeriesGrid: View {
     /// scrolls on so the rows below the focused one are built
     /// (`GridFocusFollower`).
     var scrollProxy: ScrollViewProxy? = nil
+    /// Blank posters after the loaded ones, so the grid is as long as the
+    /// whole library before every page has come (`PosterSlot`). `onShow`
+    /// gets their places too, counted on from the last series.
+    var reservedSlots = 0
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
@@ -821,6 +827,12 @@ struct SeriesGrid: View {
                     .onDisappear { built.disappeared(index) }
                     #endif
             }
+            // Ids are the places in the list, so a slot keeps its id until
+            // a page fills it.
+            ForEach(series.count..<(series.count + max(0, reservedSlots)), id: \.self) { place in
+                PosterSlot(showsAuthor: model.browsePreferences.showsAuthor)
+                    .onAppear { onShow(place) }
+            }
         }
         // minWidth 0: the frame takes the width it's offered, never the
         // grid's own. Otherwise a grid laid out for a wider first pass (the
@@ -843,6 +855,42 @@ struct SeriesGrid: View {
             }
         }
         #endif
+    }
+}
+
+/// A blank poster for a series whose page hasn't loaded yet: the cover's
+/// empty card and the room its title takes, the same size as a
+/// `SeriesPoster` in the same grid, so the grid is its full length from
+/// the start (`LibraryPager.reservedSlots`). Not focusable; the page loads
+/// before focus gets there, or when the slot comes on screen.
+struct PosterSlot: View {
+    @Environment(\.posterWidth) private var width
+    /// The grid shows an author line under each title.
+    var showsAuthor = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PosterMetrics.cellSpacing) {
+            LinearGradient(colors: [PosterPlaceholder.top, PosterPlaceholder.bottom], startPoint: .top, endPoint: .bottom)
+                .frame(width: width, height: width * 1.5)
+                #if os(tvOS)
+                // About the corners the card button style gives a cover.
+                .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+                #endif
+            // The caption's room, as `SeriesPoster` reserves it: two title
+            // lines, and the author line where the grid shows one.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(" ")
+                    .textStyle(width < PosterMetrics.width ? .badge : .caption)
+                    .lineLimit(2, reservesSpace: true) // full-text: hidden spacer, no text
+                    .fixedSize(horizontal: false, vertical: true)
+                if showsAuthor {
+                    Text(" ").textStyle(.badge).lineLimit(1) // full-text: hidden spacer, no text
+                }
+            }
+            .frame(width: width, alignment: .leading)
+            .hidden()
+        }
+        .accessibilityHidden(true)
     }
 }
 
