@@ -434,7 +434,7 @@ private struct ServerTag: View {
 
     var body: some View {
         Text(name)
-            .textStyle(.badge) { $0.bold() }
+            .textStyle(.badge, weight: .bold)
             .lineLimit(1) // full-text: long-press menu (server line); Apple TV: the series page names the server
             .truncationMode(.middle) // full-text: long-press menu (server line)
             .padding(.horizontal, 10) // margin-ok: inside a badge
@@ -520,7 +520,7 @@ struct CoverTag: View {
 
     var body: some View {
         Text(text)
-            .textStyle(.badge) { $0.bold() }
+            .textStyle(.badge, weight: .bold)
             .monospacedDigit()
             .lineLimit(1) // full-text: fixed label
             .fixedSize()

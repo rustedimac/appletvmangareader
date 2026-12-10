@@ -13,6 +13,7 @@ struct MangaReaderApp: App {
         AudioSessionSetup.configure()
         #if os(iOS)
         FolderBookmarks.install()
+        AppFont.assertRegistered()
         #endif
         let model = AppModel.live()
         let cloudSync = CloudSyncController(model: model)

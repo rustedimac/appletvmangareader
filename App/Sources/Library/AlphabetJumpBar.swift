@@ -97,7 +97,7 @@ struct AlphabetJumpBar: View {
                     // Hangul jamo draw thinner than Latin and kana at the
                     // same weight, so they're a step heavier.
                     Text(letter)
-                        .font(TextStyle.badge.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .semibold))
+                        .font(TextStyle.indexLetter(weight: AlphabetIndex.group(of: letter) == .hangul ? .heavy : .semibold))
                         .scaleEffect(AlphabetJumpBar.glyphScale(letter))
                         .foregroundStyle(.secondary)
                         .frame(width: AlphabetJumpMetrics.letterWidth * textScale, height: layout.rowHeight)
