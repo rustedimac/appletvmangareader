@@ -7,3 +7,4 @@ WelcomeLayoutUITests
 ScrollIndicatorUITests
 SharedDeviceUITests
 CoverTagsUITests
+OnDeckMorphUITests

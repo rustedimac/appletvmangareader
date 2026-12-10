@@ -12,11 +12,42 @@ viewer to the bottom row right above the menu in a widget form."
   except Read Aloud's controls for an EPUB when a Read Aloud player is set.
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
-- A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action).
+- A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
+  it keeps moving off the way it was swiped and fades out as it goes, never
+  sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.
 - Finishing the last chapter takes it off. Opening another series replaces it.
 - Continue Reading on Home stays as it was: On Deck is the one book you just
   closed, Continue Reading is the list of everything started.
 - Apple TV: not for now (John, 2026-12-05). Its readers don't record entries.
+
+## Closing into the bar (`OnDeckMorph`)
+
+John, 2026-12-09: "when i close the reader, I'd like the reader UI to 'morph'
+into the on deck row a bit like a genie effect."
+
+- When a close leaves the series On Deck (Close, swipe down or right, ⌘W, in
+  the image readers and the book reader), the reader, bars and all, is
+  pictured as it is on screen and dismissed at once with no slide. The
+  picture is drawn over the app in a pass-through window, in 160 strips a
+  few points tall, each placed by MangaCore `OnDeckGenie`:
+  - **Funnel** (first 45%): the sides bend in toward the bar along an
+    S-curve, full width at the top to the bar's width at its top, and the
+    bottom comes up to the bar's bottom.
+  - **Slide** (from 20% to the end): the top comes down to the bar's top,
+    so the page flows down through the funnel.
+  - The neck pinches in by up to 22% of the bar's width mid-way, so the
+    iPhone bar (nearly the screen's width) still reads as squeezing in.
+  - 0.5 s, ease in and out. The bar is clear meanwhile and appears in place
+    without its slide up; in the last 0.16 s the picture fades out as the
+    bar fades in.
+- After a swipe to close it starts from where the finger left the reader
+  (`ReaderCloseDrag.visualFrame`), with no slide off the screen first
+  (`ReaderCloseDrag.morphsOnClose`).
+- **Reduce Motion:** nothing moves: the picture fades out while the bar
+  fades in (0.25 s).
+- A close that doesn't leave it On Deck (end of the last chapter, On Deck
+  off, a Hidden series) closes as before. With no bar to aim at, a
+  cross-fade.
 
 ## Where it sits
 
@@ -77,4 +108,4 @@ alone, so the title stays readable. `-demoReadAloud` installs a stand-in for tes
 
 - `-demoOnDeck` puts Demo Kavita's series 1, chapter 3 On Deck; `-demoOnDeck epub`
   marks it an EPUB. UI tests start with nothing On Deck (in-memory store).
-- MangaCore `OnDeckTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-67.
+- MangaCore `OnDeckTests` and `OnDeckGenieTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-67 and IOS-70.

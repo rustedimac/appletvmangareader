@@ -27,6 +27,11 @@ final class ReaderCloseDrag {
     private(set) var isLeaving = false
     /// The reader's size, for `progress`.
     @ObservationIgnored var size: CGSize = .zero
+    /// Whether closing now leaves the reader On Deck, where it closes into
+    /// the bar (`OnDeckMorph`): then a swipe that closes skips its slide off
+    /// the screen and the reader morphs from where the finger left it. Set
+    /// by the reader once its session exists.
+    @ObservationIgnored var morphsOnClose: (() -> Bool)?
 
     /// 0 at rest, 1 a full screen away.
     var progress: CGFloat {
@@ -57,6 +62,11 @@ final class ReaderCloseDrag {
     func finish(close: @escaping () -> Void) {
         guard !isLeaving else { return }
         isLeaving = true
+        if morphsOnClose?() == true {
+            // Into the On Deck bar from here (John, 2026-12-09).
+            close()
+            return
+        }
         let sideways = offset.width > offset.height
         // A screen and a bit past the finger, so the shrunken page's top
         // edge clears the bottom (or its left edge the right side) too.
@@ -72,6 +82,23 @@ final class ReaderCloseDrag {
             instant.disablesAnimations = true
             withTransaction(instant) { close() }
         }
+    }
+
+    /// How small the reader is drawn at `progress`: 85% about a third of
+    /// the way down, full size with Reduce Motion.
+    static func scale(progress: CGFloat, reduceMotion: Bool) -> CGFloat {
+        reduceMotion ? 1 : 1 - min(0.15, progress * 0.4)
+    }
+
+    /// Where the page and bars are drawn now, for a reader filling `bounds`:
+    /// offset by the pull, then scaled about the middle
+    /// (`readerCloseDragEffect`).
+    func visualFrame(in bounds: CGRect, reduceMotion: Bool) -> CGRect {
+        let scale = Self.scale(progress: progress, reduceMotion: reduceMotion)
+        let width = bounds.width * scale, height = bounds.height * scale
+        return CGRect(x: bounds.midX - width / 2 + offset.width * scale,
+                      y: bounds.midY - height / 2 + offset.height * scale,
+                      width: width, height: height)
     }
 
     /// Quick, no bounce, like a page that didn't turn.
@@ -115,7 +142,7 @@ private struct ReaderCloseDragEffect: ViewModifier {
             // Shrinks to 85% about a third of the way (not with Reduce
             // Motion). With its own ground it also fades to half a screen
             // down; over a backdrop the page stays solid and slides out.
-            .scaleEffect(reduceMotion ? 1 : 1 - min(0.15, progress * 0.4))
+            .scaleEffect(ReaderCloseDrag.scale(progress: progress, reduceMotion: reduceMotion))
             .opacity(backdrop == nil ? 1 - min(0.5, Double(progress)) : 1)
             .background {
                 if let backdrop {

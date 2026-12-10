@@ -302,7 +302,10 @@ is and fades, so the screen the reader was opened from shows through, like
 closing a photo in Photos (John, 2026-12-04 and 2026-12-06). In the book
 reader the paper is the page, so it moves and fades with the text. Let go far
 enough down (or quickly) and the page carries on down until it's off the
-screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
+screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`).
+When the close leaves the series On Deck, the reader instead closes into the
+On Deck bar from where the finger left it (docs/ON_DECK.md, "Closing into the
+bar"). It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)

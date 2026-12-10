@@ -666,14 +666,23 @@ final class BookReaderSession {
         galleryTask?.cancel()
     }
 
+    private var isLastChapter: Bool { chapterIndex.map { $0 + 1 >= chapters.count } ?? true }
+
+    /// Whether closing now leaves the book On Deck (`noteOnDeck`). The swipe
+    /// to close asks before it moves the reader, so the book can close into
+    /// the bar instead of sliding off (`OnDeckMorph`).
+    var goesOnDeckOnClose: Bool {
+        loadState == .loaded && sectionCount > 0
+            && OnDeckRule.keeps(chapterFinished: isAtEnd || edge == .end, isLastChapter: isLastChapter)
+    }
+
     /// Leaves the book On Deck (iPhone and iPad) unless it closed at the end
     /// of its last chapter. The label is the book's section title when it
     /// has one, else how far in it is.
     private func noteOnDeck() {
         guard loadState == .loaded, sectionCount > 0 else { return }
-        let isLast = chapterIndex.map { $0 + 1 >= chapters.count } ?? true
         model.noteReaderClosed(series: series, chapter: chapter, chapterCount: chapters.count,
-                               isLastChapter: isLast, chapterFinished: isAtEnd || edge == .end,
+                               isLastChapter: isLastChapter, chapterFinished: isAtEnd || edge == .end,
                                page: cursor.section, pageCount: sectionCount, percent: percent,
                                sectionTitle: currentTOCEntry?.title)
     }
