@@ -91,6 +91,19 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(updated.map(\.title), ["Fresh"])
     }
 
+    func testContinueReadingSkipsFinishedSeries() async throws {
+        // HOM-10: a series with every chapter read doesn't take a place.
+        mock.onGraphQL("LAST_READ_AT", body: """
+        {"data":{"chapters":{"nodes":[
+          {"lastReadAt":"1732500000","manga":{"id":5,"title":"Done","unreadCount":0,"chapters":{"totalCount":12}}},
+          {"lastReadAt":"1732400000","manga":{"id":6,"title":"Reading","unreadCount":3,"chapters":{"totalCount":12}}},
+          {"lastReadAt":"1732300000","manga":{"id":7,"title":"No Counts"}}
+        ]}}}
+        """)
+        let reading = try await client.feed(.continueReading, limit: 2)
+        XCTAssertEqual(reading.map(\.title), ["Reading", "No Counts"])
+    }
+
     func testNewlyAddedQuery() async throws {
         mock.onGraphQL("IN_LIBRARY_AT", body: #"{"data":{"mangas":{"nodes":[{"id":9,"title":"New One","chapters":{"totalCount":42}},{"id":10,"title":"Older"}]}}}"#)
         let items = try await client.feed(.newlyAdded, limit: 5)
