@@ -93,8 +93,8 @@ stats are built from. The Stats calendar's day page lists them by series.
   the end of `seriesKeys` (the list was lost) keeps its time as a forgotten
   series.
 - Removing a server blanks its entries in `seriesKeys`: the time stays, the
-  series is forgotten. Clear History & Stats empties the sittings with the
-  day log.
+  series is forgotten. Clear History & Stats with Reading Time picked
+  removes sittings with the days they are in.
 - Sync and backups: `readingSessions` records, one per profile, day and
   device, like `readingDay`. A record names series by their keys, not by
   index, so each device keeps its own `seriesKeys`.
@@ -110,8 +110,26 @@ never saved, so guests leave no history or stats behind.
 - Removing a series from History hides it there only (`hiddenFromHistory`
   keeps when). Reading it again afterwards brings it back. Progress, read state
   and the server are never touched.
-- Clear History & Stats (Settings) empties the reading log and sets
-  `historyClearedAt`; History then shows only series read after it.
+- Clear History & Stats (Settings > History and Stats, `ClearHistoryView`)
+  is a page with choices (`ClearChoices`, `AppState.clearHistoryAndStats`).
+  It opens each time with Time Range on All Time, History List on and
+  Reading Time off; Clear asks first and goes back to Settings.
+  - Time Range: Last Hour, Today, Last 7 Days, Last 30 Days, All Time. The
+    day ranges start at local midnight and count today.
+  - History List: over All Time it sets `historyClearedAt`, so History
+    shows only series read after it; over a shorter range each series read
+    since the range began gets a `hiddenFromHistory` date, like Remove from
+    History, and comes back when read again.
+  - Reading Time: over All Time it empties the reading log and the
+    sittings; over a day range it drops those days; over Last Hour it
+    drops the sittings whose last page turn is in the hour and takes
+    their time, pages and chapters off their days. Chapters counted with
+    no sitting (books) stay in that case.
+  - Progress, read chapters, favorites and bookmarks are never touched,
+    so Chapters Read, Series Read and Up to Date keep their counts.
+  - Tests: `HistoryClearTests`, `BookmarksUITests.testClearHistoryAsksFirst`
+    (Apple TV), `LargeScreenLayoutUITests.testClearHistoryKeepsReadingTimeByDefault`
+    (iPhone, iPad).
 - Removing a server drops its History hides; time already read stays in the
   stats.
 

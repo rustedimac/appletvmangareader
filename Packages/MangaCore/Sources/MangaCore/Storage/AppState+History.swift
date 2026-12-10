@@ -97,20 +97,6 @@ public extension AppState {
         }
     }
 
-    /// Settings > Clear History & Stats: empties the reading log and
-    /// History. Progress, read state, favorites and bookmarks stay.
-    mutating func clearHistoryAndStats(profile: UUID, now: Date = Date()) {
-        mutateData(profile) { data in
-            var activity = data.activity ?? ReadingActivity()
-            activity.days = [:]
-            activity.sessions = [:]
-            activity.seriesKeys = []
-            activity.hiddenFromHistory = [:]
-            activity.historyClearedAt = now
-            data.activity = activity
-        }
-    }
-
     /// Collection > Stats for the profile. Read-state counts cover what the
     /// profile can see (`history`'s rules, without History's own hides and
     /// clear); favorites and bookmarks are the visible ones the caller passes.
