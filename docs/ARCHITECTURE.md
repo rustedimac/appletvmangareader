@@ -651,9 +651,12 @@ hold the accessors.
   (profile, and per server the client key and whether progress syncs; no
   hash values, unlike `contentKey`), saved after each finished reload, and
   forgotten for a server whose login changes or that is removed. A guest's
-  rows are never kept, and UI tests start empty. On Apple TV `LaunchSplash`
-  (RootView) covers the first load at launch and after a profile is
-  picked, starting as the launch screen's `LaunchBackground` color. On
+  rows are never kept, and UI tests start empty. On Apple TV
+  `TVLaunchSplashOverlay` (RootView) covers the first load at launch and
+  after a profile is picked: the launch screen's image (`TVLaunchFrame`)
+  holds until Home is ready, then the logo motion (`LaunchSplashMark`,
+  drawn from the logo masters in code) plays once per cold launch and the
+  splash fades, naming any server that didn't answer. On
   iPhone and iPad `LaunchMotionSplash` (App/Sources-iOS/Launch) starts as
   the launch screen (`LaunchScreen.storyboard`: the logo motion's first
   frame, `LaunchMark` on `LaunchBackdrop`), holds while Home loads, plays
