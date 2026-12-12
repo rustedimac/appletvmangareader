@@ -317,19 +317,19 @@ final class BookmarksUITests: XCTestCase {
     /// two switches, Clear asks first, and confirming goes back to Settings.
     func testClearHistoryAsksFirst() {
         launchLibrary(tab: "settings", extra: ["-demoHistory"])
+        // Straight down the form: a sideways press in the tab bar would
+        // change tabs.
         let row = element("settings.clearHistory")
-        for _ in 0..<30 where !row.exists {
-            remote.press(.down)
-            Thread.sleep(forTimeInterval: 0.3)
-        }
-        choose(row)
+        focus(row, .down, maxPresses: 40)
+        remote.press(.select)
         let clear = element("clearHistory.clear")
         XCTAssertTrue(clear.waitForExistence(timeout: 10), "Clear History & Stats didn't open")
         XCTAssertTrue(element("clearHistory.range").exists, "No Time Range row")
         XCTAssertTrue(element("clearHistory.history").exists, "No History List switch")
         XCTAssertTrue(element("clearHistory.readingTime").exists, "No Reading Time switch")
         attachScreenshot("clear-history")
-        choose(clear)
+        focus(clear, .down)
+        remote.press(.select)
         let confirm = element("clearHistory.confirm")
         XCTAssertTrue(confirm.waitForExistence(timeout: 8), "Clear didn't ask first")
         attachScreenshot("clear-history-confirm")
