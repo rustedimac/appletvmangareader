@@ -21,6 +21,8 @@ extension AppModel {
         // `-demoReleases`: Demo Suwayomi's series 1 has two release groups.
         let releases = ProcessInfo.processInfo.arguments.contains("-demoReleases")
         let longText = ProcessInfo.processInfo.arguments.contains("-demoLongText")
+        // `-demoVolumes`: Demo Kavita's chapters come in volumes of two.
+        let volumes = ProcessInfo.processInfo.arguments.contains("-demoVolumes")
         let latency = UITestingSeed.value(after: "-demoLatency").flatMap { Int($0) }.map { Duration.milliseconds($0) }
         // `-demoSeriesCount <n>` and `-demoCoverBase <url>`: a bigger library
         // with covers served from the Mac (GridScrollSpeedUITests).
@@ -40,6 +42,7 @@ extension AppModel {
                 // `-demoLongText`: those chapters get titles and team
                 // names too long for a row (FullTextUITests).
                 if longText && config.kind == .suwayomi { server.usesLongText = true }
+                if volumes && config.kind == .kavita { server.groupsVolumes = true }
                 return server
             }()
             demos[config.id] = base

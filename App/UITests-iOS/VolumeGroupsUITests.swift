@@ -1,0 +1,111 @@
+import XCTest
+
+/// Group by Volume on the series page. Demo Kavita's series 7
+/// (`-demoVolumes`) has 10 chapters: volumes of two for chapters 1-9 and
+/// chapter 10 in no volume, so the list shows Volume 1 to Volume 5 and
+/// Other Chapters. The series' "…" menu turns grouping off for that series
+/// and resets it to the default.
+final class VolumeGroupsUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    private func launch(_ extra: [String] = []) {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoVolumes",
+                               "-uiTestingOpenLink", "series:Demo Kavita:7"] + extra
+        app.launch()
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 15), "No series page")
+    }
+
+    private func header(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any)["series.volume.\(id)"]
+    }
+
+    private func snapshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Scrolls until the first volume header is on screen.
+    private func scrollToVolumes() {
+        let first = header("volume-1-0")
+        XCTAssertTrue(first.waitForExistence(slow: 10), "No Volume 1 header")
+        for _ in 0..<6 where !first.isHittable { app.swipeUp() }
+    }
+
+    /// The Group by Volume item: a Toggle in a Menu keeps its label.
+    private var groupItem: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Group by Volume'")).firstMatch
+    }
+
+    private func openMore() {
+        let more = app.buttons["series.more"]
+        XCTAssertTrue(more.waitForExistence(slow: 5), "No … menu")
+        more.tap()
+    }
+
+    func testChaptersListUnderTheirVolumes() {
+        launch()
+        scrollToVolumes()
+        XCTAssertTrue(header("volume-1-0").label.contains("Volume 1"))
+        XCTAssertTrue(header("volume-1-0").label.contains("2 chapters"))
+        snapshot("volumes-light")
+        app.swipeUp()
+        XCTAssertTrue(header("none-5").waitForExistence(slow: 5), "Chapter 10 is in no volume")
+        XCTAssertTrue(header("none-5").label.contains("Other Chapters"))
+        snapshot("volumes-light-end")
+    }
+
+    func testSeriesMenuTurnsGroupingOffAndResets() {
+        launch()
+        scrollToVolumes()
+        openMore()
+        XCTAssertTrue(groupItem.waitForExistence(slow: 5), "No Group by Volume item")
+        XCTAssertTrue(groupItem.label.contains("Default (On)"), groupItem.label)
+        snapshot("volumes-menu")
+        groupItem.tap()
+        XCTAssertTrue(header("volume-1-0").waitForNonExistence(timeout: 5), "Grouping off: one list")
+        XCTAssertTrue(app.buttons["chapter.7-1"].waitForExistence(slow: 5))
+        snapshot("volumes-off")
+
+        openMore()
+        let reset = app.buttons["series.more.groupByVolume.reset"].exists
+            ? app.buttons["series.more.groupByVolume.reset"] : app.buttons["Reset Group by Volume"].firstMatch
+        XCTAssertTrue(reset.waitForExistence(slow: 5), "No reset once the series has its own choice")
+        reset.tap()
+        XCTAssertTrue(header("volume-1-0").waitForExistence(slow: 5), "Back on the default: grouped")
+    }
+
+    func testVolumesInDark() {
+        launch(["-uiTestingAppearance", "dark"])
+        scrollToVolumes()
+        snapshot("volumes-dark")
+    }
+
+    /// Sideways (iPad shows the page in its reading column).
+    func testVolumesLandscape() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch()
+        scrollToVolumes()
+        snapshot("volumes-landscape")
+        launch(["-uiTestingAppearance", "dark"])
+        scrollToVolumes()
+        snapshot("volumes-landscape-dark")
+    }
+
+    func testSeriesWithoutVolumesHasNoMenuItem() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingOpenLink", "series:Demo Kavita:7"]
+        app.launch()
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 15))
+        XCTAssertTrue(app.buttons["chapter.7-1"].waitForExistence(slow: 10))
+        XCTAssertFalse(header("volume-1-0").exists)
+        openMore()
+        XCTAssertTrue(app.buttons["series.more.read"].waitForExistence(slow: 5) || app.buttons["Mark Series as Read"].exists)
+        XCTAssertFalse(groupItem.exists, "No Group by Volume on a series without volumes")
+    }
+}

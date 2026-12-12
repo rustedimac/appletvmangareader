@@ -716,6 +716,9 @@ private struct SeriesDetailContent: View {
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
+                #if os(iOS)
+                groupByVolumeSection(detail)
+                #endif
             } label: {
                 #if os(iOS)
                 // As tall as Favorite and the sort button beside it: the
@@ -854,24 +857,86 @@ private struct SeriesDetailContent: View {
                 }
                 #endif
                 let showsGroups = all.showsChapterGroups
-                ForEach(chapters) { chapter in
-                    let earlier = detail.chapters(before: chapter)
-                    ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
-                               hasUnreadBefore: earlier.contains { !$0.isRead },
-                               open: { open(chapter) },
-                               markRead: { markRead([chapter]) },
-                               markUnread: { markUnread([chapter]) },
-                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
-                        #if os(iOS)
-                        .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
-                        #endif
-                        .cardRow(first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id,
-                                 separatorLeading: Size.icon + Space.m)
+                #if os(iOS)
+                if let sections = volumeSections(chapters) {
+                    // Group by Volume: a card per volume under its header.
+                    ForEach(sections) { section in
+                        VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
+                                     markRead: { markRead(section.chapters.filter { !$0.isRead }) },
+                                     markUnread: { markUnread(section.chapters) })
+                        ForEach(section.chapters) { chapter in
+                            chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                                       first: chapter.id == section.chapters.first?.id,
+                                       last: chapter.id == section.chapters.last?.id)
+                        }
+                    }
+                } else {
+                    ForEach(chapters) { chapter in
+                        chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                                   first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
+                    }
                 }
+                #else
+                ForEach(chapters) { chapter in
+                    chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                               first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
+                }
+                #endif
             }
             .tvFocusSection()
         }
     }
+
+    private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool,
+                            first: Bool, last: Bool) -> some View {
+        let earlier = detail.chapters(before: chapter)
+        return ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
+                          hasUnreadBefore: earlier.contains { !$0.isRead },
+                          open: { open(chapter) },
+                          markRead: { markRead([chapter]) },
+                          markUnread: { markUnread([chapter]) },
+                          markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
+            #if os(iOS)
+            .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
+            #endif
+            .cardRow(first: first, last: last, separatorLeading: Size.icon + Space.m)
+    }
+
+    #if os(iOS)
+    /// The chapters cut into volumes when Group by Volume is on for the
+    /// series and its files carry volumes; nil for one list.
+    private func volumeSections(_ chapters: [Chapter]) -> [VolumeSection]? {
+        guard model.browsePreferences.groupsByVolume(for: series.ref).isOn else { return nil } // rows-above-ok: its switch is in the … menu in the top bar, above the chapter list
+        return VolumeSections.sections(chapters)
+    }
+
+    /// Group by Volume in the series menu: the series' own choice or the
+    /// default (Settings > Customize Home > Series Pages), with a reset
+    /// once it has its own. Only on a series whose files carry volumes.
+    @ViewBuilder
+    private func groupByVolumeSection(_ detail: SeriesDetail) -> some View {
+        if VolumeSections.applies(to: detail.chapters) {
+            let ref = series.ref
+            let choice = model.browsePreferences.groupsByVolume(for: ref)
+            Section {
+                Toggle(isOn: Binding(get: { choice.isOn },
+                                     set: { value in model.updateBrowse { $0.setGroupsByVolume(value, for: ref) } })) {
+                    Text("Group by Volume")
+                    Text(choice.detail)
+                }
+                .accessibilityIdentifier("series.more.groupByVolume")
+                if choice.isOverride {
+                    Button {
+                        model.updateBrowse { $0.setGroupsByVolume(nil, for: ref) }
+                    } label: {
+                        Label("Reset Group by Volume", panelImage: "arrow.uturn.backward")
+                    }
+                    .accessibilityIdentifier("series.more.groupByVolume.reset")
+                }
+            }
+        }
+    }
+    #endif
 
     #if os(iOS)
     /// What the row needs for its download control.

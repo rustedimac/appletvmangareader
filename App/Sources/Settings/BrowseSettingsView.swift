@@ -123,10 +123,21 @@ struct BrowseSettingsView: View {
                 .disabled(overrides == 0)
                 .accessibilityIdentifier("browse.bookmarksSection.reset")
                 .accessibilityValue(overrides == 0 ? "" : "\(overrides) series")
+                Toggle("Group by Volume", isOn: Binding(
+                    get: { model.browsePreferences.groupsByVolume },
+                    set: { value in model.updateBrowse { $0.groupsByVolume = value } }))
+                    .accessibilityIdentifier("browse.groupByVolume")
+                let grouping = model.browsePreferences.seriesGroupsByVolume.count
+                Button("Reset Series Grouping") {
+                    model.updateBrowse { $0.seriesGroupsByVolume = [:] }
+                }
+                .disabled(grouping == 0)
+                .accessibilityIdentifier("browse.groupByVolume.reset")
+                .accessibilityValue(grouping == 0 ? "" : "\(grouping) series")
             } header: {
                 SettingsHeader("Series Pages")
             } footer: {
-                SettingsFooter(Self.releasesFootnote + " Bookmarks sets whether a series page shows its bookmarks or only the Bookmarks header. Tap the header on a series page to change it for that series; Reset Series Bookmarks puts every series back on it.")
+                SettingsFooter(Self.releasesFootnote + " Bookmarks sets whether a series page shows its bookmarks or only the Bookmarks header. Tap the header on a series page to change it for that series; Reset Series Bookmarks puts every series back on it. " + Self.volumesFootnote)
             }
 
             Section {
@@ -256,6 +267,9 @@ struct BrowseSettingsView: View {
 
     /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
     static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Release Gaps reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
+
+    /// Under the Series Pages settings (`VolumeSections`).
+    static let volumesFootnote = "Group by Volume lists a series' chapters under their volumes when its files say which volume each chapter is in. Change it for one series in its \u{2026} menu; Reset Series Grouping puts every series back on this setting."
 
     /// Under Continue Reading (`ContinueReadingStyle`).
     static var continueStyleFootnote: String {
