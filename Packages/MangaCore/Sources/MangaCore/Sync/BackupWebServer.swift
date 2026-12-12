@@ -112,7 +112,7 @@ public enum BackupHTTP {
         <!doctype html>
         <html lang="en"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Manga Reader backup</title>
+        <title>ato。Reader backup</title>
         <style>
         body{font:17px -apple-system,system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
         @media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#111}}
@@ -120,7 +120,7 @@ public enum BackupHTTP {
         a.button,button{display:inline-block;font:inherit;padding:12px 20px;border-radius:10px;border:0;background:#0a84ff;color:#fff;text-decoration:none;cursor:pointer}
         p.small{opacity:.7;font-size:15px}#result{margin-top:16px;white-space:pre-wrap}
         </style></head><body>
-        <h1>Manga Reader backup</h1>
+        <h1 aria-label="Ato Reader backup">ato。Reader backup</h1>
         <p>Profiles, servers (without logins), favorites, reading progress and reader settings from your Apple TV.</p>
         <h2>Back up</h2>
         <p><a class="button" href="/\(code)/backup.json" download>Download backup</a></p>

@@ -180,10 +180,10 @@ final class NWSMBStream: SMBStream, @unchecked Sendable {
     static let timeout: TimeInterval = 20
     #if os(tvOS)
     static let localNetworkDenied = FolderError(
-        "Manga Reader isn't allowed to use the local network. Turn it on in Settings → General → Privacy & Security → Local Network.")
+        "\(AppName.written) isn't allowed to use the local network. Turn it on in Settings → General → Privacy & Security → Local Network.")
     #else
     static let localNetworkDenied = FolderError(
-        "Manga Reader isn't allowed to use the local network. Turn it on in Settings → Privacy & Security → Local Network.")
+        "\(AppName.written) isn't allowed to use the local network. Turn it on in Settings → Privacy & Security → Local Network.")
     #endif
 
     private init(_ connection: NWConnection) { self.connection = connection }

@@ -172,7 +172,7 @@ Use a Suwayomi webtoon (KR category).
 ## Home screen
 
 - [ ] The app icon shows the layered parallax effect when focused. **(device)**
-- [ ] Top Shelf: move Manga Reader into the **top row** of the Home Screen
+- [ ] Top Shelf: move ato。Reader into the **top row** of the Home Screen
       (hold Select on the icon, move it up, press Select). Open the app once
       and read a few pages (or let Home load), then go back to the Home
       Screen and focus the icon: the Top Shelf shows Continue Reading (and
@@ -182,6 +182,11 @@ Use a Suwayomi webtoon (KR category).
 - [ ] The icon is the Ato logo: brackets, "ato。" and READER on three
       layers that shift apart when the icon tilts under focus. The Top
       Shelf banner shows the same lockup when there is nothing to continue.
+- [ ] Play/Pause on a poster in Home, a Library grid, the list layout,
+      Favorites and Search opens the reader at the right chapter (Continue's
+      chapter, or the first for a new series); Menu goes back to that
+      screen, not the series page. On the series page, Play/Pause on a
+      chapter row opens that chapter.
 
 ## Report back
 

@@ -249,12 +249,15 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// the server knows the series has none. Shown under the poster title
     /// and used by the Author sort (`AuthorOrder`).
     public var authors: [String]? = nil
-    /// Set by `ContentFilteredServer` on series the profile's filter blurs
-    /// (`ContentLevel.blurred`): the poster is blurred and opening the
-    /// series asks for the parental PIN. Never saved (not in `CodingKeys`),
-    /// so a favorite or Continue Reading entry can't keep a stale level;
-    /// local lists ask `AppModel.contentLevel(of:)` instead.
-    public var isBlurred: Bool = false
+    /// Set by `ContentFilteredServer` on series the profile's filter puts
+    /// at a partial level (Not on Home, Blurred, Blurred and Locked).
+    /// Never saved (not in `CodingKeys`), so a favorite or Continue
+    /// Reading entry can't keep a stale level; local lists ask
+    /// `AppModel.contentLevel(of:)` instead.
+    public var filterLevel: ContentLevel = .visible
+
+    /// Whether the filter blurs this series' cover (`filterLevel`).
+    public var isBlurred: Bool { filterLevel.blursCover }
 
     enum CodingKeys: String, CodingKey {
         case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
@@ -524,5 +527,22 @@ extension SeriesSummary {
         feedDate = c.tolerant(.feedDate)
         unreadChapters = c.tolerant(.unreadChapters)
         authors = c.tolerant(.authors)
+    }
+}
+
+public extension SeriesSummary {
+    /// Every chapter read, as far as this listing says, so Continue
+    /// Reading leaves the series out (`BrowsePreferences.filterContinueReading`).
+    /// False whenever the listing doesn't say:
+    /// - pages read and total pages (Kavita): every page read
+    /// - unread chapters fetched per poster (Kavita): none left
+    /// - an unread count with a chapter count (Suwayomi): none
+    ///   left. Not for Komga, whose unread count leaves out books in
+    ///   progress (`booksUnreadCount`), so 0 doesn't mean read.
+    var isFinished: Bool {
+        if let pages = pageCount, let read = pagesRead { return pages > 0 && read >= pages }
+        if let unread = unreadChapters { return unread == 0 && (chapterCount ?? 0) > 0 }
+        guard countUnit != .book, unreadCount == 0, let chapters = chapterCount else { return false }
+        return chapters > 0
     }
 }

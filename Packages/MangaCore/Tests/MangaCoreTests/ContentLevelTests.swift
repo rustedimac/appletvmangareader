@@ -142,7 +142,7 @@ final class ContentLevelTests: XCTestCase {
 
     func testBlurredStateIsNeverSavedWithASeries() throws {
         var s = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "A", coverURL: nil)
-        s.isBlurred = true
+        s.filterLevel = .blurred
         let back = try JSONDecoder().decode(SeriesSummary.self, from: JSONEncoder().encode(s))
         XCTAssertFalse(back.isBlurred)
         XCTAssertEqual(back.ref, s.ref)

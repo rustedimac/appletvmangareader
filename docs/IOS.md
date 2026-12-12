@@ -145,7 +145,7 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 
 ### As built (step 4)
 
-- `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "Manga Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.
+- `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "ato。Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.
 - Server editor: no "Set Up from Your Phone" on iOS. Settings: no Remote and Controller page; the reader's controls tutorial isn't offered; remote hints and the Siri Remote legend are tvOS only.
 - Text: "this Apple TV" reads "this iPhone" / "this iPad" (`Platform.deviceName`), a page that didn't load has a Try Again button (no tap-anywhere retry), empty Bookmarks and Search explain the touch way.
 - The app follows the system's light or dark setting unless Settings > Display > Appearance says Light or Dark (DESIGN_GUIDE "Light and dark"). The reader stays dark-backed.

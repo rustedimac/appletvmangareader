@@ -134,8 +134,13 @@ final class SeriesFocusUITests: XCTestCase {
         press(.down, goesTo: bookmark)
         press(.right, goesTo: release)
         remote.press(.select)
-        let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All Releases'")).firstMatch
-        XCTAssertTrue(all.waitForExistence(timeout: 5), "the Release menu didn't open")
+        // The menu's rows: "All Releases (8)", then each team. Any element
+        // kind: tvOS menus show their rows as cells, buttons or text.
+        let all = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'All Releases ('")).firstMatch
+        let team = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Lantern Scans'")).firstMatch
+        XCTAssertTrue(team.waitForExistence(timeout: 5) || all.exists,
+                      "the Release menu didn't open. Focus: \(focusedDescription())\n\(app.debugDescription.prefix(4000))")
         Thread.sleep(forTimeInterval: 0.6)
         shot("Release menu open")
         if !all.hasFocus { focus(all, .up, maxPresses: 4) }

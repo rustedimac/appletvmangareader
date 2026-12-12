@@ -141,6 +141,8 @@ struct StatsSeriesRow: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier(identifier)
+        // Apple TV: Play/Pause opens the reader, Select the series page.
+        .playOpensReader(series)
         .fullTextMenu(series.title, detail)
     }
 }

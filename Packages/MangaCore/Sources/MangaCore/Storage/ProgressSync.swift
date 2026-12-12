@@ -128,12 +128,15 @@ public extension AppState {
     }
 
     /// A Continue Reading row from this profile's own progress, newest
-    /// first, for servers it doesn't sync to.
+    /// first, for servers it doesn't sync to. Series in Not Tracked
+    /// libraries and categories are left out.
     func localContinueReading(server: UUID, profile: UUID, limit: Int = 20) -> [SeriesSummary] {
         let prefix = server.uuidString + "|"
+        let rules = self.rules
         return (profileData[profile.uuidString]?.progress ?? [:])
             .filter { $0.key.hasPrefix(prefix) && !$0.value.chapterID.isEmpty }
             .compactMap { _, p in p.series.map { (p.updatedAt, $0) } }
+            .filter { !rules.isUntracked($0.1) }
             .sorted { $0.0 > $1.0 }
             .prefix(limit)
             .map(\.1)
