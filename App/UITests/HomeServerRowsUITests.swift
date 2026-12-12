@@ -279,6 +279,17 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertTrue(focusedPoster.exists, "Down didn't reach a poster. Focus: \(focusedDescription())")
     }
 
+    /// After a slow first load every Home row is built, not only the ones on
+    /// screen: a lazy stack left Newly Added and Customize Home unbuilt, so
+    /// Down from the second row reached nothing (John, 2026-12-09).
+    func testSlowLoadBuildsEveryRow() {
+        launch(["-demoContinueReading", "-demoLatency", "4000"])
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 30), "Home never loaded")
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].exists, "Recently Updated wasn't built")
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 2), "Newly Added wasn't built")
+        XCTAssertTrue(app.buttons["home.customize"].waitForExistence(timeout: 2), "Customize Home wasn't built")
+    }
+
     /// Customize Home > Continue Reading: posters by default; Card draws the
     /// row as wide cards that say the chapter and page, and Posters puts the
     /// covers back. The row keeps its place and title either way.

@@ -13,6 +13,9 @@
 # (tools/mac_slot.py); on GitHub the iOS passes wait longer (CI_SLOW 3),
 # warm the app up first and retry a failed test once, like the PR job.
 # Exit code: the first failing pass's, after every pass has run.
+# The Mac's /bin/bash is 3.2, where "${a[@]}" of an empty array counts as
+# unset under set -u, so a list that may be empty is written
+# ${a[@]+"${a[@]}"}.
 set -u
 platform=$1 kinds=$2 products=$3
 shift 3
@@ -38,7 +41,7 @@ if [ "${CI_INNER:-}" != "1" ]; then
     # One slot for every pass of this piece (see ci.yml's iOS job for why).
     args=()
     for s in "${SIMS[@]}"; do args+=(--sim "$s"); done
-    exec python3 "$here/tools/mac_slot.py" run "${args[@]}" -- bash "$0" "$platform" "$kinds" "$products" "${ONLY[@]}"
+    exec python3 "$here/tools/mac_slot.py" run "${args[@]}" -- bash "$0" "$platform" "$kinds" "$products" ${ONLY[@]+"${ONLY[@]}"}
   fi
 fi
 
@@ -77,7 +80,7 @@ for i in "${!SIMS[@]}"; do
   # Stops a pass that prints nothing for 15 minutes (a hung test).
   python3 "$here/tools/hang_guard.py" -- xcodebuild test-without-building \
     -xctestrun "$xctestrun" -destination "id=$sim" \
-    -resultBundlePath "build/Results-$tag.xcresult" "${EXTRA[@]}" "${ONLY[@]}" \
+    -resultBundlePath "build/Results-$tag.xcresult" ${EXTRA[@]+"${EXTRA[@]}"} ${ONLY[@]+"${ONLY[@]}"} \
     2>&1 | tee "build/test-$tag.log" \
     | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
   status=${PIPESTATUS[0]}

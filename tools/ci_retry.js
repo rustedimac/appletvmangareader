@@ -49,19 +49,33 @@ module.exports = async ({ github, context, core }) => {
   const flaky = new Set();
   const retries = [];
 
-  // Jobs of a retry attempt: say how the retry ended.
+  // Jobs of a retry attempt: say how the retry ended. A new attempt lists
+  // every job again, the ones it didn't re-run too (they keep their old
+  // start time), so only jobs that started in this attempt count. record()
+  // keeps only jobs this script retried, not re-runs done by hand.
   if (run.run_attempt > 1) {
-    for (const j of jobs.filter(j => j.run_attempt === run.run_attempt && j.conclusion !== 'skipped')) {
+    const attemptStart = new Date(run.run_started_at);
+    for (const j of jobs.filter(j => j.conclusion !== 'skipped' && j.started_at &&
+        new Date(j.started_at) >= attemptStart)) {
       retries.push({ job: j.name, result: j.conclusion, url: j.html_url });
     }
   }
 
-  // Retry a first attempt that failed only because of hiccups.
-  const failed = jobs.filter(j => j.conclusion === 'failure');
+  // Retry a first attempt that failed only because of hiccups. A job that
+  // no runner picked up ends cancelled, not failed, so it counts too.
+  const failed = [];
+  const notes = new Map();
+  for (const j of jobs) {
+    if (j.conclusion === 'failure') failed.push(j);
+    else if (j.conclusion === 'cancelled') {
+      const a = await annotations(j);
+      if (a.some(m => /was not acquired by Runner/.test(m))) { failed.push(j); notes.set(j.id, a); }
+    }
+  }
   if (run.conclusion === 'failure' && run.run_attempt === 1 && failed.length) {
     const verdicts = [];
     for (const j of failed) {
-      const text = [...await annotations(j), await log(j)].join('\n');
+      const text = [...(notes.get(j.id) || await annotations(j)), await log(j)].join('\n');
       verdicts.push({ job: j, ...classify(text) });
     }
     for (const v of verdicts) core.info(`${v.job.name}: ${v.infra ? 'hiccup' : 'real'} (${v.reason})`);
@@ -115,6 +129,7 @@ async function record(github, repo, run, flaky, retries) {
   // A retry's result replaces the "retrying" line of the same job and run.
   for (const r of retries) {
     const i = data.retries.findIndex(x => x.run === run.id && x.job === plain(r.job));
+    if (r.result !== 'retrying' && i < 0) continue; // not a retry this script started
     const line = { run: run.id, job: plain(r.job), when, where, url: r.url,
       reason: r.reason || (i >= 0 ? data.retries[i].reason : ''), result: r.result };
     if (i >= 0) data.retries[i] = line; else data.retries.push(line);
