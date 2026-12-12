@@ -96,7 +96,7 @@ targets:
         # Only HTTPS through URLSession (exempt), as on iOS: skips the export
         # compliance question on every TestFlight upload (docs/HIG_AUDIT.md A3).
         ITSAppUsesNonExemptEncryption: false
-        # Top Shelf items open mangareader://series and mangareader://read links.
+        # Top Shelf items open atoreader://series and atoreader://read links.
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
             CFBundleURLSchemes: [atoreader]
