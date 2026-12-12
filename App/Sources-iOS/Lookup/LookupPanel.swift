@@ -18,6 +18,11 @@ struct LookupPanel: View {
     @State private var showsVoiceSetup = false
     @State private var savedWords = WordListModel.shared
     @AppStorage(LookupChipColors.key) private var chipColors = LookupChipColors.standard
+    @Environment(\.featureAccess) private var featureAccess
+    /// Share Panel's crop screen, while it's open.
+    @State private var panelDraft: SharePanelDraft?
+    /// The sentence going to the share sheet (Share Text).
+    @State private var sharedText: SharedLookupText?
 
     private var text: LookupText { lookup.text }
 
@@ -67,6 +72,13 @@ struct LookupPanel: View {
             // Closed by its grabber or a tap outside, like every sheet.
             NavigationStack { LookupVoiceSettingsView() }
                 .slideUpSheet()
+        }
+        .fullScreenCover(item: $panelDraft) { draft in
+            SharePanelEditor(draft: draft, text: text) { panelDraft = nil }
+        }
+        .sheet(item: $sharedText) { shared in
+            ActivitySheet(items: [shared.text]) // sheet-ok: the system share sheet
+                .ignoresSafeArea()
         }
         .modifier(LookupTranslationTask(lookup: lookup, kind: .sentence))
         .modifier(LookupTranslationTask(lookup: lookup, kind: .meanings))
@@ -139,6 +151,7 @@ struct LookupPanel: View {
                     .accessibilityIdentifier("lookup.translate")
                 }
                 saveButton(lookup.phraseEntry, kind: .phrase, id: "lookup.savePhrase")
+                shareMenu(selection)
                 LookupLanguageMenu(lookup: lookup, systemTargets: systemTargets)
             }
             .buttonStyle(.bordered)
@@ -152,6 +165,34 @@ struct LookupPanel: View {
             }
             translation
         }
+    }
+
+    /// Share (docs/LOOKUP.md, "Share Panel"): the panel around the bubble on
+    /// a card, or the sentence as text. Share Panel asks the feature gate;
+    /// where it's locked, one quiet line says so instead.
+    private func shareMenu(_ selection: LookupSession.Selection) -> some View {
+        Menu {
+            if featureAccess.isUnlocked(.sharePanel) {
+                Button {
+                    panelDraft = lookup.sharePanelDraft()
+                } label: {
+                    Label(text(.sharePanel), panelImage: "photo")
+                }
+                .accessibilityIdentifier("lookup.share.panel")
+            } else {
+                Text(FeatureAccessChoice.lockedLabel)
+                    .accessibilityIdentifier("lookup.share.locked")
+            }
+            Button {
+                sharedText = SharedLookupText(text: selection.bubble.text)
+            } label: {
+                Label(text(.shareText), panelImage: "text.quote")
+            }
+            .accessibilityIdentifier("lookup.share.text")
+        } label: {
+            Label(text(.share), panelImage: "square.and.arrow.up")
+        }
+        .accessibilityIdentifier("lookup.share")
     }
 
     /// Save Phrase / Save Word (docs/WORD_LIST.md): the Word List's book,
@@ -223,6 +264,11 @@ struct LookupPanel: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.words")
     }
+}
+
+private struct SharedLookupText: Identifiable {
+    let id = UUID()
+    let text: String
 }
 
 /// Text with small hiragana over the kanji, wrapping like a paragraph.
