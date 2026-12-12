@@ -102,7 +102,7 @@ final class CloseGesturesUITests: XCTestCase {
 
     // MARK: Full-screen covers: a ✕
 
-    /// A `mangareader://series` link opens the series full screen; its ✕
+    /// A `atoreader://series` link opens the series full screen; its ✕
     /// goes back to the app (on Apple TV, Menu: TopShelfLinkUITests).
     func testLinkedSeriesClosesWithX() {
         launch(["-uiTestingOpenLink", "series:Demo Kavita:3"])
