@@ -36,15 +36,62 @@ struct BookReaderView: View {
     @State private var chromeVisible = true
     /// Swipe down moves this whole reader, bars included.
     @State private var closeDrag = ReaderCloseDrag()
+    /// Picture zoom (`BookPictureViewer`): pinch, hold or double tap on a
+    /// picture.
+    @State private var pictureViewer = BookPictureViewer()
+    /// A single tap on a picture waits this long for a second one.
+    @State private var pendingPictureTap: (point: CGPoint, work: DispatchWorkItem)?
 
     private var barCoversPosition: Bool {
         guard let session else { return false }
         return barsVisible(session) && BookPageBar.shows(session)
     }
 
-    /// The bars stay up while the options or a panel is open.
+    /// The bars stay up while the options or a panel is open, and hide
+    /// while a picture is out of the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
-        chromeVisible || session.isMenuPresented || session.panel != nil
+        !session.isPictureZoomed && (chromeVisible || session.isMenuPresented || session.panel != nil)
+    }
+
+    /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
+    /// picture first waits for a second tap, which opens the picture (not
+    /// with Double Tap to Zoom off, where every tap acts at once).
+    private func tapped(_ location: TapLocation, session: BookReaderSession) {
+        guard !session.isMenuPresented, session.panel == nil, !session.isPictureZoomed else { return }
+        let reader = model.defaultReaderSettings
+        // The tap is a fraction of the reader; the viewer covers it all.
+        let size = pictureViewer.bounds.size
+        let point = CGPoint(x: location.x * size.width, y: location.y * size.height)
+        if reader.doubleTapZoom != .off, let (web, picture) = session.picture(at: point, in: pictureViewer) {
+            if let pending = pendingPictureTap, hypot(pending.point.x - point.x, pending.point.y - point.y) < 44 {
+                pending.work.cancel()
+                pendingPictureTap = nil
+                pictureViewer.open(web, picture)
+                return
+            }
+            pendingPictureTap?.work.cancel()
+            let work = DispatchWorkItem { [session] in
+                pendingPictureTap = nil
+                act(on: location, session: session)
+            }
+            pendingPictureTap = (point, work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+            return
+        }
+        act(on: location, session: session)
+    }
+
+    private func act(on location: TapLocation, session: BookReaderSession) {
+        // Books read left to right; the profile's reader Tap Zones apply.
+        let reader = model.defaultReaderSettings
+        switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
+                               mode: .paged, direction: .leftToRight) {
+        case .turn(let direction):
+            // The bars stay as they are (docs/CONTROLS.md).
+            Task { await session.turn(forward: direction == .right) }
+        case .toggleChrome: chromeVisible.toggle()
+        case .scroll, .none: break
+        }
     }
 
     /// "Page 4 of 12", after the chapter's name in the top bar.
@@ -62,23 +109,17 @@ struct BookReaderView: View {
             if let session {
                 BookReaderContent(session: session)
                     #if os(iOS)
-                    .readerTapRegions { location in
-                        guard !session.isMenuPresented, session.panel == nil else { return }
-                        // Books read left to right; the profile's reader
-                        // Tap Zones apply.
-                        let reader = model.defaultReaderSettings
-                        switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
-                                               mode: .paged, direction: .leftToRight) {
-                        case .turn(let direction):
-                            // The bars stay as they are (docs/CONTROLS.md).
-                            Task { await session.turn(forward: direction == .right) }
-                        case .toggleChrome: chromeVisible.toggle()
-                        case .scroll, .none: break
-                        }
+                    .readerTapRegions(isEnabled: !session.isPictureZoomed) { location in
+                        tapped(location, session: session)
                     }
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
-                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil) { session.close(); dismiss() }
+                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
+                                                && !session.isPictureZoomed) { session.close(); dismiss() }
+                    .ignoresSafeArea()
+                // Pictures lift out of the page over everything, bars too.
+                BookPictureViewerLayer(viewer: pictureViewer, session: session,
+                                       canStart: !session.isMenuPresented && session.panel == nil)
                     .ignoresSafeArea()
                     #endif
             } else if unsupported {
@@ -123,7 +164,8 @@ struct BookReaderView: View {
         #if os(iOS)
         .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
-        .readerSystemOverlays(visible: chromeVisible)
+        .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
+        .animation(.easeInOut(duration: 0.2), value: session?.isPictureZoomed)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
                                      onClose: { session?.close(); dismiss() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -275,6 +317,24 @@ private struct BookReaderSurface: View {
                     .accessibilityLabel(session.webPageText)
                     .accessibilityValue(pageValue)
                     .accessibilityHidden(!web)
+                if web {
+                    // Each picture on the page is its own element over it,
+                    // for VoiceOver: activating it opens the picture
+                    // viewer, as a pinch, hold or double tap does. Clear,
+                    // so touches go through to the page.
+                    ForEach(Array(session.webPictures.enumerated()), id: \.offset) { index, picture in
+                        Color.clear
+                            .frame(width: picture.frame.width, height: picture.frame.height)
+                            .position(x: picture.frame.midX, y: picture.frame.midY)
+                            .accessibilityElement()
+                            .accessibilityLabel(Self.pictureLabel(picture, index: index,
+                                                                  count: session.webPictures.count))
+                            .accessibilityAddTraits(.isImage)
+                            .accessibilityHint("Opens the picture")
+                            .accessibilityIdentifier("book.picture.\(index)")
+                            .accessibilityAction { session.openPicture?(picture) }
+                    }
+                }
                 #endif
                 if let edge = session.edge {
                     BookEdgeCard(session: session, edge: edge)
@@ -304,6 +364,15 @@ private struct BookReaderSurface: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.reader")
     }
+
+    #if os(iOS)
+    /// The book's description of the picture, or "Picture" ("Picture 2"
+    /// when the page has several).
+    static func pictureLabel(_ picture: BookWebPicture, index: Int, count: Int) -> String {
+        guard picture.description.isEmpty else { return picture.description }
+        return count > 1 ? "Picture \(index + 1)" : "Picture"
+    }
+    #endif
 
     /// "section.page", one-based, as UI tests read it.
     private var pageValue: String {

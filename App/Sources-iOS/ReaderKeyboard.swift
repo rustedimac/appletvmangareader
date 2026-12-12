@@ -39,6 +39,12 @@ extension View {
         background {
             if let session {
                 ReaderKeyCatcher { key, shift, covered in
+                    // A picture out of the page: Escape puts it back, and
+                    // nothing else turns or closes under it.
+                    if session.isPictureZoomed {
+                        if key == .escape { session.closePicture?() }
+                        return nil
+                    }
                     if covered, !(key == .escape && session.isMenuPresented) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, book: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)

@@ -124,6 +124,19 @@ final class BookReaderSession {
     #endif
     /// The text on the web page in view, for VoiceOver (iPhone and iPad).
     private(set) var webPageText = ""
+    #if os(iOS)
+    /// The pictures on the WebKit page in view (picture zoom, VoiceOver's
+    /// "View picture" actions); empty until the page has been measured.
+    private(set) var webPictures: [BookWebPicture] = []
+    /// Opens a picture on the page in view in the viewer (VoiceOver's
+    /// "View Picture"); the reader sets it.
+    @ObservationIgnored var openPicture: ((BookWebPicture) -> Void)?
+    /// Puts the picture in the viewer back into the page (Escape).
+    @ObservationIgnored var closePicture: (() -> Void)?
+    #endif
+    /// A picture is lifted out of the page or open in the viewer: the
+    /// bars hide and the page's own gestures wait.
+    var isPictureZoomed = false
 
     @ObservationIgnored private let model: AppModel
     @ObservationIgnored private let pipeline: any ImageLoading
@@ -785,6 +798,7 @@ extension BookReaderSession {
         for page in webStage.subviews.compactMap({ $0 as? WKWebView }) { BookWebPool.shared.give(page) }
         usesWeb = nil
         webPageText = ""
+        webPictures = []
     }
 
     /// Loads section `index` into its own web view. `.noDocument` when the
@@ -897,12 +911,14 @@ extension BookReaderSession {
         let page = min(cursor.page, max(0, web.pageCount - 1))
         web.show(pageNow: page)
         webStage.show(web.webView)
+        webPictures = []
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
             let text = await web.show(page: page)
             guard let self, token == self.webShowToken else { return }
             self.webPageText = text
+            self.webPictures = web.pictures
             BookOpenTiming.shown(engine: "webkit")
         }
     }
