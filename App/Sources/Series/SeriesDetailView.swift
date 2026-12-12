@@ -1256,10 +1256,10 @@ private struct ChapterRow: View {
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         if let failure = downloadFailure {
                             // A failed download says why, where the
-                            // details were; the orange arrow retries.
+                            // details were; the red arrow retries.
                             Text(failure)
                                 .font(TextStyle.detail)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(AppColor.errorText)
                                 .lineLimit(2) // full-text: Downloads screen queue
                                 .accessibilityIdentifier("chapter.downloadFailed")
                         } else {

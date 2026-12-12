@@ -79,7 +79,7 @@ struct DownloadStatusGlyph: View {
         switch state {
         case .downloading(nil) where reduceMotion: return .secondary
         case .none, .downloading: return .accentColor
-        case .failed: return .red
+        case .failed: return AppColor.errorText
         case .queued, .paused, .downloaded: return .secondary
         }
     }
