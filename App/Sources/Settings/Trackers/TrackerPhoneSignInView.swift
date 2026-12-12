@@ -40,6 +40,7 @@ struct TrackerPhoneSignInView: View {
                 Text("Sign In to \(service.displayName)").font(.title3)
                 if let signedInAs {
                     Text("Signed in as \(signedInAs).")
+                        .foregroundStyle(AppColor.successText)
                         .accessibilityIdentifier("trackerSignIn.done")
                 } else if let address {
                     Text("On a phone on the same network, scan the code or open:")

@@ -558,6 +558,15 @@ that for shelves and library grids: `Grid.posterWidth` 217, height 1.5×,
 `Grid.columnSpacing` 40, `Grid.rowSpacing` 100 (poster bottom to next poster
 top, caption included).
 
+Apple TV library grids: a Down press moves the focused row to the middle of
+the screen (the last two rows: the bottom row to the bottom edge), the way
+Fast Scroll keeps it, so the row below is on screen and built before the
+next press (`GridFocusFollow`). The lazy grid builds only rows near the
+screen and focus moves only to a poster that exists; when the system's own
+scroll left the focused row at the bottom edge, every Down, even held,
+waited about 0.6 s for the slide to bring the next row in (John, 2026-12-09).
+Up, Left, Right and jumps keep the system's scroll.
+
 Under each poster: only the title (`.caption`, two lines, always reserving
 both). Home rows add one `.caption2` line saying where the series lives,
 "Server · Library" (`showsPlace`; the server part follows Customize Home's
@@ -1331,12 +1340,36 @@ Transparency, Increase Contrast and Reduce Motion.
   tappable; orange means reading progress only (progress bars, unread
   counts, current page), and nothing tappable is orange. "Accent" in this
   guide means the violet tint. Text keeps 4.5:1 and glyphs 3:1 against
-  their ground. The code moves from the system accent to these tokens in
-  follow-up PRs. That PR re-measures two spots: a label on the white
-  Apple TV focus platter, and a value plus chevron drawn in the tint.
-- **Focus.** The system focus engine (lift, scale) stays. The brand focus
-  is the lift plus a violet ring (prototype; Apple TV colour direction not
-  final).
+  their ground. John, 2026-12-06: Quiet tint on iPhone and iPad (Apple's
+  grounds, labels and status colours, violet tint), Brand surfaces on
+  Apple TV, no gradients in the interface.
+  - **Where the values live.** `docs/colors/tokens.json` is the source.
+    `python3 tools/make_color_assets.py` writes one colour set per role
+    (Any + Dark) into each platform's own asset catalog (`Brand/` in
+    `App/Sources-iOS/Assets.xcassets` and `App/Resources/Assets.xcassets`)
+    and the Swift namespace `AppColor` (`Shared/Design/AppColor.swift`).
+    Never edit those by hand; CI runs the script with `--check`.
+  - **The tint** is the catalog's AccentColor (#6F459C Light, #BB97E8
+    Dark on iPhone and iPad; #D1B5F6 on Apple TV), so `.tint`,
+    `Color.accentColor` and system controls follow it.
+  - **A filled button** uses `filledButtonStyle()`: `AppColor.tintFill`
+    (#6F459C Light, #8B5DBD Dark) with a white label. A white label on the
+    tint itself fails in Dark, so never fill with the tint; a selected chip
+    uses the same pair.
+  - **Orange** is `AppColor.progress` on covers, the reader slider and the
+    current page, `AppColor.progressOnPage` on a plain page (deeper in
+    Light), and `AppColor.badge` / `AppColor.onBadge` for unread counts.
+  - **Status colours** stay Apple's (`.green`, `.red`, `.yellow`). John,
+    2026-12-06: a good status (signed in, up to date) is green and a
+    warning or failure (not signed in, failed download) is red, never
+    orange. Text uses `AppColor.successText` / `AppColor.errorText`
+    (deepened in Light for 4.5:1); glyphs use `.green` / `.red`.
+  - Rule 9 (colour) in `tools/check_design_tokens.py` rejects literal
+    colours, system blue and orange, a bare `.borderedProminent` and a
+    literal hue as a tint.
+- **Focus.** The system focus engine (lift, scale) stays. On Apple TV a
+  focused cover also gets a violet ring (`focusRing(_:in:)`,
+  `AppColor.focus`); system buttons keep the system's focused platter.
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
   "Light and dark" below. The reader is always dark-backed, with its own

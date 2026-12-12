@@ -529,3 +529,20 @@ extension SeriesSummary {
         authors = c.tolerant(.authors)
     }
 }
+
+public extension SeriesSummary {
+    /// Every chapter read, as far as this listing says, so Continue
+    /// Reading leaves the series out (`BrowsePreferences.filterContinueReading`).
+    /// False whenever the listing doesn't say:
+    /// - pages read and total pages (Kavita): every page read
+    /// - unread chapters fetched per poster (Kavita): none left
+    /// - an unread count with a chapter count (Suwayomi): none
+    ///   left. Not for Komga, whose unread count leaves out books in
+    ///   progress (`booksUnreadCount`), so 0 doesn't mean read.
+    var isFinished: Bool {
+        if let pages = pageCount, let read = pagesRead { return pages > 0 && read >= pages }
+        if let unread = unreadChapters { return unread == 0 && (chapterCount ?? 0) > 0 }
+        guard countUnit != .book, unreadCount == 0, let chapters = chapterCount else { return false }
+        return chapters > 0
+    }
+}

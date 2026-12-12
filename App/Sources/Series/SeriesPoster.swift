@@ -281,6 +281,9 @@ struct SeriesPoster: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (badges.progress == nil ? 0 : ProgressBadge.height))
             }
+            #if os(tvOS)
+            .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
+            #endif
     }
 
     /// What VoiceOver reads for the poster: the title, then the line under
@@ -381,10 +384,11 @@ struct TopRect: Shape {
 }
 
 /// The unread-chapter count in a cover's top-right corner: a flat tag,
-/// white bold digits on a dark rounded plate (60 % black on iOS, 70 % on
-/// tvOS), the same family as `ServerTag` and `FormatBadge`. No rim and no
-/// shadow: a rimmed, lifted capsule reads as a button, and this isn't one
-/// (John, 2026-11-28). On a white cover the digits keep about 6:1. The
+/// midnight bold digits on a brand-orange rounded plate (`AppColor.badge`,
+/// `AppColor.onBadge`, about 10:1), the same shape as `ServerTag` and
+/// `FormatBadge`. Orange because unread chapters are about where you are
+/// in a book (John, 2026-12-04). No rim and no shadow: a rimmed, lifted
+/// capsule reads as a button, and this isn't one (John, 2026-11-28). The
 /// width follows the digits (one digit is a square-ish tag), with
 /// phone-sized type and padding on iPhone/iPad.
 private struct UnreadBadge: View {
@@ -398,7 +402,8 @@ private struct UnreadBadge: View {
             .fixedSize()
             .padding(.horizontal, PosterTagStyle.side)
             .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
-            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
+            .foregroundStyle(AppColor.onBadge)
+            .background(AppColor.badge, in: RoundedRectangle(cornerRadius: Radius.small))
             .padding(PosterTagStyle.inset)
     }
 }
@@ -448,12 +453,16 @@ private struct ServerTag: View {
     }
 }
 
-/// The fill of every read-progress bar. System blue, not `.tint`: on
-/// Apple TV the tint inside a focusable card is grey, and the cover bar
-/// was dark grey on the black track, hard to see from the couch (John,
-/// 2026-12-01). iPhone and iPad already drew this blue.
+/// The fill of every read-progress bar: brand orange, which means "where
+/// you are in a book" and nothing else (John, 2026-12-04). A fixed colour,
+/// not `.tint`: on Apple TV the tint inside a focusable card is grey, and
+/// the cover bar was hard to see from the couch (John, 2026-12-01).
 enum ProgressBarStyle {
-    static let fill = Color.blue
+    static let fill = AppColor.progress
+    /// A bar on a plain page (a list row): deeper orange in Light so it
+    /// still reads on white, with the tokens' track behind it.
+    static let fillOnPage = AppColor.progressOnPage
+    static let trackOnPage = AppColor.progressTrack
 }
 
 /// A thin read-progress bar along the bottom of a cover.
@@ -540,8 +549,8 @@ struct TitleProgressBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(0.35))
-                Capsule().fill(ProgressBarStyle.fill).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Capsule().fill(ProgressBarStyle.trackOnPage)
+                Capsule().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
         .frame(height: 6)
@@ -778,6 +787,10 @@ struct SeriesGrid: View {
     var showsPlace = false
     /// The library's own layout; nil uses the profile's.
     var display: GridDensity? = nil
+    /// Apple TV: the scroll view the grid is in. When set, a Down press
+    /// scrolls on so the rows below the focused one are built
+    /// (`GridFocusFollower`).
+    var scrollProxy: ScrollViewProxy? = nil
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
@@ -834,10 +847,49 @@ struct SeriesGrid: View {
             if let focus, recordsFocus || GridFocusRecording.isOn {
                 GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
             }
+            if let focus, let scrollProxy {
+                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: scrollProxy)
+            }
         }
         #endif
     }
 }
+
+#if os(tvOS)
+/// Apple TV: when focus moves down one row, scrolls the focused row to the
+/// middle of the screen (the last rows: the row below to the bottom edge),
+/// so the lazy grid builds the rows below before the next press
+/// (`GridFocusFollow`). Without it each Down, even held, waited about
+/// 0.6 s for the slide to bring the next row in. A view of its own, so only
+/// it updates with each focus move, not the grid.
+private struct GridFocusFollower: View {
+    var focus: FocusState<SeriesRef?>.Binding
+    let series: [SeriesSummary]
+    let columns: Int
+    let proxy: ScrollViewProxy
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Color.clear
+            .onChange(of: focus.wrappedValue) { old, new in
+                guard let old, let new,
+                      let from = series.firstIndex(where: { $0.ref == old }),
+                      let to = series.firstIndex(where: { $0.ref == new }),
+                      let target = GridFocusFollow.target(from: from, to: to, columns: columns, count: series.count)
+                else { return }
+                let (ref, anchor): (SeriesRef, UnitPoint) = switch target {
+                case .center(let index): (series[index].ref, .center)
+                case .bottom(let index): (series[index].ref, .bottom)
+                }
+                if reduceMotion {
+                    proxy.scrollTo(ref, anchor: anchor)
+                } else {
+                    withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(ref, anchor: anchor) }
+                }
+            }
+    }
+}
+#endif
 
 /// Message shown in place of content (empty, error, nothing set up).
 struct BrowseMessage: View {

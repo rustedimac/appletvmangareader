@@ -636,10 +636,10 @@ extension PageTimerBorder {
         switch self {
         case .off: return nil
         case .red: return .red
-        case .orange: return .orange
+        case .orange: return .orange // color-ok: a border colour picked by name in Timer Border
         case .yellow: return .yellow
         case .green: return .green
-        case .blue: return .blue
+        case .blue: return .blue // color-ok: a border colour picked by name in Timer Border
         case .purple: return .purple
         case .white: return .white
         }

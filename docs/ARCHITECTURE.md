@@ -651,9 +651,12 @@ hold the accessors.
   (profile, and per server the client key and whether progress syncs; no
   hash values, unlike `contentKey`), saved after each finished reload, and
   forgotten for a server whose login changes or that is removed. A guest's
-  rows are never kept, and UI tests start empty. On Apple TV `LaunchSplash`
-  (RootView) covers the first load at launch and after a profile is
-  picked, starting as the launch screen's `LaunchBackground` color. On
+  rows are never kept, and UI tests start empty. On Apple TV
+  `TVLaunchSplashOverlay` (RootView) covers the first load at launch and
+  after a profile is picked: the launch screen's image (`TVLaunchFrame`)
+  holds until Home is ready, then the logo motion (`LaunchSplashMark`,
+  drawn from the logo masters in code) plays once per cold launch and the
+  splash fades, naming any server that didn't answer. On
   iPhone and iPad `LaunchMotionSplash` (App/Sources-iOS/Launch) starts as
   the launch screen (`LaunchScreen.storyboard`: the logo motion's first
   frame, `LaunchMark` on `LaunchBackdrop`), holds while Home loads, plays
@@ -688,6 +691,14 @@ hold the accessors.
   looked up in `categories()` (`MangaServer.placement(for:detail:)`).
   Long-press a Continue Reading poster to remove it; it comes back once the
   profile reads it again (`dismissedContinueReading` vs local progress).
+  Finished series leave Continue Reading too
+  (`BrowsePreferences.filterContinueReading`): the listing says every
+  chapter is read (`SeriesSummary.isFinished`: Kavita pages, Suwayomi
+  unread and chapter counts; never Komga's, which leave out books in
+  progress), counted only where the profile syncs progress to that server,
+  or the series is in Up to Date and wasn't read after it got there. A new
+  chapter brings it back. Suwayomi's Continue Reading feed skips them
+  itself so they don't take the row's places.
 - **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with
@@ -952,8 +963,8 @@ back up.
 `MangaReaderTopShelf` (an `app-extension` target, never XcodeGen's `tv-app-extension`, whose old TVML entry point exits before loading the content provider; sources in `TopShelf/`)
 shows two sections for the active profile: Continue Reading (the same series
 as Home's Continue Reading row: local progress merged by date with the
-syncing servers' Continue Reading feeds, minus series removed from the row
-on Home) and Favorites (favorites with new chapters first, labelled
+syncing servers' Continue Reading feeds, minus finished series and series
+removed from the row on Home) and Favorites (favorites with new chapters first, labelled
 "· N new"; series already in Continue Reading aren't repeated).
 
 - **Nothing behind a PIN.** A profile with "Ask for PIN to Open" publishes

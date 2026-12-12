@@ -199,6 +199,15 @@ enum TextStyle {
         #endif
     }
 
+    /// `fineDetail` in a heavier weight (see `detail(weight:)`).
+    static func fineDetail(weight: Font.Weight) -> Font {
+        #if os(tvOS)
+        .body.weight(weight)
+        #else
+        AppFont.ui(.footnote, weight: weight)
+        #endif
+    }
+
     /// A row's trailing value or status, on the same line as its label
     /// ("john", "2 GB", "Can't connect"): body, like the system's trailing
     /// values in a Form. Apple TV 29 pt.

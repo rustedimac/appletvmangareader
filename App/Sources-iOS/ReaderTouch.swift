@@ -166,7 +166,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .glassChrome(in: Capsule())
                 Button(action: onAnnotate) {
                     Text("Done") // save-button-ok: ends annotating (a mode), saves nothing; the Look mockup's "Annotating" frame
-                        .font(TextStyle.detail.weight(.semibold))
+                        .font(TextStyle.detail(weight: .semibold))
                         .foregroundStyle(.tint)
                         .padding(.horizontal, Space.l)
                         .frame(minHeight: ReaderBarMetrics.height)
@@ -714,7 +714,7 @@ struct ReaderPageSlider: View {
                 Capsule().fill(.white.opacity(0.25))
                     .frame(height: Self.track)
                     .padding(.horizontal, inset)
-                Capsule().fill(.tint)
+                Capsule().fill(AppColor.progress)
                     .frame(width: rtl ? geo.size.width - inset - x : x - inset, height: Self.track)
                     .offset(x: rtl ? x : inset)
                 Circle().fill(.white)

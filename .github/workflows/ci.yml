@@ -107,6 +107,8 @@ jobs:
       # Literal radii, fixed font sizes, off-table text styles, Section("…")
       # headers and "Retry" labels (see tools/check_design_tokens.py).
       - run: python3 tools/check_design_tokens.py
+      # Colour sets and AppColor.swift match docs/colors/tokens.json.
+      - run: python3 tools/make_color_assets.py --check
       # Every per-series reader setting has a global default.
       - run: python3 tools/check_setting_scopes.py
       # Settings apply as they change; only the server form has Save.

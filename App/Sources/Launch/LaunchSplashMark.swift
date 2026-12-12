@@ -36,10 +36,16 @@ struct LaunchSplashMarkPlayer: View {
     var palette: LaunchSplashMotion.Palette = .dark
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: startedAt == nil)) { timeline in
+        TimelineView(.animation(minimumInterval: nil, paused: isStill)) { timeline in
             LaunchSplashMark(elapsed: startedAt.map { max(0, timeline.date.timeIntervalSince($0) * 1000) } ?? 0,
                              ending: ending, palette: palette)
         }
+    }
+
+    /// Nothing to animate: holding the first frame, or already past the last.
+    private var isStill: Bool {
+        guard let startedAt else { return true }
+        return Date().timeIntervalSince(startedAt) * 1000 > LaunchSplashMotion.duration
     }
 }
 

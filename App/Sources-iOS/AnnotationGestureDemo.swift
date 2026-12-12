@@ -60,7 +60,7 @@ struct AnnotationGestureDemo: View {
                 .accessibilityHidden(true)
             card(step, at: i)
             Button("Got It", action: onClose)
-                .buttonStyle(.borderedProminent)
+                .filledButtonStyle()
                 .frame(minHeight: Size.minTarget)
                 .accessibilityIdentifier("reader.annotations.demo.close")
                 .opacity(i == steps.count - 1 ? 1 : 0)
