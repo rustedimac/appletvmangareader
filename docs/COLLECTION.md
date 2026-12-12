@@ -209,7 +209,17 @@ Library.
   Shuffle), the same on Apple TV, iPhone and iPad; then the series as posters
   or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
-  it is given its own (Use Default goes back).
+  it is given its own (Use Default goes back). Start Reading, above the sort
+  row, opens the first series in the list's sort at the chapter its Continue
+  button would (`PlayReaderView`, asking for the parental PIN first on a
+  Blurred series).
+- **Moving series by hand**: while the list is in List Order, holding a
+  poster on its page offers Move (Move to Top, Move Up, Move Down, Move to
+  Bottom, as the page shows the list, so Up is toward the top in either
+  direction). On iPhone and iPad, More > Reorder (`ListReorderPage`) lists
+  the series to drag; a drag on a list in another sort switches it to List
+  Order. Series the profile can't see keep their places
+  (`ReadingListMove`, `ReadingListMoveTarget`).
 - **Add to List** (`AddToListMenu`): in the series page's More menu and in
   the menu from holding any poster or series row, with a tick on the lists
   that hold the series and New List. That menu also has Favorite / Unfavorite

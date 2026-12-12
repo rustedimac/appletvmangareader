@@ -52,6 +52,86 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
     public var hasDirection: Bool { self != .random }
 }
 
+/// Moving one series within a list by hand, from its hold menu: as the
+/// list shows it, so Up is toward the top of the page whichever way List
+/// Order runs. Only offered while the list is in List Order.
+public enum ReadingListMove: String, CaseIterable, Identifiable, Sendable {
+    case top, up, down, bottom
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .top: return "Move to Top"
+        case .up: return "Move Up"
+        case .down: return "Move Down"
+        case .bottom: return "Move to Bottom"
+        }
+    }
+
+    /// The same move counted in list order: on a list shown Last to First,
+    /// Up on the page is later in the list.
+    func inListOrder(ascending: Bool) -> ReadingListMove {
+        guard !ascending else { return self }
+        switch self {
+        case .top: return .bottom
+        case .up: return .down
+        case .down: return .up
+        case .bottom: return .top
+        }
+    }
+
+    /// Where `ref` goes: before which series, or to the end. `shown` is the
+    /// list's series the profile can see, in list order; series it can't
+    /// see keep their places around them. Nil when `ref` is already there.
+    public func target(of ref: SeriesRef, in shown: [SeriesRef], ascending: Bool) -> ReadingListMoveTarget? {
+        guard let i = shown.firstIndex(of: ref) else { return nil }
+        switch inListOrder(ascending: ascending) {
+        case .top:
+            return i > 0 ? .before(shown[0]) : nil
+        case .up:
+            return i > 0 ? .before(shown[i - 1]) : nil
+        case .down:
+            guard i < shown.count - 1 else { return nil }
+            return i + 2 < shown.count ? .before(shown[i + 2]) : .end
+        case .bottom:
+            return i < shown.count - 1 ? .end : nil
+        }
+    }
+
+    /// The moves that change something for `ref`, in menu order.
+    public static func available(for ref: SeriesRef, in shown: [SeriesRef], ascending: Bool) -> [ReadingListMove] {
+        allCases.filter { $0.target(of: ref, in: shown, ascending: ascending) != nil }
+    }
+}
+
+/// Where a moved series lands.
+public enum ReadingListMoveTarget: Hashable, Sendable {
+    case before(SeriesRef)
+    case end
+
+    /// A drag on the Reorder page (`onMove`): the row at `from` dropped
+    /// before the row at `to` (both counted before the move) in `shown`,
+    /// the series the profile sees as the page lists them: in list order,
+    /// or the other way round when the list runs Last to First. Nil when it
+    /// stays where it is.
+    public static func drag(from: Int, to: Int, in shown: [SeriesRef], ascending: Bool) -> ReadingListMoveTarget? {
+        guard shown.indices.contains(from), (0...shown.count).contains(to), to != from, to != from + 1 else { return nil }
+        var rows = shown
+        let moved = rows.remove(at: from)
+        let at = to > from ? to - 1 : to
+        rows.insert(moved, at: at)
+        // The series that comes after it in list order.
+        let next = ascending ? (at + 1 < rows.count ? rows[at + 1] : nil) : (at > 0 ? rows[at - 1] : nil)
+        return next.map { ReadingListMoveTarget.before($0) } ?? .end
+    }
+
+    var neighbour: SeriesRef? {
+        if case .before(let ref) = self { return ref }
+        return nil
+    }
+}
+
 /// A list's sort: a key, a direction and, for Random, the shuffle's seed.
 public struct ReadingListSort: Codable, Hashable, Sendable {
     public var key: ReadingListSortKey
@@ -519,6 +599,19 @@ public extension AppState {
             list.items.insert(item, at: to)
             if list.items.map(\.ref) == before { list.modifiedAt = nil }
         }
+    }
+
+    /// Moves a series by hand (its hold menu or the Reorder page) and puts
+    /// the list in List Order, the order the move is made in, keeping its
+    /// direction when it already was (`ReadingListMove` and
+    /// `ReadingListMoveTarget.drag` work out `target`).
+    mutating func moveSeries(_ ref: SeriesRef, to target: ReadingListMoveTarget, inReadingList id: UUID,
+                             profile: UUID, now: Date = Date()) {
+        let sort = readingListSort(id, profile: profile)
+        if sort.key != .listOrder {
+            setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: id, profile: profile, now: now)
+        }
+        moveSeries(ref, before: target.neighbour, inReadingList: id, profile: profile, now: now)
     }
 
     /// Keeps the saved title, cover and counts of a listed series fresh
