@@ -437,7 +437,7 @@ private struct SeriesDetailContent: View {
         return out.characters.isEmpty ? nil : out
     }
 
-    private static let lookupScheme = "mangareader-lookup"
+    private static let lookupScheme = "atoreader-lookup"
 
     private static func lookupURL(_ text: String) -> URL? {
         var parts = URLComponents()
@@ -1256,10 +1256,11 @@ private struct ChapterRow: View {
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         if let failure = downloadFailure {
                             // A failed download says why, where the
-                            // details were; the orange arrow retries.
+                            // details were, in red (warnings are red,
+                            // orange is reading progress only).
                             Text(failure)
                                 .font(TextStyle.detail)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(AppColor.errorText)
                                 .lineLimit(2) // full-text: Downloads screen queue
                                 .accessibilityIdentifier("chapter.downloadFailed")
                         } else {
