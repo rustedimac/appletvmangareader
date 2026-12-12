@@ -65,7 +65,7 @@ final class SettingsRowLayoutUITests: XCTestCase {
     /// switches of the pages they open.
     func testSettingsLinkChevronsEndOnTheSwitchLine() {
         let settings = settingsTab()
-        XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab")
+        XCTAssertTrue(settings.waitForExistence(slow: 15), "No Settings tab")
         settings.tap()
         sleep(1)
         // Link rows with a chevron: a plain button row (Add Server) has
@@ -93,27 +93,27 @@ final class SettingsRowLayoutUITests: XCTestCase {
 
     private func openSettingsPage(_ identifier: String, title: String?) {
         let settings = settingsTab()
-        XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab:\n\(app.debugDescription)")
+        XCTAssertTrue(settings.waitForExistence(slow: 15), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
         let row = app.descendants(matching: .any)[identifier]
         // The list builds its rows as they scroll in: a row below the
         // screen (Add Server on an iPhone, now that Downloads sits above
         // it) doesn't exist until then, so scroll for it before giving up.
-        if !row.waitForExistence(timeout: 5) {
+        if !row.waitForExistence(slow: 5) {
             for _ in 0..<6 where !row.exists { app.swipeUp() }
         }
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "No \(identifier) row:\n\(app.debugDescription)")
+        XCTAssertTrue(row.waitForExistence(slow: 5), "No \(identifier) row:\n\(app.debugDescription)")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
         if let title {
-            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), "\(title) didn't open")
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(slow: 5), "\(title) didn't open")
         }
         sleep(1)
     }
 
     private func settingsTab() -> XCUIElement {
         let inBar = app.tabBars.buttons["Settings"]
-        if inBar.waitForExistence(timeout: 15) { return inBar }
+        if inBar.waitForExistence(slow: 15) { return inBar }
         let row = app.cells.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
         if row.exists && row.isHittable { return row }
         return app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch

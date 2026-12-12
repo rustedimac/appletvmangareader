@@ -1,6 +1,6 @@
-# Manga Reader Look Up dictionary
+# ato。Reader Look Up dictionary
 
-`learner-dict.sqlite` is the dictionary the Manga Reader app downloads for
+`learner-dict.sqlite` is the dictionary the ato。Reader app downloads for
 Japanese Look Up. It is built by `tools/learner-dict/build.py` in
 https://github.com/rustedimac/appletvmangareader from the sources below and
 is a derived work of them.
@@ -29,6 +29,17 @@ The app's source code has its own licence; this notice covers the data only.
   CC BY), as prepared by stephenmk in yomitan-jlpt-vocab
   (https://github.com/stephenmk/yomitan-jlpt-vocab, CC BY-SA 4.0). The levels
   are unofficial: no official JLPT word lists have been published since 2010.
+
+## Stroke order (separate file)
+
+`learner-strokes.sqlite` is a separate download with its own licence:
+**KanjiVG** (https://kanjivg.tagaini.net), copyright Ulrich Apel, released
+under the **Creative Commons Attribution-ShareAlike 3.0** licence
+(https://creativecommons.org/licenses/by-sa/3.0/). You may copy and change
+that file under the same licence, with this credit. It holds each
+character's strokes as SVG path data in writing order, taken unchanged from
+KanjiVG's combined file (only whitespace inside the path data is
+normalised); KanjiVG's variant drawings and stroke types are left out.
 
 ## Changes made
 

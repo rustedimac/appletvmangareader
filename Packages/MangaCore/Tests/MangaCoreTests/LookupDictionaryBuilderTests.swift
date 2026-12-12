@@ -71,6 +71,18 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertTrue(germanCard.senses[0].partsOfSpeech.contains("ichidan verb"))
         // Languages with no meanings in the input get no file.
         XCTAssertFalse(FileManager.default.fileExists(atPath: out.appendingPathComponent(LookupGlossRelease.manifestName("swe")).path))
+
+        // Stroke order (testdata/kanjivg.xml, next to the JMdict input): its own file, strokes in writing order, no variants.
+        let strokeManifest = try LookupDictionaryFiles.decodeManifest(
+            Data(contentsOf: out.appendingPathComponent(LookupStrokeRelease.manifestName)), schema: LookupStrokeSchema.version)
+        XCTAssertEqual(strokeManifest.file, "learner-strokes.sqlite.gz")
+        XCTAssertEqual(strokeManifest.entries, 2)
+        let strokeFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .strokes)
+        try strokeFiles.install(compressed: out.appendingPathComponent(strokeManifest.file), manifest: strokeManifest)
+        let strokes = try LookupStrokeDictionary(path: strokeFiles.database.path)
+        XCTAssertEqual(strokes.strokes("二"), ["M30,30 L80,29", "M20,60c20,-1 50,-1 70,-2"])
+        XCTAssertEqual(strokes.strokes("一")?.count, 1)
+        XCTAssertNil(strokes.strokes("猫"))
     }
 }
 #endif

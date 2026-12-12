@@ -12,6 +12,7 @@ struct LookupPageSource {
 extension LookupSession {
     /// Where the selected bubble is: the page it can reopen.
     var appearance: WordAppearance? {
+        if let savedAppearance { return savedAppearance }
         guard let selection, let source = wordSource?(selection.page) else { return nil }
         return WordAppearance(series: source.series, chapter: source.chapter, page: source.page,
                               sentence: selection.bubble.text, box: selection.bubble.box)

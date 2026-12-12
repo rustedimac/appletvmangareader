@@ -15,7 +15,7 @@ Code: `Packages/MangaCore/Sources/MangaCore/Folder/`. Tests:
 | Address | Source | Status |
 | --- | --- | --- |
 | `http://` / `https://` | `WebDAVSource`: `PROPFIND` (Depth 1) to list, `GET` to read, `Range` for parts of files. Optional login, Basic or Digest (`PasswordAuthTransport`). | Every device: Add Server → Folder, type the WebDAV address |
-| `file://` | `LocalFolderSource`: a folder on this device. **Choose a Folder in Files…** keeps a security-scoped bookmark per server (`FolderBookmarks`, UserDefaults, this device only) that `LocalFolderAccess`'s resolver opens; the saved address is just for the name. **Use the App's Own Folder** saves `file:///on-this-device/`, which stands for the app's Documents folder (shown in Files → On My iPhone → Manga Reader, since `UIFileSharingEnabled`), because its real path changes with app updates. | iPhone and iPad |
+| `file://` | `LocalFolderSource`: a folder on this device. **Choose a Folder in Files…** keeps a security-scoped bookmark per server (`FolderBookmarks`, UserDefaults, this device only) that `LocalFolderAccess`'s resolver opens; the saved address is just for the name. **Use the App's Own Folder** saves `file:///on-this-device/`, which stands for the app's Documents folder (shown in Files → On My iPhone → ato。Reader, since `UIFileSharingEnabled`), because its real path changes with app updates. | iPhone and iPad |
 | `smb://` | `SMBSource`: our own SMB client (2.0.2, 2.1, 3.1.1) (`Folder/SMB/`, see below). `smb://server/share/folder`; a Windows path (`\\server\share`) typed in the address becomes the same. Optional login (`DOMAIN\user` works); no login tries anonymous, then Guest. | Every device, Apple TV included |
 
 Because it's a normal server type, everything else applies unchanged:
@@ -119,9 +119,12 @@ re-list the share on every screen.
 
 - Archives, PDFs, EPUBs and text files open the same way OPDS and Calibre
   downloads do (`DownloadedBook`): the file is read whole into
-  `LocalArchiveCache` and unpacked or drawn there. Files on a share are
-  read into memory, so the 600 MB limit (`maxArchiveBytes`) applies here;
-  web servers' downloads go to disk and have none.
+  `LocalArchiveCache` and unpacked or drawn there. Books come down to a
+  file in Caches (`FolderSource.download`), never into memory, so there's
+  no size limit: WebDAV uses a download task, SMB writes 1 MB reads as they
+  arrive (picking up where it stopped if the connection drops), a folder
+  on this device is copied. The archive is then mapped from disk to unpack.
+  The reader's download card shows the progress.
 - A folder of pictures reads page by page; on this device the page URLs
   are the files themselves.
 - Files on a share are addressed as `mangafolder://<server id>/file?p=<path>&v=<size-mtime>`.

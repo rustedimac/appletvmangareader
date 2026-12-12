@@ -119,7 +119,7 @@ struct LibraryOptionsDrawer: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text("Sort & View")
                 .font(.title3.bold())
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("libraryOptions.title")
             Text(options.isEmpty
@@ -133,16 +133,16 @@ struct LibraryOptionsDrawer: View {
                 Button {
                     model.setLibraryOptions(LibraryOptions(), server, category)
                 } label: {
-                    Label("Reset to Default", systemImage: "arrow.counterclockwise")
-                        .lineLimit(1)
+                    Label("Reset to Default", panelImage: "arrow.counterclockwise")
+                        .lineLimit(1) // full-text: fixed label
                 }
                 .disabled(options.isEmpty)
                 .accessibilityIdentifier("libraryOptions.reset")
                 NavigationLink {
                     LibraryDefaultsView()
                 } label: {
-                    Label("Library Defaults", systemImage: "square.grid.3x3")
-                        .lineLimit(1)
+                    Label("Library Defaults", panelImage: "square.grid.3x3")
+                        .lineLimit(1) // full-text: fixed label
                 }
                 .accessibilityIdentifier("libraryOptions.defaults")
             }
@@ -166,14 +166,14 @@ struct LibraryOptionsDrawer: View {
                      : "Filters: this library's own")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true) // full-text: wraps
                     // In line with the row titles below; the button's
                     // trailing edge lines up with the rows' (John, 2026-11-29).
                     .padding(.leading, RowMetrics.textLeading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("libraryOptions.filter.scope")
                 Button("Use Defaults") { set(\.filter, nil) }
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .disabled(options.filter == nil)
                     .accessibilityIdentifier("libraryOptions.filter.default")
             }
@@ -399,7 +399,7 @@ struct PanelMultiChoiceList: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text(title)
                 .font(.headline)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("\(identifierPrefix).title")
@@ -424,11 +424,11 @@ struct PanelMultiChoiceList: View {
     private func item(id: String, title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Space.m) {
-                Image(systemName: on ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row of any-of-many filters
+                Image(panelName: on ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row of any-of-many filters
                     .font(.body.weight(.semibold))
                     .accessibilityHidden(true)
                 Text(title)
-                    .lineLimit(1)
+                    .fullTextOnFocus(1)
                 Spacer(minLength: 0)
             }
             .padding(.vertical, RowMetrics.textInset)

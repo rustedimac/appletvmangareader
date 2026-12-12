@@ -1,3 +1,4 @@
+import MangaCore
 import SwiftUI
 
 // iPhone and iPad screen layout: one side margin for every screen, a
@@ -60,13 +61,33 @@ extension Layout {
     /// column is capped.
     static let readableSlack: CGFloat = Space.xl
 
+    /// iPad in a regular-width window (every iPad size and orientation, not
+    /// Split View or Slide Over): the iPad shell's layout (`IPadShell`)
+    /// applies. iPhone and compact iPad windows keep the iPhone rules.
+    static func usesIPadShell(sizeClass: UserInterfaceSizeClass?) -> Bool {
+        sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad
+    }
+
+    /// The width of the app's key window (0 before it has one).
+    @MainActor static var windowWidth: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
+        return window?.bounds.width ?? 0
+    }
+
+    /// The side inset that centers the iPad reading column
+    /// (`IPadShell.columnWidth`) in `available` points.
+    static func iPadColumnInset(available: CGFloat) -> CGFloat {
+        CGFloat(IPadShellLayout.columnInset(available: Double(available)))
+    }
+
     /// Where the content of the screen (or sheet) that `container` spans
     /// starts, in window coordinates: the container's leading edge, its
     /// leading safe-area inset, then `contentMargin`. `container` is the
     /// navigation bar a tab root's title sits in (`browseBar`): it is as
     /// wide as the page, so in a form sheet on iPad the line is the
     /// sheet's, not the window's. Nil until it is in a window with a size.
-    static func contentLine(in container: UIView) -> CGFloat? {
+    static func contentLine(in container: UIView, onReadingColumn: Bool = false) -> CGFloat? {
         guard container.window != nil else { return nil }
         let insets = container.safeAreaInsets
         let available = container.bounds.width - insets.left - insets.right
@@ -77,11 +98,26 @@ extension Layout {
         default: nil
         }
         let leadingEdge = container.convert(CGPoint.zero, to: nil).x
+        // A page on the iPad reading column starts at the column's edge.
+        // Not in a sheet: the column is the window's, and a sheet's bar is
+        // narrower than its window.
+        if onReadingColumn, usesIPadShell(sizeClass: sizeClass),
+           let window = container.window, container.bounds.width >= window.bounds.width - 1 {
+            return leadingEdge + insets.left + iPadColumnInset(available: available)
+        }
         return leadingEdge + insets.left
             + contentMargin(width: available, sizeClass: sizeClass, sideSafeArea: max(insets.left, insets.right))
     }
 }
 #endif
+
+/// What `iPadReadingScrollColumn` is on iPhone and compact iPad windows.
+enum ReadingFallback {
+    /// `screenMargins()`.
+    case screenMargins
+    /// `readableScrollColumn()`.
+    case readableColumn
+}
 
 extension EnvironmentValues {
     /// This screen's side margin (`Layout.contentMargin`), set by
@@ -101,6 +137,11 @@ extension EnvironmentValues {
     /// Scroll views get it as a safe-area inset already; overlays pinned to
     /// a screen edge (the library's A–Z index) stop above it themselves.
     @Entry var ipadTabMenuClearance: CGFloat = 0
+    /// The page is laid out on the iPad reading column
+    /// (`iPadReadingFormColumn()` / `iPadReadingScrollColumn()`): its bar
+    /// title moves onto the column's edge on iPad. Set around the page,
+    /// outside its bar (`onIPadReadingColumn()`).
+    @Entry var titleOnReadingColumn = false
     /// Set by `tabRootTitle()` on a tab's root page only (pushed pages
     /// don't inherit it): `SettingsPage` then draws no title.
     @Entry var hidesTabRootTitle = false
@@ -124,12 +165,20 @@ private struct MarginRule: ViewModifier {
         case centeredForm
         /// A scroll view's content at most this wide.
         case column(CGFloat)
+        /// The iPad reading column (`IPadShell`) for a `Form`: centered,
+        /// 700 pt or the window less 80 pt. Elsewhere the same as `form`.
+        case readingForm
+        /// The iPad reading column for a scroll view that isn't a form.
+        /// Elsewhere `screen` (a browse page) or `column(Size.formColumn)`.
+        case readingScroll(elsewhere: ReadingFallback)
     }
 
     struct Room: Equatable {
         var available: CGFloat = 0
         var leadingSafeArea: CGFloat = 0
         var trailingSafeArea: CGFloat = 0
+        /// The page's whole width, safe areas included.
+        var width: CGFloat = 0
         /// The larger side inset (an iPhone in landscape has both).
         var sideSafeArea: CGFloat { max(leadingSafeArea, trailingSafeArea) }
     }
@@ -148,14 +197,16 @@ private struct MarginRule: ViewModifier {
             // its NavigationStack, didn't reach the scroll views (Settings
             // ended at the window's bottom, under the menu).
             .safeAreaPadding(.bottom, menuClearance)
-            .environment(\.contentMargin, margin)
+            // Strips and rows inside line up with the column's edge.
+            .environment(\.contentMargin, leadingLine(margin: margin))
             .onGeometryChange(for: Room.self) { proxy in
                 // The proxy's size is already inside the safe area (beside
                 // an iPad sidebar: 853 pt wide with a 280 pt leading inset
                 // in a 1,133 pt window), so the insets aren't subtracted.
                 Room(available: proxy.size.width,
                      leadingSafeArea: proxy.safeAreaInsets.leading,
-                     trailingSafeArea: proxy.safeAreaInsets.trailing)
+                     trailingSafeArea: proxy.safeAreaInsets.trailing,
+                     width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing)
             } action: { newRoom in
                 room = newRoom
             }
@@ -169,13 +220,7 @@ private struct MarginRule: ViewModifier {
                 .pageScrollIndicatorHidden()
                 .safeAreaPadding(.horizontal, margin)
         case .form:
-            let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
-                                                        sideSafeArea: room.sideSafeArea)
-            // The leading side always keeps the form's own inset (it lines
-            // up with the large title, also beside the iPad sidebar); narrow
-            // windows keep the trailing one too (nil).
-            content.contentMargins(.trailing, trailing > margin ? trailing + room.trailingSafeArea : nil,
-                                   for: .scrollContent)
+            ruledForm(content, margin: margin)
         case .centeredForm:
             // Equal space on both sides; narrow windows keep the form's
             // own insets (nil).
@@ -183,14 +228,68 @@ private struct MarginRule: ViewModifier {
             content
                 .contentMargins(.leading, side.map { $0 + room.leadingSafeArea }, for: .scrollContent)
                 .contentMargins(.trailing, side.map { $0 + room.trailingSafeArea }, for: .scrollContent)
+        case .readingForm:
+            if onIPadColumn {
+                let side = Layout.iPadColumnInset(available: room.available)
+                content
+                    .contentMargins(.leading, side + room.leadingSafeArea, for: .scrollContent)
+                    .contentMargins(.trailing, side + room.trailingSafeArea, for: .scrollContent)
+            } else {
+                ruledForm(content, margin: margin)
+            }
+        case .readingScroll(let elsewhere):
+            if onIPadColumn {
+                let side = Layout.iPadColumnInset(available: room.available)
+                content
+                    .pageScrollIndicatorHidden()
+                    .safeAreaPadding(.horizontal, side)
+            } else if elsewhere == .screenMargins {
+                content
+                    .pageScrollIndicatorHidden()
+                    .safeAreaPadding(.horizontal, margin)
+            } else {
+                ruledColumn(content, margin: margin, column: Size.formColumn)
+            }
         case .column(let column):
-            let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
-                                                        sideSafeArea: room.sideSafeArea, column: column)
-            content
-                .pageScrollIndicatorHidden()
-                .safeAreaPadding(.leading, margin)
-                .safeAreaPadding(.trailing, trailing)
+            ruledColumn(content, margin: margin, column: column)
         }
+    }
+
+    /// The iPad shell's reading column applies: iPad in a regular-width
+    /// window, on a page that spans the window (a sheet keeps its own
+    /// insets).
+    private var onIPadColumn: Bool {
+        Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= Layout.windowWidth - 1
+    }
+
+    /// Where this page's content starts, from the safe area's leading
+    /// edge: the iPad reading column's edge, or the content margin.
+    private func leadingLine(margin: CGFloat) -> CGFloat {
+        switch kind {
+        case .readingForm, .readingScroll:
+            onIPadColumn ? Layout.iPadColumnInset(available: room.available) : margin
+        default:
+            margin
+        }
+    }
+
+    /// The leading side always keeps the form's own inset (it lines up
+    /// with the title); on wide windows the spare width goes to the
+    /// trailing side, narrow windows keep the trailing inset too (nil).
+    private func ruledForm(_ content: Content, margin: CGFloat) -> some View {
+        let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
+                                                    sideSafeArea: room.sideSafeArea)
+        return content.contentMargins(.trailing, trailing > margin ? trailing + room.trailingSafeArea : nil,
+                                      for: .scrollContent)
+    }
+
+    private func ruledColumn(_ content: Content, margin: CGFloat, column: CGFloat) -> some View {
+        let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
+                                                    sideSafeArea: room.sideSafeArea, column: column)
+        return content
+            .pageScrollIndicatorHidden()
+            .safeAreaPadding(.leading, margin)
+            .safeAreaPadding(.trailing, trailing)
     }
 }
 #endif
@@ -250,6 +349,37 @@ extension View {
         #else
         modifier(MarginRule(kind: .column(column)))
         #endif
+    }
+
+    /// For a `Form` on a reading-column page (Settings, Collection's row
+    /// sections, Search, sheets like Downloads): on iPad in a regular-width
+    /// window, the iPad shell's column (`IPadShell.columnWidth`: 700 pt, or
+    /// the window less 80 pt on an iPad mini in portrait), centered. On
+    /// iPhone and compact iPad windows it is `readableFormColumn()`.
+    @ViewBuilder func iPadReadingFormColumn() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(MarginRule(kind: .readingForm))
+        #endif
+    }
+
+    /// The iPad shell's centered reading column for a scroll view that
+    /// isn't a form (the series page, Collection, Search). On iPhone and
+    /// compact iPad windows it is `screenMargins()` (the default) or
+    /// `readableScrollColumn()`. Use it instead of those, not with them.
+    @ViewBuilder func iPadReadingScrollColumn(elsewhere: ReadingFallback = .screenMargins) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(MarginRule(kind: .readingScroll(elsewhere: elsewhere)))
+        #endif
+    }
+
+    /// Tells the page's bar title that the page is on the iPad reading
+    /// column. Put it outside `browseBar`, so the title sees it.
+    func onIPadReadingColumn() -> some View {
+        environment(\.titleOnReadingColumn, true)
     }
 
     /// A page of row cards on the grouped background (iPhone and iPad), like
@@ -468,7 +598,7 @@ extension View {
         HStack(spacing: Space.m) {
             self
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
+            Image(panelName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
@@ -525,7 +655,7 @@ extension View {
 #if os(iOS)
 /// A chip in a horizontally scrolling strip (a server's libraries, the
 /// library's Sort & View and list buttons): a capsule that reads as a
-/// control. The open one is filled with the accent color, the others with
+/// control. The open one is filled with the filled-button violet (AppColor.tintFill), the others with
 /// the secondary fill. 36 pt tall on screen, 44 pt to touch.
 struct ChipButtonStyle: ButtonStyle {
     let isSelected: Bool
@@ -539,11 +669,12 @@ struct ChipButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout.weight(isSelected ? .semibold : .regular))
+            // full-text: a chip is one short word or filter name; a Look Up chip opens its word whole in the panel
             .lineLimit(1)
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .foregroundStyle(isSelected ? AppColor.onTintFill : Color.primary)
             .padding(.horizontal, Space.l - Space.xxs)
             .frame(minHeight: ChipMetrics.height)
-            .background(Capsule().fill(isSelected ? AnyShapeStyle(Color.accentColor)
+            .background(Capsule().fill(isSelected ? AnyShapeStyle(AppColor.tintFill)
                                                   : tint.map { AnyShapeStyle($0.opacity(0.2)) }
                                                     ?? AnyShapeStyle(Color(uiColor: .secondarySystemFill))))
             .overlay {

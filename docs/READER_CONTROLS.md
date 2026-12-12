@@ -95,7 +95,7 @@ chapter of the book. The live map is in docs/CONTROLS.md.
 
 | Input | Reader options (drawer) | Page scrubber ("Pages" button, #35) |
 | --- | --- | --- |
-| Arrows | Move focus; tabs Settings / Chapters / Bookmarks (#59 restyles them) | Left/right: next thumbnail. Up/down: jump 10 pages |
+| Arrows | Move focus; tabs Settings / Chapters / Bookmarks (#59 restyles them) | Left/right: next thumbnail. Up/down: jump 10 pages. Hold up/down: keep jumping 10 (faster after 3 s); hold left/right: page by page, then 10 at a time after 3 s |
 | Click | Pick option / button | Jump to that page and close |
 | Play/Pause | Close | Close |
 | Back | Close the drawer (when it works) | **Closes everything**, not back to the drawer (`isMenuPresented = false` drops both) |

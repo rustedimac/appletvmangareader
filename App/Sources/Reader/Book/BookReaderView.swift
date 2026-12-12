@@ -93,8 +93,9 @@ struct BookReaderView: View {
             }
             #if os(iOS)
             if let session, barsVisible(session) {
-                ReaderTouchChrome(title: series.title,
-                                  subtitle: session.currentTOCEntry?.title ?? session.chapter.title,
+                // The chapter first, the series under it, as the page reader.
+                ReaderTouchChrome(title: session.currentTOCEntry?.title ?? session.chapter.title,
+                                  subtitle: series.title,
                                   subtitleDetail: pageLabel(session),
                                   onClose: { session.close(); dismiss() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },
@@ -113,7 +114,9 @@ struct BookReaderView: View {
                                   // Chapters and Images: a panel above the
                                   // bar, as Pages is in the image readers.
                                   panel: session.panel.map { AnyView(BookBarPanel(session: session, panel: $0)) },
-                                  onPanelDismiss: { session.panel = nil })
+                                  onPanelDismiss: { session.panel = nil },
+                                  // Light and Sepia pages wash out glass.
+                                  opaqueOptions: session.settings.theme != .dark)
             }
             #endif
         }
@@ -220,6 +223,8 @@ private struct BookReaderContent: View {
             #endif
         }
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
+        // A font downloaded for this book (Settings > Font): lay out again.
+        .onChange(of: BookFontLibrary.shared.generation) { _, _ in session.fontsDidChange() }
     }
 
     private func handleMove(_ direction: RemoteMoveDirection) {
@@ -324,13 +329,14 @@ private struct BookPositionLine: View {
         HStack(spacing: 16) {
             let title = session.currentTOCEntry?.title ?? session.chapter.title
             if !title.isEmpty {
-                Text(title).lineLimit(1)
+                Text(title).lineLimit(1) // full-text: long-press menu; Contents shows it on Apple TV
+                .fullTextMenu(title)
                 Text("·")
             }
             Text(label).accessibilityIdentifier("book.position")
         }
         .textStyle(.caption)
-        .foregroundStyle(Color(uiColor: session.settings.theme.secondaryColor))
+        .foregroundStyle(Color(uiColor: session.settings.pageSecondaryColor))
         .frame(maxWidth: 1400)
     }
 
@@ -348,7 +354,7 @@ private struct BookEdgeCard: View {
     var body: some View {
         let other = session.chapter(across: edge)
         VStack(spacing: 24) {
-            Image(systemName: edge == .end ? "book.closed" : "arrow.uturn.backward")
+            Image(panelName: edge == .end ? "book.closed" : "arrow.uturn.backward")
                 .font(.system(size: 80))
             Text(edge == .end ? (other == nil ? "The End" : "End of \(session.chapter.title)")
                               : "Start of \(session.chapter.title)")
@@ -359,7 +365,7 @@ private struct BookEdgeCard: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .foregroundStyle(Color(uiColor: session.settings.theme.textColor))
+        .foregroundStyle(Color(uiColor: session.settings.pageTextColor))
         .padding(80)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("book.edge")

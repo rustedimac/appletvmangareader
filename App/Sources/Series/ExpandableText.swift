@@ -33,7 +33,7 @@ struct ExpandableText: View {
             Button(action: toggle) {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(text)
-                        .lineLimit(expanded ? nil : collapsedLines)
+                        .lineLimit(expanded ? nil : collapsedLines) // full-text: ExpandableText
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .mask { fade }
                     Text(expanded ? "Less" : "More")
@@ -59,14 +59,14 @@ struct ExpandableText: View {
     private var touchBody: some View {
         VStack(spacing: 0) {
             Text(text)
-                .lineLimit(expanded ? nil : collapsedLines)
+                .lineLimit(expanded ? nil : collapsedLines) // full-text: ExpandableText
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mask { fade }
                 .background { measurements }
                 .accessibilityIdentifier(identifier)
             if truncates {
                 Button(action: toggle) {
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    Image(panelName: expanded ? "chevron.up" : "chevron.down")
                         .font(.callout.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: Size.minTarget)
                         .contentShape(Rectangle())
@@ -107,7 +107,7 @@ struct ExpandableText: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fullHeight = $0 }
             Text(text)
-                .lineLimit(collapsedLines)
+                .lineLimit(collapsedLines) // full-text: ExpandableText
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { collapsedHeight = $0 }
         }

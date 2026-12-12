@@ -71,6 +71,14 @@ func isFocused(_ element: XCUIElement) -> Bool {
     return f.contains(CGPoint(x: e.midX, y: e.midY))
 }
 
+/// Search: once text is typed, picks the suggestions' first row,
+/// "Search “…”", so the results show (typing alone shows suggestions).
+func submitSearch(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let row = app.element("search.submitRow")
+    XCTAssertTrue(row.waitForExistence(timeout: 10), "no Search row under the typed text", file: file, line: line)
+    select(row, .down, file: file, line: line)
+}
+
 /// Focuses `element` and clicks it.
 func select(_ element: XCUIElement, _ direction: XCUIRemote.Button = .down,
             file: StaticString = #filePath, line: UInt = #line) {

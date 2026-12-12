@@ -47,6 +47,11 @@ public protocol FolderSource: Sendable {
     /// The size of the file at `path` in bytes.
     func size(of path: String) async throws -> Int
 
+    /// Saves the whole file at `path` to `file` on this device, a piece at
+    /// a time where the source can, so a book of any size fits (the archive
+    /// cache then maps it from disk). Reports to `DownloadProgress.current`.
+    func download(_ path: String, to file: URL) async throws
+
     /// A `file://` URL for the file at `path` when it's on this device, so
     /// images can be read straight from disk. Nil for network sources.
     func localURL(for path: String) -> URL?
@@ -54,6 +59,11 @@ public protocol FolderSource: Sendable {
 
 public extension FolderSource {
     func localURL(for path: String) -> URL? { nil }
+
+    /// Through `read`, so in memory: for sources without a streamed read.
+    func download(_ path: String, to file: URL) async throws {
+        try await read(path, range: nil).write(to: file)
+    }
 }
 
 /// A problem with a folder source, worded for the person using the app.
@@ -146,6 +156,13 @@ public struct LocalFolderSource: FolderSource {
         return size.intValue
     }
 
+    public func download(_ path: String, to file: URL) async throws {
+        let source = try url(for: path)
+        guard FileManager.default.fileExists(atPath: source.path) else { throw MangaError.notFound }
+        try? FileManager.default.removeItem(at: file)
+        try FileManager.default.copyItem(at: source, to: file)
+    }
+
     public func localURL(for path: String) -> URL? { try? url(for: path) }
 }
 
@@ -208,7 +225,7 @@ public enum FolderSources {
 /// with the server is just for showing its name.
 ///
 /// `onThisDeviceURL` stands for the app's own Documents folder ("On My
-/// iPhone → Manga Reader" in the Files app), whose real path changes when
+/// iPhone → ato。Reader" in the Files app), whose real path changes when
 /// the app is updated.
 public enum LocalFolderAccess {
     public static let onThisDeviceURL = URL(string: "file:///on-this-device/")!

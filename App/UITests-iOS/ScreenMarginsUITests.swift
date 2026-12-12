@@ -23,7 +23,7 @@ final class ScreenMarginsUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites"]
         app.launch()
-        XCTAssertTrue(tab("Home").waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
+        XCTAssertTrue(tab("Home").waitForExistence(slow: 15), "No Home tab:\n\(app.debugDescription)")
     }
 
     // MARK: Browse screens: first content edge = large title edge
@@ -44,7 +44,7 @@ final class ScreenMarginsUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .phone {
             // The system's own line in this orientation: a Form's card edge.
             open("Settings")
-            XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+            XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                           "No Settings rows")
             sleep(1)
             let snap = snapshot()
@@ -58,34 +58,43 @@ final class ScreenMarginsUITests: XCTestCase {
 
     private func checkBrowseScreens() {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         checkLeadingEdge(title: "Home", content: { snap in
             Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
         })
 
         open("Library")
         let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No server list")
         // The server rows are in a card; the row starts 16 pt inside it.
         checkLeadingEdge(title: "Library", content: { snap in
             Self.first(in: snap) { $0.identifier == "library.server.Demo Kavita" }
         }, inset: 16, readableColumn: true)
 
         open("Collection")
-        XCTAssertTrue(poster.waitForExistence(timeout: 10), "No favorites")
-        checkLeadingEdge(title: "Collection", content: { snap in
-            Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
-        })
+        XCTAssertTrue(poster.waitForExistence(slow: 10), "No favorites")
         if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad: no title (the sections in the bar name the screen); the
+            // posters start on the centered reading column.
+            let window: CGRect = app.windows.firstMatch.frame
+            let firstPoster: CGRect = poster.frame
+            XCTAssertEqual(firstPoster.minX - window.minX, formLine(window), accuracy: Self.tolerance,
+                           "Collection's posters aren't on the column: \(firstPoster)")
+            XCTAssertFalse(app.staticTexts.matching(identifier: "browseBar.title").allElementsBoundByIndex
+                            .contains { $0.label == "Collection" && $0.isHittable },
+                           "Collection draws a title beside its sections")
             // iPad: the sections are centered in the top bar (the floating
             // tab menu left it free), not a second row under it.
             let sections = app.descendants(matching: .any)["collection.sections"]
-            XCTAssertTrue(sections.waitForExistence(timeout: 5), "No Collection sections")
+            XCTAssertTrue(sections.waitForExistence(slow: 5), "No Collection sections")
             let bar: CGRect = app.navigationBars.firstMatch.frame
             let frame: CGRect = sections.frame
             XCTAssertEqual(frame.midX, bar.midX, accuracy: 2, "Sections aren't centered in the bar: \(frame) in \(bar)")
             XCTAssertTrue(bar.contains(CGPoint(x: frame.midX, y: frame.midY)), "Sections aren't in the bar: \(frame) in \(bar)")
         } else {
+            checkLeadingEdge(title: "Collection", content: { snap in
+                Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
+            })
             // The section tabs' track starts on the same line as the posters.
             // On a narrow iPhone the five tabs scroll sideways past the edge.
             checkLeadingEdge(title: "Collection", content: { snap in
@@ -99,14 +108,14 @@ final class ScreenMarginsUITests: XCTestCase {
     func testIndexStartsBelowTheChips() {
         open("Library")
         let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No server list")
         server.tap()
         let firstLetter = app.buttons["library.jump.#"]
-        XCTAssertTrue(firstLetter.waitForExistence(timeout: 10), "No A–Z index:\n\(app.debugDescription)")
+        XCTAssertTrue(firstLetter.waitForExistence(slow: 10), "No A–Z index:\n\(app.debugDescription)")
         // The category chips are the only thing in the strip on iPhone and
         // iPad (Sort & View is in the bar).
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 5), "No category chip")
+        XCTAssertTrue(chip.waitForExistence(slow: 5), "No category chip")
         sleep(1)
         let letterTop: CGFloat = firstLetter.frame.minY
         let chipBottom: CGFloat = chip.frame.maxY
@@ -119,11 +128,11 @@ final class ScreenMarginsUITests: XCTestCase {
     func testSettingsFormsLineUpWithTheTitle() {
         open("Settings")
         let readerDefaults = app.descendants(matching: .any)["settings.readerDefaults"]
-        XCTAssertTrue(readerDefaults.waitForExistence(timeout: 10), "No Settings rows")
+        XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Settings rows")
         checkForm(title: "Settings")
 
         readerDefaults.tap()
-        XCTAssertTrue(app.navigationBars["Default Reader Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Default Reader Settings"].waitForExistence(slow: 5))
         // Pushed from Settings: a small title in the bar (#211), so the
         // card starts at the margin the rule gives this window.
         checkForm(title: "Default Reader Settings", pushed: true)
@@ -133,7 +142,7 @@ final class ScreenMarginsUITests: XCTestCase {
         XCTAssertTrue(scrollTo(add), "No Add Server row")
         add.tap()
         let name = app.textFields["serverEditor.name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5), "Add Server didn't open")
+        XCTAssertTrue(name.waitForExistence(slow: 5), "Add Server didn't open")
         // Rows sit inside their card, not at the screen edge. A text
         // field's accessibility frame is its whole row cell on some iOS
         // versions, so it only shows the cell sits inside the side margins.
@@ -167,7 +176,7 @@ final class ScreenMarginsUITests: XCTestCase {
         let segments = app.segmentedControls["serverEditor.kind"].buttons
         XCTAssertGreaterThan(segments.count, 1, "No server type segments:\n\(app.debugDescription)")
         let firstSegment: CGRect = segments.element(boundBy: 0).frame
-        XCTAssertEqual(firstSegment.minX - window.minX, expectedMargin(window), accuracy: Self.tolerance,
+        XCTAssertEqual(firstSegment.minX - window.minX, formLine(window), accuracy: Self.tolerance,
                        "Server type picker isn't on the cards' edge: \(firstSegment)")
     }
 
@@ -186,9 +195,9 @@ final class ScreenMarginsUITests: XCTestCase {
             sleep(2)
             open("Library")
             let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
-            XCTAssertTrue(chip.waitForExistence(timeout: 10), "No category chip:\n\(app.debugDescription)")
+            XCTAssertTrue(chip.waitForExistence(slow: 10), "No category chip:\n\(app.debugDescription)")
             let title = app.staticTexts.matching(identifier: "browseBar.title").firstMatch
-            XCTAssertTrue(title.waitForExistence(timeout: 5), "No server name in the bar")
+            XCTAssertTrue(title.waitForExistence(slow: 5), "No server name in the bar")
             let titles = app.staticTexts.matching(identifier: "browseBar.title").allElementsBoundByIndex
                 .filter { $0.frame.width > 1 && $0.isHittable }
             XCTAssertEqual(titles.count, 1, "More than one title in the bar: \(titles.map(\.label))")
@@ -211,7 +220,7 @@ final class ScreenMarginsUITests: XCTestCase {
 
     private func open(_ title: String) {
         let button = tab(title)
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "No \(title) tab")
+        XCTAssertTrue(button.waitForExistence(slow: 5), "No \(title) tab")
         button.tap()
     }
 
@@ -294,7 +303,7 @@ final class ScreenMarginsUITests: XCTestCase {
         sleep(1)
         let snap = snapshot()
         let window: CGRect = snap.frame
-        guard let titleX = pushed ? expectedMargin(window) : Self.titleEdge(title, in: snap) else {
+        guard let titleX = pushed ? formLine(window) : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
@@ -309,7 +318,7 @@ final class ScreenMarginsUITests: XCTestCase {
         // A page whose title is inline (centered in the bar) has no large
         // title edge; use the margin the rule gives this window instead.
         let largeTitle: Bool = titleX < window.midX / 2
-        let margin: CGFloat = largeTitle ? titleX : expectedMargin(window)
+        let margin: CGFloat = largeTitle ? titleX : formLine(window)
         for cell in cells {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)
@@ -320,6 +329,14 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
                                      "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
         }
+    }
+
+    /// Where a form's cards start: on iPad the centered reading column
+    /// (`IPadShellLayout.columnInset`), elsewhere the content margin.
+    private func formLine(_ window: CGRect) -> CGFloat {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return expectedMargin(window) }
+        let column = max(0, min(700, window.width - 80))
+        return ((window.width - column) / 2).rounded(.down)
     }
 
     /// `Layout.contentMargin`: 20 pt from 414 pt wide (and on every iPad

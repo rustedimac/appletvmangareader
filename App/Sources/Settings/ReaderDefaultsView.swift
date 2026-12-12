@@ -5,16 +5,32 @@ import MangaCore
 /// from the in-reader menu keep their own settings.
 struct ReaderDefaultsView: View {
     @Environment(AppModel.self) private var model
+    /// Apple TV: Reset to Defaults waits for OK.
+    @State private var confirmsReset = false
 
     private static let widths: [Double] = [0.4, 0.5, 0.6, 0.75, 0.9, 1.0]
     private static let steps: [Double] = [0.5, 0.75, 0.9]
     #if os(iOS)
     @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
     @AppStorage(LookupModelPick.key) private var lookupModelPick = LookupModelPick.standard
+    @AppStorage(LookupChipColors.key) private var lookupChipColors = LookupChipColors.standard
     #endif
 
     private var settings: Binding<ReaderSettings> {
         Binding(get: { model.defaultReaderSettings }, set: { model.setDefaultReaderSettings($0) })
+    }
+
+    /// iPhone and iPad reset at once and offer Undo; Apple TV asks first.
+    private func reset() {
+        if Platform.isTV {
+            confirmsReset = true
+            return
+        }
+        let previous = model.defaultReaderSettings
+        model.setDefaultReaderSettings(.default)
+        model.undoCenter.post("Reader settings reset to defaults") { [model] in
+            model.setDefaultReaderSettings(previous)
+        }
     }
 
     var body: some View {
@@ -64,10 +80,16 @@ struct ReaderDefaultsView: View {
                 }
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
+                // The page timer's border (`PageTimerBorder`), Apple TV's
+                // page reader only.
+                SettingsPicker(ReaderMenuItem.pageTimerBorder.title, selection: settings.pageTimerBorder,
+                               options: PageTimerBorder.allCases, systemImage: "timer",
+                               footnote: ReaderMenuOptions.pageTimerBorderFootnote) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.pageTimerBorder")
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
+                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout. Timer Border fades in around the screen in the last 5 seconds of the page timer.")
             }
 
             Section {
@@ -224,7 +246,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Slide for Brightness: slide up or down along a page's side edge to set the screen's brightness. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Slide for Brightness (off by default): slide up or down along a page's side edge to set the screen's brightness. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
@@ -239,28 +261,31 @@ struct ReaderDefaultsView: View {
                 SettingsPicker("Hold Time", selection: Binding(get: { LookupHold.nearest(lookupHold) }, set: { lookupHold = $0 }), options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
+                SettingsPicker("Word Colors", selection: $lookupChipColors, options: LookupChipColors.allCases,
+                               systemImage: "paintpalette") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.lookUpChipColors")
                 if LookupModelPick.isEligibleDevice {
                     Toggle(isOn: $lookupModelPick) {
-                        Label("Apple Intelligence", systemImage: "apple.intelligence")
+                        Label("Apple Intelligence", panelImage: "apple.intelligence")
                     }
                     .accessibilityIdentifier("readerDefaults.lookUpModelPick")
                 }
                 NavigationLink {
                     LookupVoiceSettingsView()
                 } label: {
-                    Label("Voice", systemImage: "speaker.wave.2")
+                    Label("Voice", panelImage: "speaker.wave.2")
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpVoice")
                 NavigationLink {
                     LookupSettingsView()
                 } label: {
-                    Label("Dictionary", systemImage: "character.book.closed")
+                    Label("Dictionary", panelImage: "character.book.closed")
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpDictionary")
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence: Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
@@ -333,8 +358,17 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                Button("Reset to Defaults") { model.setDefaultReaderSettings(.default) }
+                Button("Reset to Defaults") { reset() }
+                    // Greyed when there is nothing to reset (Apple TV keeps it
+                    // focusable, the last stop on the page).
+                    .disabled(!Platform.isTV && model.defaultReaderSettings == ReaderSettings.default.normalizedPairing)
                     .accessibilityIdentifier("readerDefaults.reset")
+                    .alert("Reset reader settings to their defaults?", isPresented: $confirmsReset) {
+                        Button("Reset", role: .destructive) { model.setDefaultReaderSettings(.default) }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Series you changed yourself keep their own settings.")
+                    }
             } footer: {
                 SettingsFooter("Changes made while reading are saved for that series and win over these defaults.")
             }

@@ -401,10 +401,29 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         }
     }
 
-    /// Drops dismissed series, unless `readSince` says they were read
+    /// Drops finished series and dismissed ones (John, 2026-12-09: "once
+    /// finished, it should be dropped from continue reading").
+    ///
+    /// A series is finished when the server's listing says every chapter
+    /// is read (`SeriesSummary.isFinished`) and that listing is this
+    /// profile's own reading (`listingIsOwn`: it syncs progress there;
+    /// otherwise the server's counts are someone else's), or when it's in
+    /// this profile's Up to Date and wasn't read after it got there
+    /// (`lastRead`), which covers lists whose summaries don't carry counts
+    /// or carry old ones (this profile's own Continue Reading, the Top
+    /// Shelf). It comes back once
+    /// a new chapter shows up: the listing has an unread chapter again,
+    /// and the reload takes it out of Up to Date (`pruneCaughtUp`) or its
+    /// series page does (`noteCaughtUp`).
+    ///
+    /// A dismissed series comes back once `lastRead` says it was read
     /// after being dismissed.
-    public func filterContinueReading(_ series: [SeriesSummary], lastRead: (SeriesRef) -> Date?) -> [SeriesSummary] {
-        series.filter { s in
+    public func filterContinueReading(_ series: [SeriesSummary], lastRead: (SeriesRef) -> Date?,
+                                      listingIsOwn: (SeriesRef) -> Bool = { _ in true }) -> [SeriesSummary] {
+        let caughtUpAt = Dictionary(caughtUp.map { ($0.series.ref, $0.caughtUpAt) }, uniquingKeysWith: { a, _ in a })
+        return series.filter { s in
+            if s.isFinished, listingIsOwn(s.ref) { return false }
+            if let at = caughtUpAt[s.ref], lastRead(s.ref).map({ $0 <= at }) ?? true { return false }
             guard let dismissed = dismissedContinueReading[s.ref.storageKey] else { return true }
             guard let read = lastRead(s.ref) else { return false }
             return read > dismissed

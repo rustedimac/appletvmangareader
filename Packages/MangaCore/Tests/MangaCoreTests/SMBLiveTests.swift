@@ -32,4 +32,20 @@ final class SMBLiveTests: XCTestCase {
             XCTAssertEqual(head.count, min(size, 8 << 20))
         }
     }
+
+    /// MR_SMB_FILE downloaded whole to disk, as opening a book does (no
+    /// size cap: try one over 600 MB).
+    func testDownloadsTheFileToDisk() async throws {
+        let share = try source()
+        guard let path = ProcessInfo.processInfo.environment["MR_SMB_FILE"] else { throw XCTSkip("MR_SMB_FILE not set") }
+        let size = try await share.size(of: path)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("smb-live-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let start = Date()
+        try await share.download(path, to: file)
+        let seconds = Date().timeIntervalSince(start)
+        let written = try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int
+        print("SMB live: downloaded \(size) bytes in \(String(format: "%.1f", seconds)) s")
+        XCTAssertEqual(written, size)
+    }
 }

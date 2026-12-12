@@ -32,7 +32,7 @@ struct FreeLibrarySettingsView: View {
                 NavigationLink {
                     CategorySelectionView(server: server)
                 } label: {
-                    Label("Choose Collections", systemImage: "checklist")
+                    Label("Choose Collections", panelImage: "checklist")
                 }
                 .accessibilityIdentifier("freeLibrary.collections")
             } header: {
@@ -66,14 +66,11 @@ struct FreeLibrarySettingsView: View {
         }
         .settingsPage(FreeLibrary.name, systemImage: ServerKind.freeLibrary.symbolName)
         .task { summary = try? await model.client(for: server).validate() }
-        .confirmationDialog("Remove the Free Library?", isPresented: $confirmingRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
-                model.removeServer(server)
-                dismiss()
-            }
-            .accessibilityIdentifier("freeLibrary.confirmRemove")
-        } message: {
-            Text("Favorites and progress for Free Library titles are removed from every profile.")
+        .confirmDestructive("Remove the Free Library?", isPresented: $confirmingRemove,
+                            action: "Remove", actionID: "freeLibrary.confirmRemove",
+                            message: "Favorites and progress for Free Library titles are removed from every profile.") {
+            model.removeServer(server)
+            dismiss()
         }
     }
 }

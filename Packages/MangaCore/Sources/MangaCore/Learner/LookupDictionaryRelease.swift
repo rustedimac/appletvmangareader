@@ -199,6 +199,8 @@ public struct LookupDictionaryFiles: Sendable {
         case dictionary
         /// JMdict code ("ger").
         case glosses(String)
+        /// KanjiVG stroke order (LookupStrokes.swift).
+        case strokes
     }
 
     public let directory: URL
@@ -213,6 +215,7 @@ public struct LookupDictionaryFiles: Sendable {
         switch kind {
         case .dictionary: return "dictionary"
         case .glosses(let code): return "glosses-\(code)"
+        case .strokes: return "strokes"
         }
     }
 
@@ -221,6 +224,7 @@ public struct LookupDictionaryFiles: Sendable {
         switch kind {
         case .dictionary: return LookupDictionarySchema.version
         case .glosses: return LookupGlossSchema.version
+        case .strokes: return LookupStrokeSchema.version
         }
     }
 
@@ -259,6 +263,7 @@ public struct LookupDictionaryFiles: Sendable {
             switch kind {
             case .dictionary: _ = try LookupDictionary(path: staging.path)
             case .glosses: _ = try LookupGlossDictionary(path: staging.path)
+            case .strokes: _ = try LookupStrokeDictionary(path: staging.path)
             }
         } catch LookupDictionaryError.wrongSchema {
             throw LookupDictionaryInstallError.needsNewerApp

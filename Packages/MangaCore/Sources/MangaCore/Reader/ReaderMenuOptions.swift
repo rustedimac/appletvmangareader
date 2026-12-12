@@ -36,6 +36,10 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Annotations group (`annotationItems(for:pad:)`), not with the rows
     /// above.
     case pencilDraws
+    /// Apple TV paged reader: the colour of the border that fades in as
+    /// the page timer runs out (`PageTimerBorder`). Shown under the Page
+    /// Timer speed, in Page Display.
+    case pageTimerBorder
 
     public var id: String { rawValue }
 
@@ -62,6 +66,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .doubleTapZoom: return "Double Tap to Zoom"
         case .lookUp: return "Hold Text to Look Up"
         case .pencilDraws: return "Apple Pencil Draws"
+        case .pageTimerBorder: return "Timer Border"
         }
     }
 
@@ -99,6 +104,7 @@ public extension ReaderMenuItem {
         case .doubleTapZoom: return settings.doubleTapZoom != defaults.doubleTapZoom
         case .lookUp: return settings.lookUp != defaults.lookUp
         case .pencilDraws: return settings.pencilDraws != defaults.pencilDraws
+        case .pageTimerBorder: return settings.pageTimerBorder != defaults.pageTimerBorder
         }
     }
 }
@@ -212,6 +218,9 @@ public enum ReaderMenuOptions {
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
         items.append(.directionCue)
+        // Apple TV page timer: its border sits under the timer's speed,
+        // after the rows above (they keep their places).
+        if settings.mode == .paged { items.append(.pageTimerBorder) }
         return items
     }
 
@@ -334,6 +343,10 @@ public enum ReaderMenuOptions {
     /// Under the zoom row while Half Page is picked.
     public static let halfPageFootnote =
         "Half Page zooms to half a page. Press down for the next half and up to go back: top then bottom of each page, in reading order."
+
+    /// Under the Timer Border choices.
+    public static let pageTimerBorderFootnote =
+        "In the last 5 seconds of the page timer, a border in this colour fades in around the screen, so you can see the page is about to turn without looking at the timer. Play/Pause stops the timer."
 
     /// "2×", "1.5×".
     public static func zoomLabel(_ scale: Double) -> String {

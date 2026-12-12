@@ -1,7 +1,7 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Bookmarks**, **Word List** (iPhone and iPad), **History** and **Stats**, as sections
+a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History** and **Stats**, as sections
 across the top of one screen (`SectionTabBar`, the reader menu's tabs). It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
@@ -15,7 +15,7 @@ Settings > History and Stats > Clear History & Stats.
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
 - Section tabs (`SectionTabBar`) at the top of the content (on an iPhone too
-  narrow for all five pills, about 470 pt, they scroll sideways from edge
+  narrow for all the pills they scroll sideways from edge
   to edge with the open one kept in view; the segmented control that used
   to stand in cut "Bookmarks" short at five), their track on
   the screen margin line that the posters and row cards below start on.
@@ -23,7 +23,7 @@ Settings > History and Stats > Clear History & Stats.
   (iPhone/iPad: grouped background while Bookmarks is open).
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
-  tests). Tests open a section with `-uiTestingTab favorites|bookmarks`.
+  tests). Tests open a section with `-uiTestingTab favorites|lists|bookmarks`.
 
 ## Where the data lives
 
@@ -38,10 +38,11 @@ Wi-Fi backup and restore carry the same records.
 | Section | Built from | New saved data |
 | --- | --- | --- |
 | Favorites | `ProfileData.favorites` | none |
+| Lists | `ProfileData.readingLists` (MangaCore `ReadingLists`) | lists, their series and sorts (#282) |
 | Bookmarks | `ProfileData.bookmarks` | none |
 | Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
-| Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings) |
+| Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings); `AppState.seriesFacets` (genres and tags of series read) |
 
 `ProfileData.activity` (`ReadingActivity`, MangaCore/Storage) is nil until the
 profile first reads after the update.
@@ -67,8 +68,7 @@ profile first reads after the update.
 
 The day log has no series in it, so next to it the log keeps **sittings**
 (`ReadingSession`): one stretch of reading one series. They are what per-series
-stats are built from (most-read series, what you read on a day, longest
-sitting); no screen shows them yet.
+stats are built from. The Stats calendar's day page lists them by series.
 
 - `AppState.recordReading(_:series:…)` adds the same reading to the day and to
   a sitting. Reading the same series again within `sessionGap` (10 minutes)
@@ -122,11 +122,53 @@ never saved, so guests leave no history or stats behind.
   weekday within the week, the date before. Grouped under Today, Yesterday,
   Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
-- Stats: Today, Last 7 Days, Streak, Pages Read (from the log); Chapters Read,
-  Series Read, Up to Date (from read state, so complete from the start);
-  Favorites, Bookmarks; then minutes per day for the last 30 days (Swift
-  Charts). Nothing takes focus on Apple TV, so it fits a 1080p screen under
-  the section tabs (`BookmarksUITests.testCollectionHistoryAndStatsOpen`).
+- Stats, from the top (`StatsSection`):
+  - Tiles for now: Today, Streak (from the log); Chapters Read, Series Read,
+    Up to Date (from read state, so complete from the start); Favorites,
+    Bookmarks. The footnote under them says since when time is counted.
+  - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
+    Week, Month and Year are the last 7, 30 and 365 days ending today; All
+    starts at the first logged day. Everything below follows the range
+    (`ReadingRange`, `AppState.readingSummary`).
+  - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
+    Day (with its date) and Longest Streak inside the range.
+  - Minutes read per day (Swift Charts); per month for Year and All.
+  - Most Read: up to five series read longest in the range, most time
+    first, with cover, pages and time; a row opens the series. Only series
+    the profile can see by name (`AppState.readingBreakdown`); with none
+    there is no section.
+  - Genres and Tags (`StatsFacets`): up to five of each, most time first,
+    each with its time and a bar against the longest; side by side on
+    Apple TV and iPad, Genres over Tags on iPhone. A series counts in full
+    toward each of its names, which the line under the lists says. What is
+    a genre and what is a tag follows `GenreVocabulary`. The names come
+    from `AppState.seriesFacets`: a series' genres and tags as its server
+    listed them, kept (at most 24) whenever its detail loads and someone
+    has read it, on this device only (not synced, not in the sittings).
+    For series read before that, opening Stats asks their servers, the
+    most read first, at most 20 a visit and each series once per launch
+    (`AppModel.fillReadingFacets`). The tally (`AppState.readingFacets`)
+    adds up only series the profile can see by name, so a Hidden or
+    Blurred series adds to no genre or tag. Plain rows: they take no
+    focus on Apple TV.
+  - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
+    its seven days, Month one block of calendar weeks, Year and All one
+    block per month, newest month first. Each week is its own focus area
+    on Apple TV, so Down reaches a next week that has no day straight
+    below. A day with reading is shaded in four steps against the range's
+    best day and is a button; a day without reading is a plain number and
+    takes no focus on Apple TV. The blocks aren't lazy, so on Apple TV Down
+    from Most Read reaches the days wherever the calendar starts. The
+    calendar is the last part: under Year and All it is the longest.
+  - A day opens `StatsDayView`: the day's time, pages and chapters
+    finished, then each series read that day with its cover, time, pages
+    and when it was first opened, in that order; a row opens the series.
+    Only series the profile can see by name are listed
+    (`AppState.dayReading`, History's rule); the totals count everything.
+  - Each part below the chart asks `StatsPart.isOpen` before it draws.
+  - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
+    `LargeScreenLayoutUITests.testStatsCalendarOpensADay` and
+    `testStatsYearInDark` (iPhone, iPad).
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 
@@ -137,10 +179,41 @@ never saved, so guests leave no history or stats behind.
   characters. App-only: Kavita and Suwayomi only store the page or chapter,
   and `BookmarkSync.merge` keeps the local copy (note included). The note is
   part of the bookmark's iCloud record and backup entry.
-- Added or edited from the note button on each row (Collection > Bookmarks and
-  the reader's Bookmarks tab), the long-press menu, and on Apple TV the
-  reader menu header's note icon beside Remove Bookmark. The editor applies
-  as you type (`BookmarkNoteEditor`); no Save button.
+- On iPhone and iPad, added or edited from the note button on each row
+  (Collection > Bookmarks and the reader's Bookmarks tab) and the long-press
+  menu. The editor is a sheet that applies as you type (`BookmarkNoteEditor`);
+  no Save button.
+- Apple TV shows notes read-only (`BookmarkNotes.canEdit` is false): no note
+  button, editor or menu item, so Down from the search box lands on the
+  bookmark itself. A row shows two lines of its note; the focused row shows
+  the whole note, growing downward (`BookmarkNoteLine`).
 - The search box above both lists filters with `Bookmark.matches`: every word
   must appear in the note, chapter name, series title or page label, ignoring
   case and accents.
+
+## Lists
+
+Lists are the profile's own playlists of series: Favorites is the whole
+library of things you like, a list is a handful you want to find fast. Any
+series from any server can be in any number of lists, and adding one never
+makes it a favorite. Lists are app-only (nothing is written to a server) and
+are named "Lists" so they aren't taken for a Kavita server's Reading Lists in
+Library.
+
+- **Collection > Lists** (`ListsSection`): New List above the rows; each row
+  has a cover from the list (the first series that is neither Blurred nor
+  Hidden), the name and the count, and pushes the list's page. Holding a row
+  offers Rename, Duplicate and Delete List (which asks first).
+- **A list's page** (`ListPage`): name, count and a More menu (Rename,
+  Duplicate, Delete List); the sort row (`ListSortBar`: Sort menu, direction,
+  Shuffle), the same on Apple TV, iPhone and iPad; then the series as posters
+  or rows. Shuffle switches the list to Random with a new seed; the order
+  stays until the next Shuffle. A list uses the profile's default sort until
+  it is given its own (Use Default goes back).
+- **Add to List** (`AddToListMenu`): in the series page's More menu and in
+  the menu from holding any poster or series row, with a tick on the lists
+  that hold the series and New List. That menu also has Favorite / Unfavorite
+  and, on a list's page, Remove from List (`CollectionMenuItems`).
+- Hidden series are never shown or counted; Blurred ones show blurred on the
+  list's page and never stand as a list's cover.
+- UI tests seed lists with `-demoLists` (after `-demoFavorites`).

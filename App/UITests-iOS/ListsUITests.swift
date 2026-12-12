@@ -1,0 +1,86 @@
+import XCTest
+
+/// iPhone and iPad: Collection > Lists (docs/COLLECTION.md), against the
+/// demo lists seeded by `-demoLists` (`AppModel.installDemoLists`):
+/// "Weekend Reads" holds series 2, 5 and 1 in that order, "Try Next" holds 6.
+final class ListsUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists"]
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 8,
+                      file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+                       "\(element) never matched \(format)", file: file, line: line)
+    }
+
+    private func openWeekendReads(file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.buttons["lists.list.Weekend Reads"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)", file: file, line: line)
+        row.tap()
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open", file: file, line: line)
+    }
+
+    func testListsShowTheirCountsAndOpenInListOrder() {
+        let weekend = app.buttons["lists.list.Weekend Reads"]
+        XCTAssertTrue(weekend.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        XCTAssertEqual(weekend.value as? String, "3 series")
+        XCTAssertEqual(app.buttons["lists.list.Try Next"].value as? String, "1 series")
+
+        openWeekendReads()
+        XCTAssertEqual(element("list.title").label, "Weekend Reads")
+        XCTAssertEqual(element("list.grid").value as? String, "2,5,1", "Not in list order")
+    }
+
+    func testShuffleSwitchesToRandomAndKeepsEverySeries() {
+        openWeekendReads()
+        XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "listOrder")
+        app.buttons["list.shuffle"].tap()
+        wait(app.buttons["list.sort.menu"], "value == 'random'")
+        XCTAssertFalse(app.buttons["list.sort.direction"].exists, "Random has no direction")
+        let shown = (element("list.grid").value as? String ?? "").split(separator: ",").sorted()
+        XCTAssertEqual(shown, ["1", "2", "5"])
+        // A second press deals again: the seed changes.
+        let seed = app.buttons["list.shuffle"].value as? String
+        app.buttons["list.shuffle"].tap()
+        wait(app.buttons["list.shuffle"], "value != '\(seed ?? "")'")
+    }
+
+    func testNewListFromTheSection() {
+        let new = app.buttons["lists.new"]
+        XCTAssertTrue(new.waitForExistence(timeout: 15))
+        new.tap()
+        // A system alert; its field and buttons don't always keep their
+        // identifiers, so find them through the alert.
+        let alert = app.alerts["New List"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "The name prompt didn't open:\n\(app.debugDescription)")
+        let field = alert.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
+        field.typeText("Rainy Day")
+        alert.buttons["Create"].firstMatch.tap()
+        let row = app.buttons["lists.list.Rainy Day"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "The new list isn't in the section")
+        XCTAssertEqual(row.value as? String, "0 series")
+    }
+
+    func testRemoveFromListKeepsTheFavorite() {
+        openWeekendReads()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 8))
+        poster.press(forDuration: 1.0)
+        let remove = app.buttons["poster.menu.removeFromList"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "No Remove from List in the menu")
+        remove.tap()
+        wait(element("list.grid"), "value == '2,5'")
+        wait(element("list.count"), "label == '2 series'")
+    }
+}

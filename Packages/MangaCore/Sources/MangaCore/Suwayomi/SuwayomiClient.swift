@@ -269,6 +269,10 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         for node in r.chapters.nodes {
             if requireRead && (node.lastReadAt?.value ?? 0) <= 0 { continue }
             var series = summary(node.manga)
+            // Continue Reading skips series with every chapter read, so
+            // they don't take the row's places (the app drops them too,
+            // `BrowsePreferences.filterContinueReading`).
+            if requireRead && series.isFinished { continue }
             series.feedDate = Self.date(requireRead ? node.lastReadAt : node.fetchedAt)
             guard ProfileServerSettings(selectedCategoryIDs: categoryScope).includes(series),
                   seen.insert(node.manga.manga.id).inserted else { continue }

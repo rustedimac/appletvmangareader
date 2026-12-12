@@ -7,10 +7,12 @@ import FoundationNetworking
 /// profile's `ContentFilter` hides: Home feeds, a library's series, search,
 /// and series detail (a hidden series reads as not found).
 ///
-/// Blurred series (`ContentLevel.blurred`) stay in Library lists, search
-/// and collections, marked `isBlurred` so the poster is blurred and the
-/// series page asks for the PIN; they're left out of Home feeds and
-/// reading lists (which open the reader without the series page).
+/// Series at a partial level (Not on Home, Blurred, Blurred and Locked)
+/// stay in Library lists, search and collections, marked with their
+/// `filterLevel` so the poster is blurred and the series page asks for the
+/// PIN where the level says so; they're left out of Home feeds. Reading
+/// lists (which open the reader without the series page) leave out the
+/// Blurred and Locked ones.
 ///
 /// The ids come from `seriesGate(for:)`, fetched once and cached for `ttl`
 /// seconds, so a feed costs one or two extra requests at most every few
@@ -54,21 +56,23 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         max(gate.level(of: series.ref.seriesID), filter.categoryLevel(of: series))
     }
 
-    /// Library-style lists: Hidden series left out, Blurred ones marked.
+    /// Library-style lists: Hidden series left out, the others marked
+    /// with their level.
     func visible(_ series: [SeriesSummary], gate: SeriesGate) -> [SeriesSummary] {
         series.compactMap { s in
-            switch level(of: s, gate: gate) {
+            let level = level(of: s, gate: gate)
+            switch level {
             case .hidden: return nil
-            case .blurred:
-                var s = s
-                s.isBlurred = true
-                return s
             case .visible: return s
+            case .offHome, .coverBlurred, .blurred:
+                var s = s
+                s.filterLevel = level
+                return s
             }
         }
     }
 
-    /// Home-style lists: Hidden and Blurred series both left out.
+    /// Home-style lists: only Visible series.
     func onHome(_ series: [SeriesSummary], gate: SeriesGate) -> [SeriesSummary] {
         series.filter { level(of: $0, gate: gate) == .visible }
     }
@@ -163,12 +167,12 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         }
     }
 
-    /// A reading list's chapters, leaving out those from hidden and
-    /// blurred series (an entry opens the reader without the series page,
-    /// so it couldn't ask for the PIN first).
+    /// A reading list's chapters, leaving out those from Hidden and
+    /// Blurred and Locked series (an entry opens the reader without the
+    /// series page, so it couldn't ask for the PIN first).
     public func readingListEntries(_ list: ServerCollection) async throws -> [ReadingListEntry] {
         let gate = try await gate()
-        return try await base.readingListEntries(list).filter { level(of: $0.seriesSummary, gate: gate) == .visible }
+        return try await base.readingListEntries(list).filter { level(of: $0.seriesSummary, gate: gate) <= .strictestOpen }
     }
 
     /// With nothing hidden, the server's own count. Otherwise the
@@ -192,10 +196,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public var countsServerTotal: Bool { base.countsServerTotal }
 
-    /// Home rows: neither Hidden nor Blurred series.
+    /// Home rows: only Visible series.
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
         let gate = try await gate()
-        let out = gate.notOnHome.count + (filter.hiddenCategoryIDs.isEmpty && filter.blurredCategoryIDs.isEmpty ? 0 : limit)
+        let out = gate.notOnHome.count + (filter.hasCategoryLevels ? limit : 0)
         // Ask for a few more so left-out series don't leave the row short.
         let fetch = out == 0 ? limit : limit + min(out, limit)
         return Array(onHome(try await base.feed(feed, limit: fetch), gate: gate).prefix(limit))
@@ -206,15 +210,16 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         visible(try await base.search(query), gate: try await gate())
     }
 
-    /// A Blurred series loads, marked `isBlurred` (the series page asks for
-    /// the PIN before it shows any of it); a Hidden one reads as not found.
+    /// A series at a partial level loads, marked with it (for Blurred and
+    /// Locked the series page asks for the PIN before it shows any of it);
+    /// a Hidden one reads as not found.
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail {
         let gate = try await gate()
         if gate.level(of: seriesID) == .hidden { throw MangaError.notFound }
         var detail = try await base.seriesDetail(seriesID)
         let level = level(of: detail.summary, gate: gate)
         if level == .hidden { throw MangaError.notFound }
-        detail.summary.isBlurred = level == .blurred
+        detail.summary.filterLevel = level
         return detail
     }
 
@@ -249,7 +254,9 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         if filter == self.filter.hidingPart { return try await hiddenIDs() }
-        if filter == self.filter.blurringPart { return try await gate().blurred }
+        for level in ContentLevel.partial where self.filter.usesByMetadata(level) && filter == self.filter.part(level) {
+            return try await gate().ids(at: level)
+        }
         return try await base.hiddenSeriesIDs(for: filter)
     }
 

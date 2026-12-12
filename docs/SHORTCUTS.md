@@ -8,16 +8,19 @@ There is no always-listening microphone: Siri listens, the app only answers.
 
 | Say (every phrase names the app) | Intent | Opens the app? | Does |
 | --- | --- | --- | --- |
-| "Continue reading in Manga Reader" | `ContinueReadingIntent` | yes | The reader on the newest History series, at its saved page. A finished chapter opens the series' next chapter instead. |
-| "Open Stats / Library / Favorites / Bookmarks / History / Search / Settings / Home in Manga Reader" | `OpenScreenIntent` | yes | That tab, or that Collection section, at its top screen. |
-| "How much did I read today in Manga Reader" | `ReadingTodayIntent` | no | Says today's reading time, pages and chapters, and the streak (Collection > Stats numbers). Returns the minutes for shortcuts. |
-| "Check for new chapters in Manga Reader" | `CheckNewChaptersIntent` | no | Refreshes every favorite from its server and names the ones whose newest chapter or unread count went up. |
-| "Show unread in Manga Reader" | `ShowUnreadIntent` | yes | Names the favorites with unread chapters (most first) and opens Favorites sorted by Unread. |
-| "Random manga in Manga Reader" | `RandomSeriesIntent` | yes | A series page picked from favorites, History and Home's rows (never a Blurred one). |
-| "Next chapter / Previous chapter / Bookmark this page / Night mode on / Night mode off / Start annotating / Stop annotating in Manga Reader" | `ReaderCommandIntent` | no (acts on the open reader) | Next or previous chapter (says its title, or that it's the last/first); bookmarks the page on screen (never removes one); Picture > Color to Night (Invert) or Normal, saved like the menu does; annotating on iPhone and iPad. With no reader open it says to open a chapter first. |
+| "Continue reading in Ato Reader" | `ContinueReadingIntent` | yes | The reader on the newest History series, at its saved page. A finished chapter opens the series' next chapter instead. |
+| "Open Stats / Library / Favorites / Bookmarks / History / Search / Settings / Home in Ato Reader" | `OpenScreenIntent` | yes | That tab, or that Collection section, at its top screen. |
+| "How much did I read today in Ato Reader" | `ReadingTodayIntent` | no | Says today's reading time, pages and chapters, and the streak (Collection > Stats numbers). Returns the minutes for shortcuts. |
+| "Check for new chapters in Ato Reader" | `CheckNewChaptersIntent` | no | Refreshes every favorite from its server and names the ones whose newest chapter or unread count went up. |
+| "Show unread in Ato Reader" | `ShowUnreadIntent` | yes | Names the favorites with unread chapters (most first) and opens Favorites sorted by Unread. |
+| "Random manga in Ato Reader" | `RandomSeriesIntent` | yes | A series page picked from favorites, History and Home's rows (never a Blurred one). |
+| "Switch profile in Ato Reader", "Switch to Mina in Ato Reader" | `SwitchProfileIntent` | yes | Picks the named profile (matched forgivingly, see below), or shows Who's reading?. A profile that asks for its PIN shows the picker; the PIN is only typed in the app. A guest session ends first. Apple TV with one profile per Apple TV user: says to switch users in Control Center. |
+| "Continue reading as Mina in Ato Reader" | `ContinueReadingIntent` (profile) | yes | Switches to that profile, then continues its reading. |
+| "Read <series> in Ato Reader", "Read a series in Ato Reader" | `ReadSeriesIntent` | yes | Opens the series in the reader where the profile left off (or its next unread chapter). Siri knows the 50 most recent and favorite series ahead of time; any other is found when asked. Without a name, Siri asks "Which series?" (say or type it); unsure matches come back as a list to pick from. |
+| "Next chapter / Previous chapter / Bookmark this page / Night mode on / Night mode off / Start annotating / Stop annotating in Ato Reader" | `ReaderCommandIntent` | no (acts on the open reader) | Next or previous chapter (says its title, or that it's the last/first); bookmarks the page on screen (never removes one); Picture > Color to Night (Invert) or Normal, saved like the menu does; annotating on iPhone and iPad. With no reader open it says to open a chapter first. |
 
-Planned next, in their own PRs: switching profile on Apple TV, a series by its name (with romaji, English and kana names, and a
-typed or picked fallback), and the Word List review once the Word List lands.
+Planned next: the Word List review once the Word List lands (it takes the
+last App Shortcut slot).
 Read Aloud's voice commands ("Read my book", "Pause reading") belong to the
 Read Aloud work (plan/epub-pdf-readers.md, section 6) and will use the same
 router.
@@ -26,8 +29,10 @@ router.
 
 - `App/Sources/Shortcuts/AppShortcuts.swift`: the intents and
   `MangaReaderShortcuts` (the App Shortcuts provider: the phrases Siri knows
-  without setup). An app gets at most ten App Shortcuts; seven are used (the reader
-  commands share one through a choice parameter).
+  without setup). An app gets at most ten App Shortcuts; nine are used (the reader
+  commands share one through a choice parameter); the tenth is kept for the
+  Word List. Read Aloud's commands should join `ReaderCommand` rather than
+  take a slot.
   Every intent also shows in the Shortcuts app, where people can give it
   their own wording (iPhone and iPad; Apple TV has no Shortcuts app).
 - `App/Sources/Shortcuts/ShortcutRouter.swift`: intents read the model set
@@ -42,6 +47,19 @@ router.
   doesn't.
 - `Packages/MangaCore/Sources/MangaCore/Shortcuts/ShortcutAnswers.swift`:
   what each command picks and says, tested in `ShortcutAnswersTests`.
+- `SpokenNameMatcher` (MangaCore) matches what Siri heard to names:
+  case, accents, punctuation, spaces and full-width letters don't count,
+  katakana and hiragana are the same, kana also matches its romaji (kanji
+  isn't romanized: the system would read it as Chinese), and small
+  mishearings match by edit distance. It matches profiles and series.
+- A series answers to its server title and the titles of its AniList and
+  MyAnimeList links (usually romaji or English); names are automatic only
+  (John, 2026-12-04). `SeriesEntityQuery` matches the known series (History,
+  then favorites) first and then asks the servers' search, which matches
+  their own alternate titles. Blurred series never come back, so Siri never
+  says their titles. Siri relearns profile names when they change and the
+  recent series when the app goes to the background
+  (`updateAppShortcutParameters`).
 - Lists built from local data (History, favorites) first wait for the
   content filter's gates (`refreshHiddenSeries`), so a command never names
   or opens a series the profile's filter hides.

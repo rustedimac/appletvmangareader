@@ -231,7 +231,7 @@ struct ReaderShareButton: View {
         Button {
             Task { await share() }
         } label: {
-            Image(systemName: "square.and.arrow.up")
+            Image(panelName: "square.and.arrow.up")
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 // The glyph's trailing edge on the rows' trailing line; the

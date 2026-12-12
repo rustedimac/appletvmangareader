@@ -14,9 +14,9 @@ final class SeriesLookupUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 10), "No series page")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 10), "No series page")
     }
 
     private var results: XCUIElement { app.descendants(matching: .any)["seriesQuery"] }
@@ -26,25 +26,25 @@ final class SeriesLookupUITests: XCTestCase {
 
     func testTagOpensEverySeriesWithIt() {
         let tag = app.buttons["series.tag.Demo"]
-        XCTAssertTrue(tag.waitForExistence(timeout: 10), "No Demo tag chip")
+        XCTAssertTrue(tag.waitForExistence(slow: 10), "No Demo tag chip")
         tag.tap()
-        XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
-        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
+        XCTAssertTrue(results.waitForExistence(slow: 10), "Tag didn't open results")
+        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(slow: 10), "No series for the tag")
 
         // A series opened from the results stays open (it bounced back to
         // the results on Apple TV, John 2026-12-03), and Back returns to
         // the results, then to the series page the tag was on.
         resultPosters.firstMatch.tap()
         let continueButton = app.buttons["series.continue"]
-        XCTAssertTrue(continueButton.waitForExistence(timeout: 10), "The series didn't open")
+        XCTAssertTrue(continueButton.waitForExistence(slow: 10), "The series didn't open")
         Thread.sleep(forTimeInterval: 2)
         XCTAssertFalse(results.exists, "The series went back to the results")
         XCTAssertTrue(continueButton.exists, "The series page closed")
         let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
         back.tap()
-        XCTAssertTrue(results.waitForExistence(timeout: 5), "Back didn't return to the results")
+        XCTAssertTrue(results.waitForExistence(slow: 5), "Back didn't return to the results")
         back.tap()
-        XCTAssertTrue(tag.waitForExistence(timeout: 5), "Back didn't return to the series page")
+        XCTAssertTrue(tag.waitForExistence(slow: 5), "Back didn't return to the series page")
         XCTAssertFalse(results.exists)
     }
 
@@ -52,13 +52,13 @@ final class SeriesLookupUITests: XCTestCase {
     /// the series page, in the same tab (no Search field), and Back
     /// returns to the series page.
     private func assertResultsOnPage(for text: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(results.waitForExistence(timeout: 10), "Search in App didn't open the results page", file: file, line: line)
+        XCTAssertTrue(results.waitForExistence(slow: 10), "Search in App didn't open the results page", file: file, line: line)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
-            .firstMatch.waitForExistence(timeout: 15), "No results for \(text)", file: file, line: line)
+            .firstMatch.waitForExistence(slow: 15), "No results for \(text)", file: file, line: line)
         XCTAssertTrue(resultPosters.firstMatch.exists, file: file, line: line)
         XCTAssertFalse(app.searchFields.firstMatch.exists, "Search in App switched to the Search tab", file: file, line: line)
         app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch.tap()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 5),
                       "Back didn't return to the series page", file: file, line: line)
         XCTAssertFalse(results.exists, file: file, line: line)
     }
@@ -68,7 +68,7 @@ final class SeriesLookupUITests: XCTestCase {
     /// it sits close under that text.
     private func assertChoicesPopover(under anchor: CGRect, file: StaticString = #filePath, line: UInt = #line) {
         let inApp = app.buttons["Search in App"]
-        XCTAssertTrue(inApp.waitForExistence(timeout: 5), "No lookup choices", file: file, line: line)
+        XCTAssertTrue(inApp.waitForExistence(slow: 5), "No lookup choices", file: file, line: line)
         XCTAssertTrue(app.buttons["Search the Web"].exists, file: file, line: line)
         XCTAssertFalse(app.alerts.firstMatch.exists, "The choices came up as an alert", file: file, line: line)
         XCTAssertFalse(app.sheets.firstMatch.exists, "The choices came up as an action sheet", file: file, line: line)
@@ -98,7 +98,7 @@ final class SeriesLookupUITests: XCTestCase {
         // The author leads the meta line ("Demo Author · …"); XCUI doesn't
         // always expose links inside Text, so tap where the name is.
         let meta = app.staticTexts["series.meta"]
-        XCTAssertTrue(meta.waitForExistence(timeout: 10), "No meta line")
+        XCTAssertTrue(meta.waitForExistence(slow: 10), "No meta line")
         meta.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 12, dy: 0)).tap()
         assertChoicesPopover(under: meta.frame)
         app.buttons["Search in App"].tap()
@@ -110,10 +110,10 @@ final class SeriesLookupUITests: XCTestCase {
     /// closes the overlay and the series page is still there.
     func testCoverEnlargesAndClosesOnTapOutside() {
         let cover = app.buttons["series.cover"]
-        XCTAssertTrue(cover.waitForExistence(timeout: 10), "No cover button")
+        XCTAssertTrue(cover.waitForExistence(slow: 10), "No cover button")
         cover.tap()
         let enlarged = app.descendants(matching: .any)["series.coverViewer.image"]
-        XCTAssertTrue(enlarged.waitForExistence(timeout: 5), "Cover didn't enlarge")
+        XCTAssertTrue(enlarged.waitForExistence(slow: 5), "Cover didn't enlarge")
         let window: CGRect = app.windows.firstMatch.frame
         XCTAssertGreaterThan(enlarged.frame.width, window.width * 0.6, "Enlarged cover is too small")
         XCTAssertLessThan(enlarged.frame.height, window.height, "The cover should be a popup, not full screen")

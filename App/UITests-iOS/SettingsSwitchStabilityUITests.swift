@@ -82,8 +82,25 @@ final class SettingsSwitchStabilityUITests: XCTestCase {
         guard let target = before.first(where: { $0.name == name && $0.isSwitch }) else { return }
         let above = before.filter { $0.frame.maxY <= target.frame.minY + Self.tolerance }
 
+        let control = app.switches.matching(NSPredicate(format: "identifier == %@ OR label == %@", name, name)).firstMatch
+        let valueBefore = control.value as? String
         tapSwitch(in: target.frame)
         sleep(1)
+        // The switch really flipped: a flip that did nothing would pass the
+        // checks below without testing anything. One more tap, recorded,
+        // if the first was ignored (see SharedDeviceUITests.tapSwitch).
+        if control.exists, (control.value as? String) == valueBefore {
+            XCTContext.runActivity(named: "\(page): \"\(name)\" ignored the first tap; tapping it again") { activity in
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.lifetime = .keepAlways
+                activity.add(shot)
+            }
+            tapSwitch(in: target.frame)
+            sleep(1)
+            if control.exists {
+                XCTAssertNotEqual(control.value as? String, valueBefore, "\(page): \"\(name)\" ignored two taps")
+            }
+        }
 
         let after = visibleCells()
         guard let moved = after.first(where: { $0.name == name && $0.isSwitch }) else {
@@ -187,14 +204,14 @@ final class SettingsSwitchStabilityUITests: XCTestCase {
 
     private func openSettings() {
         let inBar = app.tabBars.buttons["Settings"]
-        if inBar.waitForExistence(timeout: 15) {
+        if inBar.waitForExistence(slow: 15) {
             inBar.tap()
         } else {
             let other = app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
-            XCTAssertTrue(other.waitForExistence(timeout: 5), "No Settings tab:\n\(app.debugDescription)")
+            XCTAssertTrue(other.waitForExistence(slow: 5), "No Settings tab:\n\(app.debugDescription)")
             other.tap()
         }
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "Settings didn't open")
         for _ in 0..<6 { app.swipeDown() }
     }

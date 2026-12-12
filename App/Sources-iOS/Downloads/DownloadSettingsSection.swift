@@ -31,7 +31,7 @@ struct DownloadSettingsRow: View {
                 DownloadSettingsPage()
             } label: {
                 HStack {
-                    Label("Downloads", systemImage: "arrow.down.circle")
+                    Label("Downloads", panelImage: "arrow.down.circle")
                     Spacer()
                     Text(DownloadSize.label(downloads.downloadedBytes))
                         .font(TextStyle.detail)
@@ -76,12 +76,10 @@ struct DownloadSettingsSection: View {
                 SettingsFooter("Downloads wait on cellular unless Download over Cellular is on, in Low Data Mode, and when one would pass the limit or leave under 500 MB free.")
             }
             .onAppear { free = DownloadManager.freeBytes() }
-            .confirmationDialog("Delete all downloads on this device?", isPresented: $confirmsDeleteAll,
-                                titleVisibility: .visible) {
-                Button("Delete All Downloads", role: .destructive) { downloads.deleteEverything() }
-                    .accessibilityIdentifier("settings.downloads.deleteAllConfirm")
-            } message: {
-                Text("This removes every profile's downloads (\(DownloadSize.label(downloads.downloadedBytes))). They can be downloaded again.")
+            .confirmDestructive("Delete all downloads on this device?", isPresented: $confirmsDeleteAll,
+                                action: "Delete All Downloads", actionID: "settings.downloads.deleteAllConfirm",
+                                message: "This removes every profile's downloads (\(DownloadSize.label(downloads.downloadedBytes))). They can be downloaded again.") {
+                downloads.deleteEverything()
             }
 
             Section {

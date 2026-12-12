@@ -152,8 +152,8 @@ struct ReaderPageStrip: View {
                         session.openContents()
                     } label: {
                         HStack(spacing: Space.xxs) {
-                            Image(systemName: "list.bullet").imageScale(.small)
-                            Text(session.currentOutlineStop?.title ?? "Contents").lineLimit(1)
+                            Image(panelName: "list.bullet").imageScale(.small)
+                            Text(session.currentOutlineStop?.title ?? "Contents").lineLimit(1) // full-text: long-press menu
                         }
                         .font(.headline)
                         .contentShape(Rectangle())
@@ -162,6 +162,7 @@ struct ReaderPageStrip: View {
                     .accessibilityLabel("Contents")
                     .accessibilityValue(session.currentOutlineStop?.title ?? "")
                     .accessibilityIdentifier("reader.scrubber.contents")
+                    .fullTextMenu(session.currentOutlineStop?.title ?? "Contents")
                 } else {
                     Text("Pages").font(.headline)
                 }
@@ -185,7 +186,7 @@ struct ReaderPageStrip: View {
                     bookmarkedOnly.toggle()
                 } label: {
                     Label("Bookmarked (\(bookmarked.count))",
-                          systemImage: bookmarkedOnly ? "bookmark.fill" : "bookmark")
+                          panelImage: bookmarkedOnly ? "bookmark.fill" : "bookmark")
                 }
                 .chipStyle(selected: bookmarkedOnly)
                 .accessibilityLabel("Show bookmarked pages only")
@@ -209,7 +210,7 @@ struct ReaderPageStrip: View {
         return Button {
             session.goToOutline(forward: forward)
         } label: {
-            Image(systemName: forward ? "forward.end.fill" : "backward.end.fill")
+            Image(panelName: forward ? "forward.end.fill" : "backward.end.fill")
                 .font(.body.weight(.semibold))
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
@@ -234,12 +235,12 @@ struct ReaderPageStrip: View {
                     .overlay {
                         if isCurrent {
                             RoundedRectangle(cornerRadius: Radius.small)
-                                .strokeBorder(Color.accentColor, lineWidth: 3)
+                                .strokeBorder(AppColor.progress, lineWidth: 3) // where you are in the book: orange
                         }
                     }
                     .overlay(alignment: .topTrailing) {
                         if bookmarked {
-                            Image(systemName: "bookmark.fill")
+                            Image(panelName: "bookmark.fill")
                                 .font(.caption)
                                 .foregroundStyle(Color.accentColor)
                                 .padding(Space.xs)
@@ -250,7 +251,7 @@ struct ReaderPageStrip: View {
                     // in the opposite corner.
                     .overlay(alignment: .topLeading) {
                         if annotated {
-                            Image(systemName: "pencil")
+                            Image(panelName: "pencil")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(Color.accentColor)
                                 .padding(Space.xs)
@@ -260,7 +261,7 @@ struct ReaderPageStrip: View {
                 Text(isCurrent ? "\(page + 1) · Now" : "\(page + 1)")
                     .font(.caption)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
                     .foregroundStyle(isCurrent ? .primary : .secondary)
                     .frame(height: ReaderPageStripMetrics.captionHeight)
@@ -313,7 +314,11 @@ struct ReaderPagePanel: View {
                            onHeaderDrag: { drag = max(0, $0) },
                            onHeaderDragEnd: { end($0, predicted: $1) })
         }
-        .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+        // A dark plate under the thumbnails and their numbers, inside the
+        // glass, so they read over a white page as well as a black one
+        // (critique batch 2: the strip floated on clear glass).
+        .readerPlate(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
+        .glassChrome(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
         .modifier(ReaderBarSideInset())
         .offset(y: drag)
         .accessibilityAction(.escape) { close() }

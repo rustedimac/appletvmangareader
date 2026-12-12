@@ -88,9 +88,9 @@ struct FavoritesSortBar: View {
                     }
                 }
             } label: {
-                Label("Sort: \(sort.key.title)", systemImage: "chevron.up.chevron.down")
+                Label("Sort: \(sort.key.title)", panelImage: "chevron.up.chevron.down")
                     .font(.callout)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     // A 44 pt tall touch; the look is unchanged.
                     .frame(minHeight: Size.minTarget)
                     .contentShape(Rectangle())
@@ -109,9 +109,9 @@ struct FavoritesSortBar: View {
         Button {
             changeSort { $0.reversed() }
         } label: {
-            Label(sort.directionLabel, systemImage: sort.ascending ? "arrow.up" : "arrow.down")
+            Label(sort.directionLabel, panelImage: sort.ascending ? "arrow.up" : "arrow.down")
                 .font(.callout)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: fixed label
                 #if os(iOS)
                 .frame(minHeight: Size.minTarget)
                 .contentShape(Rectangle())

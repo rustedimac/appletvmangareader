@@ -46,7 +46,7 @@ final class BookBenchWebKitEngine: NSObject, BookBenchEngine, WKNavigationDelega
                column-fill: auto !important;
                font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
                font-family: \(settings.font == .serif ? "ui-serif, 'New York', serif" : "system-ui, sans-serif") !important;
-               color: \(hex(settings.theme.textColor)) !important;
+               color: \(hex(settings.pageTextColor)) !important;
                text-align: \(settings.justified ? "justify" : "start"); -webkit-hyphens: auto; hyphens: auto;
                overflow-wrap: break-word; }
         img, svg, video { max-width: 100% !important; max-height: \(geometry.columnSize.height * 0.92)px !important;

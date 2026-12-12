@@ -39,7 +39,7 @@ final class PageTurnSpeedUITests: XCTestCase {
     private func waitShown(_ index: Int, timeout: TimeInterval = 10) {
         let shown = NSPredicate(format: "value BEGINSWITH 'loaded' OR value BEGINSWITH 'cropped'")
         let exp = XCTNSPredicateExpectation(predicate: shown, object: page(index))
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Page \(index + 1) never showed:\n\(app.debugDescription)")
     }
 

@@ -228,16 +228,19 @@ final class LibrarySortTests: XCTestCase {
     func testReadingStyleAndGridOrder() {
         let base = ReaderSettings(mode: .webtoon, direction: .leftToRight, layout: .double)
         let rtl = LibraryReadingStyle.rightToLeft.apply(to: base)
-        XCTAssertEqual(rtl.mode, .paged)
+        XCTAssertEqual(rtl.mode, .webtoon, "a direction never switches a vertical reader to paged")
         XCTAssertEqual(rtl.direction, .rightToLeft)
         XCTAssertEqual(rtl.layout, .double, "other settings are kept")
         XCTAssertEqual(LibraryReadingStyle.vertical.apply(to: .default).mode, .webtoon)
         XCTAssertEqual(LibraryReadingStyle.leftToRight.apply(to: .default).direction, .leftToRight)
 
-        XCTAssertFalse(LibraryOptions().gridIsRightToLeft)
-        XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft)
-        XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .leftToRight).gridIsRightToLeft)
-        XCTAssertTrue(LibraryOptions(readingStyle: .leftToRight, gridOrder: .rightToLeft).gridIsRightToLeft)
+        XCTAssertFalse(LibraryOptions().gridIsRightToLeft(defaultDirection: .leftToRight))
+        XCTAssertTrue(LibraryOptions().gridIsRightToLeft(defaultDirection: .rightToLeft),
+                      "My Default matches the profile's direction")
+        XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
+        XCTAssertFalse(LibraryOptions(readingStyle: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
+        XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
+        XCTAssertTrue(LibraryOptions(readingStyle: .leftToRight, gridOrder: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
     }
 
     func testDictatedSearchLosesPunctuation() {
@@ -491,8 +494,11 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(state.readerSettings(for: strip, profile: p).mode, .webtoon, "first category with a style wins")
         XCTAssertEqual(state.readerSettings(for: other, profile: p), ReaderSettings(mode: .paged, direction: .rightToLeft))
 
+        // Changed in the reader: the series' own direction wins over the
+        // library's, setting by setting.
         let own = ReaderSettings(mode: .paged, direction: .rightToLeft, layout: .single)
-        state.setReaderSettings(own, for: comic.ref, profile: p)
+        state.recordReaderSettingsChange(from: state.readerSettings(for: comic, profile: p), to: own,
+                                         for: comic, profile: p)
         XCTAssertEqual(state.readerSettings(for: comic, profile: p), own)
         XCTAssertEqual(state.defaultReaderSettings(for: comic, profile: p).direction, .leftToRight,
                        "Reset to Default goes back to the library's style")
@@ -521,7 +527,9 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(state.readerSettings(for: mangaPdf, profile: p).direction, .rightToLeft,
                        "a library reading style wins over the PDF default")
 
-        state.setReaderSettings(ReaderSettings(mode: .paged, direction: .rightToLeft), for: pdf.ref, profile: p)
+        state.recordReaderSettingsChange(from: state.readerSettings(for: pdf, profile: p),
+                                         to: state.readerSettings(for: pdf, profile: p).with(\.direction, .rightToLeft),
+                                         for: pdf, profile: p)
         XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .rightToLeft, "a series' own settings win")
         XCTAssertEqual(state.defaultReaderSettings(for: pdf, profile: p).direction, .leftToRight,
                        "Reset to Default goes back to left to right")
@@ -674,6 +682,16 @@ final class ChapterRowDetailTests: XCTestCase {
         XCTAssertEqual(Chapter(id: "1", seriesRef: ref, title: "C", number: 1, pageCount: 0).rowDetail, "", "Suwayomi before pages load")
         XCTAssertEqual(Chapter(id: "1", seriesRef: ref, title: "C", number: 1, pageCount: 20, lastPageRead: 4).rowDetail, "Page 5 of 20")
         XCTAssertEqual(Chapter(id: "1", seriesRef: ref, title: "C", number: 1, pageCount: 20, isRead: true).rowDetail, "Read")
+    }
+
+    /// Date, pages, release group (John, 2026-12-08): the group goes last so
+    /// it's what a short row cuts, never the date.
+    func testChapterDetailLineOrder() {
+        XCTAssertEqual(Chapter.detailLine(date: "Jan 26, 2023", rowDetail: "17 pages", group: "Cirno9baka"),
+                       "Jan 26, 2023 · 17 pages · Cirno9baka")
+        XCTAssertEqual(Chapter.detailLine(date: "Jan 26, 2023", rowDetail: "17 pages", group: nil), "Jan 26, 2023 · 17 pages")
+        XCTAssertEqual(Chapter.detailLine(date: nil, rowDetail: "", group: "Kizen Manga"), "Kizen Manga")
+        XCTAssertEqual(Chapter.detailLine(date: "Jan 26, 2023", rowDetail: "Page 5 of 20", group: ""), "Jan 26, 2023 · Page 5 of 20")
     }
 }
 

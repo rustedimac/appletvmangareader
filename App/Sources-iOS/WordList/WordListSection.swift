@@ -3,8 +3,9 @@ import MangaCore
 
 /// Collection > Word List (단어장, docs/WORD_LIST.md): words and phrases
 /// saved from Look Up, newest first. All / Words / Phrases chips and a
-/// search box narrow it; a row opens the page it was last saved from, and
-/// its ⋯ menu offers Open Page, Speak, Copy, Go to Series and Remove.
+/// search box narrow it; a row opens its dictionary card in Look Up
+/// (`WordLookupSheet`), and its ⋯ menu offers Open Page, Speak, Copy, Go
+/// to Series and Remove.
 /// Lives inside `CollectionView`'s scroll view and navigation stack.
 struct WordListSection: View {
     @Environment(AppModel.self) private var model
@@ -15,6 +16,9 @@ struct WordListSection: View {
     @State private var reader: ReaderRoute?
     @State private var opening: String?
     @State private var errorMessage: String?
+    /// The entry whose dictionary card is showing.
+    @State private var lookingUp: WordListEntry?
+    @State private var openAfterLookUp: WordListEntry?
     /// Speaks entries with the Look Up voice; its speaker fills while talking.
     @State private var speaker: LookupSession?
     #if os(iOS)
@@ -59,6 +63,19 @@ struct WordListSection: View {
         }
         .task(id: model.activeProfile.id) { words.bind(model) }
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
+        // Open Page in the sheet waits for it to close: a cover can't
+        // come up while the sheet is still going down.
+        .sheet(item: $lookingUp, onDismiss: {
+            guard let entry = openAfterLookUp else { return }
+            openAfterLookUp = nil
+            Task { await open(entry) }
+        }) { entry in
+            WordLookupSheet(entry: entry, openPage: entry.latest == nil ? nil : {
+                openAfterLookUp = entry
+                lookingUp = nil
+            })
+            .slideUpSheet()
+        }
         .onDisappear { speaker?.stopSpeaking() }
     }
 
@@ -90,19 +107,24 @@ struct WordListSection: View {
     private func row(_ entry: WordListEntry) -> some View {
         HStack(alignment: .center, spacing: Space.s) {
             Button {
-                Task { await open(entry) }
+                lookingUp = entry
             } label: {
                 WordListRow(entry: entry, opening: opening == entry.id)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .listRowButtonStyle()
-            .disabled(entry.latest == nil)
+            .accessibilityHint("Shows it in the dictionary")
             .accessibilityIdentifier("wordList.entry.\(entry.id)")
-            .contextMenu { menuItems(entry) }
+            .contextMenu {
+                // The whole word, reading, meaning and source, which the
+                // row can cut.
+                FullTextSection(lines: WordListRow(entry: entry).fullTextLines)
+                menuItems(entry)
+            }
             Menu {
                 menuItems(entry)
             } label: {
-                Image(systemName: "ellipsis")
+                Image(panelName: "ellipsis")
                     .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
                     .contentShape(Rectangle())
             }
@@ -117,33 +139,33 @@ struct WordListSection: View {
             Button {
                 Task { await open(entry) }
             } label: {
-                Label("Open Page", systemImage: "book")
+                Label("Open Page", panelImage: "book")
             }
         }
         if LookupSession.canSpeak {
             Button {
                 speak(entry)
             } label: {
-                Label("Speak", systemImage: speakingSymbol(entry))
+                Label("Speak", panelImage: speakingSymbol(entry))
             }
         }
         Button {
             UIPasteboard.general.string = entry.text
         } label: {
-            Label("Copy", systemImage: "doc.on.doc")
+            Label("Copy", panelImage: "doc.on.doc")
         }
         if let series = entry.latest?.series {
             Button {
                 path.append(series)
             } label: {
-                Label("Go to Series", systemImage: "books.vertical")
+                Label("Go to Series", panelImage: "books.vertical")
             }
         }
         Divider()
         Button(role: .destructive) {
             words.remove(entry.id)
         } label: {
-            Label("Remove", systemImage: "trash")
+            Label("Remove", panelImage: "trash")
         }
     }
 
@@ -192,25 +214,25 @@ struct WordListRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text(entry.text)
                         .font(entry.kind == .word ? Font.title3.weight(.semibold) : Font.body)
-                        .lineLimit(entry.kind == .word ? 1 : 3)
+                        .lineLimit(entry.kind == .word ? 1 : 3) // full-text: long-press menu
                     if let reading = entry.reading {
                         Text(reading)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: long-press menu
                     }
                 }
                 if let summary = entry.summary, !summary.isEmpty {
                     Text(summary)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: long-press menu
                 }
                 if let source {
                     Text(source)
                         .font(.caption)
                         .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu
                 }
             }
             .layoutPriority(1)
@@ -219,6 +241,11 @@ struct WordListRow: View {
         }
         .padding(.vertical, Space.xs)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Every line the row shows, whole, for its long-press menu.
+    var fullTextLines: [String?] {
+        [[entry.text, entry.reading].compactMap { $0 }.joined(separator: " "), entry.summary, source]
     }
 
     /// "Series · Chapter 3 · p. 8 · seen 4 times".

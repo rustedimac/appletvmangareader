@@ -22,6 +22,14 @@ final class LookupDictionaryTests: XCTestCase {
         XCTAssertEqual(dictionary.pitch("猫", reading: "びょう"), [])
     }
 
+    func testCommonWordsWrittenWithAKanji() {
+        let words = dictionary.words(containing: "大").map(\.text)
+        XCTAssertEqual(words, ["大分", "大変", "大きい", "大丈夫"])
+        XCTAssertFalse(words.contains("大へん"), "Only common spellings")
+        XCTAssertEqual(dictionary.words(containing: "大", limit: 2).count, 2)
+        XCTAssertTrue(dictionary.words(containing: "龘").isEmpty)
+    }
+
     func testMeta() {
         XCTAssertEqual(dictionary.meta("schema"), LookupDictionarySchema.version)
         XCTAssertTrue(dictionary.meta("jmdict.version")?.contains("3.6.2") ?? false)

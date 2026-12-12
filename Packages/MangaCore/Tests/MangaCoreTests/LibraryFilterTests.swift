@@ -88,7 +88,7 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertEqual(unset.sort, .recentlyUpdated)
         XCTAssertEqual(unset.gridOrder, .rightToLeft)
         XCTAssertEqual(unset.filter, LibraryFilter(statuses: [.ongoing]))
-        XCTAssertTrue(unset.gridIsRightToLeft)
+        XCTAssertTrue(unset.gridIsRightToLeft(defaultDirection: .leftToRight))
 
         let own = LibraryOptions(sort: .titleDescending, gridOrder: .leftToRight, filter: .empty).resolved(with: defaults)
         XCTAssertEqual(own.sort, .titleDescending)

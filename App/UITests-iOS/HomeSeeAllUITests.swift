@@ -1,6 +1,7 @@
 import XCTest
 
-/// See All on a Home row's header (John, 2026-12-06): it sits on the
+/// See All on a Home row's header (John, 2026-12-06), only on rows the
+/// servers have more of (2026-12-08): it sits on the
 /// title's line at the trailing screen margin, opens the row as a
 /// full-screen grid that holds more than the row (each demo server has
 /// about 40 Newly Added series, a Home row asks for 20), and Back returns
@@ -18,9 +19,9 @@ final class HomeSeeAllUITests: XCTestCase {
         super.tearDown()
     }
 
-    private func launch() {
+    private func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers"]
+        app.launchArguments = ["-uiTesting", "-demoServers"] + extra
         app.launch()
     }
 
@@ -36,12 +37,17 @@ final class HomeSeeAllUITests: XCTestCase {
         checkSeeAll("landscape")
     }
 
-    func testEveryRowHasSeeAll() {
-        launch()
-        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
+    /// Rows the servers have more of get See All; a row that already shows
+    /// every series doesn't (John, 2026-12-08): demo Continue Reading has
+    /// six series per server, all in the row.
+    func testSeeAllOnlyWhenTheRowHasMore() {
+        launch(["-demoContinueReading"])
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(slow: 15))
         for row in ["recentlyUpdated", "newlyAdded"] {
             XCTAssertTrue(app.buttons["shelf.seeAll.\(row)"].exists, "no See All on \(row)")
         }
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].exists, "no Continue Reading row")
+        XCTAssertFalse(app.buttons["shelf.seeAll.continueReading"].exists, "See All on a row that shows everything")
     }
 
     // MARK: Helpers
@@ -52,7 +58,7 @@ final class HomeSeeAllUITests: XCTestCase {
 
     private func checkSeeAll(_ when: String) {
         let title = app.staticTexts["shelf.newlyAdded"]
-        XCTAssertTrue(title.waitForExistence(timeout: 15), "no Newly Added row (\(when))")
+        XCTAssertTrue(title.waitForExistence(slow: 15), "no Newly Added row (\(when))")
         let seeAll = app.buttons["shelf.seeAll.newlyAdded"]
         XCTAssertTrue(seeAll.exists, "no See All on Newly Added (\(when))")
         let window = app.windows.firstMatch.frame
@@ -66,12 +72,12 @@ final class HomeSeeAllUITests: XCTestCase {
 
         seeAll.tap()
         let grid = app.descendants(matching: .any)["homeGrid.newlyAdded"]
-        XCTAssertTrue(grid.waitForExistence(timeout: 10), "See All didn't open the grid (\(when))")
-        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 10), "the grid has no posters (\(when))")
+        XCTAssertTrue(grid.waitForExistence(slow: 10), "See All didn't open the grid (\(when))")
+        XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 10), "the grid has no posters (\(when))")
         // The longer list has come in once the spinner is gone.
         let loading = app.descendants(matching: .any)["homeGrid.loading"]
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: loading)
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 20), .completed, "the grid never finished loading (\(when))")
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 20 * ciSlow), .completed, "the grid never finished loading (\(when))")
 
         // The grid's posters end on the same margins as the row's header.
         let frames = posters.allElementsBoundByIndex.map(\.frame).filter { $0.width > 1 && window.intersects($0) }
@@ -91,6 +97,6 @@ final class HomeSeeAllUITests: XCTestCase {
         XCTAssertGreaterThan(seen.count, 20, "the grid holds no more than the Home row (\(when))")
 
         app.backButton().tap()
-        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 10), "Back didn't return to Home (\(when))")
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 10), "Back didn't return to Home (\(when))")
     }
 }

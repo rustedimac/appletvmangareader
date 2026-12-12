@@ -21,9 +21,16 @@ iPhone and iPad (Look Up isn't on Apple TV).
     Spaces and punctuation don't matter.
   - A row shows the word and reading, the first meaning (a phrase's
     translation), then "Series · Chapter · p. 8 · seen 4 times".
-  - Tapping a row opens the page it was last saved from, the way a bookmark
-    opens. The ⋯ menu (and holding the row) offers Open Page, Speak, Copy,
-    Go to Series and Remove.
+  - Tapping a row opens it in Look Up (`WordLookupSheet`, a slide-up
+    sheet): a word's dictionary card inside the sentence it was last saved
+    from, with that sentence's other words, Speak, Translate Sentence and
+    the language menu working as on the page; a phrase with its words and
+    its saved translation. A word the sentence no longer finds (after a
+    dictionary update) shows on its own. Save there keeps the entry's page.
+    **Open Page · p. 8** at the bottom of the sheet opens the page it was
+    last saved from, the way a bookmark opens.
+  - The ⋯ menu (and holding the row) offers Open Page, Speak, Copy, Go to
+    Series and Remove.
 
 ## What an entry keeps
 

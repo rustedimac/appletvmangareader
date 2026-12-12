@@ -50,9 +50,9 @@ final class CloseGesturesUITests: XCTestCase {
 
     private func openFirstSeries() {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 10), "No series page")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 10), "No series page")
     }
 
     // MARK: Pushed pages: swipe back from the left edge
@@ -69,21 +69,21 @@ final class CloseGesturesUITests: XCTestCase {
     func testServerLibrarySwipesBack() {
         launch(["-uiTestingTab", "library"])
         let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 15), "No Demo Kavita row:\n\(app.debugDescription)")
+        XCTAssertTrue(server.waitForExistence(slow: 15), "No Demo Kavita row:\n\(app.debugDescription)")
         server.tap()
         XCTAssertTrue(server.waitForNonExistence(timeout: 10), "The server's library didn't open")
         swipeBack { server.exists }
-        XCTAssertTrue(server.waitForExistence(timeout: 5), "Swiping from the left edge didn't go back from the library")
+        XCTAssertTrue(server.waitForExistence(slow: 5), "Swiping from the left edge didn't go back from the library")
     }
 
     func testSettingsPageSwipesBack() {
         launch(["-uiTestingTab", "settings"])
         let row = app.buttons["settings.readerDefaults"]
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "No Default Reader Settings row:\n\(app.debugDescription)")
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No Default Reader Settings row:\n\(app.debugDescription)")
         row.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "Default Reader Settings didn't open")
         swipeBack { row.exists }
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Swiping from the left edge didn't go back to Settings")
+        XCTAssertTrue(row.waitForExistence(slow: 5), "Swiping from the left edge didn't go back to Settings")
     }
 
     // MARK: Overlays: swipe down
@@ -94,7 +94,7 @@ final class CloseGesturesUITests: XCTestCase {
         openFirstSeries()
         app.buttons["series.cover"].tap()
         let enlarged = app.descendants(matching: .any)["series.coverViewer.image"]
-        XCTAssertTrue(enlarged.waitForExistence(timeout: 5), "Cover didn't enlarge")
+        XCTAssertTrue(enlarged.waitForExistence(slow: 5), "Cover didn't enlarge")
         swipeDown(from: enlarged)
         XCTAssertTrue(enlarged.waitForNonExistence(timeout: 5), "Swipe down didn't close the cover")
         XCTAssertTrue(app.buttons["series.title"].exists, "The series page should still be there")
@@ -106,9 +106,9 @@ final class CloseGesturesUITests: XCTestCase {
     /// goes back to the app (on Apple TV, Menu: TopShelfLinkUITests).
     func testLinkedSeriesClosesWithX() {
         launch(["-uiTestingOpenLink", "series:Demo Kavita:3"])
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 15), "The link didn't open the series")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 15), "The link didn't open the series")
         let close = app.buttons["deepLink.close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 5), "No ✕ on the linked series:\n\(app.debugDescription)")
+        XCTAssertTrue(close.waitForExistence(slow: 5), "No ✕ on the linked series:\n\(app.debugDescription)")
         close.tap()
         XCTAssertTrue(app.buttons["series.title"].waitForNonExistence(timeout: 5), "✕ didn't close the linked series")
     }
@@ -117,9 +117,9 @@ final class CloseGesturesUITests: XCTestCase {
     /// PIN screen has a ✕ too, so it's never a dead end.
     func testLinkPINScreenClosesWithX() {
         launch(["-uiTestingOpenLink", "series:Demo Kavita:3", "-uiTestingSeed", "pins"])
-        XCTAssertTrue(app.descendants(matching: .any)["pin.title"].waitForExistence(timeout: 15), "The link didn't ask for the PIN")
+        XCTAssertTrue(app.descendants(matching: .any)["pin.title"].waitForExistence(slow: 15), "The link didn't ask for the PIN")
         let close = app.buttons["deepLink.close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 5), "No ✕ on the PIN screen:\n\(app.debugDescription)")
+        XCTAssertTrue(close.waitForExistence(slow: 5), "No ✕ on the PIN screen:\n\(app.debugDescription)")
         close.tap()
         XCTAssertTrue(app.descendants(matching: .any)["pin.title"].waitForNonExistence(timeout: 5), "✕ didn't close the PIN screen")
     }
