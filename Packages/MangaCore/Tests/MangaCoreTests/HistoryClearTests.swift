@@ -51,7 +51,7 @@ final class HistoryClearTests: XCTestCase {
     }
 
     func testSummaryNamesWhatIsLost() {
-        XCTAssertEqual(ClearChoices().summary, "History list from all time")
+        XCTAssertEqual(ClearChoices().summary, "History list")
         XCTAssertEqual(ClearChoices(range: .lastSevenDays, history: true, readingTime: true).summary,
                        "History list and reading time from the last 7 days")
         XCTAssertEqual(ClearChoices(range: .lastHour, history: false, readingTime: true).summary,

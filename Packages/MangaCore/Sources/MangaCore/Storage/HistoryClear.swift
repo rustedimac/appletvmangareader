@@ -53,7 +53,8 @@ public struct ClearChoices: Hashable, Sendable {
     public var isEmpty: Bool { !history && !readingTime }
 
     /// What the confirmation says is lost: "History list and reading time
-    /// from the last 7 days". Empty when nothing is picked.
+    /// from the last 7 days", or just "History list" over All Time. Empty
+    /// when nothing is picked.
     public var summary: String {
         let what = [history ? "History list" : nil, readingTime ? "reading time" : nil].compactMap { $0 }
         guard !what.isEmpty else { return "" }
@@ -62,9 +63,9 @@ public struct ClearChoices: Hashable, Sendable {
         case .today: "from today"
         case .lastSevenDays: "from the last 7 days"
         case .lastThirtyDays: "from the last 30 days"
-        case .allTime: "from all time"
+        case .allTime: ""
         }
-        return what.joined(separator: " and ") + " " + when
+        return what.joined(separator: " and ") + (when.isEmpty ? "" : " " + when)
     }
 }
 
