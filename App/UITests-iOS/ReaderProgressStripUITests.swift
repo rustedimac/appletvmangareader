@@ -70,4 +70,38 @@ final class ReaderProgressStripUITests: XCTestCase {
         sleep(1)
         XCTAssertFalse(element("reader.progressStrip").exists, "Turned off, the bar still showed")
     }
+
+    /// Pictures for a look on each device (docs/TESTING_GUIDE.md IOS-69):
+    /// over dark and white pages, upright and sideways, the vertical
+    /// reader, the last chapter, and the bars that replace it, in Light
+    /// and in Dark.
+    func testScreenshots() {
+        for appearance in ["light", "dark"] {
+            for (name, extra) in [("paged", [String]()),
+                                  ("whitePage", ["-readerDemoMargins", "1"]),
+                                  ("lastChapter", ["-readerStartChapter", "99"]),
+                                  ("vertical", ["-readerMode", "webtoon"])] {
+                XCUIDevice.shared.orientation = .portrait
+                launch(["-uiTestingAppearance", appearance] + extra)
+                shoot("\(appearance)-\(name)-bars")
+                point(0.5, 0.5).tap()
+                XCTAssertTrue(element("reader.progressStrip").waitForExistence(slow: 5), name)
+                point(0.1, 0.5).tap()
+                sleep(1)
+                shoot("\(appearance)-\(name)-portrait")
+                XCUIDevice.shared.orientation = .landscapeLeft
+                sleep(2)
+                shoot("\(appearance)-\(name)-landscape")
+                app.terminate()
+            }
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func shoot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }
