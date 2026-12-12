@@ -7,6 +7,9 @@ import MangaCore
 /// on a busy simulator (the open-time budget, `BookOpenSpeedUITests`);
 /// reusing one loads the next page straight away. One is made ahead
 /// shortly after launch, so even the first book opens into a warm view.
+/// Idle web views wait inside the window, invisible: WebKit runs a web
+/// view that is in no window at background priority, and on CI the
+/// warm-up then took 9 s and the first open another 9 s.
 @MainActor
 final class BookWebPool {
     static let shared = BookWebPool()
@@ -50,6 +53,7 @@ final class BookWebPool {
             }
         }
         entry.webView.navigationDelegate = warmWatcher
+        park(entry.webView)
         entry.webView.loadHTMLString(Self.warmPage,
                                      baseURL: URL(string: "\(BookWebResources.scheme)://book/"))
         idle.append(entry)
@@ -86,9 +90,26 @@ final class BookWebPool {
         guard let resources = owned[id] else { return }
         if idle.count < Self.keep, !idle.contains(where: { $0.webView === webView }) {
             idle.append(Entry(webView: webView, resources: resources))
+            park(webView)
         } else if !idle.contains(where: { $0.webView === webView }) {
             owned[id] = nil
         }
+    }
+
+    /// Puts an idle web view at the back of the window, fully transparent
+    /// and out of touch and VoiceOver, so its process keeps running at
+    /// full speed. The reader's stage takes it from there when a page
+    /// needs it.
+    private func park(_ webView: WKWebView) {
+        guard let window = Self.window else { return }
+        webView.alpha = 0
+        webView.frame = window.bounds
+        window.insertSubview(webView, at: 0)
+    }
+
+    private static var window: UIWindow? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return windows.first(where: \.isKeyWindow) ?? windows.first
     }
 
     private func make() async -> Entry {
