@@ -8,6 +8,8 @@ struct DownloadsSeriesItem: Identifiable {
     var chapters: Int
     var bytes: Int
     var isBlurred: Bool
+    /// What VoiceOver says about the cover (`AppModel.blurNote`).
+    var blurNote: String = ""
     var id: SeriesRef { series.ref }
 }
 
@@ -36,7 +38,7 @@ extension AppModel {
             let summary = downloadedSummary(group.ref, title: group.title)
             guard showsDownload(of: summary) else { return nil }
             return DownloadsSeriesItem(series: summary, chapters: done.count, bytes: done.reduce(0) { $0 + $1.bytes },
-                                       isBlurred: isBlurred(summary))
+                                       isBlurred: isBlurred(summary), blurNote: blurNote(summary))
         }
     }
 
@@ -216,7 +218,7 @@ private struct DownloadedSeriesRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(item.isBlurred ? "blurred, needs the parental PIN" : "")
+        .accessibilityValue(item.blurNote)
         .accessibilityIdentifier("downloads.series.\(item.series.ref.seriesID)")
         .fullTextMenu(item.series.title, detail)
     }
@@ -241,7 +243,7 @@ private struct DownloadQueueRow: View {
                 Text(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle)
                     .lineLimit(1) // full-text: long-press menu
                 // The series in grey, a failure in orange.
-                Text("\(Text(entry.seriesTitle.isEmpty ? "" : entry.seriesTitle + " · ").foregroundColor(.secondary))\(Text(status).foregroundColor(entry.state == .failed ? .orange : .secondary))")
+                Text("\(Text(entry.seriesTitle.isEmpty ? "" : entry.seriesTitle + " · ").foregroundColor(.secondary))\(Text(status).foregroundColor(entry.state == .failed ? AppColor.errorText : .secondary))")
                     .font(.caption)
                     .lineLimit(2) // full-text: long-press menu
             }

@@ -149,6 +149,8 @@ struct BookmarksSection: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")
+        // Apple TV: Play/Pause opens the page too, like Select.
+        .onPlayButton { Task { await open(bookmark) } }
         .contextMenu {
             FullTextSection(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
             if BookmarkNotes.canEdit {
