@@ -249,10 +249,14 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // No wider than the bars' column: at most 700 pt on iPad (820 pt on
         // a window at least 1000 pt wide), between the safe areas on a
         // sideways iPhone (710 pt on a 17 Pro, so the iPad cap doesn't apply
-        // there). The top bar's element frame is its buttons, a few points
-        // inside its glass, hence the slack.
+        // there). The top bar's element frame is its contents (Close, the
+        // title's words, any buttons), not its glass, so the column comes
+        // from Close: the bars are centred and Close sits 2 pt inside the
+        // column's start; the slack covers that and rounding.
+        let close: CGRect = app.buttons["reader.chrome.close"].firstMatch.frame
+        let barColumn = 2 * (window.midX - close.minX) + 6
         let iPadCap: CGFloat = window.width >= 1000 ? 821 : 701
-        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(top.width + 12, iPadCap) : top.width + 12
+        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(barColumn, iPadCap) : barColumn
         XCTAssertLessThanOrEqual(strip.width, column,
                                  "Pages is wider than the bars' column (\(orientation)): \(strip) \(top)")
         // The current page's thumbnail is whole and inside the panel (half a
@@ -500,6 +504,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         sleep(2)
 
+        for _ in 0..<8 where !today.isHittable { app.swipeUp() }
+        keep("stats-week-days-portrait")
         today.tap()
         let first = any["stats.day.series.1"], second = any["stats.day.series.2"]
         XCTAssertTrue(first.waitForExistence(timeout: 8), "Series 1 isn't listed for today:\n\(app.debugDescription)")
@@ -512,7 +518,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
     }
 
     /// The same screens in Dark, for the screenshots; the year's months
-    /// are there, and Most Read under them opens a series.
+    /// are there under Most Read, Genres and Tags, and a Most Read row
+    /// opens a series.
     func testStatsYearInDark() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
@@ -524,11 +531,21 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(timeout: 5), "Today isn't on the year's calendar")
         app.swipeUp()
         keep("stats-year-dark")
-        // Most Read, under the calendar: over the year series 2 (120 min)
+        // Most Read, under the chart: over the year series 2 (120 min)
         // leads series 1 (67 min); a row opens its series.
         let top = any["stats.mostRead.2"], next = any["stats.mostRead.1"]
         XCTAssertTrue(top.waitForExistence(timeout: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
+        // Genres and Tags between Most Read and the calendar: Mystery
+        // (series 2 and 5, 152 min) leads Comedy (series 1 and 4, 112 min).
+        let mystery = any["stats.facet.genre.mystery"], comedy = any["stats.facet.genre.comedy"]
+        XCTAssertTrue(mystery.exists, "Mystery isn't under Genres:\n\(app.debugDescription)")
+        XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
+        XCTAssertTrue(any["stats.facet.tag.demo"].exists, "Demo isn't under Tags")
+        let genres: CGRect = any["stats.genres"].frame
+        XCTAssertLessThan(any["stats.mostRead"].frame.maxY, genres.minY, "Genres should be under Most Read")
+        XCTAssertLessThan(genres.maxY, app.buttons["stats.day.\(todayKey)"].frame.minY, "The calendar should be under Genres")
+        XCTAssertEqual(genres.minX, any["stats.mostRead"].frame.minX, accuracy: 1, "Genres off Most Read's leading line")
         for _ in 0..<12 where !top.isHittable { app.swipeUp() }
         keep("stats-most-read-dark")
         top.tap()

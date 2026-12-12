@@ -15,6 +15,7 @@ extension AppModel {
     func clearHistoryAndStats() {
         let profile = activeProfile.id
         readingClock = ReadingClock()
+        pendingReading = .zero
         update { $0.clearHistoryAndStats(profile: profile) }
     }
 }
@@ -58,25 +59,25 @@ struct HistorySection: View {
         } label: {
             HStack(spacing: Space.m) {
                 PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
-                            title: entry.series.title)
+                            title: entry.series.title, blurred: model.isBlurred(entry.series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .accessibilityHidden(true)
                 // Title and detail wrap on narrow phones rather than lose
                 // the series name or server to the date column.
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(entry.series.title).lineLimit(HistoryMetrics.textLines)
+                    Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
                     Text(detail(entry))
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .lineLimit(HistoryMetrics.textLines)
+                        .fullTextOnFocus(HistoryMetrics.textLines)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: Space.s)
                 Text(when(entry.readAt))
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .fixedSize()
             }
             .frame(maxWidth: .infinity)
@@ -84,7 +85,10 @@ struct HistorySection: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
+        // Apple TV: Play/Pause opens the reader, Select the series page.
+        .playOpensReader(entry.series)
         .contextMenu {
+            FullTextSection(entry.series.title, detail(entry))
             Button("Go to Series") { path.append(entry.series) }
             Button("Remove from History", role: .destructive) { model.hideFromHistory(entry.series.ref) }
         }

@@ -235,7 +235,7 @@ struct ReaderLayersPage: View {
             Button {
                 annotations.hidesPage.toggle()
             } label: {
-                Image(systemName: shown ? "eye" : "eye.slash")
+                Image(panelName: shown ? "eye" : "eye.slash")
                     .foregroundStyle(shown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .frame(width: eyeWidth, alignment: .leading)
                     .tallTarget()
@@ -266,7 +266,7 @@ struct ReaderLayersPage: View {
             Button {
                 annotations.setLayer(layer.id, visible: !layer.isVisible)
             } label: {
-                Image(systemName: layer.isVisible ? "eye" : "eye.slash")
+                Image(panelName: layer.isVisible ? "eye" : "eye.slash")
                     .foregroundStyle(layer.isVisible ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .frame(width: eyeWidth, alignment: .leading)
                     .tallTarget()
@@ -281,11 +281,11 @@ struct ReaderLayersPage: View {
             } label: {
                 HStack(spacing: Space.s) {
                     Text(layer.name)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu
                         .foregroundStyle(layer.isVisible ? .primary : .secondary)
                     Spacer(minLength: 0)
                     if isActive {
-                        Image(systemName: "checkmark")
+                        Image(panelName: "checkmark")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.tint)
                             .accessibilityHidden(true)
@@ -298,20 +298,21 @@ struct ReaderLayersPage: View {
             .accessibilityValue(isActive ? "active" : "")
             .accessibilityAddTraits(isActive ? .isSelected : [])
             .accessibilityIdentifier("reader.layers.layer.\(index)")
+            .fullTextMenu(layer.name)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // No destructive role: that removes the row before the
             // confirmation has been answered.
-            Button { deleting = layer } label: { Label("Delete", systemImage: "trash") }
+            Button { deleting = layer } label: { Label("Delete", panelImage: "trash") }
                 .tint(.red)
                 .accessibilityIdentifier("reader.layers.delete.\(index)")
-            Button { renaming = LayerID(id: layer.id) } label: { Label("Rename", systemImage: "pencil") }
+            Button { renaming = LayerID(id: layer.id) } label: { Label("Rename", panelImage: "pencil") }
                 .tint(.gray)
                 .accessibilityIdentifier("reader.layers.rename.\(index)")
         }
         .contextMenu {
-            Button { renaming = LayerID(id: layer.id) } label: { Label("Rename", systemImage: "pencil") }
-            Button(role: .destructive) { deleting = layer } label: { Label("Delete", systemImage: "trash") }
+            Button { renaming = LayerID(id: layer.id) } label: { Label("Rename", panelImage: "pencil") }
+            Button(role: .destructive) { deleting = layer } label: { Label("Delete", panelImage: "trash") }
         }
     }
 }

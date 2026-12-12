@@ -47,8 +47,8 @@ struct ControlsHelpView: View {
                         Button {
                             tutorial = mode
                         } label: {
-                            Label("Learn the Controls", systemImage: "hand.point.up.left")
-                                .lineLimit(1)
+                            Label("Learn the Controls", panelImage: "hand.point.up.left")
+                                .lineLimit(1) // full-text: fixed label
                         }
                         .fixedSize()
                         .focused($focus, equals: "tutorial")

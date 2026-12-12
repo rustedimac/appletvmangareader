@@ -38,6 +38,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// `updateVisible` every frame (120 a second on ProMotion), and most
     /// frames show the same pages, so those skip straight to the position.
     private var lastVisibleKey: VisibleKey?
+    /// The page the reading position was last on, for the frame meter's
+    /// page-change count.
+    private var lastPosition: (segment: String, page: Int)?
 
     private struct VisibleKey: Equatable {
         var visible: Range<Int>
@@ -175,9 +178,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         driver.onMove = { [weak self] in self?.userHasScrolled = true }
         driver.atEnd = { [weak self] in self?.stripReachesEnd ?? true }
         driver.onAutoScrollEnded = { [weak self] in self?.autoScrollDidStop() }
+        // While the strip moves, page changes don't save (ReaderSession.stripIsMoving).
+        driver.onStart = { [weak self] in self?.session.stripIsMoving = true }
+        driver.onIdle = { [weak self] in
+            self?.session.stripIsMoving = false
+            self?.meter?.flush()
+        }
         if let meter {
             driver.onFrame = { [weak meter] interval, duration in meter?.record(interval: interval, duration: duration) }
-            driver.onIdle = { [weak meter] in meter?.flush() }
             container.meterView = meter.view
             scrollView.meterReport = { [weak meter] in meter?.stats.report ?? "" }
         }
@@ -532,6 +540,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private func reportPosition(top: Int, viewport: Int) {
         guard session.loadState == .loaded,
               let position = layout.readingPosition(topY: top, bottomY: top + viewport) else { return }
+        if let meter, driver.isActive, let last = lastPosition,
+           last.segment != position.segment || last.page != position.page {
+            meter.notePageChange()
+        }
+        lastPosition = (position.segment, position.page)
         if position.segment == currentChapterID {
             session.reportVisiblePage(position.page)
             return

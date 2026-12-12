@@ -56,6 +56,8 @@ struct SeriesPoster: View {
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
     @State private var markError: String?
+    /// Asks for a new list's name (Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
     /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
     @State private var confirmsSeriesUnread = false
     /// Whether this poster's button has focus (moves the title down).
@@ -70,6 +72,7 @@ struct SeriesPoster: View {
             } message: {
                 Text(markError ?? "")
             }
+            .listNamePrompt($listPrompt)
             .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
                 Task {
                     do {
@@ -163,6 +166,7 @@ struct SeriesPoster: View {
                 .textStyle(width < PosterMetrics.width ? .badge : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
+                // full-text: long-press menu; Apple TV: opens the series page
                 .lineLimit(2, reservesSpace: reservesTitleLines)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
@@ -200,7 +204,7 @@ struct SeriesPoster: View {
         let line = Text(text.isEmpty ? " " : text)
             .textStyle(.badge)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page
         if text.isEmpty {
             line.accessibilityHidden(true)
         } else if let identifier {
@@ -277,6 +281,9 @@ struct SeriesPoster: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (badges.progress == nil ? 0 : ProgressBadge.height))
             }
+            #if os(tvOS)
+            .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
+            #endif
     }
 
     /// What VoiceOver reads for the poster: the title, then the line under
@@ -293,6 +300,14 @@ struct SeriesPoster: View {
         return "\(series.title), \(extra)"
     }
 
+    /// The long-press menu's title (`FullTextSection`): the whole title,
+    /// the lines under it and the server, which the poster can cut.
+    private var fullTextLines: [String?] {
+        let lines = secondaryText
+        let server = showsServer ? serverName : nil
+        return [series.title, lines, lines?.contains(server ?? "\u{0}") == true ? nil : server]
+    }
+
     /// The text of the lines under the title, if this poster has any.
     private var secondaryText: String? {
         if let captionOverride { return captionOverride }
@@ -304,25 +319,30 @@ struct SeriesPoster: View {
 
     @ViewBuilder
     private func link<Content: View>(_ badges: PosterBadges, @ViewBuilder label: () -> Content) -> some View {
-        let blurred = model.isBlurred(series)
+        let blurNote = model.blurNote(series)
         let base = NavigationLink(value: series, label: label)
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
-                .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
+            .accessibilityValue([blurNote, badges.accessibilityValue]
+                .filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+            // Apple TV: Play/Pause opens the reader, Select the series page.
+            .playOpensReader(series)
             .contextMenu {
+                // The whole title and lines, which the poster can cut.
+                FullTextSection(lines: fullTextLines)
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
-                        Label("Remove from Continue Reading", systemImage: "minus.circle")
+                        Label("Remove from Continue Reading", panelImage: "minus.circle")
                     }
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
+                CollectionMenuItems(series: series, prompt: $listPrompt)
                 Button {
                     confirmsSeriesUnread = true
                 } label: {
-                    Label("Mark Series as Unread", systemImage: "circle")
+                    Label("Mark Series as Unread", panelImage: "circle")
                 }
                 .accessibilityIdentifier("poster.menu.seriesUnread")
             }
@@ -342,7 +362,7 @@ struct SeriesPoster: View {
             // Same flat dark tag as the unread count, with a white check:
             // about 6:1 even on a white cover (white on green was ~2.3:1,
             // and green on the plate only ~2.7:1 there).
-            Image(systemName: "checkmark")
+            Image(panelName: "checkmark")
                 .font(PosterTagStyle.font)
                 .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
                 .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
@@ -364,10 +384,11 @@ struct TopRect: Shape {
 }
 
 /// The unread-chapter count in a cover's top-right corner: a flat tag,
-/// white bold digits on a dark rounded plate (60 % black on iOS, 70 % on
-/// tvOS), the same family as `ServerTag` and `FormatBadge`. No rim and no
-/// shadow: a rimmed, lifted capsule reads as a button, and this isn't one
-/// (John, 2026-11-28). On a white cover the digits keep about 6:1. The
+/// midnight bold digits on a brand-orange rounded plate (`AppColor.badge`,
+/// `AppColor.onBadge`, about 10:1), the same shape as `ServerTag` and
+/// `FormatBadge`. Orange because unread chapters are about where you are
+/// in a book (John, 2026-12-04). No rim and no shadow: a rimmed, lifted
+/// capsule reads as a button, and this isn't one (John, 2026-11-28). The
 /// width follows the digits (one digit is a square-ish tag), with
 /// phone-sized type and padding on iPhone/iPad.
 private struct UnreadBadge: View {
@@ -377,11 +398,12 @@ private struct UnreadBadge: View {
         Text("\(count)")
             .font(PosterTagStyle.font)
             .monospacedDigit()
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .padding(.horizontal, PosterTagStyle.side)
             .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
-            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
+            .foregroundStyle(AppColor.onBadge)
+            .background(AppColor.badge, in: RoundedRectangle(cornerRadius: Radius.small))
             .padding(PosterTagStyle.inset)
     }
 }
@@ -418,8 +440,8 @@ private struct ServerTag: View {
     var body: some View {
         Text(name)
             .textStyle(.badge) { $0.bold() }
-            .lineLimit(1)
-            .truncationMode(.middle)
+            .lineLimit(1) // full-text: long-press menu (server line); Apple TV: the series page names the server
+            .truncationMode(.middle) // full-text: long-press menu (server line)
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
@@ -431,12 +453,16 @@ private struct ServerTag: View {
     }
 }
 
-/// The fill of every read-progress bar. System blue, not `.tint`: on
-/// Apple TV the tint inside a focusable card is grey, and the cover bar
-/// was dark grey on the black track, hard to see from the couch (John,
-/// 2026-12-01). iPhone and iPad already drew this blue.
+/// The fill of every read-progress bar: brand orange, which means "where
+/// you are in a book" and nothing else (John, 2026-12-04). A fixed colour,
+/// not `.tint`: on Apple TV the tint inside a focusable card is grey, and
+/// the cover bar was hard to see from the couch (John, 2026-12-01).
 enum ProgressBarStyle {
-    static let fill = Color.blue
+    static let fill = AppColor.progress
+    /// A bar on a plain page (a list row): deeper orange in Light so it
+    /// still reads on white, with the tokens' track behind it.
+    static let fillOnPage = AppColor.progressOnPage
+    static let trackOnPage = AppColor.progressTrack
 }
 
 /// A thin read-progress bar along the bottom of a cover.
@@ -505,7 +531,7 @@ struct CoverTag: View {
         Text(text)
             .textStyle(.badge) { $0.bold() }
             .monospacedDigit()
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .padding(CoverTag.padding)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
@@ -523,8 +549,8 @@ struct TitleProgressBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(0.35))
-                Capsule().fill(ProgressBarStyle.fill).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Capsule().fill(ProgressBarStyle.trackOnPage)
+                Capsule().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
         .frame(height: 6)
@@ -546,15 +572,24 @@ struct SeriesShelf: View {
     var caption: ((SeriesSummary) -> String?)? = nil
     /// Lets the page move focus to a poster (the first search result).
     var focus: FocusState<SeriesRef?>.Binding? = nil
-    /// When set, the header has See All, which opens the row as a grid.
+    /// When set, the row has See All, which opens the row as a grid: on
+    /// the header (iPhone, iPad) or as a poster-shaped tile after the last
+    /// poster (Apple TV).
     var onSeeAll: (() -> Void)? = nil
 
     @Environment(\.isLargeCanvas) private var isLargeCanvas
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.contentMargin) private var contentMargin
+    /// The shelf's own width (inside the screen margins).
+    @State private var shelfWidth: CGFloat = 0
+    #endif
 
     var body: some View {
         // Shelves follow the profile's poster size too, and change as soon
         // as it's picked (Customize Home or a library's Sort & View).
         let density = model.gridDensity
+        let width = posterWidth(density)
         VStack(alignment: .leading, spacing: 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
@@ -564,14 +599,24 @@ struct SeriesShelf: View {
                                      onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
                                      focus: focus, captionOverride: caption?(item))
                     }
+                    #if os(tvOS)
+                    if let onSeeAll {
+                        let width = density.points(largeCanvas: isLargeCanvas)
+                        SeeAllPosterTile(title: title, identifier: identifier ?? title,
+                                         width: width, height: width * 1.5, action: onSeeAll)
+                    }
+                    #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
-                .id(density)
-                .environment(\.posterWidth, density.points(largeCanvas: isLargeCanvas))
+                .id("\(density)|\(width)")
+                .environment(\.posterWidth, width)
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            #if os(iOS)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shelfWidth = $0 }
+            #endif
         }
         .tvFocusSection()
         // Lets UI tests find a poster within one shelf: the same series id
@@ -579,12 +624,34 @@ struct SeriesShelf: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shelfRow.\(identifier ?? title)")
     }
+
+    /// The posters' width. iPad (the iPad shell): sized so the row ends in
+    /// half a poster at the window's trailing edge, never a sliver that
+    /// reads as a clipped poster (`IPadShell.shelfFit`); 148 pt or close to
+    /// it for the default Grid, the picked size's width for the others.
+    private func posterWidth(_ density: GridDensity) -> CGFloat {
+        let width = density.points(largeCanvas: isLargeCanvas)
+        #if os(iOS)
+        if Layout.usesIPadShell(sizeClass: sizeClass), shelfWidth > 0 {
+            let preferred = density == .large || isLargeCanvas ? width : IPadShell.shelfPoster
+            // The shelf starts at the margin and runs to the window's edge.
+            let available = shelfWidth + 2 * contentMargin
+            let minimum = isLargeCanvas && density != .large ? IPadShell.largeCanvasMinPoster : 0
+            return CGFloat(IPadShell.shelfFit(available: available, spacing: density.spacingPoints,
+                                              preferred: preferred, minimum: minimum).posterWidth)
+        }
+        #endif
+        return width
+    }
 }
 
-/// A row's title over its posters or cards, and, when the row can open
-/// full screen, See All at the trailing edge, on the same line as the title
-/// and ending on the screen margin like the posters below (Home rows, John
-/// 2026-12-06: "a button that expands that into a full screen grid view").
+/// A row's title over its posters or cards. iPhone and iPad: when the row
+/// can open full screen, See All sits at the trailing edge, on the same
+/// line as the title and ending on the screen margin like the posters below
+/// (Home rows, John 2026-12-06: "a button that expands that into a full
+/// screen grid view"). Apple TV has no header button: the row ends with a
+/// See All tile instead (`SeeAllPosterTile`, John 2026-12-08: the header
+/// button was out of reach above a short row).
 struct ShelfHeader: View {
     let title: String
     let identifier: String
@@ -595,76 +662,72 @@ struct ShelfHeader: View {
             Text(title)
                 .font(.headline).foregroundStyle(.secondary)
                 .accessibilityIdentifier("shelf.\(identifier)")
+            #if !os(tvOS)
             if let onSeeAll {
                 Spacer(minLength: 0)
                 seeAll(onSeeAll)
             }
+            #endif
         }
     }
 
+    #if !os(tvOS)
     @ViewBuilder private func seeAll(_ action: @escaping () -> Void) -> some View {
-        let label = HStack(spacing: Space.xs) {
-            Text("See All")
-            Image(systemName: "chevron.right") // row-ok: a See All link on a row header, not a list row
-                .imageScale(.small)
-                .fontWeight(.semibold)
-        }
-        .font(TextStyle.detail)
-        .lineLimit(1)
-        .fixedSize()
-        #if os(tvOS)
-        // Up from the posters under it reaches it.
-        Button(action: action) { label }
-            .buttonStyle(SeeAllButtonStyle())
-            .accessibilityLabel("See All \(title)")
-            .accessibilityIdentifier("shelf.seeAll.\(identifier)")
-        #else
         Button(action: action) {
-            label
-                .foregroundStyle(.tint)
-                // A 44 pt tap target without making the header taller.
-                .padding(.vertical, Self.touchSlop)
-                .padding(.leading, Space.m)
-                .contentShape(Rectangle())
-                .padding(.vertical, -Self.touchSlop)
+            HStack(spacing: Space.xs) {
+                Text("See All")
+                Image(panelName: "chevron.right") // row-ok: a See All link on a row header, not a list row
+                    .imageScale(.small)
+                    .fontWeight(.semibold)
+            }
+            .font(TextStyle.detail)
+            .lineLimit(1) // full-text: fixed label
+            .fixedSize()
+            .foregroundStyle(.tint)
+            // A 44 pt tap target without making the header taller.
+            .padding(.vertical, Self.touchSlop)
+            .padding(.leading, Space.m)
+            .contentShape(Rectangle())
+            .padding(.vertical, -Self.touchSlop)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("See All \(title)")
         .accessibilityIdentifier("shelf.seeAll.\(identifier)")
-        #endif
     }
 
     /// The tap area added above and below See All's text on touch screens.
     private static let touchSlop: CGFloat = 12
+    #endif
 }
 
 #if os(tvOS)
-/// See All on Apple TV: plain text on the header line until it takes
-/// focus, then a white capsule around the whole "See All ›" that reaches
-/// past the text, so unfocused the text still ends on the screen margin and
-/// the header keeps its height (the borderless style lit only the chevron).
-private struct SeeAllButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        SeeAllBody(configuration: configuration)
-    }
+/// The last item of a Home row on Apple TV when the row has more than it
+/// shows (John, 2026-12-08: "each row should only show 15 titles, and the
+/// 16th title is a See all button but the shape of a poster with the text
+/// see all in the poster. No text below the see all."). A cover-sized card
+/// that lifts like a poster and opens the row as a grid; nothing under it.
+/// Right from the last poster reaches it, so it's never out of reach the
+/// way a header button above a short row was.
+struct SeeAllPosterTile: View {
+    /// The row's title, for VoiceOver ("See All Newly Added").
+    let title: String
+    let identifier: String
+    let width: CGFloat
+    let height: CGFloat
+    let action: () -> Void
 
-    private struct SeeAllBody: View {
-        let configuration: ButtonStyleConfiguration
-        @Environment(\.isFocused) private var isFocused
-
-        var body: some View {
-            configuration.label
-                .foregroundStyle(isFocused ? Color.black : Color.secondary)
-                .background(
-                    Capsule()
-                        .fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear))
-                        .padding(.horizontal, -Space.s)
-                        .padding(.vertical, -Space.xs)
-                        .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0,
-                                y: isFocused ? Space.xs : 0))
-                .scaleEffect(isFocused ? 1.05 : (configuration.isPressed ? 0.97 : 1), anchor: .trailing)
-                .animation(.easeOut(duration: 0.15), value: isFocused)
+    var body: some View {
+        Button(action: action) {
+            Text("See All")
+                .font(.headline)
+                .foregroundStyle(PosterPlaceholder.text)
+                .multilineTextAlignment(.center)
+                .frame(width: width, height: height)
+                .background(PosterPlaceholder.bottom)
         }
+        .buttonStyle(.card)
+        .accessibilityLabel("See All \(title)")
+        .accessibilityIdentifier("shelf.seeAll.\(identifier)")
     }
 }
 #endif
@@ -724,10 +787,20 @@ struct SeriesGrid: View {
     var showsPlace = false
     /// The library's own layout; nil uses the profile's.
     var display: GridDensity? = nil
+    /// Apple TV: the scroll view the grid is in. When set, a Down press
+    /// scrolls on so the rows below the focused one are built
+    /// (`GridFocusFollower`).
+    var scrollProxy: ScrollViewProxy? = nil
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
     @Environment(\.isLargeCanvas) private var isLargeCanvas
+    #if os(tvOS)
+    /// Settings > Diagnostics > Grid Focus is recording (`GridFocusRecorder`).
+    @AppStorage(GridFocusRecording.defaultsKey) private var recordsFocus = false
+    /// The posters the lazy grid has built, for that log.
+    @State private var built = GridBuiltItems()
+    #endif
 
     var body: some View {
         let density = display ?? model.gridDensity
@@ -747,7 +820,15 @@ struct SeriesGrid: View {
                 SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                              showsAuthor: model.browsePreferences.showsAuthor, focus: focus)
                     .id(item.ref)
-                    .onAppear { onShow(index) }
+                    .onAppear {
+                        onShow(index)
+                        #if os(tvOS)
+                        built.appeared(index)
+                        #endif
+                    }
+                    #if os(tvOS)
+                    .onDisappear { built.disappeared(index) }
+                    #endif
             }
         }
         // minWidth 0: the frame takes the width it's offered, never the
@@ -761,8 +842,54 @@ struct SeriesGrid: View {
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
+        #if os(tvOS)
+        .background {
+            if let focus, recordsFocus || GridFocusRecording.isOn {
+                GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
+            }
+            if let focus, let scrollProxy {
+                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: scrollProxy)
+            }
+        }
+        #endif
     }
 }
+
+#if os(tvOS)
+/// Apple TV: when focus moves down one row, scrolls the focused row to the
+/// middle of the screen (the last rows: the row below to the bottom edge),
+/// so the lazy grid builds the rows below before the next press
+/// (`GridFocusFollow`). Without it each Down, even held, waited about
+/// 0.6 s for the slide to bring the next row in. A view of its own, so only
+/// it updates with each focus move, not the grid.
+private struct GridFocusFollower: View {
+    var focus: FocusState<SeriesRef?>.Binding
+    let series: [SeriesSummary]
+    let columns: Int
+    let proxy: ScrollViewProxy
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Color.clear
+            .onChange(of: focus.wrappedValue) { old, new in
+                guard let old, let new,
+                      let from = series.firstIndex(where: { $0.ref == old }),
+                      let to = series.firstIndex(where: { $0.ref == new }),
+                      let target = GridFocusFollow.target(from: from, to: to, columns: columns, count: series.count)
+                else { return }
+                let (ref, anchor): (SeriesRef, UnitPoint) = switch target {
+                case .center(let index): (series[index].ref, .center)
+                case .bottom(let index): (series[index].ref, .bottom)
+                }
+                if reduceMotion {
+                    proxy.scrollTo(ref, anchor: anchor)
+                } else {
+                    withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(ref, anchor: anchor) }
+                }
+            }
+    }
+}
+#endif
 
 /// Message shown in place of content (empty, error, nothing set up).
 struct BrowseMessage: View {
@@ -773,7 +900,7 @@ struct BrowseMessage: View {
 
     var body: some View {
         VStack(spacing: Space.m) {
-            Image(systemName: systemImage)
+            Image(panelName: systemImage)
                 .font(.system(size: 64))
                 .foregroundStyle(.secondary)
             Text(title).font(.title3)

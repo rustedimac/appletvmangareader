@@ -26,7 +26,7 @@ struct WordLookupSheet: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let openPage, let seen = entry.latest {
                 Button(action: openPage) {
-                    Label("Open Page \u{00B7} \(seen.pageLabel)", systemImage: "book")
+                    Label("Open Page \u{00B7} \(seen.pageLabel)", panelImage: "book")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)

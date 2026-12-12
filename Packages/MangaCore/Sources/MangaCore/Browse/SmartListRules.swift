@@ -1,0 +1,350 @@
+import Foundation
+
+/// What a smart list can ask about a series: the details the app keeps for
+/// each favorite once its series page has loaded. Everything is optional or
+/// may be empty, because servers differ in what they know.
+public struct SeriesFacts: Codable, Hashable, Sendable {
+    public var authors: [String]
+    public var genres: [String]
+    public var tags: [String]
+    /// The language as the server names it ("English", "ja").
+    public var language: String?
+    /// Publication status as the server words it ("Ongoing").
+    public var status: String?
+    /// The server's rating on a 0 to 5 scale.
+    public var rating: Double?
+    /// The age rating as the server words it ("Teen").
+    public var ageRating: String?
+
+    public init(authors: [String] = [], genres: [String] = [], tags: [String] = [], language: String? = nil,
+                status: String? = nil, rating: Double? = nil, ageRating: String? = nil) {
+        self.authors = authors
+        self.genres = genres
+        self.tags = tags
+        self.language = language
+        self.status = status
+        self.rating = rating
+        self.ageRating = ageRating
+    }
+
+    private enum CodingKeys: String, CodingKey { case authors, genres, tags, language, status, rating, ageRating }
+
+    /// A language's name for a server's code: "en" and "en-US" are both
+    /// "English", "pt-BR" is "Portuguese". Text that isn't a code a
+    /// language is known for ("English", "Klingonese") is kept as written;
+    /// nil for nothing.
+    public static func languageName(_ raw: String) -> String? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        let code = text.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map { $0.lowercased() } ?? ""
+        guard (2...3).contains(code.count), code.allSatisfy({ $0.isASCII && $0.isLetter }),
+              let name = Locale(identifier: "en_US").localizedString(forLanguageCode: code),
+              name.lowercased() != code else { return text }
+        return name
+    }
+
+    /// Every field may be missing (saved by an older build, or the server
+    /// doesn't say).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        authors = (try? c.decodeIfPresent([String].self, forKey: .authors)) ?? []
+        genres = (try? c.decodeIfPresent([String].self, forKey: .genres)) ?? []
+        tags = (try? c.decodeIfPresent([String].self, forKey: .tags)) ?? []
+        language = try? c.decodeIfPresent(String.self, forKey: .language)
+        status = try? c.decodeIfPresent(String.self, forKey: .status)
+        rating = try? c.decodeIfPresent(Double.self, forKey: .rating)
+        ageRating = try? c.decodeIfPresent(String.self, forKey: .ageRating)
+    }
+}
+
+/// The attribute a smart list rule looks at. A string underneath, so a rule
+/// saved by a newer build (a field this build doesn't know) is kept as it
+/// is instead of being dropped; such a rule matches nothing here.
+public struct SmartListField: RawRepresentable, Codable, Hashable, Sendable, Identifiable {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws { rawValue = try decoder.singleValueContainer().decode(String.self) }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+    }
+
+    public var id: String { rawValue }
+
+    public static let author = SmartListField(rawValue: "author")
+    public static let genre = SmartListField(rawValue: "genre")
+    public static let tag = SmartListField(rawValue: "tag")
+    public static let language = SmartListField(rawValue: "language")
+    public static let status = SmartListField(rawValue: "status")
+    public static let ageRating = SmartListField(rawValue: "ageRating")
+    public static let rating = SmartListField(rawValue: "rating")
+    public static let unread = SmartListField(rawValue: "unread")
+
+    /// The fields this build offers, in the order the rule editor lists them.
+    public static let known: [SmartListField] = [.author, .genre, .tag, .language, .status, .ageRating, .rating, .unread]
+
+    public var isKnown: Bool { Self.known.contains(self) }
+
+    /// Rating and unread compare numbers; the rest pick from names.
+    public var isNumeric: Bool { self == .rating || self == .unread }
+
+    public var title: String {
+        switch self {
+        case .author: "Author"
+        case .genre: "Genre"
+        case .tag: "Tag"
+        case .language: "Language"
+        case .status: "Status"
+        case .ageRating: "Age Rating"
+        case .rating: "Rating"
+        case .unread: "Unread Chapters"
+        default: rawValue
+        }
+    }
+
+    /// The comparisons a rule on this field may use, the default first.
+    public var comparisons: [SmartListComparison] {
+        isNumeric ? [.atLeast, .atMost] : [.isAny, .isNone]
+    }
+}
+
+/// How a rule compares. A string underneath for the same reason as
+/// `SmartListField`.
+public struct SmartListComparison: RawRepresentable, Codable, Hashable, Sendable, Identifiable {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws { rawValue = try decoder.singleValueContainer().decode(String.self) }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+    }
+
+    public var id: String { rawValue }
+
+    /// The series has at least one of the rule's values.
+    public static let isAny = SmartListComparison(rawValue: "is")
+    /// The series has none of the rule's values.
+    public static let isNone = SmartListComparison(rawValue: "isNot")
+    public static let atLeast = SmartListComparison(rawValue: "atLeast")
+    public static let atMost = SmartListComparison(rawValue: "atMost")
+
+    public var title: String {
+        switch self {
+        case .isAny: "Is"
+        case .isNone: "Is Not"
+        case .atLeast: "At Least"
+        case .atMost: "At Most"
+        default: rawValue
+        }
+    }
+}
+
+/// One line of a smart list: "Genre is Mystery or Thriller", "Rating at
+/// least 4".
+public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
+    public var id: UUID
+    public var field: SmartListField
+    public var comparison: SmartListComparison
+    /// The names picked for a name field (any of them counts).
+    public var values: [String]
+    /// The number for Rating or Unread Chapters.
+    public var number: Double?
+
+    public init(id: UUID = UUID(), field: SmartListField, comparison: SmartListComparison? = nil,
+                values: [String] = [], number: Double? = nil) {
+        self.id = id
+        self.field = field
+        self.comparison = comparison ?? field.comparisons[0]
+        self.values = values
+        self.number = number
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, field, comparison, values, number }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        field = try c.decode(SmartListField.self, forKey: .field)
+        id = (try? c.decodeIfPresent(UUID.self, forKey: .id)) ?? UUID()
+        comparison = (try? c.decodeIfPresent(SmartListComparison.self, forKey: .comparison)) ?? field.comparisons[0]
+        values = (try? c.decodeIfPresent([String].self, forKey: .values)) ?? []
+        number = try? c.decodeIfPresent(Double.self, forKey: .number)
+    }
+
+    /// Whether the rule says anything yet. A rule still being filled in (no
+    /// name picked, no number) is left out of matching, so a half-made list
+    /// doesn't go empty while it is edited.
+    public var isComplete: Bool {
+        field.isNumeric ? number != nil : !values.isEmpty
+    }
+
+    /// Whether a series passes this rule. A series the server says nothing
+    /// about never "is" anything and always "is not" it; a missing rating
+    /// passes neither At Least nor At Most. A field or comparison from a
+    /// newer build matches nothing.
+    public func matches(_ facts: SeriesFacts, unread: Int?) -> Bool {
+        guard field.isKnown else { return false }
+        if field.isNumeric {
+            guard let number else { return false }
+            let have: Double? = field == .rating ? facts.rating : unread.map(Double.init)
+            guard let have else { return false }
+            switch comparison {
+            case .atLeast: return have >= number
+            case .atMost: return have <= number
+            default: return false
+            }
+        }
+        let have = Set(Self.names(of: field, in: facts).map(SmartListText.folded))
+        let hit = values.contains { have.contains(SmartListText.folded($0)) }
+        switch comparison {
+        case .isAny: return hit
+        case .isNone: return !hit
+        default: return false
+        }
+    }
+
+    /// The names a series has for a name field.
+    public static func names(of field: SmartListField, in facts: SeriesFacts) -> [String] {
+        switch field {
+        case .author: facts.authors
+        case .genre: facts.genres
+        case .tag: facts.tags
+        case .language: [facts.language].compactMap { $0 }
+        case .status: [facts.status].compactMap { $0 }
+        case .ageRating: [facts.ageRating].compactMap { $0 }
+        default: []
+        }
+    }
+
+    /// "Genre is Mystery or Thriller", for the list's summary line.
+    public var summary: String {
+        if field.isNumeric {
+            let n = number.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? "…"
+            return "\(field.title) \(comparison.title.lowercased()) \(n)"
+        }
+        let names = values.isEmpty ? "…" : values.joined(separator: " or ")
+        return "\(field.title) \(comparison.title.lowercased()) \(names)"
+    }
+}
+
+/// A smart list's rules: which series of the profile's Favorites belong.
+public struct SmartListRules: Codable, Hashable, Sendable {
+    public enum Match: String, Codable, Sendable, CaseIterable, Identifiable {
+        case all, any
+        public var id: String { rawValue }
+        public var title: String { self == .all ? "All Rules" : "Any Rule" }
+    }
+
+    public var match: Match
+    public var rules: [SmartListRule]
+    /// At most this many series (after the list's sort). Nil for no limit.
+    public var limit: Int?
+
+    public init(match: Match = .all, rules: [SmartListRule] = [], limit: Int? = nil) {
+        self.match = match
+        self.rules = rules
+        self.limit = limit
+    }
+
+    private enum CodingKeys: String, CodingKey { case match, rules, limit }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        match = (try? c.decodeIfPresent(Match.self, forKey: .match)) ?? .all
+        rules = (try? c.decodeIfPresent([SmartListRule].self, forKey: .rules)) ?? []
+        if let n = try? c.decodeIfPresent(Int.self, forKey: .limit), n > 0 { limit = n } else { limit = nil }
+    }
+
+    /// Whether a series belongs. With no complete rule the list holds
+    /// nothing: an empty smart list is a list still being made, not every
+    /// favorite.
+    public func matches(_ facts: SeriesFacts, unread: Int?) -> Bool {
+        let complete = rules.filter(\.isComplete)
+        guard !complete.isEmpty else { return false }
+        switch match {
+        case .all: return complete.allSatisfy { $0.matches(facts, unread: unread) }
+        case .any: return complete.contains { $0.matches(facts, unread: unread) }
+        }
+    }
+
+    /// The limit applied to an already sorted list.
+    public func limited<T>(_ sorted: [T]) -> [T] {
+        guard let limit, limit > 0, sorted.count > limit else { return sorted }
+        return Array(sorted.prefix(limit))
+    }
+}
+
+/// Name matching for smart lists and their value picker: case and accents
+/// don't count, nor do spaces at the ends.
+public enum SmartListText {
+    public static func folded(_ s: String) -> String {
+        s.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+    }
+}
+
+/// One name the value picker offers, with how many series have it.
+public struct SmartListSuggestion: Hashable, Sendable, Identifiable {
+    public var value: String
+    public var count: Int
+    public var id: String { value }
+
+    public init(value: String, count: Int) {
+        self.value = value
+        self.count = count
+    }
+}
+
+/// The value picker's autocomplete: every name the profile's series have
+/// for a field, most used first, narrowed as the reader types.
+public enum SmartListSuggestions {
+    /// Every name for the field across the given series, most used first,
+    /// then by name. Names that differ only in case or accents are one
+    /// entry, shown in the spelling most series use.
+    public static func values(for field: SmartListField, in facts: [SeriesFacts]) -> [SmartListSuggestion] {
+        var counts: [String: Int] = [:]
+        var spellings: [String: [String: Int]] = [:]
+        for f in facts {
+            // A series counts once per name, however the server repeats it.
+            var seen = Set<String>()
+            for name in SmartListRule.names(of: field, in: f) {
+                let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                let key = SmartListText.folded(trimmed)
+                guard !key.isEmpty, seen.insert(key).inserted else { continue }
+                counts[key, default: 0] += 1
+                spellings[key, default: [:]][trimmed, default: 0] += 1
+            }
+        }
+        return counts.map { key, count in
+            let spelling = spellings[key]!.max { ($0.value, $1.key) < ($1.value, $0.key) }!.key
+            return SmartListSuggestion(value: spelling, count: count)
+        }
+        .sorted(by: inOrder)
+    }
+
+    /// The suggestions that fit what was typed: names that start with it
+    /// first, then names with a word that starts with it, then names that
+    /// contain it; each group keeps the most-used-first order. An empty
+    /// query keeps them all.
+    public static func filtered(_ suggestions: [SmartListSuggestion], by query: String) -> [SmartListSuggestion] {
+        let q = SmartListText.folded(query)
+        guard !q.isEmpty else { return suggestions }
+        var starts: [SmartListSuggestion] = [], words: [SmartListSuggestion] = [], inside: [SmartListSuggestion] = []
+        for s in suggestions {
+            let name = SmartListText.folded(s.value)
+            if name.hasPrefix(q) {
+                starts.append(s)
+            } else if name.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains(where: { $0.hasPrefix(q) }) {
+                words.append(s)
+            } else if name.contains(q) {
+                inside.append(s)
+            }
+        }
+        return starts + words + inside
+    }
+
+    private static func inOrder(_ a: SmartListSuggestion, _ b: SmartListSuggestion) -> Bool {
+        if a.count != b.count { return a.count > b.count }
+        let order = a.value.localizedCaseInsensitiveCompare(b.value)
+        return order == .orderedSame ? a.value < b.value : order == .orderedAscending
+    }
+}

@@ -1,6 +1,7 @@
 import AVFoundation
 import Speech
 import SwiftUI
+import MangaCore
 
 /// Search's microphone button: one tap starts listening and what's said
 /// fills the search field as it's heard, instead of tapping the field and
@@ -169,7 +170,7 @@ enum VoiceSearchProblem: String, Identifiable {
 
     var message: String {
         switch self {
-        case .permission: "Turn on Microphone and Speech Recognition for Manga Reader in Settings to search by voice."
+        case .permission: "Turn on Microphone and Speech Recognition for \(AppName.written) in Settings to search by voice."
         case .unavailable: "Speech recognition isn't available right now. Type your search instead."
         }
     }

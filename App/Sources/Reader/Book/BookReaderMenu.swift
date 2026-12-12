@@ -101,12 +101,13 @@ struct BookReaderMenu: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.sectionSpacing) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(session.series.title).font(.headline).lineLimit(1)
+                Text(session.series.title).font(.headline).fullTextWraps(1)
                 Text(session.manifest?.title ?? session.chapter.title)
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fullTextWraps(1)
             }
+            .fullTextMenu(session.series.title, session.manifest?.title ?? session.chapter.title)
             #if os(tvOS)
             SectionTabBar(tabs: Tab.allCases, selection: Binding(get: { tab }, set: { tab = $0 }), title: \.title,
                           identifier: { "book.menu.tab.\($0.rawValue)" },
@@ -132,7 +133,7 @@ struct BookReaderMenu: View {
             VStack(alignment: .leading, spacing: Space.s) {
                 row("Text Size") {
                     Button { set(settings.smaller()) } label: {
-                        Image(systemName: "textformat.size.smaller").lineHeightLabel()
+                        Image(panelName: "textformat.size.smaller").lineHeightLabel()
                     }
                     .disabled(!settings.canShrink)
                     .focused($focus, equals: "size.smaller")
@@ -143,7 +144,7 @@ struct BookReaderMenu: View {
                         .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
                         .accessibilityIdentifier("book.menu.size.value")
                     Button { set(settings.larger()) } label: {
-                        Image(systemName: "textformat.size.larger").lineHeightLabel()
+                        Image(panelName: "textformat.size.larger").lineHeightLabel()
                     }
                     .disabled(!settings.canGrow)
                     .focused($focus, equals: "size.larger")
@@ -207,7 +208,7 @@ struct BookReaderMenu: View {
 
     private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.titleToControl) {
-            Text(title).font(.callout.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+            Text(title).font(.callout.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1) // full-text: fixed label
             HStack(spacing: platformValue(tv: 20, touch: Space.s)) { content() }
         }
         .tvFocusSection()
@@ -322,9 +323,9 @@ private struct BookContentsPane: View {
                             }
                         } label: {
                             HStack(spacing: 16) {
-                                Image(systemName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
+                                Image(panelName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
                                     .frame(width: 36)
-                                Text(stop.entry.title).lineLimit(1)
+                                Text(stop.entry.title).fullTextOnFocus(1)
                                 Spacer(minLength: 0)
                             }
                             .padding(.leading, CGFloat(stop.level) * 36)
@@ -333,6 +334,7 @@ private struct BookContentsPane: View {
                         .id(stop.index)
                         .focused($focused, equals: stop.index)
                         .accessibilityIdentifier("book.toc.\(stop.index)")
+                        .fullTextMenu(stop.entry.title)
                         .accessibilityAddTraits(stop.index == currentID ? .isSelected : [])
                     }
                 }

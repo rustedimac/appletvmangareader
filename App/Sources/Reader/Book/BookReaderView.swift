@@ -93,8 +93,9 @@ struct BookReaderView: View {
             }
             #if os(iOS)
             if let session, barsVisible(session) {
-                ReaderTouchChrome(title: series.title,
-                                  subtitle: session.currentTOCEntry?.title ?? session.chapter.title,
+                // The chapter first, the series under it, as the page reader.
+                ReaderTouchChrome(title: session.currentTOCEntry?.title ?? session.chapter.title,
+                                  subtitle: series.title,
                                   subtitleDetail: pageLabel(session),
                                   onClose: { session.close(); dismiss() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },
@@ -328,7 +329,8 @@ private struct BookPositionLine: View {
         HStack(spacing: 16) {
             let title = session.currentTOCEntry?.title ?? session.chapter.title
             if !title.isEmpty {
-                Text(title).lineLimit(1)
+                Text(title).lineLimit(1) // full-text: long-press menu; Contents shows it on Apple TV
+                .fullTextMenu(title)
                 Text("·")
             }
             Text(label).accessibilityIdentifier("book.position")
@@ -352,7 +354,7 @@ private struct BookEdgeCard: View {
     var body: some View {
         let other = session.chapter(across: edge)
         VStack(spacing: 24) {
-            Image(systemName: edge == .end ? "book.closed" : "arrow.uturn.backward")
+            Image(panelName: edge == .end ? "book.closed" : "arrow.uturn.backward")
                 .font(.system(size: 80))
             Text(edge == .end ? (other == nil ? "The End" : "End of \(session.chapter.title)")
                               : "Start of \(session.chapter.title)")

@@ -154,6 +154,13 @@ enum ReaderDemo {
                 }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
                 if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
+                if let border = defaults.string(forKey: "readerTimerBorder").flatMap(PageTimerBorder.init(rawValue:)) {
+                    settings.pageTimerBorder = border
+                }
+                // The page timer's speed level (`WebtoonAutoScroll.steps`: 1 Very Slow ... 9 Very Fast).
+                if let level = Int(defaults.string(forKey: "readerTimerSpeed") ?? "") {
+                    model.setAutoScrollLevel(level)
+                }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }

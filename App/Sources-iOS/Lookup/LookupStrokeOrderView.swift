@@ -33,7 +33,7 @@ struct LookupStrokeOrderView: View {
                 Button {
                     play()
                 } label: {
-                    Label(text(.replay), systemImage: "arrow.counterclockwise")
+                    Label(text(.replay), panelImage: "arrow.counterclockwise")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.bordered)

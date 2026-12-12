@@ -40,6 +40,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var unreachable = false
         var books = false
         var releases = false
+        var longText = false
         var pageBase: URL?
     }
 
@@ -50,6 +51,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public var mixesReleases: Bool {
         get { store.lock.withLock { store.releases } }
         set { store.lock.withLock { store.releases = newValue } }
+    }
+
+    /// Cut-off text checks (`-demoLongText`, with `mixesReleases`): series
+    /// 1's chapter titles and team names are long enough that a row cuts
+    /// them, so the way to the whole text can be tested. Shared by every
+    /// scoped copy.
+    public var usesLongText: Bool {
+        get { store.lock.withLock { store.longText } }
+        set { store.lock.withLock { store.longText = newValue } }
     }
 
     /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
@@ -118,6 +128,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// every third a Japanese one, for the multi-script quick index. Set
     /// once at launch.
     public static var mixedScriptTitles = false
+    /// Covers at `<coverBase>/<n>.jpg` (`-demoCoverBase`, speed tests that
+    /// serve covers from the Mac); nil gives series no cover.
+    public static var coverBase: URL?
 
     /// With `mixedScriptTitles`, the demo answers like Suwayomi: the exact
     /// letters its titles start with. Otherwise nil, like Kavita.
@@ -175,7 +188,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     func summary(_ n: Int) -> SeriesSummary {
         let read = chapters(n).filter(\.isRead).count
         var s = SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: String(n)),
-                              title: Self.title(for: n), coverURL: nil,
+                              title: Self.title(for: n), coverURL: Self.coverBase?.appendingPathComponent("\(n).jpg"),
                               unreadCount: Self.chapterCount(for: n) - read, libraryID: "all",
                               categoryIDs: Self.categoryIDs(for: n),
                               pageCount: Self.chapterCount(for: n) * 20,
@@ -214,10 +227,13 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                 (1, "L", "Lantern Scans"), (1, "H", "Harbor Team"), (2, "L", "Lantern Scans"), (2, "H", "Harbor Team"),
                 (3, "L", "Lantern Scans"), (4, "H", "Harbor Team"), (5, "L", "Lantern Scans"), (6, "L", "Lantern Scans"),
             ]
-            return releases.map { c, tag, group in
+            let long = usesLongText
+            return releases.map { c, tag, team in
                 let id = "\(n)-\(c)\(tag)"
                 let p = store.lock.withLock { store.progress[id] }
-                return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
+                let title = long ? "Chapter \(c) - The Long Walk Home Along the Harbor Wall After the Lantern Festival" : "Chapter \(c)"
+                let group = long ? "\(team) and the Night Harbor Translation Collective" : team
+                return Chapter(id: id, seriesRef: ref, title: title, number: Double(c), pageCount: 20,
                                lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
                                updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), group: group, chapterNumber: Double(c))
             }

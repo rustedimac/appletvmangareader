@@ -139,7 +139,7 @@ struct LibraryOptionsSheet: View {
                         Text("Genres")
                         Spacer()
                         Text(filter.genres.isEmpty ? "Any" : LibraryFilter.genreList(filter.genres).joined(separator: ", "))
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: opens the genre list
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -373,7 +373,7 @@ struct OptionRow: View {
             // The form gives the row its height, the same as the toggle and
             // link rows of the sheet; the target reaches into its padding.
             HStack(spacing: Space.m) {
-                Image(systemName: symbol)
+                Image(panelName: symbol)
                     .font(.title3)
                     .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
                     // No height of its own: the title sets the row's height

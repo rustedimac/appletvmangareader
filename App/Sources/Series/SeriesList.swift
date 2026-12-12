@@ -86,6 +86,8 @@ struct SeriesListRow: View {
     /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
     @State private var confirmsSeriesUnread = false
     #endif
+    /// Asks for a new list's name (Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
     /// height (the two text lines need 72), so every row is the same.
@@ -122,11 +124,11 @@ struct SeriesListRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
-                        .lineLimit(1)
+                        .fullTextOnFocus(1)
                     Text(detail.isEmpty ? " " : detail)
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .fullTextOnFocus(1)
                 }
                 Spacer(minLength: Space.s)
                 trailing(badges.corner)
@@ -140,17 +142,21 @@ struct SeriesListRow: View {
             .environment(\.layoutDirection, .leftToRight)
         }
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
-        .accessibilityValue(([blurred ? "blurred, needs the parental PIN" : "", detail, badges.accessibilityValue])
+        .accessibilityValue(([model.blurNote(series), detail, badges.accessibilityValue])
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        // Play/Pause opens the reader, Select the series page.
+        .playOpensReader(series)
         .contextMenu {
+            CollectionMenuItems(series: series, prompt: $listPrompt)
             Button {
                 confirmsSeriesUnread = true
             } label: {
-                Label("Mark Series as Unread", systemImage: "circle")
+                Label("Mark Series as Unread", panelImage: "circle")
             }
             .accessibilityIdentifier("poster.menu.seriesUnread")
         }
+        .listNamePrompt($listPrompt)
         .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -197,13 +203,13 @@ struct SeriesListRow: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: long-press menu
                         .accessibilityIdentifier("poster.title.\(series.ref.seriesID)")
                     if let detail = detail(badges) {
                         Text(detail)
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: long-press menu
                     }
                     if let read = badges.titleProgress ?? badges.progress {
                         TitleProgressBar(fraction: read)
@@ -221,9 +227,16 @@ struct SeriesListRow: View {
         .buttonStyle(.plain)
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
         // Same as the poster: a Blurred cover says so (content levels).
-        .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
-            .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
+        .accessibilityValue([model.blurNote(series), badges.accessibilityValue]
+            .filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        // The whole title and detail line, then Favorite, Add to List and,
+        // on a list's page, Remove from List.
+        .contextMenu {
+            FullTextSection(series.title, detail(badges))
+            CollectionMenuItems(series: series, prompt: $listPrompt)
+        }
+        .listNamePrompt($listPrompt)
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
@@ -245,7 +258,7 @@ struct SeriesListRow: View {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:
-            Image(systemName: "checkmark.circle.fill")
+            Image(panelName: "checkmark.circle.fill")
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Finished")
         case .none:

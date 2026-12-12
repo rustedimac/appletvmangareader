@@ -90,6 +90,7 @@ final class ContentRefreshUITests: XCTestCase {
         remote.press(.down)
         usleep(500_000)
         field.typeText("Chronicles 89")
+        submitSearch(app)
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["shelf.search.Demo Suwayomi"].exists,
                        "Search still finds a series from the unticked category")
