@@ -115,7 +115,12 @@ struct WordListSection: View {
             .listRowButtonStyle()
             .accessibilityHint("Shows it in the dictionary")
             .accessibilityIdentifier("wordList.entry.\(entry.id)")
-            .contextMenu { menuItems(entry) }
+            .contextMenu {
+                // The whole word, reading, meaning and source, which the
+                // row can cut.
+                FullTextSection(lines: WordListRow(entry: entry).fullTextLines)
+                menuItems(entry)
+            }
             Menu {
                 menuItems(entry)
             } label: {
@@ -209,25 +214,25 @@ struct WordListRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text(entry.text)
                         .font(entry.kind == .word ? Font.title3.weight(.semibold) : Font.body)
-                        .lineLimit(entry.kind == .word ? 1 : 3)
+                        .lineLimit(entry.kind == .word ? 1 : 3) // full-text: long-press menu
                     if let reading = entry.reading {
                         Text(reading)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(1) // full-text: long-press menu
                     }
                 }
                 if let summary = entry.summary, !summary.isEmpty {
                     Text(summary)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(2) // full-text: long-press menu
                 }
                 if let source {
                     Text(source)
                         .font(.caption)
                         .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu
                 }
             }
             .layoutPriority(1)
@@ -236,6 +241,11 @@ struct WordListRow: View {
         }
         .padding(.vertical, Space.xs)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Every line the row shows, whole, for its long-press menu.
+    var fullTextLines: [String?] {
+        [[entry.text, entry.reading].compactMap { $0 }.joined(separator: " "), entry.summary, source]
     }
 
     /// "Series · Chapter 3 · p. 8 · seen 4 times".

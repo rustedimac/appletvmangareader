@@ -361,8 +361,20 @@ struct PagedReaderView: View {
                           size: CGSize) -> some View {
         switch item {
         case .transition(let edge):
+            #if os(iOS)
+            if edge == .end {
+                // The chapter-finished card; its ring plays once the card is
+                // the page on screen, not while it waits beside it.
+                ReaderFinishedCard(session: session, isOnScreen: session.edge == .end)
+                    .frame(width: size.width, height: size.height)
+            } else {
+                ChapterTransitionCard(session: session, edge: edge)
+                    .frame(width: size.width, height: size.height)
+            }
+            #else
             ChapterTransitionCard(session: session, edge: edge)
                 .frame(width: size.width, height: size.height)
+            #endif
         case .spread(let spread):
             SpreadView(session: session, layout: spreadLayout(spread, in: size), images: images(for: size),
                        viewport: viewport, transform: transform, container: size, scale: displayScale,
@@ -1521,7 +1533,8 @@ struct PageFailureCard: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
+                .fullTextWraps(3)
+                .fullTextMenu(message)
             #if os(tvOS)
             pill
                 // Select presses it, so VoiceOver calls it a button.
@@ -1694,7 +1707,8 @@ struct ChapterTransitionCard: View {
                 .foregroundStyle(.secondary)
             Text(session.chapter.title)
                 .font(.title2)
-                .lineLimit(2)
+                .fullTextWraps(2)
+                .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
             if let other {
                 Text(edge == .end ? "Next" : "Previous")
@@ -1702,7 +1716,8 @@ struct ChapterTransitionCard: View {
                     .foregroundStyle(.secondary)
                 Text(other.title)
                     .font(.title2)
-                    .lineLimit(2)
+                    .fullTextWraps(2)
+                    .fullTextMenu(other.title)
                     .accessibilityIdentifier("reader.transition.target")
                 // Leaving (or coming back to) the picked release.
                 if edge == .end, let note = session.releaseNote {

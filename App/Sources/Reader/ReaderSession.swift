@@ -1081,7 +1081,7 @@ final class ReaderSession {
     private func notePageShownWhileMoving() {
         guard !isTutorial, let progress = pendingProgress else { return }
         visitedPages[progress.chapterID] = progress.page
-        model.notePageShown(chapter: chapter, page: progress.page)
+        model.notePageShown(chapter: chapter, series: series, page: progress.page)
     }
 
     /// Whether a save that's due should wait for the strip to rest.

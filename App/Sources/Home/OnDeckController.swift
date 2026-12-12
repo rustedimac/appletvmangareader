@@ -63,8 +63,7 @@ extension AppModel {
         return entry
     }
 
-    /// Whether the bar's cover is blurred (a Blurred series: the reader
-    /// asks for the PIN again before it opens, like the series page).
+    /// Whether the bar's cover is blurred (Blurred, or Blurred and Locked).
     func onDeckCoverIsBlurred(_ entry: OnDeckEntry) -> Bool {
         isBlurred(entry.summary)
     }

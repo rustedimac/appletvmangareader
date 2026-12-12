@@ -29,7 +29,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 ## 2. Navigation
 
 - **iPhone**: bottom tab bar with Home, Library, Collection, Settings, Search (Search uses the iOS 18 search tab role, so it sits on its own). Each tab is a `NavigationStack` with large titles.
-- **iPad**: the same `TabView` with its tab bar hidden in regular width; the tabs are a floating glass menu in the bottom right corner (`IPadTabMenu`), in one row; every page ends with room to scroll its last row clear of it. No sidebar, no top tab bar; servers open from the Library tab, and Collection's sections sit centered in its top bar. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
+- **iPad**: the same `TabView` with its tab bar hidden in regular width; the tabs are a floating glass menu in the bottom right corner (`IPadTabMenu`), in one row; every page ends with room to scroll its last row clear of it. Tapping the tab that's already selected goes back to its first screen, and on the first screen scrolls to the top, like the iPhone's tab bar (`NavigationReset.reselect`, `TabReselect`); tabs never reset on a timer as on Apple TV. No sidebar, no top tab bar; servers open from the Library tab, and Collection's sections sit centered in its top bar. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
 - The reader opens as a `fullScreenCover` from series detail on both (it already does on tvOS). On iPad the cover takes the whole window, never a sheet.
 - Swipe back works everywhere (no custom back buttons). Swipe down on the reader's chrome-hidden page does nothing (no accidental dismiss); the close button and the chrome's back arrow close it.
 - Hardware keyboards, Bluetooth page turners and foot pedals in the readers: arrows, Page Up / Page Down, Space, Enter and Esc, with key repeat (docs/CONTROLS.md, "Keyboards and page turners"; `ReaderKeyMapping`, caught by `ReaderKeyCatcher`). ⌘F for Search and ⌘, for Settings are not built yet (docs/HIG_AUDIT.md D3).
@@ -145,7 +145,7 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 
 ### As built (step 4)
 
-- `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "Manga Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.
+- `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "ato。Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.
 - Server editor: no "Set Up from Your Phone" on iOS. Settings: no Remote and Controller page; the reader's controls tutorial isn't offered; remote hints and the Siri Remote legend are tvOS only.
 - Text: "this Apple TV" reads "this iPhone" / "this iPad" (`Platform.deviceName`), a page that didn't load has a Try Again button (no tap-anywhere retry), empty Bookmarks and Search explain the touch way.
 - The app follows the system's light or dark setting unless Settings > Display > Appearance says Light or Dark (DESIGN_GUIDE "Light and dark"). The reader stays dark-backed.

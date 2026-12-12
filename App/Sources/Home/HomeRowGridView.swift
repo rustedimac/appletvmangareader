@@ -54,7 +54,7 @@ struct HomeRowGridView: View {
                 // tvOS pushed pages have no navigation title.
                 Text(route.title)
                     .font(.title3.bold())
-                    .lineLimit(2)
+                    .fullTextWraps(2)
                     .accessibilityIdentifier("homeGrid.title")
                 #endif
                 content
@@ -107,7 +107,7 @@ struct HomeRowGridView: View {
     private var homeSeries: [SeriesSummary] {
         switch route.kind {
         case .favorites:
-            return model.favorites.map(\.series).filter { !model.isBlurred($0) }
+            return model.favorites.map(\.series).filter { model.showsOnHome($0) }
         case .caughtUp:
             return model.caughtUpSeries
         case .continueReading, .recentlyUpdated, .newlyAdded:

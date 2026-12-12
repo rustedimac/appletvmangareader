@@ -94,7 +94,7 @@ private struct PageScrubberStrip: View {
                     Text(session.chapter.title)
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: the reader menu header shows the chapter whole
                     Spacer(minLength: Space.l)
                     // A remote hint; touch screens drag the strip instead.
                     if Platform.isTV {

@@ -117,13 +117,14 @@ private struct StatsFacetRow: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                 Text(row.name)
                     .font(.body)
-                    .lineLimit(1)
+                    .fullTextWraps(1)
+                    .fullTextMenu(row.name)
                 Spacer(minLength: Space.s)
                 Text(StatsSection.duration(row.reading.seconds))
                     .font(.callout)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
                     .layoutPriority(1)
             }
             Capsule()

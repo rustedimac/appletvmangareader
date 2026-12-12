@@ -32,6 +32,12 @@ final class BookmarksUITests: XCTestCase {
 
     /// Moves focus by geometry until `target` has it, then clicks.
     private func choose(_ target: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        moveFocus(to: target, file: file, line: line)
+        remote.press(.select)
+    }
+
+    /// Moves focus by geometry until `target` has it, without clicking.
+    private func moveFocus(to target: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(target.waitForExistence(timeout: 8), "\(target) missing", file: file, line: line)
         var stuck = false
         for _ in 0..<25 {
@@ -53,7 +59,6 @@ final class BookmarksUITests: XCTestCase {
             stuck = vertical && !stuck && focused.frame == a
         }
         XCTAssertTrue(isFocused(target), "Couldn't focus \(target). Focus: \(focusedDescription())", file: file, line: line)
-        remote.press(.select)
     }
 
     private func launchReader() {
@@ -125,21 +130,18 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").exists)
     }
 
-    /// A note from the reader menu header: Menu closes the editor (and
-    /// its keyboard) without closing the options behind it.
-    func testReaderMenuNoteKeepsTheOptionsOpen() {
+    /// Apple TV doesn't add or edit notes (John, 2026-12-08): the reader
+    /// menu has no note button in its header or beside its bookmarks.
+    func testReaderMenuHasNoNoteButtons() {
         launchReader()
         openMenu()
         let bookmark = element("reader.menu.bookmark")
         choose(bookmark)
         wait(bookmark, "value == 'on'")
-        choose(element("reader.menu.bookmarkNote"))
-        let field = element("bookmarkNote.field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "No note editor")
-        XCTAssertGreaterThan(field.frame.width, 400, "Note field is \(field.frame.width) pt wide")
-        remote.press(.menu)
-        wait(field, "exists == false")
-        XCTAssertTrue(element("reader.menu").exists, "Menu closed the options too")
+        XCTAssertFalse(element("reader.menu.bookmarkNote").exists, "Header still has a note button")
+        choose(element("reader.menu.tab.bookmarks"))
+        XCTAssertTrue(element("reader.menu.bookmark.demo-1.0").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("reader.menu.bookmarkNote.demo-1.0").exists, "Bookmark row still has a note button")
     }
 
     func testBookmarkInAnotherChapterOpensThatChapter() {
@@ -195,19 +197,31 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").waitForExistence(timeout: 5))
     }
 
-    /// The note button opens an editor with a full-width field that takes
-    /// focus (in a tvOS sheet the settings page's form column was 0 pt
-    /// wide and couldn't be typed in).
-    func testBookmarkNoteEditorOpensWithAWideField() {
-        launchLibrary(tab: "bookmarks")
-        let note = element("bookmark.note.1-2.4")
-        XCTAssertTrue(note.waitForExistence(timeout: 15))
-        choose(note)
-        let field = element("bookmarkNote.field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "No note editor")
-        XCTAssertGreaterThan(field.frame.width, 400, "Note field is \(field.frame.width) pt wide")
-        // The field is the only control, so it holds focus.
-        wait(field, "hasFocus == true")
+    /// Apple TV shows notes read-only (John, 2026-12-08): no note button,
+    /// so Down from the search box lands on the bookmark itself, and the
+    /// focused row grows to show the whole note.
+    func testBookmarkNotesAreReadOnlyAndWholeWhenFocused() {
+        launchLibrary(tab: "bookmarks", extra: ["-demoBookmarkNote"])
+        let row = element("bookmark.1-2.4")
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        XCTAssertFalse(element("bookmark.note.1-2.4").exists, "Bookmark row still has a note button")
+        XCTAssertTrue(row.label.contains("ending here"), "Row label doesn't carry the note: \(row.label)")
+        // Series 2 has the newest bookmark, so its group comes first.
+        let first = element("bookmark.2-1.0")
+        moveFocus(to: element("bookmarks.search"))
+        remote.press(.down)
+        wait(first, "hasFocus == true")
+        remote.press(.down)
+        wait(row, "hasFocus == true")
+        Thread.sleep(forTimeInterval: 0.6)
+        let focusedHeight = row.frame.height
+        remote.press(.up)
+        wait(first, "hasFocus == true")
+        // Unfocused, the note is two lines again; focused it was taller.
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertGreaterThan(focusedHeight, row.frame.height + 40,
+                             "Focused row (\(focusedHeight) pt) isn't taller than unfocused (\(row.frame.height) pt)")
+        XCTAssertGreaterThan(row.frame.minY, first.frame.maxY, "Rows overlap")
     }
 
     /// Collection opens on Favorites; its Bookmarks section tab switches

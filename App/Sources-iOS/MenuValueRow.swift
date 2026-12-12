@@ -47,6 +47,7 @@ struct MenuValueRow<ID: Hashable>: View {
     let pick: (ID) -> Void
     var identifier: String? = nil
     var formRow = false
+    @Environment(\.menuValueStyle) private var valueStyle
 
     private var value: String {
         let match: MenuChoice<ID>? = choices.first { $0.id == selected }
@@ -82,7 +83,7 @@ struct MenuValueRow<ID: Hashable>: View {
     /// The name gives way first when space is short.
     private var titleText: some View {
         Text(title)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .layoutPriority(-1)
     }
 
@@ -124,7 +125,7 @@ struct MenuValueRow<ID: Hashable>: View {
             // Full width at once: a new, longer value used to show cut off
             // while the label animated its width.
             Text(value)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: menu lists it
                 .fixedSize()
                 .contentTransition(.identity)
             Image(panelName: "chevron.up.chevron.down")
@@ -134,8 +135,20 @@ struct MenuValueRow<ID: Hashable>: View {
         }
         // Full-strength accent (John, 2026-12-01): `.secondary` inside the
         // menu's tint drew the value pale blue, like a disabled option.
-        .foregroundStyle(.tint)
+        // In the reader's options, white (`menuValueStyle`).
+        .foregroundStyle(valueStyle == .plain ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.tint))
     }
+}
+
+/// How a `MenuValueRow` draws its value: in the tint (settings pages) or
+/// plain (the reader's options, on glass over the page).
+enum MenuValueStyle {
+    case tint
+    case plain
+}
+
+extension EnvironmentValues {
+    @Entry var menuValueStyle: MenuValueStyle = .tint
 }
 
 enum MenuValueRowMetrics {
