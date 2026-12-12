@@ -27,7 +27,7 @@ final class ChapterHoldState {
 
     func log(_ event: String) {
         guard UITestingSeed.isUITesting else { return }
-        trace = Array((trace + [event]).suffix(24))
+        trace = Array((trace + [event]).suffix(60))
     }
 
     func startJumping() {
@@ -115,6 +115,7 @@ struct ChapterHoldCatchers: View {
                     }
                     return
                 }
+                state.log("f\(chapters.firstIndex(where: { $0.id == id }).map(String.init) ?? "?")")
                 if id == state.target || state.target == nil { state.target = nil }
                 if let chapter = chapters.first(where: { $0.id == id }) { state.title = chapter.title }
             }
@@ -157,12 +158,14 @@ struct ChapterHoldCatchers: View {
         let id = chapters[to].id
         state.target = id
         state.title = chapters[to].title
-        withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(id, anchor: .center) }
+        // No animation: the row must exist before focus can move to it.
+        proxy.scrollTo(id, anchor: .center)
         // The list is lazy: a row far away appears after the scroll, and
         // focus set in the pass a view appears is dropped on tvOS.
         for delay in [0.02, 0.15, 0.4, 0.8, 1.4] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 guard state.target == id, focus.wrappedValue != id else { return }
+                state.log("w\(to)@\(delay)")
                 focus.wrappedValue = id
             }
         }
