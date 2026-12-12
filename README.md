@@ -1,4 +1,4 @@
-# Apple TV Manga Reader
+# ato。Reader
 
 A tvOS manga reader for self-hosted [Kavita](https://www.kavitareader.com),
 [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server) and

@@ -1,8 +1,8 @@
 import AppIntents
 import MangaCore
 
-// Switching profile by voice (docs/SHORTCUTS.md): "Switch profile in Manga
-// Reader" shows Who's reading?, "Switch to Mina in Manga Reader" picks that
+// Switching profile by voice (docs/SHORTCUTS.md): "Switch profile in Ato
+// Reader" shows Who's reading?, "Switch to Mina in Ato Reader" picks that
 // profile (a profile that asks for its PIN shows the picker instead), and
 // "Continue reading as Mina" picks it and opens its last series.
 

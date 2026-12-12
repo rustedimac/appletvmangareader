@@ -1,6 +1,6 @@
-# Manga Reader Look Up dictionary
+# ato。Reader Look Up dictionary
 
-`learner-dict.sqlite` is the dictionary the Manga Reader app downloads for
+`learner-dict.sqlite` is the dictionary the ato。Reader app downloads for
 Japanese Look Up. It is built by `tools/learner-dict/build.py` in
 https://github.com/rustedimac/appletvmangareader from the sources below and
 is a derived work of them.

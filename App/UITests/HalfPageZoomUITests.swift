@@ -4,8 +4,9 @@ import XCTest
 /// demo series (`-readerDemo`): chapter 1 reads 1 | 2–3 | 4 | 5–6 in
 /// right-to-left two-page layout, pages 400×600 (page 4 is 800×600).
 ///
-/// On a 1920×1080 screen a page is 720×1080, so half a page (720×540)
-/// fills the screen's height at 2×. The page indicator's value reports the
+/// On a 1920×1080 screen a page is 720×1080, so a half (9/16 of the page,
+/// 720×607.5, the halves overlapping by an eighth) fills the screen's
+/// height at 1.78×. The page indicator's value reports the
 /// viewport as "zoom Z x X y Y" (0–1 across what can be panned); the zoom
 /// badge's value is "half N of M".
 final class HalfPageZoomUITests: XCTestCase {
@@ -59,7 +60,7 @@ final class HalfPageZoomUITests: XCTestCase {
         launch(["-readerHalfPage", "1"])
         holdToZoom()
         expectHalf(1, of: 2)
-        expectViewport("zoom 2.00 x 0.50 y 0.00")
+        expectViewport("zoom 1.78 x 0.50 y 0.00")
         remote.press(.down)
         expectHalf(2, of: 2)
         expectViewport("y 1.00")
@@ -68,7 +69,7 @@ final class HalfPageZoomUITests: XCTestCase {
         remote.press(.down)
         expectIndicator("2–3 / 6")
         expectHalf(1, of: 4)
-        expectViewport("zoom 2.00 x 1.00 y 0.00")
+        expectViewport("zoom 1.78 x 1.00 y 0.00")
         remote.press(.down)
         expectHalf(2, of: 4)
         expectViewport("x 1.00 y 1.00")
@@ -88,7 +89,7 @@ final class HalfPageZoomUITests: XCTestCase {
         remote.press(.up)
         expectIndicator("1 / 6")
         expectHalf(2, of: 2)
-        expectViewport("zoom 2.00 x 0.50 y 1.00")
+        expectViewport("zoom 1.78 x 0.50 y 1.00")
         // A click zooms out.
         remote.press(.select)
         wait(badge, "exists == false", timeout: 5)

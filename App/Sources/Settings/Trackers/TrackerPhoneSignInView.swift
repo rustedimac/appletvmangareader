@@ -17,6 +17,10 @@ struct TrackerPhoneSignInView: View {
     @State private var problem: String?
     @State private var signedInAs: String?
 
+    private var allowText: String {
+        "Sign in on \(service.displayName)'s page and allow \(AppName.written). The phone comes back to this Apple TV, which finishes signing in for \(model.activeProfile.name)."
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: Space.xxl) {
             Group {
@@ -36,6 +40,7 @@ struct TrackerPhoneSignInView: View {
                 Text("Sign In to \(service.displayName)").font(.title3)
                 if let signedInAs {
                     Text("Signed in as \(signedInAs).")
+                        .foregroundStyle(AppColor.successText)
                         .accessibilityIdentifier("trackerSignIn.done")
                 } else if let address {
                     Text("On a phone on the same network, scan the code or open:")
@@ -43,9 +48,10 @@ struct TrackerPhoneSignInView: View {
                     Text(address)
                         .font(.headline.monospaced())
                         .accessibilityIdentifier("trackerSignIn.address")
-                    Text("Sign in on \(service.displayName)'s page and allow Manga Reader. The phone comes back to this Apple TV, which finishes signing in for \(model.activeProfile.name).")
+                    Text(allowText)
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel(AppName.spoken(allowText))
                 } else if let problem {
                     Text(problem).foregroundStyle(.secondary).accessibilityIdentifier("trackerSignIn.problem")
                 } else {

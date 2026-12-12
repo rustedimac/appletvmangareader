@@ -361,8 +361,20 @@ struct PagedReaderView: View {
                           size: CGSize) -> some View {
         switch item {
         case .transition(let edge):
+            #if os(iOS)
+            if edge == .end {
+                // The chapter-finished card; its ring plays once the card is
+                // the page on screen, not while it waits beside it.
+                ReaderFinishedCard(session: session, isOnScreen: session.edge == .end)
+                    .frame(width: size.width, height: size.height)
+            } else {
+                ChapterTransitionCard(session: session, edge: edge)
+                    .frame(width: size.width, height: size.height)
+            }
+            #else
             ChapterTransitionCard(session: session, edge: edge)
                 .frame(width: size.width, height: size.height)
+            #endif
         case .spread(let spread):
             SpreadView(session: session, layout: spreadLayout(spread, in: size), images: images(for: size),
                        viewport: viewport, transform: transform, container: size, scale: displayScale,
