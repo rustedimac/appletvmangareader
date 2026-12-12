@@ -287,19 +287,19 @@ enum LaunchSplashMotion {
         init(_ palette: Palette) {
             switch palette {
             case .dark:
-                lettering = Self.hex(0xFFF1E1)
-                ring = Gradient(stops: [.init(color: Self.hex(0xFFC979), location: 0),
-                                        .init(color: Self.hex(0xFFB45E), location: 0.38),
-                                        .init(color: Self.hex(0xFF942A), location: 0.70),
-                                        .init(color: Self.hex(0xFC7909), location: 1)])
-                bracket = Self.bracketGradient([0xFFC078, 0xFFAC70, 0xE78AA5, 0xC363BE,
-                                                0x913BA8, 0x752D93, 0x672184, 0x672184])
+                lettering = Self.hex(0xFFF1E1) // color-ok: logo art
+                ring = Gradient(stops: [.init(color: Self.hex(0xFFC979), location: 0), // color-ok: logo art
+                                        .init(color: Self.hex(0xFFB45E), location: 0.38), // color-ok: logo art
+                                        .init(color: Self.hex(0xFF942A), location: 0.70), // color-ok: logo art
+                                        .init(color: Self.hex(0xFC7909), location: 1)]) // color-ok: logo art
+                bracket = Self.bracketGradient([0xFFC078, 0xFFAC70, 0xE78AA5, 0xC363BE, // color-ok: logo art
+                                                0x913BA8, 0x752D93, 0x672184, 0x672184]) // color-ok: logo art
             case .light:
-                lettering = Self.hex(0x191023)
-                ring = Gradient(stops: [.init(color: Self.hex(0xC8641E), location: 0),
-                                        .init(color: Self.hex(0xB4561A), location: 1)])
-                bracket = Self.bracketGradient([0xE07A2E, 0xD86A38, 0xC24F7A, 0xA23C9A,
-                                                0x7A2A92, 0x62207E, 0x561A74, 0x561A74])
+                lettering = Self.hex(0x191023) // color-ok: logo art
+                ring = Gradient(stops: [.init(color: Self.hex(0xC8641E), location: 0), // color-ok: logo art
+                                        .init(color: Self.hex(0xB4561A), location: 1)]) // color-ok: logo art
+                bracket = Self.bracketGradient([0xE07A2E, 0xD86A38, 0xC24F7A, 0xA23C9A, // color-ok: logo art
+                                                0x7A2A92, 0x62207E, 0x561A74, 0x561A74]) // color-ok: logo art
             }
         }
 
