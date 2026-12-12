@@ -22,7 +22,7 @@ struct CompletionRing: View {
     /// and stops when it turns false.
     var isActive = true
     /// Reading progress orange, always on a dark ground here.
-    var color: Color = CompletionRing.orange
+    var color: Color = AppColor.progress
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startedAt: Date?
@@ -30,8 +30,6 @@ struct CompletionRing: View {
     @State private var finished = false
     @State private var landed = false
 
-    /// Brand orange #FEA765: reading progress, on the dark card only.
-    static let orange = Color(red: 254 / 255, green: 167 / 255, blue: 101 / 255) // color-ok: AppColor.progress (#FEA765) once the Colours PR lands
 
     var body: some View {
         TimelineView(.animation(paused: startedAt == nil || finished)) { context in
