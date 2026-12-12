@@ -16,7 +16,12 @@ final class HalfPageZoomTests: XCTestCase {
         let (canvas, r) = halves([page], .rightToLeft)
         XCTAssertEqual(r.count, 2)
         XCTAssertEqual(r[0].y, 0)
-        XCTAssertEqual(r[1].y, canvas.content.height / 2, accuracy: 1e-9)
+        // The halves overlap by an eighth of the page around the middle.
+        let h = canvas.content.height
+        XCTAssertEqual(r[0].height, h * 9 / 16, accuracy: 1e-9)
+        XCTAssertEqual(r[1].y, h * 7 / 16, accuracy: 1e-9)
+        XCTAssertEqual(r[1].y + r[1].height, h, accuracy: 1e-9)
+        XCTAssertEqual(r[0].y + r[0].height - r[1].y, h * HalfPageZoom.overlap, accuracy: 1e-9)
         XCTAssertEqual(r[0].x, r[1].x)
         XCTAssertEqual(r[0].width, canvas.content.width, accuracy: 1e-9)
     }
@@ -25,7 +30,7 @@ final class HalfPageZoomTests: XCTestCase {
         let (canvas, r) = halves([page, page], .rightToLeft)
         XCTAssertEqual(r.count, 4)
         let mid = canvas.content.width / 2
-        let half = canvas.content.height / 2
+        let half = canvas.content.height * 7 / 16 // bottom halves start above the middle
         XCTAssertGreaterThanOrEqual(r[0].x, mid - 1); XCTAssertEqual(r[0].y, 0)        // top right
         XCTAssertGreaterThanOrEqual(r[1].x, mid - 1); XCTAssertEqual(r[1].y, half, accuracy: 1e-9) // bottom right
         XCTAssertEqual(r[2].x, 0); XCTAssertEqual(r[2].y, 0)                           // top left
@@ -62,7 +67,7 @@ final class HalfPageZoomTests: XCTestCase {
         let (canvas, r) = halves([page], .rightToLeft)
         let content = canvas.content
         let top = HalfPageZoom.viewport(for: r[0], canvas: content, screen: screen)
-        XCTAssertEqual(top.zoom, 2, accuracy: 0.01)      // half of a 1080-tall page fills 1080
+        XCTAssertEqual(top.zoom, 16.0 / 9, accuracy: 0.01) // 9/16 of a 1080-tall page fills 1080
         XCTAssertEqual(top.y, 0, accuracy: 1e-9)
         let bottom = HalfPageZoom.viewport(for: r[1], canvas: content, screen: screen)
         XCTAssertEqual(bottom.y, 1, accuracy: 1e-9)
@@ -72,7 +77,7 @@ final class HalfPageZoomTests: XCTestCase {
         let (canvas, r) = halves([page, page], .rightToLeft)
         let content = canvas.content
         let topRight = HalfPageZoom.viewport(for: r[0], canvas: content, screen: screen)
-        XCTAssertEqual(topRight.zoom, 2, accuracy: 0.01)
+        XCTAssertEqual(topRight.zoom, 16.0 / 9, accuracy: 0.01)
         XCTAssertGreaterThan(topRight.x, 0.5)
         XCTAssertEqual(topRight.y, 0, accuracy: 1e-9)
         let bottomLeft = HalfPageZoom.viewport(for: r[3], canvas: content, screen: screen)

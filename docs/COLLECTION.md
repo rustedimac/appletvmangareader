@@ -1,7 +1,7 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Bookmarks**, **Word List** (iPhone and iPad), **History** and **Stats**, as sections
+a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History** and **Stats**, as sections
 across the top of one screen (`SectionTabBar`, the reader menu's tabs). It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
@@ -15,7 +15,7 @@ Settings > History and Stats > Clear History & Stats.
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
 - Section tabs (`SectionTabBar`) at the top of the content (on an iPhone too
-  narrow for all five pills, about 470 pt, they scroll sideways from edge
+  narrow for all the pills they scroll sideways from edge
   to edge with the open one kept in view; the segmented control that used
   to stand in cut "Bookmarks" short at five), their track on
   the screen margin line that the posters and row cards below start on.
@@ -23,7 +23,7 @@ Settings > History and Stats > Clear History & Stats.
   (iPhone/iPad: grouped background while Bookmarks is open).
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
-  tests). Tests open a section with `-uiTestingTab favorites|bookmarks`.
+  tests). Tests open a section with `-uiTestingTab favorites|lists|bookmarks`.
 
 ## Where the data lives
 
@@ -38,6 +38,7 @@ Wi-Fi backup and restore carry the same records.
 | Section | Built from | New saved data |
 | --- | --- | --- |
 | Favorites | `ProfileData.favorites` | none |
+| Lists | `ProfileData.readingLists` (MangaCore `ReadingLists`) | lists, their series and sorts (#282) |
 | Bookmarks | `ProfileData.bookmarks` | none |
 | Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
@@ -196,10 +197,41 @@ never saved, so guests leave no history or stats behind.
   characters. App-only: Kavita and Suwayomi only store the page or chapter,
   and `BookmarkSync.merge` keeps the local copy (note included). The note is
   part of the bookmark's iCloud record and backup entry.
-- Added or edited from the note button on each row (Collection > Bookmarks and
-  the reader's Bookmarks tab), the long-press menu, and on Apple TV the
-  reader menu header's note icon beside Remove Bookmark. The editor applies
-  as you type (`BookmarkNoteEditor`); no Save button.
+- On iPhone and iPad, added or edited from the note button on each row
+  (Collection > Bookmarks and the reader's Bookmarks tab) and the long-press
+  menu. The editor is a sheet that applies as you type (`BookmarkNoteEditor`);
+  no Save button.
+- Apple TV shows notes read-only (`BookmarkNotes.canEdit` is false): no note
+  button, editor or menu item, so Down from the search box lands on the
+  bookmark itself. A row shows two lines of its note; the focused row shows
+  the whole note, growing downward (`BookmarkNoteLine`).
 - The search box above both lists filters with `Bookmark.matches`: every word
   must appear in the note, chapter name, series title or page label, ignoring
   case and accents.
+
+## Lists
+
+Lists are the profile's own playlists of series: Favorites is the whole
+library of things you like, a list is a handful you want to find fast. Any
+series from any server can be in any number of lists, and adding one never
+makes it a favorite. Lists are app-only (nothing is written to a server) and
+are named "Lists" so they aren't taken for a Kavita server's Reading Lists in
+Library.
+
+- **Collection > Lists** (`ListsSection`): New List above the rows; each row
+  has a cover from the list (the first series that is neither Blurred nor
+  Hidden), the name and the count, and pushes the list's page. Holding a row
+  offers Rename, Duplicate and Delete List (which asks first).
+- **A list's page** (`ListPage`): name, count and a More menu (Rename,
+  Duplicate, Delete List); the sort row (`ListSortBar`: Sort menu, direction,
+  Shuffle), the same on Apple TV, iPhone and iPad; then the series as posters
+  or rows. Shuffle switches the list to Random with a new seed; the order
+  stays until the next Shuffle. A list uses the profile's default sort until
+  it is given its own (Use Default goes back).
+- **Add to List** (`AddToListMenu`): in the series page's More menu and in
+  the menu from holding any poster or series row, with a tick on the lists
+  that hold the series and New List. That menu also has Favorite / Unfavorite
+  and, on a list's page, Remove from List (`CollectionMenuItems`).
+- Hidden series are never shown or counted; Blurred ones show blurred on the
+  list's page and never stand as a list's cover.
+- UI tests seed lists with `-demoLists` (after `-demoFavorites`).

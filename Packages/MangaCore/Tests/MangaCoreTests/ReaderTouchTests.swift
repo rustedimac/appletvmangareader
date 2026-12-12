@@ -549,7 +549,7 @@ final class ReaderTouchTests: XCTestCase {
     func testAppleTVRowsUnchanged() {
         XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
                        [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,
-                        .naturalScrolling, .background, .directionCue])
+                        .naturalScrolling, .background, .directionCue, .pageTimerBorder])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
         XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }

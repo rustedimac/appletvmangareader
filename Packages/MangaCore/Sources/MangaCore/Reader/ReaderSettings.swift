@@ -356,6 +356,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// through the halves with Down (`HalfPageZoom`) instead of zooming to
     /// `zoomScale`. Off by default. Ignored on iPhone and iPad.
     public var halfPageZoom: Bool
+    /// Apple TV paged reader: the border that fades in around the screen
+    /// in the last seconds of the page timer (`PageTimerBorder`), and its
+    /// colour. Orange by default. Ignored on iPhone and iPad.
+    public var pageTimerBorder: PageTimerBorder
     /// Single-page paged layout: show a wide page (a scanned two-page
     /// spread) as two screens, one half at a time, in reading order.
     public var splitWidePages: Bool
@@ -417,6 +421,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 fit: PageFit = .screen,
                 zoomScale: Double = 2.0,
                 halfPageZoom: Bool = false,
+                pageTimerBorder: PageTimerBorder = .orange,
                 splitWidePages: Bool = false,
                 picture: PictureSettings = .default,
                 tapZones: TapZones = .standard,
@@ -442,6 +447,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.fit = fit
         self.zoomScale = zoomScale
         self.halfPageZoom = halfPageZoom
+        self.pageTimerBorder = pageTimerBorder
         self.splitWidePages = splitWidePages
         self.picture = picture
         self.tapZones = tapZones
@@ -468,6 +474,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case lookUpLanguage
         case pencilDraws
         case halfPageZoom
+        case pageTimerBorder
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -491,6 +498,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         fit = value(.fit, d.fit)
         zoomScale = value(.zoomScale, d.zoomScale)
         halfPageZoom = value(.halfPageZoom, d.halfPageZoom)
+        pageTimerBorder = value(.pageTimerBorder, d.pageTimerBorder)
         splitWidePages = value(.splitWidePages, d.splitWidePages)
         picture = value(.picture, d.picture)
         tapZones = value(.tapZones, d.tapZones)

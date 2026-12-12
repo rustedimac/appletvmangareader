@@ -1,6 +1,7 @@
 import XCTest
 
-/// See All on a Home row's header (John, 2026-12-06): it sits on the
+/// See All on a Home row's header (John, 2026-12-06), only on rows the
+/// servers have more of (2026-12-08): it sits on the
 /// title's line at the trailing screen margin, opens the row as a
 /// full-screen grid that holds more than the row (each demo server has
 /// about 40 Newly Added series, a Home row asks for 20), and Back returns
@@ -18,9 +19,9 @@ final class HomeSeeAllUITests: XCTestCase {
         super.tearDown()
     }
 
-    private func launch() {
+    private func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers"]
+        app.launchArguments = ["-uiTesting", "-demoServers"] + extra
         app.launch()
     }
 
@@ -36,12 +37,17 @@ final class HomeSeeAllUITests: XCTestCase {
         checkSeeAll("landscape")
     }
 
-    func testEveryRowHasSeeAll() {
-        launch()
+    /// Rows the servers have more of get See All; a row that already shows
+    /// every series doesn't (John, 2026-12-08): demo Continue Reading has
+    /// six series per server, all in the row.
+    func testSeeAllOnlyWhenTheRowHasMore() {
+        launch(["-demoContinueReading"])
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(slow: 15))
         for row in ["recentlyUpdated", "newlyAdded"] {
             XCTAssertTrue(app.buttons["shelf.seeAll.\(row)"].exists, "no See All on \(row)")
         }
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].exists, "no Continue Reading row")
+        XCTAssertFalse(app.buttons["shelf.seeAll.continueReading"].exists, "See All on a row that shows everything")
     }
 
     // MARK: Helpers

@@ -24,7 +24,9 @@ struct WelcomeView: View {
         }
     }
 
-    static let title = "Welcome to Manga Reader"
+    /// "Welcome to ato。": the mark alone reads better here (John,
+    /// 2026-12-07); VoiceOver says "Welcome to Ato Reader".
+    static let title = "Welcome to \(AppName.mark)"
 
     static let explanation = """
         Read from your own Kavita, Komga, Suwayomi or OPDS server, or start right away with the Free Library: \
@@ -39,7 +41,7 @@ struct WelcomeView: View {
                     // iPhone/iPad: the title is part of the page, centered
                     // under the emblem and wrapping onto a second line, the
                     // way system welcome screens look. No navigation title:
-                    // a large one was cut off ("Welcome to Manga Re…") and
+                    // a large one was cut off (the old name was cut to "Welcome to Manga Re…") and
                     // then turned into a separate bar on scroll (John,
                     // 2026-11-28).
                     VStack(spacing: Space.m) {
@@ -49,6 +51,7 @@ struct WelcomeView: View {
                             .font(.largeTitle.bold())
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel(AppName.spoken(Self.title))
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("welcome.title")
                         explanation
@@ -104,6 +107,11 @@ struct WelcomeView: View {
             #else
             .settingsPage(Self.title) { WelcomeEmblem() }
             #endif
+            // Apple TV: Back on this first page does nothing, so it never
+            // leaves the app (John 2026-12-09); the remote's Home Screen
+            // button still does. Add a Server and Restore keep their own
+            // Back to this page.
+            .onRemoteExit {}
             .navigationDestination(for: Route.self) { route in
                 // Both change the whole household, so with a parental PIN
                 // they ask for it, as Settings does (`Welcome.Action`): a

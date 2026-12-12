@@ -26,6 +26,15 @@ extension View {
     }
 }
 
+extension View {
+    /// Ink follows Night (Invert) with the page, so it keeps the same
+    /// contrast with the artwork (John, 2026-12-07); the other picture
+    /// controls never recolor it. Saved ink and exports stay as drawn.
+    func inkFollowsNight(_ saved: PictureSettings) -> some View {
+        modifier(InvertIf(on: saved.onThisDevice.color == .inverted))
+    }
+}
+
 extension PictureSettings {
     /// The picture settings that apply on this device. Apple TV: all of
     /// them. iPhone and iPad: all but brightness, which the screen's own

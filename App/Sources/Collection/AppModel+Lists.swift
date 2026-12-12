@@ -1,0 +1,117 @@
+import SwiftUI
+import MangaCore
+
+/// Opens a list's page from Collection > Lists.
+struct ReadingListRoute: Hashable {
+    let id: UUID
+}
+
+/// The name prompt for a list: a new one (optionally with the series that
+/// asked for it, which goes straight in) or a rename.
+enum ListNamePrompt: Identifiable, Equatable {
+    case new(adding: SeriesSummary?)
+    case rename(UUID)
+
+    var id: String {
+        switch self {
+        case .new(let series): "new.\(series?.ref.storageKey ?? "")"
+        case .rename(let id): "rename.\(id.uuidString)"
+        }
+    }
+}
+
+/// The active profile's own lists (Collection > Lists; MangaCore
+/// `ReadingLists`). App-only: nothing here reaches a server.
+extension AppModel {
+    var readingLists: [ReadingList] { state.readingLists(profile: activeProfile.id) }
+
+    func readingList(_ id: UUID) -> ReadingList? {
+        state.readingList(id, profile: activeProfile.id)
+    }
+
+    /// A list's series the profile may see, in the list's sort. Blurred
+    /// series are included (the page draws them blurred); Hidden ones never.
+    func listSeries(_ id: UUID) -> [SeriesSummary] {
+        let profile = activeProfile.id
+        let entries = state.visibleReadingListEntries(id, profile: profile, gates: contentGates)
+        return state.sorted(entries, list: id, profile: profile).map(\.series)
+    }
+
+    /// How many series of a list the profile may see.
+    func listCount(_ id: UUID) -> Int {
+        state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates).count
+    }
+
+    /// The series whose cover stands for the list: the first one in list
+    /// order that is neither Hidden nor Blurred.
+    func listCover(_ id: UUID) -> SeriesSummary? {
+        state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates, upTo: .visible).first?.series
+    }
+
+    func listSort(_ id: UUID) -> ReadingListSort {
+        state.readingListSort(id, profile: activeProfile.id)
+    }
+
+    /// Whether the list has its own sort instead of the profile's default.
+    func listHasOwnSort(_ id: UUID) -> Bool {
+        readingList(id)?.sort != nil
+    }
+
+    /// Sets a list's own sort; nil goes back to the default.
+    func setListSort(_ sort: ReadingListSort?, list id: UUID) {
+        let profile = activeProfile.id
+        update { $0.setReadingListSort(sort, list: id, profile: profile) }
+    }
+
+    /// Shuffle: Random order with a new seed.
+    func shuffleList(_ id: UUID) {
+        let profile = activeProfile.id
+        update { $0.shuffleReadingList(id, profile: profile) }
+    }
+
+    /// Makes a list. A name another list has gets a number ("Mine 2"), so
+    /// the prompt never has to send anyone back. Nil for an empty name.
+    @discardableResult
+    func createList(named raw: String, adding series: SeriesSummary? = nil) -> ReadingList? {
+        let profile = activeProfile.id
+        guard let name = freeListName(raw, except: nil) else { return nil }
+        var made: ReadingList?
+        update { state in
+            made = state.createReadingList(named: name, profile: profile)
+            if let made, let series { state.setSeries(series, inReadingList: made.id, true, profile: profile) }
+        }
+        return made
+    }
+
+    func renameList(_ id: UUID, to raw: String) {
+        let profile = activeProfile.id
+        guard let name = freeListName(raw, except: id) else { return }
+        update { _ = $0.renameReadingList(id, to: name, profile: profile) }
+    }
+
+    func duplicateList(_ id: UUID) {
+        let profile = activeProfile.id
+        update { _ = $0.duplicateReadingList(id, profile: profile) }
+    }
+
+    func deleteList(_ id: UUID) {
+        let profile = activeProfile.id
+        update { $0.deleteReadingList(id, profile: profile) }
+    }
+
+    /// Puts a series in a list or takes it out. Never touches Favorites.
+    func setSeries(_ series: SeriesSummary, inList id: UUID, _ member: Bool) {
+        let profile = activeProfile.id
+        update { $0.setSeries(series, inReadingList: id, member, profile: profile) }
+    }
+
+    /// The cleaned name, numbered when another list (not `id`) has it.
+    private func freeListName(_ raw: String, except id: UUID?) -> String? {
+        guard let name = ReadingList.cleanName(raw) else { return nil }
+        let profile = activeProfile.id
+        guard state.isReadingListNameTaken(name, except: id, profile: profile) else { return name }
+        var n = 2
+        while state.isReadingListNameTaken("\(name) \(n)", except: id, profile: profile) { n += 1 }
+        return "\(name) \(n)"
+    }
+}

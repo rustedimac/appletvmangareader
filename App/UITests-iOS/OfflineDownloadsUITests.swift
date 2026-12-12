@@ -99,15 +99,36 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertFalse(element("reader.error").exists, "The chapter showed its error card")
     }
 
-    /// Swipe left downloads; the long-press menu deletes the download.
+    /// Swipe left shows a Download button and downloads nothing by itself;
+    /// a tap on the open row closes it; a tap on the button downloads. The
+    /// long-press menu deletes the download.
     func testSwipeDownloadsAndMenuDeletes() {
         launch()
         let first = downloadControls.firstMatch
         XCTAssertTrue(first.waitForExistence(slow: 10))
         let id = chapterID(first)
-        app.buttons["chapter.\(id)"].swipeLeft()
-        expectValue(element("chapterDownload.\(id)"), "downloaded")
+        let row = app.buttons["chapter.\(id)"]
+        let action = app.buttons["chapterSwipe.action"]
+
+        row.swipeLeft()
+        XCTAssertTrue(action.waitForExistence(slow: 5), "The swipe didn't show its button")
+        XCTAssertEqual(action.label, "Download")
+        XCTAssertEqual(element("chapterDownload.\(id)").value as? String, "not downloaded",
+                       "The swipe alone started the download")
         XCTAssertTrue(app.buttons["series.title"].isHittable, "The swipe also opened the chapter")
+
+        // A tap on the open row only closes it.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        XCTAssertTrue(action.waitForNonExistence(timeout: 5), "A tap on the open row didn't close it")
+        XCTAssertTrue(app.buttons["series.title"].isHittable, "Closing the row opened the chapter")
+        XCTAssertEqual(element("chapterDownload.\(id)").value as? String, "not downloaded")
+
+        row.swipeLeft()
+        XCTAssertTrue(action.waitForExistence(slow: 5))
+        action.tap()
+        expectValue(element("chapterDownload.\(id)"), "downloaded")
+        XCTAssertTrue(action.waitForNonExistence(timeout: 5), "The row stayed open after its button")
+        XCTAssertTrue(app.buttons["series.title"].isHittable, "The button also opened the chapter")
 
         app.buttons["chapter.\(id)"].press(forDuration: 1.2)
         let delete = menuItem("chapter.menu.deleteDownload", "Delete Download")

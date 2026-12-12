@@ -12,10 +12,11 @@ struct SeriesDetailView: View {
     let series: SeriesSummary
 
     var body: some View {
-        // A series the profile's filter blurs asks for the parental PIN on
-        // every visit before any of it (cover, chapters, pages) loads. With
-        // no parental PIN set there's nothing to ask for, so it opens.
-        if model.isBlurred(series) && model.hasParentalPIN {
+        // A Blurred and Locked series asks for the parental PIN on every
+        // visit before any of it (cover, chapters, pages) loads. With no
+        // parental PIN set there's nothing to ask for, so it opens; so do
+        // Blurred (cover only) and Not on Home series.
+        if model.asksPIN(toOpen: series) {
             PINGate(reason: "Enter the parental PIN to open \(series.title).") {
                 SeriesDetailContent(series: series)
             }
@@ -61,6 +62,8 @@ private struct SeriesDetailContent: View {
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
     @State private var showsTracking = false
+    /// Asks for a new list's name (More > Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
@@ -174,7 +177,9 @@ private struct SeriesDetailContent: View {
             // Apple TV: Back scrolls up from the chapters before it leaves.
             .backScrollsToTop()
         }
-        .screenMargins()
+        // iPad: the whole page on the reading column, centered; iPhone and
+        // compact iPad windows: the screen margins.
+        .iPadReadingScrollColumn()
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -207,6 +212,7 @@ private struct SeriesDetailContent: View {
             SeriesTrackingView(series: summary)
                 .outsideTabMenu()
         }
+        .listNamePrompt($listPrompt)
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -330,7 +336,7 @@ private struct SeriesDetailContent: View {
         Button { DispatchQueue.main.async { lookup = Lookup(text: summary.title, source: .title) } } label: {
             Text(summary.title)
                 .font(.title2.bold())
-                .lineLimit(2)
+                .lineLimit(2) // full-text: long-press menu; tap opens choices headed with the whole title
                 .multilineTextAlignment(.leading)
         }
         .buttonStyle(.plain)
@@ -347,6 +353,7 @@ private struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
+        .fullTextMenu(summary.title)
         if let line = metaText {
             // The author names are links (`handleLookup`). A link inside
             // Text has no frame of its own, so the choices hang off a
@@ -367,7 +374,7 @@ private struct SeriesDetailContent: View {
         Button { searchInApp(summary.title) } label: {
             Text(summary.title)
                 .font(.title2.bold())
-                .lineLimit(2)
+                .fullTextOnFocus(2)
         }
         .buttonStyle(LookupTextStyle())
         .focused($focus, equals: .title)
@@ -383,10 +390,11 @@ private struct SeriesDetailContent: View {
             // instead of cutting off (John, 2026-11-29).
             Label(MetaLine.wrapping(location), panelImage: server.kind.symbolName)
                 .foregroundStyle(.secondary)
-                .lineLimit(3)
+                .fullTextWraps(3)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(location)
                 .accessibilityIdentifier("series.location")
+                .fullTextMenu(location)
         }
     }
 
@@ -515,7 +523,7 @@ private struct SeriesDetailContent: View {
                     // The comma rides inside the name's button, so the
                     // platter never covers it half-way.
                     Button { searchInApp(name) } label: {
-                        Text(index < authors.count - 1 ? name + ", " : name).lineLimit(1)
+                        Text(index < authors.count - 1 ? name + ", " : name).fullTextOnFocus(1)
                     }
                     .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
                     .focused($focus, equals: .author(name))
@@ -556,7 +564,7 @@ private struct SeriesDetailContent: View {
     private func metaText(_ text: String) -> some View {
         Text(text)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label (status, counts and dots; authors are their own buttons)
             .frame(minHeight: Size.minTarget)
     }
 
@@ -615,7 +623,7 @@ private struct SeriesDetailContent: View {
         // phone; the rest sit under it as bordered buttons.
         VStack(alignment: .leading, spacing: Space.m) {
             continueButton
-                .buttonStyle(.borderedProminent)
+                .filledButtonStyle()
                 .controlSize(.large)
                 .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
             HStack(spacing: Space.m) {
@@ -638,12 +646,14 @@ private struct SeriesDetailContent: View {
                 open(action.chapter)
             } label: {
                 Label(action.label, panelImage: "play.fill")
+                    // full-text: the chapter's own row below shows its whole title
                     .lineLimit(1)
                     #if os(iOS)
                     .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
                     #endif
             }
             .focused($focus, equals: .primary)
+            .onPlayButton { open(action.chapter) }
             #if os(iOS)
             // Offline, Continue opens only a downloaded chapter.
             .disabled(model.downloads.map { $0.isShowingSavedCopy(series.ref) && !$0.isDownloaded(action.chapter) } ?? false)
@@ -695,6 +705,8 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                // The profile's own lists (Collection > Lists).
+                AddToListMenu(series: summary, prompt: $listPrompt)
                 // Only with a tracker signed in (docs/TRACKERS.md).
                 if model.showsTrackers && model.hasActiveTracker {
                     Button {
@@ -715,12 +727,12 @@ private struct SeriesDetailContent: View {
                     // fixedSize first: proposed zero width, a label would
                     // wrap a letter per line and grow very tall.
                     Label("Favorite", panelImage: "heart")
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
                     Label("Oldest First", panelImage: "arrow.up.arrow.down")
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
@@ -785,15 +797,15 @@ private struct SeriesDetailContent: View {
                 #if os(tvOS)
                 // Its whole name: a cut-off "All Releas…" read as broken.
                 Label(picked ?? "All Releases", panelImage: "person.2")
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: menu lists it
                     .fixedSize()
                 #else
                 // A quiet control on the Chapters header line: the group
                 // name (truncated) and the up-down chevrons of a menu.
                 HStack(spacing: Space.xxs) {
                     Text(picked ?? "All Releases")
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                        .lineLimit(1) // full-text: menu lists it
+                        .truncationMode(.tail) // full-text: menu lists it
                     Image(panelName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
@@ -1199,26 +1211,32 @@ private struct ChapterRow: View {
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: 40)
                     Text(chapter.title)
-                        .lineLimit(1)
+                        .fullTextOnFocus(1)
                         .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                     Spacer()
                     if let badge = chapter.format?.badge {
                         FormatBadge(text: badge)
                     }
-                    if let group {
-                        Text(group)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("chapter.group")
-                    }
-                    Text(chapter.rowDetail)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                    // Date, pages, then the release group (John,
+                    // 2026-12-08): the group is the one that gives way.
                     if let date = chapter.updatedAt {
                         Text(date, format: .dateTime.year().month().day())
                             .font(.callout)
                             .foregroundStyle(.secondary)
+                            .fixedSize()
+                            .layoutPriority(2)
+                    }
+                    Text(chapter.rowDetail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .layoutPriority(2)
+                    if let group {
+                        Text(group)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fullTextOnFocus(1)
+                            .accessibilityIdentifier("chapter.group")
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -1234,12 +1252,22 @@ private struct ChapterRow: View {
                         // more often on one line (John, 2026-12-01).
                         Text(chapter.title)
                             .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
-                            .lineLimit(2)
+                            .lineLimit(2) // full-text: long-press menu
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
-                        Text(touchDetail)
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        if let failure = downloadFailure {
+                            // A failed download says why, where the
+                            // details were; the orange arrow retries.
+                            Text(failure)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.orange)
+                                .lineLimit(2) // full-text: Downloads screen queue
+                                .accessibilityIdentifier("chapter.downloadFailed")
+                        } else {
+                            Text(touchDetail)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1) // full-text: long-press menu
+                        }
                     }
                     Spacer(minLength: 0)
                     if let badge = chapter.format?.badge {
@@ -1260,8 +1288,14 @@ private struct ChapterRow: View {
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             #endif
             .accessibilityIdentifier("chapter.\(chapter.id)")
+            // Apple TV: Play/Pause opens the chapter too, like Select.
+            .onPlayButton(perform: open)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
-            .contextMenu { items(prefix: "chapter.menu") }
+            .contextMenu {
+                // The whole title and line, which the row can cut.
+                FullTextSection(chapter.title, chapter.detailLine(group: group))
+                items(prefix: "chapter.menu")
+            }
         }
     }
 
@@ -1289,12 +1323,14 @@ private struct ChapterRow: View {
         }
     }
 
-    /// Swipe left: Download, or Delete Download once it's on the device.
+    /// Swipe left shows a button: Download, or Delete once it's on the
+    /// device. Only a tap on that button does it.
     private var swipe: ChapterSwipeAction {
         let onDevice = download?.state.isOnDevice ?? false
         return ChapterSwipeAction(title: onDevice ? "Delete Download" : "Download",
+                                  shortTitle: onDevice ? "Delete" : "Download",
                                   systemImage: onDevice ? "trash" : "arrow.down.circle",
-                                  tint: onDevice ? .red : .accentColor,
+                                  tint: onDevice ? .red : AppColor.tintFill,
                                   isEnabled: download.map { onDevice || $0.canDownload } ?? false,
                                   lastSwipe: $lastSwipe,
                                   action: { onDevice ? download?.delete() : download?.download() })
@@ -1387,13 +1423,15 @@ private struct ChapterRow: View {
     #endif
 
     #if os(iOS)
-    /// "Kizen Manga · 20 pages · Nov 15, 2023": the group first, when the
-    /// series has more than one, so it's what stays when the line is cut.
-    private var touchDetail: String {
-        var parts = [group ?? "", chapter.rowDetail]
-        if let date = chapter.updatedAt { parts.append(date.formatted(.dateTime.year().month().day())) }
-        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    /// "Download failed: no connection", for a chapter whose download gave up.
+    private var downloadFailure: String? {
+        guard case .failed(let message)? = download?.state else { return nil }
+        return DownloadRowState.failureLine(message)
     }
+
+    /// "Nov 15, 2023 · 20 pages · Kizen Manga" (`Chapter.detailLine`): the
+    /// date first, the group last, so the group is what gets cut.
+    private var touchDetail: String { chapter.detailLine(group: group) }
     #endif
 
     private var icon: String {
@@ -1428,7 +1466,6 @@ private struct LookupChoices: ViewModifier {
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                        .lineLimit(2)
                         .padding(.bottom, Space.xs)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("series.lookup.title")

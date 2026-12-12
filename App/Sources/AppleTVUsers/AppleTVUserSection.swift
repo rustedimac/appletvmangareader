@@ -14,12 +14,13 @@ struct AppleTVUserSection: View {
                 HStack(spacing: Space.m) {
                     ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(model.activeProfile.name).lineLimit(1)
+                        Text(model.activeProfile.name).fullTextOnFocus(1)
                         Text("Edit Name and Picture").font(TextStyle.detail).foregroundStyle(.secondary)
                     }
                 }
             }
             .accessibilityIdentifier("settings.appleTVUser")
+            .fullTextMenu(model.activeProfile.name)
         } header: {
             SettingsHeader("Profile")
         } footer: {

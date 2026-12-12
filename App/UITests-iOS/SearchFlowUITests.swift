@@ -69,6 +69,30 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(element("search.hint").waitForExistence(timeout: 5), "the hint didn't come back")
     }
 
+    /// Operators (SRC-03): typing a field's value offers it as a filter,
+    /// picking it writes it into the box, and Return runs the query.
+    func testOperatorSuggestionWritesTheFilter() {
+        launch()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Chronicles genre:myst")
+        let mystery = element("search.operator.genre:Mystery")
+        XCTAssertTrue(mystery.waitForExistence(timeout: 15), "no genre value offered:\n\(app.debugDescription)")
+        mystery.tap()
+        XCTAssertEqual(field.value as? String, "Chronicles genre:Mystery ")
+        app.typeText("\n")
+        let kavita = app.staticTexts["shelf.search.Demo Kavita"]
+        XCTAssertTrue(kavita.waitForExistence(timeout: 20), "the filtered search showed no results")
+        // Mystery is every third demo series (2, 5, 8 …): every poster shown is one.
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 5))
+        for poster in posters.allElementsBoundByIndex.prefix(8) {
+            let id = Int(poster.identifier.dropFirst("poster.".count)) ?? 0
+            XCTAssertEqual(id % 3, 2, "\(poster.identifier) isn't a Mystery series")
+        }
+    }
+
     /// A recent search picked runs it again.
     func testPickingARecentSearchShowsItsResults() {
         launch(seed: "searchRecents")

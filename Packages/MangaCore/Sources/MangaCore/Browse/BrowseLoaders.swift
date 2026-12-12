@@ -1,14 +1,24 @@
 import Foundation
 
 /// One row of posters on the Home screen.
-public struct HomeRow: Identifiable, Sendable {
+public struct HomeRow: Identifiable, Equatable, Sendable {
     public var feed: HomeFeed
     public var series: [SeriesSummary]
+    /// The server has more of this feed than `series` holds (it answered
+    /// with more than the row's limit), so the row's See All opens a
+    /// longer list. False when `series` is the whole feed.
+    public var hasMore: Bool
     public var id: HomeFeed { feed }
 
-    public init(feed: HomeFeed, series: [SeriesSummary]) {
+    public init(feed: HomeFeed, series: [SeriesSummary], hasMore: Bool = false) {
         self.feed = feed
         self.series = series
+        self.hasMore = hasMore
+    }
+
+    /// The first `limit` of `list` as a row, saying whether there were more.
+    static func capped(_ feed: HomeFeed, _ list: [SeriesSummary], limit: Int) -> HomeRow {
+        HomeRow(feed: feed, series: Array(list.prefix(limit)), hasMore: list.count > limit)
     }
 }
 
@@ -41,11 +51,24 @@ public struct HomeSource: Sendable {
     /// The profile's own Continue Reading for this server, from local
     /// progress. Used when `includeContinueReading` is false.
     public var localContinueReading: [SeriesSummary]
+    /// Libraries and categories set to Not Tracked (`ContentRules`): their
+    /// series stay out of the server's Continue Reading.
+    public var untrackedCategoryIDs: Set<String>
 
-    public init(server: MangaServer, includeContinueReading: Bool = true, localContinueReading: [SeriesSummary] = []) {
+    public init(server: MangaServer, includeContinueReading: Bool = true, localContinueReading: [SeriesSummary] = [],
+                untrackedCategoryIDs: Set<String> = []) {
         self.server = server
         self.includeContinueReading = includeContinueReading
         self.localContinueReading = localContinueReading
+        self.untrackedCategoryIDs = untrackedCategoryIDs
+    }
+
+    /// The server's list for `feed`, without Not Tracked series in
+    /// Continue Reading (the server keeps its own list from other apps and
+    /// its web page, so the app filters what comes back).
+    func tracked(_ series: [SeriesSummary], in feed: HomeFeed) -> [SeriesSummary] {
+        guard feed == .continueReading, !untrackedCategoryIDs.isEmpty else { return series }
+        return series.filter { s in !(s.memberCategoryIDs ?? []).contains(where: untrackedCategoryIDs.contains) }
     }
 }
 
@@ -53,9 +76,9 @@ public enum HomeLoader {
     /// Loads every server's feeds in parallel. Sections come back in the
     /// order of `sources`. Empty rows are dropped. A section only reports
     /// an error when none of its feeds loaded.
-    public static func load(_ sources: [HomeSource], limit: Int = 20) async -> [HomeServerSection] {
+    public static func load(_ sources: [HomeSource], limit: Int = 20, log: HomeLoadLog? = nil) async -> [HomeServerSection] {
         var sections = [HomeServerSection?](repeating: nil, count: sources.count)
-        for await (index, section) in each(sources, limit: limit) { sections[index] = section }
+        for await (index, section) in each(sources, limit: limit, log: log) { sections[index] = section }
         return sections.compactMap { $0 }
     }
 
@@ -70,11 +93,15 @@ public enum HomeLoader {
     /// longer for its feeds (John 2026-12-01).
     public static let recheckTimeout: Duration = .seconds(30)
 
-    /// Loads one server's section, waiting at most `timeout`.
+    /// Loads one server's section, waiting at most `timeout`. With a `log`,
+    /// each feed and the whole check go in it (`HomeLoadLog`).
     public static func check(_ source: HomeSource, limit: Int = 20,
-                             timeout: Duration = recheckTimeout) async -> HomeServerSection {
-        await Deadline.race(timeout) { await load(source, limit: limit) }
+                             timeout: Duration = recheckTimeout, log: HomeLoadLog? = nil) async -> HomeServerSection {
+        let start = log?.mark()
+        let section = await Deadline.race(timeout) { await load(source, limit: limit, log: log) }
             ?? timedOut(source, after: timeout, limit: limit)
+        if let log, let start { logServer(section, step: .recheck, since: start, log: log) }
+        return section
     }
 
     /// Loads every server's feeds in parallel and hands over each server's
@@ -84,14 +111,18 @@ public enum HomeLoader {
     /// unreachable server can't hold Home up. Cancelling the consuming task
     /// cancels the loads.
     public static func each(_ sources: [HomeSource], limit: Int = 20,
-                            timeout: Duration = serverTimeout) -> AsyncStream<(Int, HomeServerSection)> {
+                            timeout: Duration = serverTimeout,
+                            log: HomeLoadLog? = nil) -> AsyncStream<(Int, HomeServerSection)> {
         AsyncStream { continuation in
             let task = Task {
                 await withTaskGroup(of: (Int, HomeServerSection).self) { group in
                     for (index, source) in sources.enumerated() {
                         group.addTask {
-                            let section = await Deadline.race(timeout) { await load(source, limit: limit) }
-                            return (index, section ?? timedOut(source, after: timeout, limit: limit))
+                            let start = log?.mark()
+                            let section = await Deadline.race(timeout) { await load(source, limit: limit, log: log) }
+                                ?? timedOut(source, after: timeout, limit: limit)
+                            if let log, let start { logServer(section, step: .server, since: start, log: log) }
+                            return (index, section)
                         }
                     }
                     for await result in group { continuation.yield(result) }
@@ -102,25 +133,55 @@ public enum HomeLoader {
         }
     }
 
+    /// One server's whole load in `log`: the address it used and how many
+    /// rows came back, or why none did.
+    static func logServer(_ section: HomeServerSection, step: HomeLoadEvent.Step, since start: Date, log: HomeLoadLog) {
+        let url = ServerAddressRouter.shared.currentAddress(for: section.server)
+        let address = HomeLoadLog.address(url)
+        let rows = section.rows.map(\.feed.title).joined(separator: ", ")
+        if let issue = section.issue {
+            log.record(step, server: section.server.name, since: start,
+                       outcome: "\(address): \(issue.message)", failed: true)
+        } else {
+            log.record(step, server: section.server.name, since: start,
+                       outcome: "\(address): \(section.rows.count) rows" + (rows.isEmpty ? "" : " (\(rows))"))
+        }
+    }
+
     /// The section for a server that didn't answer in time: no server
     /// rows, the profile's own Continue Reading if it keeps one locally.
     static func timedOut(_ source: HomeSource, after timeout: Duration, limit: Int) -> HomeServerSection {
         var rows: [HomeRow] = []
         if !source.includeContinueReading, !source.localContinueReading.isEmpty {
-            rows.append(HomeRow(feed: .continueReading, series: Array(source.localContinueReading.prefix(limit))))
+            rows.append(.capped(.continueReading, source.localContinueReading, limit: limit))
         }
         return HomeServerSection(server: source.server.config, rows: rows,
                                  issue: .timedOut(after: timeout))
     }
 
-    public static func load(_ source: HomeSource, limit: Int = 20) async -> HomeServerSection {
+    public static func load(_ source: HomeSource, limit: Int = 20, log: HomeLoadLog? = nil) async -> HomeServerSection {
         let feeds = HomeFeed.allCases.filter { $0 != .continueReading || source.includeContinueReading }
         let server = source.server
+        let name = server.config.name
         let results = await withTaskGroup(of: (HomeFeed, Result<[SeriesSummary], Error>).self) { group in
             for feed in feeds {
                 group.addTask {
-                    do { return (feed, .success(try await server.feed(feed, limit: limit))) }
-                    catch { return (feed, .failure(error)) }
+                    let start = log?.mark()
+                    // One more than the row shows: says whether the server
+                    // has more (the row's See All) without a second call.
+                    let result: Result<[SeriesSummary], Error>
+                    do { result = .success(source.tracked(try await server.feed(feed, limit: limit + 1), in: feed)) }
+                    catch { result = .failure(error) }
+                    if let log, let start {
+                        switch result {
+                        case .success(let series):
+                            log.record(.feed(feed), server: name, since: start, outcome: "\(series.count) series")
+                        case .failure(let error):
+                            log.record(.feed(feed), server: name, since: start,
+                                       outcome: HomeLoadLog.describe(error), failed: true)
+                        }
+                    }
+                    return (feed, result)
                 }
             }
             var out: [HomeFeed: Result<[SeriesSummary], Error>] = [:]
@@ -129,13 +190,13 @@ public enum HomeLoader {
         }
         var rows: [HomeRow] = []
         if !source.includeContinueReading, !source.localContinueReading.isEmpty {
-            rows.append(HomeRow(feed: .continueReading, series: Array(source.localContinueReading.prefix(limit))))
+            rows.append(.capped(.continueReading, source.localContinueReading, limit: limit))
         }
         var firstError: Error?
         for feed in feeds {
             switch results[feed] {
             case .success(let series)?:
-                if !series.isEmpty { rows.append(HomeRow(feed: feed, series: series)) }
+                if !series.isEmpty { rows.append(.capped(feed, series, limit: limit)) }
             case .failure(let error)?:
                 firstError = firstError ?? error
             case nil:
@@ -145,6 +206,24 @@ public enum HomeLoader {
         let allFailed = !feeds.isEmpty && feeds.allSatisfy { if case .failure? = results[$0] { return true } else { return false } }
         return HomeServerSection(server: server.config, rows: rows,
                                  issue: allFailed ? firstError.map(ServerIssue.init(error:)) : nil)
+    }
+}
+
+/// How much of a Home row shows, and whether it offers See All (John,
+/// 2026-12-08). Apple TV: at most `tvLimit` series, then a poster-shaped
+/// See All tile when there are more. iPhone and iPad: the whole row, with
+/// See All on its header only when the server has more than the row
+/// holds. Either way, no See All on a row that already shows everything.
+public enum HomeRowCap {
+    /// Series in a Home row on Apple TV before the See All tile.
+    public static let tvLimit = 15
+
+    /// `series` cut to `limit` (nil: no cut), and whether the row gets See
+    /// All: something is cut, or the server has more (`hasMore`).
+    public static func shelf(_ series: [SeriesSummary], hasMore: Bool,
+                             limit: Int?) -> (shown: [SeriesSummary], seeAll: Bool) {
+        guard let limit, series.count > limit else { return (series, hasMore) }
+        return (Array(series.prefix(limit)), true)
     }
 }
 
@@ -174,7 +253,8 @@ public enum HomeRowGrid {
                         return (index, Array(source.localContinueReading.prefix(limit)))
                     }
                     let series = await Deadline.race(timeout) { () -> [SeriesSummary]? in
-                        try? await source.server.feed(feed, limit: limit)
+                        guard let list = try? await source.server.feed(feed, limit: limit) else { return nil }
+                        return source.tracked(list, in: feed)
                     }
                     return (index, series ?? nil)
                 }
@@ -241,6 +321,9 @@ public struct ServerSearchResults: Identifiable, Sendable {
     public var server: ServerConfig
     public var series: [SeriesSummary]
     public var errorMessage: String?
+    /// Search operators this server couldn't answer (a genre filter on a
+    /// server that can't filter by genre), so its results ignore them.
+    public var skippedFilters = 0
     public var id: UUID { server.id }
 
     public init(server: ServerConfig, series: [SeriesSummary], errorMessage: String? = nil) {

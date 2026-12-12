@@ -143,6 +143,23 @@ public struct SyncRemap: Sendable, Equatable {
                 d.activity = a
             }
 
+            if var lists = d.readingLists {
+                for i in lists.lists.indices {
+                    for j in lists.lists[i].items.indices {
+                        lists.lists[i].items[j].ref.serverID = server(lists.lists[i].items[j].ref.serverID)
+                    }
+                    // Two servers that became one may both have held the series.
+                    var seen = Set<SeriesRef>()
+                    lists.lists[i].items = lists.lists[i].items.filter { seen.insert($0.ref).inserted }
+                }
+                lists.series = Dictionary(lists.series.map { (k, v) -> (String, SeriesSummary) in
+                    var v = v
+                    v.ref.serverID = server(v.ref.serverID)
+                    return (key(k), v)
+                }, uniquingKeysWith: { a, _ in a })
+                d.readingLists = lists
+            }
+
             let newID = UUID(uuidString: pid).map { profile($0).uuidString } ?? pid
             if var existing = newData[newID] {
                 existing.serverSettings.merge(d.serverSettings) { a, _ in a }
@@ -156,6 +173,19 @@ public struct SyncRemap: Sendable, Equatable {
                 }
                 if existing.browse == nil { existing.browse = d.browse }
                 existing.activity = ReadingActivity.merged(existing.activity, d.activity)
+                if let more = d.readingLists {
+                    // Both profiles' lists are kept, the second profile's after the first's.
+                    var lists = existing.readingLists ?? ReadingLists()
+                    let offset = (lists.lists.map(\.order).max() ?? -1) + 1
+                    for var list in more.lists where lists.list(list.id) == nil {
+                        list.order += offset
+                        lists.lists.append(list)
+                    }
+                    lists.series.merge(more.series) { a, _ in a }
+                    if lists.defaultSort == nil { lists.defaultSort = more.defaultSort }
+                    lists.normalize(renumber: false)
+                    existing.readingLists = lists.isEmpty ? nil : lists
+                }
                 newData[newID] = existing
             } else {
                 newData[newID] = d

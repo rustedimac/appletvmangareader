@@ -53,10 +53,14 @@ public extension AppState {
 
     // MARK: Continue Reading
 
-    /// Continue Reading without the series the profile removed from it
-    /// (until it reads them again).
+    /// Continue Reading without finished series and those the profile
+    /// removed from it (until it reads them again). A server's own counts
+    /// say a series is finished only where the profile syncs its progress.
     func filterContinueReading(_ series: [SeriesSummary], profile: UUID) -> [SeriesSummary] {
-        browse(profile: profile).filterContinueReading(series) { progress($0, profile: profile)?.updatedAt }
+        browse(profile: profile).filterContinueReading(
+            series,
+            lastRead: { progress($0, profile: profile)?.updatedAt },
+            listingIsOwn: { serverSettings(profile: profile, server: $0.serverID).syncProgressToServer })
     }
 
     // MARK: Up to Date
