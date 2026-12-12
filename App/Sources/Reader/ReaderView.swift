@@ -123,6 +123,15 @@ struct ReaderView: View {
                 // redraw then, not the whole reader.
                 ReaderBookmarkRibbonLayer(session: session)
             }
+            if let session, showsProgressStrip(session) {
+                // The always-on chapter progress bar, in the page bar's
+                // place while the bars are hidden; the bars replace it
+                // (ChapterProgressStrip). Its own view: it reads the page
+                // on screen, as the ribbon does.
+                ReaderProgressStrip(session: session)
+                    .transition(.opacity)
+                    .zIndex(8)
+            }
             if let session, let notice = session.notice {
                 // Over the bars' layer, below the top bar when it's up and
                 // below the status bar when it isn't, never under them
@@ -147,7 +156,8 @@ struct ReaderView: View {
                 // the page is hidden for tracing (a clean screenshot). Its
                 // own view, as the ribbon above, since it reads the pages
                 // on screen.
-                ReaderAnnotationsToggleLayer(session: session, annotations: annotations)
+                ReaderAnnotationsToggleLayer(session: session, annotations: annotations,
+                                             clearsProgressStrip: showsProgressStrip(session))
                     .zIndex(9)
             }
             if annotations.showsDemo {
@@ -371,6 +381,15 @@ struct ReaderView: View {
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }
 
     #if os(iOS)
+    /// The chapter progress bar shows: on in the settings, and only while
+    /// nothing else is up (MangaCore `ChapterProgressStrip.shows`).
+    private func showsProgressStrip(_ session: ReaderSession) -> Bool {
+        ChapterProgressStrip.shows(enabled: session.settings.showsProgressStrip, controlsVisible: chromeVisible,
+                                   menuOpen: session.isMenuPresented, annotating: annotations.isAnnotating,
+                                   loaded: ReaderPageBar.shows(session), onEndCard: session.edge != nil,
+                                   tutorial: session.isTutorial)
+    }
+
     /// What decides which chapter's ink is open: the chapter, once loaded,
     /// the profile and the page reader (webtoon has no ink yet).
     private struct AnnotationsKey: Equatable {
@@ -808,10 +827,12 @@ private struct ReaderBookmarkRibbonLayer: View {
 private struct ReaderAnnotationsToggleLayer: View {
     let session: ReaderSession
     let annotations: ReaderAnnotations
+    /// The chapter progress bar is showing: the button keeps above it.
+    var clearsProgressStrip = false
 
     var body: some View {
         if !session.isMenuPresented, annotations.hasAnyInk(on: session.visiblePages) {
-            ReaderAnnotationsToggle(annotations: annotations)
+            ReaderAnnotationsToggle(annotations: annotations, clearsProgressStrip: clearsProgressStrip)
                 .transition(.opacity)
         }
     }

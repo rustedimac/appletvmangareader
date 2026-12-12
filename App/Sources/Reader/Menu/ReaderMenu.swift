@@ -520,6 +520,12 @@ struct ReaderMenu: View {
                 set(\.showsDirectionCue, !settings.showsDirectionCue)
             }
             PanelFootnote("Shows which way the book reads for a moment when it opens.", leading: MenuMetrics.footnoteLeading)
+        case .progressStrip:
+            toggleRow(item, isOn: settings.showsProgressStrip) {
+                set(\.showsProgressStrip, !settings.showsProgressStrip)
+            }
+            PanelFootnote("A thin line at the bottom shows how far you are in the chapter while the controls are hidden.",
+                          leading: MenuMetrics.footnoteLeading)
         case .brightnessSlide:
             toggleRow(item, isOn: settings.brightnessSlide) {
                 set(\.brightnessSlide, !settings.brightnessSlide)
