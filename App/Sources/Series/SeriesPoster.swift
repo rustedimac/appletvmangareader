@@ -723,7 +723,7 @@ struct SeeAllPosterTile: View {
                 .foregroundStyle(PosterPlaceholder.text)
                 .multilineTextAlignment(.center)
                 .frame(width: width, height: height)
-                .background(PosterPlaceholder.bottom)
+                .background(PosterPlaceholder.fill)
         }
         .buttonStyle(.card)
         .accessibilityLabel("See All \(title)")
