@@ -17,6 +17,9 @@ struct OnDeckBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var offset: CGFloat = 0
+    /// Swiped away: fully faded while it flies off. Never reset; the bar is
+    /// removed after the swipe and a new one starts fresh.
+    @State private var leaving = false
     @State private var width: CGFloat = 0
     private var readAloud: ReadAloudSlot { .shared }
 
@@ -36,7 +39,7 @@ struct OnDeckBar: View {
         .glassChrome(in: Capsule())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .offset(x: offset)
-        .opacity(1 - min(abs(offset) / max(width, 1), 1) * 0.7)
+        .opacity(leaving ? 0 : 1 - min(abs(offset) / max(width, 1), 1) * 0.7)
         // Sideways only: a vertical drag is left to the page under it.
         .simultaneousGesture(swipe)
         .accessibilityElement(children: .contain)
@@ -77,7 +80,7 @@ struct OnDeckBar: View {
         }
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
-        .onTapGesture { if offset == 0 { onOpen() } }
+        .onTapGesture { if offset == 0, !leaving { onOpen() } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("On Deck: \(entry.title)")
         .accessibilityValue(detailLine)
@@ -97,19 +100,26 @@ struct OnDeckBar: View {
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                guard !leaving, abs(value.translation.width) > abs(value.translation.height) else { return }
                 offset = value.translation.width
             }
             .onEnded { value in
                 let distance = value.translation.width
                 let flung = abs(value.predictedEndTranslation.width) > max(width, 1) * 0.6
                 if offset != 0, abs(distance) > max(width, 1) * OnDeckMetrics.dismissShare || flung {
+                    // Keeps going the way it was swiped and fades out on the
+                    // way. The offset stays where it ends: setting it back
+                    // to 0 here made the bar slide back to its place, under
+                    // the parent's spring, while its removal faded it (John,
+                    // 2026-12-09).
                     let away = (distance < 0 ? -1 : 1) * (max(width, 1) + 40)
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { offset = away }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                        offset = away
+                        leaving = true
+                    }
                     Task {
                         try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 200))
                         onDismiss()
-                        offset = 0
                     }
                 } else {
                     withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) { offset = 0 }

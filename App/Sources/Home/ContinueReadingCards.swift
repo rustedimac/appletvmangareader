@@ -124,6 +124,8 @@ struct ContinueReadingCard: View {
     var onRemove: () -> Void
     var onOpenSeries: () -> Void
     var onResume: (ReaderRoute) -> Void
+    /// Apple TV's Play/Pause (`PlaySeriesHost`).
+    @Environment(\.playSeries) private var playSeries
     @State private var markError: String?
     /// The text column's height at the default text size (iPhone, iPad):
     /// title, place, bar and the capsule row. Grows with Dynamic Type, and
@@ -143,7 +145,7 @@ struct ContinueReadingCard: View {
 
     private var card: ContinueCard? { detail.flatMap(ContinueCard.init(detail:)) }
 
-    private var isLocked: Bool { model.isBlurred(series) && model.hasParentalPIN }
+    private var isLocked: Bool { model.asksPIN(toOpen: series) }
 
     /// What Resume opens, or nil while the card can't open the reader.
     private var route: ReaderRoute? {
@@ -190,6 +192,11 @@ struct ContinueReadingCard: View {
         .accessibilityValue(accessibilityValue(card))
         .accessibilityHint(route == nil ? "Opens the series" : "Opens the reader")
         .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
+        // Play/Pause resumes too; while the chapter is still loading it
+        // opens the reader once the series loads, never the series page.
+        .onPlayButton {
+            if let route { onResume(route) } else { playSeries?(series) }
+        }
         .contextMenu {
             Button(action: onOpenSeries) {
                 Label("Open Series", panelImage: "book")
@@ -326,7 +333,8 @@ struct ContinueReadingCard: View {
 
     private func accessibilityValue(_ card: ContinueCard?) -> String {
         var parts: [String] = []
-        if isLocked || model.isBlurred(series) { parts.append("blurred, needs the parental PIN") }
+        let blurNote = model.blurNote(series)
+        if !blurNote.isEmpty { parts.append(blurNote) }
         if let remaining = card?.remaining { parts.append(remaining) }
         return parts.joined(separator: ", ")
     }

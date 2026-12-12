@@ -12,10 +12,11 @@ struct SeriesDetailView: View {
     let series: SeriesSummary
 
     var body: some View {
-        // A series the profile's filter blurs asks for the parental PIN on
-        // every visit before any of it (cover, chapters, pages) loads. With
-        // no parental PIN set there's nothing to ask for, so it opens.
-        if model.isBlurred(series) && model.hasParentalPIN {
+        // A Blurred and Locked series asks for the parental PIN on every
+        // visit before any of it (cover, chapters, pages) loads. With no
+        // parental PIN set there's nothing to ask for, so it opens; so do
+        // Blurred (cover only) and Not on Home series.
+        if model.asksPIN(toOpen: series) {
             PINGate(reason: "Enter the parental PIN to open \(series.title).") {
                 SeriesDetailContent(series: series)
             }
@@ -61,6 +62,8 @@ private struct SeriesDetailContent: View {
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
     @State private var showsTracking = false
+    /// Asks for a new list's name (More > Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
@@ -174,7 +177,9 @@ private struct SeriesDetailContent: View {
             // Apple TV: Back scrolls up from the chapters before it leaves.
             .backScrollsToTop()
         }
-        .screenMargins()
+        // iPad: the whole page on the reading column, centered; iPhone and
+        // compact iPad windows: the screen margins.
+        .iPadReadingScrollColumn()
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -207,6 +212,7 @@ private struct SeriesDetailContent: View {
             SeriesTrackingView(series: summary)
                 .outsideTabMenu()
         }
+        .listNamePrompt($listPrompt)
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -617,7 +623,7 @@ private struct SeriesDetailContent: View {
         // phone; the rest sit under it as bordered buttons.
         VStack(alignment: .leading, spacing: Space.m) {
             continueButton
-                .buttonStyle(.borderedProminent)
+                .filledButtonStyle()
                 .controlSize(.large)
                 .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
             HStack(spacing: Space.m) {
@@ -647,6 +653,7 @@ private struct SeriesDetailContent: View {
                     #endif
             }
             .focused($focus, equals: .primary)
+            .onPlayButton { open(action.chapter) }
             #if os(iOS)
             // Offline, Continue opens only a downloaded chapter.
             .disabled(model.downloads.map { $0.isShowingSavedCopy(series.ref) && !$0.isDownloaded(action.chapter) } ?? false)
@@ -698,6 +705,8 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                // The profile's own lists (Collection > Lists).
+                AddToListMenu(series: summary, prompt: $listPrompt)
                 // Only with a tracker signed in (docs/TRACKERS.md).
                 if model.showsTrackers && model.hasActiveTracker {
                     Button {
@@ -1245,10 +1254,20 @@ private struct ChapterRow: View {
                             .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
                             .lineLimit(2) // full-text: long-press menu
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
-                        Text(touchDetail)
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1) // full-text: long-press menu
+                        if let failure = downloadFailure {
+                            // A failed download says why, where the
+                            // details were; the orange arrow retries.
+                            Text(failure)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.orange)
+                                .lineLimit(2) // full-text: Downloads screen queue
+                                .accessibilityIdentifier("chapter.downloadFailed")
+                        } else {
+                            Text(touchDetail)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1) // full-text: long-press menu
+                        }
                     }
                     Spacer(minLength: 0)
                     if let badge = chapter.format?.badge {
@@ -1269,6 +1288,8 @@ private struct ChapterRow: View {
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             #endif
             .accessibilityIdentifier("chapter.\(chapter.id)")
+            // Apple TV: Play/Pause opens the chapter too, like Select.
+            .onPlayButton(perform: open)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
             .contextMenu {
                 // The whole title and line, which the row can cut.
@@ -1302,12 +1323,14 @@ private struct ChapterRow: View {
         }
     }
 
-    /// Swipe left: Download, or Delete Download once it's on the device.
+    /// Swipe left shows a button: Download, or Delete once it's on the
+    /// device. Only a tap on that button does it.
     private var swipe: ChapterSwipeAction {
         let onDevice = download?.state.isOnDevice ?? false
         return ChapterSwipeAction(title: onDevice ? "Delete Download" : "Download",
+                                  shortTitle: onDevice ? "Delete" : "Download",
                                   systemImage: onDevice ? "trash" : "arrow.down.circle",
-                                  tint: onDevice ? .red : .accentColor,
+                                  tint: onDevice ? .red : AppColor.tintFill,
                                   isEnabled: download.map { onDevice || $0.canDownload } ?? false,
                                   lastSwipe: $lastSwipe,
                                   action: { onDevice ? download?.delete() : download?.download() })
@@ -1400,6 +1423,12 @@ private struct ChapterRow: View {
     #endif
 
     #if os(iOS)
+    /// "Download failed: no connection", for a chapter whose download gave up.
+    private var downloadFailure: String? {
+        guard case .failed(let message)? = download?.state else { return nil }
+        return DownloadRowState.failureLine(message)
+    }
+
     /// "Nov 15, 2023 · 20 pages · Kizen Manga" (`Chapter.detailLine`): the
     /// date first, the group last, so the group is what gets cut.
     private var touchDetail: String { chapter.detailLine(group: group) }

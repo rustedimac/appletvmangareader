@@ -29,7 +29,7 @@ public enum TrackerPhoneSignInHTTP {
                 return page(title: "Not available", message: TrackerError.notConfigured.localizedDescription)
             }
             return page(title: "Sign in to \(attempt.service.displayName)",
-                        message: "Sign in on \(attempt.service.displayName)'s own page and allow Manga Reader. Then this phone comes back here and the Apple TV finishes signing in.",
+                        message: "Sign in on \(attempt.service.displayName)'s own page and allow \(AppName.written). Then this phone comes back here and the Apple TV finishes signing in.",
                         link: (url, "Continue to \(attempt.service.displayName)"))
         case "callback":
             var c = URLComponents()

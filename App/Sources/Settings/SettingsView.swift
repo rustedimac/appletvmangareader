@@ -114,16 +114,38 @@ struct SettingsView: View {
                 if !model.isGuest {
                     advancedSection
                 }
-                // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
+                #endif
                 Section {
+                    #if os(iOS)
+                    // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
                     Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
                         .accessibilityIdentifier("settings.frameMeter")
+                    #endif
+                    // Each step of loading Home, timed (`HomeLoadLogView`).
+                    NavigationLink {
+                        HomeLoadLogView()
+                    } label: {
+                        Label("Home Loading", panelImage: "list.bullet")
+                    }
+                    .accessibilityIdentifier("settings.homeLoading")
+                    #if os(tvOS)
+                    // Focus moves and frame gaps in poster grids (`GridFocusLogView`).
+                    NavigationLink {
+                        GridFocusLogView()
+                    } label: {
+                        Label("Grid Focus", panelImage: "list.bullet")
+                    }
+                    .accessibilityIdentifier("settings.gridFocus")
+                    #endif
                 } header: {
                     SettingsHeader("Diagnostics")
                 } footer: {
-                    SettingsFooter("Shows the frame rate and any stutter at the top of the vertical reader while it scrolls.")
+                    #if os(iOS)
+                    SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    #else
+                    SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
+                    #endif
                 }
-                #endif
 
                 // Which build this is, last on the page (John, 2026-11-29).
                 Section {} footer: {
@@ -408,8 +430,8 @@ private struct ServerRow: View {
         Label {
             content()
         } icon: {
+            // The tint, like every other Settings row icon.
             Image(panelName: server.kind.symbolName)
-                .foregroundStyle(Color(uiColor: .label))
         }
         #endif
     }
@@ -436,9 +458,10 @@ private struct ServerRow: View {
             if let issue {
                 ServerIssueLabel(issue: issue, font: TextStyle.value)
             } else if server.kind.requiresLogin && credential == nil {
-                Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.value).foregroundStyle(.orange)
+                Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.value).foregroundStyle(AppColor.errorText)
             } else if let user = credential?.username {
-                Text(user).font(TextStyle.value).foregroundStyle(.secondary)
+                // Signed in: green, like other good statuses (John, 2026-12-06).
+                Text(user).font(TextStyle.value).foregroundStyle(AppColor.successText)
             }
             if !syncs && server.kind != .freeLibrary {
                 Text("Progress saved locally").font(TextStyle.detail).foregroundStyle(.secondary)

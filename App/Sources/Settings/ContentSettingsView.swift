@@ -2,7 +2,8 @@ import SwiftUI
 import MangaCore
 
 /// Settings → Content & PIN: the parental PIN, then what can be seen, as
-/// Visible, Blurred or Hidden: the age limit, each server's libraries and
+/// Visible, Not on Home, Blurred, Blurred and Locked or Hidden
+/// (`ContentLevel`): the age limit, each server's libraries and
 /// categories, then genres and tags (only those of libraries that are
 /// imported and not Hidden). One set for every profile on this Apple TV
 /// (`ContentRules`); a profile that has servers added for it alone picks
@@ -21,7 +22,7 @@ struct ContentSettingsView: View {
 
     @Environment(AppModel.self) private var model
     @State private var facets: ContentFacets?
-    /// A Blurred choice waiting for a parental PIN to be set first.
+    /// A Blurred and Locked choice waiting for a parental PIN to be set first.
     @State private var pendingBlur: PendingBlur?
     @State private var setsPINForBlur = false
     @State private var target: Target = .everyone
@@ -30,8 +31,9 @@ struct ContentSettingsView: View {
     @State private var categoriesServer: ServerConfig?
     #endif
 
-    /// Blurred needs a parental PIN (it's what opening a Blurred series
-    /// asks for), so without one the choice waits until a PIN is set.
+    /// Blurred and Locked needs a parental PIN (it's what opening such a
+    /// series asks for), so without one the choice waits until a PIN is
+    /// set. Blurred (cover only) and Not on Home need none.
     private struct PendingBlur: Identifiable {
         let id = UUID()
         let write: () -> Void
@@ -84,7 +86,7 @@ struct ContentSettingsView: View {
             Button("Set Parental PIN") { setsPINForBlur = true }
             Button("Cancel", role: .cancel) { pendingBlur = nil }
         } message: {
-            Text("Blurred series ask for the parental PIN to open, so set one before blurring anything.")
+            Text("Blurred and Locked series ask for the parental PIN to open, so set one before locking anything. Blurred alone needs no PIN.")
         }
         .navigationDestination(isPresented: $setsPINForBlur) {
             PINSetupView { pin, kind in
@@ -106,7 +108,7 @@ struct ContentSettingsView: View {
     }
 
     /// Applies a genre, tag or age-limit change to the set being edited
-    /// now, or, when it blurs something and there's no parental PIN yet,
+    /// now, or, when it locks something and there's no parental PIN yet,
     /// asks for one to be set first.
     private func change(_ apply: @escaping (inout ContentFilter) -> Void) {
         var f = filter
@@ -115,7 +117,7 @@ struct ContentSettingsView: View {
         let write: () -> Void = editsOwn
             ? { var f = model.ownContentFilter; apply(&f); model.setOwnContentFilter(f) }
             : { var r = model.contentRules; apply(&r.filter); model.setContentRules(r) }
-        ask(blurring: f.blursAnything && !filter.blursAnything, write)
+        ask(locking: f.locksAnything && !filter.locksAnything, write)
     }
 
     /// The same for library and category levels.
@@ -123,19 +125,18 @@ struct ContentSettingsView: View {
         var r = model.contentRules
         apply(&r)
         let model = self.model
-        ask(blurring: Self.blursLibraries(r) && !Self.blursLibraries(model.contentRules)) {
+        ask(locking: Self.locksLibraries(r) && !Self.locksLibraries(model.contentRules)) {
             var r = model.contentRules
             apply(&r)
             model.setContentRules(r)
         }
     }
 
-    private func ask(blurring: Bool, _ write: @escaping () -> Void) {
+    private func ask(locking: Bool, _ write: @escaping () -> Void) {
         #if os(tvOS)
-        let needsPIN = blurring && !model.hasParentalPIN
+        let needsPIN = locking && !model.hasParentalPIN
         #else
-        // No PIN setup on iPhone or iPad: Blurred applies as is (a blurred
-        // series opens without a PIN when none is set).
+        // No PIN setup on iPhone or iPad, and no Blurred and Locked choice.
         let needsPIN = false
         #endif
         if needsPIN {
@@ -145,7 +146,7 @@ struct ContentSettingsView: View {
         }
     }
 
-    private static func blursLibraries(_ rules: ContentRules) -> Bool {
+    private static func locksLibraries(_ rules: ContentRules) -> Bool {
         rules.categoryLevels.values.contains { $0.values.contains(.blurred) }
     }
 
@@ -211,7 +212,7 @@ struct ContentSettingsView: View {
             } header: {
                 SettingsHeader("Libraries and Categories")
             } footer: {
-                SettingsFooter("Make a whole library or category Visible, Blurred or Hidden, for every profile that can use the server. Hidden ones' genres and tags leave the lists below.")
+                SettingsFooter("Set a level for a whole library or category, for every profile that can use the server. Hidden ones' genres and tags leave the lists below.")
             }
         }
     }
@@ -276,14 +277,13 @@ struct ContentSettingsView: View {
                     }
                 }
                 if filter.maxAgeRating != nil {
-                    let blurs = filter.ageLimitLevel == .blurred
-                    checkRow(blurs ? "Also Blur Series Without a Rating" : "Also Hide Series Without a Rating",
+                    checkRow(Self.unratedTitle(filter.ageLimitLevel),
                              isOn: filter.hideUnrated, id: "content.age.hideUnrated") {
                         change { $0.hideUnrated.toggle() }
                     }
-                    SettingsPicker("Over the Limit", selection: Binding(get: { filter.ageLimitLevel },
+                    SettingsPicker("Over the Limit", selection: Binding(get: { Self.shown(filter.ageLimitLevel) },
                                                                        set: { level in change { $0.ageLimitLevel = level } }),
-                                   options: [ContentLevel.blurred, .hidden], systemImage: "eye",
+                                   options: Self.levelOptions.filter { $0 != .visible }, systemImage: "eye",
                                    footnote: Self.levelFootnote) { $0.title }
                         .accessibilityIdentifier("content.age.level")
                 }
@@ -297,8 +297,49 @@ struct ContentSettingsView: View {
 
     // MARK: Genres and tags
 
-    /// Under the Visible / Blurred / Hidden choices.
-    static let levelFootnote = "Blurred: listed in Library, Search and Favorites with its title and a blurred cover, and opening it asks for the parental PIN. Never on Home or Top Shelf. Hidden: gone everywhere."
+    /// The levels offered, mildest first. iPhone and iPad have no parental
+    /// PIN (John 2026-11-29), so no Blurred and Locked there.
+    static var levelOptions: [ContentLevel] {
+        #if os(tvOS)
+        return ContentLevel.allCases
+        #else
+        return ContentLevel.allCases.filter { $0 != .blurred }
+        #endif
+    }
+
+    /// The level a row shows for a saved one. On iPhone and iPad a saved
+    /// Blurred and Locked shows as Blurred, which is how it behaves there
+    /// (nothing to ask for without a PIN); it's only rewritten when picked.
+    static func shown(_ level: ContentLevel) -> ContentLevel {
+        #if os(tvOS)
+        return level
+        #else
+        return level == .blurred ? .coverBlurred : level
+        #endif
+    }
+
+    /// "Also … Series Without a Rating", worded for the level over the limit.
+    static func unratedTitle(_ level: ContentLevel) -> String {
+        switch level {
+        case .offHome: return "Also Keep Unrated Series Off Home"
+        case .coverBlurred, .blurred: return "Also Blur Series Without a Rating"
+        case .hidden, .visible: return "Also Hide Series Without a Rating"
+        }
+    }
+
+    /// The Blurred and Locked sentence of a section footer, where offered.
+    static var lockedFooterNote: String {
+        levelOptions.contains(.blurred) ? " Blurred and Locked: they also need the parental PIN to open." : ""
+    }
+
+    /// Where a series at a partial level stays off.
+    static let offHomePlaces = Platform.isTV ? "Home and Top Shelf" : "Home"
+
+    /// Under the level choices.
+    static var levelFootnote: String {
+        let locked = levelOptions.contains(.blurred) ? " Blurred and Locked: also asks for the parental PIN to open." : ""
+        return "Not on Home: left off \(offHomePlaces), still in Library, Search and Favorites. Blurred: the same, with a blurred cover; opens without a PIN.\(locked) Hidden: gone everywhere."
+    }
 
     @ViewBuilder
     private func listSection(title: String, names: [String]?, kind: String, level: @escaping (String) -> ContentLevel,
@@ -309,8 +350,8 @@ struct ContentSettingsView: View {
                     Text("The ticked libraries and categories don't list any \(kind)s.").foregroundStyle(.secondary)
                 }
                 ForEach(names, id: \.self) { name in
-                    SettingsPicker(name, selection: Binding(get: { level(name) }, set: { set(name, $0) }),
-                                   options: ContentLevel.allCases, systemImage: "eye",
+                    SettingsPicker(name, selection: Binding(get: { Self.shown(level(name)) }, set: { set(name, $0) }),
+                                   options: Self.levelOptions, systemImage: "eye",
                                    footnote: Self.levelFootnote) { $0.title }
                         .accessibilityIdentifier("content.\(kind).\(name)")
                 }
@@ -324,7 +365,7 @@ struct ContentSettingsView: View {
         } header: {
             SettingsHeader(title)
         } footer: {
-            SettingsFooter("Hidden: series with this \(kind) disappear everywhere. Blurred: they stay in Library, Search and Favorites with a blurred cover and need the parental PIN to open, but never show on Home or Top Shelf. A series with several \(kind)s takes the strictest. New \(kind)s start Visible. Only \(kind)s from libraries that show are listed.")
+            SettingsFooter("Not on Home: series with this \(kind) stay off \(Self.offHomePlaces) and show everywhere else. Blurred: the same, with a blurred cover.\(Self.lockedFooterNote) Hidden: they disappear everywhere. A series with several \(kind)s takes the strictest. New \(kind)s start Visible. Only \(kind)s from libraries that show are listed.")
         }
     }
 
