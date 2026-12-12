@@ -141,6 +141,48 @@ final class BookSectionLayout: BookPages {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// The file a picture attachment came from.
+    static let pictureURLKey = NSAttributedString.Key("atoBookPictureURL")
+
+    /// A picture on a screen page: the image drawn, its file, and where
+    /// it's drawn on the page (points, the page's top left at 0, 0).
+    struct Picture {
+        let image: UIImage
+        let url: URL?
+        let frame: CGRect
+    }
+
+    /// The pictures on a screen page in reading order, ornaments left out
+    /// (MangaCore `BookPictureZoom.isZoomable`): what Apple TV's picture
+    /// zoom steps through.
+    func pictures(onPage page: Int) -> [Picture] {
+        var found: [Picture] = []
+        for (k, index) in containerIndices(forPage: page).enumerated() where k < geometry.origins.count {
+            let container = containers[index]
+            let glyphs = layoutManager.glyphRange(for: container)
+            guard glyphs.length > 0 else { continue }
+            let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+            storage.enumerateAttribute(.attachment, in: chars) { value, range, _ in
+                guard let attachment = value as? NSTextAttachment, let image = attachment.image else { return }
+                let glyph = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+                var rect = layoutManager.boundingRect(forGlyphRange: glyph, in: container)
+                // The line's box is taller than the picture: the picture
+                // sits on its baseline at its own size.
+                let size = attachment.bounds.size
+                let location = layoutManager.location(forGlyphAt: glyph.location)
+                let line = layoutManager.lineFragmentRect(forGlyphAt: glyph.location, effectiveRange: nil)
+                rect = CGRect(x: rect.minX, y: line.minY + location.y - size.height,
+                              width: size.width, height: size.height)
+                guard BookPictureZoom.isZoomable(width: Double(rect.width), height: Double(rect.height)) else { return }
+                let origin = geometry.origins[k]
+                found.append(Picture(image: image,
+                                     url: storage.attribute(Self.pictureURLKey, at: range.location, effectiveRange: nil) as? URL,
+                                     frame: rect.offsetBy(dx: origin.x, dy: origin.y)))
+            }
+        }
+        return found
+    }
+
     /// Draws a screen page into the current graphics context.
     func draw(page: Int) {
         for (k, index) in containerIndices(forPage: page).enumerated() where k < geometry.origins.count {
@@ -358,6 +400,9 @@ enum BookLayoutEngine {
                     let s = min(columnSize.width / w, columnSize.height * 0.92 / h, w < 200 ? 1 : 2)
                     attachment.bounds = CGRect(x: 0, y: 0, width: floor(w * s), height: floor(h * s))
                     let text = NSMutableAttributedString(attributedString: NSAttributedString(attachment: attachment))
+                    // Where the picture came from, for picture zoom.
+                    text.addAttribute(BookSectionLayout.pictureURLKey, value: url,
+                                      range: NSRange(location: 0, length: text.length))
                     text.addAttribute(.paragraphStyle,
                                       value: paragraphStyle(alignment: .center, spacingAfter: size * 0.6, lineMultiple: 1.0),
                                       range: NSRange(location: 0, length: text.length))
@@ -410,6 +455,7 @@ enum BookLayoutEngine {
                 // ends, so it doesn't change that line's height.
                 var attributes = out.attributes(at: out.length - 1, effectiveRange: nil)
                 attributes.removeValue(forKey: .attachment)
+                attributes.removeValue(forKey: BookSectionLayout.pictureURLKey)
                 out.append(NSAttributedString(string: "\n", attributes: attributes))
             }
             offsets.append(out.length)

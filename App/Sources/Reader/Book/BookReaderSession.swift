@@ -98,6 +98,13 @@ final class BookReaderSession {
     /// False when the drawer is closed, so the caller closes the reader.
     @discardableResult
     func back() -> Bool {
+        #if os(tvOS)
+        // A picture zoomed out of the page goes first, back to the book.
+        if pictureZoom != nil {
+            closePictureZoom()
+            return true
+        }
+        #endif
         if panel != nil {
             panel = nil
             return true
@@ -110,6 +117,13 @@ final class BookReaderSession {
         }
         return true
     }
+
+    #if os(tvOS)
+    /// Apple TV picture zoom (`BookTVPictureZoom`): a picture of the page in
+    /// view, shown over it. Nil while reading.
+    var pictureZoom: BookTVPictureZoom?
+    @ObservationIgnored var pictureZoomTask: Task<Void, Never>?
+    #endif
 
     #if os(iOS)
     /// Holds the web pages (`BookWebSection`); the reader shows it.
@@ -139,7 +153,7 @@ final class BookReaderSession {
     var isPictureZoomed = false
 
     @ObservationIgnored private let model: AppModel
-    @ObservationIgnored private let pipeline: any ImageLoading
+    @ObservationIgnored let pipeline: any ImageLoading
     @ObservationIgnored private var viewport: CGSize = .zero
     @ObservationIgnored private var sections: [Int: BookSection] = [:]
     @ObservationIgnored private var images: [URL: UIImage] = [:]
@@ -289,6 +303,10 @@ final class BookReaderSession {
     /// A game controller button (`GamepadMapping`, as in the page reader):
     /// L1/R1 previous and next chapter in the book, Menu the options.
     func handleController(_ button: GamepadButton) {
+        #if os(tvOS)
+        // A zoomed picture takes the remote's presses only; Back closes it.
+        guard pictureZoom == nil else { return }
+        #endif
         guard let action = GamepadMapping.action(for: button, mode: .paged, menuOpen: isMenuPresented) else { return }
         switch action {
         case .toggleMenu: isMenuPresented.toggle()

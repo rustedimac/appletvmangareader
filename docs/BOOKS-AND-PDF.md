@@ -275,7 +275,9 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   a long chapter (about 200,000 characters) three times and fails if the
   first open takes 1.5 s or more, or the faster reopen 0.8 s or more. It first waits for the web view the app makes a second after launch (`book-web-warm` in the log), as a person opens a book later than that.
 
-## Picture zoom (iPhone and iPad)
+## Picture zoom
+
+### iPhone and iPad
 
 Pictures zoom; text never does (John, 2026-12-08: the text size is a
 setting, and a pinch on text does nothing). The rules are MangaCore
@@ -315,7 +317,26 @@ setting, and a pinch on text does nothing). The rules are MangaCore
   leaves the reader's taps and swipes alone. While a picture is out, the
   reader's taps, swipe down to close and keys wait.
 
-Apple TV draws books with the TextKit renderer, which has no picture zoom.
+### Apple TV
+
+The TextKit page lists its pictures in reading order
+(`BookSectionLayout.pictures(onPage:)`, ornaments under 44 pt left out;
+each picture's file rides on its attachment), and `BookTVPictureZoom`
+shows one over the page on the page's colour (John, 2026-12-08):
+
+- **Press and hold Select** (0.5 s, while still held: `SelectHoldCatcher`)
+  on a page with a picture: its first picture shows in its first view,
+  fitted to the screen by whichever side reaches the edge first, or at its
+  own size when it's smaller (never enlarged). On a page without
+  pictures, Select is left alone.
+- **Clicks** step 1.5x, 2x of the first view, then back to it, and round.
+- **Left and right** (clicks) move to the page's other pictures, each in
+  its first view; "2 of 3" shows at the bottom when there are several.
+  Zoomed past the screen, a swipe on the touch surface pans instead.
+- **Back** returns to the book on the same page. Hold Play/Pause (the
+  options) and Down (Contents) wait while a picture is up.
+- **Detail.** The picture starts as the page drew it, then its own file
+  loads at up to 3,840 pixels. Its own size is the file's pixels.
 
 ## PDF chapters (the outline)
 

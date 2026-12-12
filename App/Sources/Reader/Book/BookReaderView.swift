@@ -180,10 +180,15 @@ struct BookReaderView: View {
                 ReaderRemoteCatcher(onPlayPause: {
                     // Nothing plays in a book; a press only closes the drawer.
                     if session.isMenuPresented { session.isMenuPresented = false }
-                }, onPlayPauseHold: { session.isMenuPresented.toggle() },
+                }, onPlayPauseHold: {
+                    // Not over a zoomed picture: Back returns to the book first.
+                    guard session.pictureZoom == nil else { return }
+                    session.isMenuPresented.toggle()
+                },
                 // Menu with the drawer open closes it (or its open choices),
-                // never the reader, whatever has focus.
-                takesMenu: { session.isMenuPresented },
+                // and over a zoomed picture returns to the book, never
+                // closing the reader, whatever has focus.
+                takesMenu: { session.isMenuPresented || session.pictureZoom != nil },
                 onMenu: { _ = session.back() })
             }
             #endif
@@ -242,6 +247,12 @@ private struct BookReaderContent: View {
     @FocusState private var focused: Bool
     /// Tells a click of Down from a swipe down (tvOS).
     @State private var touchActivity = TouchSurfaceActivity()
+    #if os(tvOS)
+    /// The reader's size, and the zoomed picture's pan when the finger went
+    /// down (picture zoom).
+    @State private var screen: CGSize = .zero
+    @State private var panStart: CGSize?
+    #endif
 
     var body: some View {
         ZStack {
@@ -257,11 +268,33 @@ private struct BookReaderContent: View {
                 // Keep focus inside the drawer while it's open.
                 .disabled(session.isMenuPresented)
             #if os(tvOS)
-            // Never pans (books don't zoom); only watches touches and
-            // arrow presses for `handleMove`.
-            TouchSurfacePan(isEnabled: false, activity: touchActivity, onChanged: { _ in }, onEnded: {})
+            // Pans only a zoomed picture bigger than the screen; otherwise
+            // just watches touches and arrow presses for `handleMove`.
+            TouchSurfacePan(isEnabled: session.pictureZoom?.overflows(screen) == true, activity: touchActivity,
+                            onChanged: { translation in
+                                let start = panStart ?? session.pictureZoom?.pan ?? .zero
+                                panStart = start
+                                session.panPictureZoom(to: CGSize(width: start.width + translation.width,
+                                                                  height: start.height + translation.height),
+                                                       screen: screen)
+                            }, onEnded: { panStart = nil })
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
+            // Holding Select on a page with a picture zooms it, while still
+            // held; clicks then step the zoom (`BookTVPictureZoom`).
+            SelectHoldCatcher(isEnabled: {
+                session.pictureZoom != nil || (!session.isMenuPresented && session.pageHasPicture)
+            }, onHold: {
+                if session.pictureZoom == nil { session.openPictureZoom() }
+            }, onClick: {
+                if session.pictureZoom != nil { session.stepPictureZoom() }
+            })
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            if let zoom = session.pictureZoom {
+                BookTVPictureZoomView(session: session, zoom: zoom)
+                    .transition(.opacity)
+            }
             if session.isMenuPresented {
                 BookReaderMenu(session: session)
                     .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
@@ -269,11 +302,25 @@ private struct BookReaderContent: View {
             #endif
         }
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
+        #if os(tvOS)
+        .animation(.easeInOut(duration: 0.2), value: session.pictureZoom == nil)
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { screen = $0 }
+        #endif
         // A font downloaded for this book (Settings > Font): lay out again.
         .onChange(of: BookFontLibrary.shared.generation) { _, _ in session.fontsDidChange() }
     }
 
     private func handleMove(_ direction: RemoteMoveDirection) {
+        #if os(tvOS)
+        if let zoom = session.pictureZoom {
+            // Left and right pick the page's other pictures; a swipe pans
+            // a picture bigger than the screen instead.
+            guard direction == .left || direction == .right,
+                  !(zoom.overflows(screen) && touchActivity.moveIsSwipe()) else { return }
+            session.movePictureZoom(forward: direction == .right)
+            return
+        }
+        #endif
         switch direction {
         case .left: Task { await session.turn(forward: false) }
         case .right: Task { await session.turn(forward: true) }
