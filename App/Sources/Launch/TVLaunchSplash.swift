@@ -138,9 +138,10 @@ private struct TVServerNotice: View {
         Label {
             Text(text)
         } icon: {
-            // The orange of the server's "Can't connect" (`ServerIssue.tint`).
+            // Red like the server's "Can't connect" (`ServerIssue.tint`):
+            // warnings are red, orange is reading progress only.
             Image(panelName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(.red)
         }
         .font(TextStyle.detail)
         .labelStyle(.titleAndIcon)
