@@ -180,6 +180,11 @@ enum SavedFormats {
         // to `categoryLevels`. Built on the untracked fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-09-content-levels",
+        // Adds `serverAddedAt` and `latestChapterAt` to series summaries
+        // (the Newly Added and Newly Updated sorts of Favorites and Lists)
+        // on a favorite and a listed series. Built on the content-levels
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-12-server-dates",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

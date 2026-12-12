@@ -905,17 +905,23 @@ server comes back on the next merge.
 ## Favorites sorting
 
 `FavoritesSort` (key + direction) is saved per profile in
-`ProfileData.favoritesSort`. Keys: date favorited, title, latest chapter
-("Updated"), last read (local progress time), unread chapters, server.
+`ProfileData.favoritesSort`. Keys: date favorited, title, author, latest
+chapter ("Newly Updated"), added to the server ("Newly Added"), last read
+(local progress time), unread chapters, server.
 Picking the selected key again, or the direction button, flips the order.
 Missing values sort last either way; ties go by title.
 
-"Updated" and "Unread" need server data, kept on `Favorite`
-(`latestChapterAt`, `unreadChapters`, `refreshedAt`). They refresh whenever
+Newly Updated, Newly Added and Unread need server data, kept on `Favorite`
+(`latestChapterAt`, `unreadChapters`, `refreshedAt`) and its series
+(`SeriesSummary.serverAddedAt` and `latestChapterAt`, which Kavita, Suwayomi,
+Komga and Calibre listings fill in). They refresh whenever
 series detail loads (`AppModel.didLoadSeriesDetail`) and, when the Favorites
 tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
-else the newest chapter date.
+else the newest chapter date; `serverAddedDate` is Kavita's `created` or
+Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
+listed series, so Lists sort by Newly Updated and Newly Added too. The
+Library sort menu uses the same two names for the server's own sorts.
 
 UI tests: `-uiTesting -demoServers -demoFavorites` seeds four favorites with
 distinct sort values and two bookmarks (`AppModel+DemoBookmarks.swift`), used

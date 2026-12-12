@@ -249,6 +249,14 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// the server knows the series has none. Shown under the poster title
     /// and used by the Author sort (`AuthorOrder`).
     public var authors: [String]? = nil
+    /// When the series was added to its server, when the listing says
+    /// (Kavita `created`, Suwayomi `inLibraryAt`, Komga `created`, Calibre's
+    /// first book). The Newly Added sort of Favorites and Lists.
+    public var serverAddedAt: Date? = nil
+    /// When the server last added a chapter, when the listing says (Kavita
+    /// `lastChapterAdded`, Suwayomi's newest fetched chapter, Calibre's
+    /// newest book). The Newly Updated sort of Favorites and Lists.
+    public var latestChapterAt: Date? = nil
     /// Set by `ContentFilteredServer` on series the profile's filter puts
     /// at a partial level (Not on Home, Blurred, Blurred and Locked).
     /// Never saved (not in `CodingKeys`), so a favorite or Continue
@@ -261,7 +269,7 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
-             chapterCount, countUnit, unreadChapters, feedDate, authors
+             chapterCount, countUnit, unreadChapters, feedDate, authors, serverAddedAt, latestChapterAt
     }
 
     public var id: SeriesRef { ref }
@@ -347,6 +355,9 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// When the server last added a chapter, if it tracks that (Kavita's
     /// `lastChapterAdded`). See `latestChapterDate`.
     public var latestChapterAt: Date? = nil
+    /// When the series was added to the server, if the client reads it
+    /// from series detail. See `serverAddedDate`.
+    public var serverAddedAt: Date? = nil
     /// Which libraries/categories of its server the series is in, when the
     /// client knows their names. See `SeriesPlacement`.
     public var placement: SeriesPlacement? = nil

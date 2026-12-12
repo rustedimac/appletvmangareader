@@ -148,7 +148,7 @@ extension AppModel {
         state.sorted(favorites, profile: activeProfile.id)
     }
 
-    /// Reloads series detail for favorites whose "Updated" and "Unread"
+    /// Reloads series detail for favorites whose Newly Updated, Newly Added and Unread
     /// values are missing or more than an hour old, four at a time.
     func refreshStaleFavorites(maxAge: TimeInterval = 3600) async {
         let profile = activeProfile.id

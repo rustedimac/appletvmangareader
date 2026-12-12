@@ -342,6 +342,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 var unreadCount: Int?
                 var categories: Nodes<SuwayomiMangaDTO.CategoryRef>?
                 var source: Source?
+                var inLibraryAt: FlexibleNumber?
                 var chapters: Nodes<SuwayomiChapterDTO>
             }
             struct Source: Decodable { var displayName: String?; var name: String? }
@@ -349,7 +350,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         }
         guard let id = Int(seriesID) else { throw MangaError.notFound }
         let r: Response = try await graphQL(
-            "query($id: Int!) { manga(id: $id) { id title description author artist genre status thumbnailUrl unreadCount categories { nodes { id name } } source { displayName name } chapters { nodes { \(SuwayomiChapterDTO.fields) } } } }",
+            "query($id: Int!) { manga(id: $id) { id title description author artist genre status thumbnailUrl unreadCount inLibraryAt categories { nodes { id name } } source { displayName name } chapters { nodes { \(SuwayomiChapterDTO.fields) } } } }",
             variables: ["id": .int(id)]
         )
         let m = r.manga
@@ -368,6 +369,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         )
         let placement = Self.placement(categories: m.categories, source: m.source?.displayName ?? m.source?.name)
         detail.placement = placement.isEmpty ? nil : placement
+        detail.serverAddedAt = Self.date(m.inLibraryAt)
         return detail
     }
 
@@ -502,6 +504,8 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     func summary(_ m: SuwayomiGridManga) -> SeriesSummary {
         var s = summary(m.manga)
         s.chapterCount = m.chapterCount
+        s.serverAddedAt = m.date(for: .recentlyAdded)
+        s.latestChapterAt = m.date(for: .recentlyUpdated)
         return s
     }
 
