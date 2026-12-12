@@ -234,6 +234,8 @@ struct ReaderView: View {
         // While annotating nothing turns the page (ReaderSession.pageTurnsLocked).
         .onChange(of: session != nil && annotations.isAnnotating, initial: true) { _, locked in
             session?.pageTurnsLocked = locked
+            // The vertical reader's auto-scroll stops too.
+            if locked, session?.isAutoScrolling == true { session?.webtoonInput?.toggleAutoScroll() }
         }
         // The layer panel's "Layers…" and the demo row: open or close the options.
         .onChange(of: annotations.layersPageRequested) { _, requested in
@@ -372,7 +374,7 @@ struct ReaderView: View {
 
     #if os(iOS)
     /// What decides which chapter's ink is open: the chapter, once loaded,
-    /// the profile and the page reader (webtoon has no ink yet).
+    /// the profile and an image reader (page or vertical).
     private struct AnnotationsKey: Equatable {
         var chapterID: String?
         var loaded: Bool
@@ -382,12 +384,17 @@ struct ReaderView: View {
 
     private var annotationsKey: AnnotationsKey {
         AnnotationsKey(chapterID: session?.chapter.id, loaded: session?.loadState == .loaded,
-                       profile: model.activeProfile.id, paged: session?.settings.mode == .paged)
+                       profile: model.activeProfile.id, paged: session.map(Self.hasInk) ?? false)
     }
 
-    /// A paged chapter still loading, whose ink opens once it loads.
+    /// The page reader and the vertical reader carry ink (the book reader doesn't).
+    private static func hasInk(_ session: ReaderSession) -> Bool {
+        session.settings.mode == .paged || session.settings.mode == .webtoon
+    }
+
+    /// A chapter still loading, whose ink opens once it loads.
     private func annotateLoading(_ session: ReaderSession) -> Bool {
-        session.loadState == .loading && session.settings.mode == .paged && !session.isTutorial
+        session.loadState == .loading && Self.hasInk(session) && !session.isTutorial
     }
 
     private func openAnnotations() {
