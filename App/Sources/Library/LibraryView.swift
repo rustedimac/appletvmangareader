@@ -782,9 +782,7 @@ private struct CategoryGridView: View {
                 // page through it here.
                 if shuffled == nil {
                     let whole = try await model.wholeCategory(server, category, filter: filter,
-                                                              authors: sort == .authorAscending) { count in
-                        await MainActor.run { wholeLoaded = count }
-                    }
+                                                              authors: sort == .authorAscending) { wholeLoaded = $0 }
                     truncated = whole.truncated
                     shuffled = sort == .random ? RandomOrder.shuffled(whole.series, seed: seed)
                         : AuthorOrder.sorted(whole.series)

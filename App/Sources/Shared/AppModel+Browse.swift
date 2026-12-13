@@ -88,32 +88,22 @@ extension AppModel {
     /// `progress` gets the series loaded so far, then nil while authors
     /// are looked up.
     func wholeCategory(_ server: ServerConfig, _ category: MangaCategory, filter: LibraryFilter, authors: Bool,
-                       progress: (Int?) async -> Void) async throws -> WholeCategoryList {
+                       progress: @MainActor (Int?) -> Void) async throws -> WholeCategoryList {
         let key = "\(clientKey(for: server))|\(credentialRevision)|\(category.id)|\(filter.key)"
         let client = client(for: server)
-        var whole: WholeCategoryList
-        if let cached = wholeCategories[key] {
-            whole = cached
-        } else {
-            let parallel = client.loadsPagesInParallel ? WholeCategory.parallelPages : 1
-            let loaded = try await WholeCategory.load(parallel: parallel, fetch: { page, size in
+        return try await WholeCategory.list(
+            cached: wholeCategories[key], authors: authors,
+            parallel: client.loadsPagesInParallel ? WholeCategory.parallelPages : 1,
+            fetch: { page, size in
                 try await client.series(in: category, page: page, pageSize: size, sort: .titleAscending, filter: filter)
-            }, progress: { await progress($0) })
-            whole = WholeCategoryList(series: loaded.series, truncated: loaded.truncated)
-            // shortcut: keeps up to 4 libraries' lists (each up to 50,000 series), then starts over; evict the oldest if people switch among more.
-            if wholeCategories.count >= 4 { wholeCategories.removeAll() }
-            wholeCategories[key] = whole
-        }
-        // Authors are a nicety: a failed lookup still sorts what's known,
-        // and the next Author sort tries again.
-        if authors, !whole.hasAuthors { await progress(nil) }
-        if authors, !whole.hasAuthors, let filled = try? await client.withAuthors(whole.series, in: category) {
-            try Task.checkCancellation()
-            whole.series = filled
-            whole.hasAuthors = true
-            wholeCategories[key] = whole
-        }
-        return whole
+            },
+            fill: { try await client.withAuthors($0, in: category) },
+            progress: progress,
+            save: { whole in
+                // shortcut: keeps up to 4 libraries' lists (each up to 50,000 series), then starts over; evict the oldest if people switch among more.
+                if wholeCategories[key] == nil, wholeCategories.count >= 4 { wholeCategories.removeAll() }
+                wholeCategories[key] = whole
+            })
     }
 
     // MARK: Reader settings by library
@@ -175,13 +165,4 @@ extension AppModel {
         let caughtUp = prefs.caughtUp
         updateBrowse { $0.caughtUp = caughtUp }
     }
-}
-
-/// A category's whole series list (`AppModel.wholeCategory`).
-struct WholeCategoryList {
-    var series: [SeriesSummary]
-    /// More than `WholeCategory.maxItems` series: the rest were left out.
-    var truncated: Bool
-    /// Authors were filled in (`MangaServer.withAuthors`).
-    var hasAuthors = false
 }

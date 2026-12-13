@@ -44,20 +44,27 @@ public enum WholeCategory {
     /// Requests in flight at once, on servers that can open any page
     /// (`MangaServer.loadsPagesInParallel`).
     public static let parallelPages = 4
+    /// Pages in a row with nothing new before loading stops. A content
+    /// filter answers for a hidden page with the next shown one
+    /// (`ContentFilteredServer.maxSkippedPages`), so a run of hidden pages
+    /// repeats one page; a feed whose next link loops repeats forever.
+    static let maxRepeatedPages = ContentFilteredServer.maxSkippedPages + 1
 
     /// Every page from 1 through `fetch(page, pageSize)`: the first alone,
     /// then up to `parallel` at once. Pages are added in order: repeats are
-    /// dropped, and a page that ends the category or brings nothing new (a
-    /// feed whose next link loops, a server that ignores the page number)
-    /// stops it; pages asked for past it are dropped. `progress` gets the
+    /// dropped, and a page that ends the category, or `maxRepeatedPages`
+    /// in a row with nothing new (a feed whose next link loops, a server
+    /// that ignores the page number), stops it; pages asked for past it are
+    /// dropped. `progress` gets the
     /// count so far. `truncated` is true when there were more than `maxItems`.
     public static func load(maxItems: Int = maxItems, pageSize: Int = pageSize, parallel: Int = parallelPages,
                             fetch: @escaping @Sendable (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>,
-                            progress: (Int) async -> Void = { _ in })
+                            progress: @MainActor (Int) -> Void = { _ in })
         async throws -> (series: [SeriesSummary], truncated: Bool) {
         var all: [SeriesSummary] = []
         var seen = Set<String>()
         var hasMore = true
+        var repeats = 0  // pages in a row that brought nothing new
         try await withThrowingTaskGroup(of: (Int, Paged<SeriesSummary>).self) { group in
             var next = 1   // the next page to ask for
             var taken = 1  // the next page to add, in order
@@ -76,7 +83,8 @@ public enum WholeCategory {
                     for item in result.items where seen.insert(item.ref.storageKey).inserted {
                         all.append(item)
                     }
-                    hasMore = result.hasMore && all.count > before
+                    repeats = all.count > before ? 0 : repeats + 1
+                    hasMore = result.hasMore && repeats <= maxRepeatedPages
                 }
                 await progress(min(all.count, maxItems))
                 // Ask ahead while the pages in flight could still fit.
@@ -88,6 +96,51 @@ public enum WholeCategory {
             group.cancelAll()
         }
         return (Array(all.prefix(maxItems)), all.count > maxItems || (all.count == maxItems && hasMore))
+    }
+
+    /// `cached`, else the category loaded with `load`, with the authors the
+    /// listing left out filled in by `fill` when `authors`. Authors are a
+    /// nicety: a failed lookup still returns what's known, and the next
+    /// call tries again. `save` gets each new state, to keep for next time;
+    /// `progress` gets the series loaded so far, then nil while authors are
+    /// looked up.
+    public static func list(cached: WholeCategoryList?, authors: Bool, parallel: Int = parallelPages,
+                            fetch: @escaping @Sendable (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>,
+                            fill: ([SeriesSummary]) async throws -> [SeriesSummary],
+                            progress: @MainActor (Int?) -> Void = { _ in },
+                            save: @MainActor (WholeCategoryList) -> Void) async throws -> WholeCategoryList {
+        var whole: WholeCategoryList
+        if let cached {
+            whole = cached
+        } else {
+            let loaded = try await load(parallel: parallel, fetch: fetch, progress: { progress($0) })
+            whole = WholeCategoryList(series: loaded.series, truncated: loaded.truncated)
+            await save(whole)
+        }
+        guard authors, !whole.hasAuthors else { return whole }
+        await progress(nil)
+        if let filled = try? await fill(whole.series) {
+            try Task.checkCancellation()
+            whole.series = filled
+            whole.hasAuthors = true
+            await save(whole)
+        }
+        return whole
+    }
+}
+
+/// A category's whole series list in title order (`WholeCategory.list`).
+public struct WholeCategoryList: Sendable {
+    public var series: [SeriesSummary]
+    /// More than `WholeCategory.maxItems` series: the rest were left out.
+    public var truncated: Bool
+    /// Authors the listing left out were filled in.
+    public var hasAuthors = false
+
+    public init(series: [SeriesSummary], truncated: Bool, hasAuthors: Bool = false) {
+        self.series = series
+        self.truncated = truncated
+        self.hasAuthors = hasAuthors
     }
 }
 

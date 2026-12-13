@@ -31,6 +31,7 @@ final class WholeCategoryTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testLoadsMoreThan3000SeriesInOrderWithPagesInParallel() async throws {
         let server = FakeServer(total: 10_050)
         var reported: [Int] = []
@@ -83,9 +84,22 @@ final class WholeCategoryTests: XCTestCase {
         XCTAssertFalse(result.truncated)
     }
 
+    /// A content filter answers for a page it hides wholly with the next
+    /// shown one (`ContentFilteredServer.filteredPage`), so pages 2 to 4
+    /// repeat page 5: loading goes on past them.
+    func testGoesOnPastARunOfHiddenPages() async throws {
+        let result = try await WholeCategory.load(pageSize: 10) { page, _ in
+            let shown = (2...4).contains(page) ? 5 : page
+            return Paged(items: Self.series((shown - 1) * 10 + 1...shown * 10), hasMore: page < 8)
+        }
+        XCTAssertEqual(result.series.count, 50, "pages 1 and 5 to 8")
+        XCTAssertEqual(result.series.last?.ref.seriesID, "80")
+    }
+
     /// A feed whose next link points back at itself, or a server that
     /// ignores the page number, repeats the same page: loading stops after
-    /// a page with nothing new instead of looping, in parallel too.
+    /// `maxRepeatedPages` pages with nothing new instead of looping, in
+    /// parallel too.
     func testStopsWhenAPageRepeats() async throws {
         for parallel in [1, 4] {
             let result = try await WholeCategory.load(pageSize: 2, parallel: parallel) { _, _ in
@@ -94,6 +108,40 @@ final class WholeCategoryTests: XCTestCase {
             XCTAssertEqual(result.series.map(\.title), ["Series 1", "Series 2"])
             XCTAssertFalse(result.truncated)
         }
+    }
+
+    /// Author order: a failed author lookup still gives the list, and the
+    /// next call tries the lookup again without loading the pages again.
+    @MainActor
+    func testListKeepsTheLoadAndRetriesAFailedAuthorLookup() async throws {
+        struct Boom: Error {}
+        let server = FakeServer(total: 30)
+        var saved: WholeCategoryList?
+        var reported: [Int?] = []
+        var lookups = 0
+        let fill: ([SeriesSummary]) async throws -> [SeriesSummary] = { list in
+            lookups += 1
+            if lookups == 1 { throw Boom() }
+            return list.map { var s = $0; s.authors = ["Ana Lis"]; return s }
+        }
+        let first = try await WholeCategory.list(cached: saved, authors: true, fetch: { try await server.page($0, $1) },
+                                                 fill: fill, progress: { reported.append($0) }, save: { saved = $0 })
+        XCTAssertEqual(first.series.count, 30)
+        XCTAssertFalse(first.hasAuthors)
+        XCTAssertNil(first.series[0].authors)
+        XCTAssertEqual(reported, [30, nil], "the count, then finding authors")
+
+        let second = try await WholeCategory.list(cached: saved, authors: true, fetch: { try await server.page($0, $1) },
+                                                  fill: fill, save: { saved = $0 })
+        XCTAssertTrue(second.hasAuthors)
+        XCTAssertEqual(second.series[0].authors, ["Ana Lis"])
+        let requested = await server.requested
+        XCTAssertEqual(requested, [1], "loaded once")
+
+        let random = try await WholeCategory.list(cached: saved, authors: false, fetch: { try await server.page($0, $1) },
+                                                  fill: { _ in XCTFail("no lookup for Random"); return [] }, save: { saved = $0 })
+        XCTAssertEqual(lookups, 2)
+        XCTAssertEqual(random.series[0].authors, ["Ana Lis"])
     }
 
     func testAFailedPageFailsTheLoad() async {
