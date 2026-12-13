@@ -393,8 +393,12 @@ jobs:
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Smoke sets only now
-    # (2026-12-09), so 60 is a stuck job, not a slow one.
-    timeout-minutes: 60
+    # (2026-12-09), so 60 is a stuck job, not a slow one, on the Mac.
+    # GitHub's VMs run UI tests about 3x slower: an iPhone pass (38 min)
+    # plus an iPad layout class pass ran past 60 there with no failure
+    # (PR #421, 2026-12-13), so GitHub gets 120. Hangs still stop after
+    # 15 silent minutes (tools/hang_guard.py).
+    timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && 60 || 120 }}
     # Merges: only the newest merge's iOS job waits (John 2026-12-06,
     # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
     # older waiting one, since it contains its changes. On 2026-12-05, 20
