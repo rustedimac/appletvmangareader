@@ -188,22 +188,33 @@ final class DownloadsScreenUITests: XCTestCase {
 
         let deleteAll = app.buttons["settings.downloads.deleteAll"]
         // It sits above Remove After Reading, with the Look-Ahead Cache
-        // section between them (#488): scroll back up to it when it's
-        // above the screen, down when it's below.
-        let window = app.windows.firstMatch.frame
-        for _ in 0..<4 where !deleteAll.isHittable {
-            if deleteAll.frame.midY < window.midY { app.swipeDown() } else { app.swipeUp() }
+        // section between them (#488). isHittable is true even while the
+        // button sits under the translucent navigation bar, and a tap
+        // there lands on the bar (scrolling the list to the top), so
+        // drag the list in short, held steps until the whole button is
+        // between the bars. A held drag doesn't coast, so the button is
+        // still when it's tapped.
+        let window = app.windows.firstMatch
+        let nav = app.navigationBars.firstMatch
+        let tabs = app.tabBars.firstMatch
+        func clearArea() -> (top: CGFloat, bottom: CGFloat) {
+            let top = nav.exists ? nav.frame.maxY : window.frame.minY
+            let bottom = tabs.exists && tabs.frame.minY > top ? tabs.frame.minY : window.frame.maxY
+            return (top, bottom)
         }
-        XCTAssertTrue(deleteAll.isHittable, "Delete All Downloads isn't on screen: \(deleteAll.frame)")
-        // A tap while the list still coasts from the swipe only stops it:
-        // wait until the button holds still.
-        var last = deleteAll.frame
-        for _ in 0..<10 {
-            Thread.sleep(forTimeInterval: 0.3)
-            let now = deleteAll.frame
-            if abs(now.minY - last.minY) < 0.5 { break }
-            last = now
+        for _ in 0..<8 {
+            let area = clearArea()
+            let frame = deleteAll.frame
+            let above = frame.minY < area.top
+            let below = frame.maxY > area.bottom
+            guard deleteAll.exists, above || below else { break }
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: 0, dy: above ? 160 : -160))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
+        let area = clearArea()
+        XCTAssertTrue(deleteAll.isHittable && deleteAll.frame.minY >= area.top && deleteAll.frame.maxY <= area.bottom,
+                      "Delete All Downloads isn't clear of the bars: \(deleteAll.frame), clear area \(area)")
         deleteAll.tap()
         let confirmAll = app.alerts.firstMatch
         XCTAssertTrue(confirmAll.waitForExistence(slow: 5), "Delete All Downloads didn't ask first")
