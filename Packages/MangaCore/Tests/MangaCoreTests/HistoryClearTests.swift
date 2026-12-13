@@ -141,6 +141,18 @@ final class HistoryClearTests: XCTestCase {
         XCTAssertEqual(day.chapters, left.first?.chapters)
     }
 
+    /// Spring-forward day in New York: a sitting that ended before the
+    /// hour began stays (clock minutes aren't minutes since midnight).
+    func testLastHourOnADaylightSavingDayKeepsEarlierReading() {
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let at = { (h: Int, m: Int) in
+            self.calendar.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: h, minute: m))!
+        }
+        read("1", at: at(10, 20))
+        clear(ClearChoices(range: .lastHour, history: false, readingTime: true), at: at(11, 30))
+        XCTAssertEqual(activity.day("2026-03-08"), ReadingDay(seconds: 600, pages: 20, chapters: 1))
+    }
+
     func testLastHourAcrossMidnightReachesYesterday() {
         read("1", at: date(7, 23, 50))
         read("2", at: date(7, 20))

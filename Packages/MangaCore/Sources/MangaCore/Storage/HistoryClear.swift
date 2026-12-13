@@ -78,8 +78,8 @@ public extension AppState {
     ///   range each series read since the range began leaves History until
     ///   it's read again (`hiddenFromHistory`).
     /// - Reading time over All Time empties the log; over a day range it
-    ///   drops those days; over Last Hour it drops the sittings that ended
-    ///   in the hour and takes their time, pages and chapters off their
+    ///   drops those days; over Last Hour it drops the sittings that began
+    ///   in the hour, trims one under way, and takes their time, pages and chapters off their
     ///   days.
     mutating func clearHistoryAndStats(profile: UUID, choices: ClearChoices = .everything,
                                        now: Date = Date(), calendar: Calendar = .current) {
@@ -120,6 +120,12 @@ extension ReadingActivity {
     /// when inside it each page was read). What goes comes off the
     /// device's day, and a day left with nothing is dropped. Reading that
     /// has no sitting (chapters finished in a book) stays in that case.
+    /// A sitting's clock minute (hour × 60 + minute) on `day` as a date.
+    static func clock(_ minute: Int, on day: Date, calendar: Calendar) -> Date {
+        calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day)
+            ?? day.addingTimeInterval(Double(minute) * 60)
+    }
+
     mutating func removeReading(from start: Date, through end: Date, wholeDays: Bool, calendar: Calendar = .current) {
         if wholeDays {
             let first = Self.dayKey(for: start, calendar: calendar)
@@ -135,8 +141,10 @@ extension ReadingActivity {
                 for session in list {
                     // A sitting's end is the minute of its last page turn,
                     // so it counts as lasting through that minute.
-                    let began = day.addingTimeInterval(Double(session.start) * 60)
-                    let ended = day.addingTimeInterval(Double(session.end + 1) * 60)
+                    // Clock minutes, so through the calendar: on a daylight
+                    // saving day they aren't minutes since midnight.
+                    let began = Self.clock(session.start, on: day, calendar: calendar)
+                    let ended = Self.clock(session.end, on: day, calendar: calendar).addingTimeInterval(60)
                     if ended <= start {
                         kept.append(session)
                     } else if began >= start {
@@ -146,7 +154,8 @@ extension ReadingActivity {
                     } else {
                         let share = start.timeIntervalSince(began) / ended.timeIntervalSince(began)
                         var before = session
-                        before.end = max(session.start, Int(start.timeIntervalSince(day) / 60) - 1)
+                        let clock = calendar.dateComponents([.hour, .minute], from: start)
+                        before.end = max(session.start, (clock.hour ?? 0) * 60 + (clock.minute ?? 0) - 1)
                         before.seconds = session.seconds * share
                         before.pages = Int(Double(session.pages) * share)
                         before.chapters = Int(Double(session.chapters) * share)
