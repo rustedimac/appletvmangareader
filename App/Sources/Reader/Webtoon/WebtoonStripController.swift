@@ -133,6 +133,15 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         sv.backgroundColor = .clear
         sv.decelerationRate = .normal
         sv.accessibilityIdentifier = "reader.webtoon.strip"
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            // No iOS 26 scroll edge shade under the status bar: it darkened
+            // only the page column, so sideways on iPad it stopped in a hard
+            // line at the column's edges (the page reader has none either).
+            sv.topEdgeEffect.isHidden = true
+            sv.bottomEdgeEffect.isHidden = true
+        }
+        #endif
         // The system's own scrolling is off: on tvOS a focused, scrollable
         // scroll view also moves half a screen on every arrow click, which
         // fights our click step. Swipes go through our own pan recognizer

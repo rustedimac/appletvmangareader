@@ -73,7 +73,15 @@ final class LookupSession {
     /// part of the page under the finger (`read(at:)`).
     private(set) var texts: [String: PageText] = [:]
     private(set) var selection: Selection?
-    private(set) var card: LookupCard?
+    private(set) var card: LookupCard? {
+        didSet {
+            // A language picked before its meanings file existed (Korean, say):
+            // the first card that needs them starts the download, once a launch.
+            if card?.meaningSource == .englishNotDownloaded, !isGuest, let code = LookupLanguage.jmdictCode(for: target) {
+                model.downloadGlossesOnce(code)
+            }
+        }
+    }
     /// The tapped bubble's frame on screen, so the page can move clear of the sheet.
     var selectionFrame: CGRect?
     /// The bubble a finger is holding, before the hold opens Look Up: the
@@ -194,7 +202,8 @@ final class LookupSession {
     var text: LookupText { LookupText(target) }
 
     @ObservationIgnored private let model: LookupModel
-    @ObservationIgnored private let isGuest: Bool
+    /// Guests never download, so their cards translate on the device instead.
+    @ObservationIgnored let isGuest: Bool
     @ObservationIgnored private var speech: AVSpeechSynthesizer?
     /// Where each page overlay sits on screen, for hit-testing a hold.
     @ObservationIgnored private var placements: [String: Placement] = [:]
