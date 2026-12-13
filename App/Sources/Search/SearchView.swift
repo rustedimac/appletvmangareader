@@ -91,7 +91,10 @@ struct SearchView: View {
                               systemImage: "server.rack")
             }
         case .idle:
-            scrolling { hint }
+            scrolling {
+                BrowseTiles()
+                hint
+            }
         case .recents:
             SearchRecentsList(recents: model.recentSearches, open: open,
                               remove: { model.removeRecentSearch($0) },

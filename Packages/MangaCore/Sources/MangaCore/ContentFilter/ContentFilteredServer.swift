@@ -251,6 +251,7 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     public func authorize(_ request: URLRequest) -> URLRequest { base.authorize(request) }
 
     public func contentFacets() async throws -> ContentFacets { try await base.contentFacets() }
+    public func people() async throws -> [Person] { try await base.people() }
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         if filter == self.filter.hidingPart { return try await hiddenIDs() }

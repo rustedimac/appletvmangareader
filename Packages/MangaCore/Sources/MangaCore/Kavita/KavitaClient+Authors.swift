@@ -91,3 +91,29 @@ extension KavitaClient {
         }
     }
 }
+
+extension KavitaClient {
+    /// Kavita's `PersonRole.Penciller` and `PersonRole.Artist`.
+    static let artistRoles = [4, 2]
+
+    /// Writers and artists (pencillers) on the server: one people-by-role
+    /// call per role on 0.8+, else 0.7's people list, which names roles.
+    public func people() async throws -> [Person] {
+        var lists: [[Person]] = []
+        for (role, kind) in [(Self.writerRole, Person.Role.writer)] + Self.artistRoles.map({ ($0, .artist) }) {
+            guard let found: [KavitaPersonRefDTO] = try? await withAuth({
+                try await $0.get("api/Metadata/people-by-role", query: ["role": String(role)])
+            }) else { break }
+            lists.append(found.map { Person(name: $0.name, roles: [kind]) })
+        }
+        if lists.isEmpty {
+            let all: [KavitaPersonRefDTO] = try await withAuth { try await $0.get("api/Metadata/people") }
+            lists = [all.compactMap { p in
+                if p.role == Self.writerRole { return Person(name: p.name, roles: [.writer]) }
+                if let role = p.role, Self.artistRoles.contains(role) { return Person(name: p.name, roles: [.artist]) }
+                return nil
+            }]
+        }
+        return Person.merged(lists)
+    }
+}

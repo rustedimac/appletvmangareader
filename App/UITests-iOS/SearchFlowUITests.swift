@@ -105,4 +105,22 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15))
         XCTAssertEqual(field.value as? String, "Lantern")
     }
+
+    /// Browse > Genres lists the demo servers' genres; one opens its series
+    /// with Sort and Filter, and a sort change keeps the page (plan step 3).
+    func testBrowseGenresOpensAGenreWithSortAndFilter() {
+        launch()
+        let tile = element("browse.tile.genres")
+        XCTAssertTrue(tile.waitForExistence(slow: 10), "no Browse tiles under the search field")
+        tile.tap()
+        let mystery = element("browse.genre.Mystery")
+        XCTAssertTrue(mystery.waitForExistence(slow: 15), "Genres lists no Mystery:\n\(app.debugDescription)")
+        mystery.tap()
+        let sort = element("facet.sort")
+        XCTAssertTrue(sort.waitForExistence(slow: 15), "the genre page has no Sort")
+        XCTAssertTrue(element("facet.filter").exists)
+        sort.tap()
+        app.buttons["Title Z–A"].firstMatch.tap()
+        XCTAssertTrue(element("facet.reset").waitForExistence(slow: 5), "a changed sort offers no Reset")
+    }
 }

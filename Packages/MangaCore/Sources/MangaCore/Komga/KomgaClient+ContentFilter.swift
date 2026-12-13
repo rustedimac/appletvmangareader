@@ -62,3 +62,26 @@ extension KomgaClient {
         return hidden
     }
 }
+
+/// An entry of `api/v2/authors`.
+struct KomgaAuthorDTO: Decodable {
+    var name: String
+    var role: String?
+}
+
+extension KomgaClient {
+    /// Writers and artists (pencillers) of the libraries this profile
+    /// imports, from one unpaged `api/v2/authors` call.
+    public func people() async throws -> [Person] {
+        if scopedLibraryIDs?.isEmpty == true { return [] }
+        let page: KomgaPage<KomgaAuthorDTO> = try await http.get(
+            "api/v2/authors", query: ["unpaged": "true", "library_id": scopedLibraryIDs?.joined(separator: ",")])
+        return Person.merged([page.content.compactMap { author in
+            switch author.role?.lowercased() {
+            case "writer": return Person(name: author.name, roles: [.writer])
+            case "penciller", "artist": return Person(name: author.name, roles: [.artist])
+            default: return nil
+            }
+        }])
+    }
+}
