@@ -265,6 +265,38 @@ final class BookWebSection: NSObject, BookPages {
              sample: text.slice(0, 4000) };
     """
 
+    /// The page with the `ordinal`-th match of `query`, found the way
+    /// `BookSearch` counts (case ignored, readings in `rt` skipped).
+    func page(ofMatch query: String, ordinal: Int) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.matchScript, arguments: [
+                  "query": query, "ordinal": ordinal,
+              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int(x / Double(viewport.width)))
+    }
+
+    private static let matchScript = """
+    const q = query.toLowerCase();
+    let seen = 0;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (parent && parent.closest('rt, rp, script, style')) continue;
+        const t = node.data.toLowerCase();
+        for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + q.length)) {
+            if (seen === ordinal) {
+                const r = document.createRange();
+                r.setStart(node, i);
+                r.setEnd(node, i + q.length);
+                return r.getBoundingClientRect().left + window.scrollX;
+            }
+            seen += 1;
+        }
+    }
+    return -1;
+    """
+
     /// Moves to a page and returns the text on it.
     private static let showScript = """
     if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);

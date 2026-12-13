@@ -118,6 +118,7 @@ struct BookReaderMenu: View {
             switch tab {
             case .settings: settingsPane
             case .contents: BookContentsPane(session: session)
+            case .search: BookSearchPane(session: session) { session.isMenuPresented = false }
             }
             #else
             settingsPane

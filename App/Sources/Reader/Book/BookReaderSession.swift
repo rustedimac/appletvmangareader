@@ -25,9 +25,10 @@ import WebKit
 enum BookMenuTab: String, CaseIterable, Identifiable {
     case settings
     case contents
+    case search
 
     var id: String { rawValue }
-    var title: String { self == .settings ? "Settings" : "Contents" }
+    var title: String { rawValue.capitalized }
 }
 
 @MainActor
@@ -75,7 +76,7 @@ final class BookReaderSession {
     var positionLineCovered = false
 
     /// iPhone/iPad: the panel open above the bottom bar (`BookPageBar`).
-    enum Panel: Equatable { case chapters, images }
+    enum Panel: Equatable { case chapters, images, search }
     var panel: Panel? {
         didSet {
             if panel == .images { loadGallery() }
@@ -98,6 +99,12 @@ final class BookReaderSession {
     /// known once their thumbnail has loaded.
     private(set) var galleryOrnaments: Set<String> = []
     @ObservationIgnored private var galleryTask: Task<Void, Never>?
+    /// Search in the book (`search(_:)`): the query as searched, the
+    /// places found so far, and whether it's still reading sections.
+    private(set) var searchQuery = ""
+    private(set) var searchHits: [BookSearchHit] = []
+    private(set) var searchState: SearchState = .idle
+    @ObservationIgnored private var searchTask: Task<Void, Never>?
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
     /// The script the book's text turned out to be in, from the first
@@ -386,6 +393,10 @@ final class BookReaderSession {
         gallery = []
         galleryOrnaments = []
         galleryState = .idle
+        searchTask?.cancel()
+        searchQuery = ""
+        searchHits = []
+        searchState = .idle
         panel = nil
         #if os(iOS)
         resetWeb()
@@ -732,6 +743,54 @@ final class BookReaderSession {
         prefetchNeighbors()
     }
 
+    // MARK: Search
+
+    enum SearchState: Equatable { case idle, searching, done }
+
+    /// Searches the open book (every section, `BookSearch`), filling
+    /// `searchHits` as each section is read. A new query cancels the old.
+    func search(_ query: String) {
+        searchTask?.cancel()
+        searchHits = []
+        guard let q = BookSearch.normalized(query), loadState == .loaded, sectionCount > 0 else {
+            searchQuery = ""
+            searchState = .idle
+            return
+        }
+        searchQuery = q
+        searchState = .searching
+        let chapter = self.chapter
+        let server = self.server
+        let count = sectionCount
+        searchTask = Task { [weak self] in
+            for index in 0..<count {
+                guard let self, !Task.isCancelled else { return }
+                var section = self.sections[index]
+                if section == nil { section = try? await server.bookSection(index, of: chapter) }
+                guard !Task.isCancelled, self.chapter.id == chapter.id, self.searchQuery == q else { return }
+                if let section {
+                    let room = BookSearch.maxHits - self.searchHits.count
+                    self.searchHits += BookSearch.hits(section: index, text: BookSearch.text(of: section), query: q, limit: room)
+                    if self.searchHits.count >= BookSearch.maxHits { break }
+                }
+            }
+            guard let self, !Task.isCancelled, self.searchQuery == q else { return }
+            self.searchState = .done
+        }
+    }
+
+    /// Opens the page a search hit is on.
+    func jump(to hit: BookSearchHit) async {
+        dwell.reset()
+        guard loadState == .loaded, await ensureLayout(hit.section), let layout = layouts[hit.section] else { return }
+        let page = await layout.page(ofMatch: searchQuery, ordinal: hit.ordinal) ?? 0
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: hit.section, page: min(page, max(0, layout.pageCount - 1)))
+        scheduleSave()
+        prefetchNeighbors()
+    }
+
     /// The gallery picture on the page in view, if any (marked "Now").
     func isOnCurrentPage(_ image: BookImageRef) -> Bool {
         guard image.section == cursor.section, currentLayout != nil else { return false }
@@ -789,6 +848,7 @@ final class BookReaderSession {
         }
         for task in fetches.values { task.cancel() }
         galleryTask?.cancel()
+        searchTask?.cancel()
         #if os(iOS)
         // The pages stay on screen while the reader slides away.
         for task in webLoads.values { task.cancel() }

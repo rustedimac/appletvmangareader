@@ -156,6 +156,13 @@ Suwayomi goes through the image readers; format labels don't apply.
     Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
     brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
     columns, Justify).
+  - Search in book (`BookSearch`, `BookSearchPane`): iPhone/iPad open it
+    from the Chapters panel's magnifier, Apple TV from the drawer's Search
+    tab. Every section's text is read (cached sections first, others
+    fetched), matches ignore case and don't overlap, up to 300 places.
+    Opening a place finds the same n-th match on the laid-out page: TextKit
+    counts matches page by page, WebKit walks the page's text (skipping
+    `rt` readings) and turns the match's position into a screen page.
   - Time left: each screen is timed until it is turned forward (skims
     under 1 s and pauses over 3 min don't count; time behind the options
     or a panel doesn't either), and the median is the profile's pace for

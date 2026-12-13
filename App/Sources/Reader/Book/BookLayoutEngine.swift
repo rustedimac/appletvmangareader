@@ -129,6 +129,15 @@ final class BookSectionLayout: BookPages {
     }
 
     /// The text on a screen page, for VoiceOver.
+    func page(ofMatch query: String, ordinal: Int) async -> Int? {
+        var seen = 0
+        for page in 0..<pageCount {
+            seen += BookSearch.occurrences(of: query, in: text(onPage: page))
+            if seen > ordinal { return page }
+        }
+        return nil
+    }
+
     func text(onPage page: Int) -> String {
         let indices = containerIndices(forPage: page)
         guard let first = indices.first, let last = indices.last else { return "" }
@@ -430,6 +439,8 @@ protocol BookPages: AnyObject {
     var section: Int { get }
     /// Screen pages; zero for a section with nothing to show.
     var pageCount: Int { get }
+    /// The page with the `ordinal`-th match of `query` (`BookSearch`).
+    func page(ofMatch query: String, ordinal: Int) async -> Int?
 }
 
 extension UIImage {
