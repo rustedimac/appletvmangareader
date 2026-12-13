@@ -30,46 +30,64 @@ public enum AuthorOrder {
         }
         return ordered.map(\.series) + unnamed
     }
-
-    /// The category's series, loaded a page at a time in title order with
-    /// `fetch(page, pageSize)` (pages count from 1), authors filled in by
-    /// `fill`, then sorted by author. `truncated` is true when the
-    /// category had more than `maxItems`.
-    public static func load(maxItems: Int = RandomOrder.maxItems, pageSize: Int = RandomOrder.loadPageSize,
-                            fetch: (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>,
-                            fill: ([SeriesSummary]) async throws -> [SeriesSummary])
-        async throws -> (series: [SeriesSummary], truncated: Bool) {
-        let all = try await WholeCategory.load(maxItems: maxItems, pageSize: pageSize, fetch: fetch)
-        try Task.checkCancellation()
-        // Authors are a nicety: a failed lookup still sorts what's known.
-        let filled = (try? await fill(all.series)) ?? all.series
-        return (sorted(filled), all.truncated)
-    }
 }
 
-/// Loads a whole category a page at a time, for orders no server can page
-/// through itself (`RandomOrder`, `AuthorOrder`).
+/// Loads a whole category in title order, for orders no server can page
+/// through itself (`RandomOrder`, `AuthorOrder`). The app keeps the result
+/// for the session (`AppModel.wholeCategory`).
 public enum WholeCategory {
-    public static func load(maxItems: Int, pageSize: Int,
-                            fetch: (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>)
+    /// A safety limit far above real libraries; past it the screen says the
+    /// sort covers only the first `maxItems` series.
+    public static let maxItems = 50_000
+    /// Series per request.
+    public static let pageSize = 200
+    /// Requests in flight at once, on servers that can open any page
+    /// (`MangaServer.loadsPagesInParallel`).
+    public static let parallelPages = 4
+
+    /// Every page from 1 through `fetch(page, pageSize)`: the first alone,
+    /// then up to `parallel` at once. Pages are added in order: repeats are
+    /// dropped, and a page that ends the category or brings nothing new (a
+    /// feed whose next link loops, a server that ignores the page number)
+    /// stops it; pages asked for past it are dropped. `progress` gets the
+    /// count so far. `truncated` is true when there were more than `maxItems`.
+    public static func load(maxItems: Int = maxItems, pageSize: Int = pageSize, parallel: Int = parallelPages,
+                            fetch: @escaping @Sendable (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>,
+                            progress: (Int) async -> Void = { _ in })
         async throws -> (series: [SeriesSummary], truncated: Bool) {
         var all: [SeriesSummary] = []
         var seen = Set<String>()
-        var page = 1
         var hasMore = true
-        while hasMore, all.count < maxItems {
-            try Task.checkCancellation()
-            let result = try await fetch(page, pageSize)
-            let before = all.count
-            for item in result.items where seen.insert(item.ref.storageKey).inserted {
-                all.append(item)
+        try await withThrowingTaskGroup(of: (Int, Paged<SeriesSummary>).self) { group in
+            var next = 1   // the next page to ask for
+            var taken = 1  // the next page to add, in order
+            var arrived: [Int: Paged<SeriesSummary>] = [:]
+            func ask() {
+                let page = next
+                next += 1
+                group.addTask { (page, try await fetch(page, pageSize)) }
             }
-            // A page with nothing new (a feed whose next link loops, or a
-            // server that ignores the page number) ends it.
-            hasMore = result.hasMore && all.count > before
-            page += 1
+            ask()
+            while hasMore, all.count < maxItems, let (page, result) = try await group.next() {
+                arrived[page] = result
+                while hasMore, all.count < maxItems, let result = arrived.removeValue(forKey: taken) {
+                    taken += 1
+                    let before = all.count
+                    for item in result.items where seen.insert(item.ref.storageKey).inserted {
+                        all.append(item)
+                    }
+                    hasMore = result.hasMore && all.count > before
+                }
+                await progress(min(all.count, maxItems))
+                // Ask ahead while the pages in flight could still fit.
+                while hasMore, next - taken < max(1, parallel), all.count + (next - taken) * pageSize < maxItems {
+                    try Task.checkCancellation()
+                    ask()
+                }
+            }
+            group.cancelAll()
         }
-        return (Array(all.prefix(maxItems)), hasMore || all.count > maxItems)
+        return (Array(all.prefix(maxItems)), all.count > maxItems || (all.count == maxItems && hasMore))
     }
 }
 

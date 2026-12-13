@@ -101,6 +101,8 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public var libraryFilterSupport: LibraryFilterSupport { base.libraryFilterSupport }
 
+    public var loadsPagesInParallel: Bool { base.loadsPagesInParallel }
+
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         let base = self.base
