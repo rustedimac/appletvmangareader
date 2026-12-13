@@ -124,6 +124,16 @@ struct LookupPanel: View {
                     } label: {
                         Label(text(.copySentence), panelImage: "doc.on.doc")
                     }
+                    Button {
+                        sharedText = SharedLookupText(text: selection.bubble.text)
+                    } label: {
+                        Label(text(.shareText), panelImage: "square.and.arrow.up")
+                    }
+                    .accessibilityIdentifier("lookup.share.text")
+                    if !featureAccess.isUnlocked(.sharePanel) {
+                        Text("\(text(.sharePanel)): \(FeatureAccessChoice.lockedLabel)")
+                            .accessibilityIdentifier("lookup.share.locked")
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(selection.bubble.text)
@@ -151,7 +161,7 @@ struct LookupPanel: View {
                     .accessibilityIdentifier("lookup.translate")
                 }
                 saveButton(lookup.phraseEntry, kind: .phrase, id: "lookup.savePhrase")
-                shareMenu(selection)
+                sharePanelButton()
                 LookupLanguageMenu(lookup: lookup, systemTargets: systemTargets)
             }
             .buttonStyle(.bordered)
@@ -167,32 +177,19 @@ struct LookupPanel: View {
         }
     }
 
-    /// Share (docs/LOOKUP.md, "Share Panel"): the panel around the bubble on
-    /// a card, or the sentence as text. Share Panel asks the feature gate;
-    /// where it's locked, one quiet line says so instead.
-    private func shareMenu(_ selection: LookupSession.Selection) -> some View {
-        Menu {
-            if featureAccess.isUnlocked(.sharePanel) {
-                Button {
-                    panelDraft = lookup.sharePanelDraft()
-                } label: {
-                    Label(text(.sharePanel), panelImage: "photo")
-                }
-                .accessibilityIdentifier("lookup.share.panel")
-            } else {
-                Text(FeatureAccessChoice.lockedLabel)
-                    .accessibilityIdentifier("lookup.share.locked")
-            }
+    /// Share Panel (docs/LOOKUP.md, "Share Panel"): the panel around the
+    /// bubble on a card. It asks the feature gate; where it's locked the
+    /// button isn't shown and the sentence's menu says so in one line.
+    @ViewBuilder
+    private func sharePanelButton() -> some View {
+        if featureAccess.isUnlocked(.sharePanel) {
             Button {
-                sharedText = SharedLookupText(text: selection.bubble.text)
+                panelDraft = lookup.sharePanelDraft()
             } label: {
-                Label(text(.shareText), panelImage: "text.quote")
+                Label(text(.sharePanel), panelImage: "square.and.arrow.up")
             }
-            .accessibilityIdentifier("lookup.share.text")
-        } label: {
-            Label(text(.share), panelImage: "square.and.arrow.up")
+            .accessibilityIdentifier("lookup.share.panel")
         }
-        .accessibilityIdentifier("lookup.share")
     }
 
     /// Save Phrase / Save Word (docs/WORD_LIST.md): the Word List's book,

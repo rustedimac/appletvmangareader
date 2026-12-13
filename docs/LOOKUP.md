@@ -102,9 +102,7 @@ when the word was saved from another page.
 
 ## Share Panel and Share Text
 
-The Share button beside Save Phrase in the Look Up panel opens a menu:
-
-- **Share Panel** opens a crop screen on the page around the held bubble
+- **Share Panel**, the button beside Save Phrase in the Look Up panel, opens a crop screen on the page around the held bubble
   (`SharePanelEditor`). A frame sits around the bubble with room to spare
   (0.6 of the bubble's longer side on every side, at least 0.08 of the page
   width, and at least 0.4 of the page wide and tall), kept on the page.
@@ -123,13 +121,14 @@ The Share button beside Save Phrase in the Look Up panel opens a menu:
   app's appearance. It is a 1080 px wide PNG with no link, no address and no
   other data, handed to the system share sheet. Sharing closes the crop
   screen; Cancel goes back to the panel.
-- **Share Text** shares the bubble's sentence as plain text.
+- **Share Text**, in the sentence's long-press menu beside Copy Sentence,
+  shares the bubble's sentence as plain text.
 
 Any page the reader can open can be shared this way; nothing else is
 checked. Apple TV has no Look Up and no Share. Share Panel asks the feature
 gate (`FeatureAccess`, `.sharePanel`), which every build answers
-"unlocked"; UI tests pass `-paidTier locked` to see the locked menu, where a
-single line takes Share Panel's place and Share Text stays.
+"unlocked"; UI tests pass `-paidTier locked` to see the locked state: the
+button is gone and the sentence's menu says so in one line.
 
 ## Target language
 

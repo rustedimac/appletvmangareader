@@ -46,10 +46,11 @@ final class SharePanelUITests: XCTestCase {
         XCTFail("Look Up panel didn't open:\n\(app.debugDescription)")
     }
 
-    private func openShareMenu() {
-        let share = app.buttons["lookup.share"]
-        XCTAssertTrue(share.waitForExistence(slow: 5), "No Share button in the panel:\n\(app.debugDescription)")
-        share.tap()
+    /// The sentence's long-press menu (Copy Sentence, Share Text).
+    private func openSentenceMenu() {
+        let sentence = element("lookup.sentence")
+        XCTAssertTrue(sentence.waitForExistence(slow: 5), "No sentence:\n\(app.debugDescription)")
+        sentence.press(forDuration: 1.2)
     }
 
     private func attach(_ name: String) {
@@ -59,32 +60,35 @@ final class SharePanelUITests: XCTestCase {
         add(shot)
     }
 
-    /// Share > Share Panel opens the crop screen around the bubble; Share
-    /// opens the system share sheet with the card; Cancel goes back to the
-    /// panel, which stays open.
+    /// Share Panel opens the crop screen around the bubble; Share opens the
+    /// system share sheet with the card; Cancel goes back to the panel,
+    /// which stays open.
     func testSharePanelCropsAroundTheBubbleAndShares() {
         launch()
         openPanel()
-        openShareMenu()
-        let panelItem = app.buttons["lookup.share.panel"]
-        XCTAssertTrue(panelItem.waitForExistence(slow: 5), "No Share Panel in the menu:\n\(app.debugDescription)")
-        XCTAssertTrue(app.buttons["lookup.share.text"].exists, "No Share Text in the menu")
-        panelItem.tap()
+        attach("Look Up panel with Share Panel")
+        let sharePanel = app.buttons["lookup.share.panel"]
+        XCTAssertTrue(sharePanel.waitForExistence(slow: 5), "No Share Panel button:\n\(app.debugDescription)")
+        XCTAssertEqual(sharePanel.frame.height, app.buttons["lookup.savePhrase"].frame.height, accuracy: 1,
+                       "Share Panel isn't the height of Save Phrase")
+        sharePanel.tap()
 
         let crop = element("sharePanel.crop")
         XCTAssertTrue(crop.waitForExistence(slow: 5), "Crop screen didn't open:\n\(app.debugDescription)")
+        attach("Share Panel crop")
         let window = app.windows.firstMatch.frame
         // A frame around the bubble, not the whole page, and inside the screen.
         XCTAssertGreaterThan(crop.frame.width, 44)
         XCTAssertLessThan(crop.frame.width, window.width)
         XCTAssertTrue(window.contains(crop.frame), "Crop \(crop.frame) runs off the screen \(window)")
-        XCTAssertTrue(app.buttons["sharePanel.sentence"].exists, "No Sentence option")
-        attach("Share Panel crop")
+        XCTAssertTrue(element("sharePanel.sentence").exists, "No Sentence option:\n\(app.debugDescription)")
 
         // Moving the frame keeps it on screen.
         crop.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: crop.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.1)))
         XCTAssertTrue(window.contains(element("sharePanel.crop").frame), "A moved crop ran off the screen")
+        element("sharePanel.word").tap()
+        attach("Share Panel crop moved, Word on")
 
         app.buttons["sharePanel.share"].tap()
         let sheet = app.otherElements["ActivityListView"].firstMatch
@@ -100,16 +104,18 @@ final class SharePanelUITests: XCTestCase {
         XCTAssertTrue(element("lookup.panel").exists, "The Look Up panel closed with the crop screen")
     }
 
+    /// Share Text is in the sentence's long-press menu, beside Copy Sentence.
     /// With the feature gate locked (`-paidTier locked`, a test-only switch:
-    /// every build is unlocked), the menu says so in one quiet line instead
-    /// of offering Share Panel; Share Text stays.
+    /// every build is unlocked) Share Panel's button is gone and that menu
+    /// says so in one quiet line; Share Text stays.
     func testLockedGateShowsOneQuietLine() {
         launch(["-paidTier", "locked"])
         openPanel()
-        openShareMenu()
-        XCTAssertTrue(app.buttons["lookup.share.text"].waitForExistence(slow: 5), "No Share Text:\n\(app.debugDescription)")
         XCTAssertFalse(app.buttons["lookup.share.panel"].exists, "Share Panel offered while locked")
+        openSentenceMenu()
+        XCTAssertTrue(app.buttons["lookup.share.text"].waitForExistence(slow: 5), "No Share Text:\n\(app.debugDescription)")
         XCTAssertTrue(element("lookup.share.locked").exists, "No locked line:\n\(app.debugDescription)")
+        attach("Sentence menu, gate locked")
     }
 
     private func dismissShareSheet() {
