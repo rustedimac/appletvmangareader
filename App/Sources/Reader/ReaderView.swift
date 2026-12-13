@@ -38,6 +38,7 @@ struct ReaderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.appIsDark) private var appIsDark
     @State private var session: ReaderSession?
     /// When this reader was asked for (the tap): "Chapter open" times from here.
     @State private var requestedAt = CACurrentMediaTime()
@@ -63,13 +64,21 @@ struct ReaderView: View {
             // EPUB and plain text reflow, so they get the book reader.
             BookReaderView(series: series, chapters: chapters, start: start, server: server,
                            onPictureBook: { pictureBook = true })
+                // The book reader's bars stay dark over every theme.
+                .readerChrome(light: false)
         } else {
             imageReader
+                // Bars and menus follow the page: light over a white page.
+                .readerChrome(light: pageBackground == .white)
         }
     }
 
-    /// The page background (black, white, grey…).
-    private var backdrop: Color { session?.settings.background.color ?? .black }
+    /// The page background (black, white, grey…); Automatic follows the app.
+    private var backdrop: Color { pageBackground.color }
+
+    private var pageBackground: ReaderBackground {
+        (session?.settings.background ?? model.readerSettings(for: series).background).resolved(appIsDark: appIsDark)
+    }
 
     private var imageReader: some View {
         ZStack {
@@ -908,7 +917,6 @@ struct ReaderNoticeBanner: View {
             .padding(.horizontal, Space.l)
             .padding(.vertical, Space.s)
             .background(.regularMaterial, in: Capsule())
-            .environment(\.colorScheme, .dark)
             .padding(.horizontal, Space.l)
             .padding(.top, belowTopBar ? ReaderBarMetrics.height + Space.xs + Space.s : Space.xs)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -1116,7 +1124,7 @@ struct ReaderDownloadCard: View {
 extension ReaderBackground {
     var color: Color {
         switch self {
-        case .black: return .black
+        case .black, .automatic: return .black
         case .gray: return Color(white: 0.2)
         case .white: return .white
         }

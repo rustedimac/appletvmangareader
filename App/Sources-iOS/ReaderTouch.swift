@@ -87,6 +87,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
     @Environment(\.horizontalSizeClass) var sizeClass
+    /// The page's scheme (`readerChrome`), for the popovers this opens.
+    @Environment(\.readerScheme) private var readerScheme
 
     var body: some View {
         ZStack {
@@ -134,7 +136,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         }
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
-        .environment(\.colorScheme, .dark)
         // On glass the system picks the label's vibrancy over the page.
         .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
         .transition(.opacity)
@@ -290,7 +291,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("reader.chrome.fullTitle")
             .presentationCompactAdaptation(.popover)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(readerScheme)
         }
         // Two short lines fit the 44 pt row even at large text sizes.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -368,10 +369,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // which follows Clear/Tinted and Reduce Transparency.
                 // Older: solid, so the page doesn't show through.
                 .readerOptionsBackground(opaque: opaqueOptions)
-                // The reader is dark-backed whatever the system
-                // setting; a popover doesn't inherit the chrome's
-                // scheme, so set it on the presentation.
-                .preferredColorScheme(.dark)
+                // In the page's scheme (`readerChrome`); a popover doesn't
+                // inherit the chrome's, so set it on the presentation.
+                .preferredColorScheme(readerScheme)
                 // iPhone upright: a half-height sheet that only
                 // scrolls, never grows over the page, so changes show
                 // on the page above as they're made (John,
@@ -439,8 +439,8 @@ extension View {
     @ViewBuilder
     func readerOptionsBackground(opaque: Bool = false) -> some View {
         if opaque {
-            // The dark sheet/popover ground (resolved dark: the panel has
-            // `.preferredColorScheme(.dark)`).
+            // The sheet/popover ground, in the page's scheme (the panel
+            // sets `.preferredColorScheme(readerScheme)`).
             presentationBackground(Color(uiColor: .secondarySystemBackground))
         } else if Glass.isAvailable {
             background(ReaderBarMetrics.plate.ignoresSafeArea())
@@ -496,10 +496,10 @@ enum ReaderBarMetrics {
     /// Between the top bar's shapes (Close, the title, the buttons) and
     /// between the Return to page capsule and the page bar.
     static let shapeGap: CGFloat = 10
-    /// The dark plate inside reader glass that holds text (options, Pages):
-    /// glass over a white page is nearly white, and this keeps white text
-    /// above 4.5:1 there.
-    static let plate = Color.black.opacity(0.62)
+    /// The plate inside reader glass that holds text (options, Pages): dark
+    /// under the dark scheme, light under the light one (the page's,
+    /// `readerChrome`), so the text on it stays above 4.5:1 over any page.
+    static let plate = Color(light: UIColor(white: 1, alpha: 0.62), dark: UIColor(white: 0, alpha: 0.62))
 }
 
 /// iOS 26 glass: the bottom bar sits just above the home indicator instead
@@ -725,7 +725,9 @@ struct ReaderPageSlider: View {
             let x = inset + width * (rtl ? 1 - fraction : fraction)
             let size = editing ? Self.thumbDragging : Self.thumb
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.25))
+                // The scheme's label at 25 %: white over a dark page,
+                // black over a white one, like the system slider's track.
+                Capsule().fill(Color.primary.opacity(0.25))
                     .frame(height: Self.track)
                     .padding(.horizontal, inset)
                 Capsule().fill(AppColor.progress)
