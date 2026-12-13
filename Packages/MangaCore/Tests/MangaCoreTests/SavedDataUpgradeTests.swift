@@ -285,6 +285,21 @@ final class SavedDataUpgradeTests: XCTestCase {
         }
     }
 
+    /// A profile that fails to load is read field by field. One broken
+    /// field must cost only that field: every other field of the newest
+    /// snapshot comes back (reading lists, release and search choices too).
+    func testDamagedProfileKeepsEveryOtherField() throws {
+        let json = try XCTUnwrap(SavedJSON.parse(SavedJSON.load(SavedFormats.newestAppState)) as? [String: Any])
+        let profiles = try XCTUnwrap(json["profileData"] as? [String: Any])
+        var profile = try XCTUnwrap(profiles.values.compactMap { $0 as? [String: Any] }.max { $0.count < $1.count })
+        profile["favorites"] = "not a list"
+        let salvaged = try JSONDecoder().decode(SalvagedProfileData.self, from: SavedJSON.data(profile)).data
+        let back = try XCTUnwrap(SavedJSON.parse(JSONEncoder().encode(salvaged)) as? [String: Any])
+        for key in profile.keys where key != "favorites" {
+            XCTAssertFalse(back[key] == nil || back[key] is NSNull, "\(key) is dropped when another field is damaged")
+        }
+    }
+
     /// The newest snapshot names everything stored today, field by field.
     func testNewestAppStateKeepsEverything() throws {
         let (s, outcome) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))

@@ -50,6 +50,9 @@ public final class StateStore: @unchecked Sendable {
     /// The original bytes of state that couldn't be fully read, kept so a
     /// later build can recover them. Never overwritten once set.
     public static let backupKey = "mangareader.appstate.unreadable"
+    /// The newest such bytes when `backupKey` already holds older ones, so a
+    /// second damaged save isn't lost either.
+    public static let latestBackupKey = "mangareader.appstate.unreadable.latest"
     let backing: KeyValueStore
     /// How the last `load()` went: nil for a fresh install.
     public private(set) var lastLoad: LoadResult?
@@ -134,8 +137,11 @@ public final class StateStore: @unchecked Sendable {
     }
 
     private func backUp(_ data: Data) {
-        guard backing.data(forKey: Self.backupKey) == nil else { return }
-        backing.set(data, forKey: Self.backupKey)
+        guard let first = backing.data(forKey: Self.backupKey) else {
+            backing.set(data, forKey: Self.backupKey)
+            return
+        }
+        if first != data { backing.set(data, forKey: Self.latestBackupKey) }
     }
 }
 

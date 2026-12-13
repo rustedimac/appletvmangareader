@@ -263,6 +263,8 @@ final class AppStateUpgradeTests: XCTestCase {
         backing.set(Data("[]".utf8), forKey: StateStore.key)
         _ = store.load()
         XCTAssertEqual(backing.data(forKey: StateStore.backupKey), garbage)
+        // The newer damaged save is kept too, under its own key.
+        XCTAssertEqual(backing.data(forKey: StateStore.latestBackupKey), Data("[]".utf8))
     }
 
     func testStateFromANewerBuildStillLoads() throws {
