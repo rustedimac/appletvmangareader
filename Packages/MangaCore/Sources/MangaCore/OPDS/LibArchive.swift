@@ -69,7 +69,8 @@ public enum LibArchive {
 
     static func readData(_ a: OpaquePointer, expected: Int) throws -> Data {
         var out = Data()
-        if expected > 0 { out.reserveCapacity(expected) }
+        // The size comes from the archive: never reserve past the limit.
+        if expected > 0 { out.reserveCapacity(min(expected, ZipArchive.maxEntryBytes)) }
         var buffer = [UInt8](repeating: 0, count: 256 * 1024)
         while true {
             let n = buffer.withUnsafeMutableBytes { archive_read_data(a, $0.baseAddress, $0.count) }
