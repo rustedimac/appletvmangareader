@@ -796,6 +796,21 @@ final class LibraryBrowsingUITests: XCTestCase {
         scrollDown(until: app.staticTexts["shelf.caughtUp"])
     }
 
+    /// Series left 70 and 100 days ago get a Pick Up Again row under the
+    /// server rows that come before it; one read 30 days ago isn't in it.
+    func testPickUpAgainShowsSeriesLeftSixtyDaysAgo() {
+        launch(["-demoPickUpAgain"])
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
+        let shelf = app.staticTexts["shelf.pickUpAgain"]
+        scrollDown(until: shelf)
+        XCTAssertLessThan(shelf.frame.minY, app.staticTexts["shelf.recentlyUpdated"].frame.minY,
+                          "Pick Up Again comes before Recently Updated by default")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "home-pick-up-again"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testDownFromAnyPosterInLastRowReachesCustomizeHome() {
         launch()
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))

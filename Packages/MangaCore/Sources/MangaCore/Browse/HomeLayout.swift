@@ -1,10 +1,13 @@
 import Foundation
 
-/// A kind of row on the Home screen. Favorites and Up to Date are one row
-/// each; the server feeds get one row per server.
+/// A kind of row on the Home screen. Favorites, Pick Up Again and Up to
+/// Date are one row each; the server feeds get one row per server.
 public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case continueReading
     case favorites
+    /// Series and books started but not read for `PickUpAgain.days`
+    /// (`AppState.pickUpAgain`).
+    case pickUpAgain
     case recentlyUpdated
     case newlyAdded
     case caughtUp
@@ -15,6 +18,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .continueReading: return HomeFeed.continueReading.title
         case .favorites: return "Favorites"
+        case .pickUpAgain: return "Pick Up Again"
         case .recentlyUpdated: return HomeFeed.recentlyUpdated.title
         case .newlyAdded: return HomeFeed.newlyAdded.title
         case .caughtUp: return "Up to Date"
@@ -27,7 +31,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .continueReading: return .continueReading
         case .recentlyUpdated: return .recentlyUpdated
         case .newlyAdded: return .newlyAdded
-        case .favorites, .caughtUp: return nil
+        case .favorites, .pickUpAgain, .caughtUp: return nil
         }
     }
 }
@@ -124,7 +128,7 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     /// Grid (default) or list for a row opened with See All.
     public var seeAllLayout: HomeGridLayout
 
-    public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .recentlyUpdated, .newlyAdded, .caughtUp]
+    public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .pickUpAgain, .recentlyUpdated, .newlyAdded, .caughtUp]
     public static let `default` = HomeLayout()
 
     public init(order: [HomeRowKind] = HomeLayout.defaultOrder, hidden: Set<HomeRowKind> = [],

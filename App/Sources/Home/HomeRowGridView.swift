@@ -143,6 +143,8 @@ struct HomeRowGridView: View {
         switch route.kind {
         case .favorites:
             return model.favorites.map(\.series).filter { model.showsOnHome($0) }
+        case .pickUpAgain:
+            return model.pickUpAgainSeries
         case .caughtUp:
             return model.caughtUpSeries
         case .continueReading, .recentlyUpdated, .newlyAdded:

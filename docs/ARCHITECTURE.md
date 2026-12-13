@@ -649,7 +649,7 @@ hold the accessors.
   `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
-  spinner (Favorites and Up to Date wait too); a background reload keeps
+  spinner (Favorites, Pick Up Again and Up to Date wait too); a background reload keeps
   the old rows until the new set is in. A key's last rows are kept between
   launches (`HomeRowsStore`, `AppModel.homeRows`: `Caches/HomeRows/rows.json`,
   `HomeRowsCache`, a disposable cache, not `AppState`; up to 12 entries,
@@ -714,6 +714,12 @@ hold the accessors.
   or the series is in Up to Date and wasn't read after it got there. A new
   chapter brings it back. Suwayomi's Continue Reading feed skips them
   itself so they don't take the row's places.
+- **Pick Up Again.** `AppState.pickUpAgain`: series and books with saved
+  progress last read `PickUpAgain.days` (60) or more ago, most recently
+  read first, at most 30. Finished ones (the saved listing, or Up to Date),
+  ones removed from Continue Reading and not read since, and servers or
+  libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
+  keeps what is Visible on Home. Reading one again takes it out of the row.
 - **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with
