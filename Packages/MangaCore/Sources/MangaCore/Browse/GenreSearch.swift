@@ -72,19 +72,28 @@ public enum GenreSearch {
     /// on every server that filters by genre; others ignore them.
     public static func facet(_ name: String, on server: MangaServer, also: Set<String>, without: Set<String>,
                              filter: LibraryFilter = .empty, sort: LibrarySort = .titleAscending,
-                             limit: Int = 180) async -> ServerSearchResults {
+                             limit: Int = 180, cache: GenreRefCache? = nil) async -> ServerSearchResults {
         var found = await facet(name, on: server, filter: filter, sort: sort, limit: limit)
         guard found.errorMessage == nil, !found.series.isEmpty,
               server.libraryFilterSupport.contains(.genres) else { return found }
         for other in also.union(without) {
-            let refs = Set(await facet(other, on: server, limit: narrowLimit).series.map(\.ref))
-            found.series.removeAll { refs.contains($0.ref) != also.contains(other) }
+            let key = "\(server.config.id)|\(LibraryFilter.fold(other))"
+            let listed: (refs: Set<SeriesRef>, capped: Bool)
+            if let cached = await cache?.get(key) {
+                listed = cached
+            } else {
+                let series = await facet(other, on: server, limit: narrowLimit + 1).series
+                listed = (Set(series.prefix(narrowLimit).map(\.ref)), series.count > narrowLimit)
+                await cache?.set(key, listed)
+            }
+            if listed.capped { found.narrowedPartly = true }
+            found.series.removeAll { listed.refs.contains($0.ref) != also.contains(other) }
         }
         return found
     }
 
     /// Series per extra name when narrowing a page.
-    static let narrowLimit = 600
+    public static let narrowLimit = 600
 }
 
 public extension SmartListRules {
@@ -99,4 +108,13 @@ public extension SmartListRules {
         }
         return SmartListRules(match: .all, rules: rules)
     }
+}
+
+/// Each extra genre's series per server, kept while a page is open, so
+/// changing its Sort or Filter doesn't list them again.
+public actor GenreRefCache {
+    private var sets: [String: (refs: Set<SeriesRef>, capped: Bool)] = [:]
+    public init() {}
+    func get(_ key: String) -> (refs: Set<SeriesRef>, capped: Bool)? { sets[key] }
+    func set(_ key: String, _ value: (refs: Set<SeriesRef>, capped: Bool)) { sets[key] = value }
 }

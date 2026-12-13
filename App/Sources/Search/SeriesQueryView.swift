@@ -98,6 +98,8 @@ struct SeriesQueryView: View {
     @State private var listName = ""
     @State private var namesList = false
     @State private var savedList: String?
+    @State private var saveFailed = false
+    @State private var narrowCache = GenreRefCache()
     #if os(tvOS)
     /// The first result takes focus once the results are in, so Back goes
     /// back a page instead of leaving the app from the tab bar (John,
@@ -123,6 +125,18 @@ struct SeriesQueryView: View {
                                     defaults: facetDefaults, also: $also, without: $without,
                                     genres: genreChoices.filter { $0 != query.title },
                                     saveAsSmartList: { listName = query.title; namesList = true })
+                    if results.contains(where: \.narrowedPartly) {
+                        Text("Also Has and Without used the first \(GenreSearch.narrowLimit) series of each genre.")
+                            .font(TextStyle.detail)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("facet.narrowedPartly")
+                    }
+                    if saveFailed {
+                        Text("Couldn't save the list. Try another name.")
+                            .font(TextStyle.detail)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("facet.saveFailed")
+                    }
                     if let savedList {
                         Text("Saved “\(savedList)” in Collection > Lists. It shows your Favorites that match.")
                             .font(TextStyle.detail)
@@ -220,7 +234,9 @@ struct SeriesQueryView: View {
 
     private func saveSmartList() {
         let rules = SmartListRules.browsePage(including: [query.title] + also.sorted(), excluding: without.sorted())
-        savedList = model.createSmartList(named: listName, rules: rules)?.name
+        let name = listName.trimmingCharacters(in: .whitespacesAndNewlines)
+        savedList = model.createSmartList(named: name.isEmpty ? query.title : name, rules: rules)?.name
+        saveFailed = savedList == nil
     }
     private var pageFilter: LibraryFilter { filter ?? facetDefaults.filter }
 
@@ -268,7 +284,7 @@ struct SeriesQueryView: View {
                 return
             }
             let found = await GenreSearch.facet(name, on: model.client(for: server), also: also, without: without,
-                                                filter: pageFilter, sort: pageSort)
+                                                filter: pageFilter, sort: pageSort, cache: narrowCache)
             guard !Task.isCancelled else { return }
             results = [found]
         case .search(let text):
@@ -285,12 +301,12 @@ struct SeriesQueryView: View {
             // give a text search, which isn't what a tag means.
             let clients = model.servers.map { model.client(for: $0) }
             let filtering = clients.filter { $0.libraryFilterSupport.contains(.genres) }
-            let (filter, sort, also, without) = (pageFilter, pageSort, also, without)
+            let (filter, sort, also, without, cache) = (pageFilter, pageSort, also, without, narrowCache)
             let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
                 for (index, client) in (filtering.isEmpty ? clients : filtering).enumerated() {
                     group.addTask {
                         (index, await GenreSearch.facet(name, on: client, also: also, without: without,
-                                                        filter: filter, sort: sort))
+                                                        filter: filter, sort: sort, cache: cache))
                     }
                 }
                 var out: [(Int, ServerSearchResults)] = []
