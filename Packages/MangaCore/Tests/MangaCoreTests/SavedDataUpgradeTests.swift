@@ -180,6 +180,11 @@ enum SavedFormats {
         // to `categoryLevels`. Built on the untracked fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-09-content-levels",
+        // Adds the Home layout's `seeAllLayout` (See All as a list, John
+        // 2026-12-08), and Server Name Off where "On Cover" was (removed
+        // that day). Built on the content-levels fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-12-see-all-list",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -352,6 +357,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(browse.home.serverRows, .perServer)
         XCTAssertEqual(browse.home.hidden, [.newlyAdded])
         XCTAssertEqual(browse.home.order.first, .favorites)
+        XCTAssertEqual(browse.home.seeAllLayout, .list)
+        XCTAssertEqual(browse.home.serverLabel, .off)
         XCTAssertEqual(browse.gridDensity, .large)
         XCTAssertEqual(browse.posterCaption, .progress)
         XCTAssertFalse(browse.showsProgressPercent)
@@ -693,7 +700,8 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// version (`backup-v3`) brings back everything, and older ones
     /// (`backup-v1`, from before Home's Continue Reading style, with
     /// Continue Reading as posters; `backup-v2`, from before sparse series
-    /// reader settings) everything they hold.
+    /// reader settings) everything they hold. All three predate See All's
+    /// list and the removal of "On Cover", which the newest state has.
     func testBackupRestoresIntoAFreshInstall() throws {
         // v1 and v2 predate sparse series reader settings and lack the
         // newest fixture's second series override; v3 was exported from it.
@@ -726,6 +734,10 @@ final class SavedDataUpgradeTests: XCTestCase {
                     XCTAssertEqual(override, before.readerOverrides[key], "\(name) \(key)")
                 }
                 var expected = before.browse?.home
+                // Every backup predates See All's list (2026-12-08), and
+                // their "On Cover" server name reads as Under Title.
+                expected?.seeAllLayout = .grid
+                expected?.serverLabel = .underTitle
                 if name == "backup-v1", let restoredHome = after.browse?.home {
                     // Not in a v1 backup: the restored layout keeps the default.
                     XCTAssertEqual(restoredHome.continueReadingStyle, .posters, profile.name)
