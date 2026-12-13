@@ -52,8 +52,12 @@ struct KavitaSeriesDTO: Decodable {
     var pagesRead: Int?
     var libraryId: Int?
     var libraryName: String?
+    /// `created` and `lastChapterAdded` are the server's local time with no
+    /// zone; the `…Utc` twins (newer Kavita) are the same moments in UTC.
     var created: Date?
+    var createdUtc: Date?
     var lastChapterAdded: Date?
+    var lastChapterAddedUtc: Date?
     /// When this user last read the series (On Deck's order).
     var latestReadDate: Date?
     /// `MangaFormat`: Image 0, Archive 1, Unknown 2, Epub 3, Pdf 4.
@@ -129,6 +133,7 @@ struct KavitaChapterDTO: Decodable {
     var titleName: String?
     var volumeId: Int?
     var created: Date?
+    var createdUtc: Date?
     var lastModifiedUtc: Date?
     var lastReadingProgressUtc: Date?
     var files: [KavitaMangaFileDTO]?
