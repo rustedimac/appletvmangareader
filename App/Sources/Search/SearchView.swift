@@ -102,6 +102,10 @@ struct SearchView: View {
                                  openSeries: { path.append($0) })
                 if showsHint { hint }
             }
+            .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
+                                action: "Clear All", actionID: "search.confirmClearRecents") {
+                model.clearRecentSearches()
+            }
         case .recents:
             SearchRecentsList(recents: model.recentSearches, open: open,
                               remove: { model.removeRecentSearch($0) },
@@ -147,10 +151,10 @@ struct SearchView: View {
                         .playOpensReader(entry.kind == .series ? entry.series : nil)
                         .contextMenu {
                             Button(role: .destructive) { model.removeRecentSearch(entry.id) } label: { Label("Remove", panelImage: "trash") }
-                            Button(role: .destructive) { model.clearRecentSearches() } label: { Label("Clear All", panelImage: "trash") }
+                            Button(role: .destructive) { confirmsClearRecents = true } label: { Label("Clear All", panelImage: "trash") }
                         }
                 }
-                Button("Clear All", role: .destructive) { model.clearRecentSearches() }
+                Button("Clear All", role: .destructive) { confirmsClearRecents = true }
                     .accessibilityIdentifier("search.clearRecents")
             }
             .accessibilityElement(children: .contain)
