@@ -185,6 +185,10 @@ enum SavedFormats {
         // that day). Built on the content-levels fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-12-see-all-list",
+        // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
+        // by Volume on series pages). Built on the content-levels fixture,
+        // so the newest covers everything.
+        "appstate-v1-2026-12-12-group-by-volume",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
