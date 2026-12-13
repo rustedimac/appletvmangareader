@@ -122,9 +122,10 @@ never saved, so guests leave no history or stats behind.
     History, and comes back when read again.
   - Reading Time: over All Time it empties the reading log and the
     sittings; over a day range it drops those days; over Last Hour it
-    drops the sittings whose last page turn is in the hour and takes
-    their time, pages and chapters off their days. Chapters counted with
-    no sitting (books) stay in that case.
+    drops the sittings that began in the hour, cuts one that was under
+    way back to its share from before the hour (time, pages and chapters
+    in proportion), and takes what went off the days. Chapters counted
+    with no sitting (books) stay in that case.
   - Progress, read chapters, favorites and bookmarks are never touched,
     so Chapters Read, Series Read and Up to Date keep their counts.
   - Tests: `HistoryClearTests`, `BookmarksUITests.testClearHistoryAsksFirst`

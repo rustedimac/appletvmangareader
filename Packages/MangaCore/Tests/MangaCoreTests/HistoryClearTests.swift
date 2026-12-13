@@ -123,6 +123,24 @@ final class HistoryClearTests: XCTestCase {
         XCTAssertEqual(activity.sessions(on: "2026-12-08").first.flatMap(activity.seriesKey(of:)), series("1").ref.storageKey)
     }
 
+    /// A sitting under way when the hour began keeps its share from
+    /// before it, and the day's totals stay the sum of what is left.
+    func testLastHourKeepsTheEarlierPartOfALongSitting() {
+        for minute in [50, 58] { read("1", at: date(8, 13, minute)) }
+        for minute in [6, 14, 22] { read("1", at: date(8, 14, minute)) }
+        XCTAssertEqual(activity.sessions(on: "2026-12-08").count, 1, "one sitting, 13:40 or so to 14:22")
+        clear(ClearChoices(range: .lastHour, history: false, readingTime: true), at: date(8, 15))
+        let left = activity.sessions(on: "2026-12-08")
+        XCTAssertEqual(left.count, 1, "the part before 14:00 stays")
+        XCTAssertEqual(left.first?.end, 13 * 60 + 59)
+        let day = activity.day("2026-12-08")
+        XCTAssertGreaterThan(day.seconds, 0)
+        XCTAssertLessThan(day.seconds, 3000)
+        XCTAssertEqual(day.seconds, left.first?.seconds ?? -1, accuracy: 0.001)
+        XCTAssertEqual(day.pages, left.first?.pages)
+        XCTAssertEqual(day.chapters, left.first?.chapters)
+    }
+
     func testLastHourAcrossMidnightReachesYesterday() {
         read("1", at: date(7, 23, 50))
         read("2", at: date(7, 20))

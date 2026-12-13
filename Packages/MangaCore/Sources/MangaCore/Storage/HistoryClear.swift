@@ -114,7 +114,10 @@ public extension AppState {
 extension ReadingActivity {
     /// Takes the reading from `start` through `end` out of the log. With
     /// `wholeDays`, every day from `start`'s on is dropped. Without, only
-    /// sittings whose last page turn is after `start`: each comes off its
+    /// the reading after `start`: a sitting that began after it goes
+    /// whole, and one that was under way keeps its share from before
+    /// `start` (time and pages in proportion, since a sitting doesn't say
+    /// when inside it each page was read). What goes comes off the
     /// device's day, and a day left with nothing is dropped. Reading that
     /// has no sitting (chapters finished in a book) stays in that case.
     mutating func removeReading(from start: Date, through end: Date, wholeDays: Bool, calendar: Calendar = .current) {
@@ -127,20 +130,38 @@ extension ReadingActivity {
         for key in Set([Self.dayKey(for: start, calendar: calendar), Self.dayKey(for: end, calendar: calendar)]) {
             guard let day = Self.date(fromDayKey: key, calendar: calendar), let devices = sessions[key] else { continue }
             for (device, list) in devices {
-                // A sitting's end is the minute of its last page turn, so
-                // it counts as lasting through that minute.
-                let (gone, kept) = list.reduce(into: ([ReadingSession](), [ReadingSession]())) { out, session in
+                var kept: [ReadingSession] = []
+                var gone = ReadingDay.zero
+                for session in list {
+                    // A sitting's end is the minute of its last page turn,
+                    // so it counts as lasting through that minute.
+                    let began = day.addingTimeInterval(Double(session.start) * 60)
                     let ended = day.addingTimeInterval(Double(session.end + 1) * 60)
-                    if ended > start { out.0.append(session) } else { out.1.append(session) }
+                    if ended <= start {
+                        kept.append(session)
+                    } else if began >= start {
+                        gone.seconds += session.seconds
+                        gone.pages += session.pages
+                        gone.chapters += session.chapters
+                    } else {
+                        let share = start.timeIntervalSince(began) / ended.timeIntervalSince(began)
+                        var before = session
+                        before.end = max(session.start, Int(start.timeIntervalSince(day) / 60) - 1)
+                        before.seconds = session.seconds * share
+                        before.pages = Int(Double(session.pages) * share)
+                        before.chapters = Int(Double(session.chapters) * share)
+                        gone.seconds += session.seconds - before.seconds
+                        gone.pages += session.pages - before.pages
+                        gone.chapters += session.chapters - before.chapters
+                        kept.append(before)
+                    }
                 }
-                guard !gone.isEmpty else { continue }
+                guard kept != list else { continue }
                 sessions[key]?[device] = kept.isEmpty ? nil : kept
                 var left = days[key]?[device] ?? .zero
-                for session in gone {
-                    left.seconds = max(left.seconds - session.seconds, 0)
-                    left.pages = max(left.pages - session.pages, 0)
-                    left.chapters = max(left.chapters - session.chapters, 0)
-                }
+                left.seconds = max(left.seconds - gone.seconds, 0)
+                left.pages = max(left.pages - gone.pages, 0)
+                left.chapters = max(left.chapters - gone.chapters, 0)
                 days[key]?[device] = left.isEmpty ? nil : left
             }
             if sessions[key]?.isEmpty == true { sessions[key] = nil }
