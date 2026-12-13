@@ -7,7 +7,7 @@ import MangaCore
 /// up the same (docs/DOWNLOADS.md §1): a download arrow, a dashed ring
 /// while queued, the progress ring with a stop square (a spinning arc for
 /// a one-file book, the still dashed ring under Reduce Motion), a check
-/// when it's on the device, a red retry arrow when it failed.
+/// when it's on the device, an orange retry arrow when it failed.
 struct DownloadStatusGlyph: View {
     enum Style {
         /// Series page: tapping a running download stops (deletes) it.
