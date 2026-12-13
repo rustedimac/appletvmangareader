@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ChapterGridUITests LargeScreenLayoutUITests/testLargeCanvasPostersAndTitles
+Commit: 0157f9aaa432a6f95562b8aa2fa574bc643ce3d1
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49117892414
+Tests passed: no (exit 65)
