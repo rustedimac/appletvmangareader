@@ -254,6 +254,7 @@ private struct SeriesDetailContent: View {
     private var page: some View {
         List {
             Section { header.plainListRow() }
+                .modifier(NoListSectionSideMargins())
             if let detail {
                 if !model.bookmarks(for: series.ref).isEmpty {
                     Section {
@@ -263,6 +264,7 @@ private struct SeriesDetailContent: View {
                             .padding(.top, Space.l)
                             .plainListRow()
                     }
+                    .modifier(NoListSectionSideMargins())
                 }
                 chapterSections(shown(detail), all: detail)
             } else if let errorMessage {
@@ -272,12 +274,14 @@ private struct SeriesDetailContent: View {
                         .padding(.top, Space.l)
                         .plainListRow()
                 }
+                .modifier(NoListSectionSideMargins())
             } else {
                 Section {
                     ProgressView().frame(maxWidth: .infinity)
                         .padding(.top, Space.l)
                         .plainListRow()
                 }
+                .modifier(NoListSectionSideMargins())
             }
         }
         .listStyle(.insetGrouped)
@@ -1036,6 +1040,7 @@ private struct SeriesDetailContent: View {
                     .padding(.top, Space.xl)
                     .plainListRow()
             }
+            .modifier(NoListSectionSideMargins())
         } else {
             let chapters = detail.displayChapters(newestFirst: newestFirst)
             let showsGroups = all.showsChapterGroups
@@ -1063,6 +1068,7 @@ private struct SeriesDetailContent: View {
                 .padding(.bottom, Space.s)
                 .plainListRow()
             }
+            .modifier(NoListSectionSideMargins())
             if let sections = volumeSections(chapters) {
                 // Group by Volume: a card per volume under its header.
                 ForEach(sections) { section in
@@ -1072,6 +1078,7 @@ private struct SeriesDetailContent: View {
                                      markUnread: { bulk(.volume(section, read: false)) })
                             .plainListRow()
                     }
+                    .modifier(NoListSectionSideMargins())
                     chapterCard(section.chapters, detail: detail, showsGroups: showsGroups, showsGrid: showsGrid)
                 }
             } else {
@@ -1085,12 +1092,14 @@ private struct SeriesDetailContent: View {
     private func chapterCard(_ chapters: [Chapter], detail: SeriesDetail, showsGroups: Bool, showsGrid: Bool) -> some View {
         if showsGrid {
             Section { chapterGrid(chapters, detail: detail).plainListRow() }
+                .modifier(NoListSectionSideMargins())
         } else {
             Section {
                 ForEach(chapters) { chapter in
                     chapterRow(chapter, detail: detail, showsGroups: showsGroups)
                 }
             }
+            .modifier(NoListSectionSideMargins())
         }
     }
     #else
