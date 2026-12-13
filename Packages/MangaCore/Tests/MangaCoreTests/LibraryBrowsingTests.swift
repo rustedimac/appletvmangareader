@@ -256,7 +256,6 @@ final class LibrarySortTests: XCTestCase {
         XCTAssertEqual(old.gridOrder, .leftToRight)
         let match = LibraryDefaults(gridOrder: .automatic)
         XCTAssertEqual(try JSONDecoder().decode(LibraryDefaults.self, from: JSONEncoder().encode(match)), match)
-        XCTAssertEqual(String(decoding: try JSONEncoder().encode(LibraryDefaults.default), as: UTF8.self), "{}")
     }
 
     func testDictatedSearchLosesPunctuation() {

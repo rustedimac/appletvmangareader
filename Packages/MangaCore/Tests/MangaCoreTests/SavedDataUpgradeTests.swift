@@ -185,6 +185,10 @@ enum SavedFormats {
         // that day). Built on the content-levels fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-12-see-all-list",
+        // Shelf Direction defaults to Left to Right (John 2026-12-13); Match
+        // Reading is now written out ("automatic"). Built on the see-all-list
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-shelf-direction",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -418,6 +422,18 @@ final class SavedDataUpgradeTests: XCTestCase {
         let orchard = SeriesRef(serverID: kavita, seriesID: "31")
         XCTAssertFalse(new.isFavorite(orchard, profile: me))
         XCTAssertEqual(new.readingListIDs(containing: orchard, profile: me), Set(lists.map(\.id)))
+    }
+
+    /// A profile that never picked a Shelf Direction (saved before
+    /// 2026-12-13 with nothing, which was Match Reading) loads as Left to
+    /// Right; a Match Reading the new build writes out stays.
+    func testShelfDirectionLoads() throws {
+        let me = UUID(uuidString: F.meID)!.uuidString, kid = UUID(uuidString: F.kidID)!.uuidString
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-see-all-list"))
+        XCTAssertEqual(old.profileData[kid]?.browse.libraryDefaults.gridOrder, .leftToRight, "no Shelf Direction saved")
+        XCTAssertEqual(old.profileData[me]?.browse.libraryDefaults.gridOrder, .leftToRight)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-shelf-direction"))
+        XCTAssertEqual(new.profileData[me]?.browse.libraryDefaults.gridOrder, .automatic)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.

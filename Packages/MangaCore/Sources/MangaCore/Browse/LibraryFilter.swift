@@ -263,7 +263,8 @@ public struct LibraryDefaults: Codable, Hashable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         if sort != .default { try c.encode(sort, forKey: .sort) }
-        if gridOrder != .leftToRight { try c.encode(gridOrder, forKey: .gridOrder) }
+        // Always written: older builds read a missing value as Match Reading.
+        try c.encode(gridOrder, forKey: .gridOrder)
         if !filter.isEmpty { try c.encode(filter, forKey: .filter) }
     }
 
