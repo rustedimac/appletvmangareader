@@ -521,4 +521,14 @@ final class MockOPDSTransportTests: XCTestCase {
         let found = try await client.search("paper")
         XCTAssertEqual(found.map(\.title), ["Paper Moon Post 1"])
     }
+
+    /// Kavita's pse:lastRead is its zero-based page; Komga's counts from one.
+    func testLastReadFollowsTheServersCounting() {
+        let book = try! JSONDecoder().decode(OPDSBook.self, from: Data(#"{"title":"B","count":20,"lastRead":6,"authors":[]}"#.utf8))
+        let ref = SeriesRef(serverID: UUID(), seriesID: "b:x")
+        XCTAssertEqual(OPDSClient.chapter(book, seriesRef: ref, number: 1).lastPageRead, 5)
+        XCTAssertEqual(OPDSClient.chapter(book, seriesRef: ref, number: 1, lastReadFromZero: true).lastPageRead, 6)
+        let kavita = ServerConfig(kind: .opds, name: "K", baseURL: URL(string: "http://k.example:5000/api/opds/abc")!)
+        XCTAssertTrue(OPDSClient(config: kavita, username: nil, password: nil, transport: MockTransport()).lastReadCountsFromZero)
+    }
 }

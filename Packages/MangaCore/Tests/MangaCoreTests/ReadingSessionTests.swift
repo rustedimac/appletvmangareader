@@ -145,6 +145,52 @@ final class ReadingSessionTests: XCTestCase {
         XCTAssertLessThan(bytes, 120_000, "\(bytes) bytes")
     }
 
+    /// Three heavy years: the two finished ones save compressed, one block
+    /// a year, and every sitting comes back. The same log saves the same
+    /// bytes, and a damaged block costs only its own year.
+    func testFinishedYearsSaveCompressedAndKeepEverything() throws {
+        ReadingActivity.writesArchive = true
+        defer { ReadingActivity.writesArchive = false }
+        var a = ReadingActivity(deviceID: "7D2C1E4F-0000-4A7B-9C3D-0000000000D1")
+        let start = calendar.date(from: DateComponents(year: 2024, month: 1, day: 1, hour: 8))!
+        for day in 0..<(365 * 3) {
+            for sitting in 0..<6 {
+                let at = start.addingTimeInterval(Double(day) * 86_400 + Double(sitting) * 7_200 + Double(day % 17) * 61)
+                a.add(ReadingDay(seconds: Double(1_500 + sitting * 37 + day % 13), pages: 60, chapters: 3),
+                      series: "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|\((day * 7 + sitting * 3) % 40)", at: at, calendar: calendar)
+            }
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = try encoder.encode(a)
+        let back = try JSONDecoder().decode(ReadingActivity.self, from: data)
+        XCTAssertEqual(back, a, "every day and sitting comes back")
+        XCTAssertEqual(try encoder.encode(back), data, "the same log saves the same bytes")
+
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let archive = try XCTUnwrap(object["archive"] as? [String: String])
+        XCTAssertEqual(archive.keys.sorted(), ["2024", "2025"])
+        XCTAssertTrue((object["days"] as? [String: Any])?.keys.allSatisfy { $0.hasPrefix("2026") } == true, "the newest year stays plain")
+        // Plain, three such years are about 320 KB; each finished year
+        // adds about 22 KB on top of the plain newest one (about 108 KB).
+        XCTAssertLessThan(data.count, 160_000, "\(data.count) bytes")
+
+        var damaged = object
+        damaged["archive"] = ["2024": Data("not lzfse".utf8).base64EncodedString(), "2025": archive["2025"]!]
+        let partial = try JSONDecoder().decode(ReadingActivity.self, from: JSONSerialization.data(withJSONObject: damaged))
+        XCTAssertFalse(partial.days.keys.contains { $0.hasPrefix("2024") })
+        XCTAssertEqual(partial.days.filter { !$0.key.hasPrefix("2024") }, a.days.filter { !$0.key.hasPrefix("2024") })
+        XCTAssertEqual(partial.sessions.filter { !$0.key.hasPrefix("2024") }, a.sessions.filter { !$0.key.hasPrefix("2024") })
+        XCTAssertEqual(partial.seriesKeys, a.seriesKeys)
+
+        // Switched off (as shipped for now): every year saves plain again,
+        // which any build reads.
+        ReadingActivity.writesArchive = false
+        let plain = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(back)) as? [String: Any])
+        XCTAssertNil(plain["archive"])
+        XCTAssertEqual(try JSONDecoder().decode(ReadingActivity.self, from: JSONSerialization.data(withJSONObject: plain)), a)
+    }
+
     // MARK: State
 
     func testClearingEmptiesTheSittingsToo() {

@@ -70,9 +70,40 @@ public final class DownloadStore: @unchecked Sendable {
         try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
         Self.excludeFromBackup(directory)
         let url = directory.appendingPathComponent("index.json")
-        var index = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder.downloads.decode(DownloadIndex.self, from: $0) } ?? DownloadIndex()
+        let raw = try? Data(contentsOf: url)
+        let saved = raw.flatMap { try? JSONDecoder.downloads.decode(DownloadIndex.self, from: $0) }
+        var index = saved ?? DownloadIndex()
         index.resetInterrupted()
         _index = index
+        // Only against an index read whole: one that failed, came back
+        // empty, or dropped entries it couldn't read (damage, a newer
+        // build's format) would make good downloads look like leftovers.
+        if let saved, !saved.entries.isEmpty,
+           let object = raw.flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any],
+           (object["entries"] as? [Any])?.count == saved.entries.count {
+            sweepOrphans()
+        }
+    }
+
+    /// Removes server, series and chapter folders the index doesn't name:
+    /// left by a crash between dropping an entry and deleting its files.
+    func sweepOrphans() {
+        let keys = Array(_index.entries.keys)
+        func paths(_ urls: [URL]) -> Set<String> { Set(urls.map(\.standardizedFileURL.path)) }
+        let servers = paths(keys.map { directory.appendingPathComponent($0.serverID.uuidString, isDirectory: true) })
+        let series = paths(keys.map { seriesDirectory($0.seriesRef) })
+        let chapters = paths(keys.map(chapterDirectory))
+        func folders(in url: URL) -> [URL] {
+            ((try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
+                .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        }
+        for server in folders(in: directory) {
+            guard servers.contains(server.standardizedFileURL.path) else { try? fm.removeItem(at: server); continue }
+            for s in folders(in: server) {
+                guard series.contains(s.standardizedFileURL.path) else { try? fm.removeItem(at: s); continue }
+                for c in folders(in: s) where !chapters.contains(c.standardizedFileURL.path) { try? fm.removeItem(at: c) }
+            }
+        }
     }
 
     // MARK: Index
@@ -258,8 +289,11 @@ public final class DownloadStore: @unchecked Sendable {
     /// Deletes the files of chapters the index no longer holds, and a
     /// series folder once no chapter of it is left.
     public func deleteFiles(_ keys: [DownloadKey]) {
-        let remaining = index
-        for key in keys { try? fm.removeItem(at: chapterDirectory(key)) }
+        // Under the lock and against the index as it is now: a chapter or
+        // series downloaded again meanwhile keeps its files.
+        lock.lock(); defer { lock.unlock() }
+        let remaining = _index
+        for key in keys where remaining.entries[key] == nil { try? fm.removeItem(at: chapterDirectory(key)) }
         for ref in Set(keys.map(\.seriesRef)) {
             let stillHas = remaining.entries.keys.contains { $0.seriesRef == ref }
             if !stillHas { try? fm.removeItem(at: seriesDirectory(ref)) }
