@@ -182,6 +182,18 @@ struct ServerLibraryView: View {
     @State private var barWidth: CGFloat = 0
     #endif
 
+    /// Room under the grid's last row. Under the On Deck bar or the iPad
+    /// menu, their own room (with its air) already clears the page's end,
+    /// so only a little more: the two together left a third of an iPhone
+    /// landscape screen empty (PR #493 check, 2026-12-13).
+    private var endRoom: CGFloat {
+        #if os(iOS)
+        menuClearance > 0 ? Space.s : Space.xl
+        #else
+        Space.xl
+        #endif
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             #if os(tvOS)
@@ -441,7 +453,7 @@ struct ServerLibraryView: View {
                     }
                 }
             }
-            .padding(.bottom, 60)
+            .padding(.bottom, endRoom)
             // Apple TV: Back scrolls up before it goes to the tab bar or
             // back to the server list, onto the open library's chip.
             .backScrollsToTop(focusTop: focusSelectedCategory)

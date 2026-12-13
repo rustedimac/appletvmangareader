@@ -139,18 +139,29 @@ final class OnDeckUITests: XCTestCase {
             XCUIDevice.shared.orientation = orientation
             launch(["-demoOnDeck", "-uiTestingTab", "settings"])
             XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
-            // Swipe until the page stops moving.
-            var lastLabels: [String] = []
-            for _ in 0..<25 {
-                app.swipeUp(velocity: .fast)
-                let labels = app.cells.allElementsBoundByIndex.filter(\.isHittable).map(\.label)
-                if labels == lastLabels { break }
-                lastLabels = labels
+            let window = app.windows.firstMatch.frame
+            // Drags from above the bar, not `swipeUp`: on iOS 27.2 that
+            // didn't scroll Settings in iPhone landscape. Stop once three
+            // drags in a row move nothing.
+            let top = barFrame.minY
+            let from = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: window.midX, dy: top - 20))
+            let to = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: window.midX, dy: max(top - 20 - window.height * 0.6, window.minY + 60)))
+            var still = 0
+            var lastFrames: [CGRect] = []
+            for _ in 0..<40 where still < 3 {
+                from.press(forDuration: 0.05, thenDragTo: to)
+                let frames = app.cells.allElementsBoundByIndex.map(\.frame)
+                still = frames == lastFrames ? still + 1 : 0
+                lastFrames = frames
             }
             sleep(1)
-            // The page's rows, not the tab bar's.
-            let tabBarTop = app.tabBars.firstMatch.frame.minY
-            let rows = app.cells.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty && $0.frame.minY < tabBarTop }
+            // The page's rows, not a tab bar's (iPad has none: its menu
+            // floats at the window's bottom).
+            let tabBar = app.tabBars.firstMatch
+            let pageBottom = tabBar.exists ? tabBar.frame.minY : window.maxY
+            let rows = app.cells.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty && $0.frame.minY < pageBottom }
             let lowest = rows.map(\.frame.maxY).max() ?? 0
             XCTAssertGreaterThan(lowest, 0, "No Settings rows:\n\(app.debugDescription)")
             XCTAssertLessThanOrEqual(lowest, barFrame.minY,
