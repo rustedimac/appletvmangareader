@@ -29,10 +29,21 @@ final class SharePanelCropTests: XCTestCase {
         XCTAssertGreaterThan(crop.maxX, bubble.maxX)
         XCTAssertLessThan(crop.y, bubble.y)
         XCTAssertGreaterThan(crop.maxY, bubble.maxY)
-        // At least 0.6 of the bubble's longer side (225 px) on every side, in pixels.
+        // At least 0.08 of the page's width (80 px; half the bubble's shorter
+        // side is only 50 px) on every side, in pixels.
         let left = (bubble.x - crop.x) * 1000, top = (bubble.y - crop.y) * 1500
-        XCTAssertGreaterThanOrEqual(left, 135 - 1e-6)
-        XCTAssertGreaterThanOrEqual(top, 135 - 1e-6)
+        XCTAssertGreaterThanOrEqual(left, 80 - 1e-6)
+        XCTAssertGreaterThanOrEqual(top, 80 - 1e-6)
+    }
+
+    func testAWideLineGetsATightFrame() {
+        // A speech line across most of the page, one line tall: the frame
+        // hugs it rather than growing by its length.
+        let line = TextBox(x: 0.1, y: 0.6, width: 0.7, height: 0.06)
+        let region = TextBox(x: 0, y: 0, width: 1, height: 1)
+        let crop = SharePanelCrop.initial(bubble: line, region: region, pixelWidth: 1000, pixelHeight: 1500)
+        XCTAssertEqual(crop.width, 0.86, accuracy: 1e-6)
+        XCTAssertEqual(crop.height * 1500, 400, accuracy: 1e-6)
         XCTAssertGreaterThanOrEqual(crop.x, 0)
         XCTAssertLessThanOrEqual(crop.maxX, 1 + 1e-9)
     }

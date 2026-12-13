@@ -104,7 +104,7 @@ when the word was saved from another page.
 
 - **Share Panel**, the button beside Save Phrase in the Look Up panel, opens a crop screen on the page around the held bubble
   (`SharePanelEditor`). A frame sits around the bubble with room to spare
-  (0.6 of the bubble's longer side on every side, at least 0.08 of the page
+  (half the bubble's shorter side on every side, at least 0.08 of the page
   width, and at least 0.4 of the page wide and tall), kept on the page.
   Drag a corner to resize it (never below 0.12 of the page width) or drag
   inside it to move it (`SharePanelCrop` in MangaCore). The crop is taken

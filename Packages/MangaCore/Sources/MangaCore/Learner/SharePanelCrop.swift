@@ -18,8 +18,9 @@ public enum SharePanelCrop {
     /// The window's height in page widths on such a page.
     public static let windowHeight = 1.5
     /// Space around the bubble in the first crop: this share of the
-    /// bubble's longer side, and at least `minPadding` of the page's width.
-    public static let padding = 0.6
+    /// bubble's shorter side, and at least `minPadding` of the page's width.
+    /// (The longer side made a wide speech line's frame most of the page.)
+    public static let padding = 0.5
     public static let minPadding = 0.08
     /// The first crop is at least this share of the window's width wide and tall.
     public static let minStart = 0.4
@@ -45,7 +46,7 @@ public enum SharePanelCrop {
         guard pixelWidth > 0, pixelHeight > 0 else { return region }
         // In pixels, so the padding is the same across and down.
         let bw = bubble.width * pixelWidth, bh = bubble.height * pixelHeight
-        let pad = max(padding * max(bw, bh), minPadding * pixelWidth)
+        let pad = max(padding * min(bw, bh), minPadding * pixelWidth)
         let least = minStart * region.width * pixelWidth
         let w = min(max(bw + 2 * pad, least), region.width * pixelWidth)
         let h = min(max(bh + 2 * pad, least), region.height * pixelHeight)

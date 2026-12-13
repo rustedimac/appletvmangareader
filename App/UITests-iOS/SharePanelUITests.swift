@@ -94,6 +94,7 @@ final class SharePanelUITests: XCTestCase {
         let sheet = app.otherElements["ActivityListView"].firstMatch
         let shown = sheet.waitForExistence(slow: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(slow: 2)
         XCTAssertTrue(shown || app.buttons["Copy"].exists, "Share didn't open the share sheet:\n\(app.debugDescription)")
+        sleep(2) // the sheet slides in and draws the card's thumbnail
         attach("Share Panel share sheet")
         dismissShareSheet()
 
