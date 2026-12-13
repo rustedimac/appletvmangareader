@@ -27,8 +27,14 @@ viewer to the bottom row right above the menu in a widget form."
   it. The tab bar is measured (`TabBarProbe`): in landscape its safe area
   starts higher than its top, and a fixed inset left the bar 40 pt up and
   wider than the tab bar.
-  It is each tab's bottom safe-area inset, so every page scrolls its end
-  clear of it, as in Apple Music.
+  It floats over the tab's pages, and while it shows every page leaves
+  room at its end for it (`ipadTabMenuClearance`, set to the bar's height
+  above the safe area plus `phoneAir`, applied by each page's margin rule
+  inside its NavigationStack), so the last row scrolls clear of it, as in
+  Apple Music (John, 2026-12-13). A safe-area inset on the tab didn't reach
+  Forms, Lists or pushed pages. Its place follows the tab bar only once
+  the tab bar settles for a layout (window and text size): following the
+  tab bar's bounce on every tab tap made it shake (John, 2026-12-13).
 - **iPad** (floating menu, `IPadTabMenu`): always the left of the bottom row
   (John, 2026-12-05), on the menu's line and as tall as it, from the leading
   edge (`IPadTabMenuMetrics.edge`). Its width is the room up to the menu's
@@ -37,10 +43,11 @@ viewer to the bottom row right above the menu in a widget form."
   truncates. Never above or over the menu, so tabs need no extra room.
 - Hidden while the keyboard is up, like the tab bar.
 - **Legible over any page:** both lines are primary text (grey is faint on
-  glass). On iPhone with iOS 26 or later the bar is each tab's safe-area bar
-  (`safeAreaBar`), so pages scrolling under it get the system's soft scroll
-  edge, as under the tab bar; in landscape poster titles had shown through
-  the glass beside the bar's text (2026-12-13).
+  glass). On iOS 26 or later the page's end room is an empty safe-area bar
+  (`BottomClearance`) with the soft scroll edge, so what scrolls under the
+  bar (and the iPad menu) is softened as under the tab bar; in landscape
+  poster titles had shown through the glass beside the bar's text
+  (2026-12-13).
 
 ## Where it says you are (`OnDeckLabel`)
 

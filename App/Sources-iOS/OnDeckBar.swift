@@ -240,6 +240,9 @@ enum OnDeckMetrics {
     static let phoneMaximumWidth: CGFloat = 560
     /// iPhone: from the bar to the tab bar under it.
     static let phoneGapAboveTabBar: CGFloat = 8
+    /// iPhone: between the bar's top and the end of a page scrolled all
+    /// the way down.
+    static let phoneAir: CGFloat = 16
     /// iPad: the bar takes the room left of the menu, up to this; narrower
     /// windows (iPad mini upright) shrink it and the text truncates.
     static let padMaximumWidth: CGFloat = 400

@@ -131,6 +131,27 @@ final class OnDeckUITests: XCTestCase {
     }
 
     /// A page's end scrolls clear of the bar: the last poster row ends above it.
+    /// Forms and pushed pages leave room too (John, 2026-12-13: Settings'
+    /// last rows sat under the bar by its whole height): Settings' version
+    /// line, scrolled all the way down, ends above the bar.
+    func testSettingsEndsAboveTheBar() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            launch(["-demoOnDeck", "-uiTestingTab", "settings"])
+            XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
+            let version = element("settings.version")
+            for _ in 0..<12 where !(version.exists && version.isHittable) {
+                app.swipeUp(velocity: .fast)
+            }
+            app.swipeUp(velocity: .fast)
+            sleep(1)
+            XCTAssertTrue(version.exists, "No version line:\n\(app.debugDescription)")
+            XCTAssertLessThanOrEqual(version.frame.maxY, barFrame.minY,
+                                     "\(orientation.rawValue): the version line ends at \(version.frame.maxY), under the bar at \(barFrame.minY)")
+            app.terminate()
+        }
+    }
+
     func testPagesScrollClearOfTheBar() {
         launch(["-demoOnDeck", "-uiTestingTab", "library"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")

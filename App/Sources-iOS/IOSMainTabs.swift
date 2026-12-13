@@ -248,10 +248,11 @@ final class BottomChrome {
     }
 }
 
-/// One tab's screen: the window's real size class, the iPad menu's room
-/// (`ipadTabMenuClearance`; the On Deck bar shares the menu's row, so it
-/// needs none of its own), or the iPhone On Deck bar as the bottom inset. Reads the model and the
-/// measured chrome itself, so it redraws when either changes.
+/// One tab's screen: the window's real size class, and the room every page
+/// leaves at its end (`ipadTabMenuClearance`): the iPad menu's (the On Deck
+/// bar shares the menu's row, so it needs none of its own), or on iPhone the
+/// On Deck bar's while it shows. Reads the model and the measured chrome
+/// itself, so it redraws when either changes.
 private struct TabScreen<Content: View>: View {
     let bottom: BottomChrome
     let usesMenu: Bool
@@ -265,13 +266,33 @@ private struct TabScreen<Content: View>: View {
 
     private var entry: OnDeckEntry? { bottom.keyboardShown ? nil : model.onDeckEntry }
 
+    /// The room at each page's end: the iPad menu's, or on iPhone the On
+    /// Deck bar's height above the safe area's bottom plus some air.
+    private var clearance: CGFloat {
+        if usesMenu { return IPadTabMenuMetrics.clearance }
+        guard entry != nil else { return 0 }
+        return OnDeckMetrics.phoneHeight + OnDeckMetrics.phoneGapAboveTabBar - lift + OnDeckMetrics.phoneAir
+    }
+
+    /// How far the tab bar's top is below the safe area's bottom (iPhone
+    /// landscape), which moves the bar down onto it.
+    private var lift: CGFloat {
+        let bar = bottom.tabBar
+        return bar.width > 0 && insetFrame.width > 0 ? bar.minY - insetFrame.maxY : 0
+    }
+
     var body: some View {
         content
             .environment(\.horizontalSizeClass, sizeClass)
-            .environment(\.ipadTabMenuClearance, usesMenu ? IPadTabMenuMetrics.clearance : 0)
+            .environment(\.ipadTabMenuClearance, clearance)
             .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
             .background { if !usesMenu { TabBarProbe { bottom.reportTabBar($0, layout: $1, settled: $2) } } }
-            .modifier(PhoneOnDeckInset { if !usesMenu, let entry { phoneBar(entry) } })
+            // An overlay, with the page's room from `clearance` (applied by
+            // each page's margin rule, inside its NavigationStack): a
+            // safe-area inset here, outside the stack, didn't reach Forms,
+            // Lists and pushed pages, whose last rows ended under the bar
+            // (Settings by its whole height; John, 2026-12-13).
+            .overlay(alignment: .bottom) { if !usesMenu, let entry { phoneBar(entry) } }
     }
 
     /// iPhone (and iPad in a compact window): as wide as the tab bar and
@@ -286,7 +307,6 @@ private struct TabScreen<Content: View>: View {
         let fallback = min(insetFrame.width - 2 * OnDeckMetrics.phoneSideInset, OnDeckMetrics.phoneMaximumWidth)
         let width = measured ? min(bar.width, insetFrame.width - 2 * OnDeckMetrics.phoneSideInset) : fallback
         let dx = measured ? bar.midX - insetFrame.midX : 0
-        let lift = measured ? bar.minY - insetFrame.maxY : 0
         return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
                          onDismiss: onDismiss)
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -422,29 +442,5 @@ private struct TabBarProbe: UIViewRepresentable {
             }
             return nil
         }
-    }
-}
-
-/// The iPhone On Deck bar as each tab's bottom inset. On iOS 26 and later
-/// it's a safe-area bar, so pages scrolling under it get the system's soft
-/// scroll edge, as under the tab bar: in landscape the bar sits over poster
-/// titles, and through plain glass they showed beside its own text (PR #492
-/// check, 2026-12-13). Before iOS 26 it is a plain inset on a material,
-/// which is opaque enough.
-private struct PhoneOnDeckInset<Bar: View>: ViewModifier {
-    @ViewBuilder let bar: Bar
-
-    func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            content
-                .scrollEdgeEffectStyle(.soft, for: .bottom)
-                .safeAreaBar(edge: .bottom, spacing: 0) { bar }
-        } else {
-            content.safeAreaInset(edge: .bottom, spacing: 0) { bar }
-        }
-        #else
-        content.safeAreaInset(edge: .bottom, spacing: 0) { bar }
-        #endif
     }
 }
