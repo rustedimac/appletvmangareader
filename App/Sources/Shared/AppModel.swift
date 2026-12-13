@@ -818,10 +818,13 @@ final class AppModel {
                 // The server didn't get it (offline): queue the marks like a
                 // chapter finished in the reader, so the server's older copy
                 // doesn't bring them back unread and the retry pushes them.
-                // Finished marks don't count toward the queue's cap.
+                // Finished marks don't count toward the queue's cap. Only
+                // chapters still read here: an Undo tapped while the server
+                // call waited has put the others back, and queuing them
+                // would push them read anyway.
                 let now = Date()
                 update {
-                    for chapter in chapters {
+                    for chapter in chapters where $0.hasRead(ref, chapterID: chapter.id, profile: profile) {
                         $0.queuePending(PendingProgress(chapterID: chapter.id, page: max(chapter.pageCount - 1, 0),
                                                         completed: true, at: now), for: ref, profile: profile)
                     }
