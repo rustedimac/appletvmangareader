@@ -80,6 +80,33 @@ final class VolumeGroupsUITests: XCTestCase {
         XCTAssertTrue(header("volume-1-0").waitForExistence(slow: 5), "Back on the default: grouped")
     }
 
+    private func waitFor(_ element: XCUIElement, _ predicate: String, timeout: TimeInterval = 10) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: predicate), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout * ciSlow) == .completed
+    }
+
+    /// Mark Volume as Unread from the header's hold menu clears the
+    /// volume's places, and Undo brings them back (`-demoProgress`:
+    /// chapters 1 and 2 read, chapter 3 at page 6).
+    func testMarkVolumeUnreadCanBeUndone() {
+        launch(["-demoProgress"])
+        scrollToVolumes()
+        let first = app.buttons["chapter.7-1"]
+        XCTAssertTrue(waitFor(first, "value == 'read'"), "Chapter 1 should start read")
+        header("volume-1-0").press(forDuration: 1.2)
+        let item = app.buttons["Mark Volume as Unread"].firstMatch
+        XCTAssertTrue(item.waitForExistence(slow: 5), "No Mark Volume as Unread")
+        item.tap()
+        XCTAssertTrue(waitFor(first, "value == 'unread'"), "Volume 1 wasn't marked unread")
+        XCTAssertTrue(waitFor(app.buttons["chapter.7-3"], "value == 'in progress'"), "Volume 2 must keep its place")
+        let button = app.buttons["undo.button"]
+        XCTAssertTrue(button.waitForExistence(slow: 5), "No Undo notice")
+        XCTAssertEqual(app.descendants(matching: .any)["undo.text"].label, "Marked Volume 1 unread")
+        button.tap()
+        XCTAssertTrue(waitFor(first, "value == 'read'"), "Undo didn't bring back chapter 1")
+        XCTAssertTrue(waitFor(app.buttons["chapter.7-2"], "value == 'read'"), "Undo didn't bring back chapter 2")
+    }
+
     func testVolumesInDark() {
         launch(["-uiTestingAppearance", "dark"])
         scrollToVolumes()

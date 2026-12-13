@@ -102,11 +102,14 @@ private struct SeriesDetailContent: View {
         case read([Chapter], previous: Bool)
         /// The whole series; the chapters that were read or started, to put back.
         case seriesUnread(hadProgress: [Chapter])
+        /// One volume (Group by Volume): its chapters, read or unread.
+        case volume(VolumeSection, read: Bool)
 
         var id: String {
             switch self {
             case .read(let c, let previous): return "read-\(previous)-\(c.count)"
             case .seriesUnread: return "unread"
+            case .volume(let v, let read): return "volume-\(v.id)-\(read)"
             }
         }
 
@@ -116,6 +119,7 @@ private struct SeriesDetailContent: View {
             switch self {
             case .read(let c, _): return "Marked \(Self.chapters(c.count)) read"
             case .seriesUnread: return "Marked the series unread"
+            case .volume(let v, let read): return "Marked \(v.title) \(read ? "read" : "unread")"
             }
         }
 
@@ -124,6 +128,7 @@ private struct SeriesDetailContent: View {
             case .read(let c, true): return "Mark \(Self.chapters(c.count)) before this one as read?"
             case .read: return "Mark the whole series as read?"
             case .seriesUnread: return "Mark the whole series as unread?"
+            case .volume(let v, let read): return "Mark \(v.title) as \(read ? "read" : "unread")?"
             }
         }
 
@@ -131,6 +136,8 @@ private struct SeriesDetailContent: View {
             switch self {
             case .read(let c, _): return "\(Self.chapters(c.count)) will show as read."
             case .seriesUnread: return "Every chapter shows as unread and your place in the series is cleared."
+            case .volume(let v, true): return "\(Self.chapters(v.chapters.count)) will show as read."
+            case .volume: return "Its chapters show as unread and your place in them is cleared."
             }
         }
 
@@ -138,6 +145,7 @@ private struct SeriesDetailContent: View {
             switch self {
             case .read: return "Mark as Read"
             case .seriesUnread: return "Mark as Unread"
+            case .volume(_, let read): return read ? "Mark as Read" : "Mark as Unread"
             }
         }
     }
@@ -862,8 +870,8 @@ private struct SeriesDetailContent: View {
                     // Group by Volume: a card per volume under its header.
                     ForEach(sections) { section in
                         VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
-                                     markRead: { markRead(section.chapters.filter { !$0.isRead }) },
-                                     markUnread: { markUnread(section.chapters) })
+                                     markRead: { bulk(.volume(section, read: true)) },
+                                     markUnread: { bulk(.volume(section, read: false)) })
                         ForEach(section.chapters) { chapter in
                             chapterRow(chapter, detail: detail, showsGroups: showsGroups,
                                        first: chapter.id == section.chapters.first?.id,
@@ -1132,6 +1140,13 @@ private struct SeriesDetailContent: View {
         case .seriesUnread(let hadProgress):
             changed = hadProgress
             markUnread(nil)
+        case .volume(let v, true):
+            changed = v.chapters.filter { !$0.isRead }
+            markRead(changed)
+        case .volume(let v, false):
+            // Undo puts back the places these chapters had.
+            changed = v.chapters.filter { $0.isRead || $0.lastPageRead > 0 }
+            markUnread(v.chapters)
         }
         guard !Platform.isTV else { return }
         let libraryID = summary.libraryID
