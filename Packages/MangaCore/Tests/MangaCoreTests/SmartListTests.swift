@@ -171,8 +171,8 @@ final class SmartListTests: XCTestCase {
         XCTAssertFalse(list.isSmart)
 
         // A rule that can't be read costs only that rule.
-        let json = #"{"match":"any","rules":[{"values":["Drama"]},{"field":"genre","values":["Mystery"]}]}"#
-        let rules = try JSONDecoder().decode(SmartListRules.self, from: Data(json.utf8))
+        let ruleJSON = #"{"match":"any","rules":[{"values":["Drama"]},{"field":"genre","values":["Mystery"]}]}"#
+        let rules = try JSONDecoder().decode(SmartListRules.self, from: Data(ruleJSON.utf8))
         XCTAssertEqual(rules.rules.map(\.values), [["Mystery"]])
         XCTAssertEqual(rules.match, .any)
     }
