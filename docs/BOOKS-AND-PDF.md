@@ -264,8 +264,12 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 - **Loading safely.** Pages load under the app's `atobook:` scheme
   (`BookWebResources`): a book on the device reads only files inside its
   own folder; a Kavita page fetches from the server address the app was
-  given, signed in. Web addresses never load (`BookWebRules`), links don't
-  navigate, and the book's scripts are off. The page takes no touches:
+  given, signed in. Web addresses never load (`BookWebRules`; if those
+  rules can't be compiled, the book opens in the native renderer instead),
+  `dns-prefetch` and `preconnect` links are removed and DNS prefetching is
+  off, links don't navigate, and the book's scripts are off. If iOS ends
+  WebKit's page process in the background, the page loads again at the
+  same place. The page takes no touches:
   taps, swipes and holds go to the reader's own controls.
 - **VoiceOver.** `book.page` reads the text on the screen page.
 - **Open time** is measured from the reader appearing to the first page on

@@ -805,6 +805,9 @@ extension BookReaderSession {
                     return .failed
                 }
                 guard let document else { return .noDocument }
+                // Without the rules that block the web, a book could call
+                // out: it opens in the native renderer instead.
+                guard !BookWebRules.forceMissing, await BookWebRules.list() != nil else { return .noDocument }
                 guard let self, await self.waitForViewport(), self.chapter.id == chapter.id,
                       !Task.isCancelled else { return .failed }
                 let entry = await BookWebPool.shared.take()

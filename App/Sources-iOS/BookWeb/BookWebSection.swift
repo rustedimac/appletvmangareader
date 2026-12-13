@@ -89,7 +89,7 @@ final class BookWebSection: NSObject, BookPages {
                 }
                 navigation = webView.load(URLRequest(url: address))
             case .html(let html, let base):
-                navigation = webView.loadHTMLString(html, baseURL: resources.address(of: base))
+                navigation = webView.loadHTMLString(BookWebResources.withoutLookAheads(html), baseURL: resources.address(of: base))
             }
         }
         BookOpenTiming.mark("loaded")
