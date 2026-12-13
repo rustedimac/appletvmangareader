@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SharePanelUITests
+Commit: a09c254623f6b8306c3df5c2888a709f66891694
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49062073161
+Tests passed: yes
