@@ -9,10 +9,12 @@ final class ChapterProgressStripTests: XCTestCase {
         Chapter(id: title, seriesRef: ref, title: title, number: number, pageCount: 20, chapterNumber: chapterNumber)
     }
 
-    func testLabelPrefersServerNumberThenTitleThenPlace() {
+    func testLabelPrefersServerNumberThenTitleThenVolumeThenPlace() {
         XCTAssertEqual(ChapterProgressStrip.label(for: chapter("Anything", number: 3, chapterNumber: 12), at: 0), "12")
         XCTAssertEqual(ChapterProgressStrip.label(for: chapter("x", number: 3, chapterNumber: 10.5), at: 0), "10.5")
         XCTAssertEqual(ChapterProgressStrip.label(for: chapter("Vol. 2 Ch. 14 - The Pier", number: 3), at: 0), "14")
+        XCTAssertEqual(ChapterProgressStrip.label(for: chapter("Volume 5", number: 1), at: 0), "Vol. 5")
+        XCTAssertEqual(ChapterProgressStrip.label(for: chapter("Vol. 2 Ch. 14", number: 3), at: 0), "14")
         XCTAssertEqual(ChapterProgressStrip.label(for: chapter("The Pier", number: 3), at: 4), "5")
     }
 

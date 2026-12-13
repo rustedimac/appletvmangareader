@@ -77,7 +77,8 @@ struct ReaderProgressStrip: View {
         // Page 1 on the right for right-to-left manga, as on the slider.
         .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Chapter \(content.current)"))
+        // A volume label already says "Vol."; a bare number is a chapter.
+        .accessibilityLabel(Text(content.current.hasPrefix("Vol.") ? content.current : "Chapter \(content.current)"))
         .accessibilityValue(Text("\(Int((content.fraction * 100).rounded())) percent"))
         .accessibilityIdentifier("reader.progressStrip")
     }

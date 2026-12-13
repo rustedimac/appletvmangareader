@@ -39,13 +39,18 @@ public enum ChapterProgressStrip {
 
     /// A chapter's number as people know it: the server's own chapter
     /// number, else the number in its title ("Chapter 12", "Ch. 12",
-    /// "#12"), else its place in the list (`index` is zero-based).
+    /// "#12"), else the volume in its title ("Vol. 5" for a whole-volume
+    /// file), else its place in the list (`index` is zero-based).
     public static func label(for chapter: Chapter, at index: Int) -> String {
         if let number = chapter.chapterNumber, number.isFinite, number >= 0 {
             return OnDeckLabel.format(number)
         }
         if let number = OnDeckLabel.chapterNumber(in: chapter.title) {
             return OnDeckLabel.format(number)
+        }
+        // A whole-volume file ("Volume 5"), as On Deck names it.
+        if let volume = OnDeckLabel.volumeNumber(in: chapter.title) {
+            return "Vol. \(volume)"
         }
         return String(index + 1)
     }
