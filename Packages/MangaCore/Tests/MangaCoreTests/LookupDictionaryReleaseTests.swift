@@ -192,4 +192,13 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         XCTAssertEqual(LookupDictionaryFiles.dateLabel(version: "20261129", locale: Locale(identifier: "en_US")), "November 29, 2026")
         XCTAssertEqual(LookupDictionaryFiles.dateLabel(version: "fixture"), "fixture")
     }
+
+    /// Unpacking stops past `limit` (the manifest's size), so a wrong file
+    /// can't fill the disk before its checksum is checked.
+    func testInflateStopsPastTheLimit() throws {
+        let source = directory.appendingPathComponent("c.gz"), destination = directory.appendingPathComponent("c.out")
+        try gzip(Data(repeating: 0, count: 1_000_000), name: nil).write(to: source)
+        XCTAssertThrowsError(try Gzip.inflate(source, to: destination, limit: 100_000))
+        XCTAssertEqual(try Gzip.inflate(source, to: destination, limit: 1_000_000), 1_000_000)
+    }
 }

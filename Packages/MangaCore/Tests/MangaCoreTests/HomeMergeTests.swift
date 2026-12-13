@@ -140,10 +140,73 @@ final class HomeMergeTests: XCTestCase {
         XCTAssertEqual(newer.serverLabel, .underTitle)
     }
 
+    /// "On Cover" was removed (John, 2026-12-08): a saved one reads as
+    /// Under Title, which isn't written, and nothing else changes.
+    func testRemovedOnCoverServerLabelReadsAsUnderTitle() throws {
+        let json = #"{"order":["newlyAdded"],"hidden":[],"serverRows":"perServer","serverLabel":"onCover"}"#
+        let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(json.utf8))
+        XCTAssertEqual(layout.serverLabel, .underTitle)
+        XCTAssertEqual(layout.serverRows, .perServer)
+        XCTAssertEqual(layout.order, [.newlyAdded])
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(layout), as: UTF8.self).contains("serverLabel"))
+        XCTAssertEqual(PosterServerLabel.allCases.map(\.title), ["Under Title", "Off"])
+    }
+
+    /// Row per Server splits Recently Updated and Newly Added, never
+    /// Continue Reading (John, 2026-12-08).
+    func testContinueReadingStaysOneRowWithRowPerServer() {
+        var layout = HomeLayout()
+        XCTAssertTrue(HomeRowKind.allCases.allSatisfy(layout.mergesServers))
+        layout.serverRows = .perServer
+        XCTAssertTrue(layout.mergesServers(.continueReading))
+        XCTAssertFalse(layout.mergesServers(.recentlyUpdated))
+        XCTAssertFalse(layout.mergesServers(.newlyAdded))
+    }
+
+    /// See All's grid/list switch: Grid by default and not written, List
+    /// saved, kept by Reset Home Rows, and an unknown value reads as Grid.
+    func testSeeAllLayoutDefaultsToGridAndRoundTrips() throws {
+        var layout = HomeLayout()
+        XCTAssertEqual(layout.seeAllLayout, .grid)
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(layout), as: UTF8.self).contains("seeAllLayout"))
+        layout.seeAllLayout = .list
+        XCTAssertFalse(layout.isDefault)
+        XCTAssertTrue(layout.rowsAreDefault)
+        XCTAssertEqual(try JSONDecoder().decode(HomeLayout.self, from: JSONEncoder().encode(layout)), layout)
+        layout.setHidden(.favorites, true)
+        layout.resetRows()
+        XCTAssertEqual(layout.seeAllLayout, .list, "Reset Home Rows keeps the See All layout")
+        let future = try JSONDecoder().decode(HomeLayout.self, from: Data(#"{"seeAllLayout":"carousel"}"#.utf8))
+        XCTAssertEqual(future.seeAllLayout, .grid)
+    }
+
+    /// A profile that picked List as its poster size before 2026-12-08
+    /// gets Normal posters and See All as a list; its libraries' own
+    /// layouts stay, and the move is saved, so it happens once.
+    func testSavedListPosterSizeMovesToSeeAll() throws {
+        let json = #"{"posterLayout":"list","libraries":{"A|1":{"display":"list"}}}"#
+        let prefs = try JSONDecoder().decode(BrowsePreferences.self, from: Data(json.utf8))
+        XCTAssertEqual(prefs.gridDensity, .standard)
+        XCTAssertEqual(prefs.home.seeAllLayout, .list)
+        XCTAssertEqual(prefs.libraries["A|1"]?.display, .list, "a library's own List stays")
+        let saved = String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self)
+        XCTAssertFalse(saved.contains("posterLayout"), saved)
+        XCTAssertEqual(try JSONDecoder().decode(BrowsePreferences.self, from: Data(saved.utf8)), prefs)
+        // The old Small size ("compact") was a List too.
+        let compact = try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"posterLayout":"compact"}"#.utf8))
+        XCTAssertEqual(compact.gridDensity, .standard)
+        XCTAssertEqual(compact.home.seeAllLayout, .list)
+        // Large stays Large, and See All stays a grid.
+        let large = try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"posterLayout":"large"}"#.utf8))
+        XCTAssertEqual(large.gridDensity, .large)
+        XCTAssertEqual(large.home.seeAllLayout, .grid)
+        XCTAssertEqual(GridDensity.posterSizes.map(\.sizeTitle), ["Normal", "Large"])
+    }
+
     func testServerOptionsRoundTripAndSurviveRowReset() throws {
         var layout = HomeLayout()
         layout.serverRows = .perServer
-        layout.serverLabel = .onCover
+        layout.serverLabel = .off
         layout.move(.newlyAdded, by: -3)
         XCTAssertFalse(layout.isDefault)
         let decoded = try JSONDecoder().decode(HomeLayout.self, from: JSONEncoder().encode(layout))
@@ -152,7 +215,7 @@ final class HomeMergeTests: XCTestCase {
         layout.resetRows()
         XCTAssertTrue(layout.rowsAreDefault)
         XCTAssertEqual(layout.serverRows, .perServer, "Reset Home Rows keeps the server options")
-        XCTAssertEqual(layout.serverLabel, .onCover)
+        XCTAssertEqual(layout.serverLabel, .off)
         XCTAssertFalse(layout.isDefault)
 
         // Default options aren't written, so older builds read the same JSON.

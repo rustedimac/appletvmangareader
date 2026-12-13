@@ -65,7 +65,10 @@ extension AppModel {
         let ref = detail.summary.ref
         let profile = activeProfile.id
         guard let client = bookmarkClient(for: ref),
-              let remote = try? await client.bookmarks(seriesID: ref.seriesID) else { return }
+              let remote = try? await client.bookmarks(seriesID: ref.seriesID),
+              // Switched profile while waiting: these are the old profile's
+              // server bookmarks, and the local ones read below the new one's.
+              activeProfile.id == profile else { return }
         let merged = BookmarkSync.merge(local: bookmarks(for: ref), server: remote,
                                         granularity: client.bookmarkGranularity,
                                         series: { $0 == ref.seriesID ? detail.summary : nil })
@@ -83,6 +86,7 @@ extension AppModel {
             let probe = SeriesRef(serverID: server.id, seriesID: "")
             guard let client = bookmarkClient(for: probe),
                   let remote = try? await client.allBookmarks() else { continue }
+            guard activeProfile.id == profile else { return } // switched profile while waiting
             let local = bookmarks.filter { $0.series.ref.serverID == server.id }
             let favorites = Dictionary(favoriteSeries(on: server.id).map { ($0.series.ref.seriesID, $0.series) },
                                        uniquingKeysWith: { a, _ in a })

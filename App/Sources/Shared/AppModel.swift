@@ -473,14 +473,6 @@ final class AppModel {
         update { $0.setServerSettings(settings, profile: profile, server: server.id) }
     }
 
-    /// Makes a server everyone's or the active profile's only
-    /// (docs/SERVERS.md, "All users or just you").
-    func setServerOnlyForMe(_ onlyForMe: Bool, _ server: ServerConfig) {
-        let owner = onlyForMe ? activeProfile.id : nil
-        update { $0.setServerScope(server.id, onlyFor: owner) }
-        resetClients()
-    }
-
     /// Turns a server off or on for the active profile only.
     func setServerTurnedOff(_ off: Bool, _ server: ServerConfig) {
         let profile = activeProfile.id
@@ -1168,8 +1160,10 @@ final class AppModel {
     /// with nil, which also turns "Ask for PIN to Open" off everywhere.
     /// `kind` is how it will be entered from now on: the number pad, or a
     /// blind sequence of remote presses (`PINKind.buttons`).
-    func setParentalPIN(_ pin: String?, kind: PINKind = .digits) {
-        pins.setParentalPIN(pin, kind: kind)
+    /// False when the Keychain refused it: nothing else changes then.
+    @discardableResult
+    func setParentalPIN(_ pin: String?, kind: PINKind = .digits) -> Bool {
+        guard pins.setParentalPIN(pin, kind: kind) else { return false }
         pinRevision += 1
         if pin == nil {
             update { s in for p in s.profiles { s.setRequiresPINToOpen(false, profile: p.id) } }
@@ -1177,6 +1171,7 @@ final class AppModel {
         } else {
             locks.markUnlocked(activeProfile.id)
         }
+        return true
     }
 
     /// Checks an administrator login for a forgotten-PIN reset. UI tests

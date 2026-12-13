@@ -569,9 +569,16 @@ actor SMB2Client {
         let r = try await request(Command.read, w.data, charge: charge)
         if r.status == Status.endOfFile { return Data() }
         guard r.status == Status.success else { throw Self.error(r.status, doing: "reading a file") }
-        let dataOffset = Int(r.message[r.message.startIndex + r.body + 2])
-        let dataLength = Int(r.message.le32(r.body + 4))
-        return r.message.slice(dataOffset, dataLength)
+        return try Self.readData(r.message, body: r.body)
+    }
+
+    /// The bytes a READ reply carries. A reply too short to hold the READ
+    /// fields is an error, not a crash.
+    static func readData(_ message: Data, body: Int) throws -> Data {
+        guard message.count >= body + 8 else { throw FolderError("The server sent a short answer to a file read.") }
+        let dataOffset = Int(message[message.startIndex + body + 2])
+        let dataLength = Int(message.le32(body + 4))
+        return message.slice(dataOffset, dataLength)
     }
 
     // MARK: Messages
