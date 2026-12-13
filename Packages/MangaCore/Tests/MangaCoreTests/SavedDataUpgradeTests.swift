@@ -195,8 +195,12 @@ enum SavedFormats {
         // Adds `serverAddedAt` and `latestChapterAt` to series summaries
         // (the Newly Added and Newly Updated sorts of Favorites and Lists)
         // on a favorite and a listed series. Built on the favorite-mark
-        // fixture, so the newest covers everything.
+        // fixture.
         "appstate-v1-2026-12-12-server-dates",
+        // Adds a favorite's saved `facts` and a smart list (`rules`).
+        // Built on the server-dates fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-13-smart-lists",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -229,6 +233,8 @@ enum SavedFormats {
         "profileData.*.readingLists.lists[].items[].ref",
         "profileData.*.readingLists.lists[].items[].ref.serverID",
         "profileData.*.readingLists.lists[].items[].ref.seriesID",
+        // A smart list rule is known by the field it looks at.
+        "profileData.*.readingLists.lists[].rules.rules[].field",
         "profileData.*.readingLists.series.*.ref", "profileData.*.readingLists.series.*.ref.serverID",
         "profileData.*.readingLists.series.*.ref.seriesID",
         // Where the profile is: without these there is no position.
@@ -586,6 +592,20 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
     }
 
+    /// A smart list's rules and the details saved with a favorite come
+    /// back after a restart.
+    func testSmartListsSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let list = try XCTUnwrap(data.readingLists?.lists.first { $0.name == "Mysteries" })
+        XCTAssertTrue(list.isSmart)
+        XCTAssertEqual(list.rules?.limit, 25)
+        XCTAssertEqual(list.rules?.rules.map(\.summary), ["Genre is Mystery", "Rating at least 4"])
+        let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
+        XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
+                                          language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -593,9 +613,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (state, _) = try decodeState(data)
         // A library's level reaches a filter from `ContentRules` for one
         // server at a time; it's never saved in the filter itself.
+        // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
+        // only in memory (not in its `CodingKeys`); the check below shows
+        // nothing new is written.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
-                          "ContentFilter.mildCategoryLevels"])
+                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))

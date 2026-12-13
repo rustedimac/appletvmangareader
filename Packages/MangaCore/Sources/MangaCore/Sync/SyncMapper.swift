@@ -488,6 +488,8 @@ struct SyncedReadingList: Codable, Equatable {
     var order: Int
     var createdAt: Date
     var modifiedAt: Date?
+    /// A smart list's rules (it has no items).
+    var rules: SmartListRules?
 
     init(_ list: ReadingList, series: [String: SeriesSummary]) {
         name = list.name
@@ -500,6 +502,7 @@ struct SyncedReadingList: Codable, Equatable {
         order = list.order
         createdAt = list.createdAt
         modifiedAt = list.modifiedAt
+        rules = list.rules
     }
 
     func list(id: UUID) -> ReadingList {
@@ -507,7 +510,7 @@ struct SyncedReadingList: Codable, Equatable {
         let unique = items.filter { seen.insert($0.series.ref).inserted }
         return ReadingList(id: id, name: ReadingList.cleanName(name) ?? ReadingList.untitledName,
                            items: unique.map { ReadingListItem(ref: $0.series.ref, addedAt: $0.addedAt) },
-                           sort: sort, order: order, createdAt: createdAt, modifiedAt: modifiedAt)
+                           sort: sort, order: order, createdAt: createdAt, modifiedAt: modifiedAt, rules: rules)
     }
 }
 
