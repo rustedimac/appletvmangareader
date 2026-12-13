@@ -113,10 +113,12 @@ when the word was saved from another page.
 - **Panel borders.** When the crop screen opens, Vision's rectangle
   detection (on the device) looks for drawn panel borders in the picture
   (`SharePanelBorders`). If one holds the bubble (at least 0.8 of it, since
-  bubbles often break the border), is at least 1.5 times the bubble's area
-  and less than 0.9 of what the screen shows, the smallest such panel
-  becomes the frame, 0.01 of the width outside its border so the drawn line
-  stays in, unless the frame was already moved. A dragged corner within
+  bubbles often break the border), is at least 4 times the area of the
+  bubble's text (so not the drawn balloon around it) and less than 0.9 of
+  what the screen shows, the smallest such panel becomes the frame (the
+  outer edge where Vision finds both edges of a thick line), 0.01 of the
+  width outside its border so the drawn line stays in, unless the frame was
+  already moved. A dragged corner within
   0.03 of the width of any found border lands on it. With no border found
   the padded box stays.
 - **Vertical reader.** The held page is joined to the chapter's pages above

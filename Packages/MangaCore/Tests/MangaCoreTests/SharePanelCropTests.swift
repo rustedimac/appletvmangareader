@@ -104,7 +104,8 @@ final class SharePanelCropTests: XCTestCase {
         let panel = TextBox(x: 0.5, y: 0.1, width: 0.45, height: 0.4)
         let rects = [
             page,                                                        // the page's edge
-            TextBox(x: 0.6, y: 0.2, width: 0.1, height: 0.15),           // the bubble's own outline
+            TextBox(x: 0.6, y: 0.2, width: 0.1, height: 0.15),           // the bubble itself
+            TextBox(x: 0.57, y: 0.17, width: 0.16, height: 0.23),        // its drawn balloon (2.5x)
             TextBox(x: 0.05, y: 0.1, width: 0.4, height: 0.4),           // another panel
             TextBox(x: 0.45, y: 0.05, width: 0.52, height: 0.6),         // a bigger box around it
             panel,
@@ -114,6 +115,9 @@ final class SharePanelCropTests: XCTestCase {
         let breaking = TextBox(x: 0.6, y: 0.08, width: 0.1, height: 0.15)
         XCTAssertEqual(SharePanelCrop.panel(around: breaking, among: [panel], region: page), panel)
         XCTAssertNil(SharePanelCrop.panel(around: bubble, among: [rects[2]], region: page))
+        // Both edges of a thick border line: the outer one.
+        let outer = TextBox(x: 0.49, y: 0.09, width: 0.47, height: 0.42)
+        XCTAssertEqual(SharePanelCrop.panel(around: bubble, among: [panel, outer], region: page), outer)
     }
 
     func testAFramedPanelKeepsItsBorderLine() {

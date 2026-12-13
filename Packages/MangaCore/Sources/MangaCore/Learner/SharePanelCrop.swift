@@ -86,8 +86,9 @@ public enum SharePanelCrop {
     /// A rectangle Vision found counts as the bubble's panel when it holds
     /// at least this share of the bubble (bubbles often break the border)...
     public static let panelHoldsBubble = 0.8
-    /// ...is at least this many times the bubble's area (not the bubble's own outline)...
-    public static let panelOverBubble = 1.5
+    /// ...is at least this many times the bubble's area (Look Up's bubble is
+    /// the text; its drawn balloon is often 2 to 3 times that, a panel more)...
+    public static let panelOverBubble = 4.0
     /// ...and covers less than this share of the window (not the page's edge).
     public static let panelUnderWindow = 0.9
     /// Room outside a panel's border, as a share of the window's width, so
@@ -96,13 +97,22 @@ public enum SharePanelCrop {
     /// A dragged corner this close to a border (share of the window's width) lands on it.
     public static let snapDistance = 0.03
 
-    /// The smallest of `rects` (page fractions) that is the bubble's panel, or nil.
+    /// The smallest of `rects` (page fractions) that is the bubble's panel,
+    /// or nil. Vision finds both edges of a thick border line: of rectangles
+    /// within `snapDistance` of it on every side, the outermost counts.
     public static func panel(around bubble: TextBox, among rects: [TextBox], region: TextBox) -> TextBox? {
-        rects.filter { rect in
+        let panels = rects.filter { rect in
             (rect.intersection(bubble)?.area ?? 0) >= panelHoldsBubble * bubble.area
                 && rect.area >= panelOverBubble * bubble.area
                 && rect.area < panelUnderWindow * region.area
-        }.min { $0.area < $1.area }
+        }
+        guard let inner = panels.min(by: { $0.area < $1.area }) else { return nil }
+        let reach = snapDistance * region.width
+        return panels.filter { rect in
+            rect.x <= inner.x && rect.y <= inner.y && rect.maxX >= inner.maxX && rect.maxY >= inner.maxY
+                && inner.x - rect.x <= reach && inner.y - rect.y <= reach
+                && rect.maxX - inner.maxX <= reach && rect.maxY - inner.maxY <= reach
+        }.max { $0.area < $1.area }
     }
 
     /// A panel with `borderRoom` around it, kept inside the window: the
