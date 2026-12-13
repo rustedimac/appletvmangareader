@@ -95,9 +95,14 @@ private struct DeviceStyleProbe: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard let scene = window?.windowScene, scene !== self.scene else { return }
+            let scene = window?.windowScene
+            guard scene !== self.scene else { return }
+            // Off the old scene first (also when the reader closes: a
+            // UIView's deinit can't call UIKit).
             if let registration, let old = self.scene { old.unregisterForTraitChanges(registration) }
+            registration = nil
             self.scene = scene
+            guard let scene else { return }
             report(scene)
             registration = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (scene: UIWindowScene, _) in
                 self?.report(scene)
@@ -107,10 +112,6 @@ private struct DeviceStyleProbe: UIViewRepresentable {
         private func report(_ scene: UIWindowScene) {
             let dark = scene.traitCollection.userInterfaceStyle != .light
             DispatchQueue.main.async { [weak self] in self?.onChange?(dark) }
-        }
-
-        deinit {
-            if let registration, let scene { scene.unregisterForTraitChanges(registration) }
         }
     }
 }
