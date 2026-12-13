@@ -553,6 +553,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         tab("Collection").tap()
         let section = any["collection.section.history"]
         XCTAssertTrue(section.waitForExistence(timeout: 10), "No History tab in Collection:\n\(app.debugDescription)")
+        // On an iPhone the section pills scroll sideways, and History
+        // can start past the trailing edge: drag the row until it is in.
+        for _ in 0..<4 where !section.isHittable {
+            let y = section.frame.midY / app.frame.height
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y)))
+        }
         section.tap()
         sleep(1)
         XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
