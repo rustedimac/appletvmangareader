@@ -448,7 +448,6 @@ final class LargeScreenLayoutUITests: XCTestCase {
 
     /// On a large canvas the default Grid's posters are at least 175 pt wide
     /// and their titles a step larger; elsewhere they don't change.
-
     func testLargeCanvasPostersAndTitles() {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
