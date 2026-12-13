@@ -7,7 +7,11 @@ import MangaCore
 /// profile on this Apple TV; a server added for one profile only is that
 /// profile's anyway. Anything new on the server starts Visible.
 ///
-/// A second section sets each one Not Tracked (`ContentRules
+/// A second section marks each one Adult (`ContentRules.adultCategories`):
+/// its series count as X18+ for every profile's age limit and never show
+/// on the Top Shelf, for untagged adult libraries.
+///
+/// A third section sets each one Not Tracked (`ContentRules
 /// .untrackedCategories`): reading there adds nothing to Stats or History,
 /// never marks a chapter read on its own, sends no progress to the server
 /// and stays out of Continue Reading; the page is still kept on this
@@ -71,6 +75,19 @@ struct CategoryLevelsView: View {
                 Section {
                     ForEach(categories) { category in
                         Toggle(category.name, isOn: Binding(
+                            get: { rules.isAdult(category: category.id, server: server.id) },
+                            set: { on in change { $0.setAdult(on, category: category.id, server: server.id) } }))
+                            .accessibilityIdentifier("content.adult.\(category.id)")
+                    }
+                } header: {
+                    SettingsHeader("Adult")
+                } footer: {
+                    SettingsFooter(adultFooter)
+                }
+
+                Section {
+                    ForEach(categories) { category in
+                        Toggle(category.name, isOn: Binding(
                             get: { rules.isUntracked(category: category.id, server: server.id) },
                             set: { on in change { $0.setUntracked(on, category: category.id, server: server.id) } }))
                             .accessibilityIdentifier("content.untracked.\(category.id)")
@@ -92,6 +109,10 @@ struct CategoryLevelsView: View {
         let who = server.isShared ? "every profile" : (model.state.profiles.first { $0.id == server.onlyForProfileID }?.name ?? "this profile")
         let locked = ContentSettingsView.lockedFooterNote
         return "Applies to \(who). Not on Home: its series stay off \(ContentSettingsView.offHomePlaces) and show everywhere else. Blurred: the same, with blurred covers.\(locked) Hidden: gone everywhere, and its genres leave the lists in \(ContentSettingsView.title). New \(noun) start Visible."
+    }
+
+    private var adultFooter: String {
+        "Everything in these \(noun) counts as rated X18+, whatever its own rating: a profile's age limit hides or blurs it, and it never shows on the Top Shelf, whoever is reading. Use it for \(noun) of adult books that have no age rating."
     }
 
     private var untrackedFooter: String {
@@ -119,6 +140,8 @@ extension ContentRules {
         if hidden > 0 { parts.append("\(hidden) hidden") }
         if blurred > 0 { parts.append("\(blurred) blurred") }
         if offHome > 0 { parts.append("\(offHome) not on Home") }
+        let adult = adultCategoryIDs(server: server).count
+        if adult > 0 { parts.append("\(adult) adult") }
         let untracked = untrackedCategoryIDs(server: server).count
         if untracked > 0 { parts.append("\(untracked) not tracked") }
         return parts.isEmpty ? "All Visible" : parts.joined(separator: ", ")

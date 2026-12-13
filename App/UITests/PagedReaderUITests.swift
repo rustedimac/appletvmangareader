@@ -78,6 +78,33 @@ final class PagedReaderUITests: XCTestCase {
         expectIndicator("4 / 4")
     }
 
+    /// The chapter-finished card carries the 。 ring and its motion, as on
+    /// iPhone and iPad (John, 2026-12-13); after the last chapter, the
+    /// ticks. The ring is decoration (hidden from accessibility), so the
+    /// screenshots are what to look at; the card works at once.
+    func testFinishedCardsShowTheRing() {
+        launch(["-completionSeed", "7", "-readerStartPage", "99"])
+        press(.left)
+        XCTAssertTrue(element("reader.transition").waitForExistence(timeout: 5))
+        sleep(2) // the motion is over: the still ring
+        shot("tv-chapter-finished")
+        press(.left)
+        expectIndicator("1 / 5")
+        app.terminate()
+        launch(["-completionSeed", "7", "-readerStartChapter", "3", "-readerStartPage", "99"])
+        press(.left)
+        XCTAssertTrue(element("reader.transition.none").waitForExistence(timeout: 5))
+        sleep(2)
+        shot("tv-series-finished")
+    }
+
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testLeftToRightDirection() {
         launch(["-readerDirection", "leftToRight"])
         expectIndicator("1 / 6")

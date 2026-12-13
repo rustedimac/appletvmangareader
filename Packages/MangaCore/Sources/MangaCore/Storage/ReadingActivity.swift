@@ -130,7 +130,15 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case deviceID, days, hiddenFromHistory, historyClearedAt, seriesKeys, sessions
+        case deviceID, days, hiddenFromHistory, historyClearedAt, seriesKeys, sessions, archive
+    }
+
+    /// One finished year of `days` and `sessions`, saved compressed under
+    /// `archive` (docs/COLLECTION.md, "Finished years are saved
+    /// compressed"). Every sitting is kept; it's only smaller (about 5x).
+    private struct ArchivedYear: Encodable {
+        var days: [String: [String: ReadingDay]]
+        var sessions: [String: [String: [ReadingSession]]]
     }
 
     /// A damaged piece costs only that piece: a day this build can't read
@@ -157,9 +165,29 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
             }
             return kept.isEmpty ? nil : kept
         }
+        // Finished years, saved compressed. Each is read like the plain log
+        // (a damaged day or sitting is dropped); a year that can't be
+        // unpacked at all costs only that year.
+        // Base64 strings, not `Data`: the tolerant decoder would skip the
+        // encoder's base64 handling and drop every year.
+        let archive: [String: String] = c.tolerantDictionary(.archive)
+        for packed in archive.values {
+            guard let blob = Data(base64Encoded: packed),
+                  let json = try? (blob as NSData).decompressed(using: .lzfse) as Data,
+                  let year = try? JSONDecoder().decode(ReadingActivity.self, from: json) else { continue }
+            days.merge(year.days) { plain, _ in plain }
+            sessions.merge(year.sessions) { plain, _ in plain }
+            highest = max(highest, year.sessions.values.flatMap(\.values).flatMap { $0 }.map(\.series).max() ?? -1)
+        }
         if highest >= keys.count { keys += Array(repeating: "", count: highest + 1 - keys.count) }
         seriesKeys = keys
     }
+
+    /// Whether saving packs finished years into `archive`. Off until every
+    /// device runs a build that reads it: an older build doesn't see the
+    /// packed years, and its sync would delete them on every device. Loading
+    /// reads `archive` either way. Turning it on is its own change.
+    nonisolated(unsafe) static var writesArchive = false
 
     /// More series than any log holds; a sitting numbered past it is damage.
     static let seriesLimit = 100_000
@@ -167,6 +195,23 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(deviceID, forKey: .deviceID)
+        // Years before the newest one in the log are finished: saved
+        // compressed, one block a year. The newest stays plain.
+        func year(_ key: String) -> Substring { key.prefix(4) }
+        let years = Set(days.keys.map(year)).union(sessions.keys.map(year))
+        var days = days, sessions = sessions
+        var archive: [String: String] = [:]
+        if Self.writesArchive, let newest = years.max() {
+            let finished = years.filter { $0 < newest }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys // The same log saves the same bytes.
+            for y in finished {
+                let packed = ArchivedYear(days: days.filter { year($0.key) == y }, sessions: sessions.filter { year($0.key) == y })
+                archive[String(y)] = try ((encoder.encode(packed) as NSData).compressed(using: .lzfse) as Data).base64EncodedString()
+                days = days.filter { year($0.key) != y }
+                sessions = sessions.filter { year($0.key) != y }
+            }
+        }
         try c.encode(days, forKey: .days)
         if !hiddenFromHistory.isEmpty { try c.encode(hiddenFromHistory, forKey: .hiddenFromHistory) }
         try c.encodeIfPresent(historyClearedAt, forKey: .historyClearedAt)
@@ -174,6 +219,7 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
         // Written with the list even when empty, so a log that lost its
         // last sitting saves the same shape as before.
         if !sessions.isEmpty || !seriesKeys.isEmpty { try c.encode(sessions, forKey: .sessions) }
+        if !archive.isEmpty { try c.encode(archive, forKey: .archive) }
     }
 
     /// Two profiles' logs combined (when sync finds they're the same

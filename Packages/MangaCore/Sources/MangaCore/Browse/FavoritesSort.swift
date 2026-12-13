@@ -124,7 +124,7 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
             case .lastRead:
                 decided = compare(reads[a.series.ref] ?? nil, reads[b.series.ref] ?? nil)
             case .unread:
-                decided = compare(a.unreadChapters ?? a.series.unreadCount, b.unreadChapters ?? b.series.unreadCount)
+                decided = compare(a.unreadChapters ?? a.series.unreadChapterCount, b.unreadChapters ?? b.series.unreadChapterCount)
             case .author:
                 // No author goes last either way; one author's series by title.
                 switch (AuthorOrder.sortName(a.series), AuthorOrder.sortName(b.series)) {
