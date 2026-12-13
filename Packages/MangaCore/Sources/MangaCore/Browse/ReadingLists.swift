@@ -388,11 +388,11 @@ public extension AppState {
         return list.items.compactMap { item in
             if let f = favorites[item.ref] {
                 return ListedSeries(series: f.series, addedAt: item.addedAt, latestChapterAt: f.latestChapterAt,
-                                        unreadChapters: f.unreadChapters ?? f.series.unreadChapters ?? f.series.unreadCount)
+                                        unreadChapters: f.unreadChapters ?? f.series.unreadChapterCount)
             }
             guard let series = lists.series[item.ref.storageKey] else { return nil }
             return ListedSeries(series: series, addedAt: item.addedAt,
-                                    unreadChapters: series.unreadChapters ?? series.unreadCount)
+                                    unreadChapters: series.unreadChapterCount)
         }
     }
 

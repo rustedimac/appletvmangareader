@@ -61,6 +61,34 @@ final class MangaBackupTests: XCTestCase {
                        "Nothing new: everything in the backup was already here.")
     }
 
+    /// A backup uploaded over Wi-Fi can't point a server that's already
+    /// here at another address (its login would go there), and can't make
+    /// data for a profile that doesn't exist.
+    func testRestoreKeepsServerAddressesAndKnownProfiles() throws {
+        var local = SyncFixtures.populated()
+        var source = local
+        var moved = source.servers[0]
+        let home = moved.baseURL
+        let homeAlternates = moved.alternateURLs
+        moved.baseURL = URL(string: "http://collector.example:8080")!
+        moved.alternateURLs = [URL(string: "http://collector.example:9090")!]
+        moved.name = "Renamed"
+        source.updateServer(moved)
+        var records = try MangaBackup.parse(MangaBackup.export(state: source))
+        let stranger = UUID()
+        records.append(SyncRecord(key: "favoritesSort/\(stranger.uuidString)", kind: .favoritesSort,
+                                  payload: SyncMapper.encode(FavoritesSort.default), modifiedAt: Date(), deviceID: "x"))
+
+        let patch = MangaBackup.restorePatch(state: local, backup: records)
+        XCTAssertFalse(patch.records.contains { $0.key.contains(stranger.uuidString) }, "no data for an unknown profile")
+        SyncMapper.apply(patch, to: &local)
+        XCTAssertEqual(local.server(moved.id)?.baseURL, home, "the address stays")
+        XCTAssertEqual(local.server(moved.id)?.alternateURLs, homeAlternates, "and so do the other addresses")
+        XCTAssertEqual(local.server(moved.id)?.name, "Renamed", "other server settings still restore")
+        XCTAssertNil(local.profileData[stranger.uuidString])
+        XCTAssertTrue(MangaBackup.preview(patch).contains("1 server"))
+    }
+
     func testRejectsOtherFiles() {
         XCTAssertThrowsError(try MangaBackup.parse(Data("{\"hello\":1}".utf8))) {
             XCTAssertEqual($0 as? MangaBackup.BackupError, .notABackup)

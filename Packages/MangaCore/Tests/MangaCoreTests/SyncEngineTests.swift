@@ -183,6 +183,37 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(report.pending, 0)
     }
 
+    /// Reading goes on while an upload waits on the network. A conflict
+    /// merged from the snapshot taken before the upload must not undo it.
+    func testReadingDuringAConflictedUploadIsKept() async throws {
+        let (a, _) = try await pair()
+        let p = a.profile
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+        let key = "progress/\(p.uuidString)/\(ref.storageKey)"
+        a.advance(60)
+        a.change { $0.recordProgress(ref, chapterID: "c3", page: 5, completed: false, profile: p, now: a.now) }
+        let start = a.now
+        cloud.beforeSave = { [cloud] in
+            // Another device saved first: it finished chapter 5.
+            var other = try! XCTUnwrap(cloud!.record(key))
+            var value = try! XCTUnwrap(SyncMapper.decode(SyncedProgress.self, other.payload!))
+            value.marks["c5"] = ReadMark(read: true, at: start.addingTimeInterval(10))
+            other.payload = SyncMapper.encode(value)
+            other.modifiedAt = start.addingTimeInterval(10)
+            other.deviceID = "C"
+            cloud!.put(other)
+            // ...and meanwhile this device finished chapter 3.
+            a.advance(20)
+            a.change { $0.recordProgress(ref, chapterID: "c3", page: 30, completed: true, profile: p, now: a.now) }
+            cloud!.beforeSave = nil
+        }
+        try await a.sync()
+        let progress = try XCTUnwrap(a.state.progress(ref, profile: p))
+        XCTAssertTrue(progress.readChapterIDs.contains("c3"), "finishing chapter 3 during the upload is kept")
+        XCTAssertEqual(progress.page, 30)
+        XCTAssertTrue(progress.readChapterIDs.contains("c5"), "and the other device's chapter 5 arrives")
+    }
+
     func testUnknownKindsAreKeptNotDeleted() async throws {
         let (a, _) = try await pair()
         let future = SyncRecord(key: "bookmark/x/1", kind: SyncKind("bookmark"), payload: Data("{\"page\":3}".utf8),

@@ -23,12 +23,12 @@ struct SlowServersBanner: View {
                         .foregroundStyle(.yellow)
                         .accessibilityHidden(true)
                     Text(title)
-                        .font(TextStyle.detail.weight(.semibold))
+                        .font(TextStyle.detail(weight: .semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(2) // full-text: a tap opens Library, where each server's row names it and says what's wrong
                         .multilineTextAlignment(.leading)
                     Image(panelName: "chevron.forward")
-                        .font(TextStyle.fineDetail.weight(.semibold))
+                        .font(TextStyle.fineDetail(weight: .semibold))
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                 }

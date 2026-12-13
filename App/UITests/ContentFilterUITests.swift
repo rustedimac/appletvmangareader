@@ -391,6 +391,18 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertTrue(app.element("content.genre.Horror").exists)
     }
 
+    /// A server added only for this profile is listed under Libraries and
+    /// Categories with the shared ones, whatever Applies To edits; one the
+    /// profile turned off isn't.
+    func testOwnServerListsItsLibraries() {
+        let app = launch(["-uiTestingSeed", "onlyMe", "-uiTestingTab", "settings"])
+        select(app.element("settings.content"))
+        XCTAssertTrue(app.element("content.target").waitForExistence(timeout: 10))
+        XCTAssertTrue(scrollTo(app.element("content.categories.Test Kavita")),
+                      "the profile's own server is missing from Libraries and Categories")
+        XCTAssertFalse(app.element("content.categories.Test Suwayomi").exists, "turned off for this profile")
+    }
+
     /// Moves focus down until `element` is on screen (rows below the fold
     /// aren't in the hierarchy yet).
     private func scrollTo(_ element: XCUIElement, maxPresses: Int = 30) -> Bool {
