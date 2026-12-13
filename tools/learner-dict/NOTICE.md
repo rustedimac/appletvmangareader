@@ -41,6 +41,21 @@ character's strokes as SVG path data in writing order, taken unchanged from
 KanjiVG's combined file (only whitespace inside the path data is
 normalised); KanjiVG's variant drawings and stroke types are left out.
 
+## Korean meanings (separate file)
+
+`learner-gloss-kor.sqlite` is a separate download with its own licence:
+**한국어기초사전 (Basic Korean Dictionary)** of the **National Institute of
+Korean Language** (https://krdict.korean.go.kr), released under the
+**Creative Commons Attribution-ShareAlike 2.0 Korea** licence
+(https://creativecommons.org/licenses/by-sa/2.0/kr/). You may copy and change
+that file under the same licence, with this credit. KRDict lists the Japanese
+equivalents of its Korean words; the file reverses that list: for each JMdict
+entry (stored by its JMdict number) whose written form and reading KRDict
+names, it holds those Korean words and KRDict's Korean explanations,
+unchanged. Equivalents that name no JMdict entry, or a reading alone that
+fits more than one, are left out. No pictures, sound or pronunciation files
+from KRDict are used.
+
 ## Changes made
 
 Entries are stored as compact JSON rows with an index of written forms and

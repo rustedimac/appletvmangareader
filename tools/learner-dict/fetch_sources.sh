@@ -52,6 +52,20 @@ echo "KanjiVG release: $(python3 -c 'import json,sys; print(json.load(sys.stdin)
 get_asset 'kanjivg-[0-9]+\.xml\.gz' "$dest/kanjivg.xml.gz"
 gunzip -f "$dest/kanjivg.xml.gz"
 
+# KRDict (한국어기초사전, National Institute of Korean Language, CC BY-SA 2.0 KR):
+# the full dictionary as JSON (seq=223 on its download page, no sign-in).
+# build.py --krdict turns it into Korean meanings for Japanese words
+# (learner-gloss-kor). The site publishes no checksum; the zip must open and
+# the build checks its entry count. A failed download only skips Korean:
+# learner-dict-latest keeps the Korean file it has.
+if curl -fsSL --retry 3 --max-time 900 -o "$dest/krdict.zip" "https://krdict.korean.go.kr/dicBatchDownload?seq=223" \
+   && python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert any(n.endswith(".json") for n in z.namelist())' "$dest/krdict.zip"; then
+  echo "KRDict: $(python3 -c 'import sys, zipfile; print(", ".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$dest/krdict.zip")"
+else
+  rm -f "$dest/krdict.zip"
+  echo "::warning::KRDict download failed; building without Korean meanings this time"
+fi
+
 # Kanjium pitch accents and the JLPT word lists rarely change: pinned to a
 # commit, with a checksum per file (audit 2026-12-06). To update, change the
 # commit and the checksums in the same PR.

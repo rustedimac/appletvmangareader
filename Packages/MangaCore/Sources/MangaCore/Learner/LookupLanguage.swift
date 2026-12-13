@@ -17,10 +17,13 @@ public enum LookupLanguage {
         "pl", "pt", "ru", "sl", "es", "sv", "th", "tr", "uk", "vi",
     ]
 
-    /// JMdict's meaning languages by their JMdict (ISO 639-2/B) codes.
+    /// The languages with dictionary meanings (each its own download,
+    /// `learner-gloss-<code>`), by their ISO 639-2/B codes: JMdict's own, and
+    /// Korean from the Basic Korean Dictionary (KRDict), whose Korean words
+    /// list their Japanese equivalents (tools/learner-dict/build.py --krdict).
     public static let jmdictCodes: [String: String] = [
         "en": "eng", "nl": "dut", "fr": "fre", "de": "ger", "hu": "hun",
-        "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe",
+        "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe", "ko": "kor",
     ]
 
     /// "de-AT" → "de", "zh-TW" → "zh-Hant", "zh-Hans-CN" → "zh-Hans": the
@@ -52,7 +55,7 @@ public enum LookupLanguage {
         return "en"
     }
 
-    /// The JMdict code for a language, nil when JMdict has no meanings in it.
+    /// The meanings file's code for a language, nil when no dictionary has meanings in it.
     public static func jmdictCode(for language: String) -> String? { jmdictCodes[normalized(language)] }
 
     /// "German", in `locale`'s language.

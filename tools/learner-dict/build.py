@@ -18,6 +18,14 @@ KanjiVG's stroke order becomes learner-strokes.sqlite.gz and its manifest
 learner-strokes.json: the drawings on the kanji page, downloaded the first
 time one opens. That file is KanjiVG's licence, CC BY-SA 3.0.
 
+With --krdict (the Basic Korean Dictionary's JSON download, the zip or one
+of its files), Korean meanings for Japanese words become
+learner-gloss-kor.sqlite.gz and its manifest, in the same schema as the
+JMdict languages: KRDict lists the Japanese equivalents (with readings) of
+each Korean word, so read the other way round each JMdict entry gets the
+Korean words that translate it, with KRDict's Korean explanation. That file
+is KRDict's licence, CC BY-SA 2.0 KR.
+
 The database is a derived work of the sources and is licensed CC BY-SA 4.0
 (NOTICE.md next to this script). Only the Python standard library is used.
 """
@@ -25,12 +33,14 @@ import argparse
 import datetime
 import gzip
 import hashlib
+import html
 import json
 import os
 import re
 import shutil
 import sqlite3
 import sys
+import zipfile
 
 # Must equal LookupDictionarySchema.version in MangaCore. Bump both when the
 # tables or the JSON rows change shape.
@@ -242,6 +252,182 @@ def build_glosses(args, version):
     return manifests
 
 
+# KRDict (한국어기초사전, National Institute of Korean Language): its JSON
+# download is LMF, where "feat" and most lists are a single object when they
+# hold one item.
+KRDICT_LICENCE = ("CC BY-SA 2.0 KR. 한국어기초사전 (Basic Korean Dictionary) © National Institute of "
+                  "Korean Language (https://krdict.korean.go.kr), matched to JMdict entries.")
+KRDICT_LEVELS = {"초급": 0, "중급": 1, "고급": 2}
+KRDICT_NONE = ("(", "（")
+# A Japanese word keeps at most this many Korean words.
+KRDICT_MAX_SENSES = 6
+
+
+def as_list(value):
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def feats(node):
+    """An LMF node's "feat" as {att: val}; the first value wins."""
+    out = {}
+    for item in as_list((node or {}).get("feat")):
+        if isinstance(item, dict) and "att" in item and item["att"] not in out:
+            out[item["att"]] = html.unescape(str(item.get("val", ""))).strip()
+    return out
+
+
+def krdict_entries(path):
+    """Every LexicalEntry of the download: the zip, a folder of its JSON files, or one JSON file."""
+    def from_text(text):
+        root = json.loads(text)
+        return as_list(root["LexicalResource"]["Lexicon"].get("LexicalEntry"))
+    if os.path.isdir(path):
+        for name in sorted(os.listdir(path)):
+            if name.endswith(".json"):
+                with open(os.path.join(path, name), encoding="utf-8") as f:
+                    yield from from_text(f.read())
+    elif zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as archive:
+            for name in sorted(archive.namelist(), key=lambda n: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", n)]):
+                if name.endswith(".json"):
+                    yield from from_text(archive.read(name).decode("utf-8"))
+    else:
+        with open(path, encoding="utf-8") as f:
+            yield from from_text(f.read())
+
+
+JA_ITEM_RE = re.compile(r"^(?P<kana>[^【】]*?)\s*(?:【(?P<kanji>[^】]*)】)?$")
+
+
+def japanese_equivalents(text):
+    """"たべる【食べる】。くう【食う・喰う】" → [(["たべる"], ["食べる"]), (["くう"], ["食う", "喰う"])].
+    "(対訳語無し)" (no equivalent) gives nothing."""
+    out = []
+    if not text or text.startswith(KRDICT_NONE):
+        return out
+    for item in re.split(r"[。;；]", text):
+        item = item.strip()
+        match = JA_ITEM_RE.match(item) if item else None
+        if not match:
+            continue
+        readings = [r.strip() for r in match.group("kana").split("・") if r.strip()]
+        kanji = [k.strip() for k in (match.group("kanji") or "").split("・") if k.strip()]
+        if readings or kanji:
+            out.append((readings, kanji))
+    return out
+
+
+class JMdictForms:
+    """Which JMdict entries a written form or reading belongs to."""
+
+    def __init__(self, path):
+        with open(path, encoding="utf-8") as f:
+            words = json.load(f)["words"]
+        self.kanji, self.kana, self.suru = {}, {}, set()
+        for word in words:
+            entry = int(word["id"])
+            for k in word.get("kanji") or []:
+                self.kanji.setdefault(k["text"], set()).add(entry)
+            for k in word.get("kana") or []:
+                self.kana.setdefault(k["text"], set()).add(entry)
+            if any(p.startswith("vs") for s in word.get("sense") or [] for p in s.get("partOfSpeech") or []):
+                self.suru.add(entry)
+
+    def match(self, readings, kanji):
+        """The entries a KRDict equivalent names. With kanji, an entry needs one
+        of them, and one of the readings when it has any; kana alone must name
+        one entry, else it is left out rather than guessed."""
+        if kanji:
+            found = set().union(*(self.kanji.get(k, set()) for k in kanji))
+            if readings:
+                by_reading = set().union(*(self.kana.get(r, set()) for r in readings))
+                found = found & by_reading if found & by_reading else found
+            return found
+        found = set().union(*(self.kana.get(r, set()) for r in readings)) if readings else set()
+        return found if len(found) == 1 else set()
+
+    def entries(self, readings, kanji):
+        found = self.match(readings, kanji)
+        if found:
+            return found
+        # "ふくようする【服用する】": the する verb is the noun's entry (vs).
+        if all(r.endswith("する") for r in readings) and all(k.endswith("する") for k in kanji):
+            stems = self.match([r[:-2] for r in readings if len(r) > 2], [k[:-2] for k in kanji if len(k) > 2])
+            return {e for e in stems if e in self.suru}
+        # "しずかだ【静かだ】": な-adjectives are listed with だ.
+        if all(r.endswith("だ") for r in readings) and all(k.endswith("だ") for k in kanji):
+            return self.match([r[:-1] for r in readings if len(r) > 1], [k[:-1] for k in kanji if len(k) > 1])
+        return set()
+
+
+def build_krdict(args, version):
+    """Korean meanings for JMdict entries, from KRDict's Japanese equivalents."""
+    forms = JMdictForms(args.jmdict)
+    found = {}  # entry -> [(level, order, word, definition)]
+    order = 0
+    headwords = 0
+    for raw in krdict_entries(args.krdict):
+        word = feats(raw.get("Lemma")).get("writtenForm", "")
+        info = feats(raw)
+        if not word or info.get("lexicalUnit") not in (None, "", "단어"):
+            continue
+        headwords += 1
+        level = KRDICT_LEVELS.get(info.get("vocabularyLevel", ""), 3)
+        for sense in as_list(raw.get("Sense")):
+            definition = feats(sense).get("definition", "")
+            for equivalent in as_list(sense.get("Equivalent")):
+                item = feats(equivalent)
+                if item.get("language") != "일본어":
+                    continue
+                for readings, kanji in japanese_equivalents(item.get("lemma", "")):
+                    for entry in forms.entries(readings, kanji):
+                        order += 1
+                        found.setdefault(entry, []).append((level, order, word, definition))
+    name = "learner-gloss-kor.sqlite"
+    database = os.path.join(args.out, name)
+    if os.path.exists(database):
+        os.remove(database)
+    db = sqlite3.connect(database)
+    db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + GLOSS_CREATE)
+    for entry, rows in found.items():
+        # One sense per Korean word, easiest level first; its explanations
+        # (one per KRDict sense that named this entry) go under it.
+        senses, by_word = [], {}
+        for _, _, word, definition in sorted(rows):
+            if word not in by_word:
+                if len(senses) == KRDICT_MAX_SENSES:
+                    continue
+                by_word[word] = {"p": [], "g": [word]}
+                senses.append(by_word[word])
+            notes = by_word[word].setdefault("i", [])
+            if definition and definition not in notes:
+                notes.append(definition)
+        for item in senses:
+            if not item.get("i"):
+                item.pop("i", None)
+        db.execute("INSERT INTO gloss VALUES (?,?)", (entry, dumps(senses)))
+    count = len(found)
+    db.executemany("INSERT INTO meta VALUES (?,?)", {
+        "schema": GLOSS_SCHEMA, "lang": "kor", "built": version, "entries": str(count),
+        "source": "krdict", "licence": KRDICT_LICENCE,
+    }.items())
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
+    if count < args.min_krdict_entries:
+        sys.exit("error: only %d JMdict entries got Korean meanings from %d KRDict words (expected at least %d); "
+                 "not publishing" % (count, headwords, args.min_krdict_entries))
+    manifest = compress(database, version, GLOSS_SCHEMA, count)
+    with open(os.path.join(args.out, "learner-gloss-kor.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    print("built kor meanings from KRDict: %d entries from %d Korean words, %.1f MB (%.1f MB gzip)" % (
+        count, headwords, manifest["bytes"] / 1e6, manifest["compressedBytes"] / 1e6))
+    return manifest
+
+
 KANJI_RE = re.compile(r'<kanji\s+id="kvg:kanji_([0-9a-f]+)"\s*>(.*?)</kanji>', re.S)
 PATH_RE = re.compile(r"<path\b[^>]*>")
 STROKE_ID_RE = re.compile(r'\bid="kvg:[0-9a-f]+-s(\d+)"')
@@ -360,6 +546,8 @@ def build(args):
         sys.exit("error: only %d entries (expected at least %d); not publishing" % (entries, args.min_entries))
     if args.jmdict_all:
         build_glosses(args, version)
+    if args.krdict:
+        build_krdict(args, version)
     if args.kanjivg is None:
         nearby = os.path.join(os.path.dirname(os.path.abspath(args.jmdict)), "kanjivg.xml")
         args.kanjivg = nearby if os.path.exists(nearby) else ""
@@ -382,6 +570,8 @@ def main():
     parser.add_argument("--min-gloss-entries", type=int, default=0, help="leave out a language with fewer entries")
     parser.add_argument("--kanjivg", help="KanjiVG's combined kanjivg-*.xml (or .xml.gz); default: kanjivg.xml next to --jmdict, if any")
     parser.add_argument("--min-stroke-entries", type=int, default=0, help="fail below this many KanjiVG characters")
+    parser.add_argument("--krdict", help="KRDict's JSON download (the zip, a folder of its .json files, or one file), for Korean meanings")
+    parser.add_argument("--min-krdict-entries", type=int, default=0, help="fail below this many JMdict entries with Korean meanings")
     build(parser.parse_args())
 
 
