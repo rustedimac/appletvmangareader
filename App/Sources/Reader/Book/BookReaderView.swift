@@ -190,7 +190,7 @@ struct BookReaderView: View {
         }
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { session?.flushProgress() }
+            if phase != .active { session?.flushProgress(); session?.savePace() }
         }
     }
 }
