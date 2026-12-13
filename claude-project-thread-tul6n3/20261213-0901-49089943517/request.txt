@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SharePanelUITests
+Commit: cc0b18eebfc22e9ded1cc6729e232011a64d5b0b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49089943517
+Tests passed: yes
