@@ -180,16 +180,16 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertTrue(card.exists, "the card should stay while its moment plays")
         // ...then the next chapter opens on its first page, still playing.
         wait(card, "exists == false", timeout: 8)
-        wait(indicator, "label == '1 / 6'", timeout: 8)
+        wait(indicator, "label == '1 / 5'", timeout: 8)
         XCTAssertTrue(element("reader.paged.pageTimer").waitForExistence(timeout: 5),
                       "the timer should carry on in the next chapter")
     }
 
     func testPageTimerStopsOnTheLastChaptersCard() {
         launchReader("paged", ["-readerLayout", "single", "-readerTimerSpeed", "9",
-                               "-readerStartChapter", "3", "-readerStartPage", "5"])
+                               "-readerStartChapter", "3", "-readerStartPage", "3"])
         let indicator = app.staticTexts["reader.pageIndicator"]
-        wait(indicator, "label == '6 / 6'")
+        wait(indicator, "label == '4 / 4'")
         remote.press(.playPause)
         let card = element("reader.transition")
         XCTAssertTrue(card.waitForExistence(timeout: 10))
