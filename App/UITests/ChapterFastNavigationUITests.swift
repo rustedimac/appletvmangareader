@@ -18,11 +18,23 @@ final class ChapterFastNavigationUITests: XCTestCase {
             .firstMatch
     }
 
-    /// The chapter number of the focused row ("chapter.<series>-<number>").
+    /// The chapter number of the focused row ("chapter.<series>-<number>"),
+    /// once focus has stopped moving (a far move walks there in hops).
     private func focusedNumber(file: StaticString = #filePath, line: UInt = #line) -> Int {
-        Thread.sleep(forTimeInterval: 0.6)
+        var last = readFocusedNumber(file: file, line: line)
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.5)
+            let now = readFocusedNumber(file: file, line: line)
+            if now == last { return now }
+            last = now
+        }
+        return last
+    }
+
+    private func readFocusedNumber(file: StaticString, line: UInt) -> Int {
         let row = focusedChapter
-        XCTAssertTrue(row.exists, "no chapter row has focus: \(focusedDescription())", file: file, line: line)
+        XCTAssertTrue(row.waitForExistence(timeout: 3), "no chapter row has focus: \(focusedDescription())",
+                      file: file, line: line)
         let id = row.identifier
         guard let dash = id.lastIndex(of: "-"), let n = Int(id[id.index(after: dash)...]) else {
             XCTFail("can't read a chapter number from \(id)", file: file, line: line)

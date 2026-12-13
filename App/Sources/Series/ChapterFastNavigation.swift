@@ -181,14 +181,17 @@ struct ChapterHoldCatchers: View {
     }
 
     /// Focus one hop nearer the target. The lazy list only has the rows
-    /// near the focused one, so a far row is reached two rows at a time;
+    /// near the focused one, so a far row is reached a few rows at a time;
     /// each landing (`onChange`) takes the next hop. A programmatic scroll
     /// doesn't help: the focus engine scrolls back to the focused row.
     private func advance() {
         guard let target = state.target,
               let to = chapters.firstIndex(where: { $0.id == target }) else { return }
         let from = focus.wrappedValue.flatMap { f in chapters.firstIndex { $0.id == f } } ?? to
-        let hop = from == to ? to : (to > from ? min(to, from + 2) : max(to, from - 2))
+        // Three rows a hop while far off, then two, so a held run of jumps
+        // doesn't leave focus trailing behind.
+        let size = abs(to - from) > 6 ? 3 : 2
+        let hop = from == to ? to : (to > from ? min(to, from + size) : max(to, from - size))
         focus.wrappedValue = chapters[hop].id
     }
 }
