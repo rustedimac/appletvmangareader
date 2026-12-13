@@ -52,7 +52,7 @@ appDataContainer` brings it back.
 `BookOpenSpeedUITests` (iOS UI tests) is a budget, not just a report: it
 opens a long demo chapter (`-readerBookLong`) three times and fails if a
 book opens without WebKit, the first open takes 1.5 s or more on a device
-(8 s on a simulator, where WebKit's first page alone takes 4 to 6 s), or the
+(15 s on a simulator, where WebKit's first page alone takes 4 to 11 s), or the
 faster reopen 0.8 s or more, after waiting for the web view made at launch (`book-web-warm`). It prints a `BOOK-OPEN` line.
 
 `ChapterOpenSpeedUITests` (tvOS and iOS UI tests) open the demo reader's
