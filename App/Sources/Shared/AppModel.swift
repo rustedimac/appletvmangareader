@@ -804,14 +804,36 @@ final class AppModel {
         for chapter in chapters { downloads?.chapterFinished(chapter) }
         downloads?.removeFinished()
         #endif
+        let now = Date()
+        let syncs = syncsProgress(to: ref.serverID)
         update {
             $0.markRead(ref, chapterIDs: ids, profile: profile)
-            // A queued partial-page push would undo the read mark.
-            $0.clearPending(ref, chapterIDs: ids, through: .distantFuture, profile: profile)
+            if syncs {
+                // Queued like a finished chapter in the reader, replacing any
+                // partial-page change for it: if the server call fails
+                // (offline), the retry pushes it and the server's older copy
+                // doesn't bring the chapter back unread.
+                for chapter in chapters {
+                    $0.queuePending(PendingProgress(chapterID: chapter.id, page: max(chapter.pageCount - 1, 0),
+                                                    completed: true, at: now), for: ref, profile: profile)
+                }
+            } else {
+                // A queued partial-page push would undo the read mark.
+                $0.clearPending(ref, chapterIDs: ids, through: .distantFuture, profile: profile)
+            }
         }
         trackFinished(chapters, in: ref)
-        if syncsProgress(to: ref.serverID), let client = client(for: ref) {
-            try await client.markRead(chapters: chapters, libraryID: libraryID)
+        if syncs, let client = client(for: ref) {
+            do {
+                try await client.markRead(chapters: chapters, libraryID: libraryID)
+                update { $0.clearPending(ref, chapterIDs: ids, through: now, profile: profile) }
+                pushSucceeded()
+            } catch {
+                // Stays queued; retried with backoff.
+                schedulePendingRetry()
+                await refreshUnreadCount(ref)
+                throw error
+            }
         }
         await refreshUnreadCount(ref)
     }

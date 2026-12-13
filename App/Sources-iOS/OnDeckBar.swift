@@ -31,14 +31,14 @@ struct OnDeckBar: View {
     @Binding var listPrompt: ListNamePrompt?
     /// A hold-menu action that failed (Download, Mark as Read).
     @State private var failure: OnDeckFailure?
-    /// A hold-menu action is waiting on the server: a spinner shows.
-    @State private var busy = false
+    /// Hold-menu actions waiting on the server: a spinner shows while any is.
+    @State private var busy = 0
     private var readAloud: ReadAloudSlot { .shared }
 
     var body: some View {
         HStack(spacing: OnDeckMetrics.gap) {
             details
-            if busy {
+            if busy > 0 {
                 ProgressView()
                     .accessibilityLabel("Working")
                     .accessibilityIdentifier("onDeck.busy")
@@ -170,12 +170,12 @@ struct OnDeckBar: View {
 
     private func run(_ title: String, _ action: @escaping () async throws -> Void) {
         Task {
-            busy = true
-            defer { busy = false }
+            busy += 1
+            defer { busy -= 1 }
             do {
                 try await action()
             } catch {
-                failure = OnDeckFailure(title: title, message: (error as? LocalizedError)?.errorDescription
+                failure = OnDeckFailure(title: (error as? OnDeckError)?.title ?? title, message: (error as? LocalizedError)?.errorDescription
                                         ?? error.localizedDescription)
             }
         }

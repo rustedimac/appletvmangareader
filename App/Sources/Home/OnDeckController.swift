@@ -152,7 +152,7 @@ extension AppModel {
         let moves = onDeck.entry(profile: profile, guest: guest) == entry
         let next = OnDeckRule.next(after: entry, chapters: chapters)
         if moves { onDeck.setEntry(next, profile: profile, guest: guest) }
-        undoCenter.post("Marked \(entry.label) as read") { [weak self] in
+        undoCenter.post("Marked as read") { [weak self] in
             guard let self else { return }
             // The bar comes back unless something else went on deck since.
             if moves, self.activeProfile.id == profile, self.onDeck.entry(profile: profile, guest: guest) == next {
@@ -171,11 +171,19 @@ enum OnDeckError: LocalizedError {
     case chapterGone
     case serverMissed(String)
 
+    /// The alert's title, where it isn't the action's own.
+    var title: String? {
+        switch self {
+        case .chapterGone: return nil
+        case .serverMissed: return "Not on the Server Yet"
+        }
+    }
+
     var errorDescription: String? {
         switch self {
         case .chapterGone: return "This chapter is no longer on the server. Open the series to pick another."
         case .serverMissed(let reason):
-            return "It's marked read on this device, but the server didn't get it: \(reason)"
+            return "It's marked read on this device and will reach the server when it can be reached. (\(reason))"
         }
     }
 }

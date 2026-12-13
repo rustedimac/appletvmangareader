@@ -39,6 +39,25 @@ final class OnDeckTests: XCTestCase {
         XCTAssertNil(OnDeckRule.next(after: last, chapters: chapters))
     }
 
+    /// Mark as Read with sync on queues a finished change: if the server
+    /// call fails, the server's older unread copy doesn't win when the
+    /// series loads again, and the change is pushed later.
+    func testQueuedReadMarkBeatsTheServersOlderCopy() {
+        let profile = UUID()
+        var state = AppState()
+        let now = Date(timeIntervalSince1970: 2_000_000)
+        state.queuePending(PendingProgress(chapterID: "c3", page: 19, completed: true, at: now), for: ref, profile: profile)
+        var serverCopy = Chapter(id: "c3", seriesRef: ref, title: "Chapter 3", number: 3, pageCount: 20, chapterNumber: 3)
+        serverCopy.isRead = false
+        serverCopy.lastPageRead = 4
+        serverCopy.lastReadAt = now.addingTimeInterval(-3600)
+        let detail = SeriesDetail(summary: SeriesSummary(ref: ref, title: "Series", coverURL: nil), synopsis: nil, authors: [], genres: [],
+                                  status: nil, chapters: [serverCopy])
+        let resolved = ProgressSync.reconcile(detail, pending: state.pending(ref, profile: profile))
+        XCTAssertEqual(resolved.detail.chapters.first?.isRead, true)
+        XCTAssertEqual(resolved.push.map(\.chapterID), ["c3"])
+    }
+
     func testNumberedChapters() {
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Whatever", number: 12), chapterCount: 40, page: 3, pageCount: 30),
                        "Chapter 12")
