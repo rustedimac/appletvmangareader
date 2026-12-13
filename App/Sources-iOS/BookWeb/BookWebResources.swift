@@ -212,9 +212,13 @@ extension BookWebResources: @preconcurrency WKURLSchemeHandler {
 /// call out (pictures from a tracking address, fonts from a font service).
 @MainActor
 enum BookWebRules {
-    private static let identifier = "atobook.blockWeb.1"
+    private static let identifier = "atobook.blockWeb.2"
+    /// One rule per scheme: WebKit's url-filter has no `|` alternatives
+    /// (a filter with one doesn't compile).
     private static let source = """
-    [{"trigger":{"url-filter":"^(https?|wss?|ftp)://"},"action":{"type":"block"}}]
+    [{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},
+     {"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}},
+     {"trigger":{"url-filter":"^ftp://"},"action":{"type":"block"}}]
     """
     private static var loading: Task<WKContentRuleList?, Never>?
     /// `BookWebProcessUITests`: acts as if the rules couldn't be had.
