@@ -166,10 +166,13 @@ struct ExpandableText: View {
         }
     }
 
-    /// The text's whole height and its collapsed height at this width.
+    /// The collapsed text's whole height and its height cut to
+    /// `collapsedLines` at this width. Both measure the text as shown
+    /// collapsed (one paragraph on iPhone and iPad), so "more" appears
+    /// only when it opens lines that are hidden.
     private var measurements: some View {
         ZStack {
-            Text(text)
+            Text(collapsedText)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fullHeight = $0 }
             Text(collapsedText)

@@ -62,6 +62,11 @@ final class SeriesDownloadStateTests: XCTestCase {
         XCTAssertEqual(state(detail([chapter(1, read: true), chapter(2, read: true)])), .idle)
         // Offline: nothing can download.
         XCTAssertEqual(state(detail([chapter(1), chapter(2)]), offline: true), .idle)
+        // Offline with one chapter on the device but the next unread
+        // missing: no check (it would say they're all there).
+        let partly = detail([chapter(1, read: true), chapter(2), chapter(3)])
+        XCTAssertEqual(state(partly, offline: true, ["c1": .downloaded]), .idle)
+        XCTAssertEqual(state(partly, offline: true, ["c2": .downloaded, "c3": .downloaded]), .downloaded)
         // A failed or paused download needs the rows below.
         let d = detail([chapter(1), chapter(2)])
         XCTAssertEqual(state(d, ["c1": .failed(message: nil), "c2": .downloaded]), .idle)

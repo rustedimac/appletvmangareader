@@ -117,6 +117,7 @@ public enum SeriesDownloadState: Equatable, Sendable {
                 downloadable: (Chapter) -> Bool = { _ in true },
                 rowState: (Chapter) -> DownloadRowState) {
         let states = detail.chapters.map(rowState)
+        let tapPicks = Self.tapChoice.chapters(in: detail).filter(downloadable)
         let isActive: (DownloadRowState) -> Bool = {
             switch $0 {
             case .queued(waitingFor: nil), .downloading: return true
@@ -125,9 +126,12 @@ public enum SeriesDownloadState: Equatable, Sendable {
         }
         if states.contains(where: isActive) {
             self = .downloading
-        } else if !offline, Self.tapChoice.chapters(in: detail).contains(where: { downloadable($0) && rowState($0) == .none }) {
+        } else if !offline, tapPicks.contains(where: { rowState($0) == .none }) {
             self = .ready
-        } else if states.contains(.downloaded), states.allSatisfy({ $0 == .downloaded || $0 == .none }) {
+        } else if states.contains(.downloaded), states.allSatisfy({ $0 == .downloaded || $0 == .none }),
+                  // Offline the step above is skipped: the check only once
+                  // the next unread are on the device too.
+                  !tapPicks.contains(where: { rowState($0) == .none }) {
             self = .downloaded
         } else {
             self = .idle

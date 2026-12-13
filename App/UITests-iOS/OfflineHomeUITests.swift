@@ -33,19 +33,6 @@ final class OfflineHomeUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
     }
 
-    /// Opens the round download button's choices. While there are unread
-    /// chapters to fetch a tap downloads them, so the choices take a
-    /// touch and hold; otherwise a tap opens them.
-    private func openDownloadMenu(file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.buttons["series.download"]
-        XCTAssertTrue(button.waitForExistence(slow: 10), "No download button on the series page", file: file, line: line)
-        if (button.value as? String) == "Next 5 Unread" {
-            button.press(forDuration: 1.0)
-        } else {
-            button.tap()
-        }
-    }
-
     /// Label and value together: an iOS 27 menu item may put a submenu's
     /// current choice in either.
     private func shown(_ element: XCUIElement) -> String {
@@ -140,7 +127,7 @@ final class OfflineHomeUITests: XCTestCase {
         XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 15))
         posters.firstMatch.tap()
         XCTAssertTrue(app.buttons["series.download"].waitForExistence(slow: 10))
-        openDownloadMenu()
+        app.openDownloadMenu()
         let keep = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
         XCTAssertTrue(keep.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(keep).contains("Default (Off)"), shown(keep))
@@ -160,12 +147,12 @@ final class OfflineHomeUITests: XCTestCase {
         let first3 = controls.allElementsBoundByIndex.prefix(3)
         XCTAssertTrue(first3.allSatisfy { ($0.value as? String) == "downloaded" })
 
-        openDownloadMenu()
+        app.openDownloadMenu()
         let kept = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
         XCTAssertTrue(kept.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(kept).contains("3"), shown(kept))
         menuItem("series.download.keepNextUnread.reset", "Reset Keep Next Chapters Downloaded").tap()
-        openDownloadMenu()
+        app.openDownloadMenu()
         let reset = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
         XCTAssertTrue(reset.waitForExistence(slow: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(reset).contains("Default (Off)"), shown(reset))

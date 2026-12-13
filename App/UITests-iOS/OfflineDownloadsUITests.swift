@@ -36,19 +36,6 @@ final class OfflineDownloadsUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, title)).firstMatch
     }
 
-    /// Opens the round download button's choices. While there are unread
-    /// chapters to fetch a tap downloads them, so the choices take a
-    /// touch and hold; otherwise a tap opens them.
-    private func openDownloadMenu(file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.buttons["series.download"]
-        XCTAssertTrue(button.waitForExistence(slow: 10), "No download button on the series page", file: file, line: line)
-        if (button.value as? String) == "Next 5 Unread" {
-            button.press(forDuration: 1.0)
-        } else {
-            button.tap()
-        }
-    }
-
     /// The download controls in list order, and their chapter ids.
     private var downloadControls: XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
@@ -181,7 +168,7 @@ final class OfflineDownloadsUITests: XCTestCase {
         launch()
         XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
         let total = downloadControls.count
-        openDownloadMenu()
+        app.openDownloadMenu()
         let next5 = menuItem("series.download.next5", "Next 5 Unread")
         XCTAssertTrue(next5.waitForExistence(slow: 5), "No Next 5 Unread in the Download menu")
         next5.tap()
@@ -198,7 +185,7 @@ final class OfflineDownloadsUITests: XCTestCase {
                        "Expected \(wanted) downloaded: \(summary.exists ? summary.label : "no downloaded line")")
         expectLabel(containing: "\(wanted) chapters downloaded", summary)
 
-        openDownloadMenu()
+        app.openDownloadMenu()
         menuItem("series.download.delete", "Delete Downloads").tap()
         let confirm = app.buttons.matching(identifier: "series.download.deleteConfirm").firstMatch
         XCTAssertTrue(confirm.waitForExistence(slow: 5))

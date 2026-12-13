@@ -903,7 +903,8 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 - **Tags on the series page**: one line, as many as fit and three at most,
   then "+N" (tint text on iPhone and iPad, a chip on Apple TV) that brings
   in the rest with "Less" after them. On iPhone the line sits beside the
-  cover, under the title block. Apple TV always shows the author chips.
+  cover, under the title block. Apple TV always shows the authors (link text
+  at the start of the detail line), whatever the tag count.
 - **Small trailing controls in a row** (a chapter's download control, a
   reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
