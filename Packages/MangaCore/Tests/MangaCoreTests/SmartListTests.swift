@@ -1,0 +1,164 @@
+import XCTest
+@testable import MangaCore
+
+/// Smart lists: a list with rules shows the profile's Favorites that match,
+/// judged on the details saved with each favorite.
+final class SmartListTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+    private func at(_ seconds: TimeInterval) -> Date { t0.addingTimeInterval(seconds) }
+
+    /// One profile with three favorites (saved details below) and one
+    /// series that isn't a favorite.
+    private func fixture() -> (state: AppState, me: UUID, series: [SeriesSummary]) {
+        var state = SyncFixtures.populated()
+        let server = state.servers[0].id
+        let me = state.activeProfile!.id
+        let series = ["Star Harbor", "Paper Comet", "Quiet Orchard", "Amber Tide"].enumerated().map {
+            SyncFixtures.series(server, "\($0.offset + 1)", $0.element)
+        }
+        let facts = [
+            SeriesFacts(authors: ["Mira Okafor"], genres: ["Mystery", "Drama"], language: "English", rating: 4.5),
+            SeriesFacts(authors: ["Tomás Reyes"], genres: ["Comedy", "Romance"], language: "Japanese", rating: 3),
+            SeriesFacts(authors: ["Mira Okafor"], genres: ["Mystery", "Horror"], language: "English"),
+        ]
+        state.profileData[me.uuidString]!.favorites = (0..<3).map {
+            Favorite(series: series[$0], addedAt: at(Double($0)), unreadChapters: $0 * 2, facts: facts[$0])
+        }
+        return (state, me, series)
+    }
+
+    private func titles(_ s: AppState, _ list: UUID, _ me: UUID) -> [String] {
+        s.sorted(s.visibleReadingListEntries(list, profile: me), list: list, profile: me).map(\.series.title)
+    }
+
+    func testASmartListShowsTheFavoritesThatMatch() throws {
+        var (s, me, _) = fixture()
+        let mystery = try XCTUnwrap(s.createSmartList(named: "Mysteries", rules: .genres(including: ["mystery"]),
+                                                      sort: ReadingListSort(key: .title, ascending: true),
+                                                      profile: me, now: t0))
+        XCTAssertTrue(mystery.isSmart)
+        XCTAssertEqual(titles(s, mystery.id, me), ["Quiet Orchard", "Star Harbor"])
+
+        // Genres in and out, like Search's filter.
+        let noHorror = try XCTUnwrap(s.createSmartList(named: "No Horror",
+                                                       rules: .genres(including: ["Mystery", "Comedy"], excluding: ["Horror"]),
+                                                       profile: me, now: at(1)))
+        XCTAssertEqual(Set(titles(s, noHorror.id, me)), ["Star Harbor", "Paper Comet"])
+        XCTAssertNil(s.createSmartList(named: "mysteries", rules: SmartListRules(), profile: me), "names are unique")
+    }
+
+    func testRulesLimitAndAnyMatch() throws {
+        var (s, me, _) = fixture()
+        let rules = SmartListRules(match: .any, rules: [
+            SmartListRule(field: .rating, comparison: .atLeast, number: 4),
+            SmartListRule(field: .language, values: ["japanese"]),
+        ])
+        let list = try XCTUnwrap(s.createSmartList(named: "Picks", rules: rules,
+                                                   sort: ReadingListSort(key: .title, ascending: false),
+                                                   profile: me, now: t0))
+        XCTAssertEqual(titles(s, list.id, me), ["Star Harbor", "Paper Comet"])
+
+        var limited = rules
+        limited.limit = 1
+        s.setSmartListRules(limited, list: list.id, profile: me, now: at(5))
+        XCTAssertEqual(titles(s, list.id, me), ["Star Harbor"], "the limit keeps the first in the list's sort")
+        XCTAssertEqual(s.readingList(list.id, profile: me)?.modifiedAt, at(5))
+
+        // Unread chapters come from the favorite.
+        s.setSmartListRules(SmartListRules(rules: [SmartListRule(field: .unread, comparison: .atLeast, number: 2)]),
+                            list: list.id, profile: me, now: at(6))
+        XCTAssertEqual(titles(s, list.id, me), ["Quiet Orchard", "Paper Comet"])
+    }
+
+    func testASmartListHoldsNoPickedSeriesAndFollowsFavorites() throws {
+        var (s, me, series) = fixture()
+        let list = try XCTUnwrap(s.createSmartList(named: "Okafor",
+                                                   rules: SmartListRules(rules: [SmartListRule(field: .author, values: ["Mira Okafor"])]),
+                                                   profile: me, now: t0))
+        // Newest favorite first; a smart list has no List Order, so one
+        // set anyway (the profile's default for lists) falls back.
+        XCTAssertEqual(titles(s, list.id, me), ["Quiet Orchard", "Star Harbor"])
+        s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: list.id, profile: me)
+        XCTAssertEqual(s.readingListSort(list.id, profile: me), .default)
+        XCTAssertFalse(ReadingListSortKey.offered(smart: true).contains(.listOrder))
+        XCTAssertEqual(ReadingListSortKey.dateAdded.title(smart: true), "Favorited")
+        XCTAssertEqual(ReadingListSortKey.dateAdded.title(smart: false), "Added to List")
+
+        s.setSeries(series[3], inReadingList: list.id, true, profile: me, now: at(1))
+        XCTAssertTrue(s.readingList(list.id, profile: me)!.items.isEmpty, "series can't be put in a smart list by hand")
+
+        // Unfavoriting takes it out; a new favorite with no details yet
+        // matches on its authors.
+        s.profileData[me.uuidString]!.favorites.removeAll { $0.series.ref == series[0].ref }
+        var amber = series[3]
+        amber.authors = ["Mira Okafor"]
+        s.profileData[me.uuidString]!.favorites.append(Favorite(series: amber, addedAt: at(9)))
+        XCTAssertEqual(titles(s, list.id, me), ["Amber Tide", "Quiet Orchard"])
+
+        // Rules don't turn a list of picked series smart.
+        let picked = try XCTUnwrap(s.createReadingList(named: "Picked", profile: me, now: at(10)))
+        s.setSmartListRules(.genres(including: ["Drama"]), list: picked.id, profile: me)
+        XCTAssertFalse(s.readingList(picked.id, profile: me)!.isSmart)
+    }
+
+    func testLoadingSeriesDetailSavesTheFavoritesFacts() {
+        var (s, me, series) = fixture()
+        let detail = SeriesDetail(summary: series[1], synopsis: nil, authors: ["Tomás Reyes"],
+                                  genres: ["Slice of Life"], status: "Ongoing", chapters: [])
+        s.updateFavorite(from: detail, profile: me, now: at(1))
+        let favorite = s.profileData[me.uuidString]!.favorites.first { $0.series.ref == series[1].ref }
+        XCTAssertEqual(favorite?.facts, detail.facts)
+        XCTAssertEqual(favorite?.facts?.genres, ["Slice of Life"])
+    }
+
+    func testSmartListsSaveSyncAndRestore() throws {
+        var (source, me, _) = fixture()
+        let rules = SmartListRules(match: .any, rules: [SmartListRule(field: .genre, values: ["Mystery"])], limit: 5)
+        let list = try XCTUnwrap(source.createSmartList(named: "Mysteries", rules: rules, profile: me, now: t0)).id
+
+        // Saving.
+        let decoded = try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(source))
+        XCTAssertEqual(decoded.readingList(list, profile: me)?.rules, rules)
+        XCTAssertEqual(decoded.profileData[me.uuidString]?.favorites.map(\.facts),
+                       source.profileData[me.uuidString]?.favorites.map(\.facts))
+
+        // Sync.
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: at(10), deviceID: "t")
+        }
+        var target = AppState.initial()
+        target.profiles = source.profiles
+        target.activeProfileID = source.activeProfileID
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertEqual(target.readingList(list, profile: me)?.rules, rules)
+        XCTAssertEqual(target.readingListEntries(list, profile: me).map(\.series.title),
+                       source.readingListEntries(list, profile: me).map(\.series.title))
+        XCTAssertEqual(source.readingListEntries(list, profile: me).count, 2)
+
+        // Backup.
+        let backup = try MangaBackup.parse(MangaBackup.export(state: source, now: at(100)))
+        var local = source
+        local.deleteReadingList(list, profile: me)
+        _ = SyncMapper.apply(MangaBackup.restorePatch(state: local, backup: backup), to: &local)
+        XCTAssertEqual(local.readingList(list, profile: me)?.rules, rules)
+    }
+
+    func testRulesSummary() {
+        XCTAssertEqual(SmartListRules().summary, "No rules yet")
+        XCTAssertEqual(SmartListRules.genres(including: ["Mystery", "Drama"], excluding: ["Horror"], limit: 10).summary,
+                       "From Favorites where Genre is Mystery or Drama and Genre is not Horror, up to 10 series")
+        let any = SmartListRules(match: .any, rules: [SmartListRule(field: .rating, comparison: .atLeast, number: 4),
+                                                      SmartListRule(field: .author, values: ["Mira Okafor"]),
+                                                      SmartListRule(field: .tag)])
+        XCTAssertEqual(any.summary, "From Favorites where any of: Rating at least 4; Author is Mira Okafor")
+    }
+
+    func testAnUnreadableRuleSetStillLoadsTheList() throws {
+        let json = """
+        {"id":"9C4E7A10-0000-4B6D-8E2F-0000000000E1","name":"Smart","order":0,"items":[],"rules":"junk"}
+        """
+        let list = try JSONDecoder().decode(ReadingList.self, from: Data(json.utf8))
+        XCTAssertEqual(list.name, "Smart")
+        XCTAssertFalse(list.isSmart)
+    }
+}

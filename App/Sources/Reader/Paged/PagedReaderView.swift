@@ -1692,6 +1692,9 @@ struct ChapterTransitionCard: View {
     #if os(tvOS)
     private static let inset: CGFloat = 80
     private static let margin: CGFloat = 120
+    /// The 。 ring at TV distance: the iPhone's 40 pt, scaled as the TV's
+    /// type is (about 1.6 times).
+    private static let ringDiameter: CGFloat = 64
     #else
     private static let inset: CGFloat = Space.xxl
     private static let margin: CGFloat = Space.xl
@@ -1702,6 +1705,16 @@ struct ChapterTransitionCard: View {
         let forwardKey = session.settings.direction == .rightToLeft ? "left" : "right"
         let backKey = session.settings.direction == .rightToLeft ? "right" : "left"
         VStack(spacing: 28) {
+            #if os(tvOS)
+            // Apple TV: the same 。 ring and motion as the iPhone and iPad
+            // card at the end of a chapter (dots), or ticks after the last
+            // one (John, 2026-12-13). No haptic on a TV.
+            if edge == .end {
+                CompletionRing(kind: other == nil ? .series : .chapter,
+                               diameter: Self.ringDiameter,
+                               isActive: session.edge == .end)
+            }
+            #endif
             Text(edge == .end ? "Finished" : "Current")
                 .font(.headline)
                 .foregroundStyle(.secondary)

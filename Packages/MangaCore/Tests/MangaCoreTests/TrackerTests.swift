@@ -494,6 +494,35 @@ final class TrackerPhoneSignInTests: XCTestCase {
         XCTAssertEqual(calls, 0)
     }
 
+    #if canImport(Network)
+    /// Only the first callback of an attempt signs in; a second one (a
+    /// replay, or someone else with the page's code) is turned down.
+    func testCallbackSignsInOnce() async throws {
+        let calls = Counter()
+        let server = TrackerPhoneSignInServer(code: "CODE", configuration: config) { _, _ in
+            await calls.add()
+            return .success("Signed in.")
+        }
+        let port = try await server.start(preferredPort: 0)
+        defer { server.stop() }
+        let attempt = TrackerSignIn(service: .aniList, returnTo: .localNetwork(URL(string: "http://192.168.1.20:\(port)/CODE/")!),
+                                    nonce: "N")
+        server.begin(attempt)
+        let url = URL(string: "http://127.0.0.1:\(port)/CODE/callback?access_token=tok&expires_in=100&state=\(attempt.state)")!
+        let (_, first) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual((first as? HTTPURLResponse)?.statusCode, 200)
+        let (_, second) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual((second as? HTTPURLResponse)?.statusCode, 422)
+        let n = await calls.value
+        XCTAssertEqual(n, 1)
+    }
+
+    private actor Counter {
+        var value = 0
+        func add() { value += 1 }
+    }
+    #endif
+
     func testReturnAddressesArePrivateHTTPOnly() {
         for ok in ["http://192.168.1.20:8792/C/", "http://10.0.0.5:80/", "http://172.20.1.1:8792/", "http://169.254.3.4:1/"] {
             XCTAssertTrue(TrackerReturnAddress.isAllowed(URL(string: ok)!), ok)

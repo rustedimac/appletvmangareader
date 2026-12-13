@@ -266,6 +266,28 @@ public struct SmartListRules: Codable, Hashable, Sendable {
         }
     }
 
+    /// The rules in one line for the list's page: "From Favorites where
+    /// Genre is Mystery and Rating at least 4", with "up to 25 series" when
+    /// limited. Rules still being filled in are left out, as in matching.
+    public var summary: String {
+        let parts = rules.filter(\.isComplete).map(\.summary)
+        guard !parts.isEmpty else { return "No rules yet" }
+        let text = parts.count == 1 || match == .all
+            ? "From Favorites where " + parts.joined(separator: " and ")
+            : "From Favorites where any of: " + parts.joined(separator: "; ")
+        return limit.map { text + ", up to \($0) series" } ?? text
+    }
+
+    /// Series with at least one of `including` and none of `excluding`, by
+    /// genre (Search's genre filter saved as a smart list). Either side may
+    /// be empty; names are kept as given.
+    public static func genres(including: [String], excluding: [String] = [], limit: Int? = nil) -> SmartListRules {
+        var rules: [SmartListRule] = []
+        if !including.isEmpty { rules.append(SmartListRule(field: .genre, comparison: .isAny, values: including)) }
+        if !excluding.isEmpty { rules.append(SmartListRule(field: .genre, comparison: .isNone, values: excluding)) }
+        return SmartListRules(match: .all, rules: rules, limit: limit)
+    }
+
     /// The limit applied to an already sorted list.
     public func limited<T>(_ sorted: [T]) -> [T] {
         guard let limit, limit > 0, sorted.count > limit else { return sorted }

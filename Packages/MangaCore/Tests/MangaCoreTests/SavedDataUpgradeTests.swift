@@ -184,11 +184,18 @@ enum SavedFormats {
         // 2026-12-08), and Server Name Off where "On Cover" was (removed
         // that day). Built on the content-levels fixture.
         "appstate-v1-2026-12-12-see-all-list",
+        // Adds the shared `contentRules`' `adultCategories` (a library
+        // marked Adult in Content & PIN). Built on the see-all-list
+        // fixture.
+        "appstate-v1-2026-12-12-adult",
         // Adds `serverAddedAt` and `latestChapterAt` to series summaries
         // (the Newly Added and Newly Updated sorts of Favorites and Lists)
-        // on a favorite and a listed series. Built on the see-all-list
-        // fixture, so the newest covers everything.
+        // on a favorite and a listed series. Built on the adult fixture.
         "appstate-v1-2026-12-12-server-dates",
+        // Adds a favorite's saved `facts` and a smart list (`rules`).
+        // Built on the server-dates fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-13-smart-lists",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -291,6 +298,21 @@ final class SavedDataUpgradeTests: XCTestCase {
             // And saving it again keeps it.
             store.save(state)
             XCTAssertEqual(StateStore(backing: backing).load(), state, name)
+        }
+    }
+
+    /// A profile that fails to load is read field by field. One broken
+    /// field must cost only that field: every other field of the newest
+    /// snapshot comes back (reading lists, release and search choices too).
+    func testDamagedProfileKeepsEveryOtherField() throws {
+        let json = try XCTUnwrap(SavedJSON.parse(SavedJSON.load(SavedFormats.newestAppState)) as? [String: Any])
+        let profiles = try XCTUnwrap(json["profileData"] as? [String: Any])
+        var profile = try XCTUnwrap(profiles.values.compactMap { $0 as? [String: Any] }.max { $0.count < $1.count })
+        profile["favorites"] = "not a list"
+        let salvaged = try JSONDecoder().decode(SalvagedProfileData.self, from: SavedJSON.data(profile)).data
+        let back = try XCTUnwrap(SavedJSON.parse(JSONEncoder().encode(salvaged)) as? [String: Any])
+        for key in profile.keys where key != "favorites" {
+            XCTAssertFalse(back[key] == nil || back[key] is NSNull, "\(key) is dropped when another field is damaged")
         }
     }
 
@@ -563,6 +585,20 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
     }
 
+    /// A smart list's rules and the details saved with a favorite come
+    /// back after a restart.
+    func testSmartListsSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let list = try XCTUnwrap(data.readingLists?.lists.first { $0.name == "Mysteries" })
+        XCTAssertTrue(list.isSmart)
+        XCTAssertEqual(list.rules?.limit, 25)
+        XCTAssertEqual(list.rules?.rules.map(\.summary), ["Genre is Mystery", "Rating at least 4"])
+        let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
+        XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
+                                          language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -590,12 +626,14 @@ final class SavedDataUpgradeTests: XCTestCase {
         // v2 adds a server's `alternateURLs` (#34), v3 the levels every
         // profile shares (`contentRules`), v4 the libraries set to Not
         // Tracked (`contentRules.untrackedCategories`), v5 the Not on Home
-        // and Blurred levels (`genreLevels`, `tagLevels`, #284). Only the
+        // and Blurred levels (`genreLevels`, `tagLevels`, #284), v6 the
+        // libraries marked Adult (`contentRules.adultCategories`). Only the
         // newest has to cover every field.
-        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3", "shared-servers-v4", "shared-servers-v5"] {
+        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3", "shared-servers-v4", "shared-servers-v5",
+                     "shared-servers-v6"] {
             try checkFormat(name, as: SharedServerDirectory.self,
                             required: ["servers[].id", "servers[].kind", "servers[].baseURL"],
-                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v5",
+                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v6",
                             // Servers for one profile only never join the directory.
                             neverWritten: ["ServerConfig.onlyForProfileID",
                                            "ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
@@ -616,6 +654,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(v5.contentRules?.filter.level(ofTag: "Spoilers"), .offHome)
         XCTAssertEqual(v5.contentRules?.level(ofCategory: "4", server: UUID(uuidString: F.kavitaID)!), .coverBlurred)
         XCTAssertEqual(v5.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["4"])
+        XCTAssertEqual(v5.contentRules?.adultCategoryIDs(server: UUID(uuidString: F.kavitaID)!), [], "none marked before Adult existed")
+        let v6 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v6"))
+        XCTAssertEqual(v6.contentRules?.adultCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["5"])
         let v2 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v2"))
         XCTAssertNil(v2.contentRules)
         XCTAssertEqual(v2.servers.first?.alternateURLs, [URL(string: "https://manga.example.com/kavita")!])
