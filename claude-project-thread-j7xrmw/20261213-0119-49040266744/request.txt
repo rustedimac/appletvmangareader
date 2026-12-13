@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: VolumeGroupsUITests
+Commit: 685fde4756ada439d1f163f96379e659bbc42d8d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49040266744
+Tests passed: no (exit 65)

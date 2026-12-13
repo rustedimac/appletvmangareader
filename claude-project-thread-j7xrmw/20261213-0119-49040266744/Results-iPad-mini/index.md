@@ -1,0 +1,57 @@
+47 attachments
+
+
+## VolumeGroupsUITests/testChaptersListUnderTheirVolumes
+- [App_UI_hierarchy_for_com.rustedimac-2.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/App_UI_hierarchy_for_com.rustedimac-2.txt)
+- [App_UI_hierarchy_for_com.rustedimac.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/App_UI_hierarchy_for_com.rustedimac.txt)
+- [Debug_description_for_series.volume.none-5_Any-10.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-10.txt)
+- [Debug_description_for_series.volume.none-5_Any-11.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-11.txt)
+- [Debug_description_for_series.volume.none-5_Any-12.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-12.txt)
+- [Debug_description_for_series.volume.none-5_Any-13.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-13.txt)
+- [Debug_description_for_series.volume.none-5_Any-14.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-14.txt)
+- [Debug_description_for_series.volume.none-5_Any-15.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-15.txt)
+- [Debug_description_for_series.volume.none-5_Any-16.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-16.txt)
+- [Debug_description_for_series.volume.none-5_Any-17.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-17.txt)
+- [Debug_description_for_series.volume.none-5_Any-18.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-18.txt)
+- [Debug_description_for_series.volume.none-5_Any-19.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-19.txt)
+- [Debug_description_for_series.volume.none-5_Any-2.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-2.txt)
+- [Debug_description_for_series.volume.none-5_Any-20.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-20.txt)
+- [Debug_description_for_series.volume.none-5_Any-21.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-21.txt)
+- [Debug_description_for_series.volume.none-5_Any-22.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-22.txt)
+- [Debug_description_for_series.volume.none-5_Any-23.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-23.txt)
+- [Debug_description_for_series.volume.none-5_Any-24.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-24.txt)
+- [Debug_description_for_series.volume.none-5_Any-25.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-25.txt)
+- [Debug_description_for_series.volume.none-5_Any-26.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-26.txt)
+- [Debug_description_for_series.volume.none-5_Any-27.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-27.txt)
+- [Debug_description_for_series.volume.none-5_Any-28.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-28.txt)
+- [Debug_description_for_series.volume.none-5_Any-29.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-29.txt)
+- [Debug_description_for_series.volume.none-5_Any-3.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-3.txt)
+- [Debug_description_for_series.volume.none-5_Any-30.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-30.txt)
+- [Debug_description_for_series.volume.none-5_Any-4.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-4.txt)
+- [Debug_description_for_series.volume.none-5_Any-5.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-5.txt)
+- [Debug_description_for_series.volume.none-5_Any-6.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-6.txt)
+- [Debug_description_for_series.volume.none-5_Any-7.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-7.txt)
+- [Debug_description_for_series.volume.none-5_Any-8.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-8.txt)
+- [Debug_description_for_series.volume.none-5_Any-9.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any-9.txt)
+- [Debug_description_for_series.volume.none-5_Any.txt](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Debug_description_for_series.volume.none-5_Any.txt)
+- [Screen_Recording_2026-12-13_at_01.25.42_AM.mp4](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Screen_Recording_2026-12-13_at_01.25.42_AM.mp4)
+- [Screen_Recording_2026-12-13_at_01.26.20_AM.mp4](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Screen_Recording_2026-12-13_at_01.26.20_AM.mp4)
+- [Synthesized_Event_2026-12-13_at_01.26-2.png](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Synthesized_Event_2026-12-13_at_01.26-2.png)
+- [Synthesized_Event_2026-12-13_at_01.26.png](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/Synthesized_Event_2026-12-13_at_01.26.png)
+- [UI_Snapshot_2026-12-13_at_01.26-2.png](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/UI_Snapshot_2026-12-13_at_01.26-2.png)
+- [UI_Snapshot_2026-12-13_at_01.26-3.png](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/UI_Snapshot_2026-12-13_at_01.26-3.png)
+- [UI_Snapshot_2026-12-13_at_01.26-4.png](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/UI_Snapshot_2026-12-13_at_01.26-4.png)
+- [UI_Snapshot_2026-12-13_at_01.26.png](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/UI_Snapshot_2026-12-13_at_01.26.png)
+- [volumes-light-2.png](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/volumes-light-2.png)
+- [volumes-light.png](VolumeGroupsUITests/testChaptersListUnderTheirVolumes/volumes-light.png)
+
+## VolumeGroupsUITests/testSeriesMenuTurnsGroupingOffAndResets
+- [volumes-menu.png](VolumeGroupsUITests/testSeriesMenuTurnsGroupingOffAndResets/volumes-menu.png)
+- [volumes-off.png](VolumeGroupsUITests/testSeriesMenuTurnsGroupingOffAndResets/volumes-off.png)
+
+## VolumeGroupsUITests/testVolumesInDark
+- [volumes-dark.png](VolumeGroupsUITests/testVolumesInDark/volumes-dark.png)
+
+## VolumeGroupsUITests/testVolumesLandscape
+- [volumes-landscape-dark.png](VolumeGroupsUITests/testVolumesLandscape/volumes-landscape-dark.png)
+- [volumes-landscape.png](VolumeGroupsUITests/testVolumesLandscape/volumes-landscape.png)
