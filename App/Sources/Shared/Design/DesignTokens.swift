@@ -336,6 +336,8 @@ enum LargeCanvas {
     }
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// The window is a large canvas (`LargeCanvas.minWidth`), set by the iOS
     /// tab view from the window's width.

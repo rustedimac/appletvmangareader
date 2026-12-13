@@ -243,6 +243,8 @@ private struct SettingsNavigatorKey: EnvironmentKey {
     static let defaultValue: SettingsNavigator? = nil
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// Set by `.settingsRowsOutsideForm()`: rows are plain buttons in a
     /// scroll view, so they add the row padding a form would give them.

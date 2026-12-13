@@ -39,6 +39,8 @@ enum SeriesQuery: Hashable, Identifiable {
     }
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// Pushes a `SeriesQuery` onto the enclosing NavigationStack's path,
     /// set by every tab stack (`seriesNavigation(path:)`). An item-based

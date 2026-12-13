@@ -119,6 +119,8 @@ enum ReadingFallback {
     case readableColumn
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// This screen's side margin (`Layout.contentMargin`), set by
     /// `screenMargins()` so rows and chips inside can line up with it.

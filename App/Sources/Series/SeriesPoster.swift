@@ -22,6 +22,8 @@ private struct PosterWidthKey: EnvironmentKey {
     static let defaultValue: CGFloat = PosterMetrics.width
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// Poster width for `SeriesPoster`. Grids set it from the profile's
     /// poster size (`GridDensity`), and so do shelves.
