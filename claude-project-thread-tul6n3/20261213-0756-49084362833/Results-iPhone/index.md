@@ -1,0 +1,13 @@
+5 attachments
+
+
+## SharePanelUITests/testCardShowsTheCropAndText
+- [Share_card_Sentence_and_Word_on.png](SharePanelUITests/testCardShowsTheCropAndText/Share_card_Sentence_and_Word_on.png)
+
+## SharePanelUITests/testLockedGateShowsOneQuietLine
+- [Sentence_menu_gate_locked.png](SharePanelUITests/testLockedGateShowsOneQuietLine/Sentence_menu_gate_locked.png)
+
+## SharePanelUITests/testSharePanelCropsAroundTheBubbleAndShares
+- [Look_Up_panel_with_Share_Panel.png](SharePanelUITests/testSharePanelCropsAroundTheBubbleAndShares/Look_Up_panel_with_Share_Panel.png)
+- [Share_Panel_crop.png](SharePanelUITests/testSharePanelCropsAroundTheBubbleAndShares/Share_Panel_crop.png)
+- [Share_Panel_crop_moved_Word_on.png](SharePanelUITests/testSharePanelCropsAroundTheBubbleAndShares/Share_Panel_crop_moved_Word_on.png)
