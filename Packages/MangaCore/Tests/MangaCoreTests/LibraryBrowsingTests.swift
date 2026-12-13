@@ -181,7 +181,9 @@ final class LibrarySortTests: XCTestCase {
 
     /// Grid is every library's default (John 2026-12-01): a profile layout
     /// saved before then under "gridDensity" reads as Grid unless it was
-    /// Large Grid; one saved since ("posterLayout") is kept, List included.
+    /// Large Grid; one saved since ("posterLayout") is kept, except List,
+    /// which left the poster sizes on 2026-12-08 and reads as Grid with See
+    /// All as a list (`HomeMergeTests.testSavedListPosterSizeMovesToSeeAll`).
     /// A library's own "compact" still reads as List; unknown values fall
     /// back to the default.
     func testOldProfileLayoutReadsAsGridUnlessLarge() throws {
@@ -191,17 +193,17 @@ final class LibrarySortTests: XCTestCase {
         XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .standard)
         XCTAssertEqual(try decode(#"{"gridDensity":"large"}"#), .large)
         XCTAssertEqual(try decode(#"{"gridDensity":"huge"}"#), .standard)
-        XCTAssertEqual(try decode(#"{"posterLayout":"list"}"#), .list)
-        XCTAssertEqual(try decode(#"{"gridDensity":"large","posterLayout":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{"posterLayout":"list"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"large","posterLayout":"list"}"#), .standard)
         var prefs = BrowsePreferences()
-        prefs.gridDensity = .list
-        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), #"{"posterLayout":"list"}"#)
+        prefs.gridDensity = .large
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), #"{"posterLayout":"large"}"#)
         // An old Large Grid saves back under its own key until it changes.
         var old = try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"gridDensity":"large"}"#.utf8))
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"gridDensity":"large"}"#)
         XCTAssertEqual(old, BrowsePreferences(gridDensity: .large))
-        old.gridDensity = .list
-        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"posterLayout":"list"}"#)
+        old.gridDensity = .standard
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{}"#)
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(GridDensity.list), as: UTF8.self), #""list""#)
         let options = try JSONDecoder().decode(LibraryOptions.self,
                                                from: Data(#"{"display":"compact","sort":"random"}"#.utf8))
@@ -463,14 +465,14 @@ final class BrowsePreferencesTests: XCTestCase {
         let p = state.activeProfile!.id
         let key = LibraryKey(serverID: serverID, categoryID: "4")
         state.updateBrowse(profile: p) {
-            $0.gridDensity = .list
+            $0.gridDensity = .large
             $0.home.setHidden(.newlyAdded, true)
             $0.setOptions(LibraryOptions(sort: .recentlyAdded, readingStyle: .rightToLeft), for: key)
         }
         let store = StateStore(backing: InMemoryKeyValueStore())
         store.save(state)
         let loaded = store.load().browse(profile: p)
-        XCTAssertEqual(loaded.gridDensity, .list)
+        XCTAssertEqual(loaded.gridDensity, .large)
         XCTAssertTrue(loaded.home.isHidden(.newlyAdded))
         XCTAssertEqual(loaded.options(for: key).sort, .recentlyAdded)
 

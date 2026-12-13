@@ -308,6 +308,7 @@ public actor SyncEngine {
             round += 1
             var retry: [String: SyncRecord] = [:]
             var conflictApply: [SyncRecord] = []
+            var uploaded: [String: SyncRecord] = [:]
             let sorted = queue.values.sorted { $0.key < $1.key }
             for start in stride(from: 0, to: sorted.count, by: Self.batchSize) {
                 let chunk = Array(sorted[start..<min(start + Self.batchSize, sorted.count)])
@@ -324,6 +325,7 @@ public actor SyncEngine {
                         if SyncMapper.canRead(server),
                            !SyncMapper.samePayload(merged.kind, merged.payload, record.payload) {
                             conflictApply.append(merged)
+                            uploaded[record.key] = record
                         }
                         if SyncMerge.sameContent(merged, server) {
                             ledger.synced[record.key] = server
@@ -339,13 +341,32 @@ public actor SyncEngine {
                 persist()
             }
             if !conflictApply.isEmpty {
-                report.effects.add(await host.apply(SyncPatch(records: conflictApply)))
+                let fresh = await freshened(conflictApply, snapshot: uploaded, host: host)
+                report.effects.add(await host.apply(SyncPatch(records: fresh)))
                 report.downloaded += conflictApply.count
             }
             queue = retry
         }
         report.pending = journal.pending.count
         return report
+    }
+
+    /// `records` merged again with this device's progress as it is now.
+    /// The upload waits on the network after the local snapshot was taken,
+    /// and reading goes on meanwhile: progress merged from that snapshot
+    /// would undo it (a chapter finished during the upload, unread again).
+    /// Anything newer here is uploaded by the next run. `snapshot` is what
+    /// this device sent: changes since then are dated now.
+    private func freshened(_ records: [SyncRecord], snapshot: [String: SyncRecord],
+                           host: SyncHost) async -> [SyncRecord] {
+        guard records.contains(where: { $0.kind == .progress }) else { return records }
+        let reference = ledger.synced.merging(snapshot) { _, sent in sent }
+        let current = SyncMerge.localRecords(state: await host.currentState(), reference: reference,
+                                             deviceID: journal.deviceID, now: now(), joining: false)
+        return records.map { record in
+            guard record.kind == .progress, let local = current[record.key] else { return record }
+            return SyncMerge.merge(local, record)
+        }
     }
 }
 

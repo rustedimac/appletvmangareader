@@ -484,7 +484,11 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     isRead: pages > 0 && read >= pages,
                     updatedAt: dto.lastModifiedUtc ?? dto.created,
                     format: dto.files?.lazy.compactMap { ContentFormat(kavitaFormat: $0.format) }.first ?? seriesFormat,
-                    lastReadAt: read > 0 ? realDate(dto.lastReadingProgressUtc) : nil,
+                    // Kept for unread chapters too: "mark unread" elsewhere
+                    // must beat an older change queued here (an unread
+                    // chapter that was never opened has Kavita's 0001 date,
+                    // which `realDate` drops).
+                    lastReadAt: realDate(dto.lastReadingProgressUtc),
                     group: dto.releaseGroup,
                     chapterNumber: releaseNumber(dto)
                 ))

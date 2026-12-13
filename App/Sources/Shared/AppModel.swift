@@ -477,14 +477,6 @@ final class AppModel {
         update { $0.setServerSettings(settings, profile: profile, server: server.id) }
     }
 
-    /// Makes a server everyone's or the active profile's only
-    /// (docs/SERVERS.md, "All users or just you").
-    func setServerOnlyForMe(_ onlyForMe: Bool, _ server: ServerConfig) {
-        let owner = onlyForMe ? activeProfile.id : nil
-        update { $0.setServerScope(server.id, onlyFor: owner) }
-        resetClients()
-    }
-
     /// Turns a server off or on for the active profile only.
     func setServerTurnedOff(_ off: Bool, _ server: ServerConfig) {
         let profile = activeProfile.id

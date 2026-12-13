@@ -206,7 +206,8 @@
             "recentlyUpdated",
             "caughtUp"
           ],
-          "serverLabel": "onCover",
+          "seeAllLayout": "list",
+          "serverLabel": "off",
           "serverRows": "perServer"
         },
         "libraries": {
