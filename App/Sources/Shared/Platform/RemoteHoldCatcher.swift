@@ -31,6 +31,9 @@ struct RemoteHoldCatcher: UIViewRepresentable {
     /// engine's own accelerating repeat runs alongside them. A short
     /// press then moves on release rather than on press.
     var blocksFocusEngine = false
+    /// Whether a press of this arrow is the catcher's at all (checked when
+    /// it starts). One it turns down goes on to the focus engine as usual.
+    var accepts: (MoveCommandDirection) -> Bool = { _ in true }
 
     func makeUIView(context: Context) -> CatcherView {
         let view = CatcherView()
@@ -152,7 +155,9 @@ struct RemoteHoldCatcher: UIViewRepresentable {
         // MARK: UIGestureRecognizerDelegate
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
-            handlers.isEnabled()
+            guard handlers.isEnabled() else { return false }
+            guard let arrow = recognizers.first(where: { $0.0 === gestureRecognizer })?.1 else { return true }
+            return handlers.accepts(arrow)
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
