@@ -118,6 +118,11 @@ struct LookupMeaningNote<English: View>: View {
     @State private var showsEnglish = false
 
     private var code: String? { LookupLanguage.jmdictCode(for: lookup.target) }
+    /// The meanings download failed (not published yet, or offline): translate meanwhile.
+    private var glossesFailed: Bool {
+        guard let code, case .failed = model.glossState(code) else { return false }
+        return true
+    }
 
     private var translated: Bool {
         if case .done = lookup.meaningTranslation { return true }
@@ -159,10 +164,10 @@ struct LookupMeaningNote<English: View>: View {
                 english()
             }
         }
-        .task(id: "\(lookup.target)|\(card.word)|\(card.senses.first?.glosses.first ?? "")") {
+        .task(id: "\(lookup.target)|\(card.word)|\(card.senses.first?.glosses.first ?? "")|\(glossesFailed)") {
             availability = await LookupTranslation.availability(from: LookupTranslation.english, to: lookup.target)
             // Installed: translate right away, nothing to ask.
-            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded,
+            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded || glossesFailed,
                lookup.meaningTranslation == .none {
                 lookup.requestMeaningTranslation()
             }

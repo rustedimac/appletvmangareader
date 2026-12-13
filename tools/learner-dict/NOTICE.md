@@ -19,8 +19,9 @@ The app's source code has its own licence; this notice covers the data only.
   https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project ·
   https://www.edrdg.org/wiki/index.php/KANJIDIC_Project
   Taken as JSON from jmdict-simplified (https://github.com/scriptin/jmdict-simplified),
-  whose files carry the same licence. From KANJIDIC2 only meanings, on and
-  kun readings, school grade and stroke count are used.
+  whose files carry the same licence. From KANJIDIC2 only meanings (English,
+  and French, Spanish and Portuguese where it has them), on and kun
+  readings, school grade and stroke count are used.
 - **Pitch accents**: Kanjium (https://github.com/mvf/kanjium), CC BY-SA 4.0.
   The pitch accent notation, verb particle data, phonetics, homonyms and
   other additions or modifications to EDICT, KANJIDIC or KRADFILE were

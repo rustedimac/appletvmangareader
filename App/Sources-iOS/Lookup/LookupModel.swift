@@ -29,6 +29,8 @@ final class LookupModel {
     private(set) var glossAvailable: [String: LookupDictionaryManifest] = [:]
     @ObservationIgnored private var glossDictionaries: [String: LookupGlossDictionary] = [:]
     @ObservationIgnored private var glossTasks: [String: Task<Void, Never>] = [:]
+    /// Languages whose meanings this launch already tried to fetch on its own.
+    @ObservationIgnored private var glossesTriedOnce: Set<String> = []
     @ObservationIgnored private let directory: URL
 
     /// KanjiVG stroke order for the kanji page (`LookupStrokes.swift`): its
@@ -248,6 +250,14 @@ final class LookupModel {
             }
             self.glossTasks[code] = nil
         }
+    }
+
+    /// Starts a language's meanings download without a tap, at most once a
+    /// launch: a failed try leaves the Download button and the translation.
+    func downloadGlossesOnce(_ code: String) {
+        guard code != "eng", glosses(for: code) == nil, !glossState(code).isBusy,
+              glossesTriedOnce.insert(code).inserted else { return }
+        downloadGlosses(code)
     }
 
     func cancelGlosses(_ code: String) {

@@ -5,7 +5,7 @@ Input: jmdict-simplified JSON (JMdict English and KANJIDIC2), Kanjium pitch
 accents and the JLPT word lists. Output: one SQLite file in the schema that
 MangaCore's LookupDictionary reads, its gzip, a manifest and a NOTICE.
 
-  build.py --jmdict jmdict-eng.json --kanjidic kanjidic2-en.json \
+  build.py --jmdict jmdict-eng.json --kanjidic kanjidic2-all.json \
            --pitch accents.txt --jlpt jlpt-dir --out out-dir [--version 20261129] \
            [--jmdict-all jmdict-all.json --gloss-langs ger,fre,...]
 
@@ -51,6 +51,9 @@ GLOSS_CREATE = """
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
 CREATE TABLE gloss(entry INTEGER PRIMARY KEY, json TEXT NOT NULL);
 """
+# KANJIDIC2's kanji meaning languages besides English (kanjidic2-all); the
+# app shows them on the kanji rows and page when they're the target language.
+KANJI_LANGS = ("fr", "es", "pt")
 # JMdict's meaning languages other than English.
 GLOSS_LANGS = ("dut", "fre", "ger", "hun", "rus", "slv", "spa", "swe")
 
@@ -132,15 +135,22 @@ def add_kanjidic(db, path):
     count = 0
     for character in root["characters"]:
         misc = character.get("misc") or {}
-        meanings, on, kun = [], [], []
+        meanings, on, kun, other = [], [], [], {}
         for group in (character.get("readingMeaning") or {}).get("groups") or []:
             for reading in group.get("readings") or []:
                 if reading.get("type") == "ja_on":
                     on.append(reading["value"])
                 elif reading.get("type") == "ja_kun":
                     kun.append(reading["value"])
-            meanings += [m["value"] for m in group.get("meanings") or [] if m.get("lang") == "en"]
+            for m in group.get("meanings") or []:
+                lang = m.get("lang", "en")
+                if lang == "en":
+                    meanings.append(m["value"])
+                elif lang in KANJI_LANGS:
+                    other.setdefault(lang, []).append(m["value"])
         info = {"literal": character["literal"], "meanings": meanings, "on": on, "kun": kun}
+        if other:
+            info["m"] = other
         if misc.get("grade") is not None:
             info["grade"] = misc["grade"]
         if misc.get("strokeCounts"):
@@ -337,13 +347,15 @@ class JMdictForms:
 
     def match(self, readings, kanji):
         """The entries a KRDict equivalent names. With kanji, an entry needs one
-        of them, and one of the readings when it has any; kana alone must name
-        one entry, else it is left out rather than guessed."""
+        of them, and one of the readings when it has any. When no entry has
+        both, or there is only kana, the match must name one entry, else it is
+        left out rather than guessed."""
         if kanji:
             found = set().union(*(self.kanji.get(k, set()) for k in kanji))
             if readings:
                 by_reading = set().union(*(self.kana.get(r, set()) for r in readings))
-                found = found & by_reading if found & by_reading else found
+                both = found & by_reading
+                return both if both else (found if len(found) == 1 else set())
             return found
         found = set().union(*(self.kana.get(r, set()) for r in readings)) if readings else set()
         return found if len(found) == 1 else set()
@@ -417,8 +429,12 @@ def build_krdict(args, version):
     db.execute("VACUUM")
     db.close()
     if count < args.min_krdict_entries:
-        sys.exit("error: only %d JMdict entries got Korean meanings from %d KRDict words (expected at least %d); "
-                 "not publishing" % (count, headwords, args.min_krdict_entries))
+        # A KRDict format change must not stop the Japanese build: skip Korean
+        # this run, like a failed download, and keep last month's file.
+        os.remove(database)
+        print("::warning::only %d JMdict entries got Korean meanings from %d KRDict words (expected at least %d); "
+              "Korean meanings not built this run" % (count, headwords, args.min_krdict_entries))
+        return None
     manifest = compress(database, version, GLOSS_SCHEMA, count)
     with open(os.path.join(args.out, "learner-gloss-kor.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
@@ -547,7 +563,10 @@ def build(args):
     if args.jmdict_all:
         build_glosses(args, version)
     if args.krdict:
-        build_krdict(args, version)
+        try:
+            build_krdict(args, version)
+        except (ValueError, KeyError, TypeError, OSError, zipfile.BadZipFile) as error:
+            print("::warning::KRDict could not be read (%s); Korean meanings not built this run" % error)
     if args.kanjivg is None:
         nearby = os.path.join(os.path.dirname(os.path.abspath(args.jmdict)), "kanjivg.xml")
         args.kanjivg = nearby if os.path.exists(nearby) else ""
@@ -556,10 +575,34 @@ def build(args):
     return manifest
 
 
+def self_test():
+    """Checks how KRDict equivalents find JMdict entries, on testdata/jmdict-eng.json."""
+    forms = JMdictForms(os.path.join(os.path.dirname(os.path.abspath(__file__)), "testdata", "jmdict-eng.json"))
+    cases = [
+        (["ねこ"], ["猫"], {1467640}),          # kanji and reading pick one of the two 猫 entries
+        (["びょう"], ["猫"], set()),            # no 猫 entry reads びょう: two entries, so none
+        (["あした"], ["明日"], {1584660}),
+        (["みょうにち"], ["明後日"], set()),     # unknown kanji
+        ([], ["猫"], {1467640, 2698030}),     # kanji alone keeps every entry with it
+        (["ねこ"], [], {1467640}),             # kana alone naming one entry
+        (["たべる"], ["食べる"], {1358280}),
+    ]
+    failed = 0
+    for readings, kanji, expected in cases:
+        got = forms.match(readings, kanji)
+        if got != expected:
+            failed += 1
+            print("FAIL match(%r, %r) = %r, expected %r" % (readings, kanji, sorted(got), sorted(expected)))
+    print("build.py self-test: %d of %d cases passed" % (len(cases) - failed, len(cases)))
+    return 1 if failed else 0
+
+
 def main():
+    if sys.argv[1:] == ["--self-test"]:
+        sys.exit(self_test())
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--jmdict", required=True, help="jmdict-eng-*.json from jmdict-simplified")
-    parser.add_argument("--kanjidic", help="kanjidic2-en-*.json from jmdict-simplified")
+    parser.add_argument("--kanjidic", help="kanjidic2-all-*.json (or -en-) from jmdict-simplified; -all adds French, Spanish and Portuguese kanji meanings")
     parser.add_argument("--pitch", help="Kanjium accents.txt")
     parser.add_argument("--jlpt", help="folder with n1.csv … n5.csv (yomitan-jlpt-vocab original_data)")
     parser.add_argument("--out", required=True, help="output folder")

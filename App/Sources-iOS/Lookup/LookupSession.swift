@@ -73,7 +73,15 @@ final class LookupSession {
     /// part of the page under the finger (`read(at:)`).
     private(set) var texts: [String: PageText] = [:]
     private(set) var selection: Selection?
-    private(set) var card: LookupCard?
+    private(set) var card: LookupCard? {
+        didSet {
+            // A language picked before its meanings file existed (Korean, say):
+            // the first card that needs them starts the download, once a launch.
+            if card?.meaningSource == .englishNotDownloaded, !isGuest, let code = LookupLanguage.jmdictCode(for: target) {
+                model.downloadGlossesOnce(code)
+            }
+        }
+    }
     /// The tapped bubble's frame on screen, so the page can move clear of the sheet.
     var selectionFrame: CGRect?
     /// The bubble a finger is holding, before the hold opens Look Up: the

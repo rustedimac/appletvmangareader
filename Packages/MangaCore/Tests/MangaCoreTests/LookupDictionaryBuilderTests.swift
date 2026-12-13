@@ -18,7 +18,7 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["python3", tool.appendingPathComponent("build.py").path,
                              "--jmdict", data.appendingPathComponent("jmdict-eng.json").path,
-                             "--kanjidic", data.appendingPathComponent("kanjidic2-en.json").path,
+                             "--kanjidic", data.appendingPathComponent("kanjidic2-all.json").path,
                              "--pitch", data.appendingPathComponent("accents.txt").path,
                              "--jlpt", data.appendingPathComponent("jlpt").path,
                              "--out", out.path, "--version", "20261129",
@@ -54,6 +54,13 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertEqual(card.kanji.first?.strokes, 12)
         XCTAssertTrue(card.senses[0].partsOfSpeech.contains("ichidan verb"))
         XCTAssertEqual(dictionary.kanji("猫")?.meanings, ["cat"])
+        // KANJIDIC2's French, Spanish and Portuguese meanings ride along; other languages fall back to English.
+        XCTAssertEqual(dictionary.kanji("猫")?.meanings(in: "fr-FR"), ["chat"])
+        XCTAssertEqual(dictionary.kanji("食")?.meanings(in: "es"), ["alimento", "comida", "eclipse", "comer"])
+        XCTAssertEqual(dictionary.kanji("日")?.meanings(in: "pt-BR"), ["dia", "sol", "Japão"])
+        XCTAssertEqual(dictionary.kanji("猫")?.meanings(in: "de"), ["cat"])
+        XCTAssertEqual(dictionary.kanji("猫")?.hasMeanings(in: "fr"), true)
+        XCTAssertEqual(dictionary.kanji("猫")?.hasMeanings(in: "de"), false)
         let ashita = try XCTUnwrap(finder.lookup("明日").first)
         XCTAssertEqual(ashita.entry.readings.map(\.text).prefix(2), ["あした", "あす"])
 
