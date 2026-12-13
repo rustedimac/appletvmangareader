@@ -46,7 +46,7 @@ struct LookupSettingsView: View {
         .task { model.refreshAvailable() }
         .confirmDestructive("Delete the dictionary?", isPresented: $confirmingDelete,
                             action: "Delete", actionID: "lookupSettings.confirmDelete",
-                            message: "Look Up stops working until the dictionary is downloaded again.") {
+                            message: "Look Up stops working until the dictionary is downloaded again. Meanings in other languages are deleted too.") {
             model.delete()
         }
     }

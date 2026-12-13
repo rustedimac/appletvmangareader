@@ -16,6 +16,8 @@ import MangaCore
 struct SearchView: View {
     @Environment(AppModel.self) private var model
     @State private var query = ""
+    /// Clear All waits for OK: the list can't be put back.
+    @State private var confirmsClearRecents = false
     @State private var path = NavigationPath()
     /// The text Search was pressed for; results show while the field still
     /// holds it.
@@ -98,7 +100,11 @@ struct SearchView: View {
         case .recents:
             SearchRecentsList(recents: model.recentSearches, open: open,
                               remove: { model.removeRecentSearch($0) },
-                              clearAll: { model.clearRecentSearches() })
+                              clearAll: { confirmsClearRecents = true })
+                .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
+                                    action: "Clear All", actionID: "search.confirmClearRecents") {
+                    model.clearRecentSearches()
+                }
         case .suggestions:
             SearchSuggestionsList(query: CrossServerSearch.normalize(query) ?? query, suggestions: suggestions,
                                   isLoading: typed?.query != CrossServerSearch.normalize(query),

@@ -65,6 +65,10 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(lantern.waitForNonExistence(timeout: 5), "swipe left didn't remove the entry")
 
         element("search.clearRecents").tap()
+        // An alert's button is listed twice: take the first.
+        let confirm = app.alerts.buttons["search.confirmClearRecents"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(slow: 5), "Clear All didn't ask first")
+        confirm.tap()
         XCTAssertTrue(element("search.recent.Romance").waitForNonExistence(timeout: 5), "Clear All left an entry")
         XCTAssertTrue(element("search.hint").waitForExistence(timeout: 5), "the hint didn't come back")
     }

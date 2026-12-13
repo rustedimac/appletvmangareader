@@ -84,6 +84,15 @@ servers are added, the furthest reading position and every read chapter are
 kept, settings take the backup's values, and nothing is deleted. An iPhone
 or Mac version can read the same file.
 
+An upload is applied only after the Apple TV asks "Restore from This
+Backup?" with what it would change, and someone picks Restore. Leaving the
+screen turns it down. A restore never moves a server that's already here
+to another address (its login would go there), and it drops records for
+profiles that neither exist here nor come in the backup. The page accepts
+8 connections at a time and drops a request not fully sent within 30
+seconds. The iOS Import Backup is picked by the person holding the phone,
+so it applies without asking.
+
 ## Turning on iCloud (John, once the membership is active)
 
 1. **Join the Apple Developer Program** and wait for the membership to show

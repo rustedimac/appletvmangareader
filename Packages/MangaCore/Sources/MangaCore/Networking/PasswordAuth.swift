@@ -170,9 +170,10 @@ struct DigestChallenge: Equatable, Sendable {
 struct PasswordAuthTransport: HTTPTransport {
     let inner: HTTPTransport
     let auth: PasswordAuth
-    /// Only requests to this host get the login (never a CDN or another
-    /// site a catalog links to).
-    let host: String?
+    /// Only requests to this server get the login (never a CDN or another
+    /// site a catalog links to, nor the same host over plain HTTP or on
+    /// another port).
+    let origins: [URL]
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         try await authorized(request, response: { (result: (Data, HTTPURLResponse)) in result.1 }) { try await inner.send($0) }
@@ -185,7 +186,9 @@ struct PasswordAuthTransport: HTTPTransport {
 
     private func authorized<T>(_ request: URLRequest, response: (T) -> HTTPURLResponse,
                                _ perform: (URLRequest) async throws -> T) async throws -> T {
-        guard let url = request.url, !url.isFileURL, url.host == host else { return try await perform(request) }
+        guard let url = request.url, !url.isFileURL, origins.contains(where: url.isSameOrigin(as:)) else {
+            return try await perform(request)
+        }
         var r = request
         let wasDigest = auth.usesDigest
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
@@ -202,5 +205,19 @@ struct PasswordAuthTransport: HTTPTransport {
         guard response(result).statusCode == 401, auth.learn(from: response(result)) else { return result }
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
         return try await perform(r)
+    }
+}
+
+extension URL {
+    /// Same scheme, host and port (a missing port is the scheme's default),
+    /// the rule for where a server's login may go: an `https` server's key
+    /// never goes out over `http`, or to another service on the same host.
+    func isSameOrigin(as other: URL) -> Bool {
+        func origin(_ u: URL) -> (String, String, Int?)? {
+            guard let scheme = u.scheme?.lowercased(), let host = u.host?.lowercased() else { return nil }
+            return (scheme, host, u.port ?? (scheme == "https" ? 443 : scheme == "http" ? 80 : nil))
+        }
+        guard let a = origin(self), let b = origin(other) else { return false }
+        return a == b
     }
 }
