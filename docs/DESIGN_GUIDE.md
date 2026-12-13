@@ -639,8 +639,8 @@ Posters (`SeriesPoster`):
   in the top-left corner, `PosterTagStyle.inset` from the edges, opposite
   the unread count or check (John, 2026-12-13). It sits over a blurred
   cover too, and VoiceOver reads "Favorite" first in the poster's value.
-  The Favorites grid leaves it out (`hidesFavoriteMark`): every poster
-  there is one.
+  The Favorites grid, Home's Favorites row and its See All leave it out
+  (`hidesFavoriteMark`): every poster there is one.
   Settings › Posters → Show Favorite Mark (on by default) turns it off.
   `FavoriteMarkUITests` checks it.
 

@@ -4,7 +4,7 @@ import XCTest
 /// 2026-12-13). `-demoFavorites` favorites "Demo Kavita" series 1–4; the
 /// rest of the library isn't. Checked in the Library grid in both
 /// orientations, where favorites and other series sit side by side; the
-/// Favorites screen itself leaves the heart out.
+/// Favorites screen and Home's Favorites row (and its See All) leave it out.
 final class FavoriteMarkUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -38,6 +38,18 @@ final class FavoriteMarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["poster.1"].waitForExistence(slow: 15), "No favorites:\n\(app.debugDescription)")
         sleep(1)
         XCTAssertEqual(app.frames(withIdentifierPrefix: "poster.favorite.").count, 0, "A heart on the Favorites screen")
+    }
+
+    /// Home's Favorites row leaves it out too.
+    func testNoHeartOnHomesFavoritesRow() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites"]
+        app.launch()
+        let row = app.descendants(matching: .any)["shelfRow.favorites"]
+        XCTAssertTrue(row.buttons["poster.1"].waitForExistence(slow: 15), "No Favorites row:\n\(app.debugDescription)")
+        sleep(1)
+        let hearts = row.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'poster.favorite.'"))
+        XCTAssertEqual(hearts.count, 0, "A heart on Home's Favorites row")
     }
 
     // MARK: Helpers
