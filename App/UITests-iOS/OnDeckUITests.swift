@@ -142,13 +142,13 @@ final class OnDeckUITests: XCTestCase {
             // Selectable footer text doesn't always keep its identifier:
             // match its text too.
             let version = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier == 'settings.version' OR label BEGINSWITH 'Version '")).firstMatch
+                .matching(NSPredicate(format: "identifier == 'settings.version' OR label BEGINSWITH 'Version ' OR value BEGINSWITH 'Version '")).firstMatch
             for _ in 0..<20 where !(version.exists && version.isHittable) {
                 app.swipeUp(velocity: .fast)
             }
             app.swipeUp(velocity: .fast)
             sleep(1)
-            XCTAssertTrue(version.exists, "No version line:\n\(app.debugDescription)")
+            XCTAssertTrue(version.exists, "No version line. Texts: \(app.staticTexts.allElementsBoundByIndex.suffix(6).map(\.label)) TextViews: \(app.textViews.allElementsBoundByIndex.map { $0.value as? String ?? "" })")
             XCTAssertLessThanOrEqual(version.frame.maxY, barFrame.minY,
                                      "\(orientation.rawValue): the version line ends at \(version.frame.maxY), under the bar at \(barFrame.minY)")
             app.terminate()
