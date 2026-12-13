@@ -33,8 +33,8 @@ public enum AuthorOrder {
 }
 
 /// Loads a whole category in title order, for orders no server can page
-/// through itself (`RandomOrder`, `AuthorOrder`). The app keeps the result
-/// for the session (`AppModel.wholeCategory`).
+/// through itself (`RandomOrder`, `AuthorOrder`). The app reuses the result
+/// for up to `lifetime` (`WholeCategory.list`, `AppModel.wholeCategory`).
 public enum WholeCategory {
     /// A safety limit far above real libraries; past it the screen says the
     /// sort covers only the first `maxItems` series.
