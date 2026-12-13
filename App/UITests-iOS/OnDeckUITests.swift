@@ -139,8 +139,11 @@ final class OnDeckUITests: XCTestCase {
             XCUIDevice.shared.orientation = orientation
             launch(["-demoOnDeck", "-uiTestingTab", "settings"])
             XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
-            let version = element("settings.version")
-            for _ in 0..<12 where !(version.exists && version.isHittable) {
+            // Selectable footer text doesn't always keep its identifier:
+            // match its text too.
+            let version = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier == 'settings.version' OR label BEGINSWITH 'Version '")).firstMatch
+            for _ in 0..<20 where !(version.exists && version.isHittable) {
                 app.swipeUp(velocity: .fast)
             }
             app.swipeUp(velocity: .fast)
