@@ -52,6 +52,10 @@ final class BorderCropTests: XCTestCase {
         let offWhite = page(200, 300, background: 236, content: (20, 0, 180, 300))
         XCTAssertEqual(BorderCropDetector.blankSides(luma: offWhite, width: 200, height: 300),
                        PageSides(left: true, right: false))
+        // A page number or dust in the side margin is still margin.
+        var numbered = page(200, 300, background: 255, content: (20, 0, 180, 300))
+        for y in 140..<148 { for x in 0..<3 { numbered[y * 200 + x] = 30 } }
+        XCTAssertTrue(BorderCropDetector.blankSides(luma: numbered, width: 200, height: 300).left)
         // A blank page is margin on both sides.
         let blank = page(200, 300, background: 255, content: nil)
         XCTAssertEqual(BorderCropDetector.blankSides(luma: blank, width: 200, height: 300),

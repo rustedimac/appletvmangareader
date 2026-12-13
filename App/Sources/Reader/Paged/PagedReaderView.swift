@@ -58,6 +58,10 @@ struct PagedReaderView: View {
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
     @State private var swipeOffset: CGFloat = 0
+    /// Each pair's join decision (`swipePitch`), fixed from a slide's first
+    /// frame until it rests, so a page measured mid-slide doesn't jump. A
+    /// plain box: writing it doesn't redraw.
+    @State private var swipeJoins = SwipeJoins()
     /// The pinch under way (MangaCore `PinchZoom`): zooms around the
     /// fingers and pans with them, like Photos.
     @State private var pinchZoom: PinchZoom?
@@ -311,6 +315,7 @@ struct PagedReaderView: View {
         // Both slots sit on whole device pixels, so no hairline shows.
         let x = (swipeOffset * displayScale).rounded() / displayScale
         result[0].x = x
+        if swipeOffset == 0 { swipeJoins.decided.removeAll() }
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
             if let neighbor = swipeNeighbor(toward: toward), let pitch = swipePitch(toward: toward) {
@@ -341,12 +346,23 @@ struct PagedReaderView: View {
         guard let current = currentItem, let neighbor = swipeNeighbor(toward: side),
               container.width > 0 else { return nil }
         let back: ScreenDirection = side == .right ? .left : .right
-        guard PageSwipe.joins(currentEdgeBlank: edgeIsBlank(current, side: side),
-                              neighborEdgeBlank: edgeIsBlank(neighbor.item, side: back)) else {
+        let key = SwipeJoins.Key(current: current, neighbor: neighbor.item)
+        let measured = PageSwipe.joins(currentEdgeBlank: edgeIsBlank(current, side: side),
+                                       neighborEdgeBlank: edgeIsBlank(neighbor.item, side: back))
+        // A test's held swipe has no slide to keep steady: it shows the
+        // decision once the pages are measured.
+        let joins = UITestingSeed.swipeHold == nil ? swipeJoins.decided[key, default: measured] : measured
+        swipeJoins.decided[key] = joins
+        guard joins else {
             return PageSwipe.pitch(width: Double(container.width))
         }
         return PageSwipe.pitch(toward: side, current: drawnSpan(current, viewport: viewport),
                                neighbor: drawnSpan(neighbor.item, viewport: neighbor.viewport))
+    }
+
+    final class SwipeJoins {
+        struct Key: Hashable { var current: PageNeighbor; var neighbor: PageNeighbor }
+        var decided: [Key: Bool] = [:]
     }
 
     /// Whether a spread's `side` edge is a blank margin, nil until known.
