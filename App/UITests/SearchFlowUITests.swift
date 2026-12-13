@@ -42,6 +42,25 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "a result poster didn't open its series")
     }
 
+    /// Merged results drawn as a List open their series too: rows, like
+    /// posters, sit under `TVSearchField`, where a NavigationLink can't
+    /// reach the stack.
+    func testMergedListResultOpensSeries() {
+        let app = XCUIApplication.launched(seed: "searchMergedList", tab: "search", extra: ["-demoServers"])
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no search field: \(fieldsSummary(app))")
+        remote.press(.down)
+        usleep(500_000)
+        field.typeText("Lantern")
+        XCTAssertTrue(waitForValue(field, "Lantern"), "the field lost typed text: \(field.value ?? "nil")")
+        submitSearch(app)
+        let row = app.descendants(matching: .any)["search.merged"].buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "no merged result rows")
+        select(row, .down)
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "a merged List row didn't open its series")
+    }
+
     /// The app's fields and keyboard on one line, so a CI log that keeps
     /// only "error:" lines shows what the search field turned into.
     private func fieldsSummary(_ app: XCUIApplication) -> String {
