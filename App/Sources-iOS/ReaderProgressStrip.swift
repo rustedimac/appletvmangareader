@@ -84,7 +84,7 @@ struct ReaderProgressStrip: View {
 
     private func number(_ text: String) -> some View {
         Text(verbatim: text)
-            .textStyle(.badge) { $0.monospacedDigit().weight(.semibold) }
+            .textStyle(.badge, weight: .semibold, digits: true)
             .foregroundStyle(.white)
             .lineLimit(1) // full-text: a chapter number
             .fixedSize()
