@@ -110,24 +110,6 @@ enum SeriesBackdropMotion {
     }
 }
 
-/// Seconds of drift so far, not counting pauses, so a pause freezes the art
-/// where it is and it carries on from there.
-private struct DriftClock {
-    var origin = Date()
-    var pausedAt: Date?
-
-    mutating func run(_ running: Bool, now: Date = .now) {
-        if running, let pausedAt {
-            origin += now.timeIntervalSince(pausedAt)
-            self.pausedAt = nil
-        } else if !running, pausedAt == nil {
-            pausedAt = now
-        }
-    }
-
-    func seconds(at date: Date) -> TimeInterval { (pausedAt ?? date).timeIntervalSince(origin) }
-}
-
 private struct SeriesBackdropArt: View {
     let url: URL?
     let server: MangaServer?
@@ -136,7 +118,7 @@ private struct SeriesBackdropArt: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(SeriesBackdropMotion.storageKey) private var moves = SeriesBackdropMotion.standard
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    @State private var clock = DriftClock()
+    @State private var clock = PausableClock()
 
     /// Drifts at all (else it sits centred, as before).
     private var drifts: Bool { moves && !reduceMotion && SeriesBackdropMotion.allowedInThisRun }

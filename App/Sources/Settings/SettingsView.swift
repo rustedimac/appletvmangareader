@@ -536,7 +536,7 @@ private struct DisplaySection: View {
                            footnote: Self.note) { $0.title }
                 .accessibilityIdentifier("settings.appearance")
             Toggle(isOn: $backdropMoves) {
-                Label("Moving Backdrop", panelImage: "wind")
+                Label("Moving Backdrop", panelImage: "photo.on.rectangle")
             }
             .accessibilityIdentifier("settings.backdropMotion")
         } header: {
