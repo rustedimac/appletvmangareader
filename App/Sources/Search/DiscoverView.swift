@@ -61,6 +61,7 @@ struct DiscoverSections<Recents: View>: View {
     let openSeries: (SeriesSummary) -> Void
 
     @State private var chips: [BrowseFacet] = []
+    @State private var suggestions = DiscoverSuggestions()
     @State private var picking = false
     @State private var nothingToPick = false
 
@@ -70,11 +71,21 @@ struct DiscoverSections<Recents: View>: View {
             BrowseTiles()
             if !chips.isEmpty { genreChips }
             surprise
+            if !suggestions.authorsRow.isEmpty {
+                SeriesShelf(title: "More by Writers You Read", series: suggestions.authorsRow,
+                            identifier: "discover.byAuthors")
+            }
+            if let genre = suggestions.genre {
+                SeriesShelf(title: "Unread in \(genre)", series: suggestions.genreRow, identifier: "discover.inGenre")
+            }
         }
         .task(id: model.contentKey) {
             let found = await model.discoverChips()
             guard !Task.isCancelled else { return }
             chips = found
+            let suggested = await model.discoverSuggestions()
+            guard !Task.isCancelled else { return }
+            suggestions = suggested
         }
     }
 
@@ -125,5 +136,75 @@ struct DiscoverSections<Recents: View>: View {
         } else {
             nothingToPick = true
         }
+    }
+}
+
+/// Discover's two suggestion rows (plan step 5), from what the profile
+/// reads: more by the writers it reads most, and unread series in the
+/// genre it reads most (Stats' `ReadingFacetTally`). Visible series only,
+/// none already read; empty until there is reading history.
+struct DiscoverSuggestions: Sendable {
+    var authorsRow: [SeriesSummary] = []
+    var genre: String?
+    var genreRow: [SeriesSummary] = []
+
+    static let rowLimit = 20
+    static let authorLimit = 3
+}
+
+extension AppModel {
+    func discoverSuggestions() async -> DiscoverSuggestions {
+        guard !isGuest else { return DiscoverSuggestions() }
+        let profile = activeProfile.id
+        let read = state.readingBreakdown(profile: profile, gates: contentGates).series
+        guard !read.isEmpty else { return DiscoverSuggestions() }
+        let readRefs = Set(read.map(\.series.ref))
+        let clients = servers.map { client(for: $0) }
+        var out = DiscoverSuggestions()
+        func keep(_ found: [SeriesSummary]) -> [SeriesSummary] {
+            var seen = readRefs
+            return Array(found.filter { !$0.isBlurred && contentLevel(of: $0) == .visible && seen.insert($0.ref).inserted }
+                .prefix(DiscoverSuggestions.rowLimit))
+        }
+
+        // Writers of the most-read series, most read first.
+        var authors: [String] = []
+        for entry in read where authors.count < DiscoverSuggestions.authorLimit {
+            for name in entry.series.authors ?? seriesCounts.count(for: entry.series.ref)?.authors ?? []
+            where !authors.contains(where: { LibraryFilter.fold($0) == LibraryFilter.fold(name) }) {
+                authors.append(name)
+            }
+        }
+        var byAuthors: [SeriesSummary] = []
+        for name in authors.prefix(DiscoverSuggestions.authorLimit) {
+            let found = await CrossServerSearch.run(name, on: clients)
+            // A listing without authors (Kavita) can't be checked: kept.
+            byAuthors += found.flatMap(\.series).filter { s in
+                s.authors.map { $0.contains { LibraryFilter.fold($0) == LibraryFilter.fold(name) } } ?? true
+            }
+        }
+        out.authorsRow = keep(byAuthors)
+
+        // The most-read genre (else tag) that every server shows.
+        let tally = state.readingFacets(profile: profile, gates: contentGates)
+        let filters = servers.map { contentFilter(for: $0.id) }
+        if let top = (tally.genres + tally.tags).first(where: { row in
+            filters.allSatisfy { $0.level(ofGenre: row.name) == .visible && $0.level(ofTag: row.name) == .visible }
+        }) {
+            let found = await withTaskGroup(of: [SeriesSummary].self) { group in
+                for c in clients where c.libraryFilterSupport.contains(.genres) {
+                    group.addTask {
+                        await GenreSearch.facet(top.name, on: c, filter: LibraryFilter(readProgress: .unread),
+                                                sort: .recentlyUpdated, limit: 40).series
+                    }
+                }
+                var all: [SeriesSummary] = []
+                for await list in group { all += list }
+                return all
+            }
+            out.genreRow = keep(LibrarySort.recentlyUpdated.ordered(found))
+            out.genre = out.genreRow.isEmpty ? nil : top.name
+        }
+        return out
     }
 }
