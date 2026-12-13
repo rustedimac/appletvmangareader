@@ -57,6 +57,8 @@ struct SeriesEntityQuery: EntityStringQuery {
                 guard let ref = SeriesEntity.ref(from: id), model.state.server(ref.serverID) != nil else { return nil }
                 let summary = model.state.knownSummary(ref, profile: model.activeProfile.id)
                     ?? SeriesSummary(ref: ref, title: "Series", coverURL: nil)
+                // Blurred since the shortcut was saved: Siri never says it.
+                guard !model.isBlurred(summary) else { return nil }
                 return SeriesEntity(summary, model: model)
             }
         }
