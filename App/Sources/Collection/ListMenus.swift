@@ -1,7 +1,8 @@
 import SwiftUI
 import MangaCore
 
-/// "Add to List" for a series: a submenu with every list (a checkmark on
+/// "Add to List" for a series: a submenu with every list of picked series
+/// (smart lists fill themselves from Favorites; a checkmark on
 /// the ones that hold the series; picking one adds or removes it) and New
 /// List. Goes in the series page's More menu and in the long-press menu of
 /// posters and list rows, on iPhone, iPad and Apple TV alike.
@@ -14,7 +15,7 @@ struct AddToListMenu: View {
 
     var body: some View {
         Menu {
-            ForEach(model.readingLists) { list in
+            ForEach(model.readingLists.filter { !$0.isSmart }) { list in
                 let member = list.contains(series.ref)
                 Button {
                     model.setSeries(series, inList: list.id, !member)
@@ -43,7 +44,8 @@ struct AddToListMenu: View {
 
 /// What a series' long-press menu offers about the profile's own
 /// collection, on posters and list rows everywhere: Favorite or Unfavorite,
-/// Add to List and, on a list's own page, Remove from List.
+/// Add to List and, on a list's own page, Move (in List Order) and Remove
+/// from List.
 struct CollectionMenuItems: View {
     @Environment(AppModel.self) private var model
     @Environment(\.currentReadingList) private var currentList
@@ -60,12 +62,30 @@ struct CollectionMenuItems: View {
         .accessibilityIdentifier("poster.menu.favorite")
         AddToListMenu(series: series, prompt: $prompt)
         if let currentList {
-            Button(role: .destructive) {
-                model.setSeries(series, inList: currentList, false)
-            } label: {
-                Label("Remove from List", panelImage: "minus.circle")
+            // Only while the list is in List Order, where the order shows.
+            let moves = model.listMoves(for: series.ref, in: currentList)
+            if !moves.isEmpty {
+                Menu {
+                    ForEach(moves) { move in
+                        Button(move.title) {
+                            model.moveInList(series.ref, move, list: currentList)
+                        }
+                        .accessibilityIdentifier("poster.menu.move.\(move.rawValue)")
+                    }
+                } label: {
+                    Label("Move", panelImage: "arrow.up.arrow.down")
+                }
+                .accessibilityIdentifier("poster.menu.move")
             }
-            .accessibilityIdentifier("poster.menu.removeFromList")
+            // A smart list's series come from its rules.
+            if model.readingList(currentList)?.isSmart == false {
+                Button(role: .destructive) {
+                    model.setSeries(series, inList: currentList, false)
+                } label: {
+                    Label("Remove from List", panelImage: "minus.circle")
+                }
+                .accessibilityIdentifier("poster.menu.removeFromList")
+            }
         }
     }
 }

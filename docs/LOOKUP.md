@@ -181,10 +181,11 @@ series' setting, so every series opens with it. It is a reader setting
 | Part | In the target language? |
 | --- | --- |
 | Translate Sentence | Any language Apple's Translation framework translates Japanese into on the device. The first time, the system offers its language download; offline before that, the panel says so. When the device can't translate into the language at all, the panel says that instead of showing the button. |
-| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English. Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
-| Meanings, other languages | No open Japanese dictionary exists in these (Korean, Chinese, Italian, Portuguese and the rest; checked 2026-12-04). When Apple's on-device translation from English is installed, the card translates its meanings at once, shows them first, marked "Machine translation", says there is no dictionary in that language, and folds the English meanings under **English meanings**. Before the translation model is downloaded, the card shows English with **Translate Meanings** (the system asks before downloading). |
+| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English, and **Korean** comes from the Basic Korean Dictionary (KRDict, below). Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
+| Meanings, other languages | No open Japanese dictionary has meanings in these (Chinese, Italian, Portuguese and the rest; checked 2026-12-13). Korean words KRDict doesn't cover are handled the same way. When Apple's on-device translation from English is installed, the card translates its meanings at once, shows them first, marked "Machine translation", says there is no dictionary in that language, and folds the English meanings under **English meanings**. Before the translation model is downloaded, the card shows English with **Translate Meanings** (the system asks before downloading). |
 | Part-of-speech names, usage notes, Common word, JLPT, kanji details, Speak, Translate Sentence and the panel's other words | Translated for English, German, French, Spanish, Dutch, Swedish, Russian, Hungarian, Slovenian, Italian, Portuguese, Korean and Chinese (simplified and traditional) (`LookupText`). Other languages show these words in English. |
-| Kanji meanings (KANJIDIC2) and the "集めてる = 集める + て-form" line | English, with a note on the card. |
+| Kanji meanings (KANJIDIC2) | French, Spanish and Portuguese where KANJIDIC2 has them (about 2,000 to 2,500 kanji each, mostly school kanji), in the main dictionary file; otherwise English, with a note on the card. |
+| The "集めてる = 集める + て-form" line | English, with a note on the card. |
 
 A translation has a speaker button that reads it with the best installed
 voice for its language.
@@ -402,7 +403,7 @@ To build one locally (about 10 s):
 
 ```bash
 tools/learner-dict/fetch_sources.sh sources
-python3 tools/learner-dict/build.py --jmdict sources/jmdict-eng.json --kanjidic sources/kanjidic2-en.json --pitch sources/accents.txt --jlpt sources/jlpt --out out
+python3 tools/learner-dict/build.py --jmdict sources/jmdict-eng.json --kanjidic sources/kanjidic2-all.json --pitch sources/accents.txt --jlpt sources/jlpt --out out
 ```
 
 **Installing** (`LookupDictionaryFiles`, `LookupModel`). The manifest must
@@ -441,6 +442,22 @@ English senses' when those all agree. The app downloads a language the
 first time a card asks for it, keeps it beside the dictionary
 (`LookupDictionaryFiles(kind: .glosses)`), and reads it with
 `LookupGlossDictionary`. Same licence as the dictionary.
+
+**Korean** (`kor`) comes from KRDict, the Basic Korean Dictionary
+(한국어기초사전) of the National Institute of Korean Language, CC BY-SA 2.0 KR
+(`build.py --krdict`). Each Korean word in KRDict lists its Japanese
+equivalents with their readings (`たべる【食べる】。くう【食う・喰う】`); the
+builder reads that the other way round. A JMdict entry gets a Korean word
+when the equivalent names one of the entry's written forms and, if it gives
+a reading, one of its readings; a reading alone counts only when it fits a
+single entry; `〜する` and `〜だ` equivalents also match the noun's する verb
+or な-adjective entry. Each Korean word is one sense (no parts of speech:
+they would be the Korean word's), easiest KRDict level first, at most 6,
+with KRDict's Korean explanations of the matching senses as its notes. The
+file keeps KRDict's licence (Dictionary Sources and NOTICE.md say so).
+`fetch_sources.sh` downloads KRDict's full JSON each run
+(`krdict.korean.go.kr/dicBatchDownload?seq=223`, no sign-in); if that fails
+the build goes on without Korean and the published Korean file stays.
 
 ## Testing in the simulator
 

@@ -410,3 +410,18 @@ deleting it, so a missing simulator can be dated.
 
 Threads still clean up after themselves as above. This is the net for what
 they leave behind.
+
+## Ponytail review on every push (the maintainer's Mac)
+
+`tools/install-ponytail-hook.sh` installs `tools/ponytail-pre-push.sh` as the
+pre-push hook of every appletvmangareader checkout under `~/Developer/Agentic`
+and `/Volumes/Untitled/Developer` (worktrees share their clone's hook; CI runner
+checkouts are skipped). Run it again after a new clone; `--remove` takes the
+hooks out. On `git push` the hook runs `/ponytail-review` through `claude -p` on
+the branch's commits since `origin/main`, prints the report, and stops the push
+when it has a Must fix finding (about 1-3 minutes; give `git push` a 10 minute
+timeout, and push one branch at a time). A commit already reviewed is not reviewed again (reports in
+`.git/ponytail/`). If `claude` is missing, fails or times out, the push goes
+ahead with a warning. Emergency skip: `PONYTAIL_SKIP=1 git push` or
+`git push --no-verify`. `tools/test_ponytail_hook.sh` checks the hook with a
+stub `claude`.

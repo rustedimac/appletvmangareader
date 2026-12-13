@@ -12,10 +12,13 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
     public var unreadChapters: Int?
     /// When `latestChapterAt` and `unreadChapters` were last refreshed.
     public var refreshedAt: Date?
+    /// Authors, genres, tags, language, status and ratings as of the last
+    /// refresh, for smart lists. Nil until the series detail first loads.
+    public var facts: SeriesFacts?
 
     public var id: SeriesRef { series.ref }
 
-    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt }
+    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts }
 
     /// A favorite saved without a date (or with one this build can't read)
     /// is kept and sorts as the oldest.
@@ -26,15 +29,17 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
         latestChapterAt = c.tolerant(.latestChapterAt)
         unreadChapters = c.tolerant(.unreadChapters)
         refreshedAt = c.tolerant(.refreshedAt)
+        facts = c.tolerant(.facts)
     }
 
     public init(series: SeriesSummary, addedAt: Date = Date(), latestChapterAt: Date? = nil,
-                unreadChapters: Int? = nil, refreshedAt: Date? = nil) {
+                unreadChapters: Int? = nil, refreshedAt: Date? = nil, facts: SeriesFacts? = nil) {
         self.series = series
         self.addedAt = addedAt
         self.latestChapterAt = latestChapterAt
         self.unreadChapters = unreadChapters
         self.refreshedAt = refreshedAt
+        self.facts = facts
     }
 }
 

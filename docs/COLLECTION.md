@@ -222,11 +222,33 @@ Library.
   Shuffle), the same on Apple TV, iPhone and iPad; then the series as posters
   or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
-  it is given its own (Use Default goes back).
+  it is given its own (Use Default goes back). Start Reading, above the sort
+  row, opens the first series in the list's sort at the chapter its Continue
+  button would (`PlayReaderView`, asking for the parental PIN first on a
+  Blurred series).
+- **Moving series by hand**: while the list is in List Order, holding a
+  poster on its page offers Move (Move to Top, Move Up, Move Down, Move to
+  Bottom, as the page shows the list, so Up is toward the top in either
+  direction). On iPhone and iPad, More > Reorder (`ListReorderPage`) lists
+  the series to drag; a drag on a list in another sort switches it to List
+  Order. Series the profile can't see keep their places
+  (`ReadingListMove`, `ReadingListMoveTarget`).
 - **Add to List** (`AddToListMenu`): in the series page's More menu and in
   the menu from holding any poster or series row, with a tick on the lists
   that hold the series and New List. That menu also has Favorite / Unfavorite
   and, on a list's page, Remove from List (`CollectionMenuItems`).
+- **Smart lists** (`ReadingList.rules`, `SmartListRules`): a list with rules
+  holds no series of its own; it shows the profile's Favorites that match,
+  judged on the details saved with each favorite when its series page loads
+  (`Favorite.facts`: authors, genres, tags, language, status, rating, age
+  rating, synced with the favorite; a favorite not loaded yet matches only
+  rules on authors and unread chapters). The page shows
+  the rules in one line under the count. Its sort menu has no List Order and
+  calls the date added "Favorited"; it has no Move, Reorder or Remove from
+  List, and Add to List doesn't offer it. A limit keeps the first series in
+  the list's sort. Smart lists are made with `AppModel.createSmartList`
+  (`SmartListRules.genres(including:excluding:)` for a genre filter); there
+  is no rule editor on screen. Rules sync and back up with the list.
 - Hidden series are never shown or counted; Blurred ones show blurred on the
   list's page and never stand as a list's cover.
 - UI tests seed lists with `-demoLists` (after `-demoFavorites`).
