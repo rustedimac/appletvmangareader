@@ -230,10 +230,14 @@ final class DownloadManager {
     /// These keys no longer belong to the active profile (the Downloads
     /// screen's Delete, Cancel and Edit). Deleting also lets its
     /// Look-Ahead Cache claim go; Remove After Reading keeps it
-    /// (`keepingLookAheadCache`), since the cache ignores that rule.
-    func delete(keys: [DownloadKey], keepingLookAheadCache: Bool = false) {
+    /// (`DownloadIndex.removeRead`), since the cache ignores that rule.
+    func delete(keys: [DownloadKey]) {
         guard let owner, !keys.isEmpty else { return }
-        let orphaned = store.mutate { $0.remove(keys, owner: owner, keepingLookAheadCache: keepingLookAheadCache) }
+        discard(store.mutate { $0.remove(keys, owner: owner) })
+    }
+
+    /// Stops and deletes the files of downloads nobody holds any more.
+    private func discard(_ orphaned: [DownloadKey]) {
         for key in orphaned { running.removeValue(forKey: key)?.cancel() }
         store.deleteFiles(orphaned)
         refresh()
@@ -319,7 +323,10 @@ final class DownloadManager {
         let due = DownloadRemoval.due(in: store.index, profile: owner,
                                       rule: { state.removeAfterReading(for: $0, profile: owner).value }, now: now)
         guard !due.isEmpty else { return }
-        delete(keys: due, keepingLookAheadCache: true)
+        // Series Keep Next Chapters Downloaded is on for stay in it, so the top-up refills them.
+        discard(store.mutate {
+            $0.removeRead(due, owner: owner) { state.keepNextUnread(for: $0, profile: owner).value > 0 }
+        })
     }
 
     // MARK: Look-Ahead Cache (docs/DOWNLOADS.md §6f)

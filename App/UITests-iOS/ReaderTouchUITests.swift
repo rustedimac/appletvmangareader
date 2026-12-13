@@ -913,3 +913,44 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("reader.scrubber").waitForExistence(slow: 5), "Pages didn't open the page strip")
     }
 }
+
+extension ReaderTouchUITests {
+    /// iPad, sideways, Dark: the vertical reader's column is 60% of the
+    /// window, and both bars sit inside it, a content margin in from its
+    /// edges (they used to keep an 820 pt cap: 3 pt from the edges on a
+    /// 13-inch iPad, past them on an iPad mini). Screenshots with the bars
+    /// up and down show the top edge under the status bar.
+    func testVerticalBarsSitInsideTheColumnSideways() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            throw XCTSkip("iPad only: on iPhone the bars span the screen")
+        }
+        launch(["-readerMode", "webtoon", "-uiTestingAppearance", "dark"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        let close = element("reader.chrome.close")
+        if !close.exists { point(0.5, 0.5).tap() }
+        XCTAssertTrue(close.waitForExistence(slow: 5), "No bars:\n\(app.debugDescription)")
+        sleep(1)
+        let up = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        up.name = "vertical-landscape-bars-up"
+        up.lifetime = .keepAlways
+        add(up)
+
+        let w = window.frame
+        let columnMinX = w.minX + w.width * 0.2
+        let columnMaxX = w.maxX - w.width * 0.2
+        let options = element("reader.chrome.options")
+        // Glyph targets sit a few points inside their glass shapes.
+        XCTAssertGreaterThanOrEqual(close.frame.minX, columnMinX + 16, "Close isn't inside the column: \(close.frame) in \(w)")
+        XCTAssertLessThanOrEqual(options.frame.maxX, columnMaxX - 16, "Options isn't inside the column: \(options.frame) in \(w)")
+
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "The bars didn't hide")
+        sleep(1)
+        let down = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        down.name = "vertical-landscape-bars-down"
+        down.lifetime = .keepAlways
+        add(down)
+    }
+}
