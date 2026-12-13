@@ -27,12 +27,15 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     static let maxSkippedPages = 10
 
     /// The client itself when the filter hides nothing, otherwise a wrapper.
-    public static func wrapping(_ server: MangaServer, filter: ContentFilter, ttl: TimeInterval = 300) -> MangaServer {
+    /// How long the hidden series are trusted before they're asked again.
+    public static let gateLifetime: TimeInterval = 300
+
+    public static func wrapping(_ server: MangaServer, filter: ContentFilter, ttl: TimeInterval = gateLifetime) -> MangaServer {
         guard filter.isActive else { return server }
         return ContentFilteredServer(base: server, filter: filter, ttl: ttl)
     }
 
-    public init(base: MangaServer, filter: ContentFilter, ttl: TimeInterval = 300) {
+    public init(base: MangaServer, filter: ContentFilter, ttl: TimeInterval = gateLifetime) {
         self.base = base
         self.filter = filter
         self.cache = HiddenSeriesCache(ttl: ttl)

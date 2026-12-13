@@ -102,13 +102,14 @@ public enum WholeCategory {
         return (Array(all.prefix(maxItems)), all.count > maxItems || (all.count == maxItems && hasMore))
     }
 
-    /// `cached` while under `lifetime` old, else the category loaded with `load`, with the authors the
+    /// `cached` while under `lifetime` old (`WholeCategory.lifetime` by default), else the category loaded with `load`, with the authors the
     /// listing left out filled in by `fill` when `authors`. Authors are a
     /// nicety: a failed lookup still returns what's known, and the next
     /// call tries again. `save` gets each new state, to keep for next time;
     /// `progress` gets the series loaded so far, then nil while authors are
     /// looked up.
-    public static func list(cached: WholeCategoryList?, now: Date = Date(), authors: Bool, parallel: Int = parallelPages,
+    public static func list(cached: WholeCategoryList?, now: Date = Date(), lifetime: TimeInterval = lifetime,
+                            authors: Bool, parallel: Int = parallelPages,
                             fetch: @escaping @Sendable (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>,
                             fill: ([SeriesSummary]) async throws -> [SeriesSummary],
                             progress: @MainActor (Int?) -> Void = { _ in },

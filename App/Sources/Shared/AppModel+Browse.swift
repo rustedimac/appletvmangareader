@@ -95,7 +95,11 @@ extension AppModel {
         return try await WholeCategory.list(
             // Reading changes what a progress filter (Unread, In Progress)
             // matches, so that list loads fresh each time.
-            cached: filter.readProgress == .any ? wholeCategories[key] : nil, authors: authors,
+            cached: filter.readProgress == .any ? wholeCategories[key] : nil,
+            // A content filter re-checks hidden series every few minutes
+            // (a series newly tagged adult on the server); so does this list.
+            lifetime: contentFilter(for: server.id).isActive ? ContentFilteredServer.gateLifetime : WholeCategory.lifetime,
+            authors: authors,
             parallel: client.loadsPagesInParallel ? WholeCategory.parallelPages : 1,
             fetch: { page, size in
                 try await client.series(in: category, page: page, pageSize: size, sort: .titleAscending, filter: filter)
