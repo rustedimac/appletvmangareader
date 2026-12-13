@@ -24,25 +24,6 @@ public struct SyncRemap: Sendable, Equatable {
         var remap = SyncRemap()
         let live = incoming.filter { !$0.isDeleted }
 
-        let remoteServers = live.filter { $0.kind == .server }.compactMap { r -> ServerConfig? in
-            guard var s = r.payload.flatMap({ SyncMapper.decode(ServerConfig.self, $0) }),
-                  let id = UUID(uuidString: r.id) else { return nil }
-            s.id = id
-            return s
-        }
-        let localServerIDs = Set(state.servers.map(\.id))
-        var taken = Set<UUID>()
-        for local in state.servers where !remoteServers.contains(where: { $0.id == local.id }) {
-            if let match = remoteServers.first(where: {
-                !localServerIDs.contains($0.id) && !taken.contains($0.id)
-                    && $0.kind == local.kind
-                    && $0.addresses.contains { remote in local.addresses.contains { mine in sameAddress(remote, mine) } }
-            }) {
-                remap.servers[local.id] = match.id
-                taken.insert(match.id)
-            }
-        }
-
         let remoteProfiles = live.filter { $0.kind == .profile }.compactMap { r -> Profile? in
             guard var p = r.payload.flatMap({ SyncMapper.decode(Profile.self, $0) }),
                   let id = UUID(uuidString: r.id) else { return nil }
@@ -50,12 +31,34 @@ public struct SyncRemap: Sendable, Equatable {
             return p
         }
         let localProfileIDs = Set(state.profiles.map(\.id))
-        taken = []
+        var taken = Set<UUID>()
         for local in state.profiles where !remoteProfiles.contains(where: { $0.id == local.id }) {
             if let match = remoteProfiles.first(where: {
                 !localProfileIDs.contains($0.id) && !taken.contains($0.id) && sameName($0.name, local.name)
             }) {
                 remap.profiles[local.id] = match.id
+                taken.insert(match.id)
+            }
+        }
+
+        let remoteServers = live.filter { $0.kind == .server }.compactMap { r -> ServerConfig? in
+            guard var s = r.payload.flatMap({ SyncMapper.decode(ServerConfig.self, $0) }),
+                  let id = UUID(uuidString: r.id) else { return nil }
+            s.id = id
+            return s
+        }
+        let localServerIDs = Set(state.servers.map(\.id))
+        taken = []
+        for local in state.servers where !remoteServers.contains(where: { $0.id == local.id }) {
+            if let match = remoteServers.first(where: {
+                !localServerIDs.contains($0.id) && !taken.contains($0.id)
+                    && $0.kind == local.kind
+                    // Shared matches shared; a private server matches only the
+                    // same person's (profiles are matched first, above).
+                    && $0.onlyForProfileID == local.onlyForProfileID.map { remap.profiles[$0] ?? $0 }
+                    && $0.addresses.contains { remote in local.addresses.contains { mine in sameAddress(remote, mine) } }
+            }) {
+                remap.servers[local.id] = match.id
                 taken.insert(match.id)
             }
         }
@@ -66,7 +69,9 @@ public struct SyncRemap: Sendable, Equatable {
         a.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(b.trimmingCharacters(in: .whitespaces)) == .orderedSame
     }
 
-    /// Same scheme, host (any case), port and path (ignoring a trailing slash).
+    /// Same scheme, host (any case), port, path (ignoring a trailing slash)
+    /// and query: OPDS feeds often carry the user's key in the query, so
+    /// the same path with another key is another person's server.
     static func sameAddress(_ a: URL, _ b: URL) -> Bool {
         func norm(_ u: URL) -> String {
             var c = URLComponents(url: u, resolvingAgainstBaseURL: false) ?? URLComponents()
@@ -74,7 +79,6 @@ public struct SyncRemap: Sendable, Equatable {
             c.host = c.host?.lowercased()
             if c.port == 80 && c.scheme == "http" || c.port == 443 && c.scheme == "https" { c.port = nil }
             while c.path.hasSuffix("/") { c.path.removeLast() }
-            c.query = nil
             c.fragment = nil
             return c.string ?? u.absoluteString
         }

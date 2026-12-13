@@ -78,23 +78,43 @@ final class BookWebSection: NSObject, BookPages {
     func load(_ document: BookDocument, settings: BookSettings, script: BookScript, viewport: CGSize) async throws {
         self.viewport = viewport
         webView.frame = CGRect(origin: .zero, size: viewport)
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            loaded = continuation
-            switch document.source {
-            case .file(let url, _):
-                guard let address = resources.address(of: url) else {
-                    loaded = nil
-                    continuation.resume(throwing: MangaError.notFound)
-                    return
-                }
-                navigation = webView.load(URLRequest(url: address))
-            case .html(let html, let base):
-                navigation = webView.loadHTMLString(BookWebResources.withoutLookAheads(html), baseURL: resources.address(of: base))
+        switch document.source {
+        case .file(let url, _):
+            guard let address = resources.address(of: url) else { throw MangaError.notFound }
+            resources.htmlPage = nil
+            try await open { $0.load(URLRequest(url: address)) }
+            // A chapter that isn't well-formed XHTML (a bare `&nbsp;`, an
+            // unclosed `<br>`) stops at WebKit's error box; read as HTML it
+            // shows in full, as the native renderer showed it.
+            let broken = try? await webView.callAsyncJavaScript("return !!document.querySelector('parsererror')",
+                                                               in: nil, contentWorld: .defaultClient) as? Bool
+            if broken == true {
+                resources.htmlPage = address
+                try await open { $0.load(URLRequest(url: address)) }
             }
+        case .html(let html, let base):
+            let address = resources.address(of: base)
+            try await open { $0.loadHTMLString(BookWebResources.withoutLookAheads(html), baseURL: address) }
         }
         BookOpenTiming.mark("loaded")
         await layout(settings: settings, script: script, viewport: viewport)
         BookOpenTiming.mark("measured")
+    }
+
+    /// Starts a navigation and waits for it to finish.
+    private func open(_ start: (WKWebView) -> WKNavigation?) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            loaded = continuation
+            navigation = start(webView)
+        }
+    }
+
+    /// The reader is done with this page before it finished loading: the
+    /// load ends instead of waiting for a web view that went back to the
+    /// pool (`BookWebPool.give`).
+    func cancel() {
+        loaded?.resume(throwing: CancellationError())
+        loaded = nil
     }
 
     /// Applies the reader's style for `settings` and measures the pages.

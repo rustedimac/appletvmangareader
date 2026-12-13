@@ -44,6 +44,11 @@
       "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
         "4"
       ]
+    },
+    "adultCategories": {
+      "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
+        "5"
+      ]
     }
   },
   "freeLibraryRemoved": true,
@@ -115,7 +120,6 @@
       },
       "bookSettings": {
         "columns": 1,
-        "direction": "automatic",
         "font": "sans",
         "fontSize": 44,
         "fonts": {
@@ -124,16 +128,17 @@
         },
         "justified": false,
         "lineSpacing": "relaxed",
-        "seriesDirections": {
-          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "rightToLeft"
-        },
         "seriesLanguages": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "korean"
         },
         "textColors": {
           "sepia": "brown"
         },
-        "theme": "sepia"
+        "theme": "sepia",
+        "direction": "automatic",
+        "seriesDirections": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "rightToLeft"
+        }
       },
       "bookmarks": [
         {
@@ -210,7 +215,8 @@
             "recentlyUpdated",
             "caughtUp"
           ],
-          "serverLabel": "onCover",
+          "seeAllLayout": "list",
+          "serverLabel": "off",
           "serverRows": "perServer"
         },
         "libraries": {
@@ -247,6 +253,7 @@
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "collapsed"
         },
         "showsAuthor": false,
+        "showsFavoriteMark": false,
         "showsProgressPercent": false
       },
       "defaultReaderSettings": {
