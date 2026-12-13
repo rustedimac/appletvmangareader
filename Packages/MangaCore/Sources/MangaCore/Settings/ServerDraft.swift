@@ -346,6 +346,22 @@ public extension AppState {
         profiles.filter { serverSettings(profile: $0.id, server: server).syncProgressToServer }
     }
 
+    /// The one profile whose progress syncs with a server that keeps a
+    /// single progress for everyone (Suwayomi); the first in profile order
+    /// if several still do.
+    func progressOwner(of server: UUID) -> UUID? { profilesSyncing(to: server).first?.id }
+
+    /// Makes `owner` the only profile syncing progress with `server`, or
+    /// none with nil. The others keep their progress in the app.
+    mutating func setProgressOwner(_ owner: UUID?, server: UUID) {
+        for profile in profiles {
+            var settings = serverSettings(profile: profile.id, server: server)
+            guard settings.syncProgressToServer != (profile.id == owner) else { continue }
+            settings.syncProgressToServer = profile.id == owner
+            setServerSettings(settings, profile: profile.id, server: server)
+        }
+    }
+
     /// A name for a new profile that isn't taken yet: "Profile 2", "Profile 3"...
     func nextProfileName() -> String {
         let taken = Set(profiles.map { $0.name.lowercased() })
