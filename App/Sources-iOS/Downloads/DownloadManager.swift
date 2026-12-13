@@ -21,7 +21,7 @@ import MangaCore
 /// `.waitingForSpace` and starts when that changes. Going to the
 /// background asks iOS for time to finish the pages in flight.
 ///
-/// The Travel Cache (docs/DOWNLOADS.md §6f) runs through the same queue,
+/// The Look-Ahead Cache (docs/DOWNLOADS.md §6f) runs through the same queue,
 /// ahead of downloads, on cellular too, outside the storage limit.
 @MainActor
 @Observable
@@ -36,11 +36,11 @@ final class DownloadManager {
     var settings: DownloadSettings {
         didSet {
             settings.save()
-            if settings.travelCache == TravelCache.off, oldValue.travelCache != TravelCache.off { clearTravelCache() }
+            if settings.lookAheadCache == LookAheadCache.off, oldValue.lookAheadCache != LookAheadCache.off { clearLookAheadCache() }
             pump()
         }
     }
-    /// The series in the reader now, for the Travel Cache top-up. Set when
+    /// The series in the reader now, for the Look-Ahead Cache top-up. Set when
     /// a reader opens; kept after it closes so the next stop still tops
     /// that series up.
     @ObservationIgnored private(set) var readingSeries: SeriesRef?
@@ -95,12 +95,12 @@ final class DownloadManager {
                                             queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.endBackgroundTask()
-                self?.clearTravelCacheIfAway()
+                self?.clearLookAheadCacheIfAway()
                 self?.removeFinished()
                 self?.syncIfDue(.foreground)
             }
         })
-        clearTravelCacheIfAway()
+        clearLookAheadCacheIfAway()
         removeFinished()
         pump()
     }
@@ -135,17 +135,17 @@ final class DownloadManager {
 
     /// The saved series page, for opening it offline. Nil unless the
     /// active profile has a download of it or chapters of it in its
-    /// Travel Cache.
+    /// Look-Ahead Cache.
     func savedSeries(_ ref: SeriesRef) -> SeriesDetail? {
         guard keepsSavedCopy(of: ref) else { return nil }
         return store.series(ref)
     }
 
     /// Whether the series page is saved with what the active profile holds
-    /// of it: a download, or Travel Cache chapters.
+    /// of it: a download, or Look-Ahead Cache chapters.
     func keepsSavedCopy(of ref: SeriesRef) -> Bool {
         guard let owner else { return false }
-        return !entries(of: ref).isEmpty || index.travelCache(for: owner).contains { $0.key.seriesRef == ref }
+        return !entries(of: ref).isEmpty || index.lookAheadCache(for: owner).contains { $0.key.seriesRef == ref }
     }
 
     /// Series the active profile has a finished download of, from their
@@ -167,7 +167,7 @@ final class DownloadManager {
     func isDownloaded(_ chapter: Chapter) -> Bool { entry(for: chapter)?.state == .complete }
 
     /// Whether the active profile can open `chapter` with no network: its
-    /// download or its Travel Cache has all of it.
+    /// download or its Look-Ahead Cache has all of it.
     func isReadableOffline(_ chapter: Chapter) -> Bool {
         guard let owner else { return false }
         return index.isReadable(DownloadKey(chapter), for: owner)
@@ -225,12 +225,12 @@ final class DownloadManager {
     }
 
     /// These keys no longer belong to the active profile (the Downloads
-    /// screen's Delete, Cancel and Edit). Deleting also lets its Travel
-    /// Cache claim go; Remove After Reading keeps it
-    /// (`keepingTravelCache`), since the cache ignores that rule.
-    func delete(keys: [DownloadKey], keepingTravelCache: Bool = false) {
+    /// screen's Delete, Cancel and Edit). Deleting also lets its
+    /// Look-Ahead Cache claim go; Remove After Reading keeps it
+    /// (`keepingLookAheadCache`), since the cache ignores that rule.
+    func delete(keys: [DownloadKey], keepingLookAheadCache: Bool = false) {
         guard let owner, !keys.isEmpty else { return }
-        let orphaned = store.mutate { $0.remove(keys, owner: owner, keepingTravelCache: keepingTravelCache) }
+        let orphaned = store.mutate { $0.remove(keys, owner: owner, keepingLookAheadCache: keepingLookAheadCache) }
         for key in orphaned { running.removeValue(forKey: key)?.cancel() }
         store.deleteFiles(orphaned)
         refresh()
@@ -316,28 +316,28 @@ final class DownloadManager {
         let due = DownloadRemoval.due(in: store.index, profile: owner,
                                       rule: { state.removeAfterReading(for: $0, profile: owner).value }, now: now)
         guard !due.isEmpty else { return }
-        delete(keys: due, keepingTravelCache: true)
+        delete(keys: due, keepingLookAheadCache: true)
     }
 
-    // MARK: Travel Cache (docs/DOWNLOADS.md §6f)
+    // MARK: Look-Ahead Cache (docs/DOWNLOADS.md §6f)
 
     /// A reader opened on `ref`: the series the top-up looks at first.
     func noteReading(_ ref: SeriesRef) {
         readingSeries = ref
     }
 
-    /// Holds a series' window in the active profile's Travel Cache and lets
-    /// the rest go (`TravelCache.plan`). Saves the series page so it opens
+    /// Holds a series' window in the active profile's Look-Ahead Cache and lets
+    /// the rest go (`LookAheadCache.plan`). Saves the series page so it opens
     /// offline with these chapters.
-    func applyTravelCache(_ plan: TravelCache.Plan, of detail: SeriesDetail) {
+    func applyLookAheadCache(_ plan: LookAheadCache.Plan, of detail: SeriesDetail) {
         let offersBooks = model?.offersBookFiles(detail.summary.ref) ?? false
         let chapters = plan.toCache.filter { !($0.format?.isText ?? false) || offersBooks }
         guard canDownload, let owner, !(chapters.isEmpty && plan.toDrop.isEmpty) else { return }
         if !chapters.isEmpty { store.saveSeries(detail) }
         let title = detail.summary.title
         let orphaned = store.mutate { (index: inout DownloadIndex) -> [DownloadKey] in
-            let gone = index.dropFromTravelCache(plan.toDrop, profile: owner)
-            index.cacheForTravel(chapters, seriesTitle: title, profile: owner)
+            let gone = index.dropFromLookAheadCache(plan.toDrop, profile: owner)
+            index.cacheForLookAhead(chapters, seriesTitle: title, profile: owner)
             return gone
         }
         for key in orphaned { running.removeValue(forKey: key)?.cancel() }
@@ -346,36 +346,36 @@ final class DownloadManager {
         pump()
     }
 
-    /// Empties every profile's Travel Cache (Settings' Clear Travel Cache,
-    /// turning it off, and coming back after `TravelCache.clearAfterAway`).
+    /// Empties every profile's Look-Ahead Cache (Settings' Clear Look-Ahead Cache,
+    /// turning it off, and coming back after `LookAheadCache.clearAfterAway`).
     /// Downloads stay, even of chapters that were cached first.
-    func clearTravelCache() {
-        let orphaned = store.mutate { $0.clearTravelCache() }
+    func clearLookAheadCache() {
+        let orphaned = store.mutate { $0.clearLookAheadCache() }
         for key in orphaned { running.removeValue(forKey: key)?.cancel() }
         store.deleteFiles(orphaned)
         refresh()
         pump()
     }
 
-    /// Bytes only the Travel Cache holds, every profile's.
-    var travelCacheBytes: Int { index.travelCacheBytes }
+    /// Bytes only the Look-Ahead Cache holds, every profile's.
+    var lookAheadCacheBytes: Int { index.lookAheadCacheBytes }
 
     private func noteAway(now: Date = Date()) {
-        UserDefaults.standard.set(now, forKey: TravelCache.awaySinceKey)
+        UserDefaults.standard.set(now, forKey: LookAheadCache.awaySinceKey)
     }
 
     /// At launch and when the app comes back: empties the cache when the
     /// app has been away long enough that the trip is over.
-    private func clearTravelCacheIfAway(now: Date = Date()) {
-        let awaySince = UserDefaults.standard.object(forKey: TravelCache.awaySinceKey) as? Date
-        guard TravelCache.shouldClear(awaySince: awaySince, now: now),
+    private func clearLookAheadCacheIfAway(now: Date = Date()) {
+        let awaySince = UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date
+        guard LookAheadCache.shouldClear(awaySince: awaySince, now: now),
               store.index.entries.values.contains(where: { !$0.cachedFor.isEmpty }) else { return }
-        clearTravelCache()
+        clearLookAheadCache()
     }
 
     // MARK: Storage
 
-    /// Bytes the downloads on this device take (the Travel Cache apart).
+    /// Bytes the downloads on this device take (the Look-Ahead Cache apart).
     var downloadedBytes: Int { index.downloadBytes }
 
     /// Failed or paused: try again.
@@ -394,7 +394,7 @@ final class DownloadManager {
         refresh()
         // What the network doesn't allow now waits, so the row says why:
         // all of it offline; on cellular, downloads unless Download over
-        // Cellular is on, while the Travel Cache goes on.
+        // Cellular is on, while the Look-Ahead Cache goes on.
         parkBlocked()
         let room = Self.concurrentChapters - running.count
         guard room > 0 else { return }
@@ -402,9 +402,9 @@ final class DownloadManager {
             guard let entry = index[key], entry.state == .queued, running[key] == nil else { return false }
             return network.allows(entry, settings: settings)
         }
-        // The Travel Cache first: a stop on a ride is short.
-        let travel = ready.filter { index[$0]?.cachedFor.isEmpty == false }
-        let next = (travel + ready.filter { index[$0]?.cachedFor.isEmpty != false }).prefix(room)
+        // The Look-Ahead Cache first: a stop on a ride is short.
+        let ahead = ready.filter { index[$0]?.cachedFor.isEmpty == false }
+        let next = (ahead + ready.filter { index[$0]?.cachedFor.isEmpty != false }).prefix(room)
         for key in next { start(key) }
     }
 
@@ -418,10 +418,10 @@ final class DownloadManager {
         // Room for it, guessing from what is already downloaded.
         let estimate = DownloadSpace.estimate(pageCount: max(entry.pageCount, chapter.pageCount),
                                               averagePageBytes: averagePageBytes(of: key.seriesRef))
-        // The Travel Cache is outside the storage limit (it holds a few
+        // The Look-Ahead Cache is outside the storage limit (it holds a few
         // chapters and empties itself) but still leaves room on the device.
         guard DownloadSpace.canStart(estimatedBytes: estimate, usedBytes: index.downloadBytes,
-                                     limitBytes: entry.isTravelCacheOnly ? nil : settings.limitBytes,
+                                     limitBytes: entry.isLookAheadCacheOnly ? nil : settings.limitBytes,
                                      freeBytes: Self.freeBytes()) else {
             store.mutate { $0.setState(.waitingForSpace, for: key) }
             refresh()
@@ -501,9 +501,9 @@ final class DownloadManager {
         let cameOnline = now.isOnline && !network.isOnline
         let wentOffline = !now.isOnline && network.isOnline
         network = now
-        // Anything may run again (the Travel Cache on cellular too); `pump`
+        // Anything may run again (the Look-Ahead Cache on cellular too); `pump`
         // parks what still has to wait.
-        if now.allowsTravelCache {
+        if now.allowsLookAheadCache {
             store.mutate { $0.requeueWaiting() }
         }
         pump()

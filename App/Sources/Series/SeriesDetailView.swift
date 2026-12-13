@@ -947,7 +947,7 @@ private struct SeriesDetailContent: View {
             state: downloads.rowState(for: chapter),
             canDownload: canDownload && !offline,
             // Offline only chapters on the device (downloaded or in the
-            // Travel Cache) open.
+            // Look-Ahead Cache) open.
             isAvailable: !offline || downloads.isReadableOffline(chapter),
             download: { downloads.download([chapter], of: detail) },
             delete: { downloads.delete([chapter]) },

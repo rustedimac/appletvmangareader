@@ -67,13 +67,13 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
     /// Profiles that asked for it. A profile only sees its own downloads;
     /// the files go when the last owner removes it.
     public var owners: Set<UUID>
-    /// Profiles whose Travel Cache holds it (docs/DOWNLOADS.md §6f). Kept
+    /// Profiles whose Look-Ahead Cache holds it (docs/DOWNLOADS.md §6f). Kept
     /// apart from `owners`: it isn't a download, the Downloads screen and
     /// Remove After Reading never see it, and the files go only when
     /// neither an owner nor a cache holds them.
     public var cachedFor: Set<UUID>
-    /// When a Travel Cache last asked for it, for keeping the newest
-    /// series (`TravelCache.maxSeries`).
+    /// When a Look-Ahead Cache last asked for it, for keeping the newest
+    /// series (`LookAheadCache.maxSeries`).
     public var cachedAt: Date?
     public var state: DownloadState
     /// Pages on disk, and pages in the chapter (0 until the page list has
@@ -95,8 +95,8 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
 
     public var id: DownloadKey { key }
 
-    /// Only a Travel Cache holds it: no profile downloaded it.
-    public var isTravelCacheOnly: Bool { owners.isEmpty && !cachedFor.isEmpty }
+    /// Only a Look-Ahead Cache holds it: no profile downloaded it.
+    public var isLookAheadCacheOnly: Bool { owners.isEmpty && !cachedFor.isEmpty }
 
     /// When `profile` finished reading this chapter, if it has.
     public func finishedAt(_ profile: UUID) -> Date? { finishedBy[profile.uuidString] }
@@ -209,16 +209,16 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
     }
 
     /// `owner` no longer wants these. Returns the keys nobody holds any
-    /// more: delete their files. `keepingTravelCache` leaves the owner's
-    /// Travel Cache claim (Remove After Reading, which the cache ignores);
+    /// more: delete their files. `keepingLookAheadCache` leaves the owner's
+    /// Look-Ahead Cache claim (Remove After Reading, which the cache ignores);
     /// the person deleting a download drops both.
     @discardableResult
-    public mutating func remove(_ keys: [DownloadKey], owner: UUID, keepingTravelCache: Bool = false) -> [DownloadKey] {
+    public mutating func remove(_ keys: [DownloadKey], owner: UUID, keepingLookAheadCache: Bool = false) -> [DownloadKey] {
         var orphaned: [DownloadKey] = []
         for key in keys {
             guard var entry = entries[key] else { continue }
             entry.owners.remove(owner)
-            if !keepingTravelCache { entry.cachedFor.remove(owner) }
+            if !keepingLookAheadCache { entry.cachedFor.remove(owner) }
             if entry.owners.isEmpty && entry.cachedFor.isEmpty {
                 drop(key)
                 orphaned.append(key)
@@ -237,14 +237,14 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
                owner: owner)
     }
 
-    // MARK: Travel Cache (docs/DOWNLOADS.md §6f)
+    // MARK: Look-Ahead Cache (docs/DOWNLOADS.md §6f)
 
-    /// Holds chapters of one series in `profile`'s Travel Cache. A chapter
+    /// Holds chapters of one series in `profile`'s Look-Ahead Cache. A chapter
     /// already on the device (a download, or another profile's cache) only
     /// gains the claim, so nothing downloads twice; a failed one is tried
     /// again. Returns the keys that were newly queued.
     @discardableResult
-    public mutating func cacheForTravel(_ chapters: [Chapter], seriesTitle: String, profile: UUID,
+    public mutating func cacheForLookAhead(_ chapters: [Chapter], seriesTitle: String, profile: UUID,
                                         now: Date = Date()) -> [DownloadKey] {
         var added: [DownloadKey] = []
         for chapter in chapters {
@@ -270,10 +270,10 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         return added
     }
 
-    /// `profile`'s Travel Cache lets these go. A download of them stays.
+    /// `profile`'s Look-Ahead Cache lets these go. A download of them stays.
     /// Returns the keys nobody holds any more: delete their files.
     @discardableResult
-    public mutating func dropFromTravelCache(_ keys: [DownloadKey], profile: UUID) -> [DownloadKey] {
+    public mutating func dropFromLookAheadCache(_ keys: [DownloadKey], profile: UUID) -> [DownloadKey] {
         var orphaned: [DownloadKey] = []
         for key in keys {
             guard var entry = entries[key], entry.cachedFor.contains(profile) else { continue }
@@ -288,10 +288,10 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         return orphaned
     }
 
-    /// Empties every profile's Travel Cache. Downloads stay, even of a
+    /// Empties every profile's Look-Ahead Cache. Downloads stay, even of a
     /// chapter that was cached first. Returns the keys left with nobody.
     @discardableResult
-    public mutating func clearTravelCache() -> [DownloadKey] {
+    public mutating func clearLookAheadCache() -> [DownloadKey] {
         var orphaned: [DownloadKey] = []
         for key in entries.keys.sorted() where !(entries[key]?.cachedFor.isEmpty ?? true) {
             entries[key]?.cachedFor = []
@@ -304,15 +304,15 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         return orphaned
     }
 
-    /// `profile`'s Travel Cache claims.
-    public func travelCache(for profile: UUID) -> [DownloadEntry] {
+    /// `profile`'s Look-Ahead Cache claims.
+    public func lookAheadCache(for profile: UUID) -> [DownloadEntry] {
         entries.values.filter { $0.cachedFor.contains(profile) }
     }
 
-    /// Bytes only a Travel Cache holds (a chapter that is also downloaded
+    /// Bytes only a Look-Ahead Cache holds (a chapter that is also downloaded
     /// counts as a download).
-    public var travelCacheBytes: Int {
-        entries.values.filter(\.isTravelCacheOnly).reduce(0) { $0 + $1.bytes }
+    public var lookAheadCacheBytes: Int {
+        entries.values.filter(\.isLookAheadCacheOnly).reduce(0) { $0 + $1.bytes }
     }
 
     /// Bytes downloads take, for the storage limit and the storage line.
@@ -423,13 +423,13 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
     }
 
     /// Whether `profile` can open this chapter offline: complete, and its
-    /// download or in its Travel Cache.
+    /// download or in its Look-Ahead Cache.
     public func isReadable(_ key: DownloadKey, for profile: UUID) -> Bool {
         guard let entry = entries[key], entry.state == .complete else { return false }
         return entry.owners.contains(profile) || entry.cachedFor.contains(profile)
     }
 
-    /// Bytes on disk for every download and Travel Cache (all profiles:
+    /// Bytes on disk for every download and Look-Ahead Cache (all profiles:
     /// the device's room).
     public var totalBytes: Int { entries.values.reduce(0) { $0 + $1.bytes } }
 

@@ -1,14 +1,14 @@
 import Foundation
 
-/// Travel Cache (docs/DOWNLOADS.md §6f): for rides where the network comes
+/// Look-Ahead Cache (docs/DOWNLOADS.md §6f): for rides where the network comes
 /// and goes (a subway with signal only at stations), the device keeps the
 /// next few chapters of the series being read, any series, downloaded or
 /// not. It isn't a download: it never shows on the Downloads screen,
 /// Remove After Reading doesn't touch it, it doesn't count against the
 /// storage limit, and it is emptied once the app has been away a while.
-/// A device setting (`DownloadSettings.travelCache`); each profile's
+/// A device setting (`DownloadSettings.lookAheadCache`); each profile's
 /// chapters are its own (`DownloadEntry.cachedFor`).
-public enum TravelCache {
+public enum LookAheadCache {
     public static let off = 0
     public static let choices = [0, 3, 5, 10]
     /// Series kept at once, newest first. Reading a fourth lets the
@@ -21,7 +21,7 @@ public enum TravelCache {
     /// a relaunch mid-ride.
     public static let clearAfterAway: TimeInterval = 2 * 3600
     /// UserDefaults key: when the app last left the foreground.
-    public static let awaySinceKey = "travelCacheAwaySince"
+    public static let awaySinceKey = "lookAheadCacheAwaySince"
 
     public static func title(_ count: Int) -> String { count <= 0 ? "Off" : "Next \(count)" }
 
@@ -62,7 +62,7 @@ public enum TravelCache {
         let ref = detail.summary.ref
         let window = window(detail, count: count)
         let inWindow = Set(window.map(DownloadKey.init))
-        let held = index.travelCache(for: profile)
+        let held = index.lookAheadCache(for: profile)
         let heldKeys = Set(held.map(\.key))
         let toCache = window.filter { !heldKeys.contains(DownloadKey($0)) }
         var toDrop = held.filter { $0.key.seriesRef == ref && !inWindow.contains($0.key) }.map(\.key)
@@ -80,7 +80,7 @@ public enum TravelCache {
     /// those with chapters in `profile`'s cache, newest first, at most
     /// `maxSeries`.
     public static func seriesToTopUp(reading: SeriesRef?, index: DownloadIndex, profile: UUID) -> [SeriesRef] {
-        let held = Dictionary(grouping: index.travelCache(for: profile), by: \.key.seriesRef)
+        let held = Dictionary(grouping: index.lookAheadCache(for: profile), by: \.key.seriesRef)
             .map { (ref: $0.key, at: $0.value.compactMap(\.cachedAt).max() ?? .distantPast) }
             .sorted { ($0.at, $0.ref.storageKey) > ($1.at, $1.ref.storageKey) }
             .map { $0.ref }

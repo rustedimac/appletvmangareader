@@ -162,8 +162,8 @@ extension AppModel {
         guard guestSession == nil else { return }
         await syncPendingProgress()
         await syncAllBookmarks()
-        // A stop on a ride may be short: the Travel Cache goes first.
-        await topUpTravelCache()
+        // A stop on a ride may be short: the Look-Ahead Cache goes first.
+        await topUpLookAheadCache()
         await keepNextUnreadForAll()
         await checkFavoritesForNewChapters()
     }

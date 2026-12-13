@@ -639,7 +639,7 @@ final class AppModel {
         #if os(iOS)
         if completed {
             downloads?.chapterFinished(chapter)
-            travelCacheAfterFinishing(ref)
+            lookAheadCacheAfterFinishing(ref)
         }
         #endif
         update {
@@ -873,8 +873,8 @@ final class AppModel {
             keepNextUnread(in: detail)
             // And favorites download chapters added since the last check.
             autoDownloadNew(in: detail)
-            // And the Travel Cache holds the next chapters of what's being read.
-            travelCache(in: detail)
+            // And the Look-Ahead Cache holds the next chapters of what's being read.
+            lookAheadCache(in: detail)
         }
         #endif
         return detail

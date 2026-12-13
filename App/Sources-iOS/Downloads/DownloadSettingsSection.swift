@@ -5,7 +5,7 @@ import MangaCore
 /// the row in the profile's reading settings, so the Settings root stays a
 /// short list of pages and Servers isn't pushed below the fold. "This
 /// Device": Download over Cellular, Storage Limit, the storage line and
-/// Delete All Downloads (the storage is the device's). "Travel Cache": the
+/// Delete All Downloads (the storage is the device's). "Look-Ahead Cache": the
 /// device's cache of the next chapters for patchy rides (§6f), with what it
 /// holds and Clear under it while it's on. "For New Downloads":
 /// Remove After Reading, Keep Next Chapters Downloaded and Auto-Download New Chapters,
@@ -84,28 +84,28 @@ struct DownloadSettingsSection: View {
                 downloads.deleteEverything()
             }
 
-            // Travel Cache (docs/DOWNLOADS.md §6f). The rows it adds sit
+            // Look-Ahead Cache (docs/DOWNLOADS.md §6f). The rows it adds sit
             // under the picker, so choosing never moves the page.
             Section {
-                SettingsPicker("Travel Cache", selection: Binding(get: { model.travelCacheCount },
-                                                                  set: { model.setTravelCache($0) }),
-                               options: TravelCache.choices, systemImage: "tram") {
-                    TravelCache.title($0)
+                SettingsPicker("Look-Ahead Cache", selection: Binding(get: { model.lookAheadCacheCount },
+                                                                  set: { model.setLookAheadCache($0) }),
+                               options: LookAheadCache.choices, systemImage: "binoculars") {
+                    LookAheadCache.title($0)
                 }
-                .accessibilityIdentifier("settings.downloads.travelCache")
-                if model.travelCacheCount != TravelCache.off {
+                .accessibilityIdentifier("settings.downloads.lookAheadCache")
+                if model.lookAheadCacheCount != LookAheadCache.off {
                     LabeledContent("Cached Now") {
-                        Text(DownloadSize.label(downloads.travelCacheBytes))
+                        Text(DownloadSize.label(downloads.lookAheadCacheBytes))
                     }
-                    .accessibilityIdentifier("settings.downloads.travelCacheSize")
-                    Button("Clear Travel Cache") { downloads.clearTravelCache() }
+                    .accessibilityIdentifier("settings.downloads.lookAheadCacheSize")
+                    Button("Clear Look-Ahead Cache") { downloads.clearLookAheadCache() }
                         .disabled(!downloads.index.entries.values.contains { !$0.cachedFor.isEmpty })
-                        .accessibilityIdentifier("settings.downloads.travelCacheClear")
+                        .accessibilityIdentifier("settings.downloads.lookAheadCacheClear")
                 }
             } header: {
-                SettingsHeader("Travel Cache")
+                SettingsHeader("Look-Ahead Cache")
             } footer: {
-                SettingsFooter("Keeps the next chapters of the series you're reading on this device, for rides where the signal comes and goes. It uses cellular data too, but not in Low Data Mode. It isn't a download: Remove After Reading and the storage limit don't apply, and it empties once the app has been closed or in the background for 2 hours.")
+                SettingsFooter("Keeps the next chapters of the series you're reading on this device, so they still open where the signal drops, like between subway stops. It downloads on cellular too, even with Download over Cellular off, since a stop's signal is often cellular only; Low Data Mode stops it. It isn't a download: Remove After Reading and the storage limit don't apply, and it empties once the app has been closed or in the background for 2 hours.")
             }
 
             Section {
