@@ -99,10 +99,14 @@ final class VolumeGroupsUITests: XCTestCase {
         item.tap()
         XCTAssertTrue(waitFor(first, "value == 'unread'"), "Volume 1 wasn't marked unread")
         XCTAssertTrue(waitFor(app.buttons["chapter.7-3"], "value == 'in progress'"), "Volume 2 must keep its place")
-        let button = app.buttons["undo.button"]
-        XCTAssertTrue(button.waitForExistence(slow: 5), "No Undo notice")
-        XCTAssertEqual(app.descendants(matching: .any)["undo.text"].label, "Marked Volume 1 unread")
-        button.tap()
+        // A linked series page is a cover over the tabs, which keep their
+        // own (hidden) notice: use the one on screen.
+        XCTAssertTrue(app.buttons["undo.button"].firstMatch.waitForExistence(slow: 5), "No Undo notice")
+        let texts = app.descendants(matching: .any).matching(identifier: "undo.text").allElementsBoundByIndex
+        XCTAssertTrue(texts.contains { $0.label == "Marked Volume 1 unread" }, texts.map(\.label).description)
+        let button = app.buttons.matching(identifier: "undo.button").allElementsBoundByIndex.first { $0.isHittable }
+        XCTAssertNotNil(button, "The Undo notice is hidden under the series page")
+        button?.tap()
         XCTAssertTrue(waitFor(first, "value == 'read'"), "Undo didn't bring back chapter 1")
         XCTAssertTrue(waitFor(app.buttons["chapter.7-2"], "value == 'read'"), "Undo didn't bring back chapter 2")
     }
