@@ -208,6 +208,22 @@ final class SMBTests: XCTestCase {
         XCTAssertThrowsError(try SMB3Crypto.decrypt(tampered, key: key))
     }
 
+    /// On an encrypted connection a plain answer is refused (anyone on the
+    /// path could send one); an encrypted one opens.
+    func testEncryptedRequestTakesOnlyAnEncryptedAnswer() throws {
+        let key = Data(repeating: 7, count: 16)
+        var plain = Data([0xFE, 0x53, 0x4D, 0x42])
+        plain.append(Data(count: 60))
+        let sealed = try SMB3Crypto.encrypt(plain, key: key, sessionID: 1)
+        let opened = try SMB2Client.unseal(sealed, key: key)
+        XCTAssertTrue(opened.sealed)
+        XCTAssertEqual(opened.message, plain)
+        XCTAssertFalse(try SMB2Client.unseal(plain, key: key).sealed)
+        XCTAssertNoThrow(try SMB2Client.checkSealed(sent: true, received: true))
+        XCTAssertNoThrow(try SMB2Client.checkSealed(sent: false, received: false))
+        XCTAssertThrowsError(try SMB2Client.checkSealed(sent: true, received: false))
+    }
+
     func testKeyDerivationShape() {
         let a = SMB3Crypto.kdf(key: Data(repeating: 1, count: 16), label: "SMBSigningKey", context: Data(count: 64))
         let b = SMB3Crypto.kdf(key: Data(repeating: 1, count: 16), label: "SMBC2SCipherKey", context: Data(count: 64))
@@ -225,5 +241,21 @@ final class SMBTests: XCTestCase {
         let none = SMB2Client.parseNegotiateContexts(Data(), offset: 0, count: 0)
         XCTAssertEqual(none.cipher, 0)
         XCTAssertEqual(none.signing, 1, "AES-CMAC when the server names none")
+    }
+
+    /// A READ reply only as long as the SMB2 header must fail, not crash
+    /// (it used to index byte 66 of a 64-byte frame).
+    func testShortReadReplyThrows() throws {
+        var header = Data([0xFE, 0x53, 0x4D, 0x42]); header += Data(count: 60)
+        XCTAssertThrowsError(try SMB2Client.readData(header, body: 64))
+        // A whole reply: StructureSize 17, DataOffset 80, length 3, then the data.
+        var w = SMBWriter()
+        w.u16(17); w.u8(80); w.u8(0); w.u32(3); w.u32(0); w.u32(0)
+        let reply = header + w.data + Data([1, 2, 3])
+        XCTAssertEqual(try SMB2Client.readData(reply, body: 64), Data([1, 2, 3]))
+        // A length past the end gives nothing rather than reading outside.
+        var lying = SMBWriter()
+        lying.u16(17); lying.u8(80); lying.u8(0); lying.u32(1_000_000); lying.u32(0); lying.u32(0)
+        XCTAssertEqual(try SMB2Client.readData(header + lying.data, body: 64), Data())
     }
 }

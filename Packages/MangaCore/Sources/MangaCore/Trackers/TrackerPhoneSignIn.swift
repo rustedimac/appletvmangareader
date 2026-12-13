@@ -107,7 +107,13 @@ public final class TrackerPhoneSignInServer: @unchecked Sendable {
         self.server = LocalHTTPServer { request in
             guard let attempt = holder.attempt() else { return .text(404, "Not found") }
             return await TrackerPhoneSignInHTTP.route(request, code: code, attempt: attempt, configuration: configuration) {
-                await complete(attempt, $0)
+                // One sign-in per attempt: a replayed or second callback
+                // (anyone with the page's code can send one) can't swap in
+                // another account. A failed one can be tried again.
+                guard holder.claim() else { return .failure(TrackerError.signInFailed("This sign-in was already used. Start again on the Apple TV.")) }
+                let result = await complete(attempt, $0)
+                if case .failure = result { holder.release() }
+                return result
             }
         }
         self.holder = holder
@@ -131,8 +137,12 @@ public final class TrackerPhoneSignInServer: @unchecked Sendable {
     private final class Holder: @unchecked Sendable {
         private let lock = NSLock()
         private var value: TrackerSignIn?
+        private var claimed = false
         func attempt() -> TrackerSignIn? { lock.withLock { value } }
-        func set(_ a: TrackerSignIn?) { lock.withLock { value = a } }
+        func set(_ a: TrackerSignIn?) { lock.withLock { value = a; claimed = false } }
+        /// True for the first callback of the current attempt only.
+        func claim() -> Bool { lock.withLock { defer { claimed = true }; return !claimed } }
+        func release() { lock.withLock { claimed = false } }
     }
 }
 #endif
