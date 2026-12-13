@@ -197,7 +197,8 @@ enum SavedFormats {
         // Direction default and each series' own). Built on the
         // favorite-mark fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-book-direction",
-        // Adds `dimsPictures` to book settings (Dim Pictures on Dark).
+        // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
+        // on the book-direction fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-book-dim-pictures",
     ]
     static var newestAppState: String { appStateFixtures.last! }
