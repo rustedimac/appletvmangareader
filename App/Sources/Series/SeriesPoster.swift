@@ -23,6 +23,10 @@ private struct PosterWidthKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    /// The Favorites grid, where every poster is a favorite, leaves out the
+    /// favorite heart (2026-12-13).
+    @Entry var hidesFavoriteMark = false
+
     /// Poster width for `SeriesPoster`. Grids set it from the profile's
     /// poster size (`GridDensity`), and so do shelves.
     var posterWidth: CGFloat {
@@ -38,6 +42,7 @@ extension EnvironmentValues {
 struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
+    @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
     let series: SeriesSummary
     var showsServer = false
     /// Home: a line under the title says where the series lives, the
@@ -226,8 +231,8 @@ struct SeriesPoster: View {
         model.seriesCounts.request(series.ref, client: client)
     }
 
-    /// Home's line under the title: the server (unless Customize Home puts
-    /// it on the cover or turns it off) and the series' library or
+    /// Home's line under the title: the server (unless Customize Home turns
+    /// it off) and the series' library or
     /// catalog, once its name has loaded.
     private var placeText: String {
         let server = serverLabel == .underTitle ? model.state.server(series.ref.serverID)?.name : nil
@@ -266,7 +271,13 @@ struct SeriesPoster: View {
             .clipped()
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
             .overlay(alignment: .topLeading) {
-                if serverLabel == .onCover, let serverName { ServerTag(name: serverName, maxWidth: width * 0.62) }
+                // Favorites carry a heart in the top-left corner, opposite
+                // the unread count (John, 2026-12-13). Drawn over the cover,
+                // blurred or not, so it shows nothing of a blurred one.
+                if showsFavoriteMark {
+                    CornerIcon(name: "heart.fill")
+                        .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
+                }
             }
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
@@ -284,6 +295,13 @@ struct SeriesPoster: View {
             #if os(tvOS)
             .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
             #endif
+    }
+
+    /// Settings > Posters > Show Favorite Mark, the series is one of this
+    /// profile's favorites (a guest has none), and this isn't the
+    /// Favorites grid.
+    private var showsFavoriteMark: Bool {
+        !hidesFavoriteMark && model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
     }
 
     /// What VoiceOver reads for the poster: the title, then the line under
@@ -324,7 +342,7 @@ struct SeriesPoster: View {
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue([blurNote, badges.accessibilityValue]
+            .accessibilityValue([showsFavoriteMark ? "Favorite" : "", blurNote, badges.accessibilityValue]
                 .filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
             // Apple TV: Play/Pause opens the reader, Select the series page.
@@ -362,14 +380,25 @@ struct SeriesPoster: View {
             // Same flat dark tag as the unread count, with a white check:
             // about 6:1 even on a white cover (white on green was ~2.3:1,
             // and green on the plate only ~2.7:1 there).
-            Image(panelName: "checkmark")
-                .font(PosterTagStyle.font)
-                .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
-                .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
-                .padding(PosterTagStyle.inset)
+            CornerIcon(name: "checkmark")
         case .none:
             EmptyView()
         }
+    }
+}
+
+/// A white symbol on the flat dark corner tag (the finished check, the
+/// favorite heart): the unread count's height, square, `PosterTagStyle.inset`
+/// from the cover's edges.
+private struct CornerIcon: View {
+    let name: String
+
+    var body: some View {
+        Image(panelName: name)
+            .font(PosterTagStyle.font)
+            .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
+            .padding(PosterTagStyle.inset)
     }
 }
 
@@ -385,7 +414,7 @@ struct TopRect: Shape {
 
 /// The unread-chapter count in a cover's top-right corner: a flat tag,
 /// midnight bold digits on a brand-orange rounded plate (`AppColor.badge`,
-/// `AppColor.onBadge`, about 10:1), the same shape as `ServerTag` and
+/// `AppColor.onBadge`, about 10:1), the same shape as
 /// `FormatBadge`. Orange because unread chapters are about where you are
 /// in a book (John, 2026-12-04). No rim and no shadow: a rimmed, lifted
 /// capsule reads as a button, and this isn't one (John, 2026-11-28). The
@@ -428,28 +457,6 @@ enum PosterTagStyle {
         #else
         .caption2.bold()
         #endif
-    }
-}
-
-/// The `.onCover` server label: the server's name in a small dark tag in
-/// the cover's top-left corner, clear of the unread count on the right.
-private struct ServerTag: View {
-    let name: String
-    let maxWidth: CGFloat
-
-    var body: some View {
-        Text(name)
-            .textStyle(.badge, weight: .bold)
-            .lineLimit(1) // full-text: long-press menu (server line); Apple TV: the series page names the server
-            .truncationMode(.middle) // full-text: long-press menu (server line)
-            .padding(.horizontal, 10) // margin-ok: inside a badge
-            .padding(.vertical, 4)
-            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
-            .frame(maxWidth: maxWidth, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(10)
-            .accessibilityIdentifier("poster.serverTag")
-            .accessibilityLabel(name)
     }
 }
 

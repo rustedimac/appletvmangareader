@@ -3,7 +3,7 @@ import MangaCore
 
 /// "Customize Home": the order of Home rows, which are shown, whether
 /// Continue Reading is posters or cards, whether server rows are merged, where posters name their server, the poster
-/// size for grids, and what posters show under the title. Opened from the
+/// size (Normal or Large), and what posters show under the title. Opened from the
 /// bottom of Home and from Settings.
 struct BrowseSettingsView: View {
     @Environment(AppModel.self) private var model
@@ -77,7 +77,7 @@ struct BrowseSettingsView: View {
             } footer: {
                 SettingsFooter(layout.serverRows == .merged
                      ? "Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first."
-                     : "Continue Reading, Recently Updated and Newly Added get a row for each server.")
+                     : "Recently Updated and Newly Added get a row for each server. Continue Reading stays one row with every server's series.")
             }
 
             Section {
@@ -85,16 +85,18 @@ struct BrowseSettingsView: View {
                                options: PosterServerLabel.allCases) { $0.title }
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.allCases) { $0.title }
+                               options: GridDensity.posterSizes) { $0.sizeTitle }
                     .accessibilityIdentifier("browse.density")
                 Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
                     .accessibilityIdentifier("browse.showsPercent")
                 Toggle("Show Author", isOn: binding(\.showsAuthor))
                     .accessibilityIdentifier("browse.showsAuthor")
+                Toggle("Show Favorite Mark", isOn: binding(\.showsFavoriteMark))
+                    .accessibilityIdentifier("browse.showsFavoriteMark")
             } header: {
                 SettingsHeader("Posters")
             } footer: {
-                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
+                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection. Show Favorite Mark puts a heart in the top left corner of your favorites' posters.")
             }
 
             Section {
@@ -205,7 +207,7 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("homeLayout.serverRows")
                 PanelFootnote(layout.serverRows == .merged
                               ? "Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first."
-                              : "Continue Reading, Recently Updated and Newly Added get a row for each server.")
+                              : "Recently Updated and Newly Added get a row for each server. Continue Reading stays one row with every server's series.")
 
                 Text("Posters")
                     .sectionLabelStyle()
@@ -215,9 +217,8 @@ struct BrowseSettingsView: View {
                                footnote: "Shows which server a series is from in rows and grids that mix servers.") { $0.title }
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.allCases, systemImage: "square.grid.3x2",
-                               footnote: Platform.isTV ? "List shows rows with a small cover, in Library and Favorites."
-                                                     : "List fits more series on screen.") { $0.title }
+                               options: GridDensity.posterSizes, systemImage: "square.grid.3x2",
+                               footnote: "Large posters show more of each cover. A library's Sort & View can show it as a list.") { $0.sizeTitle }
                     .accessibilityIdentifier("browse.density")
                 let showsPercent = model.browsePreferences.showsProgressPercent
                 PanelValueRow(title: "Show Percentage Read", isOn: showsPercent) {
@@ -228,7 +229,11 @@ struct BrowseSettingsView: View {
                     model.updateBrowse { $0.showsAuthor.toggle() }
                 }
                 .accessibilityIdentifier("browse.showsAuthor")
-                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
+                PanelValueRow(title: "Show Favorite Mark", isOn: model.browsePreferences.showsFavoriteMark) {
+                    model.updateBrowse { $0.showsFavoriteMark.toggle() }
+                }
+                .accessibilityIdentifier("browse.showsFavoriteMark")
+                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection. Show Favorite Mark puts a heart in the top left corner of your favorites' posters.")
 
                 Text("Series Pages")
                     .sectionLabelStyle()

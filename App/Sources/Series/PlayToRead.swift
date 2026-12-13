@@ -172,6 +172,8 @@ private struct PlayReaderView: View {
         s.title = detail.summary.title.isEmpty ? s.title : detail.summary.title
         s.coverURL = s.coverURL ?? detail.summary.coverURL
         s.libraryID = s.libraryID ?? detail.summary.libraryID
+        // The detail's level is fresh; the poster's may predate a new lock.
+        s.filterLevel = max(s.filterLevel, detail.summary.filterLevel)
         return s
     }
 

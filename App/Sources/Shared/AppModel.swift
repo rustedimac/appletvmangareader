@@ -309,6 +309,14 @@ final class AppModel {
             ServerAddressRouter.shared.forget(server.id)
             secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         }
+        update { $0.removeProfile(id) }
+        forgetDeviceData(profile: id)
+        resetClients()
+    }
+
+    /// What a removed profile leaves outside `AppState`, removed here or
+    /// through sync from another device.
+    func forgetDeviceData(profile id: UUID) {
         locks.lock(id)
         // Its tracker sign-ins, links and queue go too.
         trackers.removeProfile(id)
@@ -316,11 +324,9 @@ final class AppModel {
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         // And their Word List (docs/WORD_LIST.md).
         FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
-        update { $0.removeProfile(id) }
         #if os(iOS)
         downloads?.removeOwner(id)
         #endif
-        resetClients()
     }
 
     // MARK: Servers
@@ -473,14 +479,6 @@ final class AppModel {
         update { $0.setServerSettings(settings, profile: profile, server: server.id) }
     }
 
-    /// Makes a server everyone's or the active profile's only
-    /// (docs/SERVERS.md, "All users or just you").
-    func setServerOnlyForMe(_ onlyForMe: Bool, _ server: ServerConfig) {
-        let owner = onlyForMe ? activeProfile.id : nil
-        update { $0.setServerScope(server.id, onlyFor: owner) }
-        resetClients()
-    }
-
     /// Turns a server off or on for the active profile only.
     func setServerTurnedOff(_ off: Bool, _ server: ServerConfig) {
         let profile = activeProfile.id
@@ -500,19 +498,25 @@ final class AppModel {
     }
 
     func removeServer(_ server: ServerConfig) {
-        ServerAddressRouter.shared.forget(server.id)
         secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         if server.kind == .freeLibrary {
             update { $0.removeFreeLibrary() }
         } else {
             update { $0.removeServer(server.id) }
         }
-        #if os(iOS)
-        downloads?.removeServer(server.id)
-        #endif
-        libraryStats.forget(server: server.id)
-        homeRows.forget(server: server.id)
+        forgetDeviceData(server: server.id)
         resetClients()
+    }
+
+    /// What a removed server leaves outside `AppState`, removed here or
+    /// through sync from another device.
+    func forgetDeviceData(server id: UUID) {
+        ServerAddressRouter.shared.forget(id)
+        #if os(iOS)
+        downloads?.removeServer(id)
+        #endif
+        libraryStats.forget(server: id)
+        homeRows.forget(server: id)
     }
 
     // MARK: Favorites
@@ -637,7 +641,10 @@ final class AppModel {
         let saved = state.keepsFinished(ref, chapterID: chapter.id, completed: completed,
                                         serverSaysRead: chapter.isRead, profile: profile)
         #if os(iOS)
-        if completed { downloads?.chapterFinished(chapter) }
+        if completed {
+            downloads?.chapterFinished(chapter)
+            lookAheadCacheAfterFinishing(ref)
+        }
         #endif
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
@@ -870,6 +877,8 @@ final class AppModel {
             keepNextUnread(in: detail)
             // And favorites download chapters added since the last check.
             autoDownloadNew(in: detail)
+            // And the Look-Ahead Cache holds the next chapters of what's being read.
+            lookAheadCache(in: detail)
         }
         #endif
         return detail
@@ -1168,8 +1177,10 @@ final class AppModel {
     /// with nil, which also turns "Ask for PIN to Open" off everywhere.
     /// `kind` is how it will be entered from now on: the number pad, or a
     /// blind sequence of remote presses (`PINKind.buttons`).
-    func setParentalPIN(_ pin: String?, kind: PINKind = .digits) {
-        pins.setParentalPIN(pin, kind: kind)
+    /// False when the Keychain refused it: nothing else changes then.
+    @discardableResult
+    func setParentalPIN(_ pin: String?, kind: PINKind = .digits) -> Bool {
+        guard pins.setParentalPIN(pin, kind: kind) else { return false }
         pinRevision += 1
         if pin == nil {
             update { s in for p in s.profiles { s.setRequiresPINToOpen(false, profile: p.id) } }
@@ -1177,6 +1188,7 @@ final class AppModel {
         } else {
             locks.markUnlocked(activeProfile.id)
         }
+        return true
     }
 
     /// Checks an administrator login for a forgotten-PIN reset. UI tests
