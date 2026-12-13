@@ -78,6 +78,9 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
             if messages.contains(where: { $0.localizedCaseInsensitiveContains("unauthorized") }) {
                 throw MangaError.unauthorized
             }
+            // Partial answer: the data still decoded, so one failing field
+            // (a source that's down, say) doesn't fail the whole list.
+            if let value = response.data { return value }
             throw MangaError.graphQL(messages)
         }
         guard let value = response.data else { throw MangaError.decoding("GraphQL response had no data") }

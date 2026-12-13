@@ -214,14 +214,19 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     func loadIndex(_ library: String) async throws -> CalibreIndex {
         let path = "ajax/search/\(Self.segment(library))"
         var ids: [Int] = []
+        var seen = Set<Int>()
         var total = Int.max
         while ids.count < min(total, Self.maxBooks) {
             let page: CalibreSearchDTO = try await http.get(path, query: [
                 "num": "1000", "offset": String(ids.count), "sort": "timestamp", "sort_order": "desc",
             ])
             total = page.totalNum
-            if page.bookIDs.isEmpty { break }
-            ids += page.bookIDs
+            // Offsets shift when books are added meanwhile: skip repeats,
+            // and stop when a page brings nothing new.
+            let fresh = page.bookIDs.filter { !seen.contains($0) }
+            if fresh.isEmpty { break }
+            seen.formUnion(fresh)
+            ids += fresh
         }
         var books: [Int: CalibreBookDTO] = [:]
         let batches = stride(from: 0, to: ids.count, by: Self.batchSize).map { Array(ids[$0..<min(ids.count, $0 + Self.batchSize)]) }

@@ -14,6 +14,15 @@ final class SuwayomiClientTests: XCTestCase {
         client = SuwayomiClient(config: config, username: nil, password: nil, transport: mock)
     }
 
+    /// A partial GraphQL answer (one field failed, the rest decoded) is
+    /// used, not thrown away.
+    func testPartialGraphQLAnswerIsKept() async throws {
+        struct Answer: Decodable { var ok: Int? }
+        mock.on("POST", "api/graphql", body: #"{"data":{"ok":1},"errors":[{"message":"source down"}]}"#)
+        let answer: Answer = try await client.rawGraphQL("{ ok }", variables: [:], client: client.http)
+        XCTAssertEqual(answer.ok, 1)
+    }
+
     func testValidate() async throws {
         mock.onGraphQL("aboutServer", body: #"{"data":{"aboutServer":{"name":"Suwayomi-Server","version":"v2.4.2366"}}}"#)
         let s = try await client.validate()
