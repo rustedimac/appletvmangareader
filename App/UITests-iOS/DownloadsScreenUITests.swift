@@ -187,7 +187,14 @@ final class DownloadsScreenUITests: XCTestCase {
                       "Remove After Reading didn't change: \(remove.label)")
 
         let deleteAll = app.buttons["settings.downloads.deleteAll"]
-        for _ in 0..<3 where !deleteAll.isHittable { app.swipeUp() }
+        // It sits above Remove After Reading, with the Look-Ahead Cache
+        // section between them (#488): scroll back up to it when it's
+        // above the screen, down when it's below.
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<4 where !deleteAll.isHittable {
+            if deleteAll.frame.midY < window.midY { app.swipeDown() } else { app.swipeUp() }
+        }
+        XCTAssertTrue(deleteAll.isHittable, "Delete All Downloads isn't on screen: \(deleteAll.frame)")
         deleteAll.tap()
         let confirmAll = app.alerts.firstMatch
         XCTAssertTrue(confirmAll.waitForExistence(slow: 5), "Delete All Downloads didn't ask first")
