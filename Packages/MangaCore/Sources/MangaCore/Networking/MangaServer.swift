@@ -109,9 +109,10 @@ public protocol MangaServer: Sendable {
     func pages(for chapter: Chapter) async throws -> [PageDescriptor]
 
     /// The picture for the chapter's tile in a series page's chapter grid
-    /// (`BrowsePreferences.chapterLayout`): the server's chapter cover where it has one,
-    /// else the first page; nil when neither is a picture (EPUB, text,
-    /// a PDF without a server cover). Wrapper servers must forward it.
+    /// (`BrowsePreferences.chapterLayout`), only where it costs no more
+    /// than a cover: the server's chapter cover, or a first page whose
+    /// address is known without fetching the chapter. Nil otherwise (the
+    /// tile shows its title). Wrapper servers must forward it.
     func chapterCoverURL(for chapter: Chapter) async -> URL?
 
     /// Saves reading progress. `page` is zero-based.
@@ -149,12 +150,10 @@ public protocol MangaServer: Sendable {
 }
 
 public extension MangaServer {
-    /// The first page, for servers with no chapter covers of their own.
-    /// Not for PDFs (their pages are drawn from the whole file) or text.
-    func chapterCoverURL(for chapter: Chapter) async -> URL? {
-        guard chapter.format != .pdf, !(chapter.format?.isText ?? false) else { return nil }
-        return try? await pages(for: chapter).first?.url
-    }
+    /// None: finding a first page through `pages(for:)` opens the chapter
+    /// (Calibre downloads the book, Suwayomi has the server fetch it from
+    /// its source), too much for every tile of a grid.
+    func chapterCoverURL(for chapter: Chapter) async -> URL? { nil }
 
     /// Backends without genre data offer nothing to filter on.
     func contentFacets() async throws -> ContentFacets { ContentFacets() }

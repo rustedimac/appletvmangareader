@@ -43,12 +43,14 @@ struct ChapterTile: View {
     let server: MangaServer?
     /// The series' content level blurs its covers (`ContentLevel.blursCover`).
     let blurred: Bool
-    /// Offline, a chapter that isn't downloaded can't open.
-    var isAvailable = true
     let open: () -> Void
     let menu: ChapterMenuItems
     #if os(tvOS)
     @FocusState private var isFocused: Bool
+    #else
+    @Environment(\.chapterDownload) private var download
+    /// Offline, a chapter that isn't downloaded can't open.
+    private var isAvailable: Bool { download?.isAvailable != false }
     #endif
 
     var body: some View {
@@ -128,10 +130,10 @@ struct ChapterTile: View {
 }
 
 /// A chapter's cover, asked of the server only once the tile is on
-/// screen (`MangaServer.chapterCoverURL`), then kept for the session; the
-/// picture itself is cached by the image pipeline like any cover. Until
-/// it comes, and for chapters with no picture, the chapter's title on the
-/// placeholder card.
+/// screen (`MangaServer.chapterCoverURL`, which never fetches the
+/// chapter); the picture is cached by the image pipeline like any cover.
+/// Until it comes, and for chapters with no picture, the chapter's title
+/// on the placeholder card.
 struct ChapterCover: View {
     let chapter: Chapter
     let server: MangaServer?
@@ -141,26 +143,7 @@ struct ChapterCover: View {
     var body: some View {
         PosterImage(url: url, server: server, title: chapter.title, blurred: blurred)
             .task(id: chapter.id) {
-                guard let server else { return }
-                url = await ChapterCoverURLs.shared.url(for: chapter, server: server)
+                url = await server?.chapterCoverURL(for: chapter)
             }
-    }
-}
-
-/// The chapter cover addresses found so far, so scrolling back or
-/// reopening the page doesn't ask the server again.
-@MainActor
-final class ChapterCoverURLs {
-    static let shared = ChapterCoverURLs()
-    private var known: [String: URL?] = [:]
-
-    func url(for chapter: Chapter, server: MangaServer) async -> URL? {
-        let key = "\(server.config.id.uuidString)/\(chapter.id)"
-        if let url = known[key] { return url }
-        let url = await server.chapterCoverURL(for: chapter)
-        // A tile scrolled away before the answer came: not an answer.
-        guard !Task.isCancelled else { return nil }
-        known[key] = .some(url)
-        return url
     }
 }

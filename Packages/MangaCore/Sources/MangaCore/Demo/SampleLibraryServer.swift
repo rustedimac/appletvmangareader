@@ -378,6 +378,11 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                             status: Self.status(for: n).title, chapters: chapters(n))
     }
 
+    /// The first page, so demo grids and screenshots have pictures.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        (pageBase ?? config.baseURL).appendingPathComponent("page/\(chapter.id)/0.png")
+    }
+
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         try await wait()
         return (0..<chapter.pageCount).map { i in

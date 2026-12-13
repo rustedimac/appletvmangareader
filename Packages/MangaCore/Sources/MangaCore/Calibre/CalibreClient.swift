@@ -162,6 +162,12 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         try await download(chapter).pages()
     }
 
+    /// The book's own cover from the library index, as for posters.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard let id = CalibreChapterID(chapter.id), let index = try? await index(id.library) else { return nil }
+        return coverURL(index.books[id.book])
+    }
+
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
         // Calibre's read positions are its viewer's; the app keeps progress.
     }

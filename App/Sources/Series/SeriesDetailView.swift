@@ -1064,7 +1064,6 @@ private struct SeriesDetailContent: View {
         return ChapterGrid(chapters: chapters) { chapter in
             let earlier = detail.chapters(before: chapter)
             ChapterTile(chapter: chapter, server: server, blurred: blurred,
-                        isAvailable: isAvailable(chapter),
                         open: { open(chapter) },
                         menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: earlier.contains { !$0.isRead },
                                                markRead: { markRead([chapter]) },
@@ -1075,16 +1074,6 @@ private struct SeriesDetailContent: View {
                 .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                 #endif
         }
-    }
-
-    /// Offline, only downloaded chapters open.
-    private func isAvailable(_ chapter: Chapter) -> Bool {
-        #if os(iOS)
-        guard let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref) else { return true }
-        return downloads.isDownloaded(chapter)
-        #else
-        return true
-        #endif
     }
 
     /// Chapter Layout, at the trailing end of the Chapters line: rows or a
