@@ -1,0 +1,28 @@
+24 attachments
+
+
+## ReaderProgressStripUITests/testScreenshots
+- [dark-lastChapter-bars.png](ReaderProgressStripUITests/testScreenshots/dark-lastChapter-bars.png)
+- [dark-lastChapter-landscape.png](ReaderProgressStripUITests/testScreenshots/dark-lastChapter-landscape.png)
+- [dark-lastChapter-portrait.png](ReaderProgressStripUITests/testScreenshots/dark-lastChapter-portrait.png)
+- [dark-paged-bars.png](ReaderProgressStripUITests/testScreenshots/dark-paged-bars.png)
+- [dark-paged-landscape.png](ReaderProgressStripUITests/testScreenshots/dark-paged-landscape.png)
+- [dark-paged-portrait.png](ReaderProgressStripUITests/testScreenshots/dark-paged-portrait.png)
+- [dark-vertical-bars.png](ReaderProgressStripUITests/testScreenshots/dark-vertical-bars.png)
+- [dark-vertical-landscape.png](ReaderProgressStripUITests/testScreenshots/dark-vertical-landscape.png)
+- [dark-vertical-portrait.png](ReaderProgressStripUITests/testScreenshots/dark-vertical-portrait.png)
+- [dark-whitePage-bars.png](ReaderProgressStripUITests/testScreenshots/dark-whitePage-bars.png)
+- [dark-whitePage-landscape.png](ReaderProgressStripUITests/testScreenshots/dark-whitePage-landscape.png)
+- [dark-whitePage-portrait.png](ReaderProgressStripUITests/testScreenshots/dark-whitePage-portrait.png)
+- [light-lastChapter-bars.png](ReaderProgressStripUITests/testScreenshots/light-lastChapter-bars.png)
+- [light-lastChapter-landscape.png](ReaderProgressStripUITests/testScreenshots/light-lastChapter-landscape.png)
+- [light-lastChapter-portrait.png](ReaderProgressStripUITests/testScreenshots/light-lastChapter-portrait.png)
+- [light-paged-bars.png](ReaderProgressStripUITests/testScreenshots/light-paged-bars.png)
+- [light-paged-landscape.png](ReaderProgressStripUITests/testScreenshots/light-paged-landscape.png)
+- [light-paged-portrait.png](ReaderProgressStripUITests/testScreenshots/light-paged-portrait.png)
+- [light-vertical-bars.png](ReaderProgressStripUITests/testScreenshots/light-vertical-bars.png)
+- [light-vertical-landscape.png](ReaderProgressStripUITests/testScreenshots/light-vertical-landscape.png)
+- [light-vertical-portrait.png](ReaderProgressStripUITests/testScreenshots/light-vertical-portrait.png)
+- [light-whitePage-bars.png](ReaderProgressStripUITests/testScreenshots/light-whitePage-bars.png)
+- [light-whitePage-landscape.png](ReaderProgressStripUITests/testScreenshots/light-whitePage-landscape.png)
+- [light-whitePage-portrait.png](ReaderProgressStripUITests/testScreenshots/light-whitePage-portrait.png)

@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ReaderProgressStripUITests
+Commit: 43744972b5fc1faa0525976072a9f4db8dcc9a79
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49065282032
+Tests passed: yes
