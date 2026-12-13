@@ -4,9 +4,20 @@ What the app does with each part of EPUB 3 today, where the code is, and
 how it is tested. Background on the book reader itself is in
 [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md).
 
-Apple TV has no WebKit, so the reader is a native one: `EPUBPackage` reads
-the book file, `HTMLBookParser` turns each page into blocks, and TextKit
-lays them out.
+Two engines draw books (BOOKS-AND-PDF.md, "Book engine"):
+
+- **iPhone and iPad: WebKit.** Each section is the book's own page
+  (`BookDocument`, `BookWebSection`), with its stylesheets, fonts,
+  pictures, furigana, tables, SVG and MathML, cut into screen pages with
+  CSS columns. The reader's text size, line spacing, theme colours and
+  margins override the book's.
+- **Apple TV: native.** tvOS has no WebKit: `EPUBPackage` reads the book
+  file, `HTMLBookParser` turns each page into blocks, and TextKit lays
+  them out. iPhone and iPad use it too when a server can't hand over the
+  page itself.
+
+In the table, "(Apple TV)" or "(iPhone, iPad)" marks a row that differs
+by engine.
 
 ## Test books
 
@@ -36,18 +47,20 @@ Parts not listed are not handled.
 | Landmarks (start of text, cover), EPUB 2 guide | Read | `EPUBDetails.landmarks`, `.startOfText` |
 | Print page numbers (`page-list`) | Read | `EPUBDetails.pageList`, `printPage(section:anchorsSoFar:)` |
 | Recorded narration (media overlays, SMIL), durations, active class | Read | `MediaOverlay`, `EPUBPackage.mediaOverlay(forSection:)` |
-| Embedded fonts: which files, which are obfuscated | Read | `EPUBDetails.fonts`, `.encrypted` |
+| Embedded fonts: which files, which are obfuscated | Shown (iPhone, iPad: plain font files); read (Apple TV) | `EPUBDetails.fonts`, `.encrypted`. WebKit can't read obfuscated font files; the text falls back to the reader's font |
 | Accessibility metadata (`schema:*`, `conformsTo`) | Read | `EPUBDetails.accessibility` |
 | Scripted, MathML and SVG page flags | Read | `EPUBDetails.SpineItem` |
-| Furigana (ruby) | Shown, first form | `TextRun.ruby`. Drawn small and raised right after its word |
-| Tables | Shown, first form | `BookBlock.table`. One line per row, cells set apart |
+| SVG inside pages | Shown (iPhone, iPad) | WebKit draws it |
+| Furigana (ruby) | Shown (iPhone, iPad); first form (Apple TV) | WebKit draws ruby above the word. Apple TV: `TextRun.ruby`, drawn small and raised right after its word |
+| Tables | Shown (iPhone, iPad); first form (Apple TV) | WebKit draws the table. Apple TV: `BookBlock.table`, one line per row, cells set apart |
 | Links: inside the page, across the book, to the web; footnote references and note text | Read | `TextRun.link`, `BookSection.notes`, `HTMLBookParser.popUpNotes` |
 | Where every `id` sits (block, offset, length) | Read | `BookSection.anchors`: link targets, print pages, narration clips |
-| Audio and video with posters and caption tracks | Read | `BookBlock.media`. The reader shows a label in its place |
+| Audio and video with posters and caption tracks | Read | `BookBlock.media`. iPhone and iPad show the poster or player frame, which can't be played (the page takes no touches); Apple TV shows a label |
 | Language per passage (`xml:lang`), right-to-left sections (`dir`) | Read | `TextRun.language`, `BookSection.language`, `.isRightToLeft` |
-| MathML | Read | The formula's spoken text (`alttext`) or its symbols as text |
-| The book's stylesheets | Shown, first form | `BookStylesheet` reads linked and `<style>` CSS (selectors, specificity, `@import`, shorthands). Applied: bold, italic, small caps, underline, raised and lowered text (on and off), alignment, hidden parts, list markers, first-line indents, margins, block sizes (`BookSection.blockStyles`), page direction and writing mode. Read but not drawn: colours, line heights, inline sizes, page breaks, `text-transform` |
-| JavaScript | Not supported | Never run: security, and Apple TV can't |
+| MathML | Shown (iPhone, iPad); read (Apple TV) | WebKit draws the formula. Apple TV: its spoken text (`alttext`) or its symbols as text |
+| The book's stylesheets | Shown (iPhone, iPad: WebKit applies them, the reader's text size, line spacing, colours and margins win, writing is horizontal); first form (Apple TV) | `BookStylesheet` reads linked and `<style>` CSS (selectors, specificity, `@import`, shorthands). Applied: bold, italic, small caps, underline, raised and lowered text (on and off), alignment, hidden parts, list markers, first-line indents, margins, block sizes (`BookSection.blockStyles`), page direction and writing mode. Read but not drawn: colours, line heights, inline sizes, page breaks, `text-transform` |
+| JavaScript | Not supported | Never run: security, and Apple TV can't. On iPhone and iPad the book's scripts are off; only the app's own script (its own content world) sets the page style and measures pages |
+| Web addresses inside a book (pictures, fonts, styles) | Not supported | Never loaded: a book can't call out (`BookWebRules`) |
 | DRM (Adobe, LCP) | Not supported | Detected (`EPUBDetails.hasDRM`) so the app can say why a book won't open |
 | Multiple renditions, bindings, `epub:switch` | Not supported | Deprecated in EPUB 3.3 |
 

@@ -355,4 +355,11 @@ public protocol BookProviding: MangaServer {
     /// Section `index` (zero-based) of a text chapter. Image URLs inside
     /// are absolute and load through `imageRequest(_:)`.
     func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection
+    /// Section `index` as its own page for a web engine (iPhone and iPad),
+    /// or nil when this server only gives parsed sections.
+    func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument?
+}
+
+extension BookProviding {
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? { nil }
 }
