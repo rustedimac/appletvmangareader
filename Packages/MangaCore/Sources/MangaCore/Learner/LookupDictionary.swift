@@ -24,6 +24,9 @@ final class SQLiteDatabase {
             sqlite3_close(handle)
             throw LookupDictionaryError.sqlite(message)
         }
+        // The file is downloaded: functions named in its schema (views,
+        // triggers) never run with the app's rights.
+        try? exec("PRAGMA trusted_schema=OFF")
     }
 
     deinit { sqlite3_close(handle) }
