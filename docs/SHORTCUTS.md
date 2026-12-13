@@ -17,6 +17,13 @@ There is no always-listening microphone: Siri listens, the app only answers.
 | "Switch profile in Ato Reader", "Switch to Mina in Ato Reader" | `SwitchProfileIntent` | yes | Picks the named profile (matched forgivingly, see below), or shows Who's reading?. A profile that asks for its PIN shows the picker; the PIN is only typed in the app. A guest session ends first. Apple TV with one profile per Apple TV user: says to switch users in Control Center. |
 | "Continue reading as Mina in Ato Reader" | `ContinueReadingIntent` (profile) | yes | Switches to that profile, then continues its reading. |
 | "Read <series> in Ato Reader", "Read a series in Ato Reader" | `ReadSeriesIntent` | yes | Opens the series in the reader where the profile left off (or its next unread chapter). Siri knows the 50 most recent and favorite series ahead of time; any other is found when asked. Without a name, Siri asks "Which series?" (say or type it); unsure matches come back as a list to pick from. |
+
+Privacy: while the active profile asks for the parental PIN to open (after
+the app went to the background, behind Who's reading?), every command that
+reads the profile's data answers "Pick who's reading in Ato Reader first."
+and Siri is offered none of its series (`ShortcutRouter.readyModel`,
+`AppModel.shortcutsLocked`). "Show unread" and "Check for new chapters" never
+name a Blurred favorite (`speakableFavorites`).
 | "Next chapter / Previous chapter / Bookmark this page / Night mode on / Night mode off / Start annotating / Stop annotating in Ato Reader" | `ReaderCommandIntent` | no (acts on the open reader) | Next or previous chapter (says its title, or that it's the last/first); bookmarks the page on screen (never removes one); Picture > Color to Night (Invert) or Normal, saved like the menu does; annotating on iPhone and iPad. With no reader open it says to open a chapter first. |
 
 Planned next: the Word List review once the Word List lands (it takes the

@@ -47,7 +47,7 @@ struct SeriesEntityQuery: EntityStringQuery {
 
     func entities(for identifiers: [String]) async throws -> [SeriesEntity] {
         await MainActor.run {
-            guard let model = ShortcutRouter.shared.model else { return [] }
+            guard let model = ShortcutRouter.shared.model, !model.shortcutsLocked else { return [] }
             let known = Dictionary(model.shortcutSeries.map { (SeriesEntity($0, model: model).id, $0) },
                                    uniquingKeysWith: { a, _ in a })
             // A shortcut saved with a series that's no longer recent still
@@ -64,7 +64,7 @@ struct SeriesEntityQuery: EntityStringQuery {
 
     func suggestedEntities() async throws -> [SeriesEntity] {
         await MainActor.run {
-            guard let model = ShortcutRouter.shared.model else { return [] }
+            guard let model = ShortcutRouter.shared.model, !model.shortcutsLocked else { return [] }
             return model.shortcutSeries.prefix(SeriesShortcutsLimits.suggested).map { SeriesEntity($0, model: model) }
         }
     }
