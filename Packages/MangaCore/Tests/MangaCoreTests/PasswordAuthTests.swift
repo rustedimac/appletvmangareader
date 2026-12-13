@@ -45,7 +45,7 @@ final class PasswordAuthTests: XCTestCase {
     func testTransportSwitchesToDigestAndRecoversFromStaleNonces() async throws {
         let server = DigestServer(user: "tester", password: "secret")
         let auth = PasswordAuth(username: "tester", password: "secret")
-        let transport = PasswordAuthTransport(inner: server, auth: auth, host: "calibre.test")
+        let transport = PasswordAuthTransport(inner: server, auth: auth, origins: [URL(string: "http://calibre.test:8080")!])
         let url = URL(string: "http://calibre.test:8080/ajax/library-info")!
         let (_, first) = try await transport.send(URLRequest(url: url))
         XCTAssertEqual(first.statusCode, 200)
@@ -67,7 +67,7 @@ final class PasswordAuthTests: XCTestCase {
         let server = DigestServer(user: "tester", password: "secret")
         server.basicStatus = 400
         let auth = PasswordAuth(username: "tester", password: "secret")
-        let transport = PasswordAuthTransport(inner: server, auth: auth, host: "calibre.test")
+        let transport = PasswordAuthTransport(inner: server, auth: auth, origins: [URL(string: "http://calibre.test:8080")!])
         let (_, response) = try await transport.send(URLRequest(url: URL(string: "http://calibre.test:8080/opds")!))
         XCTAssertEqual(response.statusCode, 200)
         XCTAssertTrue(auth.usesDigest)
@@ -76,7 +76,7 @@ final class PasswordAuthTests: XCTestCase {
     func testWrongPasswordDoesNotLoop() async throws {
         let server = DigestServer(user: "tester", password: "secret")
         let transport = PasswordAuthTransport(inner: server, auth: PasswordAuth(username: "tester", password: "nope"),
-                                              host: "calibre.test")
+                                              origins: [URL(string: "http://calibre.test:8080")!])
         let url = URL(string: "http://calibre.test:8080/ajax/library-info")!
         let (_, response) = try await transport.send(URLRequest(url: url))
         XCTAssertEqual(response.statusCode, 401)
@@ -87,7 +87,7 @@ final class PasswordAuthTests: XCTestCase {
 
     func testOtherHostsGetNoLogin() async throws {
         let server = DigestServer(user: "u", password: "p")
-        let transport = PasswordAuthTransport(inner: server, auth: PasswordAuth(username: "u", password: "p"), host: "calibre.test")
+        let transport = PasswordAuthTransport(inner: server, auth: PasswordAuth(username: "u", password: "p"), origins: [URL(string: "http://calibre.test:8080")!])
         _ = try await transport.send(URLRequest(url: URL(string: "http://cdn.example/cover.jpg")!))
         XCTAssertNil(server.lastAuthorization)
     }
@@ -130,5 +130,21 @@ final class DigestServer: HTTPTransport, @unchecked Sendable {
         let challenge = #"Digest realm="\#(realm)", nonce="\#(nonce)", algorithm="MD5", qop="auth""#
         return (Data(), HTTPURLResponse(url: url, statusCode: 401, httpVersion: nil,
                                         headerFields: ["WWW-Authenticate": challenge])!)
+    }
+
+}
+
+extension PasswordAuthTests {
+    /// A login goes only to the server's own scheme, host and port.
+    func testLoginStaysOnTheSameOrigin() {
+        let base = URL(string: "https://Books.example/opds")!
+        XCTAssertTrue(URL(string: "https://books.example:443/opds/x")!.isSameOrigin(as: base))
+        XCTAssertFalse(URL(string: "http://books.example/opds/x")!.isSameOrigin(as: base), "not over plain HTTP")
+        XCTAssertFalse(URL(string: "https://books.example:8443/x")!.isSameOrigin(as: base), "not to another port")
+        XCTAssertFalse(URL(string: "https://cdn.example/x")!.isSameOrigin(as: base))
+        var config = ServerConfig(kind: .komga, name: "K", baseURL: URL(string: "http://192.168.1.5:25600")!)
+        config.alternateURLs = [URL(string: "https://komga.example")!]
+        XCTAssertTrue(config.isOwnAddress(URL(string: "https://komga.example/api/v1/x")!), "an alternate address is the server's")
+        XCTAssertFalse(config.isOwnAddress(URL(string: "http://komga.example/api/v1/x")!))
     }
 }

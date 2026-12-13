@@ -449,6 +449,9 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     }
 
     public func authorize(_ request: URLRequest) -> URLRequest {
+        // A thumbnail URL the server gives can name any host: the login
+        // goes only to this server's own addresses.
+        guard request.url.map(config.isOwnAddress) == true else { return request }
         var r = request
         for (key, value) in authHeaders { r.setValue(value, forHTTPHeaderField: key) }
         return r
