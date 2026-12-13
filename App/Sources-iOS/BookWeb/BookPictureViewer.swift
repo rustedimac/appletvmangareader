@@ -423,6 +423,24 @@ final class BookPictureViewer: UIView {
         phase = .idle
     }
 
+    // UIView asks this for its own recognizers (taps, swipe), and as their
+    // delegate it is also asked for the window's pinch and hold.
+    override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        if recognizer === swipe {
+            // Only at fit, and only mostly downward: zoomed, the scroll
+            // view pans.
+            guard phase == .viewing, scrollView.zoomScale <= 1.01 else { return false }
+            let v = swipe.velocity(in: self)
+            return v.y > 0 && v.y > abs(v.x)
+        }
+        if recognizer === pinch || recognizer === hold {
+            // The window's pinch and hold: only from rest, on a picture.
+            guard phase == .idle, window != nil, canStart() else { return false }
+            return pictureAt(recognizer.location(in: self)) != nil
+        }
+        return super.gestureRecognizerShouldBegin(recognizer)
+    }
+
     override func accessibilityPerformEscape() -> Bool {
         guard phase == .viewing else { return false }
         putBack()
@@ -440,19 +458,6 @@ extension BookPictureViewer: UIScrollViewDelegate {
 }
 
 extension BookPictureViewer: UIGestureRecognizerDelegate {
-    func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-        if recognizer === swipe {
-            // Only at fit, and only mostly downward: zoomed, the scroll
-            // view pans.
-            guard phase == .viewing, scrollView.zoomScale <= 1.01 else { return false }
-            let v = swipe.velocity(in: self)
-            return v.y > 0 && v.y > abs(v.x)
-        }
-        // The window's pinch and hold: only from rest, on a picture.
-        guard phase == .idle, window != nil, canStart() else { return false }
-        return pictureAt(recognizer.location(in: self)) != nil
-    }
-
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         guard recognizer === pinch || recognizer === hold else { return true }
         return bounds.contains(touch.location(in: self))
