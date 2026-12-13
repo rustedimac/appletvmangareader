@@ -383,6 +383,10 @@ enum DemoJapanesePage {
          Bubble(columns: ["学長に行く"], vertical: false, x: 0.10, y: 0.44, ruby: [(0, 2, "がっこう")])],
     ]
 
+    /// A drawn panel border per page (fractions of the page): Share Panel
+    /// snaps its frame to it (`SharePanelUITests`). Around the horizontal bubble.
+    static let panels: [Int: CGRect] = [0: CGRect(x: 0.03, y: 0.53, width: 0.92, height: 0.30)]
+
     static func pngData(page: Int, size: CGSize) -> Data {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -394,6 +398,13 @@ enum DemoJapanesePage {
         return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
             UIColor(hue: page == 0 ? 0.58 : 0.08, saturation: 0.25, brightness: 0.85, alpha: 1).setFill()
             context.fill(CGRect(origin: .zero, size: size))
+            if let panel = panels[page] {
+                let border = UIBezierPath(rect: CGRect(x: panel.minX * size.width, y: panel.minY * size.height,
+                                                       width: panel.width * size.width, height: panel.height * size.height))
+                border.lineWidth = size.width * 0.008
+                UIColor.black.setStroke()
+                border.stroke()
+            }
             for bubble in pages[page] {
                 let longest = CGFloat(bubble.columns.map(\.count).max() ?? 0)
                 let lines = CGFloat(bubble.columns.count)
