@@ -251,7 +251,32 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     public func authorize(_ request: URLRequest) -> URLRequest { base.authorize(request) }
 
     public func contentFacets() async throws -> ContentFacets { try await base.contentFacets() }
-    public func people() async throws -> [Person] { try await base.people() }
+    /// The base list, less anyone whose every series is Hidden: the
+    /// writers of hidden series (the first `maxPeopleChecks`) are looked up
+    /// and kept only if a search for them finds a series this profile sees.
+    public func people() async throws -> [Person] {
+        let all = try await base.people()
+        let hidden = try await gate().hidden
+        guard !hidden.isEmpty, !all.isEmpty else { return all }
+        let listed = Set(all.map(\.id))
+        var suspects = Set<String>()
+        for id in hidden.sorted().prefix(Self.maxPeopleChecks) {
+            guard let detail = try? await base.seriesDetail(id) else { continue }
+            suspects.formUnion(detail.authors.flatMap(Person.names(inCredit:)).map(LibraryFilter.fold).filter(listed.contains))
+        }
+        var dropped = Set<String>()
+        for name in suspects {
+            let found = (try? await base.search(name)) ?? []
+            let seen = found.contains { s in
+                !hidden.contains(s.id) && (s.authors.map { $0.contains { LibraryFilter.fold($0).contains(name) } } ?? true)
+            }
+            if !seen { dropped.insert(name) }
+        }
+        return all.filter { !dropped.contains($0.id) }
+    }
+
+    /// Hidden series whose writers `people()` looks up, at most.
+    static let maxPeopleChecks = 200
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         if filter == self.filter.hidingPart { return try await hiddenIDs() }
