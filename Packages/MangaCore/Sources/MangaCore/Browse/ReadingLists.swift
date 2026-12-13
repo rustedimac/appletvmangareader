@@ -9,6 +9,10 @@ import Foundation
 /// are `ServerCollection`s, browsed read-only from the Library.) Stored per
 /// profile in `ProfileData.readingLists`, synced one record per list
 /// (`SyncKind.readingList`) and included in backups.
+///
+/// A smart list (`ReadingList.rules` set) holds no series of its own: it
+/// shows the profile's Favorites that match its rules (`SmartListRules`),
+/// judged on the details saved with each favorite (`Favorite.facts`).
 
 /// What a list can be sorted by.
 public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -53,6 +57,18 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
 
     /// Random has no direction to flip.
     public var hasDirection: Bool { self != .random }
+
+    /// The keys a list's sort menu offers. A smart list has no order of its
+    /// own, so no List Order.
+    public static func offered(smart: Bool) -> [ReadingListSortKey] {
+        smart ? allCases.filter { $0 != .listOrder } : allCases
+    }
+
+    /// The name on a smart list's menu, where the date added is when the
+    /// series was favorited.
+    public func title(smart: Bool) -> String {
+        smart && self == .dateAdded ? "Favorited" : title
+    }
 }
 
 /// Moving one series within a list by hand, from its hold menu: as the
@@ -281,21 +297,28 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// survives sync, which carries one record per list.
     public var order: Int
     public var createdAt: Date
-    /// When the list last changed (name, series, order or sort).
+    /// When the list last changed (name, series, order, sort or rules).
     public var modifiedAt: Date?
+    /// Set for a smart list: its series are the profile's Favorites that
+    /// match, and `items` stays empty.
+    public var rules: SmartListRules?
 
     public init(id: UUID = UUID(), name: String, items: [ReadingListItem] = [], sort: ReadingListSort? = nil,
-                order: Int = 0, createdAt: Date = Date(), modifiedAt: Date? = nil) {
+                order: Int = 0, createdAt: Date = Date(), modifiedAt: Date? = nil, rules: SmartListRules? = nil) {
         self.id = id
         self.name = name
-        self.items = items
+        self.items = rules == nil ? items : []
         self.sort = sort
         self.order = order
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt
+        self.rules = rules
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, items, sort, order, createdAt, modifiedAt }
+    /// Whether the list draws its series from Favorites by rules.
+    public var isSmart: Bool { rules != nil }
+
+    private enum CodingKeys: String, CodingKey { case id, name, items, sort, order, createdAt, modifiedAt, rules }
 
     /// Only the id is needed: anything else missing or unreadable costs
     /// that field, and an unreadable item costs that item.
@@ -308,8 +331,11 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         order = c.tolerant(.order, default: Int.max)
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         modifiedAt = c.tolerant(.modifiedAt)
+        rules = c.tolerant(.rules)
     }
 
+    /// Whether the series was put in this list by hand (always false for a
+    /// smart list, whose series come from its rules).
     public func contains(_ ref: SeriesRef) -> Bool {
         items.contains { $0.ref == ref }
     }
@@ -461,9 +487,12 @@ public extension AppState {
         profileData[profile.uuidString]?.readingLists?.defaultSort ?? .default
     }
 
-    /// The sort a list uses: its own, else the profile's default.
+    /// The sort a list uses: its own, else the profile's default. A smart
+    /// list has no List Order, and uses the built-in default instead.
     func readingListSort(_ id: UUID, profile: UUID) -> ReadingListSort {
-        readingList(id, profile: profile)?.sort ?? readingListDefaultSort(profile: profile)
+        let list = readingList(id, profile: profile)
+        let sort = list?.sort ?? readingListDefaultSort(profile: profile)
+        return list?.isSmart == true && sort.key == .listOrder ? .default : sort
     }
 
     /// Every series of a list in list order, hidden or not. Favorites give
@@ -471,6 +500,7 @@ public extension AppState {
     func readingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
         guard let data = profileData[profile.uuidString], let lists = data.readingLists,
               let list = lists.list(id) else { return [] }
+        if let rules = list.rules { return smartListEntries(rules, favorites: data.favorites) }
         let favorites = Dictionary(data.favorites.map { ($0.series.ref, $0) }, uniquingKeysWith: { a, _ in a })
         return list.items.compactMap { item in
             if var f = favorites[item.ref] {
@@ -512,9 +542,25 @@ public extension AppState {
         return entries.filter { allowed.contains($0.series.ref) }
     }
 
-    /// `entries` (in list order) in the list's sort.
+    /// The Favorites that match a smart list's rules, in the order they
+    /// were favorited (a smart list's "List Order"); "Added" is when each
+    /// was favorited. A favorite whose series page hasn't loaded yet has
+    /// only its authors to go on.
+    private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite]) -> [ListedSeries] {
+        favorites.compactMap { f in
+            let unread = f.unreadChapters ?? f.series.unreadChapters ?? f.series.unreadCount
+            let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
+            guard rules.matches(facts, unread: unread) else { return nil }
+            return ListedSeries(series: f.series, addedAt: f.addedAt, latestChapterAt: f.latestChapterAt,
+                                unreadChapters: unread)
+        }
+    }
+
+    /// `entries` (in list order) in the list's sort; a smart list's limit
+    /// keeps the first ones in that sort.
     func sorted(_ entries: [ListedSeries], list id: UUID, profile: UUID) -> [ListedSeries] {
-        readingListSort(id, profile: profile).sorted(entries, lastRead: { progress($0, profile: profile)?.updatedAt })
+        let sorted = readingListSort(id, profile: profile).sorted(entries, lastRead: { progress($0, profile: profile)?.updatedAt })
+        return readingList(id, profile: profile)?.rules?.limited(sorted) ?? sorted
     }
 
     // MARK: Lists
@@ -528,6 +574,26 @@ public extension AppState {
                                createdAt: now, modifiedAt: now)
         mutateReadingLists(profile, now: now) { $0.lists.append(list) }
         return list
+    }
+
+    /// Makes a smart list at the end: the profile's Favorites that match
+    /// `rules`. Nil when the name is empty or taken.
+    @discardableResult
+    mutating func createSmartList(named raw: String, rules: SmartListRules, sort: ReadingListSort? = nil,
+                                  profile: UUID, id: UUID = UUID(), now: Date = Date()) -> ReadingList? {
+        guard let name = ReadingList.cleanName(raw),
+              !isReadingListNameTaken(name, profile: profile) else { return nil }
+        let list = ReadingList(id: id, name: name, sort: sort, order: readingLists(profile: profile).count,
+                               createdAt: now, modifiedAt: now, rules: rules)
+        mutateReadingLists(profile, now: now) { $0.lists.append(list) }
+        return list
+    }
+
+    /// Replaces a smart list's rules. Does nothing to a list of picked
+    /// series.
+    mutating func setSmartListRules(_ rules: SmartListRules, list id: UUID, profile: UUID, now: Date = Date()) {
+        guard let list = readingList(id, profile: profile), list.isSmart, list.rules != rules else { return }
+        mutateList(id, profile, now: now) { $0.rules = rules }
     }
 
     /// False when the name is empty or another list has it.
@@ -580,7 +646,8 @@ public extension AppState {
     /// list doesn't make a series a favorite, and removing it from a list
     /// never touches Favorites.
     mutating func setSeries(_ series: SeriesSummary, inReadingList id: UUID, _ member: Bool, profile: UUID, now: Date = Date()) {
-        guard let list = readingList(id, profile: profile), list.contains(series.ref) != member else { return }
+        guard let list = readingList(id, profile: profile), !list.isSmart,
+              list.contains(series.ref) != member else { return }
         mutateReadingLists(profile, now: now) { lists in
             guard let i = lists.lists.firstIndex(where: { $0.id == id }) else { return }
             if member {

@@ -90,7 +90,7 @@ extension AppModel {
     /// the list is in List Order, and only those that change something.
     func listMoves(for ref: SeriesRef, in id: UUID) -> [ReadingListMove] {
         let sort = listSort(id)
-        guard sort.key == .listOrder else { return [] }
+        guard sort.key == .listOrder, readingList(id)?.isSmart == false else { return [] }
         return ReadingListMove.available(for: ref, in: shownListRefs(id), ascending: sort.ascending)
     }
 
@@ -135,6 +135,30 @@ extension AppModel {
             if let made, let series { state.setSeries(series, inReadingList: made.id, true, profile: profile) }
         }
         return made
+    }
+
+    /// Makes a smart list: the profile's Favorites that match `rules`
+    /// (Search's genre filter saves one with `SmartListRules.genres`). A
+    /// taken name gets a number, as with `createList`. Nil for an empty
+    /// name.
+    @discardableResult
+    func createSmartList(named raw: String, rules: SmartListRules, sort: ReadingListSort? = nil) -> ReadingList? {
+        let profile = activeProfile.id
+        guard let name = freeListName(raw, except: nil) else { return nil }
+        var made: ReadingList?
+        update { made = $0.createSmartList(named: name, rules: rules, sort: sort, profile: profile) }
+        return made
+    }
+
+    func setSmartListRules(_ rules: SmartListRules, list id: UUID) {
+        let profile = activeProfile.id
+        update { $0.setSmartListRules(rules, list: id, profile: profile) }
+    }
+
+    /// Whether any favorite matches a smart list's rules, hidden ones too
+    /// (an empty page says "No favorites match" or "Nothing to show").
+    func smartListHasMatches(_ id: UUID) -> Bool {
+        !state.readingListEntries(id, profile: activeProfile.id).isEmpty
     }
 
     func renameList(_ id: UUID, to raw: String) {

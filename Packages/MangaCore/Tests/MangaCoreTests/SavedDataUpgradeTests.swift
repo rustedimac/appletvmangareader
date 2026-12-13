@@ -190,9 +190,12 @@ enum SavedFormats {
         "appstate-v1-2026-12-12-adult",
         // Adds `serverAddedAt` and `latestChapterAt` to series summaries
         // (the Newly Added and Newly Updated sorts of Favorites and Lists)
-        // on a favorite and a listed series. Built on the adult fixture,
-        // so the newest covers everything.
+        // on a favorite and a listed series. Built on the adult fixture.
         "appstate-v1-2026-12-12-server-dates",
+        // Adds a favorite's saved `facts` and a smart list (`rules`).
+        // Built on the server-dates fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-13-smart-lists",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -580,6 +583,20 @@ final class SavedDataUpgradeTests: XCTestCase {
         let listed = try XCTUnwrap(data.readingLists?.series["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|31"])
         XCTAssertEqual(listed.serverAddedAt, Date(timeIntervalSinceReferenceDate: 781_000_000))
         XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
+    }
+
+    /// A smart list's rules and the details saved with a favorite come
+    /// back after a restart.
+    func testSmartListsSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let list = try XCTUnwrap(data.readingLists?.lists.first { $0.name == "Mysteries" })
+        XCTAssertTrue(list.isSmart)
+        XCTAssertEqual(list.rules?.limit, 25)
+        XCTAssertEqual(list.rules?.rules.map(\.summary), ["Genre is Mystery", "Rating at least 4"])
+        let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
+        XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
+                                          language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
     }
 
     /// Fails when the code saves a field the newest fixture doesn't have:

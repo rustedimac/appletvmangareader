@@ -1,7 +1,8 @@
 import SwiftUI
 import MangaCore
 
-/// "Add to List" for a series: a submenu with every list (a checkmark on
+/// "Add to List" for a series: a submenu with every list of picked series
+/// (smart lists fill themselves from Favorites; a checkmark on
 /// the ones that hold the series; picking one adds or removes it) and New
 /// List. Goes in the series page's More menu and in the long-press menu of
 /// posters and list rows, on iPhone, iPad and Apple TV alike.
@@ -14,7 +15,7 @@ struct AddToListMenu: View {
 
     var body: some View {
         Menu {
-            ForEach(model.readingLists) { list in
+            ForEach(model.readingLists.filter { !$0.isSmart }) { list in
                 let member = list.contains(series.ref)
                 Button {
                     model.setSeries(series, inList: list.id, !member)
@@ -76,12 +77,15 @@ struct CollectionMenuItems: View {
                 }
                 .accessibilityIdentifier("poster.menu.move")
             }
-            Button(role: .destructive) {
-                model.setSeries(series, inList: currentList, false)
-            } label: {
-                Label("Remove from List", panelImage: "minus.circle")
+            // A smart list's series come from its rules.
+            if model.readingList(currentList)?.isSmart == false {
+                Button(role: .destructive) {
+                    model.setSeries(series, inList: currentList, false)
+                } label: {
+                    Label("Remove from List", panelImage: "minus.circle")
+                }
+                .accessibilityIdentifier("poster.menu.removeFromList")
             }
-            .accessibilityIdentifier("poster.menu.removeFromList")
         }
     }
 }

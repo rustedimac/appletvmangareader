@@ -2,7 +2,8 @@ import XCTest
 
 /// iPhone and iPad: Collection > Lists (docs/COLLECTION.md), against the
 /// demo lists seeded by `-demoLists` (`AppModel.installDemoLists`):
-/// "Weekend Reads" holds series 2, 5 and 1 in that order, "Try Next" holds 6.
+/// "Weekend Reads" holds series 2, 5 and 1 in that order, "Try Next" holds 6,
+/// and the smart list "Long Unread" shows favorites 4 and 3.
 final class ListsUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -38,6 +39,24 @@ final class ListsUITests: XCTestCase {
         openWeekendReads()
         XCTAssertEqual(element("list.title").label, "Weekend Reads")
         XCTAssertEqual(element("list.grid").value as? String, "2,5,1", "Not in list order")
+    }
+
+    func testASmartListShowsItsRulesAndTheFavoritesThatMatch() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        XCTAssertEqual(row.value as? String, "2 series")
+        row.tap()
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
+        XCTAssertEqual(element("list.grid").value as? String, "4,3", "Not newest favorite first")
+        XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
+        XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "dateAdded")
+        XCTAssertFalse(app.buttons["list.more.reorder"].exists)
+        // Its series come from its rules: no Remove from List.
+        let poster = app.buttons["poster.4"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 8))
+        poster.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["poster.menu.favorite"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["poster.menu.removeFromList"].exists)
     }
 
     func testShuffleSwitchesToRandomAndKeepsEverySeries() {

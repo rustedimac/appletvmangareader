@@ -237,6 +237,17 @@ Library.
   the menu from holding any poster or series row, with a tick on the lists
   that hold the series and New List. That menu also has Favorite / Unfavorite
   and, on a list's page, Remove from List (`CollectionMenuItems`).
+- **Smart lists** (`ReadingList.rules`, `SmartListRules`): a list with rules
+  holds no series of its own; it shows the profile's Favorites that match,
+  judged on the details saved with each favorite when its series page loads
+  (`Favorite.facts`: authors, genres, tags, language, status, rating, age
+  rating; a favorite not loaded yet has only its authors). The page shows
+  the rules in one line under the count. Its sort menu has no List Order and
+  calls the date added "Favorited"; it has no Move, Reorder or Remove from
+  List, and Add to List doesn't offer it. A limit keeps the first series in
+  the list's sort. Smart lists are made with `AppModel.createSmartList`
+  (`SmartListRules.genres(including:excluding:)` for a genre filter); there
+  is no rule editor on screen. Rules sync and back up with the list.
 - Hidden series are never shown or counted; Blurred ones show blurred on the
   list's page and never stand as a list's cover.
 - UI tests seed lists with `-demoLists` (after `-demoFavorites`).

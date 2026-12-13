@@ -159,7 +159,9 @@ private struct ListCover: View {
 /// Shuffle, and the series as posters (or rows, following the profile's
 /// layout). Blurred series are drawn blurred; Hidden ones aren't here at
 /// all. Holding a poster offers Move (in List Order) and Remove from List;
-/// on iPhone and iPad, More > Reorder lists the series to drag.
+/// on iPhone and iPad, More > Reorder lists the series to drag. A smart
+/// list shows its rules under the count instead, and its series are the
+/// Favorites that match, so it has none of those.
 struct ListPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -177,11 +179,7 @@ struct ListPage: View {
                         .listNamePrompt($prompt)
                     let series = model.listSeries(id)
                     if series.isEmpty {
-                        BrowseMessage(title: list.items.isEmpty ? "Nothing in this list yet" : "Nothing to show",
-                                      message: list.items.isEmpty
-                                          ? "Open a series and choose Add to List, or hold a poster anywhere in the app."
-                                          : "The series in this list are hidden for this profile.",
-                                      systemImage: "list.bullet.rectangle")
+                        emptyMessage(list)
                             .emptyStateFocus()
                     } else {
                         startRow
@@ -218,6 +216,22 @@ struct ListPage: View {
         }
     }
 
+    @ViewBuilder private func emptyMessage(_ list: ReadingList) -> some View {
+        if list.isSmart && !model.smartListHasMatches(id) {
+            BrowseMessage(title: "No favorites match",
+                          message: "This smart list shows your favorites that match its rules. A new favorite joins once its series page has loaded.",
+                          systemImage: "list.bullet.rectangle")
+        } else if !list.isSmart && list.items.isEmpty {
+            BrowseMessage(title: "Nothing in this list yet",
+                          message: "Open a series and choose Add to List, or hold a poster anywhere in the app.",
+                          systemImage: "list.bullet.rectangle")
+        } else {
+            BrowseMessage(title: "Nothing to show",
+                          message: "The series in this list are hidden for this profile.",
+                          systemImage: "list.bullet.rectangle")
+        }
+    }
+
     /// Start Reading: the first series in the list's sort, at the chapter
     /// its Continue button would open, like a playlist's Play.
     @ViewBuilder private var startRow: some View {
@@ -251,6 +265,14 @@ struct ListPage: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .accessibilityIdentifier("list.count")
+                if let rules = list.rules {
+                    Text(rules.summary)
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .fullTextWraps(2)
+                        .fullTextMenu(rules.summary)
+                        .accessibilityIdentifier("list.rules")
+                }
             }
             Spacer(minLength: Space.s)
             Menu {
@@ -328,12 +350,13 @@ struct ListSortBar: View {
 
     var body: some View {
         let sort = model.listSort(id)
+        let smart = model.readingList(id)?.isSmart ?? false
         HStack(spacing: platformValue(tv: Space.l, touch: Space.m)) {
             Menu {
                 Picker("Sort", selection: Binding(get: { sort.key },
                                                   set: { key in change { $0.key == key ? $0 : $0.selecting(key) } })) {
-                    ForEach(ReadingListSortKey.allCases) { key in
-                        Text(key.title).tag(key)
+                    ForEach(ReadingListSortKey.offered(smart: smart)) { key in
+                        Text(key.title(smart: smart)).tag(key)
                     }
                 }
                 if model.listHasOwnSort(id) {
@@ -346,7 +369,7 @@ struct ListSortBar: View {
                     .accessibilityIdentifier("list.sort.default")
                 }
             } label: {
-                Label("Sort: \(sort.key.title)", panelImage: "chevron.up.chevron.down")
+                Label("Sort: \(sort.key.title(smart: smart))", panelImage: "chevron.up.chevron.down")
                     .font(.callout)
                     .lineLimit(1) // full-text: fixed label
             }
