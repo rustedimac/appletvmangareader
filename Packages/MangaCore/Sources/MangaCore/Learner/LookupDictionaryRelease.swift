@@ -126,8 +126,11 @@ public enum Gzip {
 
     /// Decompresses `source` (a .gz file) into `destination`, returning the
     /// size written. `progress` gets the fraction of the input consumed.
+    /// More than `limit` bytes out is `Failure.corrupt`, so a wrong or
+    /// hostile file can't fill the disk before its checksum is checked.
     @discardableResult
-    public static func inflate(_ source: URL, to destination: URL, progress: ((Double) -> Void)? = nil) throws -> Int {
+    public static func inflate(_ source: URL, to destination: URL, limit: Int = .max,
+                               progress: ((Double) -> Void)? = nil) throws -> Int {
         guard let input = try? FileHandle(forReadingFrom: source) else { throw Failure.io }
         defer { try? input.close() }
         let total = (try? FileManager.default.attributesOfItem(atPath: source.path)[.size] as? Int) ?? 0
@@ -167,6 +170,7 @@ public enum Gzip {
                     if produced > 0 {
                         do { try output.write(contentsOf: Data(bytes: buffer, count: produced)) } catch { throw Failure.io }
                         written += produced
+                        guard written <= limit else { throw Failure.corrupt }
                     }
                 } while status == COMPRESSION_STATUS_OK && (stream.pointee.src_size > 0 || stream.pointee.dst_size == 0)
             }
@@ -255,7 +259,9 @@ public struct LookupDictionaryFiles: Sendable {
         let staging = directory.appendingPathComponent("\(stem).sqlite.new")
         try? fm.removeItem(at: staging)
         defer { try? fm.removeItem(at: staging) }
-        do { try Gzip.inflate(compressed, to: staging, progress: progress) } catch { throw LookupDictionaryInstallError.badDownload }
+        do { try Gzip.inflate(compressed, to: staging, limit: manifest.bytes, progress: progress) } catch {
+            throw LookupDictionaryInstallError.badDownload
+        }
         guard (try? FileChecksum.sha256(of: staging)) == manifest.sha256.lowercased() else {
             throw LookupDictionaryInstallError.checksumMismatch
         }
