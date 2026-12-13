@@ -6,6 +6,11 @@ struct ReadingListRoute: Hashable {
     let id: UUID
 }
 
+/// Opens a list's Reorder page (iPhone and iPad).
+struct ReadingListReorderRoute: Hashable {
+    let id: UUID
+}
+
 /// The name prompt for a list: a new one (optionally with the series that
 /// asked for it, which goes straight in) or a rename.
 enum ListNamePrompt: Identifiable, Equatable {
@@ -67,6 +72,55 @@ extension AppModel {
     func shuffleList(_ id: UUID) {
         let profile = activeProfile.id
         update { $0.shuffleReadingList(id, profile: profile) }
+    }
+
+    /// The series Start Reading opens: the first one in the list's sort.
+    func listStartSeries(_ id: UUID) -> SeriesSummary? {
+        listSeries(id).first
+    }
+
+    // MARK: Moving series by hand
+
+    /// The list's series the profile sees (Blurred ones too), in list order.
+    private func shownListRefs(_ id: UUID) -> [SeriesRef] {
+        state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates).map(\.series.ref)
+    }
+
+    /// The moves a series' hold menu offers on its list's page: only while
+    /// the list is in List Order, and only those that change something.
+    func listMoves(for ref: SeriesRef, in id: UUID) -> [ReadingListMove] {
+        let sort = listSort(id)
+        guard sort.key == .listOrder else { return [] }
+        return ReadingListMove.available(for: ref, in: shownListRefs(id), ascending: sort.ascending)
+    }
+
+    func moveInList(_ ref: SeriesRef, _ move: ReadingListMove, list id: UUID) {
+        let sort = listSort(id)
+        guard sort.key == .listOrder,
+              let target = move.target(of: ref, in: shownListRefs(id), ascending: sort.ascending) else { return }
+        let profile = activeProfile.id
+        update { $0.moveSeries(ref, to: target, inReadingList: id, profile: profile) }
+    }
+
+    /// The Reorder page's rows: the list's series in List Order, the way
+    /// the list shows them (Last to First stays that way; any other sort
+    /// shows First to Last, the order a move switches the list to).
+    func listReorderRows(_ id: UUID) -> (series: [SeriesSummary], ascending: Bool) {
+        let sort = listSort(id)
+        let ascending = sort.key == .listOrder ? sort.ascending : true
+        let series = state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates).map(\.series)
+        return (ascending ? series : series.reversed(), ascending)
+    }
+
+    /// A drag on the Reorder page: the row at `from` dropped before the
+    /// row at `to`. Puts the list in List Order.
+    func dragInList(_ id: UUID, from: Int, to: Int) {
+        let rows = listReorderRows(id)
+        guard rows.series.indices.contains(from),
+              let target = ReadingListMoveTarget.drag(from: from, to: to, in: rows.series.map(\.ref),
+                                                      ascending: rows.ascending) else { return }
+        let ref = rows.series[from].ref, profile = activeProfile.id
+        update { $0.moveSeries(ref, to: target, inReadingList: id, profile: profile) }
     }
 
     /// Makes a list. A name another list has gets a number ("Mine 2"), so

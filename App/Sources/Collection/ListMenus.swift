@@ -43,7 +43,8 @@ struct AddToListMenu: View {
 
 /// What a series' long-press menu offers about the profile's own
 /// collection, on posters and list rows everywhere: Favorite or Unfavorite,
-/// Add to List and, on a list's own page, Remove from List.
+/// Add to List and, on a list's own page, Move (in List Order) and Remove
+/// from List.
 struct CollectionMenuItems: View {
     @Environment(AppModel.self) private var model
     @Environment(\.currentReadingList) private var currentList
@@ -60,6 +61,21 @@ struct CollectionMenuItems: View {
         .accessibilityIdentifier("poster.menu.favorite")
         AddToListMenu(series: series, prompt: $prompt)
         if let currentList {
+            // Only while the list is in List Order, where the order shows.
+            let moves = model.listMoves(for: series.ref, in: currentList)
+            if !moves.isEmpty {
+                Menu {
+                    ForEach(moves) { move in
+                        Button(move.title) {
+                            model.moveInList(series.ref, move, list: currentList)
+                        }
+                        .accessibilityIdentifier("poster.menu.move.\(move.rawValue)")
+                    }
+                } label: {
+                    Label("Move", panelImage: "arrow.up.arrow.down")
+                }
+                .accessibilityIdentifier("poster.menu.move")
+            }
             Button(role: .destructive) {
                 model.setSeries(series, inList: currentList, false)
             } label: {

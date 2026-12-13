@@ -83,4 +83,42 @@ final class ListsUITests: XCTestCase {
         wait(element("list.grid"), "value == '2,5'")
         wait(element("list.count"), "label == '2 series'")
     }
+
+    func testMoveFromTheHoldMenuInListOrder() {
+        openWeekendReads()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 8))
+        poster.press(forDuration: 1.0)
+        let move = app.buttons["poster.menu.move"]
+        XCTAssertTrue(move.waitForExistence(timeout: 5), "No Move in the menu:\n\(app.debugDescription)")
+        move.tap()
+        // A submenu's items keep their titles but not always their
+        // identifiers, so find them by title.
+        let top = app.buttons["Move to Top"].firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 5), "No Move to Top:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["Move to Bottom"].exists, "The last series can't go further down")
+        top.tap()
+        wait(element("list.grid"), "value == '1,2,5'")
+    }
+
+    func testReorderPageListsTheSeriesInListOrder() {
+        openWeekendReads()
+        app.buttons["list.more"].tap()
+        let reorder = app.buttons["list.more.reorder"]
+        XCTAssertTrue(reorder.waitForExistence(timeout: 5), "No Reorder in More")
+        reorder.tap()
+        let page = element("list.reorder")
+        XCTAssertTrue(page.waitForExistence(timeout: 8), "The Reorder page didn't open")
+        XCTAssertEqual(page.value as? String, "2,5,1")
+    }
+
+    func testStartReadingOpensTheFirstSeries() {
+        openWeekendReads()
+        let start = app.buttons["list.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8), "No Start Reading")
+        XCTAssertEqual(start.value as? String, "2", "Start Reading should open the first series in the list's order")
+        start.tap()
+        let reader = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'reader.paged', 'reader.webtoon'}")).firstMatch
+        XCTAssertTrue(reader.waitForExistence(slow: 30), "The reader didn't open:\n\(app.debugDescription)")
+    }
 }
