@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ReaderTouchUITests/testVerticalBarsSitInsideTheColumnSideways
+Commit: c1d22c9ccaa09dd5ffa59f16a3a0481fc5b0cb21
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49132431265
+Tests passed: yes
