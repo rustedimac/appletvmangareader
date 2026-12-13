@@ -30,10 +30,10 @@ final class ReadingDirectionCueTests: XCTestCase {
 
     func testMenuRowInEveryModeAfterTheSharedRows() {
         let paged = ReaderMenuOptions.items(for: .default)
-        // The paged reader's Timer Border row follows the arrow.
-        XCTAssertEqual(Array(paged.suffix(2)), [.directionCue, .pageTimerBorder])
+        // The progress bar, then the paged reader's Timer Border, follow the arrow.
+        XCTAssertEqual(Array(paged.suffix(3)), [.directionCue, .progressStrip, .pageTimerBorder])
         let webtoon = ReaderMenuOptions.items(for: .webtoonDefault)
-        XCTAssertEqual(webtoon.last, .directionCue)
+        XCTAssertEqual(Array(webtoon.suffix(2)), [.directionCue, .progressStrip])
         let touch = ReaderMenuOptions.items(for: .default, touch: true)
         // Touch screens group their rows: the arrow is with Display.
         let display = ReaderMenuOptions.touchSections(for: .default).first { $0.section == .display }
