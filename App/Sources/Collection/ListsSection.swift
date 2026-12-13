@@ -19,7 +19,13 @@ struct ListsSection: View {
             newListButton
                 // Not beside the delete alert below: two alerts on one view
                 // can leave one of them unable to show.
-                .listNamePrompt($prompt)
+                .listNamePrompt($prompt) { list in
+                    // A new smart list opens on its rules, with its page
+                    // underneath to come back to.
+                    guard list.isSmart else { return }
+                    path.append(ReadingListRoute(id: list.id))
+                    path.append(SmartListEditorRoute(id: list.id))
+                }
             if lists.isEmpty {
                 BrowseMessage(title: "No lists yet",
                               message: "Make a list for anything you want to find fast, then add series to it from a series page or by holding a poster.",
@@ -49,7 +55,7 @@ struct ListsSection: View {
     }
 
     private var newListButton: some View {
-        HStack(spacing: Space.m) {
+        HStack(spacing: platformValue(tv: Space.l, touch: Space.l)) {
             Button {
                 prompt = .new(adding: nil)
             } label: {
@@ -58,6 +64,14 @@ struct ListsSection: View {
                     .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("lists.new")
+            Button {
+                prompt = .newSmart
+            } label: {
+                Label("New Smart List", panelImage: "line.3.horizontal.decrease")
+                    .font(.callout)
+                    .lineLimit(1) // full-text: fixed label
+            }
+            .accessibilityIdentifier("lists.newSmart")
             Spacer(minLength: 0)
         }
         .frame(minHeight: platformValue(tv: 0, touch: Size.minTarget))
@@ -77,7 +91,7 @@ struct ListsSection: View {
             path.append(ReadingListRoute(id: list.id))
         } label: {
             HStack(spacing: Space.m) {
-                ListCover(series: cover)
+                ListCover(series: cover, smart: list.isSmart)
                 Text(list.name)
                     .fullTextOnFocus(ListRowMetrics.nameLines)
                     .layoutPriority(1)
@@ -136,6 +150,7 @@ enum ListRowMetrics {
 private struct ListCover: View {
     @Environment(AppModel.self) private var model
     let series: SeriesSummary?
+    var smart = false
 
     var body: some View {
         Group {
@@ -144,7 +159,7 @@ private struct ListCover: View {
             } else {
                 ZStack {
                     Color.secondary.opacity(0.18)
-                    Image(panelName: "list.bullet")
+                    Image(panelName: smart ? "line.3.horizontal.decrease" : "list.bullet")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -170,6 +185,7 @@ struct ListPage: View {
     @State private var confirmsDelete = false
     @State private var starting: PlayRequest?
     @State private var reordering = false
+    @State private var editingRules = false
 
     var body: some View {
         ScrollView(.vertical) {
@@ -204,6 +220,7 @@ struct ListPage: View {
         #if os(iOS)
         .navigationDestination(isPresented: $reordering) { ListReorderPage(id: id) }
         #endif
+        .navigationDestination(isPresented: $editingRules) { SmartListEditor(id: id) }
         .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
                 dismiss()
@@ -217,7 +234,11 @@ struct ListPage: View {
     }
 
     @ViewBuilder private func emptyMessage(_ list: ReadingList) -> some View {
-        if list.isSmart && !model.smartListHasMatches(id) {
+        if let rules = list.rules, !rules.rules.contains(where: \.isComplete) {
+            BrowseMessage(title: "No rules yet",
+                          message: "Choose Edit Rules in the More menu to pick which favorites this list shows.",
+                          systemImage: "line.3.horizontal.decrease")
+        } else if list.isSmart && !model.smartListHasMatches(id) {
             BrowseMessage(title: "No favorites match",
                           message: "This smart list shows your favorites that match its rules. A new favorite joins once its series page has loaded.",
                           systemImage: "list.bullet.rectangle")
@@ -288,6 +309,14 @@ struct ListPage: View {
                     Label("Duplicate", panelImage: "plus.square.on.square")
                 }
                 .accessibilityIdentifier("list.more.duplicate")
+                if list.isSmart {
+                    Button {
+                        editingRules = true
+                    } label: {
+                        Label("Edit Rules", panelImage: "line.3.horizontal.decrease")
+                    }
+                    .accessibilityIdentifier("list.more.rules")
+                }
                 #if os(iOS)
                 // Apple TV moves series from their hold menu.
                 if !list.items.isEmpty {

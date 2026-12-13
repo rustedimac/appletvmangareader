@@ -12,14 +12,16 @@ struct ReadingListReorderRoute: Hashable {
 }
 
 /// The name prompt for a list: a new one (optionally with the series that
-/// asked for it, which goes straight in) or a rename.
+/// asked for it, which goes straight in), a new smart list, or a rename.
 enum ListNamePrompt: Identifiable, Equatable {
     case new(adding: SeriesSummary?)
+    case newSmart
     case rename(UUID)
 
     var id: String {
         switch self {
         case .new(let series): "new.\(series?.ref.storageKey ?? "")"
+        case .newSmart: "newSmart"
         case .rename(let id): "rename.\(id.uuidString)"
         }
     }
@@ -148,6 +150,12 @@ extension AppModel {
         var made: ReadingList?
         update { made = $0.createSmartList(named: name, rules: rules, sort: sort, profile: profile) }
         return made
+    }
+
+    /// The names the rule editor's value picker offers for a field, most
+    /// used first (`AppState.smartListSuggestions`).
+    func smartListSuggestions(_ field: SmartListField) -> [SmartListSuggestion] {
+        state.smartListSuggestions(for: field, profile: activeProfile.id)
     }
 
     func setSmartListRules(_ rules: SmartListRules, list id: UUID) {

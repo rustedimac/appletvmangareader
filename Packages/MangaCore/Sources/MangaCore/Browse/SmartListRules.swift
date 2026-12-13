@@ -85,6 +85,20 @@ public struct SmartListField: RawRepresentable, Codable, Hashable, Sendable, Ide
 
     public var isKnown: Bool { Self.known.contains(self) }
 
+    /// Names with a fixed small set (status, age rating): the value picker
+    /// lists them without a search field.
+    public var isPickList: Bool { self == .status || self == .ageRating }
+
+    /// The numbers the rule editor offers for a number field: ratings in
+    /// halves up to 5, and a spread of unread chapter counts.
+    public var numberChoices: [Double] {
+        switch self {
+        case .rating: return stride(from: 0.5, through: 5, by: 0.5).map { $0 }
+        case .unread: return [1, 2, 3, 5, 10, 20, 50, 100]
+        default: return []
+        }
+    }
+
     /// Rating and unread compare numbers; the rest pick from names.
     public var isNumeric: Bool { self == .rating || self == .unread }
 
@@ -215,6 +229,23 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
         }
     }
 
+    /// The rule switched to another field: its comparison goes back to
+    /// that field's first and what was picked is cleared, since names and
+    /// numbers don't carry over.
+    public func switching(to newField: SmartListField) -> SmartListRule {
+        guard newField != field else { return self }
+        return SmartListRule(id: id, field: newField)
+    }
+
+    /// The value part alone, for a rule's row: "Mystery or Thriller", "4",
+    /// or "None" while nothing is picked.
+    public var valueSummary: String {
+        if field.isNumeric {
+            return number.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? "None"
+        }
+        return values.isEmpty ? "None" : values.joined(separator: " or ")
+    }
+
     /// "Genre is Mystery or Thriller", for the list's summary line.
     public var summary: String {
         if field.isNumeric {
@@ -294,6 +325,9 @@ public struct SmartListRules: Codable, Hashable, Sendable {
         if !excluding.isEmpty { rules.append(SmartListRule(field: .genre, comparison: .isNone, values: excluding)) }
         return SmartListRules(match: .all, rules: rules, limit: limit)
     }
+
+    /// The limits the rule editor offers (nil is no limit).
+    public static let limitChoices: [Int?] = [nil, 10, 25, 50, 100, 200]
 
     /// The limit applied to an already sorted list.
     public func limited<T>(_ sorted: [T]) -> [T] {

@@ -559,6 +559,25 @@ public extension AppState {
         }
     }
 
+    /// The names the rule editor's value picker offers for a field: what
+    /// the profile's favorites have (their saved details), most used first.
+    /// Favorites on servers or libraries the profile doesn't use are left
+    /// out, and so is every favorite with a genre or tag Hidden for the
+    /// profile, so a picker never shows what the profile may not see.
+    func smartListSuggestions(for field: SmartListField, profile: UUID) -> [SmartListSuggestion] {
+        guard let data = profileData[profile.uuidString] else { return [] }
+        let facts: [SeriesFacts] = data.favorites.compactMap { f in
+            let server = f.series.ref.serverID
+            guard !hidesServer(server, from: profile),
+                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+            let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
+            let filter = contentFilter(profile: profile, server: server)
+            guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }
+            return facts
+        }
+        return SmartListSuggestions.values(for: field, in: facts)
+    }
+
     /// `entries` (in list order) in the list's sort; a smart list's limit
     /// keeps the first ones in that sort.
     func sorted(_ entries: [ListedSeries], list id: UUID, profile: UUID) -> [ListedSeries] {

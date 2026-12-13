@@ -246,9 +246,21 @@ Library.
   the rules in one line under the count. Its sort menu has no List Order and
   calls the date added "Favorited"; it has no Move, Reorder or Remove from
   List, and Add to List doesn't offer it. A limit keeps the first series in
-  the list's sort. Smart lists are made with `AppModel.createSmartList`
-  (`SmartListRules.genres(including:excluding:)` for a genre filter); there
-  is no rule editor on screen. Rules sync and back up with the list.
+  the list's sort. Rules sync and back up with the list.
+- **Making and editing smart lists**: New Smart List (beside New List) asks
+  for a name, then opens the rules page (`SmartListEditor`) over the new
+  list's page; a smart list's More menu has Edit Rules. The rules page has
+  Match (All Rules or Any Rule, with a count of the favorites that match),
+  a row per rule (field, comparison and value; hold or swipe to delete),
+  Add Rule (pick a field) and Limit. A rule's page (`SmartRuleEditor`)
+  picks its field and comparison, a number for Rating and Unread Chapters,
+  or names from the value picker: every name the profile's favorites have,
+  most used first with how many have it, narrowed by a search field
+  (status and age rating are short lists without one); picked names stay
+  at the top. Favorites with a Hidden genre or tag give the picker nothing
+  (`AppState.smartListSuggestions`). Code can also make one with
+  `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`
+  for a genre filter).
 - Hidden series are never shown or counted; Blurred ones show blurred on the
   list's page and never stand as a list's cover.
 - UI tests seed lists with `-demoLists` (after `-demoFavorites`).

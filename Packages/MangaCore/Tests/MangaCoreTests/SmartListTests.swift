@@ -152,6 +152,38 @@ final class SmartListTests: XCTestCase {
         XCTAssertEqual(local.readingList(list, profile: me)?.rules, rules)
     }
 
+    func testValuePickerOffersWhatVisibleFavoritesHave() {
+        var (s, me, _) = fixture()
+        XCTAssertEqual(s.smartListSuggestions(for: .author, profile: me),
+                       [SmartListSuggestion(value: "Mira Okafor", count: 2), SmartListSuggestion(value: "Tomás Reyes", count: 1)])
+        XCTAssertEqual(s.smartListSuggestions(for: .genre, profile: me).first, SmartListSuggestion(value: "Mystery", count: 2))
+        // A favorite with a Hidden genre takes everything it has out of the
+        // picker, so nothing it could reveal is offered.
+        s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
+        let genres = s.smartListSuggestions(for: .genre, profile: me)
+        XCTAssertEqual(genres.map(\.value), ["Comedy", "Drama", "Mystery", "Romance"])
+        XCTAssertFalse(genres.contains { $0.value == "Horror" })
+        XCTAssertEqual(genres.first { $0.value == "Mystery" }?.count, 1)
+    }
+
+    func testEditingARule() {
+        let genre = SmartListRule(field: .genre, comparison: .isNone, values: ["Horror"])
+        let switched = genre.switching(to: .rating)
+        XCTAssertEqual(switched.id, genre.id)
+        XCTAssertEqual(switched.comparison, .atLeast)
+        XCTAssertTrue(switched.values.isEmpty)
+        XCTAssertEqual(genre.switching(to: .genre), genre)
+        XCTAssertEqual(genre.valueSummary, "Horror")
+        XCTAssertEqual(SmartListRule(field: .tag).valueSummary, "None")
+        XCTAssertEqual(SmartListRule(field: .rating, number: 3.5).valueSummary, "3.5")
+        XCTAssertEqual(SmartListField.rating.numberChoices.first, 0.5)
+        XCTAssertEqual(SmartListField.rating.numberChoices.last, 5)
+        XCTAssertEqual(SmartListField.unread.numberChoices.first, 1)
+        XCTAssertTrue(SmartListField.status.isPickList)
+        XCTAssertFalse(SmartListField.genre.isPickList)
+        XCTAssertEqual(SmartListRules.limitChoices.first, .some(nil))
+    }
+
     func testRulesSummary() {
         XCTAssertEqual(SmartListRules().summary, "No rules yet")
         XCTAssertEqual(SmartListRules.genres(including: ["Mystery", "Drama"], excluding: ["Horror"], limit: 10).summary,

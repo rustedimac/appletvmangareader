@@ -59,6 +59,36 @@ final class ListsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["poster.menu.removeFromList"].exists)
     }
 
+    func testEditRulesAddsARuleFromTheValuePicker() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        row.tap()
+        app.buttons["list.more"].tap()
+        let edit = app.buttons["list.more.rules"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "No Edit Rules in More")
+        edit.tap()
+        let unread = app.buttons["smartList.rule.unread"]
+        XCTAssertTrue(unread.waitForExistence(timeout: 8), "The rules page didn't open")
+        XCTAssertEqual(unread.value as? String, "At Least 5")
+
+        app.buttons["smartList.add"].tap()
+        app.buttons["smartList.add.author"].tap()
+        // The rule opens on its value picker, with the favorites' authors.
+        let author = app.buttons["smartRule.value.Demo Author"]
+        XCTAssertTrue(author.waitForExistence(timeout: 8), "No authors offered:\n\(app.debugDescription)")
+        XCTAssertEqual(author.value as? String, "off")
+        author.tap()
+        wait(author, "value == 'on'")
+        app.backButton().tap()
+        let authorRule = app.buttons["smartList.rule.author"]
+        XCTAssertTrue(authorRule.waitForExistence(timeout: 5))
+        XCTAssertEqual(authorRule.value as? String, "Is Demo Author")
+        app.backButton().tap()
+        // Every demo favorite has that author, so the list keeps both.
+        wait(element("list.rules"), "label == 'From Favorites where Unread Chapters at least 5 and Author is Demo Author'")
+        XCTAssertEqual(element("list.grid").value as? String, "4,3")
+    }
+
     func testShuffleSwitchesToRandomAndKeepsEverySeries() {
         openWeekendReads()
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "listOrder")

@@ -110,6 +110,7 @@ struct CollectionView: View {
             #endif
             .seriesNavigation(path: $path)
             .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id) }
+            .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id) }
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
         }
