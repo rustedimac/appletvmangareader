@@ -695,8 +695,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         setAutoScroll(driver.autoLevel == nil)
     }
 
+    func stopAutoScroll() {
+        if driver.autoLevel != nil || session.isAutoScrolling { setAutoScroll(false) }
+    }
+
     private func setAutoScroll(_ on: Bool) {
+        // Never while annotating (`ReaderSession.pageTurnsLocked`).
         let canRun = on && session.loadState == .loaded && !session.isMenuPresented && !layout.items.isEmpty
+            && !session.pageTurnsLocked
         if (driver.autoLevel != nil) != canRun { lastAutoToggle = CACurrentMediaTime() }
         if canRun {
             userHasScrolled = true

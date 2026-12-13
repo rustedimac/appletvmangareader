@@ -232,8 +232,11 @@ Night (Invert) touches it.
   strip doesn't scroll; two fingers pinch, zoom and move the strip (a
   stroke the first finger began is dropped). Outside those pages (chapter
   breaks, another chapter) a finger scrolls as usual.
-- Annotate stops auto-scroll. Clear This Page clears the page at the
-  reading position.
+- While annotating the strip holds still, as the page reader does
+  (`ReaderSession.pageTurnsLocked`): auto-scroll stops at once and can't
+  start, and keys (Space, arrows, page turners), tap zones and a game
+  controller's stick don't scroll it. Clear This Page clears the page at
+  the reading position.
 
 ## Layers page and options (iPhone and iPad)
 

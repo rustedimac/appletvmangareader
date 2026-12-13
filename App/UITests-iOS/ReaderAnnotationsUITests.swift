@@ -139,6 +139,11 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectStatus(containing: "layers 1, active Layer 1, inked pages 1")
         expectStatus(containing: "ink on screen 1")
         XCTAssertEqual(stripOffset(), before, "A stroke while annotating mustn't scroll the strip")
+        // Nor do keys (Space, Down) or Play's auto-scroll (as in the page reader).
+        app.typeKey(" ", modifierFlags: [])
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        sleep(1)
+        XCTAssertEqual(stripOffset(), before, "A key while annotating mustn't scroll the strip")
         snap("30-webtoon-ink")
 
         annotate.tap()

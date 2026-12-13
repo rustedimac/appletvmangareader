@@ -233,9 +233,8 @@ struct ReaderView: View {
         }
         // While annotating nothing turns the page (ReaderSession.pageTurnsLocked).
         .onChange(of: session != nil && annotations.isAnnotating, initial: true) { _, locked in
+            // The vertical reader's auto-scroll, keys and stick stop too.
             session?.pageTurnsLocked = locked
-            // The vertical reader's auto-scroll stops too.
-            if locked, session?.isAutoScrolling == true { session?.webtoonInput?.toggleAutoScroll() }
         }
         // The layer panel's "Layers…" and the demo row: open or close the options.
         .onChange(of: annotations.layersPageRequested) { _, requested in
