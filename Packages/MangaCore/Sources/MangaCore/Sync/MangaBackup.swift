@@ -28,11 +28,14 @@ public enum MangaBackup {
     public enum BackupError: Error, Equatable, LocalizedError {
         case notABackup
         case newerVersion(Int)
+        /// Turned down (or left unanswered) on the device it was sent to.
+        case declined
 
         public var errorDescription: String? {
             switch self {
             case .notABackup: return "This file isn't an \(AppName.written) backup."
             case .newerVersion(let v): return "This backup was made by a newer version of the app (format \(v)). Update the app first."
+            case .declined: return "It wasn't confirmed on the Apple TV."
             }
         }
     }
@@ -78,11 +81,25 @@ public enum MangaBackup {
     }
 
     /// The changes that restoring `backup` makes to `state`.
+    ///
+    /// A backup arrives from any device on the Wi-Fi that has the page's
+    /// code, so it never moves a server that's already here to another
+    /// address (its saved login would follow, to whoever runs that address),
+    /// and never writes data for a profile that neither exists here nor
+    /// comes in the backup.
     public static func restorePatch(state: AppState, backup: [SyncRecord], deviceID: String = "local") -> SyncPatch {
-        let incoming = backup.filter { !$0.isDeleted && SyncMapper.canRead($0) }
-        let remap = SyncRemap.matching(incoming: incoming, local: state)
+        let readable = backup.filter { !$0.isDeleted && SyncMapper.canRead($0) }
+        let remap = SyncRemap.matching(incoming: readable, local: state)
         var remapped = state
         if !remap.isEmpty { remap.apply(to: &remapped) }
+        let profiles = Set(remapped.profiles.map(\.id))
+            .union(readable.filter { $0.kind == .profile }.compactMap { UUID(uuidString: id(of: $0)) })
+        let incoming = readable.compactMap { record -> SyncRecord? in
+            if record.kind == .server { return keepingAddress(record, in: remapped) }
+            guard record.kind != .profile,
+                  let owner = UUID(uuidString: String(id(of: record).prefix { $0 != "/" })) else { return record }
+            return profiles.contains(owner) ? record : nil
+        }
         let local = SyncMerge.localRecords(state: remapped, reference: [:], deviceID: deviceID,
                                            now: Date(), joining: true)
         var records: [SyncRecord] = []
@@ -99,8 +116,33 @@ public enum MangaBackup {
         return SyncPatch(remap: remap, records: records)
     }
 
+    /// The record's id: its key without the "<kind>/" prefix.
+    static func id(of record: SyncRecord) -> String {
+        String(record.key.dropFirst(record.kind.rawValue.count + 1))
+    }
+
+    /// A server record with the address of the same server here, if any.
+    static func keepingAddress(_ record: SyncRecord, in state: AppState) -> SyncRecord? {
+        guard let uuid = UUID(uuidString: id(of: record)), let local = state.server(uuid) else { return record }
+        guard let payload = record.payload, var value = SyncMapper.decode(ServerConfig.self, payload) else { return nil }
+        value.baseURL = local.baseURL
+        var out = record
+        out.payload = SyncMapper.encode(value)
+        return out
+    }
+
+    /// What restoring would change, for the person to confirm first, e.g.
+    /// "3 favorites, 12 series' progress".
+    public static func preview(_ patch: SyncPatch) -> String {
+        summary(counts: Dictionary(patch.records.map { ($0.kind, 1) }, uniquingKeysWith: +))
+    }
+
     /// A short summary for the person, e.g. "3 favorites, 12 series' progress".
     public static func summary(_ effects: SyncApplyEffects) -> String {
+        summary(counts: effects.appliedCount)
+    }
+
+    static func summary(counts: [SyncKind: Int]) -> String {
         let names: [(SyncKind, String, String)] = [
             (.server, "server", "servers"), (.profile, "profile", "profiles"),
             (.favorite, "favorite", "favorites"), (.progress, "series' progress", "series' progress"),
@@ -111,7 +153,7 @@ public enum MangaBackup {
             (.readingList, "list", "lists"),
         ]
         let parts = names.compactMap { kind, one, many -> String? in
-            guard let n = effects.appliedCount[kind], n > 0 else { return nil }
+            guard let n = counts[kind], n > 0 else { return nil }
             return "\(n) \(n == 1 ? one : many)"
         }
         return parts.isEmpty ? "Nothing new: everything in the backup was already here." : parts.joined(separator: ", ")

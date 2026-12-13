@@ -56,7 +56,17 @@ struct WiFiBackupView: View {
         }
         .padding(.top, 40)
         .task { await start() }
+        .alert("Restore from This Backup?", isPresented: Binding(
+            get: { restores.asking != nil },
+            set: { if !$0 { restores.reply(false) } })) {
+            Button("Restore") { restores.reply(true) }
+                .accessibilityIdentifier("backup.confirmRestore")
+            Button("Cancel", role: .cancel) { restores.reply(false) }
+        } message: {
+            Text("A backup was uploaded from another device. It would add or change: \(restores.asking ?? "").")
+        }
         .onDisappear {
+            restores.reply(false)
             server?.stop()
             server = nil
         }
@@ -69,10 +79,20 @@ struct WiFiBackupView: View {
         let server = BackupWebServer(
             export: { await MainActor.run { model.exportBackup() } },
             restore: { data in
-                await MainActor.run {
-                    let result = Result { try model.restoreBackup(data) }
-                    restores.last = (try? result.get()).map { "Restored: \($0)" } ?? restores.last
-                    return result
+                // Parsed here, off the main thread: an upload can be 8 MB.
+                let records: [SyncRecord]
+                do { records = try MangaBackup.parse(data) } catch { return .failure(error) }
+                let patch = await MainActor.run { model.restorePatch(records) }
+                guard !patch.records.isEmpty else { return .success(MangaBackup.summary(SyncApplyEffects())) }
+                // Anyone on the Wi-Fi with the code can upload, so the
+                // person at the TV says yes first.
+                guard await restores.confirm(MangaBackup.preview(patch)) else {
+                    return .failure(MangaBackup.BackupError.declined)
+                }
+                return await MainActor.run {
+                    let summary = model.applyRestore(patch)
+                    restores.last = "Restored: \(summary)"
+                    return .success(summary)
                 }
             })
         do {
@@ -92,6 +112,24 @@ struct WiFiBackupView: View {
     @MainActor @Observable
     final class RestoreLog {
         var last: String?
+        /// The changes an upload would make, while the TV asks about them.
+        var asking: String?
+        private var answer: CheckedContinuation<Bool, Never>?
+
+        /// Asks on screen; false when turned down or the screen closes.
+        func confirm(_ changes: String) async -> Bool {
+            answer?.resume(returning: false)
+            return await withCheckedContinuation { c in
+                answer = c
+                asking = changes
+            }
+        }
+
+        func reply(_ yes: Bool) {
+            asking = nil
+            answer?.resume(returning: yes)
+            answer = nil
+        }
     }
 
     static func qrImage(_ string: String) -> UIImage? {
