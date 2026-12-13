@@ -186,7 +186,9 @@ struct LookupPanel: View {
             Button {
                 panelDraft = lookup.sharePanelDraft()
             } label: {
-                Label(text(.sharePanel), panelImage: "square.and.arrow.up")
+                // The crop glyph: as tall as the row's other glyphs, where
+                // the share arrow made the button 2 pt taller.
+                Label(text(.sharePanel), panelImage: "crop")
             }
             .accessibilityIdentifier("lookup.share.panel")
         }
