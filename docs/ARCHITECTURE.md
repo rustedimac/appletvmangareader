@@ -639,7 +639,17 @@ hold the accessors.
   `HomeMerge` interleaves each server's list without reordering it, newest
   `SeriesSummary.feedDate` first (last read / added / new chapter, set by
   the Kavita, Suwayomi, Komga and Free Library feeds), else by rank on its
-  server. "Row per Server" brings back "Recently Updated · Server" rows;
+  server. In Continue Reading a series' date is the later of the server's
+  and this profile's own last read here (`HomeSource.localReadDates`,
+  re-sorted in `HomeSource.tracked`), and the local list for a server the
+  profile doesn't sync to is dated by its reads, so the row follows when
+  you read whatever a server's clock says. Kavita's `latestReadDate` comes
+  in the server's clock time with no zone; it is read in the server's
+  own time zone, worked out from the `lastChapterAdded` /
+  `lastChapterAddedUtc` pairs in the same response (each is the server's
+  offset on its date; the first zone matching all of them, this device's
+  tried first, `KavitaClient.serverZone`), so it is right wherever the
+  device is, across daylight-saving changes too. "Row per Server" brings back "Recently Updated · Server" rows;
   Continue Reading stays one merged row whatever it says
   (`HomeLayout.mergesServers`, John 2026-12-08).
   Home appears whole (John 2026-12-01): `HomeLoader.each` loads every

@@ -188,9 +188,14 @@ enum SavedFormats {
         // marked Adult in Content & PIN). Built on the see-all-list
         // fixture.
         "appstate-v1-2026-12-12-adult",
+        // Adds browse's `showsFavoriteMark` (Show Favorite Mark: a heart on
+        // favorites' posters, saved only when off). Built on the adult
+        // fixture.
+        "appstate-v1-2026-12-13-favorite-mark",
         // Adds `serverAddedAt` and `latestChapterAt` to series summaries
         // (the Newly Added and Newly Updated sorts of Favorites and Lists)
-        // on a favorite and a listed series. Built on the adult fixture.
+        // on a favorite and a listed series. Built on the favorite-mark
+        // fixture.
         "appstate-v1-2026-12-12-server-dates",
         // Adds a favorite's saved `facts` and a smart list (`rules`).
         // Built on the server-dates fixture, so the newest covers
