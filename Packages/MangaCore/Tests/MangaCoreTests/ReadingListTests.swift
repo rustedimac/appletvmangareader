@@ -221,6 +221,47 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(ReadingListSortKey.latestChapter.title, "Newly Updated")
     }
 
+    /// Start Reading passes over finished series unless the list (or
+    /// Settings > Lists) says otherwise, and opens the first one when every
+    /// series is finished.
+    func testStartReadingSkipsFinishedSeries() {
+        var (s, me, _, series) = fixture()
+        var done = series
+        // Star Harbor is the fixture's favorite, with no counts: not finished.
+        done[1].unreadChapters = 0
+        done[1].chapterCount = 3
+        done[2].unreadChapters = 4
+        done[3].unreadChapters = 0
+        done[3].chapterCount = 12
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for one in done { s.setSeries(one, inReadingList: list, true, profile: me, now: t0) }
+        s.setReadingListSort(ReadingListSort(key: .title, ascending: true), list: list, profile: me)
+        func start() -> String? {
+            s.readingListStart(s.sorted(s.visibleReadingListEntries(list, profile: me), list: list, profile: me),
+                               list: list, profile: me)?.series.title
+        }
+        // A to Z: Amber Tide (finished), Paper Comet (finished), Quiet Orchard, Star Harbor.
+        XCTAssertTrue(s.readingListSkipsFinished(list, profile: me), "on by default")
+        XCTAssertEqual(start(), "Quiet Orchard")
+
+        s.setReadingListDefaultSkipsFinished(false, profile: me)
+        XCTAssertEqual(start(), "Amber Tide")
+        s.setReadingListSkipsFinished(true, list: list, profile: me, now: at(1))
+        XCTAssertEqual(start(), "Quiet Orchard", "the list's own choice wins")
+        XCTAssertEqual(s.readingList(list, profile: me)?.modifiedAt, at(1))
+        s.setReadingListSkipsFinished(nil, list: list, profile: me, now: at(2))
+        XCTAssertEqual(start(), "Amber Tide", "back to the default")
+
+        s.setReadingListDefaultSkipsFinished(true, profile: me)
+        XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.skipsFinished, "the built-in default isn't saved")
+
+        // Every series finished: Start Reading still opens the first.
+        let all = s.createReadingList(named: "Done", profile: me, now: t0)!.id
+        s.setSeries(done[1], inReadingList: all, true, profile: me, now: t0)
+        XCTAssertEqual(s.readingListStart(s.sorted(s.visibleReadingListEntries(all, profile: me), list: all, profile: me),
+                                          list: all, profile: me)?.series.title, "Paper Comet")
+    }
+
     func testShuffleKeepsItsOrderUntilReshuffled() {
         var (s, me, server, _) = fixture()
         let list = s.createReadingList(named: "Big", profile: me, now: t0)!.id
@@ -327,6 +368,8 @@ final class ReadingListTests: XCTestCase {
         source.setSeries(series[1], inReadingList: c, true, profile: me, now: at(5))
         source.shuffleReadingList(a, profile: me, seed: 3, now: at(6))
         source.setReadingListDefaultSort(ReadingListSort(key: .title, ascending: true), profile: me)
+        source.setReadingListDefaultSkipsFinished(false, profile: me)
+        source.setReadingListSkipsFinished(true, list: c, profile: me, now: at(7))
 
         func records(_ state: AppState) -> [SyncRecord] {
             SyncMapper.payloads(from: state).map { key, item in
