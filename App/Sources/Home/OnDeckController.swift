@@ -104,3 +104,35 @@ extension AppModel {
         #endif
     }
 }
+
+#if os(iOS)
+extension AppModel {
+    /// The fullest summary the profile knows for the bar's series (for
+    /// Favorite and Add to List), else the bar's own.
+    func onDeckSummary(_ entry: OnDeckEntry) -> SeriesSummary {
+        state.knownSummary(entry.series, profile: activeProfile.id) ?? entry.summary
+    }
+
+    /// The bar's hold menu > Download: the chapters `choice` picks, from
+    /// where the series continues (the series page's own choices).
+    func downloadOnDeck(_ entry: OnDeckEntry, _ choice: DownloadChoice) async throws {
+        guard let downloads, downloads.canDownload else { return }
+        let detail = try await seriesDetail(entry.series)
+        downloads.download(choice, of: detail)
+    }
+
+    /// The bar's hold menu > Mark as Read: the chapter on deck is marked
+    /// read, and the bar moves on to the next chapter (from its start), or
+    /// comes off after the last one, as finishing it in the reader does.
+    func markOnDeckRead(_ entry: OnDeckEntry) async throws {
+        let detail = try await seriesDetail(entry.series)
+        let chapters = detail.chapters
+        guard let index = chapters.firstIndex(where: { $0.id == entry.chapterID }) else { return }
+        try await markRead([chapters[index]], in: entry.series, libraryID: entry.libraryID ?? detail.summary.libraryID)
+        let profile = activeProfile.id
+        // Only if the bar still shows this chapter (nothing replaced it meanwhile).
+        guard onDeck.entry(profile: profile, guest: isGuest) == entry else { return }
+        onDeck.setEntry(OnDeckRule.next(after: entry, chapters: chapters), profile: profile, guest: isGuest)
+    }
+}
+#endif

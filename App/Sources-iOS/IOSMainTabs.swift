@@ -106,13 +106,19 @@ struct IOSMainTabs: View {
         onDeckRoute = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
     }
 
+    /// The hold menu's Go to Series: the series page over the tabs, with
+    /// a ✕, as from Siri or a link.
+    private func openOnDeckSeries(_ entry: OnDeckEntry) {
+        onDeckRoute = DeepLinkRoute(link: .series(entry.series, profile: nil))
+    }
+
     /// iPad: on the menu's row at the leading edge, as tall as the menu,
     /// as wide as the room up to the menu allows (never over it).
     @ViewBuilder
     private func padOnDeck(_ entry: OnDeckEntry) -> some View {
         if bottom.padWidth > 0 {
             OnDeckBar(entry: entry, height: OnDeckMetrics.padHeight, onOpen: { openOnDeck(entry) },
-                      onDismiss: { dismissOnDeck() })
+                      onOpenSeries: { openOnDeckSeries(entry) }, onDismiss: { dismissOnDeck() })
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .frame(width: bottom.padWidth)
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
@@ -203,7 +209,7 @@ struct IOSMainTabs: View {
     /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(_ value: String, @ViewBuilder _ content: () -> Content) -> some View {
         TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
-                  onOpen: openOnDeck, onDismiss: dismissOnDeck, content: content()
+                  onOpen: openOnDeck, onOpenSeries: openOnDeckSeries, onDismiss: dismissOnDeck, content: content()
                     .navigationResetTab(value)
                     // Inside the tab's safe area, so on iPhone it sits above
                     // the On Deck bar (John, 2026-12-07: Undo on top for its
@@ -241,6 +247,7 @@ private struct TabScreen<Content: View>: View {
     let usesMenu: Bool
     let sizeClass: UserInterfaceSizeClass?
     let onOpen: (OnDeckEntry) -> Void
+    let onOpenSeries: (OnDeckEntry) -> Void
     let onDismiss: () -> Void
     let content: Content
 
@@ -276,7 +283,7 @@ private struct TabScreen<Content: View>: View {
         let dx = measured ? bar.midX - insetFrame.midX : 0
         let lift = measured ? bar.minY - insetFrame.maxY : 0
         return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
-                         onDismiss: onDismiss)
+                         onOpenSeries: { onOpenSeries(entry) }, onDismiss: onDismiss)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .frame(width: max(width, 0))
             .offset(x: dx)

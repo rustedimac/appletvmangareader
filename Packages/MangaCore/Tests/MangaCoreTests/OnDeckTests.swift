@@ -19,6 +19,26 @@ final class OnDeckTests: XCTestCase {
         XCTAssertFalse(OnDeckRule.keeps(chapterFinished: true, isLastChapter: true))
     }
 
+    /// The bar's hold menu > Mark as Read: on to the next chapter from its
+    /// start, or off after the last one.
+    func testMarkReadMovesOnOrClears() {
+        let chapters = [1.0, 2, 3].map { n in
+            Chapter(id: "c\(Int(n))", seriesRef: ref, title: "Chapter \(Int(n))", number: n, pageCount: 20,
+                    chapterNumber: n)
+        }
+        let entry = OnDeckEntry(series: ref, title: "Series", author: "A", coverURL: nil, chapterID: "c2",
+                                label: "Page 5 of 20", format: nil, closedAt: Date(timeIntervalSince1970: 0))
+        let next = OnDeckRule.next(after: entry, chapters: chapters)
+        XCTAssertEqual(next?.chapterID, "c3")
+        XCTAssertEqual(next?.label, "Chapter 3")
+        XCTAssertEqual(next?.title, "Series")
+        var last = entry
+        last.chapterID = "c3"
+        XCTAssertNil(OnDeckRule.next(after: last, chapters: chapters))
+        last.chapterID = "gone"
+        XCTAssertNil(OnDeckRule.next(after: last, chapters: chapters))
+    }
+
     func testNumberedChapters() {
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Whatever", number: 12), chapterCount: 40, page: 3, pageCount: 30),
                        "Chapter 12")
