@@ -24,7 +24,8 @@ final class SmartListEditorUITests: XCTestCase {
             shot("smart-list-page-\(appearance)")
 
             select(app.buttons["list.more"], .up)
-            select(app.buttons["list.more.rules"], .down)
+            // A tvOS menu's items aren't buttons to the test; find it by id.
+            select(app.element("list.more.rules"), .down)
             let unread = app.buttons["smartList.rule.unread"]
             XCTAssertTrue(unread.waitForExistence(timeout: 8), "The rules page didn't open")
             XCTAssertEqual(unread.value as? String, "At Least 5")
