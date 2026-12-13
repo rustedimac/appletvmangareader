@@ -416,10 +416,13 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             return max(0, pages - read)
         }()
         let title = (dto.localizedName?.isEmpty == false ? dto.localizedName : nil) ?? dto.name
-        return SeriesSummary(ref: ref(dto.id), title: title, coverURL: coverURL(seriesID: dto.id),
-                             unreadCount: unread, libraryID: dto.libraryId.map(String.init),
-                             pageCount: dto.pages, pagesRead: dto.pagesRead,
-                             format: ContentFormat(kavitaFormat: dto.format))
+        var s = SeriesSummary(ref: ref(dto.id), title: title, coverURL: coverURL(seriesID: dto.id),
+                              unreadCount: unread, libraryID: dto.libraryId.map(String.init),
+                              pageCount: dto.pages, pagesRead: dto.pagesRead,
+                              format: ContentFormat(kavitaFormat: dto.format))
+        s.serverAddedAt = Self.realDate(dto.created)
+        s.latestChapterAt = Self.realDate(dto.lastChapterAdded)
+        return s
     }
 
     /// `summary(_:)` with the date that orders a Home feed.
