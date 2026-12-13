@@ -194,6 +194,8 @@ struct ListPage: View {
         }
         .screenMargins()
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
+        // Newly Updated and Newly Added need fresh server dates.
+        .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
         .fullScreenCover(item: $starting) { request in
             PlayReaderView(series: request.series)
                 // Dark like the reader it opens; black, because tvOS gives

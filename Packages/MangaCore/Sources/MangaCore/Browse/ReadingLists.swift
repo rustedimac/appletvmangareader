@@ -17,8 +17,10 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
     case title
     /// When the series was added to this list.
     case dateAdded
-    /// When the newest chapter was added to the server (known for favorites).
+    /// When the newest chapter was added to the server ("Newly Updated").
     case latestChapter
+    /// When the series was added to the server ("Newly Added").
+    case serverAdded
     /// When this profile last read the series.
     case lastRead
     /// Unread chapter count.
@@ -33,7 +35,8 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
         case .listOrder: return "List Order"
         case .title: return "Title"
         case .dateAdded: return "Added to List"
-        case .latestChapter: return "Updated"
+        case .latestChapter: return "Newly Updated"
+        case .serverAdded: return "Newly Added"
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
         case .random: return "Random"
@@ -44,7 +47,7 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
     public var defaultAscending: Bool {
         switch self {
         case .listOrder, .title, .random: return true
-        case .dateAdded, .latestChapter, .lastRead, .unread: return false
+        case .dateAdded, .latestChapter, .serverAdded, .lastRead, .unread: return false
         }
     }
 
@@ -183,7 +186,7 @@ public struct ReadingListSort: Codable, Hashable, Sendable {
         case .listOrder: return ascending ? "First to Last" : "Last to First"
         case .title: return ascending ? "A to Z" : "Z to A"
         case .unread: return ascending ? "Fewest First" : "Most First"
-        case .dateAdded, .latestChapter, .lastRead: return ascending ? "Oldest First" : "Newest First"
+        case .dateAdded, .latestChapter, .serverAdded, .lastRead: return ascending ? "Oldest First" : "Newest First"
         case .random: return nil
         }
     }
@@ -197,7 +200,7 @@ public struct ReadingListSort: Codable, Hashable, Sendable {
             return ascending ? entries : entries.reversed()
         case .random:
             return RandomOrder.shuffled(entries, seed: seed ?? 0) { $0.series.ref.storageKey }
-        case .title, .dateAdded, .latestChapter, .lastRead, .unread:
+        case .title, .dateAdded, .latestChapter, .serverAdded, .lastRead, .unread:
             break
         }
         func byTitle(_ a: ListedSeries, _ b: ListedSeries) -> Bool {
@@ -226,6 +229,8 @@ public struct ReadingListSort: Codable, Hashable, Sendable {
                 decided = compare(a.addedAt, b.addedAt)
             case .latestChapter:
                 decided = compare(a.latestChapterAt, b.latestChapterAt)
+            case .serverAdded:
+                decided = compare(a.serverAddedAt, b.serverAddedAt)
             case .lastRead:
                 decided = compare(reads[a.series.ref] ?? nil, reads[b.series.ref] ?? nil)
             case .unread:
@@ -414,16 +419,18 @@ public struct ReadingLists: Codable, Hashable, Sendable {
 public struct ListedSeries: Hashable, Identifiable, Sendable {
     public var series: SeriesSummary
     public var addedAt: Date
-    /// From the favorite, when the series is one.
+    /// From the favorite when the series is one, else from the saved series.
     public var latestChapterAt: Date?
     public var unreadChapters: Int?
 
     public var id: SeriesRef { series.ref }
+    /// When the series was added to its server.
+    public var serverAddedAt: Date? { series.serverAddedAt }
 
     public init(series: SeriesSummary, addedAt: Date, latestChapterAt: Date? = nil, unreadChapters: Int? = nil) {
         self.series = series
         self.addedAt = addedAt
-        self.latestChapterAt = latestChapterAt
+        self.latestChapterAt = latestChapterAt ?? series.latestChapterAt
         self.unreadChapters = unreadChapters
     }
 }
@@ -466,7 +473,10 @@ public extension AppState {
               let list = lists.list(id) else { return [] }
         let favorites = Dictionary(data.favorites.map { ($0.series.ref, $0) }, uniquingKeysWith: { a, _ in a })
         return list.items.compactMap { item in
-            if let f = favorites[item.ref] {
+            if var f = favorites[item.ref] {
+                // A favorite refreshed before it knew its server date can
+                // borrow the one saved with the list.
+                f.series.serverAddedAt = f.series.serverAddedAt ?? lists.series[item.ref.storageKey]?.serverAddedAt
                 return ListedSeries(series: f.series, addedAt: item.addedAt, latestChapterAt: f.latestChapterAt,
                                         unreadChapters: f.unreadChapters ?? f.series.unreadChapterCount)
             }
@@ -622,6 +632,19 @@ public extension AppState {
         var saved = series
         saved.feedDate = nil
         guard saved != old else { return }
+        lists.series[key] = saved
+        mutateData(profile) { $0.readingLists = lists }
+    }
+
+    /// Keeps the server dates of a listed series fresh from its series
+    /// detail (with `updateFavorite(from:)`), for Newly Added and Newly
+    /// Updated.
+    mutating func refreshListedSeriesDates(from detail: SeriesDetail, profile: UUID) {
+        let key = detail.summary.ref.storageKey
+        guard var lists = profileData[profile.uuidString]?.readingLists, var saved = lists.series[key] else { return }
+        saved.serverAddedAt = detail.serverAddedDate ?? saved.serverAddedAt
+        saved.latestChapterAt = detail.latestChapterDate ?? saved.latestChapterAt
+        guard saved != lists.series[key] else { return }
         lists.series[key] = saved
         mutateData(profile) { $0.readingLists = lists }
     }

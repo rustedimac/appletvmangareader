@@ -136,4 +136,46 @@ final class FavoritesSortTests: XCTestCase {
                                   ])
         XCTAssertEqual(detail.latestChapterDate, Date(timeIntervalSince1970: 30))
     }
+
+    func testNewlyAddedSortsByTheServersDate() {
+        var (s, p) = makeState()
+        // Added to the server: C newest, A, D; B unknown.
+        let t = Date(timeIntervalSince1970: 500)
+        s.mutateData(p) { data in
+            for (id, offset) in [("a", 20.0), ("c", 30), ("d", 10)] {
+                let i = data.favorites.firstIndex { $0.series.ref.seriesID == id }!
+                data.favorites[i].series.serverAddedAt = t.addingTimeInterval(offset)
+            }
+        }
+        s.setFavoritesSort(FavoritesSort(key: .serverAdded, ascending: false), profile: p)
+        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "cadb", "unknown last")
+        s.setFavoritesSort(FavoritesSort(key: .serverAdded, ascending: true), profile: p)
+        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "dacb", "unknown still last")
+        XCTAssertEqual(FavoritesSortKey.serverAdded.title, "Newly Added")
+        XCTAssertEqual(FavoritesSortKey.latestChapter.title, "Newly Updated")
+        XCTAssertTrue(FavoritesSortKey.serverAdded.needsServerData)
+    }
+
+    func testDetailAndListingDatesReachTheFavorite() {
+        var (s, p) = makeState()
+        let ref = SeriesRef(serverID: kavita.id, seriesID: "b")
+        var summary = SeriesSummary(ref: ref, title: "beta", coverURL: nil)
+        summary.serverAddedAt = Date(timeIntervalSince1970: 7)
+        let detail = SeriesDetail(summary: summary, synopsis: nil, authors: [], genres: [], status: nil, chapters: [])
+        XCTAssertEqual(detail.serverAddedDate, Date(timeIntervalSince1970: 7), "from the summary when the detail has none")
+        s.updateFavorite(from: detail, profile: p)
+        XCTAssertEqual(s.favorites(profile: p).first { $0.series.ref == ref }?.series.serverAddedAt, Date(timeIntervalSince1970: 7))
+
+        // A favorite whose listing knew its newest chapter sorts by it
+        // before any refresh.
+        var fresh = AppState.initial()
+        fresh.addServer(kavita)
+        let q = fresh.profiles[0].id
+        var listed = SeriesSummary(ref: SeriesRef(serverID: kavita.id, seriesID: "n"), title: "New", coverURL: nil)
+        listed.latestChapterAt = Date(timeIntervalSince1970: 50)
+        fresh.setFavorite(listed, true, profile: q)
+        fresh.setFavorite(SeriesSummary(ref: SeriesRef(serverID: kavita.id, seriesID: "o"), title: "Old", coverURL: nil), true, profile: q)
+        fresh.setFavoritesSort(FavoritesSort(key: .latestChapter, ascending: false), profile: q)
+        XCTAssertEqual(fresh.sorted(fresh.favorites(profile: q), profile: q).map(\.series.ref.seriesID), ["n", "o"])
+    }
 }
