@@ -1,0 +1,21 @@
+Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: 0x10bd10d70>.
+Sparse tree of matches:
+→Application, pid: 20862, label: 'Ato Reader'
+  ↳Window (Main)
+    ↳Other
+    ⋅ ↳Other
+    ⋅   ↳Other
+    ⋅     ↳Other, identifier: 'undo.bar'
+    ⋅       ↳StaticText, identifier: 'undo.text', label: 'Marked Volume 1 unread'
+    ↳Other
+      ↳Other
+        ↳Other
+          ↳Other
+            ↳Other
+              ↳Other
+                ↳Other
+                  ↳Other
+                    ↳Other
+                      ↳Other
+                        ↳Other, identifier: 'undo.bar'
+                          ↳StaticText, identifier: 'undo.text', label: 'Marked Volume 1 unread'

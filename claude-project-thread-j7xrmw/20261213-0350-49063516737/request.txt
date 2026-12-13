@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: VolumeGroupsUITests UndoUITests
+Commit: 6e5935358b6445f76b239f653b81221e395881a5
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49063516737
+Tests passed: no (exit 65)
