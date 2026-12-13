@@ -85,6 +85,32 @@ final class ReaderFinishedCardUITests: XCTestCase {
         XCTAssertTrue(element("reader.transition").waitForNonExistence(timeout: 5), "Next waited for the motion")
     }
 
+    /// With the page timer on, the card holds a few seconds (the ring's
+    /// motion and a second more), then the next chapter opens, still
+    /// playing (John, 2026-12-13).
+    func testPageTimerGoesOnPastTheCard() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-completionSeed", "7", "-readerTimerSpeed", "9",
+                               "-readerLayout", "single", "-readerDirection", "leftToRight",
+                               "-readerStartChapter", "1", "-readerStartPage", "5"]
+        app.launch()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15))
+        element("reader.chrome.play").tap()
+        let card = element("reader.transition")
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the timer should turn onto the card")
+        sleep(2)
+        XCTAssertTrue(card.exists, "the card should stay while its ring plays")
+        XCTAssertTrue(card.waitForNonExistence(timeout: 8), "the timer should go on past the card")
+        let pageNumber = element("reader.chrome.pageNumber")
+        if !pageNumber.waitForExistence(timeout: 3) {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(pageNumber.waitForExistence(timeout: 5))
+        XCTAssertTrue(pageNumber.label.hasPrefix("1 / "), "got \(pageNumber.label)")
+        XCTAssertTrue(element("reader.paged.pageTimer").exists || element("reader.chrome.play").label == "Pause",
+                      "the timer should carry on in the next chapter")
+    }
+
     func testSeriesFinishedCardClosesTheReader() {
         launch(chapter: 3)
         turnForward()

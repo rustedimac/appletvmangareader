@@ -182,6 +182,18 @@ struct ServerLibraryView: View {
     @State private var barWidth: CGFloat = 0
     #endif
 
+    /// Room under the grid's last row. Under the On Deck bar or the iPad
+    /// menu, their own room (with its air) already clears the page's end,
+    /// so only a little more: the two together left a third of an iPhone
+    /// landscape screen empty (PR #493 check, 2026-12-13).
+    private var endRoom: CGFloat {
+        #if os(iOS)
+        menuClearance > 0 ? Space.s : Space.xl
+        #else
+        Space.xl
+        #endif
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             #if os(tvOS)
@@ -441,7 +453,7 @@ struct ServerLibraryView: View {
                     }
                 }
             }
-            .padding(.bottom, 60)
+            .padding(.bottom, endRoom)
             // Apple TV: Back scrolls up before it goes to the tab bar or
             // back to the server list, onto the open library's chip.
             .backScrollsToTop(focusTop: focusSelectedCategory)
@@ -676,6 +688,14 @@ private struct CategoryGridView: View {
     /// Random and Author order: the whole category, shuffled or sorted
     /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
+    /// Random and Author order: series loaded so far while the whole
+    /// category loads; nil while finding authors (`AppModel.wholeCategory`).
+    @State private var wholeLoaded: Int? = 0
+    /// The category had more than `WholeCategory.maxItems` series.
+    @State private var truncated = false
+    /// The whole category has taken over a second: say how far it got,
+    /// rather than flash the line for a load that's done at once.
+    @State private var showsWholeProgress = false
     @State private var isJumping = false
     #if os(iOS)
     /// Where and when the index last scrolled.
@@ -709,6 +729,12 @@ private struct CategoryGridView: View {
             } else if pager.isEmpty {
                 BrowseMessage(title: "\(category.name) is empty", systemImage: "tray")
             } else {
+                if truncated {
+                    Text("Only the first \(WholeCategory.maxItems.formatted()) series are in this order.")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("library.sortStoppedEarly")
+                }
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
                            display: display, scrollProxy: proxy) { index in
                     if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
@@ -723,7 +749,17 @@ private struct CategoryGridView: View {
                 // A jump within the loaded series is instant: no spinner,
                 // which grew the grid's end each time a finger slid over
                 // the index and made it spring back (John 2026-12-03).
-                ProgressView().frame(maxWidth: .infinity).padding(40)
+                VStack(spacing: 16) {
+                    ProgressView()
+                    if let wholeProgress {
+                        Text(wholeProgress)
+                            .font(TextStyle.detail)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("library.wholeProgress")
+                    }
+                }
+                .frame(maxWidth: .infinity).padding(40)
             }
         }
         .task {
@@ -755,26 +791,21 @@ private struct CategoryGridView: View {
         do {
             let client = model.client(for: server)
             let page: Paged<SeriesSummary>
-            if sort == .random {
-                // No server shuffles with a seed: load the category in
-                // title order once, shuffle it, page through it here.
+            if sort == .random || sort == .authorAscending {
+                // No server shuffles with a seed or sorts by author: load
+                // the category in title order once, shuffle or sort it,
+                // page through it here.
                 if shuffled == nil {
-                    shuffled = try await RandomOrder.load(seed: seed) { page, size in
-                        try await client.series(in: category, page: page, pageSize: size,
-                                                sort: .titleAscending, filter: filter)
-                    }.series
-                }
-                page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
-            } else if sort == .authorAscending {
-                // No server sorts by author: load the category in title
-                // order once, fill in authors, sort, page through it here.
-                if shuffled == nil {
-                    shuffled = try await AuthorOrder.load { page, size in
-                        try await client.series(in: category, page: page, pageSize: size,
-                                                sort: .titleAscending, filter: filter)
-                    } fill: { series in
-                        try await client.withAuthors(series, in: category)
-                    }.series
+                    let reveal = Task {
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        if !Task.isCancelled { showsWholeProgress = true }
+                    }
+                    defer { reveal.cancel() }
+                    let whole = try await model.wholeCategory(server, category, filter: filter,
+                                                              authors: sort == .authorAscending) { wholeLoaded = $0 }
+                    truncated = whole.truncated
+                    shuffled = sort == .random ? RandomOrder.shuffled(whole.series, seed: seed)
+                        : AuthorOrder.sorted(whole.series)
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
             } else {
@@ -785,6 +816,20 @@ private struct CategoryGridView: View {
         } catch {
             pager.fail(ticket, error)
         }
+    }
+
+    /// "Loading 4,200 of 10,000 series…" while Random or Author order loads
+    /// the whole category: the total only without a filter, as the
+    /// library's count counts everything; nil before the first page and
+    /// in the first second.
+    private var wholeProgress: String? {
+        guard showsWholeProgress, shuffled == nil, sort == .random || sort == .authorAscending else { return nil }
+        guard let loaded = wholeLoaded else { return "Finding authors…" }
+        guard loaded > 0 else { return nil }
+        if filter.isEmpty, let total = model.libraryStats(for: server)?.seriesCount(in: category.id), total >= loaded {
+            return "Loading \(loaded.formatted()) of \(total.formatted()) series…"
+        }
+        return "Loading \(loaded.formatted()) series…"
     }
 
     /// Which letters the index shows. Servers that hold the whole
