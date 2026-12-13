@@ -249,7 +249,7 @@ struct ReaderView: View {
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)
-        .readerLookup(session: session, chromeVisible: chromeVisible)
+        .readerLookup(session: session)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear {

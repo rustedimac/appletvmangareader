@@ -1,4 +1,5 @@
 import AVFoundation
+import ImageIO
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -27,9 +28,6 @@ struct CameraLookupView: View {
         case hint, nothingThere, photoFailed
     }
 
-    /// UI tests only (`-cameraLookUpSample`): opens on a code-drawn Japanese
-    /// page in place of a photo, since the simulator has no camera.
-    static let usesSample = ProcessInfo.processInfo.arguments.contains("-cameraLookUpSample")
     static var canTakePhotos: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
@@ -54,7 +52,7 @@ struct CameraLookupView: View {
         .fullScreenCover(isPresented: $showsCamera) {
             CameraCapture { image in
                 showsCamera = false
-                if let image { use(image) }
+                if let image { Task { await use(.camera(image)) } }
             }
             .ignoresSafeArea()
         }
@@ -62,7 +60,13 @@ struct CameraLookupView: View {
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
             pickerItem = nil
-            Task { await load(item) }
+            Task {
+                guard let data = try? await item.loadTransferable(type: Data.self) else {
+                    note = .photoFailed
+                    return
+                }
+                await use(.data(data))
+            }
         }
         .task {
             let session = LookupSession(isGuest: model.isGuest)
@@ -72,8 +76,9 @@ struct CameraLookupView: View {
                 model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
             }
             lookup = session
-            if Self.usesSample, let image = UIImage(data: DemoJapanesePage.pngData(page: 0, size: CGSize(width: DemoMangaServer.japanesePage.width, height: DemoMangaServer.japanesePage.height))) {
-                use(image)
+            if UITestingSeed.cameraLookUpSample {
+                await use(.data(DemoJapanesePage.pngData(page: 0, size: CGSize(width: DemoMangaServer.japanesePage.width,
+                                                                                height: DemoMangaServer.japanesePage.height))))
             }
         }
         .onChange(of: lookup?.isPanelPresented) { _, open in
@@ -106,7 +111,7 @@ struct CameraLookupView: View {
                     .accessibilityIdentifier("cameraLookup.takePhoto")
                 }
                 Button { showsPicker = true } label: {
-                    Label("Choose Photo", panelImage: "photo").frame(maxWidth: .infinity)
+                    Label("Choose Photo", panelImage: "photo.on.rectangle").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("cameraLookup.choosePhoto")
@@ -134,7 +139,7 @@ struct CameraLookupView: View {
                 Button(action: takePhoto) { Label("Take Photo", panelImage: "camera") }
                     .disabled(cameraDenied)
             }
-            Button { showsPicker = true } label: { Label("Choose Photo", panelImage: "photo") }
+            Button { showsPicker = true } label: { Label("Choose Photo", panelImage: "photo.on.rectangle") }
         } label: {
             Image(panelName: "camera")
                 .font(.body.weight(.semibold))
@@ -195,16 +200,9 @@ struct CameraLookupView: View {
         }
     }
 
-    private func load(_ item: PhotosPickerItem) async {
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
-            note = .photoFailed
-            return
-        }
-        use(image)
-    }
-
-    private func use(_ image: UIImage) {
-        guard let picture = CameraPhoto(image) else {
+    /// Shrinks the photo off the main thread, then shows it.
+    private func use(_ source: CameraPhoto.Source) async {
+        guard let picture = await Task.detached(priority: .userInitiated, operation: { CameraPhoto(source) }).value else {
             note = .photoFailed
             return
         }
@@ -240,24 +238,45 @@ struct CameraLookupView: View {
 
 /// A photo for Camera Look Up: upright and at most `maxPixels` on its long
 /// side, so a 48 MP photo reads as fast as a manga page. Memory only.
-struct CameraPhoto: Equatable {
+struct CameraPhoto: Equatable, @unchecked Sendable {
     let id: String
     let image: CGImage
 
-    static let maxPixels: CGFloat = 2400
+    static let maxPixels = 2400
 
-    init?(_ photo: UIImage) {
-        let width = photo.size.width * photo.scale, height = photo.size.height * photo.scale
-        guard width > 0, height > 0 else { return nil }
-        let scale = min(1, Self.maxPixels / max(width, height))
-        let size = CGSize(width: (width * scale).rounded(), height: (height * scale).rounded())
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        // Drawing applies the photo's orientation, so the picture is upright.
-        guard let image = UIGraphicsImageRenderer(size: size, format: format).image(actions: { _ in
-            photo.draw(in: CGRect(origin: .zero, size: size))
-        }).cgImage else { return nil }
+    enum Source: @unchecked Sendable {
+        /// A file from Photos: decoded straight to the small size (ImageIO),
+        /// never in full.
+        case data(Data)
+        /// The camera's photo, already decoded by the system.
+        case camera(UIImage)
+    }
+
+    init?(_ source: Source) {
+        let image: CGImage?
+        switch source {
+        case .data(let data):
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: Self.maxPixels,
+            ]
+            image = CGImageSourceCreateWithData(data as CFData, nil)
+                .flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, options as CFDictionary) }
+        case .camera(let photo):
+            let width = photo.size.width * photo.scale, height = photo.size.height * photo.scale
+            guard width > 0, height > 0 else { return nil }
+            let scale = min(1, CGFloat(Self.maxPixels) / max(width, height))
+            let size = CGSize(width: (width * scale).rounded(), height: (height * scale).rounded())
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.opaque = true
+            // Drawing applies the photo's orientation, so the picture is upright.
+            image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                photo.draw(in: CGRect(origin: .zero, size: size))
+            }.cgImage
+        }
+        guard let image else { return nil }
         self.id = "camera:\(UUID().uuidString)"
         self.image = image
     }

@@ -5,10 +5,7 @@ extension View {
     /// Shows the Look Up panel for a reader (docs/LOOKUP.md): a side panel
     /// when the window is wide (a sideways iPhone or iPad); otherwise a
     /// bottom sheet on iPhone and a bottom panel across an upright iPad.
-    ///
-    /// Also the cue that Look Up is on: a Look Up button at the top of the
-    /// page (below the bars while they show) that turns it off.
-    func readerLookup(session: ReaderSession?, chromeVisible: Bool = false) -> some View {
+    func readerLookup(session: ReaderSession?) -> some View {
         modifier(ReaderLookupPresentation(lookup: session?.lookup, session: session))
     }
 
