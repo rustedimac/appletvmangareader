@@ -371,6 +371,8 @@ final class DownloadManager {
     /// app has been away long enough that the trip is over.
     private func clearLookAheadCacheIfAway(now: Date = Date()) {
         let awaySince = UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date
+        // Back in the foreground: the away time is used up.
+        UserDefaults.standard.removeObject(forKey: LookAheadCache.awaySinceKey)
         guard LookAheadCache.shouldClear(awaySince: awaySince, now: now),
               store.index.entries.values.contains(where: { !$0.cachedFor.isEmpty }) else { return }
         clearLookAheadCache()

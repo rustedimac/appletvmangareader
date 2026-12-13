@@ -188,6 +188,6 @@ final class LookAheadCacheTests: XCTestCase {
     func testClearsAfterTwoHoursAway() {
         XCTAssertFalse(LookAheadCache.shouldClear(awaySince: now.addingTimeInterval(-3600), now: now))
         XCTAssertTrue(LookAheadCache.shouldClear(awaySince: now.addingTimeInterval(-2 * 3600), now: now))
-        XCTAssertTrue(LookAheadCache.shouldClear(awaySince: nil, now: now))
+        XCTAssertFalse(LookAheadCache.shouldClear(awaySince: nil, now: now), "foreground when it stopped")
     }
 }

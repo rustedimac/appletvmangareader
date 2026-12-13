@@ -91,10 +91,10 @@ public enum LookAheadCache {
 
     /// Whether the cache should be emptied now: the app has been out of
     /// the foreground since `awaySince` for `clearAfterAway` or more. No
-    /// record (first launch, or a crash before it was written) clears;
-    /// there is rarely anything to clear then.
+    /// record means the app was in the foreground when it last stopped
+    /// (a crash mid-ride) or never left it: keep the cache.
     public static func shouldClear(awaySince: Date?, now: Date = Date()) -> Bool {
-        guard let awaySince else { return true }
+        guard let awaySince else { return false }
         return now.timeIntervalSince(awaySince) >= clearAfterAway
     }
 }
