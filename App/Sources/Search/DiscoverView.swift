@@ -79,14 +79,26 @@ struct DiscoverSections<Recents: View>: View {
                 SeriesShelf(title: "Unread in \(genre)", series: suggestions.genreRow, identifier: "discover.inGenre")
             }
         }
-        .task(id: model.contentKey) {
+        .task(id: cacheKey) {
+            if let cached = DiscoverCache.entry, cached.key == cacheKey {
+                (chips, suggestions) = (cached.chips, cached.suggestions)
+                return
+            }
             let found = await model.discoverChips()
             guard !Task.isCancelled else { return }
             chips = found
             let suggested = await model.discoverSuggestions()
             guard !Task.isCancelled else { return }
             suggestions = suggested
+            DiscoverCache.entry = (cacheKey, found, suggested)
         }
+    }
+
+    /// What Discover was built from: the servers and libraries, the
+    /// profile and how much it has read. Same key, no new server calls.
+    private var cacheKey: String {
+        let read = model.state.readingBreakdown(profile: model.activeProfile.id, gates: model.contentGates).total.seconds
+        return "\(model.contentKey)|\(model.activeProfile.id)|\(model.isGuest)|\(read)"
     }
 
     private var genreChips: some View {
@@ -137,6 +149,13 @@ struct DiscoverSections<Recents: View>: View {
             nothingToPick = true
         }
     }
+}
+
+/// The last Discover built, so coming back to an idle Search page doesn't
+/// ask every server again (review of #516).
+@MainActor
+enum DiscoverCache {
+    static var entry: (key: String, chips: [BrowseFacet], suggestions: DiscoverSuggestions)?
 }
 
 /// Discover's two suggestion rows (plan step 5), from what the profile
