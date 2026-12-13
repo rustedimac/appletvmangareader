@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ChapterGridUITests
+Commit: f520d596ce16e86e1fe6dbd44246550dd8c326fc
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49106515051
+Tests passed: yes
