@@ -1074,6 +1074,11 @@ private struct SeriesDetailContent: View {
                 .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                 #endif
         }
+        #if os(iOS)
+        // Tiles line up with the Chapters and volume headers' text, which
+        // sit on the row card's inset.
+        .padding(.horizontal, RowCardMetrics.inset)
+        #endif
     }
 
     /// Chapter Layout, at the trailing end of the Chapters line: rows or a

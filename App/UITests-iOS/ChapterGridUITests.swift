@@ -77,13 +77,20 @@ final class ChapterGridUITests: XCTestCase {
 
     /// Sideways (iPad shows the page in its reading column).
     func testGridLandscape() {
-        XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
+        // Turn after launch: a launch resets the window to portrait, and the
+        // screenshot then comes out sideways.
+        func turn() {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            Thread.sleep(forTimeInterval: 1)
+        }
         launch(["-demoChapterGrid"])
+        turn()
         scrollToChapters()
         assertGrid()
         snapshot("chapter-grid-landscape")
         launch(["-demoChapterGrid", "-uiTestingAppearance", "dark"])
+        turn()
         scrollToChapters()
         snapshot("chapter-grid-landscape-dark")
     }
