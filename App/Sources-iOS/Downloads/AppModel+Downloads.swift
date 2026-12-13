@@ -133,7 +133,8 @@ extension AppModel {
         guard let downloads, downloads.canDownload else { return }
         let ref = detail.summary.ref
         let choice = keepNextUnread(for: ref)
-        guard KeepNextUnread.applies(choice, hasDownloads: !downloads.entries(of: ref).isEmpty),
+        let hasDownloads = !downloads.entries(of: ref).isEmpty || downloads.index.keepsNext(ref, for: activeProfile.id)
+        guard KeepNextUnread.applies(choice, hasDownloads: hasDownloads),
               showsDownload(of: detail.summary) else { return }
         let chapters = KeepNextUnread.chaptersToQueue(detail, count: choice.value, index: downloads.index,
                                                       profile: activeProfile.id)
@@ -147,6 +148,7 @@ extension AppModel {
         guard let downloads, downloads.canDownload else { return }
         let profile = activeProfile.id
         let downloaded = Set(downloads.index.entries(for: profile).map(\.key.seriesRef))
+            .union(downloads.index.keptForKeepNext(profile))
         let refs = downloaded.union(state.keepNextUnreadSeries(profile: profile))
             .filter { KeepNextUnread.applies(keepNextUnread(for: $0), hasDownloads: downloaded.contains($0)) }
             .sorted { $0.storageKey < $1.storageKey }
