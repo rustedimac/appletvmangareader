@@ -114,7 +114,7 @@ struct ChapterHoldCatchers: View {
                 // On the way to a far row: the next hop, now that this row
                 // has focus and the list has made the rows past it.
                 if state.target != nil {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { advance() }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { advance() }
                 }
             }
     }
@@ -122,6 +122,11 @@ struct ChapterHoldCatchers: View {
     /// One step of a press. Returns the seconds to the next, or nil to
     /// stop (the end of the list).
     private func step(down: Bool, held: Double) -> Double? {
+        // Held, the next step waits for focus to catch up: it walks to a
+        // far row a few rows at a time, and racing ahead would leave it
+        // trailing long after the arrow comes up. A press itself (not a
+        // repeat) always counts.
+        if held > 0.1, lag > 3 { return 0.1 }
         if state.isJumping {
             state.startJumping()
             state.jumps += 1
@@ -147,6 +152,14 @@ struct ChapterHoldCatchers: View {
         // The stop before the first jump: the badge says what comes next.
         if case .jump = after { state.startJumping() }
         return wait
+    }
+
+    /// Rows between focus and where it is going.
+    private var lag: Int {
+        guard let target = state.target, let f = focus.wrappedValue,
+              let t = chapters.firstIndex(where: { $0.id == target }),
+              let i = chapters.firstIndex(where: { $0.id == f }) else { return 0 }
+        return abs(t - i)
     }
 
     /// Moves focus `delta` rows down (or up) the list. False at its end.
@@ -181,17 +194,16 @@ struct ChapterHoldCatchers: View {
     }
 
     /// Focus one hop nearer the target. The lazy list only has the rows
-    /// near the focused one, so a far row is reached up to 8 rows at a time;
+    /// near the focused one, so a far row is reached 3 rows at a time;
     /// each landing (`onChange`) takes the next hop. A programmatic scroll
     /// doesn't help: the focus engine scrolls back to the focused row.
     private func advance() {
         guard let target = state.target,
               let to = chapters.firstIndex(where: { $0.id == target }) else { return }
         let from = focus.wrappedValue.flatMap { f in chapters.firstIndex { $0.id == f } } ?? to
-        // A focus move takes a moment on tvOS, and a write while one is
-        // under way is dropped, so hops are as long as the made rows allow
-        // (about a screen): a jump of 10 is one or two hops.
-        let size = 8
+        // The list makes only a few rows past the focused one: a write to
+        // a row further off is dropped.
+        let size = 3
         let hop = from == to ? to : (to > from ? min(to, from + size) : max(to, from - size))
         focus.wrappedValue = chapters[hop].id
     }
