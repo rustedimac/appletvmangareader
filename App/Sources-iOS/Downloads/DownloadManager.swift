@@ -51,6 +51,9 @@ final class DownloadManager {
     /// (`AppModel.installDownloads`).
     @ObservationIgnored private let fetcher: DownloadFetching
     @ObservationIgnored private var running: [DownloadKey: Task<Void, Never>] = [:]
+    /// Which run of each key is current: a paused run's task ends after a
+    /// resume started a new one, and must not clear or requeue the new run.
+    @ObservationIgnored private var runIDs: [DownloadKey: UUID] = [:]
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
@@ -437,6 +440,8 @@ final class DownloadManager {
             fetchPage: { url in try await fetcher.page(url, server: client) },
             prefetch: { urls in fetcher.prefetch(urls, server: client) })
         let isBook = chapter.format?.isText ?? false
+        let run = UUID()
+        runIDs[key] = run
         running[key] = Task { [weak self] in
             do {
                 if isBook {
@@ -449,14 +454,16 @@ final class DownloadManager {
                 } else {
                     try await downloader.run(chapter, onProgress: { Task { @MainActor in self?.refresh() } })
                 }
-                self?.finished(key, error: nil)
+                self?.finished(key, run: run, error: nil)
             } catch {
-                self?.finished(key, error: error)
+                self?.finished(key, run: run, error: error)
             }
         }
     }
 
-    private func finished(_ key: DownloadKey, error: Error?) {
+    private func finished(_ key: DownloadKey, run: UUID, error: Error?) {
+        guard runIDs[key] == run else { return } // a newer run owns the key now
+        runIDs[key] = nil
         running[key] = nil
         if error == nil, let n = DownloadsDemo.offlineAfter,
            store.index.entries.values.filter({ $0.state == .complete }).count >= n {

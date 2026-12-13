@@ -77,5 +77,5 @@ public extension AppState {
 public extension Favorite {
     /// Unread chapters for the Top Shelf: the last refresh's count
     /// (`unreadChapters`), else what the server reported in the summary.
-    var newChapterCount: Int { unreadChapters ?? series.unreadCount ?? 0 }
+    var newChapterCount: Int { unreadChapters ?? series.unreadChapterCount ?? 0 }
 }

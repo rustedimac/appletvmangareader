@@ -40,9 +40,11 @@ struct RangedZip: Sendable {
 
     func extract(_ entry: ZipArchive.Entry) async throws -> Data {
         let o = entry.localHeaderOffset
+        // An offset past the end would make a backwards range (a crash).
+        guard o >= 0, o + 30 <= size else { throw ZipArchive.ZipError.corrupt("local header") }
         // The local header's name and extra field lengths can differ from
         // the central directory's, so read the header first.
-        let header = try await read(o..<min(size, o + 30))
+        let header = try await read(o..<(o + 30))
         guard header.count == 30, ZipArchive.u32(header, 0) == 0x04034b50 else {
             throw ZipArchive.ZipError.corrupt("local header")
         }
