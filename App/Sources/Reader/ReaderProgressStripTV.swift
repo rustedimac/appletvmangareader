@@ -88,7 +88,7 @@ struct ReaderProgressStripTV: View {
                 // A thin dark rim keeps the unread part visible over a
                 // white page, where the faint white alone disappears.
                 Capsule().fill(.white.opacity(0.35))
-                    .overlay(Capsule().strokeBorder(.black.opacity(0.3), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(.black.opacity(0.3), lineWidth: 1)) // chrome-ok: a progress track edge, not a control
                 Capsule().fill(AppColor.progress)
                     .frame(width: max(Self.track, geo.size.width * fraction))
             }
