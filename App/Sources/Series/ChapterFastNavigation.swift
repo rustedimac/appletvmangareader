@@ -79,7 +79,8 @@ struct ChapterHoldCatchers: View {
                                       state.rows = 0
                                       state.jumps = 0
                                       state.armIdle()
-                                  })
+                                  },
+                                  blocksFocusEngine: true)
                 if state.isJumping {
                     // A press of up or down is a jump from the moment it
                     // goes down; held, it keeps jumping.
@@ -95,7 +96,8 @@ struct ChapterHoldCatchers: View {
                                       onEnd: {
                                           state.log("jump press end")
                                           state.armIdle()
-                                      })
+                                      },
+                                      blocksFocusEngine: true)
                 }
             }
             .frame(width: 0, height: 0)
