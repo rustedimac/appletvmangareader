@@ -130,6 +130,14 @@ final class SharePanelUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier BEGINSWITH 'reader.webtoon.page.' AND identifier ENDSWITH '.0'")).firstMatch
         XCTAssertTrue(page.waitForExistence(slow: 15), "No first strip page:\n\(app.debugDescription)")
         // The horizontal bubble's middle, as `LookupUITests.testVerticalReaderLooksUpAHeldBubble`.
+        // In landscape the page runs below the screen: scroll it up first.
+        let window = app.windows.firstMatch.frame
+        let below = page.frame.minY + 0.67 * page.frame.height - (window.maxY - 120)
+        if below > 0 {
+            let start = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -(below + window.height * 0.2))))
+            sleep(1)
+        }
         let spot = page.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.67))
         let deadline = Date().addingTimeInterval(Self.scanTimeout * ciSlow)
         while !element("lookup.panel").exists, Date() < deadline {
