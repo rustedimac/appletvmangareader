@@ -137,6 +137,19 @@ final class SyncMapperTests: XCTestCase {
                                modifiedAt: Date(), deviceID: "x")
         XCTAssertEqual(SyncRemap.matching(incoming: [match], local: local).servers, [mine.id: same.id],
                        "the same feed and user still match")
+
+        // Two private servers at one address: only the same owner matches.
+        func record(_ s: ServerConfig) -> SyncRecord {
+            SyncRecord(key: "server/\(s.id.uuidString)", kind: .server, payload: SyncMapper.encode(s),
+                       modifiedAt: Date(), deviceID: "x")
+        }
+        var dads = shared
+        dads.onlyForProfileID = UUID()
+        XCTAssertEqual(SyncRemap.matching(incoming: [record(dads)], local: local).servers, [:],
+                       "someone else's private server never merges with the kid's")
+        var kidsElsewhere = shared
+        kidsElsewhere.onlyForProfileID = kids.onlyForProfileID
+        XCTAssertEqual(SyncRemap.matching(incoming: [record(kidsElsewhere)], local: local).servers, [kids.id: kidsElsewhere.id])
     }
 
     func testBrowsePreferencesSyncAndFollowARemappedServer() {

@@ -24,27 +24,6 @@ public struct SyncRemap: Sendable, Equatable {
         var remap = SyncRemap()
         let live = incoming.filter { !$0.isDeleted }
 
-        let remoteServers = live.filter { $0.kind == .server }.compactMap { r -> ServerConfig? in
-            guard var s = r.payload.flatMap({ SyncMapper.decode(ServerConfig.self, $0) }),
-                  let id = UUID(uuidString: r.id) else { return nil }
-            s.id = id
-            return s
-        }
-        let localServerIDs = Set(state.servers.map(\.id))
-        var taken = Set<UUID>()
-        for local in state.servers where !remoteServers.contains(where: { $0.id == local.id }) {
-            if let match = remoteServers.first(where: {
-                !localServerIDs.contains($0.id) && !taken.contains($0.id)
-                    && $0.kind == local.kind
-                    // One person's private server is never someone's shared one.
-                    && $0.isShared == local.isShared
-                    && $0.addresses.contains { remote in local.addresses.contains { mine in sameAddress(remote, mine) } }
-            }) {
-                remap.servers[local.id] = match.id
-                taken.insert(match.id)
-            }
-        }
-
         let remoteProfiles = live.filter { $0.kind == .profile }.compactMap { r -> Profile? in
             guard var p = r.payload.flatMap({ SyncMapper.decode(Profile.self, $0) }),
                   let id = UUID(uuidString: r.id) else { return nil }
@@ -52,12 +31,34 @@ public struct SyncRemap: Sendable, Equatable {
             return p
         }
         let localProfileIDs = Set(state.profiles.map(\.id))
-        taken = []
+        var taken = Set<UUID>()
         for local in state.profiles where !remoteProfiles.contains(where: { $0.id == local.id }) {
             if let match = remoteProfiles.first(where: {
                 !localProfileIDs.contains($0.id) && !taken.contains($0.id) && sameName($0.name, local.name)
             }) {
                 remap.profiles[local.id] = match.id
+                taken.insert(match.id)
+            }
+        }
+
+        let remoteServers = live.filter { $0.kind == .server }.compactMap { r -> ServerConfig? in
+            guard var s = r.payload.flatMap({ SyncMapper.decode(ServerConfig.self, $0) }),
+                  let id = UUID(uuidString: r.id) else { return nil }
+            s.id = id
+            return s
+        }
+        let localServerIDs = Set(state.servers.map(\.id))
+        taken = []
+        for local in state.servers where !remoteServers.contains(where: { $0.id == local.id }) {
+            if let match = remoteServers.first(where: {
+                !localServerIDs.contains($0.id) && !taken.contains($0.id)
+                    && $0.kind == local.kind
+                    // Shared matches shared; a private server matches only the
+                    // same person's (profiles are matched first, above).
+                    && $0.onlyForProfileID == local.onlyForProfileID.map { remap.profiles[$0] ?? $0 }
+                    && $0.addresses.contains { remote in local.addresses.contains { mine in sameAddress(remote, mine) } }
+            }) {
+                remap.servers[local.id] = match.id
                 taken.insert(match.id)
             }
         }
