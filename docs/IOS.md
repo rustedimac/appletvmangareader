@@ -19,7 +19,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 | iCloud | Same `CloudSyncController`, still off until the paid membership (empty `MR_ICLOUD_CONTAINER`). When it is on, the iPhone, iPad and Apple TV share one container, so favorites, progress and bookmarks follow the person. | docs/ICLOUD.md |
 | Backup | iOS replaces the Wi-Fi backup web page with Files: Export Backup (`fileExporter`, `.mangabackup` JSON) and Import Backup (`fileImporter`). Same `MangaBackup` format both ways, so a phone backup restores on the TV page and vice versa. | iOS has Files; the TV doesn't. |
 | Phone setup (QR) | Not on iOS: the phone *is* the keyboard. The server editor hides "Set Up from Your Phone". | |
-| Top Shelf | tvOS only. The iOS target leaves out `TopShelfPublisher` and the extension; deep links (`mangareader://`) still work on iOS. | |
+| Top Shelf | tvOS only. The iOS target leaves out `TopShelfPublisher` and the extension; deep links (`atoreader://`) still work on iOS. | |
 | App Groups / user-management entitlements | tvOS only. The iOS app has no entitlements until iCloud is turned on. | A free (Personal Team) provisioning profile can't hold App Groups or iCloud; this keeps the iOS app installable without the paid membership. |
 | Game controllers | Shared: `GameControllerHub` works on iOS too (MFi / Xbox / PlayStation pads, same mapping). | Free feature, same code. |
 | Reader input | Touch-first (section 3). Remote-only code (`ReaderRemoteCatcher`, `TouchSurfacePan`, `onMoveCommand`) stays tvOS only. | |
@@ -145,7 +145,7 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 
 ### As built (step 4)
 
-- `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "Manga Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.
+- `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "ato。Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.
 - Server editor: no "Set Up from Your Phone" on iOS. Settings: no Remote and Controller page; the reader's controls tutorial isn't offered; remote hints and the Siri Remote legend are tvOS only.
 - Text: "this Apple TV" reads "this iPhone" / "this iPad" (`Platform.deviceName`), a page that didn't load has a Try Again button (no tap-anywhere retry), empty Bookmarks and Search explain the touch way.
 - The app follows the system's light or dark setting unless Settings > Display > Appearance says Light or Dark (DESIGN_GUIDE "Light and dark"). The reader stays dark-backed.

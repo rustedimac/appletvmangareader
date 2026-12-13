@@ -1,4 +1,5 @@
 import SwiftUI
+import MangaCore
 
 /// Covers the app while Home loads at launch and after picking a profile
 /// (John 2026-12-01: "need some kind of splash screen to mask home screen
@@ -27,9 +28,10 @@ struct LaunchSplash: View {
                     .font(.system(size: LaunchSplashMetrics.symbol, weight: .regular))
                     .foregroundStyle(.primary)
                     .accessibilityHidden(true)
-                Text("Manga Reader")
+                Text(AppName.written)
                     .font(LaunchSplashMetrics.titleFont)
                     .foregroundStyle(.primary)
+                    .accessibilityLabel(AppName.spoken)
                 ProgressView()
                     .tint(Color.primary)
                     .padding(.top, LaunchSplashMetrics.spinnerGap)

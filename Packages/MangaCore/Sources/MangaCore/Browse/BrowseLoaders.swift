@@ -1,7 +1,7 @@
 import Foundation
 
 /// One row of posters on the Home screen.
-public struct HomeRow: Identifiable, Sendable {
+public struct HomeRow: Identifiable, Equatable, Sendable {
     public var feed: HomeFeed
     public var series: [SeriesSummary]
     /// The server has more of this feed than `series` holds (it answered
@@ -51,11 +51,24 @@ public struct HomeSource: Sendable {
     /// The profile's own Continue Reading for this server, from local
     /// progress. Used when `includeContinueReading` is false.
     public var localContinueReading: [SeriesSummary]
+    /// Libraries and categories set to Not Tracked (`ContentRules`): their
+    /// series stay out of the server's Continue Reading.
+    public var untrackedCategoryIDs: Set<String>
 
-    public init(server: MangaServer, includeContinueReading: Bool = true, localContinueReading: [SeriesSummary] = []) {
+    public init(server: MangaServer, includeContinueReading: Bool = true, localContinueReading: [SeriesSummary] = [],
+                untrackedCategoryIDs: Set<String> = []) {
         self.server = server
         self.includeContinueReading = includeContinueReading
         self.localContinueReading = localContinueReading
+        self.untrackedCategoryIDs = untrackedCategoryIDs
+    }
+
+    /// The server's list for `feed`, without Not Tracked series in
+    /// Continue Reading (the server keeps its own list from other apps and
+    /// its web page, so the app filters what comes back).
+    func tracked(_ series: [SeriesSummary], in feed: HomeFeed) -> [SeriesSummary] {
+        guard feed == .continueReading, !untrackedCategoryIDs.isEmpty else { return series }
+        return series.filter { s in !(s.memberCategoryIDs ?? []).contains(where: untrackedCategoryIDs.contains) }
     }
 }
 
@@ -63,9 +76,9 @@ public enum HomeLoader {
     /// Loads every server's feeds in parallel. Sections come back in the
     /// order of `sources`. Empty rows are dropped. A section only reports
     /// an error when none of its feeds loaded.
-    public static func load(_ sources: [HomeSource], limit: Int = 20) async -> [HomeServerSection] {
+    public static func load(_ sources: [HomeSource], limit: Int = 20, log: HomeLoadLog? = nil) async -> [HomeServerSection] {
         var sections = [HomeServerSection?](repeating: nil, count: sources.count)
-        for await (index, section) in each(sources, limit: limit) { sections[index] = section }
+        for await (index, section) in each(sources, limit: limit, log: log) { sections[index] = section }
         return sections.compactMap { $0 }
     }
 
@@ -80,11 +93,15 @@ public enum HomeLoader {
     /// longer for its feeds (John 2026-12-01).
     public static let recheckTimeout: Duration = .seconds(30)
 
-    /// Loads one server's section, waiting at most `timeout`.
+    /// Loads one server's section, waiting at most `timeout`. With a `log`,
+    /// each feed and the whole check go in it (`HomeLoadLog`).
     public static func check(_ source: HomeSource, limit: Int = 20,
-                             timeout: Duration = recheckTimeout) async -> HomeServerSection {
-        await Deadline.race(timeout) { await load(source, limit: limit) }
+                             timeout: Duration = recheckTimeout, log: HomeLoadLog? = nil) async -> HomeServerSection {
+        let start = log?.mark()
+        let section = await Deadline.race(timeout) { await load(source, limit: limit, log: log) }
             ?? timedOut(source, after: timeout, limit: limit)
+        if let log, let start { logServer(section, step: .recheck, since: start, log: log) }
+        return section
     }
 
     /// Loads every server's feeds in parallel and hands over each server's
@@ -94,14 +111,18 @@ public enum HomeLoader {
     /// unreachable server can't hold Home up. Cancelling the consuming task
     /// cancels the loads.
     public static func each(_ sources: [HomeSource], limit: Int = 20,
-                            timeout: Duration = serverTimeout) -> AsyncStream<(Int, HomeServerSection)> {
+                            timeout: Duration = serverTimeout,
+                            log: HomeLoadLog? = nil) -> AsyncStream<(Int, HomeServerSection)> {
         AsyncStream { continuation in
             let task = Task {
                 await withTaskGroup(of: (Int, HomeServerSection).self) { group in
                     for (index, source) in sources.enumerated() {
                         group.addTask {
-                            let section = await Deadline.race(timeout) { await load(source, limit: limit) }
-                            return (index, section ?? timedOut(source, after: timeout, limit: limit))
+                            let start = log?.mark()
+                            let section = await Deadline.race(timeout) { await load(source, limit: limit, log: log) }
+                                ?? timedOut(source, after: timeout, limit: limit)
+                            if let log, let start { logServer(section, step: .server, since: start, log: log) }
+                            return (index, section)
                         }
                     }
                     for await result in group { continuation.yield(result) }
@@ -109,6 +130,21 @@ public enum HomeLoader {
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// One server's whole load in `log`: the address it used and how many
+    /// rows came back, or why none did.
+    static func logServer(_ section: HomeServerSection, step: HomeLoadEvent.Step, since start: Date, log: HomeLoadLog) {
+        let url = ServerAddressRouter.shared.currentAddress(for: section.server)
+        let address = HomeLoadLog.address(url)
+        let rows = section.rows.map(\.feed.title).joined(separator: ", ")
+        if let issue = section.issue {
+            log.record(step, server: section.server.name, since: start,
+                       outcome: "\(address): \(issue.message)", failed: true)
+        } else {
+            log.record(step, server: section.server.name, since: start,
+                       outcome: "\(address): \(section.rows.count) rows" + (rows.isEmpty ? "" : " (\(rows))"))
         }
     }
 
@@ -123,16 +159,29 @@ public enum HomeLoader {
                                  issue: .timedOut(after: timeout))
     }
 
-    public static func load(_ source: HomeSource, limit: Int = 20) async -> HomeServerSection {
+    public static func load(_ source: HomeSource, limit: Int = 20, log: HomeLoadLog? = nil) async -> HomeServerSection {
         let feeds = HomeFeed.allCases.filter { $0 != .continueReading || source.includeContinueReading }
         let server = source.server
+        let name = server.config.name
         let results = await withTaskGroup(of: (HomeFeed, Result<[SeriesSummary], Error>).self) { group in
             for feed in feeds {
                 group.addTask {
+                    let start = log?.mark()
                     // One more than the row shows: says whether the server
                     // has more (the row's See All) without a second call.
-                    do { return (feed, .success(try await server.feed(feed, limit: limit + 1))) }
-                    catch { return (feed, .failure(error)) }
+                    let result: Result<[SeriesSummary], Error>
+                    do { result = .success(source.tracked(try await server.feed(feed, limit: limit + 1), in: feed)) }
+                    catch { result = .failure(error) }
+                    if let log, let start {
+                        switch result {
+                        case .success(let series):
+                            log.record(.feed(feed), server: name, since: start, outcome: "\(series.count) series")
+                        case .failure(let error):
+                            log.record(.feed(feed), server: name, since: start,
+                                       outcome: HomeLoadLog.describe(error), failed: true)
+                        }
+                    }
+                    return (feed, result)
                 }
             }
             var out: [HomeFeed: Result<[SeriesSummary], Error>] = [:]
@@ -204,7 +253,8 @@ public enum HomeRowGrid {
                         return (index, Array(source.localContinueReading.prefix(limit)))
                     }
                     let series = await Deadline.race(timeout) { () -> [SeriesSummary]? in
-                        try? await source.server.feed(feed, limit: limit)
+                        guard let list = try? await source.server.feed(feed, limit: limit) else { return nil }
+                        return source.tracked(list, in: feed)
                     }
                     return (index, series ?? nil)
                 }

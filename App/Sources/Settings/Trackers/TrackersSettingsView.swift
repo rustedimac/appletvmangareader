@@ -38,7 +38,7 @@ struct TrackersSettingsView: View {
                             Label(service.displayName, panelImage: TrackerSymbol.name(service))
                             Spacer()
                             Text(Self.status(model.trackerAccount(service)))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Self.statusColor(model.trackerAccount(service)))
                                 .lineLimit(1) // full-text: long-press menu
                                 .fullTextMenu(Self.status(model.trackerAccount(service)))
                         }
@@ -66,6 +66,13 @@ struct TrackersSettingsView: View {
     static func status(_ account: TrackerAccount?) -> String {
         guard let account else { return "Not Signed In" }
         return account.needsSignIn ? "Sign In Again" : account.userName
+    }
+
+    /// Signed in green, "Sign In Again" red, not signed in grey (a
+    /// tracker is optional, so that isn't a warning). John, 2026-12-06.
+    static func statusColor(_ account: TrackerAccount?) -> Color {
+        guard let account else { return .secondary }
+        return account.needsSignIn ? AppColor.errorText : AppColor.successText
     }
 }
 
@@ -119,10 +126,10 @@ struct TrackerAccountView: View {
                 if let problem {
                     SettingsFooter(problem).accessibilityIdentifier("tracker.problem")
                 } else {
-                    SettingsFooter("Opens \(service.displayName)'s sign-in page. Manga Reader only reads and updates your manga list.")
+                    SettingsFooter("Opens \(service.displayName)'s sign-in page. \(AppName.written) only reads and updates your manga list." as String)
                 }
                 #else
-                SettingsFooter("You sign in on your phone: the Apple TV shows a code to scan. Manga Reader only reads and updates your manga list.")
+                SettingsFooter("You sign in on your phone: the Apple TV shows a code to scan. \(AppName.written) only reads and updates your manga list." as String)
                 #endif
             }
         }

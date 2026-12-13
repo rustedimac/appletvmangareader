@@ -12,10 +12,11 @@ struct SeriesDetailView: View {
     let series: SeriesSummary
 
     var body: some View {
-        // A series the profile's filter blurs asks for the parental PIN on
-        // every visit before any of it (cover, chapters, pages) loads. With
-        // no parental PIN set there's nothing to ask for, so it opens.
-        if model.isBlurred(series) && model.hasParentalPIN {
+        // A Blurred and Locked series asks for the parental PIN on every
+        // visit before any of it (cover, chapters, pages) loads. With no
+        // parental PIN set there's nothing to ask for, so it opens; so do
+        // Blurred (cover only) and Not on Home series.
+        if model.asksPIN(toOpen: series) {
             PINGate(reason: "Enter the parental PIN to open \(series.title).") {
                 SeriesDetailContent(series: series)
             }
@@ -61,6 +62,8 @@ private struct SeriesDetailContent: View {
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
     @State private var showsTracking = false
+    /// Asks for a new list's name (More > Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
@@ -149,18 +152,37 @@ private struct SeriesDetailContent: View {
         case title
         case author(String)
         case chip(String)
+        case cover
+        case favorite
+        case sort
+        case more
+        /// The Release menu ("All Releases") on the Chapters line.
+        case release
+        case bookmark(String)
         #endif
     }
+    #if os(tvOS)
+    /// The bookmark card that last had focus, for Left from All Releases.
+    @State private var lastBookmark: String?
+    #endif
 
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                 header
                 if let detail {
-                    Group {
-                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
+                    // One stack, not a Group: on Apple TV focus arriving from
+                    // the buttons above lands by `lowerEntry`, which needs
+                    // the bookmarks and the chapters in one region.
+                    VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
+                                               focus: $focus, focusKey: { bookmarkField($0) },
+                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1) }
                         chapterList(shown(detail), all: detail)
                     }
+                    #if os(tvOS)
+                    .defaultFocus($focus, lowerEntry(detail), priority: .userInitiated)
+                    #endif
                     .seriesColumn()
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
@@ -171,14 +193,28 @@ private struct SeriesDetailContent: View {
             }
             .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
-            // Apple TV: Back scrolls up from the chapters before it leaves.
-            .backScrollsToTop()
+            #if os(tvOS)
+            // Apple TV: Back from anywhere on the page but Continue puts
+            // focus on Continue (scrolling up to it); Back on Continue
+            // leaves the page, scrolled or not (John, 2026-12-08). A page
+            // with no Continue (no chapters, or still loading) scrolls to
+            // the top first, like the other pages.
+            .onExitCommand(perform: backToContinue)
+            .backScrollsToTop(enabled: !hasContinue)
+            #endif
         }
-        .screenMargins()
+        // iPad: the whole page on the reading column, centered; iPhone and
+        // compact iPad windows: the screen margins.
+        .iPadReadingScrollColumn()
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .defaultFocus($focus, .primary)
+        #if os(tvOS)
+        .onChange(of: focus) { _, now in
+            if case .bookmark(let id) = now { lastBookmark = id }
+        }
+        #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         #if os(iOS)
         .toolbar {
@@ -216,6 +252,7 @@ private struct SeriesDetailContent: View {
                 .outsideTabMenu()
         }
         #endif
+        .listNamePrompt($listPrompt)
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -261,6 +298,7 @@ private struct SeriesDetailContent: View {
         // in the header instead of going nowhere.
         .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
+        .defaultFocus($focus, headerEntry, priority: .userInitiated)
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
         // rest full width below. Regular width: the TV layout, smaller.
@@ -299,6 +337,7 @@ private struct SeriesDetailContent: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
+        .focused($focus, equals: .cover)
         .accessibilityLabel("Cover of \(summary.title)")
         .accessibilityHint("Shows the cover larger")
         .accessibilityIdentifier("series.cover")
@@ -440,7 +479,7 @@ private struct SeriesDetailContent: View {
         return out.characters.isEmpty ? nil : out
     }
 
-    private static let lookupScheme = "mangareader-lookup"
+    private static let lookupScheme = "atoreader-lookup"
 
     private static func lookupURL(_ text: String) -> URL? {
         var parts = URLComponents()
@@ -626,7 +665,7 @@ private struct SeriesDetailContent: View {
         // phone; the rest sit under it as bordered buttons.
         VStack(alignment: .leading, spacing: Space.m) {
             continueButton
-                .buttonStyle(.borderedProminent)
+                .filledButtonStyle()
                 .controlSize(.large)
                 .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
             HStack(spacing: Space.m) {
@@ -656,6 +695,12 @@ private struct SeriesDetailContent: View {
                     #endif
             }
             .focused($focus, equals: .primary)
+            #if os(tvOS)
+            // Left is the cover, even when the tags above wrap and push
+            // Continue below the cover's bottom edge (John, 2026-12-08).
+            .onMoveCommand { if $0 == .left { focus = .cover } }
+            #endif
+            .onPlayButton { open(action.chapter) }
             #if os(iOS)
             // Offline, Continue opens only a downloaded chapter.
             .disabled(model.downloads.map { $0.isShowingSavedCopy(series.ref) && !$0.isDownloaded(action.chapter) } ?? false)
@@ -672,6 +717,9 @@ private struct SeriesDetailContent: View {
             Label(favorite ? "Favorited" : "Favorite", panelImage: favorite ? "heart.fill" : "heart")
                 .seriesActionFill()
         }
+        #if os(tvOS)
+        .focused($focus, equals: .favorite)
+        #endif
         .accessibilityIdentifier("series.favorite")
         .accessibilityValue(favorite ? "on" : "off")
     }
@@ -685,6 +733,9 @@ private struct SeriesDetailContent: View {
                 Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
                     .seriesActionFill()
             }
+            #if os(tvOS)
+            .focused($focus, equals: .sort)
+            #endif
             .accessibilityIdentifier("series.sort")
         }
     }
@@ -707,6 +758,8 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                // The profile's own lists (Collection > Lists).
+                AddToListMenu(series: summary, prompt: $listPrompt)
                 // Only with a tracker signed in (docs/TRACKERS.md).
                 if model.showsTrackers && model.hasActiveTracker {
                     Button {
@@ -747,6 +800,9 @@ private struct SeriesDetailContent: View {
                 Label("More", panelImage: "ellipsis")
                 #endif
             }
+            #if os(tvOS)
+            .focused($focus, equals: .more)
+            #endif
             .accessibilityIdentifier("series.more")
         }
     }
@@ -814,6 +870,22 @@ private struct SeriesDetailContent: View {
                 .contentShape(Rectangle())
                 #endif
             }
+            #if os(tvOS)
+            .focused($focus, equals: .release)
+            .onMoveCommand { direction in
+                switch direction {
+                // Left: the bookmarks, when the series has any (nothing
+                // is to the left on the Chapters line). Up: More, the
+                // button above, not the bookmarks (John, 2026-12-08).
+                case .left:
+                    if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
+                case .up:
+                    focus = .more
+                default:
+                    break
+                }
+            }
+            #endif
             .accessibilityLabel("Release")
             .accessibilityValue(picked ?? "All Releases")
             .accessibilityIdentifier("series.release")
@@ -1037,6 +1109,63 @@ private struct SeriesDetailContent: View {
     }
     #endif
 
+    /// The page's focus value for a bookmark card.
+    private func bookmarkField(_ bookmark: Bookmark) -> Field {
+        #if os(tvOS)
+        .bookmark(bookmark.id)
+        #else
+        .primary
+        #endif
+    }
+
+    /// Apple TV: Right from the last bookmark card goes to All Releases,
+    /// when the series has one.
+    private func rightFromLastBookmark(_ detail: SeriesDetail) -> (() -> Void)? {
+        #if os(tvOS)
+        guard !detail.releaseGroups.isEmpty else { return nil }
+        return { focus = .release }
+        #else
+        return nil
+        #endif
+    }
+
+    #if os(tvOS)
+    /// Continue (Start Reading) is on the page.
+    private var hasContinue: Bool { detail.map(shown)?.continueAction != nil }
+
+    /// Back: to Continue from anywhere else; nil on Continue, so Back
+    /// leaves the page.
+    private var backToContinue: (() -> Void)? {
+        guard hasContinue, focus != .primary else { return nil }
+        return { focus = .primary }
+    }
+
+    /// Where focus lands moving Down from the buttons into the bookmarks
+    /// and chapters (John, 2026-12-08): Continue and Favorite go to the
+    /// first bookmark, the sort button and More to All Releases. Nil: the
+    /// nearest item, as tvOS picks.
+    private func lowerEntry(_ detail: SeriesDetail) -> Field? {
+        switch focus {
+        case .primary, .favorite:
+            return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) }
+        case .sort, .more:
+            return detail.releaseGroups.isEmpty ? nil : .release
+        default:
+            return nil
+        }
+    }
+
+    /// Where focus lands moving Up into the header: More from All
+    /// Releases, Continue from a bookmark. Nil: the nearest item.
+    private var headerEntry: Field? {
+        switch focus {
+        case .release: return .more
+        case .bookmark: return hasContinue ? .primary : nil
+        default: return nil
+        }
+    }
+    #endif
+
     private func open(_ chapter: Chapter, page: Int? = nil) {
         guard let detail else { return }
         #if os(iOS)
@@ -1254,10 +1383,21 @@ private struct ChapterRow: View {
                             .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
                             .lineLimit(2) // full-text: long-press menu
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
-                        Text(touchDetail)
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1) // full-text: long-press menu
+                        if let failure = downloadFailure {
+                            // A failed download says why, where the
+                            // details were, in red (warnings are red,
+                            // orange is reading progress only).
+                            Text(failure)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(AppColor.errorText)
+                                .lineLimit(2) // full-text: Downloads screen queue
+                                .accessibilityIdentifier("chapter.downloadFailed")
+                        } else {
+                            Text(touchDetail)
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1) // full-text: long-press menu
+                        }
                     }
                     Spacer(minLength: 0)
                     if let badge = chapter.format?.badge {
@@ -1278,6 +1418,8 @@ private struct ChapterRow: View {
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             #endif
             .accessibilityIdentifier("chapter.\(chapter.id)")
+            // Apple TV: Play/Pause opens the chapter too, like Select.
+            .onPlayButton(perform: open)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
             .contextMenu {
                 // The whole title and line, which the row can cut.
@@ -1311,12 +1453,14 @@ private struct ChapterRow: View {
         }
     }
 
-    /// Swipe left: Download, or Delete Download once it's on the device.
+    /// Swipe left shows a button: Download, or Delete once it's on the
+    /// device. Only a tap on that button does it.
     private var swipe: ChapterSwipeAction {
         let onDevice = download?.state.isOnDevice ?? false
         return ChapterSwipeAction(title: onDevice ? "Delete Download" : "Download",
+                                  shortTitle: onDevice ? "Delete" : "Download",
                                   systemImage: onDevice ? "trash" : "arrow.down.circle",
-                                  tint: onDevice ? .red : .accentColor,
+                                  tint: onDevice ? .red : AppColor.tintFill,
                                   isEnabled: download.map { onDevice || $0.canDownload } ?? false,
                                   lastSwipe: $lastSwipe,
                                   action: { onDevice ? download?.delete() : download?.download() })
@@ -1409,6 +1553,12 @@ private struct ChapterRow: View {
     #endif
 
     #if os(iOS)
+    /// "Download failed: no connection", for a chapter whose download gave up.
+    private var downloadFailure: String? {
+        guard case .failed(let message)? = download?.state else { return nil }
+        return DownloadRowState.failureLine(message)
+    }
+
     /// "Nov 15, 2023 · 20 pages · Kizen Manga" (`Chapter.detailLine`): the
     /// date first, the group last, so the group is what gets cut.
     private var touchDetail: String { chapter.detailLine(group: group) }

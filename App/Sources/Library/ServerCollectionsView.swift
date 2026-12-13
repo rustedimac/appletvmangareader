@@ -362,6 +362,8 @@ struct ReadingListView: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(entry.isRead ? "read" : entry.progress.map { "\(Int(($0 * 100).rounded())) percent read" } ?? "unread")
             .accessibilityIdentifier("readingList.entry.\(entry.itemID)")
+            // Apple TV: Play/Pause opens the chapter too, like Select.
+            .onPlayButton { open(entry) }
             .fullTextMenu(entry.title, entry.seriesTitle)
             // A destination link: this screen was pushed with one, and a
             // value link here doesn't reach the stack's SeriesSummary route.
@@ -386,6 +388,7 @@ struct ReadingListView: View {
             .padding(.trailing, -RowCardMetrics.inset)
             #endif
             .accessibilityIdentifier("readingList.series.\(entry.itemID)")
+            .onPlayButton { open(entry) }
         }
         #if os(iOS)
         // Lets the "…" target take the row's height. The row fills its card

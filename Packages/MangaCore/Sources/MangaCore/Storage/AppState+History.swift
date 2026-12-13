@@ -60,9 +60,9 @@ public struct DaySession: Hashable, Sendable {
 public extension AppState {
     /// The profile's History: series it has read, newest first, without
     /// the ones removed from History (until read again), those read before
-    /// the last clear, and anything its servers, library choices or content
-    /// filter hides or blurs (a Home-style list, like Continue Reading and
-    /// Bookmarks). Marking a series unread without ever reading it doesn't
+    /// the last clear, anything in a Not Tracked library or category, and
+    /// anything its servers, library choices or content filter hides or
+    /// blurs (a Home-style list, like Continue Reading and Bookmarks). Marking a series unread without ever reading it doesn't
     /// count as reading.
     func history(profile: UUID, gates: [UUID: SeriesGate], calendar: Calendar = .current) -> [HistoryEntry] {
         let activity = profileData[profile.uuidString]?.activity
@@ -73,13 +73,16 @@ public extension AppState {
             if let hidden = activity?.hiddenFromHistory[key], p.updatedAt <= hidden { return nil }
             return HistoryEntry(series: series, readAt: p.updatedAt, chaptersRead: p.readChapterIDs.count)
         }
+        let rules = self.rules
         let listed = entries.filter {
             !hidesServer($0.series.ref.serverID, from: profile)
                 && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                // Not Tracked libraries and categories keep no History.
+                && !rules.isUntracked($0.series)
         }
         let allowed = Set(ContentVisibility.visible(listed.map(\.series),
                                                     filter: { contentFilter(profile: profile, server: $0) },
-                                                    gates: gates, upTo: .visible).map(\.ref))
+                                                    gates: gates, upTo: .strictestOpen).map(\.ref))
         return listed.filter { allowed.contains($0.series.ref) }
             .sorted { ($0.readAt, $0.series.title) > ($1.readAt, $1.series.title) }
     }
@@ -150,8 +153,9 @@ public extension AppState {
             !hidesServer($0.ref.serverID, from: profile)
                 && serverSettings(profile: profile, server: $0.ref.serverID).includes($0)
         }
+        // The same series History names: locked ones stay unnamed.
         let allowed = ContentVisibility.visible(listed, filter: { contentFilter(profile: profile, server: $0) },
-                                                gates: gates, upTo: .visible)
+                                                gates: gates, upTo: .strictestOpen)
         return Dictionary(allowed.map { ($0.ref.storageKey, $0) }, uniquingKeysWith: { a, _ in a })
     }
 

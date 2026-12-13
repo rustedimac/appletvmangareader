@@ -372,7 +372,7 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 
 | What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
 | --- | --- | --- | --- |
-| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar, then to the Home Screen (the system's rule). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
+| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar; from Library, Collection, Search or Settings there it goes to Home, and only Menu on Home leaves the app (below). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
 | A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
 | A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
 | Collection's Downloads sheet | Drag down | Escape | – |
@@ -382,8 +382,23 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
 | Vertical reader | Close (✕); swipe right (down scrolls) | Escape | Menu: options, page number, auto-scroll, then the reader |
 | Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
-| A Top Shelf / `mangareader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
+| A Top Shelf / `atoreader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
 | Settings choice panel | – (system pop-up menu) | – | Menu |
+
+**Apple TV: Menu leaves the app only from Home** (John, 2026-12-09: "the
+only way to back out of the app should be when the cursor is on Home").
+With focus on Library, Collection, Search or Settings in the tab bar, Menu
+selects Home and puts focus on it; the next Menu leaves the app. A Menu
+press with nothing focused (and no sheet, alert or cover up) also goes to
+Home in the tab bar instead of leaving. Before the tabs show, Menu does
+nothing on "Who's reading?" at launch and on the welcome page (only shown
+with no source connected), since there's nothing behind them; opened from
+Settings or Home's avatar, "Who's reading?" still closes on Menu. Inside a
+tab Menu works as in the table above. The Home Screen button on the remote always leaves. One gate
+does this for the whole app, `ExitOnlyFromHome` on the main tab view, so no
+screen needs its own fix; `ExitOnlyFromHomeUITests` checks it. New screens
+keep it for free: never let a Menu press that would leave the app through
+from anywhere but Home.
 
 **Why these** (compared with the apps people already know). Photos, Books
 and Music close a full-screen picture, book or player with a swipe down, so
@@ -448,11 +463,27 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 
 Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
 
+## Play on posters and chapters (Apple TV)
+
+Outside the reader, Play/Pause does what Select does on anything that opens
+a chapter, and on a poster it skips the series page (John, 2026-12-09:
+"the consistency is the key").
+
+| Focused on | Play/Pause |
+| --- | --- |
+| A poster or series row (Home shelves, Library grids and lists, Favorites, your Lists, See All, tag, author and search results, Search suggestions and recents, Collection history and stats) | Opens the reader at the chapter the series page's Continue would, or the first chapter of a new series. Menu closes it back to the same screen, not the series page |
+| A chapter row, Continue / Start Reading, a Continue Reading card, a bookmark, a reading list entry | Opens that chapter, the same as Select |
+
+A blurred series asks for the PIN first. The pieces are in
+`App/Sources/Series/PlayToRead.swift`: `playOpensReader(_:)` on a poster,
+`onPlayButton(perform:)` on a chapter control, and `playSeriesHost()` at
+the root, which shows the reader over whatever screen is open.
+
 ## Chapter list (series page)
 
 | Siri Remote | Does |
 | --- | --- |
-| Click a chapter | Read it |
+| Click a chapter, or Play/Pause on it | Read it |
 | Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
@@ -492,6 +523,7 @@ One rule for actions that change many things at once:
 | --- | --- | --- |
 | Can be put back exactly: Mark Series as Read / Unread and Mark Previous as Read on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
+| A swipe on a chapter row (series page) | Never acts by itself: the row slides open on a Download (or Delete) button, and only a tap on that button does it (`ChapterSwipeAction`) | No swipe; the row's menu has the items |
 | Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page, Mark Series as Unread from a poster or list row, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume

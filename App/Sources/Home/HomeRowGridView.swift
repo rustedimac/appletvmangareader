@@ -107,7 +107,7 @@ struct HomeRowGridView: View {
     private var homeSeries: [SeriesSummary] {
         switch route.kind {
         case .favorites:
-            return model.favorites.map(\.series).filter { !model.isBlurred($0) }
+            return model.favorites.map(\.series).filter { model.showsOnHome($0) }
         case .caughtUp:
             return model.caughtUpSeries
         case .continueReading, .recentlyUpdated, .newlyAdded:
