@@ -138,8 +138,10 @@ final class SmartListTests: XCTestCase {
         target.activeProfileID = source.activeProfileID
         SyncMapper.apply(SyncPatch(records: records), to: &target)
         XCTAssertEqual(target.readingList(list, profile: me)?.rules, rules)
-        XCTAssertEqual(target.readingListEntries(list, profile: me).map(\.series.title),
-                       source.readingListEntries(list, profile: me).map(\.series.title))
+        // Sync may deliver the favorites in another order; the list's sort
+        // puts them back in the same one.
+        XCTAssertEqual(target.sorted(target.readingListEntries(list, profile: me), list: list, profile: me).map(\.series.title),
+                       source.sorted(source.readingListEntries(list, profile: me), list: list, profile: me).map(\.series.title))
         XCTAssertEqual(source.readingListEntries(list, profile: me).count, 2)
 
         // Backup.

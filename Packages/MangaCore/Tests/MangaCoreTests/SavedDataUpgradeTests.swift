@@ -228,6 +228,8 @@ enum SavedFormats {
         "profileData.*.readingLists.lists[].items[].ref",
         "profileData.*.readingLists.lists[].items[].ref.serverID",
         "profileData.*.readingLists.lists[].items[].ref.seriesID",
+        // A smart list rule is known by the field it looks at.
+        "profileData.*.readingLists.lists[].rules.rules[].field",
         "profileData.*.readingLists.series.*.ref", "profileData.*.readingLists.series.*.ref.serverID",
         "profileData.*.readingLists.series.*.ref.seriesID",
         // Where the profile is: without these there is no position.

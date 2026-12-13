@@ -250,7 +250,8 @@ public struct SmartListRules: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         match = (try? c.decodeIfPresent(Match.self, forKey: .match)) ?? .all
-        rules = (try? c.decodeIfPresent([SmartListRule].self, forKey: .rules)) ?? []
+        // A rule that can't be read costs that rule, never the others.
+        rules = c.tolerantArray(.rules)
         if let n = try? c.decodeIfPresent(Int.self, forKey: .limit), n > 0 { limit = n } else { limit = nil }
     }
 
