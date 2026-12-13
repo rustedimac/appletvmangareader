@@ -58,6 +58,10 @@ struct PagedReaderView: View {
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
     @State private var swipeOffset: CGFloat = 0
+    /// Each pair's join decision (`swipePitch`), fixed from a slide's first
+    /// frame until it rests, so a page measured mid-slide doesn't jump. A
+    /// plain box: writing it doesn't redraw.
+    @State private var swipeJoins = SwipeJoins()
     /// The pinch under way (MangaCore `PinchZoom`): zooms around the
     /// fingers and pans with them, like Photos.
     @State private var pinchZoom: PinchZoom?
@@ -306,11 +310,12 @@ struct PagedReaderView: View {
         #if os(iOS)
         var result = [Slot(item: current, viewport: viewport, transform: pinchDrawn, x: swipeOffset)]
         // Dragging left brings in what's on the right, like pressing right,
-        // its picture against the current one's with no gap (John,
-        // 2026-12-06), `swipePitch` away. Both slots sit on whole device
-        // pixels, so no hairline of background shows between them.
+        // `swipePitch` away: its picture against the current one's where
+        // art meets art (John, 2026-12-06, 2026-12-13), else a screen away.
+        // Both slots sit on whole device pixels, so no hairline shows.
         let x = (swipeOffset * displayScale).rounded() / displayScale
         result[0].x = x
+        if swipeOffset == 0 { swipeJoins.decided.removeAll() }
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
             if let neighbor = swipeNeighbor(toward: toward), let pitch = swipePitch(toward: toward) {
@@ -334,13 +339,41 @@ struct PagedReaderView: View {
         return (neighbor, forward ? .start(settings.direction) : .end(settings.direction))
     }
 
-    /// How far the neighbor toward `side` sits from the current spread so
-    /// their pictures touch (MangaCore `PageSwipe.pitch(toward:current:neighbor:)`).
+    /// How far the neighbor toward `side` sits from the current spread:
+    /// pictures touching where art meets art on the facing edges, else a
+    /// screen apart, keeping the space beside each (`PageSwipe.joins`).
     private func swipePitch(toward side: ScreenDirection) -> Double? {
         guard let current = currentItem, let neighbor = swipeNeighbor(toward: side),
               container.width > 0 else { return nil }
+        let back: ScreenDirection = side == .right ? .left : .right
+        let key = SwipeJoins.Key(current: current, neighbor: neighbor.item)
+        let measured = PageSwipe.joins(currentEdgeBlank: edgeIsBlank(current, side: side),
+                                       neighborEdgeBlank: edgeIsBlank(neighbor.item, side: back))
+        // A test's held swipe has no slide to keep steady: it shows the
+        // decision once the pages are measured.
+        let joins = UITestingSeed.swipeHold == nil ? swipeJoins.decided[key, default: measured] : measured
+        swipeJoins.decided[key] = joins
+        guard joins else {
+            return PageSwipe.pitch(width: Double(container.width))
+        }
         return PageSwipe.pitch(toward: side, current: drawnSpan(current, viewport: viewport),
                                neighbor: drawnSpan(neighbor.item, viewport: neighbor.viewport))
+    }
+
+    final class SwipeJoins {
+        struct Key: Hashable { var current: PageNeighbor; var neighbor: PageNeighbor }
+        var decided: [Key: Bool] = [:]
+    }
+
+    /// Whether a spread's `side` edge is a blank margin, nil until known.
+    /// The fold of a split wide page and the chapter card (it fills its
+    /// screen) are never blank.
+    private func edgeIsBlank(_ item: PageNeighbor, side: ScreenDirection) -> Bool? {
+        guard case .spread(let spread) = item else { return false }
+        let order = spread.screenOrder(settings.direction)
+        guard let page = side == .right ? order.last : order.first else { return nil }
+        if let half = spread.half, half != (side == .right ? .right : .left) { return false }
+        return session.blankSides(ofPage: page)?.isBlank(side)
     }
 
     /// Where a spread's picture is drawn across the screen, in points from
@@ -1134,20 +1167,20 @@ struct PagedReaderView: View {
             pipeline.prefetch(Array(halfURLs), server: reader.server, targetSize: halves.targetSize,
                               onPixelSize: onSize)
         }
-        guard settings.cropBorders else { return }
+        guard reader.detectsMargins else { return }
         for url in urls where cropTasks[url] == nil {
-            guard let index = byURL[url], reader.crop(ofPage: index) == nil else { continue }
+            guard let index = byURL[url], reader.blankSides(ofPage: index) == nil else { continue }
             if let hit = PageCropCache.shared.cached(url) {
-                reader.reportCrop(hit, forPage: index)
+                reader.reportMargins(hit, forPage: index)
                 continue
             }
             let images = halfURLs.contains(url) ? halves : whole
             cropTasks[url] = Task {
                 defer { cropTasks[url] = nil }
                 guard let page = try? await images.load(url), !Task.isCancelled else { return }
-                let crop = await PageCropCache.shared.crop(for: url, image: page.cgImage)
+                let margins = await PageCropCache.shared.margins(for: url, image: page.cgImage)
                 guard reader.chapter.id == chapterID else { return }
-                reader.reportCrop(crop, forPage: index)
+                reader.reportMargins(margins, forPage: index)
             }
         }
     }
@@ -1505,10 +1538,15 @@ private struct PageImageView: View {
         }
     }
 
+    /// Finds the page's margins. With Crop Borders on the page waits for
+    /// them; otherwise (only the swipe's blank sides need them) it doesn't.
     private func detectCrop(_ url: URL, _ page: LoadedImage) async {
-        guard session.settings.cropBorders, session.crop(ofPage: index) == nil else { return }
-        let crop = await PageCropCache.shared.crop(for: url, image: page.cgImage)
-        session.reportCrop(crop, forPage: index)
+        guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
+        let session = session, index = index
+        let find = Task {
+            session.reportMargins(await PageCropCache.shared.margins(for: url, image: page.cgImage), forPage: index)
+        }
+        if session.settings.cropBorders { await find.value }
     }
 }
 

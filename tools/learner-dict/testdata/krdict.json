@@ -1,0 +1,826 @@
+{
+ "LexicalResource": {
+  "GlobalInformation": {
+   "feat": [
+    {
+     "att": "label",
+     "val": "한국어기초사전 - 국립국어원 제공"
+    }
+   ]
+  },
+  "Lexicon": {
+   "LexicalEntry": [
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "고양이"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "cat"
+          },
+          {
+           "att": "definition",
+           "val": "A small animal which can see well in the dark and catches mice well and which is also raised as a pet."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "ねこ【猫】"
+          },
+          {
+           "att": "definition",
+           "val": "暗い所でも目がよくきいて、ネズミ捕りが上手で、家の中で飼ったりする動物。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": {
+        "att": "definition",
+        "val": "어두운 곳에서도 사물을 잘 보고 쥐를 잘 잡으며 집 안에서 기르기도 하는 동물."
+       },
+       "val": "1"
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "0"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "명사"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "동식물 > 동물류"
+      },
+      {
+       "att": "subjectCategiory",
+       "val": "취미"
+      }
+     ],
+     "val": "18779"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "내일"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "days to come; future"
+          },
+          {
+           "att": "definition",
+           "val": "The day after today. "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "あした・あす・みょうにち【明日】"
+          },
+          {
+           "att": "definition",
+           "val": "今日の次の日。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": {
+        "att": "definition",
+        "val": "오늘의 다음 날."
+       },
+       "val": "1"
+      },
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "days to come; future"
+          },
+          {
+           "att": "definition",
+           "val": "The days ahead. "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "あした・あす【明日】"
+          },
+          {
+           "att": "definition",
+           "val": "近い将来。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": {
+        "att": "definition",
+        "val": "앞으로 올 날."
+       },
+       "val": "2"
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "1"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "명사"
+      },
+      {
+       "att": "origin",
+       "val": "來日"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "개념 > 시간"
+      },
+      {
+       "att": "subjectCategiory",
+       "val": "날짜 표현하기"
+      }
+     ],
+     "val": "30193"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "내일"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "tomorrow"
+          },
+          {
+           "att": "definition",
+           "val": "On the day after today. "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "あした【明日】"
+          },
+          {
+           "att": "definition",
+           "val": "今日の翌日に。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": {
+        "att": "definition",
+        "val": "오늘의 다음 날에."
+       },
+       "val": "1"
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "2"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "부사"
+      },
+      {
+       "att": "origin",
+       "val": "來日"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "개념 > 시간"
+      },
+      {
+       "att": "subjectCategiory",
+       "val": "날짜 표현하기"
+      }
+     ],
+     "val": "30194"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "먹다"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "be deaf"
+          },
+          {
+           "att": "definition",
+           "val": "To become unable to hear sounds through one's ears."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "とおくなる【遠くなる】"
+          },
+          {
+           "att": "definition",
+           "val": "耳が聞こえなくなる。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 먹다"
+        },
+        {
+         "att": "definition",
+         "val": "귀로 소리를 듣지 못하게 되다."
+        }
+       ],
+       "val": "1"
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "1"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "동사"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "고급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "삶 > 병과 증상"
+      }
+     ],
+     "val": "15983"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "먹다"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "eat; have; consume; take"
+          },
+          {
+           "att": "definition",
+           "val": "To put food into one's mouth and take it in one's stomach."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "たべる【食べる】。くう【食う・喰う】。くらう【食らう】"
+          },
+          {
+           "att": "definition",
+           "val": "食べ物を口の中に入れて飲み込む。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2를 먹다"
+        },
+        {
+         "att": "definition",
+         "val": "음식 등을 입을 통하여 배 속에 들여보내다."
+        }
+       ],
+       "val": "1"
+      },
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "drink; have"
+          },
+          {
+           "att": "definition",
+           "val": "To drink liquid."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "のむ【飲む】。すう【吸う】。くらう【食らう】"
+          },
+          {
+           "att": "definition",
+           "val": "液体を喉へ送り込む。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2를 먹다"
+        },
+        {
+         "att": "definition",
+         "val": "액체로 된 것을 마시다."
+        }
+       ],
+       "val": "2"
+      },
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "take; dose up with"
+          },
+          {
+           "att": "definition",
+           "val": "To put medicine into one's mouth and swallow it."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "のむ【飲む】。ふくようする【服用する】"
+          },
+          {
+           "att": "definition",
+           "val": "薬を口の中に入れて飲み込む。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2를 먹다"
+        },
+        {
+         "att": "definition",
+         "val": "약을 입에 넣어 삼키다."
+        }
+       ],
+       "val": "3"
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "2"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "동사"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "식생활 > 식사 및 조리 행위"
+      }
+     ],
+     "val": "58272"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "먹다"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "meokda"
+          },
+          {
+           "att": "definition",
+           "val": "An auxiliary verb used to imply that the current situation is not satisfactory by emphasizing an action in the preceding statement."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "(対訳語無し)"
+          },
+          {
+           "att": "definition",
+           "val": "前の言葉の表す行動を強調し、今の状況が気に入らないという意を表す「補助動詞」。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "annotation",
+         "val": "일부 동사 뒤에서 &apos;-어 먹다&apos;로 쓴다."
+        },
+        {
+         "att": "definition",
+         "val": "앞말이 나타내는 행동을 강조하여 지금 상황이 마음에 들지 않음을 나타내는 말."
+        }
+       ],
+       "val": "1"
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "3"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "보조 동사"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "중급"
+      }
+     ],
+     "val": "77243"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "모으다"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "gather; collect; get together"
+          },
+          {
+           "att": "definition",
+           "val": "To gather things placed here and there in one place."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "あつめる【集める】。そろえる【揃える】。まとめる【纏める】"
+          },
+          {
+           "att": "definition",
+           "val": "ばらばらのものを一塊にする。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2를 모으다"
+        },
+        {
+         "att": "definition",
+         "val": "따로 있는 것을 한데 합치다."
+        }
+       ],
+       "val": "1"
+      },
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "obtain; procure"
+          },
+          {
+           "att": "definition",
+           "val": "To obtain and be equipped with a special object."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "あつめる【集める】。しゅうしゅうする【収集する】"
+          },
+          {
+           "att": "definition",
+           "val": "特別な物を揃える。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2를 모으다"
+        },
+        {
+         "att": "definition",
+         "val": "특별한 물건을 구하여 갖추어 가지다."
+        }
+       ],
+       "val": "2"
+      },
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "save; store; amass; accumulate"
+          },
+          {
+           "att": "definition",
+           "val": "To not use money, valuables, etc., and store them."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "ためる【貯める】。つのる【募る】"
+          },
+          {
+           "att": "definition",
+           "val": "金や財物などを使わずに蓄える。"
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2를 모으다"
+        },
+        {
+         "att": "definition",
+         "val": "돈이나 재물 등을 쓰지 않고 쌓아 두다."
+        }
+       ],
+       "val": "3"
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "0"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "동사"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "경제 생활 > 경제 행위"
+      },
+      {
+       "att": "subjectCategiory",
+       "val": "취미"
+      }
+     ],
+     "val": "74137"
+    }
+   ]
+  }
+ }
+}

@@ -34,6 +34,10 @@ final class AppModel {
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
     /// Series whose genres Stats already asked a server for since launch.
     @ObservationIgnored var facetsAsked: Set<SeriesRef> = []
+    /// When this session last reloaded a listed series (not a favorite)
+    /// for a list's Newly Updated or Newly Added order
+    /// (`refreshListDates`). Favorites keep their own time.
+    @ObservationIgnored var listedSeriesRefreshedAt: [SeriesRef: Date] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when
     /// there's more than one profile, and by "Switch Profile" in Settings.
     var isPickingProfile = false
@@ -254,6 +258,9 @@ final class AppModel {
     var shuffleSeeds: [String: UInt64] = [:]
     /// The seed libraries use until they're reshuffled.
     @ObservationIgnored let launchShuffleSeed = RandomOrder.newSeed()
+    /// Whole categories loaded for the Random and Author sorts, kept an
+    /// hour (`AppModel.wholeCategory`).
+    @ObservationIgnored var wholeCategories: [String: WholeCategoryList] = [:]
 
     /// Changes whenever what the browse screens load from servers could:
     /// the active profile, a server added, removed or edited, the

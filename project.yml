@@ -224,6 +224,8 @@ targets:
         # (VoiceSearch). Recognized on the device where it can be.
         NSMicrophoneUsageDescription: ato。Reader listens only while you search by voice.
         NSSpeechRecognitionUsageDescription: ato。Reader turns what you say into search text.
+        # Camera Look Up (docs/LOOKUP.md): a photo of a printed page, read on the device.
+        NSCameraUsageDescription: ato。Reader uses the camera only when you take a photo of a printed page to look up its Japanese words. The photo stays on this device.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         # Files → On My iPhone → ato。Reader: books put there are the
