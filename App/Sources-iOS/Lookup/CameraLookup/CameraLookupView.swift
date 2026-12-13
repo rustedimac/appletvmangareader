@@ -42,13 +42,24 @@ struct CameraLookupView: View {
             }
         }
         .overlay(alignment: .bottom) { noteLine }
-        .lookupPanel(lookup)
-        .modalCloseButton(identifier: "cameraLookup.close", perform: close)
-        .overlay(alignment: .topTrailing) {
-            if photo != nil { newPhotoMenu }
+        // Hidden while the panel is open: the page moves up under them on
+        // iPhone, and on a wide iPad they would sit over the side panel's
+        // close button. The panel's own close comes first.
+        .overlay(alignment: .top) {
+            if lookup?.isPanelPresented != true {
+                HStack {
+                    ModalCloseButton(action: close)
+                        .accessibilityIdentifier("cameraLookup.close")
+                    Spacer()
+                    if photo != nil { newPhotoMenu }
+                }
+                .padding(.horizontal, Space.m)
+                .padding(.top, Space.s)
+            }
         }
+        .lookupPanel(lookup)
+        .closesOnEscape(close)
         .preferredColorScheme(.dark)
-        .accessibilityIdentifier("cameraLookup")
         .fullScreenCover(isPresented: $showsCamera) {
             CameraCapture { image in
                 showsCamera = false
@@ -69,6 +80,9 @@ struct CameraLookupView: View {
             }
         }
         .task {
+            // Runs again when the camera's cover closes: keep the session
+            // that holds the photo.
+            guard lookup == nil else { return }
             let session = LookupSession(isGuest: model.isGuest)
             session.languageSetting = model.defaultReaderSettings.lookUpLanguage
             // A language picked here becomes the default, as in the reader.
@@ -150,8 +164,6 @@ struct CameraLookupView: View {
         .background(.regularMaterial, in: Circle())
         .accessibilityLabel("New Photo")
         .accessibilityIdentifier("cameraLookup.newPhoto")
-        .padding(.trailing, Space.m)
-        .padding(.top, Space.s)
     }
 
     /// One quiet line under the photo: how to use it, or why a tap found nothing.

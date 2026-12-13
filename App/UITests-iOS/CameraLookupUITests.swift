@@ -36,7 +36,7 @@ final class CameraLookupUITests: XCTestCase {
         let button = app.buttons["collection.cameraLookUp"]
         XCTAssertTrue(button.waitForExistence(slow: 15), "No Look Up a Photo:\n\(app.debugDescription)")
         button.tap()
-        XCTAssertTrue(element("cameraLookup").waitForExistence(slow: 5), "No camera screen:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["cameraLookup.close"].waitForExistence(slow: 5), "No camera screen:\n\(app.debugDescription)")
     }
 
     /// 猫が魚を食べている on the sample page (`DemoJapanesePage`, page 1).
@@ -63,18 +63,18 @@ final class CameraLookupUITests: XCTestCase {
         XCTAssertTrue(element("lookup.panel").exists, "Look Up didn't open:\n\(app.debugDescription)")
         XCTAssertTrue(element("lookup.card.word").waitForExistence(slow: 5), "No word card:\n\(app.debugDescription)")
         XCTAssertFalse(element("cameraLookup.note").exists, "The hint stayed over the panel")
+        XCTAssertFalse(app.buttons["cameraLookup.newPhoto"].exists, "New Photo stayed over the panel")
         attach("Camera Look Up panel")
     }
 
-    /// Without a photo: what it is, and Choose Photo (no Take Photo in the
-    /// simulator, which has no camera). Close goes back.
+    /// Without a photo: what it is, and Choose Photo. Close goes back.
     func testStartScreenOffersChoosePhoto() {
         launch()
         openCamera()
         XCTAssertTrue(app.buttons["cameraLookup.choosePhoto"].waitForExistence(slow: 5), "No Choose Photo:\n\(app.debugDescription)")
         attach("Camera Look Up start")
         app.buttons["cameraLookup.close"].tap()
-        XCTAssertTrue(element("cameraLookup").waitForNonExistence(timeout: 5), "The camera screen stayed")
+        XCTAssertTrue(app.buttons["cameraLookup.close"].waitForNonExistence(timeout: 5 * ciSlow), "The camera screen stayed")
     }
 
     /// Locked by the feature gate: no button.
