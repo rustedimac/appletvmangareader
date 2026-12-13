@@ -56,4 +56,23 @@ final class PageTurnCountdownTests: XCTestCase {
         XCTAssertGreaterThan(c.duration, 0)
         XCTAssertFalse(c.progress(at: 0).isNaN)
     }
+
+    /// Play/Pause: a new speed while paused keeps the ring where it was, so
+    /// the next Play carries on from the same place at the new speed.
+    func testSpeedChangeWhilePausedKeepsTheRingsPlace() {
+        var c = PageTurnCountdown(duration: 20, now: 0)
+        c.pause(at: 5)
+        c.changeDuration(10)
+        XCTAssertTrue(c.isPaused)
+        XCTAssertEqual(c.progress(at: 100), 0.25, accuracy: 1e-9)
+        c.resume(at: 100)
+        XCTAssertEqual(c.remaining(at: 100), 7.5, accuracy: 1e-9)
+    }
+
+    func testSpeedChangeWhileRunningOnlySetsTheDuration() {
+        var c = PageTurnCountdown(duration: 20, now: 0)
+        c.changeDuration(10)
+        XCTAssertFalse(c.isPaused)
+        XCTAssertEqual(c.remaining(at: 4), 6, accuracy: 1e-9)
+    }
 }
