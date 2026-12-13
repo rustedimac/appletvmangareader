@@ -411,3 +411,16 @@ final class ScriptedKavitaTransport: HTTPTransport, @unchecked Sendable {
         return try await inner.send(request)
     }
 }
+
+extension KavitaClientTests {
+    /// `latestReadDate` is the server's clock time with no zone: 10:00 on an
+    /// Eastern server is 15:00 UTC in December, not 10:00 UTC.
+    func testLatestReadDateIsServerClockTime() throws {
+        let eastern = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00.1234567", zone: eastern),
+                       DateParsing.parse("2026-12-13T15:00:00.1234567Z"))
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00Z", zone: eastern), DateParsing.parse("2026-12-13T10:00:00Z"),
+                       "a time with a zone is taken as sent")
+        XCTAssertNil(KavitaClient.realDate(KavitaClient.readDate("0001-01-01T00:00:00", zone: eastern)), "\"never\" stays never")
+    }
+}

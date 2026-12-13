@@ -164,7 +164,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                   query: ["pageNumber": "1", "pageSize": String(fetch), "libraryId": String(single)],
                                   body: EmptyBody())
             }
-            return Array(items.map { summary($0, feedDate: $0.latestReadDate) }.scoped(to: categoryScope).prefix(limit))
+            return Array(items.map { summary($0, feedDate: Self.readDate($0.latestReadDate)) }.scoped(to: categoryScope).prefix(limit))
         case .newlyAdded:
             var filter = KavitaFilterV2()
             if let libraries { filter.statements = [KavitaFilterV2.libraries(libraries)] }
@@ -506,6 +506,14 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// chapters Kavita gives the same sort number (e.g. specials).
     static func chapterSortName(_ dto: KavitaChapterDTO) -> String {
         [dto.range, dto.title, dto.titleName].compactMap { $0 }.first { !$0.isEmpty } ?? ""
+    }
+
+    /// The series' `latestReadDate`: Kavita's clock time, usually with no
+    /// zone. One with a zone is taken as sent.
+    /// shortcut: a zone-less time is taken as this device's zone (one
+    /// household); if servers elsewhere matter, read Kavita's own zone.
+    static func readDate(_ text: String?, zone: TimeZone = .current) -> Date? {
+        text.flatMap { DateParsing.parse($0, naiveZone: zone) }
     }
 
     /// Kavita sends `0001-01-01T00:00:00` for "never".

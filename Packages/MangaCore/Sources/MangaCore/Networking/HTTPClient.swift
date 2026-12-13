@@ -285,14 +285,18 @@ enum DateParsing {
         "yyyy-MM-dd'T'HH:mm:ss",
     ]
 
-    static func parse(_ string: String) -> Date? {
+    static func parse(_ string: String) -> Date? { parse(string, naiveZone: TimeZone(identifier: "UTC")!) }
+
+    /// `naiveZone`: the zone of a time sent without one, for a server known
+    /// to send its own clock time.
+    static func parse(_ string: String, naiveZone: TimeZone) -> Date? {
         if let d = isoWithFraction.date(from: string) ?? iso.date(from: string) { return d }
         if let number = Double(string) {
             return Date(timeIntervalSince1970: number > 1e11 ? number / 1000 : number)
         }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.timeZone = naiveZone
         for format in naiveFormats {
             formatter.dateFormat = format
             if let d = formatter.date(from: string) { return d }
