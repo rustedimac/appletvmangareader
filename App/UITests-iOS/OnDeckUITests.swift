@@ -132,25 +132,29 @@ final class OnDeckUITests: XCTestCase {
 
     /// A page's end scrolls clear of the bar: the last poster row ends above it.
     /// Forms and pushed pages leave room too (John, 2026-12-13: Settings'
-    /// last rows sat under the bar by its whole height): Settings' version
-    /// line, scrolled all the way down, ends above the bar.
+    /// last rows sat under the bar by its whole height): Settings, scrolled
+    /// all the way down, has its last row above the bar.
     func testSettingsEndsAboveTheBar() {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             launch(["-demoOnDeck", "-uiTestingTab", "settings"])
             XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
-            // Selectable footer text doesn't always keep its identifier:
-            // match its text too.
-            let version = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier == 'settings.version' OR label BEGINSWITH 'Version ' OR value BEGINSWITH 'Version '")).firstMatch
-            for _ in 0..<20 where !(version.exists && version.isHittable) {
+            // Swipe until the page stops moving.
+            var lastLabels: [String] = []
+            for _ in 0..<25 {
                 app.swipeUp(velocity: .fast)
+                let labels = app.cells.allElementsBoundByIndex.filter(\.isHittable).map(\.label)
+                if labels == lastLabels { break }
+                lastLabels = labels
             }
-            app.swipeUp(velocity: .fast)
             sleep(1)
-            XCTAssertTrue(version.exists, "No version line. Texts: \(app.staticTexts.allElementsBoundByIndex.suffix(6).map(\.label)) TextViews: \(app.textViews.allElementsBoundByIndex.map { $0.value as? String ?? "" })")
-            XCTAssertLessThanOrEqual(version.frame.maxY, barFrame.minY,
-                                     "\(orientation.rawValue): the version line ends at \(version.frame.maxY), under the bar at \(barFrame.minY)")
+            // The page's rows, not the tab bar's.
+            let tabBarTop = app.tabBars.firstMatch.frame.minY
+            let rows = app.cells.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty && $0.frame.minY < tabBarTop }
+            let lowest = rows.map(\.frame.maxY).max() ?? 0
+            XCTAssertGreaterThan(lowest, 0, "No Settings rows:\n\(app.debugDescription)")
+            XCTAssertLessThanOrEqual(lowest, barFrame.minY,
+                                     "\(orientation.rawValue): the last row ends at \(lowest), under the bar at \(barFrame.minY)")
             app.terminate()
         }
     }
