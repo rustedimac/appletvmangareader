@@ -227,6 +227,30 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(reopened.index[key]?.state, .complete)
     }
 
+    /// Folders the index doesn't name (a crash between deleting the entry
+    /// and its files, an old build's leftovers) go at launch; a damaged
+    /// index never sweeps anything.
+    func testLaunchSweepsFoldersTheIndexDoesntName() throws {
+        let (store, dir) = makeStore()
+        let kept = chapter(1, pages: 1)
+        store.mutate { $0.enqueue([kept], seriesTitle: "Harbor Lights", owner: alice, now: now) }
+        let page = try store.writePage(jpeg, index: 0, size: nil, for: DownloadKey(kept))
+        try store.saveManifest(DownloadedChapter(chapter: kept, pages: [page]), for: DownloadKey(kept))
+        let fm = FileManager.default
+        let strayChapter = store.seriesDirectory(kept.seriesRef).appendingPathComponent("stray", isDirectory: true)
+        let strayServer = dir.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        for folder in [strayChapter, strayServer] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
+
+        _ = DownloadStore(directory: dir)
+        XCTAssertFalse(fm.fileExists(atPath: strayChapter.path))
+        XCTAssertFalse(fm.fileExists(atPath: strayServer.path))
+        XCTAssertEqual(store.pagesOnDisk(DownloadKey(kept)).count, 1, "named downloads stay")
+
+        try Data("not json".utf8).write(to: dir.appendingPathComponent("index.json"))
+        _ = DownloadStore(directory: dir)
+        XCTAssertEqual(store.pagesOnDisk(DownloadKey(kept)).count, 1, "an unreadable index deletes nothing")
+    }
+
     func testRelaunchRequeuesInterruptedDownloads() {
         let (store, dir) = makeStore()
         let key = DownloadKey(chapter(1))
