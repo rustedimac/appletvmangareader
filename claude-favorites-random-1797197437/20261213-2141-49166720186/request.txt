@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: FavoritesShuffleUITests/testShuffleSwitchesToRandomInLightAndDark
+Commit: 71d1e322e40911b9959d6199c099d05532f7ec39
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49166720186
+Tests passed: yes
