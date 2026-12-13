@@ -115,7 +115,37 @@ final class PINLockoutPersistenceTests: XCTestCase {
 private final class UnwritableLimiterStore: PINStore, @unchecked Sendable {
     private let pins = InMemoryPINStore()
     func record(profile: UUID) -> PINRecord? { pins.record(profile: profile) }
-    func setRecord(_ record: PINRecord?, profile: UUID) { pins.setRecord(record, profile: profile) }
+    func setRecord(_ record: PINRecord?, profile: UUID) -> Bool { pins.setRecord(record, profile: profile) }
     func attemptLimiter() -> PINAttemptLimiter? { nil }
     func setAttemptLimiter(_ limiter: PINAttemptLimiter?) -> Bool { false }
+}
+
+/// Keeps what it has but can't save a new PIN, like a Keychain write that fails.
+private final class UnwritablePINStore: PINStore, @unchecked Sendable {
+    let pins = InMemoryPINStore()
+    func record(profile: UUID) -> PINRecord? { pins.record(profile: profile) }
+    func setRecord(_ record: PINRecord?, profile: UUID) -> Bool { false }
+    func attemptLimiter() -> PINAttemptLimiter? { nil }
+    func setAttemptLimiter(_ limiter: PINAttemptLimiter?) -> Bool { true }
+}
+
+final class PINSaveFailureTests: XCTestCase {
+    /// A PIN change that can't be saved says so and keeps the old PIN.
+    func testAFailedPINChangeKeepsTheOldPIN() {
+        let store = UnwritablePINStore()
+        store.pins.setParentalPIN("1111", iterations: 1)
+        XCTAssertFalse(store.setParentalPIN("2222", iterations: 1))
+        XCTAssertTrue(store.verifyParental("1111"))
+        XCTAssertFalse(store.setParentalPIN(nil, iterations: 1))
+        XCTAssertTrue(store.hasParentalPIN)
+    }
+
+    /// An old per-profile PIN isn't removed when carrying it over failed.
+    func testLegacyPINStaysWhenItCantBeCarriedOver() {
+        let store = UnwritablePINStore()
+        let kid = UUID()
+        store.pins.setPIN("1234", profile: kid, iterations: 1)
+        XCTAssertNil(ParentalPIN.adoptLegacyPINs(profiles: [kid], store: store))
+        XCTAssertTrue(store.verify("1234", profile: kid))
+    }
 }

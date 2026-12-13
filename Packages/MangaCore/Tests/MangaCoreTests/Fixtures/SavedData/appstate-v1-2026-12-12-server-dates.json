@@ -44,6 +44,11 @@
       "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
         "4"
       ]
+    },
+    "adultCategories": {
+      "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
+        "5"
+      ]
     }
   },
   "freeLibraryRemoved": true,
@@ -244,6 +249,7 @@
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "collapsed"
         },
         "showsAuthor": false,
+        "showsFavoriteMark": false,
         "showsProgressPercent": false
       },
       "defaultReaderSettings": {

@@ -60,10 +60,13 @@ public enum WholeCategory {
         while hasMore, all.count < maxItems {
             try Task.checkCancellation()
             let result = try await fetch(page, pageSize)
+            let before = all.count
             for item in result.items where seen.insert(item.ref.storageKey).inserted {
                 all.append(item)
             }
-            hasMore = result.hasMore && !result.items.isEmpty
+            // A page with nothing new (a feed whose next link loops, or a
+            // server that ignores the page number) ends it.
+            hasMore = result.hasMore && all.count > before
             page += 1
         }
         return (Array(all.prefix(maxItems)), hasMore || all.count > maxItems)
