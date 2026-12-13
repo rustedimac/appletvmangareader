@@ -95,6 +95,13 @@ final class SmartListTests: XCTestCase {
         s.profileData[me.uuidString]!.favorites.append(Favorite(series: amber, addedAt: at(9)))
         XCTAssertEqual(titles(s, list.id, me), ["Amber Tide", "Quiet Orchard"])
 
+        // Until its details load, it is left out of rules about them, even
+        // "is not" ones it would otherwise pass.
+        let noHorror = try XCTUnwrap(s.createSmartList(named: "No Horror", rules: .genres(including: [], excluding: ["Horror"]),
+                                                       sort: ReadingListSort(key: .title, ascending: true),
+                                                       profile: me, now: at(11)))
+        XCTAssertEqual(titles(s, noHorror.id, me), ["Paper Comet"])
+
         // Rules don't turn a list of picked series smart.
         let picked = try XCTUnwrap(s.createReadingList(named: "Picked", profile: me, now: at(10)))
         s.setSmartListRules(.genres(including: ["Drama"]), list: picked.id, profile: me)
