@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ReaderProgressStripUITests
+Commit: fa84b4523cc7dbf89a39833a81e9201d40f1d5c4
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49056436354
+Tests passed: yes
