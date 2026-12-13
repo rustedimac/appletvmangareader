@@ -470,9 +470,11 @@ public struct ListedSeries: Hashable, Identifiable, Sendable {
     public var serverAddedAt: Date? { series.serverAddedAt }
     /// Every chapter read, as far as the saved counts say: what the listing
     /// said (`SeriesSummary.isFinished`), or no unread chapters left (not
-    /// for Komga, whose unread count leaves out books in progress).
+    /// for Komga, whose unread count leaves out books in progress, nor when
+    /// the series is known to have no chapters, which may not have loaded).
     public var isFinished: Bool {
-        series.isFinished || (unreadChapters == 0 && series.countUnit != .book)
+        series.isFinished
+            || (unreadChapters == 0 && series.countUnit != .book && (series.chapterCount ?? 1) > 0)
     }
 
     public init(series: SeriesSummary, addedAt: Date, latestChapterAt: Date? = nil, unreadChapters: Int? = nil) {

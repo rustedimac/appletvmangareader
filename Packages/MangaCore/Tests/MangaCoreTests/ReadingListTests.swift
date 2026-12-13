@@ -255,6 +255,12 @@ final class ReadingListTests: XCTestCase {
         s.setReadingListDefaultSkipsFinished(true, profile: me)
         XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.skipsFinished, "the built-in default isn't saved")
 
+        // No unread chapters but none known at all: not finished.
+        var empty = series[2]
+        empty.unreadChapters = 0
+        empty.chapterCount = 0
+        XCTAssertFalse(ListedSeries(series: empty, addedAt: t0, unreadChapters: 0).isFinished)
+
         // Every series finished: Start Reading still opens the first.
         let all = s.createReadingList(named: "Done", profile: me, now: t0)!.id
         s.setSeries(done[1], inReadingList: all, true, profile: me, now: t0)
