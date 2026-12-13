@@ -19,6 +19,7 @@ mkdir -p "$logdir"
 blocked=0
 
 while read -r lref lsha rref rsha; do
+  case "$lref" in refs/heads/*) ;; *) continue ;; esac       # branches only, not tags
   [ "$lsha" = "$zero" ] && continue                          # deleting a branch
   base=$(git merge-base "$lsha" origin/main 2>/dev/null) || continue
   [ "$base" = "$lsha" ] && continue                          # nothing new over main
@@ -26,6 +27,7 @@ while read -r lref lsha rref rsha; do
   if [ ! -s "$report" ]; then
     echo "ponytail: reviewing ${lref#refs/heads/} ($(git rev-list --count "$base..$lsha") commits since main), this takes a few minutes..." >&2
     prompt="/ponytail-review the commits $base..$lsha of this repository (git diff $base $lsha); ignore uncommitted files. Must fix means a real bug, crash, security hole or data loss, with a concrete case. After the report print one last line, exactly 'PONYTAIL-GATE: BLOCK' if there is any Must fix finding, otherwise 'PONYTAIL-GATE: PASS'."
+    # shortcut: git diff/log/show --output=<file> can still write a file; fine while only our own threads' commits are reviewed.
     # stdin is git's ref list, so claude reads /dev/null; perl alarm = timeout without coreutils.
     env -u CLAUDECODE perl -e 'alarm shift; exec @ARGV' "${PONYTAIL_TIMEOUT:-540}" \
       claude -p "$prompt" ${PONYTAIL_MODEL:+--model "$PONYTAIL_MODEL"} \
