@@ -545,10 +545,13 @@ public extension AppState {
     /// The Favorites that match a smart list's rules, in the order they
     /// were favorited (a smart list's "List Order"); "Added" is when each
     /// was favorited. A favorite whose series page hasn't loaded yet has
-    /// only its authors to go on.
+    /// only its authors and unread count to go on, so it is left out of a
+    /// list whose rules ask about anything else (otherwise it would pass
+    /// every "is not" rule).
     private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite]) -> [ListedSeries] {
         favorites.compactMap { f in
             let unread = f.unreadChapters ?? f.series.unreadChapters ?? f.series.unreadCount
+            guard f.facts != nil || !rules.needsDetails else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             guard rules.matches(facts, unread: unread) else { return nil }
             return ListedSeries(series: f.series, addedAt: f.addedAt, latestChapterAt: f.latestChapterAt,

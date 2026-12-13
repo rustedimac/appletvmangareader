@@ -266,6 +266,12 @@ public struct SmartListRules: Codable, Hashable, Sendable {
         }
     }
 
+    /// Whether a complete rule looks at a detail only the series page
+    /// gives (anything but author and unread chapters).
+    public var needsDetails: Bool {
+        rules.contains { $0.isComplete && $0.field != .author && $0.field != .unread }
+    }
+
     /// The rules in one line for the list's page: "From Favorites where
     /// Genre is Mystery and Rating at least 4", with "up to 25 series" when
     /// limited. Rules still being filled in are left out, as in matching.

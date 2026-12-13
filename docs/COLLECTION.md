@@ -241,7 +241,8 @@ Library.
   holds no series of its own; it shows the profile's Favorites that match,
   judged on the details saved with each favorite when its series page loads
   (`Favorite.facts`: authors, genres, tags, language, status, rating, age
-  rating; a favorite not loaded yet has only its authors). The page shows
+  rating, synced with the favorite; a favorite not loaded yet matches only
+  rules on authors and unread chapters). The page shows
   the rules in one line under the count. Its sort menu has no List Order and
   calls the date added "Favorited"; it has no Move, Reorder or Remove from
   List, and Add to List doesn't offer it. A limit keeps the first series in
