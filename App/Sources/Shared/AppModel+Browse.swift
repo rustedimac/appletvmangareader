@@ -103,6 +103,7 @@ extension AppModel {
             fill: { try await client.withAuthors($0, in: category) },
             progress: progress,
             save: { whole in
+                guard filter.readProgress == .any else { return }
                 // shortcut: keeps up to 4 libraries' lists (each up to 50,000 series), then starts over; evict the oldest if people switch among more.
                 if wholeCategories[key] == nil, wholeCategories.count >= 4 { wholeCategories.removeAll() }
                 wholeCategories[key] = whole
