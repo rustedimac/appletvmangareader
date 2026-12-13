@@ -44,6 +44,9 @@ public enum WholeCategory {
     /// Requests in flight at once, on servers that can open any page
     /// (`MangaServer.loadsPagesInParallel`).
     public static let parallelPages = 4
+    /// Requests in flight until the category has shown it's big (more than
+    /// `rampPages` pages), so a small one asks for few pages past its end.
+    static let rampPages = 3
     /// Pages in a row with nothing new before loading stops. A content
     /// filter answers for a hidden page with the next shown one
     /// (`ContentFilteredServer.maxSkippedPages`), so a run of hidden pages
@@ -55,7 +58,7 @@ public enum WholeCategory {
     public static let lifetime: TimeInterval = 3600
 
     /// Every page from 1 through `fetch(page, pageSize)`: the first alone,
-    /// then up to `parallel` at once. Pages are added in order: repeats are
+    /// then 2 at once, then up to `parallel` once `rampPages` have come. Pages are added in order: repeats are
     /// dropped, and a page that ends the category, or `maxRepeatedPages`
     /// in a row with nothing new (a feed whose next link loops, a server
     /// that ignores the page number), stops it; pages asked for past it are
@@ -92,7 +95,8 @@ public enum WholeCategory {
                 }
                 await progress(min(all.count, maxItems))
                 // Ask ahead while the pages in flight could still fit.
-                while hasMore, next - taken < max(1, parallel), all.count + (next - taken) * pageSize < maxItems {
+                let window = taken > rampPages ? max(1, parallel) : min(max(1, parallel), 2)
+                while hasMore, next - taken < window, all.count + (next - taken) * pageSize < maxItems {
                     try Task.checkCancellation()
                     ask()
                 }

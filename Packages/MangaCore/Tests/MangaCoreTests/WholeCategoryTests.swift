@@ -49,6 +49,18 @@ final class WholeCategoryTests: XCTestCase {
         XCTAssertEqual(reported, reported.sorted(), "progress only grows")
     }
 
+    /// A small library asks for 2 pages after the first, not 4, so it asks
+    /// for at most one page past its end.
+    func testSmallLibraryAsksForFewPagesPastTheEnd() async throws {
+        let server = FakeServer(total: 300)
+        let result = try await WholeCategory.load(pageSize: 200) { try await server.page($0, $1) }
+        XCTAssertEqual(result.series.count, 300)
+        let most = await server.mostInFlight
+        let requested = await server.requested
+        XCTAssertLessThanOrEqual(most, 2)
+        XCTAssertEqual(requested.sorted(), [1, 2, 3])
+    }
+
     func testOnePageAtATimeWhenTheServerCantJump() async throws {
         let server = FakeServer(total: 450)
         let result = try await WholeCategory.load(pageSize: 200, parallel: 1) { try await server.page($0, $1) }

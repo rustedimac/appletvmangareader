@@ -681,6 +681,9 @@ private struct CategoryGridView: View {
     @State private var wholeLoaded: Int? = 0
     /// The category had more than `WholeCategory.maxItems` series.
     @State private var truncated = false
+    /// The whole category has taken over a second: say how far it got,
+    /// rather than flash the line for a load that's done at once.
+    @State private var showsWholeProgress = false
     @State private var isJumping = false
     #if os(iOS)
     /// Where and when the index last scrolled.
@@ -781,6 +784,11 @@ private struct CategoryGridView: View {
                 // the category in title order once, shuffle or sort it,
                 // page through it here.
                 if shuffled == nil {
+                    let reveal = Task {
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        if !Task.isCancelled { showsWholeProgress = true }
+                    }
+                    defer { reveal.cancel() }
                     let whole = try await model.wholeCategory(server, category, filter: filter,
                                                               authors: sort == .authorAscending) { wholeLoaded = $0 }
                     truncated = whole.truncated
@@ -800,9 +808,10 @@ private struct CategoryGridView: View {
 
     /// "Loading 4,200 of 10,000 series…" while Random or Author order loads
     /// the whole category: the total only without a filter, as the
-    /// library's count counts everything; nil before the first page.
+    /// library's count counts everything; nil before the first page and
+    /// in the first second.
     private var wholeProgress: String? {
-        guard shuffled == nil, sort == .random || sort == .authorAscending else { return nil }
+        guard showsWholeProgress, shuffled == nil, sort == .random || sort == .authorAscending else { return nil }
         guard let loaded = wholeLoaded else { return "Finding authors…" }
         guard loaded > 0 else { return nil }
         if filter.isEmpty, let total = model.libraryStats(for: server)?.seriesCount(in: category.id), total >= loaded {
