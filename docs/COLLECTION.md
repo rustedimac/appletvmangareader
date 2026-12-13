@@ -225,7 +225,14 @@ Library.
   it is given its own (Use Default goes back). Start Reading, above the sort
   row, opens the first series in the list's sort at the chapter its Continue
   button would (`PlayReaderView`, asking for the parental PIN first on a
-  Blurred series).
+  Blurred series), passing over finished series (every chapter read) unless
+  the list says otherwise; when every series is finished it opens the first
+  (`AppState.readingListStart`). More > Start Reading picks Skip or Include
+  Finished Series for one list, or Use Default.
+- **Settings > Lists** (`ListsSettingsSection`, per profile): the default
+  Sort and Order of lists that don't pick their own, and Start Reading Skips
+  Finished Series (on unless turned off). Both sync (`readingListSort`,
+  `readingListSkipsFinished`).
 - **Moving series by hand**: while the list is in List Order, holding a
   poster on its page offers Move (Move to Top, Move Up, Move Down, Move to
   Bottom, as the page shows the list, so Up is toward the top in either

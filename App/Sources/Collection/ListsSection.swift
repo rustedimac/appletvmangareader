@@ -288,6 +288,7 @@ struct ListPage: View {
                     Label("Duplicate", panelImage: "plus.square.on.square")
                 }
                 .accessibilityIdentifier("list.more.duplicate")
+                startReadingPicker
                 #if os(iOS)
                 // Apple TV moves series from their hold menu.
                 if !list.items.isEmpty {
@@ -316,6 +317,25 @@ struct ListPage: View {
         }
         .padding(.top, platformValue(tv: 20, touch: Space.s))
         .tvFocusSection()
+    }
+
+    /// More > Start Reading: whether Start Reading passes over finished
+    /// series on this list, or follows Settings > Lists (Use Default, which
+    /// says what the default is).
+    private var startReadingPicker: some View {
+        Picker(selection: Binding(get: { model.listOwnSkipsFinished(id) },
+                                  set: { skips in
+                                      let model = self.model, id = self.id
+                                      Task { @MainActor in model.setListSkipsFinished(skips, list: id) }
+                                  })) {
+            Text("Use Default (\(model.listDefaultSkipsFinished ? "Skip" : "Include"))").tag(Bool?.none)
+            Text("Skip Finished Series").tag(Bool?.some(true))
+            Text("Include Finished Series").tag(Bool?.some(false))
+        } label: {
+            Label("Start Reading", panelImage: "play.fill")
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("list.more.startReading")
     }
 }
 
