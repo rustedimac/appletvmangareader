@@ -142,6 +142,13 @@ final class WholeCategoryTests: XCTestCase {
                                                   fill: { _ in XCTFail("no lookup for Random"); return [] }, save: { saved = $0 })
         XCTAssertEqual(lookups, 2)
         XCTAssertEqual(random.series[0].authors, ["Ana Lis"])
+
+        // An hour later the list loads again, so new series show.
+        let later = Date().addingTimeInterval(WholeCategory.lifetime + 1)
+        _ = try await WholeCategory.list(cached: saved, now: later, authors: false,
+                                         fetch: { try await server.page($0, $1) }, fill: { $0 }, save: { saved = $0 })
+        let again = await server.requested
+        XCTAssertEqual(again, [1, 1], "loaded again after the lifetime")
     }
 
     func testAFailedPageFailsTheLoad() async {

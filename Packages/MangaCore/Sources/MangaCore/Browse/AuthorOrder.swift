@@ -49,6 +49,10 @@ public enum WholeCategory {
     /// (`ContentFilteredServer.maxSkippedPages`), so a run of hidden pages
     /// repeats one page; a feed whose next link loops repeats forever.
     static let maxRepeatedPages = ContentFilteredServer.maxSkippedPages + 1
+    /// How long a loaded list is used again: a browsing session, going back
+    /// and switching sorts, but new series show within the hour on an
+    /// Apple TV left running for days.
+    public static let lifetime: TimeInterval = 3600
 
     /// Every page from 1 through `fetch(page, pageSize)`: the first alone,
     /// then up to `parallel` at once. Pages are added in order: repeats are
@@ -98,23 +102,23 @@ public enum WholeCategory {
         return (Array(all.prefix(maxItems)), all.count > maxItems || (all.count == maxItems && hasMore))
     }
 
-    /// `cached`, else the category loaded with `load`, with the authors the
+    /// `cached` while under `lifetime` old, else the category loaded with `load`, with the authors the
     /// listing left out filled in by `fill` when `authors`. Authors are a
     /// nicety: a failed lookup still returns what's known, and the next
     /// call tries again. `save` gets each new state, to keep for next time;
     /// `progress` gets the series loaded so far, then nil while authors are
     /// looked up.
-    public static func list(cached: WholeCategoryList?, authors: Bool, parallel: Int = parallelPages,
+    public static func list(cached: WholeCategoryList?, now: Date = Date(), authors: Bool, parallel: Int = parallelPages,
                             fetch: @escaping @Sendable (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>,
                             fill: ([SeriesSummary]) async throws -> [SeriesSummary],
                             progress: @MainActor (Int?) -> Void = { _ in },
                             save: @MainActor (WholeCategoryList) -> Void) async throws -> WholeCategoryList {
         var whole: WholeCategoryList
-        if let cached {
+        if let cached, now.timeIntervalSince(cached.loadedAt) < lifetime {
             whole = cached
         } else {
             let loaded = try await load(parallel: parallel, fetch: fetch, progress: { progress($0) })
-            whole = WholeCategoryList(series: loaded.series, truncated: loaded.truncated)
+            whole = WholeCategoryList(series: loaded.series, truncated: loaded.truncated, loadedAt: now)
             await save(whole)
         }
         guard authors, !whole.hasAuthors else { return whole }
@@ -136,11 +140,13 @@ public struct WholeCategoryList: Sendable {
     public var truncated: Bool
     /// Authors the listing left out were filled in.
     public var hasAuthors = false
+    public var loadedAt: Date
 
-    public init(series: [SeriesSummary], truncated: Bool, hasAuthors: Bool = false) {
+    public init(series: [SeriesSummary], truncated: Bool, hasAuthors: Bool = false, loadedAt: Date = Date()) {
         self.series = series
         self.truncated = truncated
         self.hasAuthors = hasAuthors
+        self.loadedAt = loadedAt
     }
 }
 

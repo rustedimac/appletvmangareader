@@ -254,8 +254,8 @@ final class AppModel {
     var shuffleSeeds: [String: UInt64] = [:]
     /// The seed libraries use until they're reshuffled.
     @ObservationIgnored let launchShuffleSeed = RandomOrder.newSeed()
-    /// Whole categories loaded for the Random and Author sorts, this run
-    /// only (`AppModel.wholeCategory`).
+    /// Whole categories loaded for the Random and Author sorts, kept an
+    /// hour (`AppModel.wholeCategory`).
     @ObservationIgnored var wholeCategories: [String: WholeCategoryList] = [:]
 
     /// Changes whenever what the browse screens load from servers could:

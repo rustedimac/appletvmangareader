@@ -81,9 +81,10 @@ extension AppModel {
     // MARK: Whole category (Random and Author order)
 
     /// The category's series in title order, for the sorts no server can
-    /// page through (Random, Author). Loaded once a run for each login,
-    /// content filter and library filter, so going back to the library or
-    /// switching between the two sorts doesn't load it again. With
+    /// page through (Random, Author). Kept for an hour
+    /// (`WholeCategory.lifetime`) for each login, content filter and
+    /// library filter, so going back to the library or switching between
+    /// the two sorts doesn't load it again. With
     /// `authors`, authors the listing left out are filled in too.
     /// `progress` gets the series loaded so far, then nil while authors
     /// are looked up.
