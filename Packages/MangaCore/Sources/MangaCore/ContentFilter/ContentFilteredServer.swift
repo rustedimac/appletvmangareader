@@ -283,7 +283,7 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         let seen = await inBatches(Array(suspects)) { name -> String? in
             let found = (try? await base.search(name)) ?? []
             let visible = found.contains { s in
-                !hidden.contains(s.id) && (s.authors.map { $0.contains { LibraryFilter.fold($0).contains(name) } } ?? true)
+                !hidden.contains(s.ref.seriesID) && (s.authors.map { $0.contains { LibraryFilter.fold($0).contains(name) } } ?? true)
             }
             return visible ? name : nil
         }
