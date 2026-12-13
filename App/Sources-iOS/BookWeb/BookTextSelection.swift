@@ -46,6 +46,9 @@ extension BookWebSection {
     if (!extend || !window.atoHeld) {
         selection.removeAllRanges();
         selection.addRange(caret);
+        // One letter on first, so a hold at a word's very start picks that
+        // word, not the one before.
+        selection.modify('move', 'forward', 'character');
         selection.modify('move', 'backward', 'word');
         selection.modify('extend', 'forward', 'word');
         if (selection.rangeCount === 0) return null;
@@ -80,6 +83,8 @@ extension BookReaderSession {
         guard let web = currentWebSection else { return }
         let local = view.convert(point, to: web.webView)
         guard let picked = await web.selectText(at: local, extend: extend) else { return }
+        // A light tap once the first word is picked.
+        if textSelection == nil { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
         textSelection = picked
     }
 
@@ -170,7 +175,6 @@ struct BookTextHoldLayer: UIViewRepresentable {
         view.onBegin = {
             session.textSelection = nil
             session.isSelectingText = true
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
         view.onPress = { [weak view] point, extend in
             guard let view else { return }

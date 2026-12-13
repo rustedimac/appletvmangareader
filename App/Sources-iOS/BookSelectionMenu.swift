@@ -4,7 +4,7 @@ import MangaCore
 
 /// What a hold on book text picked: the lines tinted, and once the finger
 /// lifts, a small glass menu above them (below when they're near the top):
-/// Copy, Look Up (the system dictionary) and Share. A tap anywhere else,
+/// Copy, Look Up (the app's own panel, as from the Word List) and Share. A tap anywhere else,
 /// a page turn or a new hold drops the pick.
 struct BookSelectionOverlay: View {
     let session: BookReaderSession
@@ -32,7 +32,7 @@ struct BookSelectionOverlay: View {
         }
         .animation(.easeOut(duration: 0.15), value: session.isSelectingText)
         .sheet(isPresented: Binding(get: { lookUp != nil }, set: { if !$0 { lookUp = nil } })) {
-            if let lookUp { BookDictionaryView(term: lookUp).ignoresSafeArea() }
+            if let lookUp { BookLookupSheet(text: lookUp) }
         }
     }
 
@@ -80,13 +80,40 @@ struct BookSelectionOverlay: View {
     }
 }
 
-/// The system dictionary for a word or phrase.
-private struct BookDictionaryView: UIViewControllerRepresentable {
-    let term: String
+/// Look Up on book text: the panel the image readers and the Word List
+/// use (readings, translation, Add to Word List), in a sheet.
+private struct BookLookupSheet: View {
+    let text: String
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var lookup: LookupSession?
+    @State private var dictionary = LookupModel.shared
 
-    func makeUIViewController(context: Context) -> UIReferenceLibraryViewController {
-        UIReferenceLibraryViewController(term: term)
+    var body: some View {
+        Group {
+            if let lookup {
+                LookupPanel(lookup: lookup, onClose: { dismiss() })
+            } else {
+                Color.clear
+            }
+        }
+        .background(Color(.systemGroupedBackground))
+        .presentationDetents([.medium, .large]) // sheet-ok: Look Up on book text, as the Word List's
+        .presentationDragIndicator(.visible)
+        .accessibilityIdentifier("book.selection.lookUpPanel")
+        .task {
+            let session = LookupSession(isGuest: model.isGuest)
+            session.languageSetting = model.defaultReaderSettings.lookUpLanguage
+            session.onChooseLanguage = { [model] language in
+                model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
+            }
+            session.show(text: text)
+            lookup = session
+        }
+        // The dictionary finished downloading from the panel's prompt.
+        .onChange(of: dictionary.isReady) { _, ready in
+            if ready, let lookup, lookup.selection == nil { lookup.show(text: text) }
+        }
+        .onDisappear { lookup?.dismiss() }
     }
-
-    func updateUIViewController(_ controller: UIReferenceLibraryViewController, context: Context) {}
 }

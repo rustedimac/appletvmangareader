@@ -344,7 +344,8 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   with WebKit's word breaking; dragging on stretches the pick from that
   word. The page script returns the text and its line boxes, which the
   reader tints itself. On lift a glass menu sits above the lines: Copy,
-  Look Up (the system dictionary) and Share. A tap, a page turn or a new
+  Look Up (the app's Look Up panel, as from the Word List) and Share. A
+  tap, a page turn or a new
   hold drops the pick; while a finger holds text, swipes don't turn or
   close.
 - **VoiceOver.** `book.page` reads the text on the screen page. Each
