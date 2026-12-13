@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ChapterGridUITests
+Commit: 056c4fada9341377d895cdf19600d9bb98f3c935
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49107645037
+Tests passed: yes
