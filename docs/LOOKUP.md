@@ -100,6 +100,38 @@ Word List with the page it came from (docs/WORD_LIST.md). The button shows the
 Word List's book, filled once saved; its label says Saved, or Add This Page
 when the word was saved from another page.
 
+## Share Panel and Share Text
+
+- **Share Panel**, the button beside Save Phrase in the Look Up panel, opens a crop screen on the page around the held bubble
+  (`SharePanelEditor`). A frame sits around the bubble with room to spare
+  (half the bubble's shorter side on every side, at least 0.08 of the page
+  width, and at least 0.4 of the page wide and tall), kept on the page.
+  Drag a corner to resize it (never below 0.12 of the page width) or drag
+  inside it to move it (`SharePanelCrop` in MangaCore). The crop is taken
+  from the page picture itself at full resolution, not from the screen, so
+  zoom and split pages don't matter. On a vertical-reader page taller than
+  two widths the crop screen shows a window 1.5 page widths tall around the
+  bubble. The frame doesn't look for the panel's drawn border yet.
+- **Sentence** and **Word** under the picture choose what the card carries
+  besides the crop: the bubble's sentence (on by default) and the selected
+  word with its reading and first meanings (off by default).
+- **Share** makes the card (`ShareCard`): the crop framed by the logo's
+  corner brackets, the chosen text, "Series · Chapter · p. N", and the
+  ato。 mark, on the brand's midnight ground with ivory text whatever the
+  app's appearance. It is a 1080 px wide PNG with no link, no address and no
+  other data, handed to the system share sheet. Sharing closes the crop
+  screen; Cancel goes back to the panel.
+- **Share Text**, in the sentence's long-press menu beside Copy Sentence,
+  shares the bubble's sentence as plain text.
+
+Any page the reader can open can be shared this way; nothing else is
+checked. Apple TV has no Look Up and no Share. Share Panel asks the feature
+gate (`FeatureAccess`, `.sharePanel`), which every build answers
+"unlocked"; UI tests pass `-featureGate locked` to see the locked state: the
+button is gone and the sentence's menu says so in one line. UI tests pass
+`-sharePanelCardPreview` to show the finished card on screen in place of the
+share sheet, which runs outside the app and doesn't show in screenshots.
+
 ## Target language
 
 Everything in the panel can be in another language than English (John,
@@ -346,6 +378,21 @@ unpacked as a stream, its SHA-256 checked, and it must open as a
 dictionary before it replaces the installed one; a bad download leaves the
 working dictionary alone. Until the first release is published the app
 says "Dictionary isn't available yet. Try again later."
+
+**Signed releases.** The checksum comes from the same release as the file,
+so on its own it only catches a damaged download. Every manifest (the
+dictionary's, each meaning language's and the stroke order's) also carries
+an Ed25519 `signature` of its schema, version, file name, size and SHA-256
+(`LookupDictionaryManifest.signedText`), so it vouches for the database
+too. The release build signs them with `tools/learner-dict/sign_manifests.py`
+using the secret `LOOKUP_SIGNING_KEY` of `ato-reader-downloads`, and checks
+each signature against `tools/learner-dict/signing-key.pub` first, so a
+wrong secret fails the build. The app holds the same public key
+(`LookupDictionaryRelease.signingKey`) and refuses a downloaded manifest
+without a good signature (`verifiedManifest`, shown as a bad download; the
+installed dictionary keeps working). A new key needs an app update with the
+new public key. A copy of the private key is in the maintainer's login
+keychain.
 
 ### Meanings in other languages
 

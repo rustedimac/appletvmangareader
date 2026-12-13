@@ -173,7 +173,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                   query: ["pageNumber": "1", "pageSize": String(limit)],
                                   body: filter)
             }
-            return Array(items.map { summary($0, feedDate: $0.created) }.scoped(to: categoryScope).prefix(limit))
+            return Array(items.map { summary($0, feedDate: $0.createdUtc ?? $0.created) }.scoped(to: categoryScope).prefix(limit))
         case .recentlyUpdated:
             // Kavita returns a fixed-size list with no library filter.
             let items: [KavitaRecentlyUpdatedDTO] = try await withAuth {
@@ -263,7 +263,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                         seriesFormat: ContentFormat(kavitaFormat: series.format))
             )
             // Kavita sends 0001-01-01 for "never".
-            detail.latestChapterAt = Self.realDate(series.lastChapterAdded)
+            detail.latestChapterAt = Self.realDate(series.lastChapterAddedUtc ?? series.lastChapterAdded)
             detail.webLinks = Self.webLinks(metadata?.webLinks)
             detail.tags = metadata?.tags?.map(\.title)
             detail.language = metadata?.language
@@ -479,7 +479,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     pageCount: pages,
                     lastPageRead: max(0, min(read, max(pages - 1, 0))),
                     isRead: pages > 0 && read >= pages,
-                    updatedAt: dto.lastModifiedUtc ?? dto.created,
+                    updatedAt: realDate(dto.lastModifiedUtc) ?? realDate(dto.createdUtc) ?? realDate(dto.created),
                     format: dto.files?.lazy.compactMap { ContentFormat(kavitaFormat: $0.format) }.first ?? seriesFormat,
                     // Kept for unread chapters too: "mark unread" elsewhere
                     // must beat an older change queued here (an unread
