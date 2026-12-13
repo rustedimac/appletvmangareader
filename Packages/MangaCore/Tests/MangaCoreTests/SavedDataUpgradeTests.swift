@@ -201,6 +201,9 @@ enum SavedFormats {
         // Built on the server-dates fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-13-smart-lists",
+        // Adds Random to the Favorites sort, with its shuffle `seed`. Built
+        // on the smart-lists fixture.
+        "appstate-v1-2026-12-13-favorites-random",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -604,6 +607,13 @@ final class SavedDataUpgradeTests: XCTestCase {
         let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
         XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
                                           language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
+    /// Favorites in Random order keep their shuffle after a restart.
+    func testFavoritesRandomSurvivesARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-favorites-random"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .random, ascending: true, seed: 8675310))
     }
 
     /// Fails when the code saves a field the newest fixture doesn't have:

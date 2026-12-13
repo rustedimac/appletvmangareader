@@ -147,6 +147,12 @@ extension AppModel {
         update { $0.setFavoritesSort(sort, profile: profile) }
     }
 
+    /// Shuffle: Random order with a new seed.
+    func shuffleFavorites() {
+        let profile = activeProfile.id
+        update { $0.shuffleFavorites(profile: profile) }
+    }
+
     /// The Favorites tab's series in the profile's chosen order.
     var sortedFavorites: [Favorite] {
         state.sorted(favorites, profile: activeProfile.id)
