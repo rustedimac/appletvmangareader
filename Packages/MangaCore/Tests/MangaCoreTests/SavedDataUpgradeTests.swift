@@ -251,6 +251,9 @@ enum SavedFormats {
         // dropped: the series follows the default again (a view choice,
         // not data).
         "profileData.*.browse.seriesBookmarksSection.*",
+        // Likewise a series' chapter layout (Grid or List) this build doesn't
+        // know: the series shows the default layout again.
+        "profileData.*.browse.seriesChapterLayout.*",
         // A recent search of a kind this build doesn't know is skipped: the
         // list is a convenience, and the rest of it stays.
         "profileData.*.search.recents[].kind",
