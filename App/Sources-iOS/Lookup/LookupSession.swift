@@ -275,6 +275,11 @@ final class LookupSession {
         if sources.count > Self.maxSources { sources.removeFirst(sources.count - Self.maxSources) }
     }
 
+    /// The kept picture of a page on screen (Share Panel crops from it).
+    func picture(of page: String) -> Source? {
+        sources.last(where: { $0.page == page })?.source
+    }
+
     /// Reads a whole page that came on screen, for VoiceOver only: its
     /// bubbles become elements that look up their words (`LookupPageOverlay`).
     func recognizeForVoiceOver(page: String) async {

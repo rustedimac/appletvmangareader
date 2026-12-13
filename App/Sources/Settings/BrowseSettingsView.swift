@@ -91,10 +91,12 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("browse.showsPercent")
                 Toggle("Show Author", isOn: binding(\.showsAuthor))
                     .accessibilityIdentifier("browse.showsAuthor")
+                Toggle("Show Favorite Mark", isOn: binding(\.showsFavoriteMark))
+                    .accessibilityIdentifier("browse.showsFavoriteMark")
             } header: {
                 SettingsHeader("Posters")
             } footer: {
-                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
+                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection. Show Favorite Mark puts a heart in the top left corner of your favorites' posters.")
             }
 
             Section {
@@ -228,7 +230,11 @@ struct BrowseSettingsView: View {
                     model.updateBrowse { $0.showsAuthor.toggle() }
                 }
                 .accessibilityIdentifier("browse.showsAuthor")
-                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
+                PanelValueRow(title: "Show Favorite Mark", isOn: model.browsePreferences.showsFavoriteMark) {
+                    model.updateBrowse { $0.showsFavoriteMark.toggle() }
+                }
+                .accessibilityIdentifier("browse.showsFavoriteMark")
+                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection. Show Favorite Mark puts a heart in the top left corner of your favorites' posters.")
 
                 Text("Series Pages")
                     .sectionLabelStyle()

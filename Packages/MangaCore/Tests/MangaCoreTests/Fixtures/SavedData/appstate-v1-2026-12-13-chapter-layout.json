@@ -257,6 +257,7 @@
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": true
         },
         "showsAuthor": false,
+        "showsFavoriteMark": false,
         "showsProgressPercent": false
       },
       "defaultReaderSettings": {

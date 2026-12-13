@@ -189,13 +189,17 @@ enum SavedFormats {
         // marked Adult in Content & PIN). Built on the see-all-list
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-12-adult",
+        // Adds browse's `showsFavoriteMark` (Show Favorite Mark: a heart on
+        // favorites' posters, saved only when off). Built on the adult
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-favorite-mark",
         // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
-        // by Volume on series pages). Built on the content-levels fixture,
+        // by Volume on series pages). Built on the favorite-mark fixture,
         // so the newest covers everything.
-        "appstate-v1-2026-12-12-group-by-volume",
+        "appstate-v1-2026-12-13-group-by-volume",
         // Adds `chapterLayout` and `seriesChapterLayout` to browse (Chapter
         // Layout: chapters as a grid of covers). Built on the group-by-volume
-        // fixture with the see-all-list and adult fields, so the newest covers everything.
+        // fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-chapter-layout",
     ]
     static var newestAppState: String { appStateFixtures.last! }
