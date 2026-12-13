@@ -23,8 +23,8 @@ public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
         case .titleAscending: return "Title A–Z"
         case .titleDescending: return "Title Z–A"
         case .authorAscending: return "Author A–Z"
-        case .recentlyAdded: return "Recently Added"
-        case .recentlyUpdated: return "Recently Updated"
+        case .recentlyAdded: return "Newly Added"
+        case .recentlyUpdated: return "Newly Updated"
         case .recentlyRead: return "Recently Read"
         case .random: return "Random"
         }

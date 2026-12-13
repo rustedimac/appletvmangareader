@@ -164,7 +164,9 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                   query: ["pageNumber": "1", "pageSize": String(fetch), "libraryId": String(single)],
                                   body: EmptyBody())
             }
-            return Array(items.map { summary($0, feedDate: $0.latestReadDate) }.scoped(to: categoryScope).prefix(limit))
+            let zone = Self.serverZone(items)
+            return Array(items.map { summary($0, feedDate: Self.readDate($0.latestReadDate, zone: zone)) }
+                .scoped(to: categoryScope).prefix(limit))
         case .newlyAdded:
             var filter = KavitaFilterV2()
             if let libraries { filter.statements = [KavitaFilterV2.libraries(libraries)] }
@@ -263,7 +265,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                         seriesFormat: ContentFormat(kavitaFormat: series.format))
             )
             // Kavita sends 0001-01-01 for "never".
-            detail.latestChapterAt = Self.realDate(series.lastChapterAddedUtc ?? series.lastChapterAdded)
+            detail.latestChapterAt = Self.realDate(series.lastChapterAddedUtc) ?? Self.realDate(series.lastChapterAdded)
             detail.webLinks = Self.webLinks(metadata?.webLinks)
             detail.tags = metadata?.tags?.map(\.title)
             detail.language = metadata?.language
@@ -414,10 +416,13 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             return max(0, pages - read)
         }()
         let title = (dto.localizedName?.isEmpty == false ? dto.localizedName : nil) ?? dto.name
-        return SeriesSummary(ref: ref(dto.id), title: title, coverURL: coverURL(seriesID: dto.id),
-                             unreadCount: unread, libraryID: dto.libraryId.map(String.init),
-                             pageCount: dto.pages, pagesRead: dto.pagesRead,
-                             format: ContentFormat(kavitaFormat: dto.format))
+        var s = SeriesSummary(ref: ref(dto.id), title: title, coverURL: coverURL(seriesID: dto.id),
+                              unreadCount: unread, libraryID: dto.libraryId.map(String.init),
+                              pageCount: dto.pages, pagesRead: dto.pagesRead,
+                              format: ContentFormat(kavitaFormat: dto.format))
+        s.serverAddedAt = Self.realDate(dto.created)
+        s.latestChapterAt = Self.realDate(dto.lastChapterAdded)
+        return s
     }
 
     /// `summary(_:)` with the date that orders a Home feed.
@@ -506,6 +511,34 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// chapters Kavita gives the same sort number (e.g. specials).
     static func chapterSortName(_ dto: KavitaChapterDTO) -> String {
         [dto.range, dto.title, dto.titleName].compactMap { $0 }.first { !$0.isEmpty } ?? ""
+    }
+
+    /// The series' `latestReadDate`: the server's clock time with no zone,
+    /// read in `zone` (`serverZone`). One with a zone is taken as sent.
+    static func readDate(_ text: String?, zone: TimeZone) -> Date? {
+        text.flatMap { DateParsing.parse($0, naiveZone: zone) }
+    }
+
+    /// The server's time zone, wherever this device is. Kavita doesn't name
+    /// it, but sends each series' `lastChapterAdded` in its clock and again
+    /// in UTC: each pair is the server's offset on that date. The first zone
+    /// (this device's, then every known one) that matches every pair is
+    /// used, so its daylight-saving rules convert each read time; zones that
+    /// agree on all the dates convert the same. With no pair, this device's.
+    /// shortcut: pairs only from one season can't tell a zone with daylight
+    /// saving from one without; a wrong guess is an hour off in the other
+    /// season for reads outside the app (reads here order by the app's own
+    /// time, `HomeSource.localReadDates`).
+    static func serverZone(_ items: [KavitaSeriesDTO]) -> TimeZone {
+        let seen = items.compactMap { item -> (at: Date, offset: Int)? in
+            guard let local = realDate(item.lastChapterAdded), let utc = realDate(item.lastChapterAddedUtc) else { return nil }
+            return (utc, Int((local.timeIntervalSince(utc) / 900).rounded()) * 900)
+        }
+        guard let newest = seen.max(by: { $0.at < $1.at }) else { return .current }
+        func fits(_ zone: TimeZone) -> Bool { seen.allSatisfy { zone.secondsFromGMT(for: $0.at) == $0.offset } }
+        if fits(.current) { return .current }
+        let named = TimeZone.knownTimeZoneIdentifiers.lazy.compactMap(TimeZone.init(identifier:))
+        return named.first(where: fits) ?? TimeZone(secondsFromGMT: newest.offset) ?? .current
     }
 
     /// Kavita sends `0001-01-01T00:00:00` for "never".

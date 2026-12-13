@@ -65,7 +65,7 @@ struct ResetParentalPINView: View {
                     .accessibilityIdentifier("pinReset.signIn")
                 } footer: {
                     if let error {
-                        SettingsFooter(error).foregroundStyle(.red).accessibilityIdentifier("pinReset.error")
+                        SettingsFooter(error).foregroundStyle(AppColor.errorText).accessibilityIdentifier("pinReset.error")
                     }
                 }
             } else {

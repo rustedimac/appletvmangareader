@@ -104,15 +104,20 @@ private struct PlaySeriesHost: ViewModifier {
     }
 }
 
-private struct PlayRequest: Identifiable {
+#endif
+
+/// A series to open the reader for: from Play on Apple TV, or a list's
+/// Start Reading.
+struct PlayRequest: Identifiable {
     let id = UUID()
     let series: SeriesSummary
 }
 
 /// Loads the series, then shows the reader at its Continue chapter, asking
-/// for the parental PIN first on a Blurred series. Menu while it loads, or
-/// on its message, goes back to where Play was pressed.
-private struct PlayReaderView: View {
+/// for the parental PIN first on a Blurred series. Menu (✕ on iPhone and
+/// iPad) while it loads, or on its message, goes back to where Play or
+/// Start Reading was pressed.
+struct PlayReaderView: View {
     let series: SeriesSummary
 
     @Environment(AppModel.self) private var model
@@ -186,4 +191,3 @@ private struct PlayReaderView: View {
         }
     }
 }
-#endif

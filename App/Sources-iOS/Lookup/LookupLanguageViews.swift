@@ -104,7 +104,7 @@ struct LookupTranslationResult: View {
 /// for (John, 2026-12-04: "shouldn't changing language also bring up that
 /// language's dictionary?"). Before the English meanings: why, and that
 /// language's own meanings (downloading, started by the pick) or, for a
-/// language JMdict has none in (Korean, Chinese, Italian, Portuguese…), the
+/// language no dictionary has meanings in (Chinese, Italian, Portuguese…), the
 /// meanings translated on this device as soon as its translation model is
 /// there, marked as machine translation. The English then folds away.
 struct LookupMeaningNote<English: View>: View {
@@ -118,6 +118,11 @@ struct LookupMeaningNote<English: View>: View {
     @State private var showsEnglish = false
 
     private var code: String? { LookupLanguage.jmdictCode(for: lookup.target) }
+    /// The meanings download failed (not published yet, or offline): translate meanwhile.
+    private var glossesFailed: Bool {
+        guard let code, case .failed = model.glossState(code) else { return false }
+        return true
+    }
 
     private var translated: Bool {
         if case .done = lookup.meaningTranslation { return true }
@@ -159,10 +164,10 @@ struct LookupMeaningNote<English: View>: View {
                 english()
             }
         }
-        .task(id: "\(lookup.target)|\(card.word)|\(card.senses.first?.glosses.first ?? "")") {
+        .task(id: "\(lookup.target)|\(card.word)|\(card.senses.first?.glosses.first ?? "")|\(glossesFailed)") {
             availability = await LookupTranslation.availability(from: LookupTranslation.english, to: lookup.target)
             // Installed: translate right away, nothing to ask.
-            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded,
+            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded || glossesFailed || lookup.isGuest,
                lookup.meaningTranslation == .none {
                 lookup.requestMeaningTranslation()
             }
