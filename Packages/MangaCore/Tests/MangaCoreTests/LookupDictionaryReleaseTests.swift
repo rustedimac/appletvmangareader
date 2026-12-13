@@ -126,6 +126,10 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         XCTAssertFalse(dictionary.hits("猫").isEmpty)
         XCTAssertEqual(try files.directory.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
         XCTAssertFalse(FileManager.default.fileExists(atPath: files.directory.appendingPathComponent("dictionary.sqlite.new").path))
+        // An update over an installed dictionary swaps it in place.
+        try files.install(compressed: download, manifest: manifest)
+        XCTAssertFalse(try LookupDictionary(path: files.database.path).hits("猫").isEmpty)
+        XCTAssertFalse(dictionary.hits("猫").isEmpty, "an open copy keeps working through the swap")
         files.remove()
         XCTAssertNil(files.installed)
         XCTAssertFalse(FileManager.default.fileExists(atPath: files.database.path))

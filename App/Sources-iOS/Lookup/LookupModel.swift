@@ -168,6 +168,13 @@ final class LookupModel {
         finder = nil
         files.remove()
         deleteStrokes()
+        // Meanings in other languages only work with the dictionary, and
+        // have no delete of their own: they go with it.
+        for code in Set(glossTasks.keys).union(glossStates.keys).union(glossDictionaries.keys) { deleteGlosses(code) }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        for name in names where name.hasPrefix("glosses-") {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
         update = nil
         lastUpdateError = nil
         state = .notInstalled

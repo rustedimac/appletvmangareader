@@ -270,8 +270,13 @@ public struct LookupDictionaryFiles: Sendable {
         } catch {
             throw LookupDictionaryInstallError.notADictionary
         }
-        try? fm.removeItem(at: database)
-        try fm.moveItem(at: staging, to: database)
+        // Swapped in one step: a crash or full disk never leaves no
+        // dictionary where the old one worked.
+        if fm.fileExists(atPath: database.path) {
+            _ = try fm.replaceItemAt(database, withItemAt: staging)
+        } else {
+            try fm.moveItem(at: staging, to: database)
+        }
         try JSONEncoder().encode(manifest).write(to: manifestFile, options: .atomic)
         var folder = directory
         var values = URLResourceValues()
