@@ -42,7 +42,7 @@ final class PosterCellTapUITests: XCTestCase {
     func testTitleOpensSeriesInCollection() {
         launch()
         let collection = tab("Collection")
-        XCTAssertTrue(collection.waitForExistence(timeout: 15), "No Collection tab")
+        XCTAssertTrue(collection.waitForExistence(slow: 15), "No Collection tab")
         collection.tap()
         checkTitleTapOpensSeries("Collection")
     }
@@ -52,7 +52,7 @@ final class PosterCellTapUITests: XCTestCase {
     /// series.
     private func checkTitleTapOpensSeries(_ when: String) {
         let poster = firstPoster
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters (\(when)):\n\(app.debugDescription)")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters (\(when)):\n\(app.debugDescription)")
         let frame = poster.frame
         let coverHeight = frame.width * 1.5
         // Two title lines at least sit under the cover inside the button.
@@ -60,9 +60,9 @@ final class PosterCellTapUITests: XCTestCase {
                              "The poster button stops at the cover (\(when)): \(frame)")
         for y in [coverHeight + 2, frame.height - 4] {
             let target = firstPoster
-            XCTAssertTrue(target.waitForExistence(timeout: 10), "No posters (\(when))")
+            XCTAssertTrue(target.waitForExistence(slow: 10), "No posters (\(when))")
             target.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.width / 2, dy: y)).tap()
-            XCTAssertTrue(app.descendants(matching: .any)["series.title"].waitForExistence(timeout: 10),
+            XCTAssertTrue(app.descendants(matching: .any)["series.title"].waitForExistence(slow: 10),
                           "A tap \(Int(y)) pt down the cell didn't open the series (\(when))")
             let back = app.backButton()
             XCTAssertTrue(back.exists, "No back button (\(when))")

@@ -30,12 +30,24 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
         public var title: String
         /// File name of the cover inside the covers folder, if there is one.
         public var coverFile: String?
-        /// Where the cover comes from, so the app can download it.
-        public var coverURL: URL?
+        /// Where the cover comes from, so the app can download it. In
+        /// memory only: never saved (see `CodingKeys`).
+        public var coverURL: URL? = nil
         /// Opens the series page.
         public var displayURL: URL
         /// Opens the reader.
         public var playURL: URL
+
+        /// `coverURL` is left out on purpose. Kavita cover URLs carry the
+        /// login's `?apiKey=`, and the snapshot is saved as plain JSON in
+        /// the App Group, where the Top Shelf extension (and anything else
+        /// signed into the group) can read it. The extension only needs
+        /// `coverFile`; the app downloads covers from the snapshot it just
+        /// built, before saving. A snapshot saved with a `coverURL` by an
+        /// older build decodes without it, and the next save replaces it.
+        enum CodingKeys: String, CodingKey {
+            case id, serverID, title, coverFile, displayURL, playURL
+        }
     }
 
     public struct Section: Codable, Hashable, Sendable {
@@ -54,7 +66,8 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
 
     public static let empty = TopShelfSnapshot(profileID: nil, sections: [])
 
-    /// Every cover the snapshot refers to.
+    /// Every cover the snapshot refers to. Only a snapshot built by `make`
+    /// has the cover URLs; a loaded one lists nothing here.
     public var covers: [(file: String, url: URL, serverID: UUID)] {
         var seen = Set<String>()
         var out: [(String, URL, UUID)] = []
@@ -73,7 +86,7 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     /// libraries/categories and Visible under `TopShelfSafety.filter` (the
     /// content levels made stricter: no adult or NSFW series, whatever the
     /// settings). `gates` must be each server's `seriesGate(for:)` for that
-    /// safety filter (`AppModel.topShelfGates`; `hidden` the older form,
+    /// safety filter (`TopShelfPublisher`; `hidden` the older form,
     /// server id to hidden series ids): a server missing from it lists
     /// nothing (fails closed, see `ContentVisibility`). A `isPrivate` profile (one that asks for
     /// its PIN to open) shows nothing, since the Top Shelf is on screen for

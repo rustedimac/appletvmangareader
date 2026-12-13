@@ -28,6 +28,18 @@ final class AnnotationToolPicker {
         // mustn't swap black and white for a dark page.
         picker.colorUserInterfaceStyle = .light
         picker.showsDrawingPolicyControls = false
+        startRed()
+    }
+
+    /// The first tool is a red pen (John, 2026-12-07): white or black ink
+    /// gets lost in manga's white paper and black linework. Set once; after
+    /// that the picker remembers the person's own choice.
+    private func startRed() {
+        let key = "\(Self.autosaveName).redDefault"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let red = UIColor.systemRed.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        picker.selectedTool = PKInkingTool(.pen, color: red)
+        UserDefaults.standard.set(true, forKey: key)
     }
 
     /// UI tests start from the picker's defaults.

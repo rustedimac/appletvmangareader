@@ -70,8 +70,28 @@ public enum PosterServerLabel: String, Codable, CaseIterable, Sendable, Identifi
     }
 }
 
-/// The order of Home rows, which are hidden, and how servers are shown,
-/// per profile.
+/// How Home draws the Continue Reading row (John, 2026-12-04: "I like
+/// that iteration of continue reading, but I also prefer the original way.
+/// Should be something a user can decide").
+public enum ContinueReadingStyle: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// Covers, like every other Home row. The default.
+    case posters
+    /// Wide cards: a small cover, the chapter and page the profile is on,
+    /// how much of the chapter is left, and Resume (`ContinueCard`).
+    case card
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .posters: return "Posters"
+        case .card: return "Card"
+        }
+    }
+}
+
+/// The order of Home rows, which are hidden, how Continue Reading is drawn
+/// and how servers are shown, per profile.
 public struct HomeLayout: Codable, Hashable, Sendable {
     /// Rows in display order. Kinds missing here (added in a later
     /// version) are put back in their default place by `rows`.
@@ -81,19 +101,23 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     public var serverRows: HomeServerRows
     /// Where posters name their server when a row or grid mixes servers.
     public var serverLabel: PosterServerLabel
+    /// Posters (default) or cards for the Continue Reading row.
+    public var continueReadingStyle: ContinueReadingStyle
 
     public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .recentlyUpdated, .newlyAdded, .caughtUp]
     public static let `default` = HomeLayout()
 
     public init(order: [HomeRowKind] = HomeLayout.defaultOrder, hidden: Set<HomeRowKind> = [],
-                serverRows: HomeServerRows = .merged, serverLabel: PosterServerLabel = .underTitle) {
+                serverRows: HomeServerRows = .merged, serverLabel: PosterServerLabel = .underTitle,
+                continueReadingStyle: ContinueReadingStyle = .posters) {
         self.order = order
         self.hidden = hidden
         self.serverRows = serverRows
         self.serverLabel = serverLabel
+        self.continueReadingStyle = continueReadingStyle
     }
 
-    private enum CodingKeys: String, CodingKey { case order, hidden, serverRows, serverLabel }
+    private enum CodingKeys: String, CodingKey { case order, hidden, serverRows, serverLabel, continueReadingStyle }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -108,6 +132,9 @@ public struct HomeLayout: Codable, Hashable, Sendable {
             .flatMap(HomeServerRows.init(rawValue:)) ?? .merged
         serverLabel = ((try? c.decodeIfPresent(String.self, forKey: .serverLabel)) ?? nil)
             .flatMap(PosterServerLabel.init(rawValue:)) ?? .underTitle
+        // Posters for older layouts, and for a style a newer version added.
+        continueReadingStyle = ((try? c.decodeIfPresent(String.self, forKey: .continueReadingStyle)) ?? nil)
+            .flatMap(ContinueReadingStyle.init(rawValue:)) ?? .posters
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -116,10 +143,13 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         try c.encode(hidden.map(\.rawValue).sorted(), forKey: .hidden)
         if serverRows != .merged { try c.encode(serverRows.rawValue, forKey: .serverRows) }
         if serverLabel != .underTitle { try c.encode(serverLabel.rawValue, forKey: .serverLabel) }
+        if continueReadingStyle != .posters {
+            try c.encode(continueReadingStyle.rawValue, forKey: .continueReadingStyle)
+        }
     }
 
     /// Puts the rows back in the default order, all shown. Keeps the
-    /// server options.
+    /// server options and the Continue Reading style.
     public mutating func resetRows() {
         order = HomeLayout.defaultOrder
         hidden = []
@@ -167,7 +197,9 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         order = current
     }
 
-    public var isDefault: Bool { rowsAreDefault && serverRows == .merged && serverLabel == .underTitle }
+    public var isDefault: Bool {
+        rowsAreDefault && serverRows == .merged && serverLabel == .underTitle && continueReadingStyle == .posters
+    }
 }
 
 /// A series the profile has read to the end, for the Up to Date row.
@@ -369,10 +401,29 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         }
     }
 
-    /// Drops dismissed series, unless `readSince` says they were read
+    /// Drops finished series and dismissed ones (John, 2026-12-09: "once
+    /// finished, it should be dropped from continue reading").
+    ///
+    /// A series is finished when the server's listing says every chapter
+    /// is read (`SeriesSummary.isFinished`) and that listing is this
+    /// profile's own reading (`listingIsOwn`: it syncs progress there;
+    /// otherwise the server's counts are someone else's), or when it's in
+    /// this profile's Up to Date and wasn't read after it got there
+    /// (`lastRead`), which covers lists whose summaries don't carry counts
+    /// or carry old ones (this profile's own Continue Reading, the Top
+    /// Shelf). It comes back once
+    /// a new chapter shows up: the listing has an unread chapter again,
+    /// and the reload takes it out of Up to Date (`pruneCaughtUp`) or its
+    /// series page does (`noteCaughtUp`).
+    ///
+    /// A dismissed series comes back once `lastRead` says it was read
     /// after being dismissed.
-    public func filterContinueReading(_ series: [SeriesSummary], lastRead: (SeriesRef) -> Date?) -> [SeriesSummary] {
-        series.filter { s in
+    public func filterContinueReading(_ series: [SeriesSummary], lastRead: (SeriesRef) -> Date?,
+                                      listingIsOwn: (SeriesRef) -> Bool = { _ in true }) -> [SeriesSummary] {
+        let caughtUpAt = Dictionary(caughtUp.map { ($0.series.ref, $0.caughtUpAt) }, uniquingKeysWith: { a, _ in a })
+        return series.filter { s in
+            if s.isFinished, listingIsOwn(s.ref) { return false }
+            if let at = caughtUpAt[s.ref], lastRead(s.ref).map({ $0 <= at }) ?? true { return false }
             guard let dismissed = dismissedContinueReading[s.ref.storageKey] else { return true }
             guard let read = lastRead(s.ref) else { return false }
             return read > dismissed

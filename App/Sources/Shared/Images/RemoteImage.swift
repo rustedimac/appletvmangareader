@@ -69,7 +69,7 @@ struct RemoteImage: View {
         } else if failed || url == nil || server == nil {
             ZStack {
                 Rectangle().fill(.quaternary)
-                Image(systemName: url == nil ? "photo" : "exclamationmark.triangle")
+                Image(panelName: url == nil ? "photo" : "exclamationmark.triangle")
                     .font(.title)
                     .foregroundStyle(.secondary)
             }
@@ -107,7 +107,9 @@ struct RemoteImage: View {
             failed = false
         }
         do {
-            let image = try await pipeline.load(url, server: server, targetSize: target(key), scaling: scaling)
+            let image = try await Signposts.asyncInterval("Cover load") {
+                try await pipeline.load(url, server: server, targetSize: target(key), scaling: scaling)
+            }
             if Task.isCancelled { return }
             let first = loadedKey?.url != key.url
             loaded = image

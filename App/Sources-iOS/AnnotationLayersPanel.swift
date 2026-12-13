@@ -36,7 +36,7 @@ struct AnnotationLayersPanel: View {
             Button {
                 annotations.addLayer()
             } label: {
-                Label("Add Layer", systemImage: "plus")
+                Label("Add Layer", panelImage: "plus")
                     .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
                     .contentShape(Rectangle())
             }
@@ -52,7 +52,7 @@ struct AnnotationLayersPanel: View {
                     annotations.layersPageRequested = true
                 }
             } label: {
-                Label("Layers…", systemImage: "slider.horizontal.3")
+                Label("Layers…", panelImage: "slider.horizontal.3")
                     .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
                     .contentShape(Rectangle())
             }
@@ -68,7 +68,7 @@ struct AnnotationLayersPanel: View {
 
     private func eye(shown: Bool, label: String, id: String, toggle: @escaping () -> Void) -> some View {
         Button(action: toggle) {
-            Image(systemName: shown ? "eye" : "eye.slash")
+            Image(panelName: shown ? "eye" : "eye.slash")
                 .foregroundStyle(shown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .frame(width: Self.eyeWidth, height: Size.minTarget, alignment: .leading)
                 .contentShape(Rectangle())
@@ -91,11 +91,11 @@ struct AnnotationLayersPanel: View {
             } label: {
                 HStack {
                     Text(layer.name)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu
                         .foregroundStyle(layer.isVisible ? .primary : .secondary)
                     Spacer(minLength: Space.s)
                     if active {
-                        Image(systemName: "checkmark")
+                        Image(panelName: "checkmark")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.tint)
                     }
@@ -106,6 +106,7 @@ struct AnnotationLayersPanel: View {
             .buttonStyle(.plain)
             .accessibilityLabel(layer.name)
             .accessibilityAddTraits(active ? .isSelected : [])
+            .fullTextMenu(layer.name)
         }
     }
 

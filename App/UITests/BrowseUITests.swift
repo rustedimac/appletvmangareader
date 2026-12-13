@@ -82,6 +82,9 @@ final class BrowseUITests: XCTestCase {
         remote.press(.select)
         XCTAssertTrue(waitFor(favorite, "value == 'on'"))
 
+        // Back goes to Continue first, then leaves (John, 2026-12-08).
+        remote.press(.menu)
+        XCTAssertTrue(waitFor(start, "hasFocus == true"))
         remote.press(.menu)
         XCTAssertTrue(app.staticTexts["shelf.favorites"].waitForExistence(timeout: 10))
 
@@ -145,6 +148,7 @@ final class BrowseUITests: XCTestCase {
         remote.press(.down)
         usleep(500_000)
         field.typeText("Lantern")
+        submitSearch(app)
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Suwayomi"].exists)
     }

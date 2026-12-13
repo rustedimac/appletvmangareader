@@ -1,0 +1,640 @@
+{
+  "app" : "0.1.0",
+  "exportedAt" : "2026-12-06T03:40:00Z",
+  "format" : "mangareader-backup",
+  "records" : [
+    {
+      "key" : "autoScroll\/0E5B8C3A-1111-4A7B-9C3D-000000000001",
+      "kind" : "autoScroll",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : 7
+    },
+    {
+      "key" : "bookSettings\/0E5B8C3A-1111-4A7B-9C3D-000000000001",
+      "kind" : "bookSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "columns" : 1,
+        "font" : "sans",
+        "fontSize" : 44,
+        "justified" : false,
+        "lineSpacing" : "relaxed",
+        "theme" : "sepia"
+      }
+    },
+    {
+      "key" : "bookmark\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55|v3|11",
+      "kind" : "bookmark",
+      "modifiedAt" : "2025-11-16T15:45:10Z",
+      "value" : {
+        "chapterID" : "v3",
+        "chapterNumber" : 3,
+        "chapterTitle" : "Volume 3",
+        "createdAt" : 785000710,
+        "note" : "Reread the harbor chase\nbefore the next volume",
+        "page" : 11,
+        "series" : {
+          "authors" : [
+            "Mira Tolland"
+          ],
+          "chapterCount" : 9,
+          "countUnit" : "volume",
+          "coverURL" : "http:\/\/komga.local:25600\/api\/v1\/series\/k-55\/thumbnail",
+          "feedDate" : 785000400,
+          "format" : "epub",
+          "libraryID" : "k1",
+          "pageCount" : 240,
+          "pagesRead" : 60,
+          "ref" : {
+            "seriesID" : "k-55",
+            "serverID" : "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C"
+          },
+          "title" : "Tidewater Notes",
+          "unreadChapters" : 3,
+          "unreadCount" : 2
+        },
+        "volumeID" : "vol-3"
+      }
+    },
+    {
+      "key" : "browse\/0E5B8C3A-1111-4A7B-9C3D-000000000001",
+      "kind" : "browse",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "bookmarksSection" : "expanded",
+        "caughtUp" : [
+          {
+            "caughtUpAt" : 785000900,
+            "chapterCount" : 9,
+            "series" : {
+              "authors" : [
+                "Mira Tolland"
+              ],
+              "chapterCount" : 9,
+              "countUnit" : "volume",
+              "coverURL" : "http:\/\/komga.local:25600\/api\/v1\/series\/k-55\/thumbnail",
+              "feedDate" : 785000400,
+              "format" : "epub",
+              "libraryID" : "k1",
+              "pageCount" : 240,
+              "pagesRead" : 60,
+              "ref" : {
+                "seriesID" : "k-55",
+                "serverID" : "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C"
+              },
+              "title" : "Tidewater Notes",
+              "unreadChapters" : 3,
+              "unreadCount" : 2
+            }
+          }
+        ],
+        "dismissedContinueReading" : {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : 785000800
+        },
+        "home" : {
+          "continueReadingStyle" : "card",
+          "hidden" : [
+            "newlyAdded"
+          ],
+          "order" : [
+            "favorites",
+            "continueReading",
+            "newlyAdded",
+            "recentlyUpdated",
+            "caughtUp"
+          ],
+          "serverLabel" : "onCover",
+          "serverRows" : "perServer"
+        },
+        "libraries" : {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|1" : {
+            "display" : "list",
+            "filter" : {
+              "genres" : [
+                "Comedy"
+              ],
+              "readProgress" : "unfinished",
+              "statuses" : [
+                "hiatus",
+                "ongoing"
+              ]
+            },
+            "gridOrder" : "rightToLeft",
+            "readingStyle" : "rightToLeft",
+            "sort" : "recentlyUpdated"
+          }
+        },
+        "libraryDefaults" : {
+          "filter" : {
+            "readProgress" : "unread",
+            "statuses" : [
+              "completed"
+            ]
+          },
+          "gridOrder" : "leftToRight",
+          "sort" : "titleDescending"
+        },
+        "posterCaption" : "progress",
+        "posterLayout" : "large",
+        "seriesBookmarksSection" : {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : "collapsed"
+        },
+        "showsAuthor" : false
+      }
+    },
+    {
+      "key" : "favorite\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12",
+      "kind" : "favorite",
+      "modifiedAt" : "2025-11-16T15:33:20Z",
+      "value" : {
+        "addedAt" : 785000000,
+        "series" : {
+          "authors" : [
+            "Mira Tolland"
+          ],
+          "coverURL" : "http:\/\/kavita.local:5000\/api\/image\/series-cover?seriesId=12",
+          "libraryID" : "1",
+          "ref" : {
+            "seriesID" : "12",
+            "serverID" : "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
+          },
+          "title" : "Lantern Harbor",
+          "unreadCount" : 3
+        }
+      }
+    },
+    {
+      "key" : "favorite\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-BBBB-4E5F-8A9B-00000000000B|7",
+      "kind" : "favorite",
+      "modifiedAt" : "2025-11-16T15:34:10Z",
+      "value" : {
+        "addedAt" : 785000050,
+        "series" : {
+          "authors" : [
+            "Mira Tolland"
+          ],
+          "categoryIDs" : [
+            "0",
+            "2"
+          ],
+          "ref" : {
+            "seriesID" : "7",
+            "serverID" : "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
+          },
+          "title" : "Paper Comet"
+        }
+      }
+    },
+    {
+      "key" : "favorite\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55",
+      "kind" : "favorite",
+      "modifiedAt" : "2025-11-16T15:41:40Z",
+      "value" : {
+        "addedAt" : 785000500,
+        "latestChapterAt" : 785000450,
+        "refreshedAt" : 785000600,
+        "series" : {
+          "authors" : [
+            "Mira Tolland"
+          ],
+          "chapterCount" : 9,
+          "countUnit" : "volume",
+          "coverURL" : "http:\/\/komga.local:25600\/api\/v1\/series\/k-55\/thumbnail",
+          "feedDate" : 785000400,
+          "format" : "epub",
+          "libraryID" : "k1",
+          "pageCount" : 240,
+          "pagesRead" : 60,
+          "ref" : {
+            "seriesID" : "k-55",
+            "serverID" : "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C"
+          },
+          "title" : "Tidewater Notes",
+          "unreadChapters" : 3,
+          "unreadCount" : 2
+        },
+        "unreadChapters" : 2
+      }
+    },
+    {
+      "key" : "favoritesSort\/0E5B8C3A-1111-4A7B-9C3D-000000000001",
+      "kind" : "favoritesSort",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "ascending" : true,
+        "key" : "latestChapter"
+      }
+    },
+    {
+      "key" : "freeLibrary\/removed",
+      "kind" : "freeLibrary",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : true
+    },
+    {
+      "key" : "historyCleared\/0E5B8C3A-1111-4A7B-9C3D-000000000001",
+      "kind" : "historyCleared",
+      "modifiedAt" : "2025-11-28T05:20:00Z",
+      "value" : 786000000
+    },
+    {
+      "key" : "historyHidden\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12",
+      "kind" : "historyHidden",
+      "modifiedAt" : "2025-11-29T09:06:40Z",
+      "value" : 786100000
+    },
+    {
+      "key" : "profile\/0E5B8C3A-1111-4A7B-9C3D-000000000001",
+      "kind" : "profile",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "colorIndex" : 0,
+        "id" : "0E5B8C3A-1111-4A7B-9C3D-000000000001",
+        "name" : "Me",
+        "symbol" : "person.fill"
+      }
+    },
+    {
+      "key" : "profile\/0E5B8C3A-2222-4A7B-9C3D-000000000002",
+      "kind" : "profile",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "colorIndex" : 1,
+        "id" : "0E5B8C3A-2222-4A7B-9C3D-000000000002",
+        "name" : "Kid",
+        "symbol" : "star.fill"
+      }
+    },
+    {
+      "key" : "progress\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12",
+      "kind" : "progress",
+      "modifiedAt" : "2025-11-16T15:35:00Z",
+      "value" : {
+        "chapterID" : "104",
+        "marks" : {
+          "101" : {
+            "at" : 785000100.5,
+            "read" : true
+          },
+          "102" : {
+            "at" : 785000100.5,
+            "read" : true
+          },
+          "103" : {
+            "at" : 785000100.5,
+            "read" : true
+          }
+        },
+        "page" : 17,
+        "positionAt" : 785000100.5
+      }
+    },
+    {
+      "key" : "progress\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55",
+      "kind" : "progress",
+      "modifiedAt" : "2025-11-16T15:45:00Z",
+      "value" : {
+        "chapterID" : "v3",
+        "marks" : {
+          "v1" : {
+            "at" : 785000700,
+            "read" : true
+          },
+          "v2" : {
+            "at" : 785000700,
+            "read" : true
+          }
+        },
+        "page" : 11,
+        "positionAt" : 785000700
+      }
+    },
+    {
+      "key" : "progress\/0E5B8C3A-2222-4A7B-9C3D-000000000002\/5A1D2C3B-BBBB-4E5F-8A9B-00000000000B|7",
+      "kind" : "progress",
+      "modifiedAt" : "2025-11-16T15:36:40Z",
+      "value" : {
+        "chapterID" : "70",
+        "marks" : {
+          "69" : {
+            "at" : 785000200,
+            "read" : false
+          }
+        },
+        "page" : 4,
+        "positionAt" : 785000200
+      }
+    },
+    {
+      "key" : "progress\/0E5B8C3A-2222-4A7B-9C3D-000000000002\/5A1D2C3B-BBBB-4E5F-8A9B-00000000000B|8",
+      "kind" : "progress",
+      "modifiedAt" : "2025-11-16T15:38:20Z",
+      "value" : {
+        "chapterID" : "",
+        "ignoresServerProgress" : true,
+        "marks" : {
+
+        },
+        "page" : 0,
+        "positionAt" : 785000300
+      }
+    },
+    {
+      "key" : "readerDefaults\/0E5B8C3A-1111-4A7B-9C3D-000000000001",
+      "kind" : "readerDefaults",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "background" : "black",
+        "brightnessSlide" : false,
+        "cropBorders" : false,
+        "direction" : "rightToLeft",
+        "doubleTapZoom" : "everywhere",
+        "firstPageAlone" : true,
+        "fit" : "screen",
+        "halfPageZoom" : true,
+        "holdLookUp" : false,
+        "keepZoom" : false,
+        "layout" : "double",
+        "lookUpLanguage" : "",
+        "mode" : "paged",
+        "naturalScrolling" : false,
+        "orientationLock" : "landscape",
+        "pencilDraws" : "always",
+        "picture" : {
+          "brightness" : 0,
+          "color" : "normal",
+          "contrast" : 1,
+          "denoise" : "off",
+          "sharpen" : "off",
+          "tint" : "warm",
+          "tone" : "original",
+          "upscaling" : "standard"
+        },
+        "shiftPairing" : false,
+        "showsDirectionCue" : false,
+        "splitWidePages" : false,
+        "tapZoneInvert" : "vertical",
+        "tapZones" : "lShape",
+        "webtoonScrollStep" : 0.75,
+        "webtoonWidth" : 0.6,
+        "zoomScale" : 2
+      }
+    },
+    {
+      "key" : "readerDefaults\/0E5B8C3A-2222-4A7B-9C3D-000000000002",
+      "kind" : "readerDefaults",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "background" : "white",
+        "brightnessSlide" : true,
+        "cropBorders" : false,
+        "direction" : "leftToRight",
+        "doubleTapZoom" : "center",
+        "firstPageAlone" : true,
+        "fit" : "screen",
+        "halfPageZoom" : true,
+        "holdLookUp" : false,
+        "keepZoom" : false,
+        "layout" : "double",
+        "lookUpLanguage" : "",
+        "mode" : "paged",
+        "naturalScrolling" : false,
+        "orientationLock" : "auto",
+        "pencilDraws" : "always",
+        "picture" : {
+          "brightness" : 0,
+          "color" : "normal",
+          "contrast" : 1,
+          "denoise" : "off",
+          "sharpen" : "off",
+          "tint" : "original",
+          "tone" : "whitenPaper",
+          "upscaling" : "standard"
+        },
+        "shiftPairing" : false,
+        "showsDirectionCue" : true,
+        "splitWidePages" : false,
+        "tapZoneInvert" : "none",
+        "tapZones" : "kindle",
+        "webtoonScrollStep" : 0.75,
+        "webtoonWidth" : 0.6,
+        "zoomScale" : 2
+      }
+    },
+    {
+      "key" : "readerOverride\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12",
+      "kind" : "readerOverride",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "background" : "gray",
+        "brightnessSlide" : true,
+        "cropBorders" : true,
+        "direction" : "leftToRight",
+        "doubleTapZoom" : "off",
+        "firstPageAlone" : false,
+        "fit" : "width",
+        "halfPageZoom" : true,
+        "holdLookUp" : true,
+        "keepZoom" : true,
+        "layout" : "automatic",
+        "lookUpLanguage" : "de",
+        "mode" : "webtoon",
+        "naturalScrolling" : true,
+        "orientationLock" : "auto",
+        "pencilDraws" : "whileAnnotating",
+        "picture" : {
+          "brightness" : -0.2,
+          "color" : "grayscale",
+          "contrast" : 1.2,
+          "denoise" : "low",
+          "sharpen" : "low",
+          "tint" : "sepia",
+          "tone" : "restoreFaded",
+          "upscaling" : "lanczos"
+        },
+        "shiftPairing" : true,
+        "showsDirectionCue" : true,
+        "splitWidePages" : true,
+        "tapZoneInvert" : "none",
+        "tapZones" : "default",
+        "webtoonScrollStep" : 0.5,
+        "webtoonWidth" : 0.8,
+        "zoomScale" : 3
+      }
+    },
+    {
+      "key" : "readerOverride\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55",
+      "kind" : "readerOverride",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "background" : "white",
+        "picture" : {
+          "tint" : "warm"
+        }
+      }
+    },
+    {
+      "key" : "readingDay\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/2026-11-29|7D2C1E4F-0000-4A7B-9C3D-0000000000D1",
+      "kind" : "readingDay",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "chapters" : 3,
+        "pages" : 84,
+        "seconds" : 1325.5
+      }
+    },
+    {
+      "key" : "readingDay\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/2026-11-30|7D2C1E4F-0000-4A7B-9C3D-0000000000D1",
+      "kind" : "readingDay",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "chapters" : 1,
+        "pages" : 31,
+        "seconds" : 610
+      }
+    },
+    {
+      "key" : "readingDay\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/2026-11-30|7D2C1E4F-0000-4A7B-9C3D-0000000000D2",
+      "kind" : "readingDay",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "chapters" : 0,
+        "pages" : 12,
+        "seconds" : 240
+      }
+    },
+    {
+      "key" : "server\/5A1D2C3B-AAAA-4E5F-8A9B-00000000000A",
+      "kind" : "server",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "alternateURLs" : [
+          "https:\/\/manga.example.com\/kavita"
+        ],
+        "baseURL" : "http:\/\/kavita.local:5000",
+        "id" : "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A",
+        "kind" : "kavita",
+        "name" : "Kavita"
+      }
+    },
+    {
+      "key" : "server\/5A1D2C3B-BBBB-4E5F-8A9B-00000000000B",
+      "kind" : "server",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "baseURL" : "http:\/\/suwayomi.local:4567",
+        "id" : "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B",
+        "kind" : "suwayomi",
+        "name" : "Suwayomi"
+      }
+    },
+    {
+      "key" : "server\/5A1D2C3B-CCCC-4E5F-8A9B-00000000000C",
+      "kind" : "server",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "baseURL" : "http:\/\/komga.local:25600",
+        "id" : "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C",
+        "kind" : "komga",
+        "name" : "Komga",
+        "onlyForProfileID" : "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+      }
+    },
+    {
+      "key" : "server\/5A1D2C3B-DDDD-4E5F-8A9B-00000000000D",
+      "kind" : "server",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "baseURL" : "http:\/\/opds.local\/opds",
+        "id" : "5A1D2C3B-DDDD-4E5F-8A9B-00000000000D",
+        "kind" : "opds",
+        "name" : "Catalog"
+      }
+    },
+    {
+      "key" : "serverSettings\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-AAAA-4E5F-8A9B-00000000000A",
+      "kind" : "serverSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "selectedCategoryIDs" : [
+          "1",
+          "3"
+        ],
+        "syncProgressToServer" : true
+      }
+    },
+    {
+      "key" : "serverSettings\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-BBBB-4E5F-8A9B-00000000000B",
+      "kind" : "serverSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "syncProgressToServer" : true
+      }
+    },
+    {
+      "key" : "serverSettings\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-CCCC-4E5F-8A9B-00000000000C",
+      "kind" : "serverSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "selectedCategoryIDs" : [
+          "k1"
+        ],
+        "syncProgressToServer" : true
+      }
+    },
+    {
+      "key" : "serverSettings\/0E5B8C3A-1111-4A7B-9C3D-000000000001\/5A1D2C3B-DDDD-4E5F-8A9B-00000000000D",
+      "kind" : "serverSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "syncProgressToServer" : false
+      }
+    },
+    {
+      "key" : "serverSettings\/0E5B8C3A-2222-4A7B-9C3D-000000000002\/5A1D2C3B-AAAA-4E5F-8A9B-00000000000A",
+      "kind" : "serverSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "syncProgressToServer" : true
+      }
+    },
+    {
+      "key" : "serverSettings\/0E5B8C3A-2222-4A7B-9C3D-000000000002\/5A1D2C3B-BBBB-4E5F-8A9B-00000000000B",
+      "kind" : "serverSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "selectedCategoryIDs" : [
+
+        ],
+        "syncProgressToServer" : false
+      }
+    },
+    {
+      "key" : "serverSettings\/0E5B8C3A-2222-4A7B-9C3D-000000000002\/5A1D2C3B-CCCC-4E5F-8A9B-00000000000C",
+      "kind" : "serverSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "selectedCategoryIDs" : [
+          "k1"
+        ],
+        "syncProgressToServer" : true
+      }
+    },
+    {
+      "key" : "serverSettings\/0E5B8C3A-2222-4A7B-9C3D-000000000002\/5A1D2C3B-DDDD-4E5F-8A9B-00000000000D",
+      "kind" : "serverSettings",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : {
+        "syncProgressToServer" : false,
+        "turnedOff" : true
+      }
+    },
+    {
+      "key" : "welcome\/0E5B8C3A-1111-4A7B-9C3D-000000000001",
+      "kind" : "welcome",
+      "modifiedAt" : "2026-12-06T03:40:00Z",
+      "value" : true
+    }
+  ],
+  "version" : 1
+}

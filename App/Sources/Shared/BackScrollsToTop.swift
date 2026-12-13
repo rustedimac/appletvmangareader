@@ -17,9 +17,35 @@ extension View {
     /// whose top left item isn't the one tvOS picks on its own (Library:
     /// the first library chip, not the icons at the top right). Without
     /// it, focus starts again from the top, as when the page opened.
-    @ViewBuilder func backScrollsToTop(focusTop: (() -> Void)? = nil) -> some View {
+    ///
+    /// `enabled` false leaves Back alone, for a page that handles Back
+    /// itself while it can (the series page, when it has Continue).
+    @ViewBuilder func backScrollsToTop(enabled: Bool = true, focusTop: (() -> Void)? = nil) -> some View {
         #if os(tvOS)
-        modifier(BackScrollsToTop(focusTop: focusTop))
+        modifier(BackScrollsToTop(enabled: enabled, focusTop: focusTop))
+        #else
+        self
+        #endif
+    }
+
+    /// Apple TV: Back (Menu) from anywhere in this content first puts focus
+    /// on the selected button of the screen's section or category row above
+    /// it (Collection: the open section, such as Favorites; Library: the open
+    /// library), scrolling the page up first when it's scrolled down. Not the
+    /// first poster and not the tab bar. Back from the row then does what it
+    /// always did: the tab bar, then leaving (John, 2026-12-07).
+    ///
+    /// Put it on the content under the row (the grid or list), not on the
+    /// stack that holds the row: Back is taken only while focus is inside
+    /// the content, so on the row itself it goes on as before. Nil
+    /// `focusRow` (no row to go to): nothing. iPhone and iPad: nothing.
+    @ViewBuilder func backFocusesSectionRow(_ focusRow: (() -> Void)?) -> some View {
+        #if os(tvOS)
+        if let focusRow {
+            modifier(BackFocusesSectionRow(focusRow: focusRow))
+        } else {
+            self
+        }
         #else
         self
         #endif
@@ -27,7 +53,19 @@ extension View {
 }
 
 #if os(tvOS)
+private struct BackFocusesSectionRow: ViewModifier {
+    let focusRow: () -> Void
+    @State private var tracker = ScrollTopTracker()
+
+    func body(content: Content) -> some View {
+        content
+            .background(ScrollViewFinder(tracker: tracker))
+            .onExitCommand { tracker.scrollToTop(then: focusRow) }
+    }
+}
+
 private struct BackScrollsToTop: ViewModifier {
+    let enabled: Bool
     let focusTop: (() -> Void)?
     @Namespace private var scope
     @Environment(\.resetFocus) private var resetFocus
@@ -39,7 +77,7 @@ private struct BackScrollsToTop: ViewModifier {
             .focusScope(scope)
             // Nil at the top, so Back goes on to the tab bar or the page
             // before, as it always did.
-            .onExitCommand(perform: tracker.isScrolledDown ? scrollToTop : nil)
+            .onExitCommand(perform: enabled && tracker.isScrolledDown ? scrollToTop : nil)
     }
 
     private func scrollToTop() {
@@ -86,8 +124,9 @@ final class ScrollTopTracker {
     }
 
     /// Scrolls to the top, then calls `done` once the top is on screen.
+    /// Already at the top: just `done`, on the next turn of the run loop.
     func scrollToTop(then done: @escaping () -> Void) {
-        guard let scrollView else { done(); return }
+        guard let scrollView, isScrolledDown else { DispatchQueue.main.async(execute: done); return }
         let animated = !UIAccessibility.isReduceMotionEnabled
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: Self.topOffset(scrollView)),
                                     animated: animated)

@@ -173,7 +173,7 @@ struct ServerEditorView: View {
                                    saveLabel: editing == nil ? "Add Server" : "Save",
                                    receive: receiveFromPhone)
                 } label: {
-                    Label("Set Up from Your Phone", systemImage: "qrcode")
+                    Label("Set Up from Your Phone", panelImage: "qrcode")
                 }
                 .accessibilityIdentifier("serverEditor.phoneSetup")
             } footer: {
@@ -197,7 +197,7 @@ struct ServerEditorView: View {
                         Button {
                             draft.alternateAddresses.append("")
                         } label: {
-                            Label("Add Another Address", systemImage: "plus")
+                            Label("Add Another Address", panelImage: "plus")
                         }
                         .accessibilityIdentifier("serverEditor.addAddress")
                     }
@@ -301,20 +301,16 @@ struct ServerEditorView: View {
         .onChange(of: draft.password) { _, _ in connectionChanged() }
         .onChange(of: draft.kavitaMethod) { _, _ in connectionChanged() }
         .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
-        .confirmationDialog("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
-                            titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
-                if let editing {
-                    #if os(iOS)
-                    FolderBookmarks.remove(editing.id)
-                    #endif
-                    model.removeServer(editing)
-                }
-                dismiss()
+        .confirmDestructive("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
+                            action: "Remove", actionID: "serverEditor.confirmRemove",
+                            message: "Every profile's favorites, bookmarks, local progress, downloads and logins for this server are removed. Nothing on the server changes.") {
+            if let editing {
+                #if os(iOS)
+                FolderBookmarks.remove(editing.id)
+                #endif
+                model.removeServer(editing)
             }
-            .accessibilityIdentifier("serverEditor.confirmRemove")
-        } message: {
-            Text("Every profile's favorites, local progress and logins for this server are removed. Nothing on the server changes.")
+            dismiss()
         }
     }
 
@@ -322,8 +318,8 @@ struct ServerEditorView: View {
         switch test {
         case .idle: EmptyView()
         case .running: ProgressView()
-        case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failure: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .success: Image(panelName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .failure: Image(panelName: "xmark.octagon.fill").foregroundStyle(.red)
         }
     }
 
@@ -455,14 +451,15 @@ struct ServerEditorView: View {
     @ViewBuilder private var folderPickerSection: some View {
         Section {
             if let url = draft.resolvedURL, draft.isLocalFolder {
-                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader Folder" : url.lastPathComponent
+                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "\(AppName.written) Folder" : url.lastPathComponent
                 // One element read as the name: the folder symbol's own
                 // label ("Move") isn't read.
-                Label(folderName, systemImage: "folder")
-                    .lineLimit(1)
+                Label(folderName, panelImage: "folder")
+                    .lineLimit(1) // full-text: long-press menu
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(folderName)
+                    .accessibilityLabel(AppName.spoken(folderName))
                     .accessibilityIdentifier("serverEditor.folderName")
+                    .fullTextMenu(folderName)
             }
             Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
                 .accessibilityIdentifier("serverEditor.chooseFolder")
@@ -502,7 +499,7 @@ struct ServerEditorView: View {
     private var folderFooter: String {
         if let folderPickError { return folderPickError }
         if draft.resolvedURL == LocalFolderAccess.onThisDeviceURL {
-            return "Put books in Files → On My \(Platform.deviceName) → Manga Reader, or drag them there from a computer in Finder. Each folder becomes a library or a series."
+            return "Put books in Files → On My \(Platform.deviceName) → \(AppName.written), or drag them there from a computer in Finder. Each folder becomes a library or a series."
         }
         if draft.isLocalFolder {
             return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."

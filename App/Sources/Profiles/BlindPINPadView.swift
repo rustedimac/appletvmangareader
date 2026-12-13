@@ -12,7 +12,9 @@ import MangaCore
 /// - It finishes by itself after `slots` presses (the PIN's length).
 /// - Play/Pause starts over. It clears the dots and says nothing about what
 ///   was entered.
-/// - Menu (Back) leaves, as on any screen.
+/// - Menu (Back) takes back the last press (one dot empties, whichever
+///   button it was); with no presses in, it leaves, as on any screen
+///   (John 2026-12-08).
 /// - Swipes on the touch surface do nothing: only clicks count, and focus
 ///   can't leave the screen (`RemotePressCatcher`).
 ///
@@ -37,7 +39,7 @@ struct BlindPINPadView: View {
     var body: some View {
         VStack(spacing: 44) {
             VStack(spacing: 14) {
-                Image(systemName: "lock.fill")
+                Image(panelName: "lock.fill")
                     .font(.system(size: 50))
                     .foregroundStyle(.secondary)
                 Text(title)
@@ -76,18 +78,23 @@ struct BlindPINPadView: View {
         }
         .padding(60)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Back takes back the last press. A SwiftUI exit command, not the
+        // UIKit catcher: a pushed screen's navigation takes Menu before
+        // the focused view's pressesBegan, so only this stops the pop.
+        // With no presses in, nil lets Back leave as before.
+        .onRemoteExit(perform: entry.count > 0 ? deleteLast : nil)
     }
 
     #if os(tvOS)
     private var input: some View {
-        Text("Press Up, Down, Left, Right or the center button on the remote. Keep the remote out of sight.\nPlay/Pause starts over.")
+        Text("Press Up, Down, Left, Right or the center button on the remote. Keep the remote out of sight.\nPlay/Pause starts over. Back takes back the last press.")
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: Size.messageText)
             .accessibilityIdentifier("pin.blind.hint")
             .background {
-                RemotePressCatcher(label: "\(title). Press your PIN on the remote. Presses are not spoken. Play/Pause starts over.",
+                RemotePressCatcher(label: "\(title). Press your PIN on the remote. Presses are not spoken. Play/Pause starts over. Back takes back the last press.",
                                    onPress: press, onStartOver: startOver)
             }
     }
@@ -112,7 +119,7 @@ struct BlindPINPadView: View {
         Button {
             press(button, at: ProcessInfo.processInfo.systemUptime)
         } label: {
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .frame(width: Size.minTarget, height: Size.minTarget)
         }
         .buttonStyle(.bordered)
@@ -136,6 +143,12 @@ struct BlindPINPadView: View {
         entry.clear()
         error = nil
     }
+
+    /// Back: takes back the last press.
+    private func deleteLast() {
+        entry.deleteLast()
+        error = nil
+    }
 }
 
 #if os(tvOS)
@@ -151,9 +164,9 @@ struct BlindPINPadView: View {
 ///   every focus move away from itself while it is on screen.
 ///
 /// Up, Down, Left, Right and Select are taken and go to `onPress`;
-/// Play/Pause goes to `onStartOver`; Menu and everything else pass through,
-/// so Back still leaves the screen. Game controller d-pads arrive as the
-/// same presses.
+/// Play/Pause goes to `onStartOver`; Menu and everything else pass through
+/// (Back is handled by the screen's exit command: it takes back a press,
+/// or leaves). Game controller d-pads arrive as the same presses.
 struct RemotePressCatcher: UIViewRepresentable {
     /// Read by VoiceOver when the screen opens. Presses are never spoken.
     var label: String
@@ -187,7 +200,11 @@ struct RemotePressCatcher: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil else { return }
+            guard window != nil else {
+                stopWatchingFocus()
+                return
+            }
+            watchFocus()
             // After SwiftUI has placed its own focus for the new screen, and
             // again until it lands: pushed from a tab's first page (Settings
             // > Content & PIN), the screen is still sliding in on the first
@@ -210,6 +227,54 @@ struct RemotePressCatcher: UIViewRepresentable {
             // bar, whenever this view couldn't take it yet.
             system.requestFocusUpdate(to: self)
             system.updateFocusIfNeeded()
+        }
+
+        /// Watches focus app-wide while in a window (`reclaimIfFocusEscaped`).
+        private var focusObserver: NSObjectProtocol?
+
+        /// In a window, not hidden, inside the window's bounds, and in the
+        /// screen that's in front (not under a sheet or a cover presented
+        /// over it, which keeps its own focus).
+        private var isOnScreen: Bool {
+            guard let window else { return false }
+            var view: UIView? = self
+            while let v = view {
+                if v.isHidden || v.alpha < 0.01 { return false }
+                view = v.superview
+            }
+            guard convert(bounds, to: window).intersects(window.bounds) else { return false }
+            guard var front = window.rootViewController else { return true }
+            while let presented = front.presentedViewController, !presented.isBeingDismissed {
+                front = presented
+            }
+            return isDescendant(of: front.view)
+        }
+
+        private func watchFocus() {
+            guard focusObserver == nil else { return }
+            focusObserver = NotificationCenter.default.addObserver(
+                forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reclaimIfFocusEscaped() }
+            }
+        }
+
+        private func stopWatchingFocus() {
+            if let focusObserver { NotificationCenter.default.removeObserver(focusObserver) }
+            focusObserver = nil
+        }
+
+        /// While this screen is in front, focus belongs here. If it ends up
+        /// anywhere else after the retries (the tab bar, when the screen is
+        /// shown again after a tab switch: John, 2026-12-01, Add Server),
+        /// take it straight back, so a PIN press never moves around the tab
+        /// bar or switches tabs.
+        private func reclaimIfFocusEscaped() {
+            guard isOnScreen, !isFocused else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isOnScreen else { return }
+                self.takeFocus()
+            }
         }
 
         override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {

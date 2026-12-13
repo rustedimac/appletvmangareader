@@ -24,7 +24,7 @@ struct LookupLanguageMenu: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Label(LookupLanguage.shortLabel(current), systemImage: "globe")
+            Label(LookupLanguage.shortLabel(current), panelImage: "globe")
         }
         .accessibilityLabel(text(.language))
         .accessibilityValue(LookupLanguage.autonym(current))
@@ -71,7 +71,7 @@ struct LookupTranslationResult: View {
                         Button {
                             lookup.speak(translated, language: lookup.target, key: id)
                         } label: {
-                            Image(systemName: lookup.speakerSymbol(id))
+                            Image(panelName: lookup.speakerSymbol(id))
                                 .font(.caption)
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .contentShape(Rectangle())
@@ -139,7 +139,7 @@ struct LookupMeaningNote<English: View>: View {
                 Button {
                     lookup.requestMeaningTranslation()
                 } label: {
-                    Label(text(.translateMeanings), systemImage: "translate")
+                    Label(text(.translateMeanings), panelImage: "translate")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)

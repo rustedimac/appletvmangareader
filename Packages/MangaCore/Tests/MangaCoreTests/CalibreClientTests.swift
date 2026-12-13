@@ -110,10 +110,10 @@ final class CalibreClientTests: XCTestCase {
 
         let lamp = try await c.seriesDetail(page.items[3].ref.seriesID)
         let manifest = try await c.bookManifest(for: lamp.chapters[0])
-        XCTAssertEqual(manifest.title, "The Lamp Keeper")
+        XCTAssertEqual(manifest.title, "Alice's Adventures in Wonderland", "the title inside the file")
         XCTAssertEqual(manifest.sectionCount, 2)
         let section = try await c.bookSection(1, of: lamp.chapters[0])
-        XCTAssertEqual(section.blocks.first?.plainText, "The Storm")
+        XCTAssertEqual(section.blocks.first?.plainText, "The Pool of Tears")
 
         let notes = try await c.seriesDetail(page.items[2].ref.seriesID)
         let text = try await c.bookSection(0, of: notes.chapters[0])

@@ -40,6 +40,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var unreachable = false
         var books = false
         var releases = false
+        var longText = false
         var pageBase: URL?
     }
 
@@ -50,6 +51,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public var mixesReleases: Bool {
         get { store.lock.withLock { store.releases } }
         set { store.lock.withLock { store.releases = newValue } }
+    }
+
+    /// Cut-off text checks (`-demoLongText`, with `mixesReleases`): series
+    /// 1's chapter titles and team names are long enough that a row cuts
+    /// them, so the way to the whole text can be tested. Shared by every
+    /// scoped copy.
+    public var usesLongText: Bool {
+        get { store.lock.withLock { store.longText } }
+        set { store.lock.withLock { store.longText = newValue } }
     }
 
     /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
@@ -118,6 +128,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// every third a Japanese one, for the multi-script quick index. Set
     /// once at launch.
     public static var mixedScriptTitles = false
+    /// Covers at `<coverBase>/<n>.jpg` (`-demoCoverBase`, speed tests that
+    /// serve covers from the Mac); nil gives series no cover.
+    public static var coverBase: URL?
 
     /// With `mixedScriptTitles`, the demo answers like Suwayomi: the exact
     /// letters its titles start with. Otherwise nil, like Kavita.
@@ -150,17 +163,17 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
 
     public static let genreNames = ["Adventure", "Comedy", "Mystery"]
 
-    /// Gives every series `extraGenres` too, for the series page's "+N"
-    /// tags button (`-demoManyTags`).
-    public static var manyTags = false
-    public static let extraGenres = ["Classic", "School Life", "Slice of Life", "Historical", "Drama"]
-
     /// "Demo" plus one of `genreNames`, by id. Multiples of 5 are also
     /// "Horror", for content-filter tests.
     public static func genres(for n: Int) -> [String] {
-        [genreNames[n % genreNames.count], "Demo"] + (n % 5 == 0 ? ["Horror"] : [])
-            + (manyTags ? extraGenres : [])
+        [genreNames[n % genreNames.count], "Demo"] + (n % 5 == 0 ? ["Horror"] : []) + (manyTags ? extraGenres : [])
     }
+
+    /// A dozen more genres on every series (`-demoManyTags`), so the
+    /// series page's tags wrap to more than one row.
+    public static var manyTags = false
+    static let extraGenres = ["Slice of Life", "Psychological", "Historical", "Supernatural", "Martial Arts",
+                              "School Life", "Science Fiction", "Sports", "Drama", "Romance", "Thriller", "Fantasy"]
 
     /// Every series is in "all"; multiples of 3 are also in "short".
     public static func categoryIDs(for n: Int) -> [String] {
@@ -181,7 +194,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     func summary(_ n: Int) -> SeriesSummary {
         let read = chapters(n).filter(\.isRead).count
         var s = SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: String(n)),
-                              title: Self.title(for: n), coverURL: nil,
+                              title: Self.title(for: n), coverURL: Self.coverBase?.appendingPathComponent("\(n).jpg"),
                               unreadCount: Self.chapterCount(for: n) - read, libraryID: "all",
                               categoryIDs: Self.categoryIDs(for: n),
                               pageCount: Self.chapterCount(for: n) * 20,
@@ -220,10 +233,13 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                 (1, "L", "Lantern Scans"), (1, "H", "Harbor Team"), (2, "L", "Lantern Scans"), (2, "H", "Harbor Team"),
                 (3, "L", "Lantern Scans"), (4, "H", "Harbor Team"), (5, "L", "Lantern Scans"), (6, "L", "Lantern Scans"),
             ]
-            return releases.map { c, tag, group in
+            let long = usesLongText
+            return releases.map { c, tag, team in
                 let id = "\(n)-\(c)\(tag)"
                 let p = store.lock.withLock { store.progress[id] }
-                return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
+                let title = long ? "Chapter \(c) - The Long Walk Home Along the Harbor Wall After the Lantern Festival" : "Chapter \(c)"
+                let group = long ? "\(team) and the Night Harbor Translation Collective" : team
+                return Chapter(id: id, seriesRef: ref, title: title, number: Double(c), pageCount: 20,
                                lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
                                updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), group: group, chapterNumber: Double(c))
             }
@@ -365,6 +381,22 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             store.progress[chapter.id] = (page, completed)
             store.lastReadSeries.removeAll { $0 == chapter.seriesRef.seriesID }
             store.lastReadSeries.insert(chapter.seriesRef.seriesID, at: 0)
+        }
+    }
+
+    /// Puts the first `count` series on Continue Reading, newest first, at
+    /// different places: odd series partway through a chapter, even ones
+    /// between two chapters (`-demoContinueReading`, for Home's Continue
+    /// Reading cards and their screenshots).
+    public func seedContinueReading(count: Int = 6) {
+        let series = Array(1...max(1, min(count, seriesCount)))
+        store.lock.withLock {
+            for n in series {
+                let current = min(Self.chapterCount(for: n), 2 + n % 3)
+                for c in 1..<current { store.progress["\(n)-\(c)"] = (19, true) }
+                if n % 2 == 1 { store.progress["\(n)-\(current)"] = (max(1, (n * 5 + 8) % 19), false) }
+            }
+            store.lastReadSeries = series.map(String.init)
         }
     }
 

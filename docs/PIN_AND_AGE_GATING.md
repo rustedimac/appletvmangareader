@@ -13,7 +13,7 @@ PIN for the whole Apple TV**, not one per profile or account, and **no
 admin, owner or parent profile**. Once it's set it applies to every profile
 and every Apple TV user. Whoever knows it (the guardian) decides
 what's age gated and how: age limit, library and category levels, genre
-and tag levels (Visible, Blurred, Hidden), one set for every profile (a
+and tag levels (Visible, Not on Home, Blurred, Blurred and Locked, Hidden), one set for every profile (a
 server added for one profile only has that profile's own genres, tags and
 age limit), and per profile whether it asks for the PIN to open.
 A child can still read on their own profile; they just can't change
@@ -58,7 +58,9 @@ Other behavior:
   (next section). The choice is made when the PIN is set, and every prompt
   below then uses that entry screen.
 - **Wrong PINs**: five tries, then a wait of 30 seconds that doubles with
-  each miss, up to 15 minutes.
+  each miss, up to 15 minutes. The count and the wait are kept in the
+  Keychain beside the PIN, so force-quitting the app doesn't reset them;
+  the right PIN, or setting a new one, clears them.
 - **Locking**: everything locks again when the app goes to the background or
   the profile changes.
 - **Storage**: only a salted PBKDF2 hash (of the digits or of the button
@@ -74,8 +76,18 @@ Other behavior:
 - **Guest**: a guest reads with the filter of the profile that started the
   session and can't open Content & PIN, servers, profiles or sync. The Guest
   tile is hidden when the last-used profile asks for the PIN to open.
-- **Deep links and Top Shelf**: a Top Shelf item from a profile with "Ask for
-  PIN to Open" asks for the PIN; such a profile publishes nothing to Top Shelf.
+- **Deep links and Top Shelf** (`DeepLinkGate`): a Top Shelf item from a
+  profile with "Ask for PIN to Open" asks for the PIN; such a profile
+  publishes nothing to Top Shelf. An item made for another profile than the
+  one on screen (or opened during a guest session) asks "Switch to …?"
+  first; Cancel or Menu stays where the app was, and a guest session ends
+  only once the profile opens. An item whose server is hidden from the
+  profile it would open in (added for someone else, or turned off) doesn't
+  open. When the app goes to the background and the profile on screen asks
+  for its PIN again, an open Top Shelf item closes with it.
+- **First-run welcome**: Add a Server and Restore from a Backup ask for the
+  parental PIN when one is set, like their Settings rows (the welcome shows
+  per profile, so a new child profile limited to the Free Library sees it).
 - **Forgotten PIN**: Settings → Forgot Parental PIN? (shown while a PIN is
   set). Sign in with an **administrator** login for one of the Kavita or
   Komga servers (Kavita's Admin role, from the login token; Komga's ADMIN
@@ -118,14 +130,20 @@ way whichever button it was. After the last press it checks by itself.
 | --- | --- |
 | Up, Down, Left, Right (clickpad ring or D-pad), center click | One press of the PIN |
 | Play/Pause | Start over (clears the dots; says nothing about what was entered) |
-| Menu / Back | Leave without entering |
+| Menu / Back | Take back the last press (one dot empties); with none in, leave without entering |
 | Swipes and taps on the touch surface | Nothing |
 
+- **The number pad's Back works the same way**: it takes back the last
+  digit, and leaves only when none is typed.
 - **One click is one press.** Only the button going down counts, so holding
   a direction counts once and never repeats; a second report within 80 ms is
   treated as the same click.
 - **Focus can't move** while the screen is up (an arrow press that moved the
-  highlight to the tab bar would give that press away).
+  highlight to the tab bar would give that press away). The screen takes
+  the remote by itself when it opens, also when it is pushed from a
+  settings row such as Add Server (it asks again until the push has
+  settled), and takes it straight back if focus ever lands elsewhere, so a
+  press can't reach the tab bar or switch tabs.
 - **Setting it**: choose the type and length, press the sequence, press it
   again to confirm. A mismatch starts the choice over. Menu goes back to the
   type and length.
@@ -168,7 +186,7 @@ Three tools, all per profile:
    Calibre, OPDS catalogs) or category (Suwayomi). Strongest and works on
    every server type.
 2. **Age limit**: "Up to <rating>", optionally also hiding unrated series.
-3. **Genres and tags**: each one is Visible, Blurred or Hidden (below).
+3. **Genres and tags**: each one is Visible, Not on Home, Blurred, Blurred and Locked or Hidden (below).
 
 | Server | Libraries / categories | Age limit | Genres | Tags | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -181,48 +199,60 @@ Three tools, all per profile:
 
 ## Visible, Blurred, Hidden
 
-Every genre and tag in Content & PIN is a value row with three choices, and
-so is what's over the age limit ("Over the Limit": Blurred or Hidden):
+Every genre and tag in Content & PIN is a value row with five choices on
+Apple TV, and so is what's over the age limit ("Over the Limit": anything
+but Visible) and each library or category:
 
 | Level | What the profile sees |
 | --- | --- |
 | **Visible** | Everything, as usual. |
-| **Blurred** | The series is listed with its title and a blurred cover, with no lock or other mark on it. Opening it asks for the parental PIN **every time**. It never shows on Home or Top Shelf. |
+| **Not on Home** | Left off Home and Top Shelf. Everywhere else it shows as usual, with its own cover, and opens freely. |
+| **Blurred** | The same, with a blurred cover wherever it's listed (no lock or other mark on it). Opens freely: no PIN is asked for and none has to be set. |
+| **Blurred and Locked** | Blurred cover, and opening it asks for the parental PIN **every time**. It never shows on Home or Top Shelf. This is what "Blurred" meant before the cover-only level existed, so a level saved as Blurred back then is Blurred and Locked now and behaves as it did. |
 | **Hidden** | Gone everywhere (below), as if the server didn't have it. |
 
+iPhone and iPad have no parental PIN, so they offer four choices (no
+Blurred and Locked); a saved Blurred and Locked level shows as Blurred
+there, which is how it behaves without a PIN.
+
 **Several genres or tags**: a series takes the strictest level among its
-genres, tags and age rating. Horror Hidden plus Romance Blurred: a horror
-romance is Hidden.
+genres, tags, age rating and libraries. Horror Hidden plus Romance Blurred:
+a horror romance is Hidden.
 
-**Where a Blurred series shows**, by screen. The rule: lists that open the
-series page show it blurred (the page asks for the PIN); anything that opens
-the reader or shows pages straight away leaves it out, since there's no
-series page to ask on.
+**Where each level shows**, by screen. The rule: Home and Top Shelf take
+only Visible series. Lists that open the series page show the rest (the
+page asks for the PIN when the series is locked); anything that opens the
+reader or shows pages straight away leaves locked series out, since there's
+no series page to ask on.
 
-| Screen | Blurred series |
-| --- | --- |
-| Library grids, A to Z, server counts | Listed, blurred |
-| Search | Listed, blurred |
-| Favorites tab | Listed, blurred |
-| Collections and smart filters | Listed, blurred |
-| Series page | Asks for the PIN on every visit before anything loads (cover, chapters, bookmarks) |
-| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Up to Date | Left out |
-| Top Shelf | Left out (and a stale shelf link asks for the PIN) |
-| Bookmarks tab | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
-| Reading lists | Its entries are left out (each opens the reader) |
+| Screen | Not on Home | Blurred | Blurred and Locked |
+| --- | --- | --- | --- |
+| Library grids, A to Z, server counts | Listed | Listed, blurred | Listed, blurred |
+| Search | Listed | Listed, blurred | Listed, blurred |
+| Favorites tab | Listed | Listed, blurred | Listed, blurred |
+| Collections and smart filters | Listed | Listed, blurred | Listed, blurred |
+| Series page | Opens | Opens | Asks for the PIN on every visit before anything loads (cover, chapters, bookmarks) |
+| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Up to Date | Left out | Left out | Left out |
+| Top Shelf | Left out | Left out | Left out (and a stale shelf link asks for the PIN) |
+| Bookmarks tab | Listed | Listed | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
+| History | Listed | Listed, blurred | Left out |
+| Reading lists | Entries listed | Entries listed | Its entries are left out (each opens the reader) |
 
-**No parental PIN**: choosing Blurred asks to set one first (Set Parental
-PIN or Cancel). If the PIN is removed later, Blurred series stay blurred
-and off Home, but open without asking: there's nothing to ask for, the same
-as every other gate before a PIN is set.
+**No parental PIN**: choosing Blurred and Locked asks to set one first (Set
+Parental PIN or Cancel); Not on Home and Blurred need none. If the PIN is
+removed later, locked series stay blurred and off Home, but open without
+asking: there's nothing to ask for, the same as every other gate before a
+PIN is set.
 
-**Caches and preloading**: nothing new is fetched for a Blurred series until
-its page is open, so chapter preloading (which starts in the reader) never
-runs before the PIN. Top Shelf never gets its cover. Covers already in the
+**Caches and preloading**: nothing new is fetched for a Blurred and Locked
+series until its page is open, so chapter preloading (which starts in the
+reader) never runs before the PIN. Top Shelf never gets its cover. Covers already in the
 image cache stay in the app's private cache and only ever show blurred.
 
-**Saved data**: Blurred names are also written into the Hidden lists, so an
-older build hides those series instead of showing them (fails closed). Hidden
+**Saved data**: names at any level between Visible and Hidden are also
+written into the Hidden lists, so an older build hides those series instead
+of showing them (fails closed). Blurred and Locked keeps the saved value
+`blurred`; Not on Home and Blurred are saved as `genreLevels`/`tagLevels`. Hidden
 genres from before this change stay Hidden. Like the rest of the filter it
 stays on this device and never syncs.
 

@@ -93,8 +93,8 @@ private struct SeriesBackdropArt: View {
                 .scaleEffect(SeriesBackdropMetrics.downscale * SeriesBackdropMetrics.zoom)
                 .frame(width: geo.size.width, height: geo.size.height)
                 .clipped()
-                // The art at 20 % (Dark) or 16 % (Light) over the page is
-                // the page color at 80 % or 84 % over the art, whatever the
+                // The art at 23 % (Dark) or 28 % (Light) over the page is
+                // the page color at 77 % or 72 % over the art, whatever the
                 // page color is (Apple TV draws its own ground).
                 .opacity(1 - (scheme == .dark ? SeriesBackdropMetrics.tintDark : SeriesBackdropMetrics.tintLight))
                 .mask {

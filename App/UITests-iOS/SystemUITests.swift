@@ -18,9 +18,9 @@ final class SystemUITests: XCTestCase {
     /// the Profile and Downloads groups, and forms build rows lazily).
     private func waitForServersRow(in app: XCUIApplication) -> Bool {
         let add = app.buttons["settings.addServer"]
-        guard app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10) else { return false }
+        guard app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10) else { return false }
         for _ in 0..<6 where !add.exists { app.swipeUp() }
-        return add.waitForExistence(timeout: 5)
+        return add.waitForExistence(slow: 5)
     }
 
     /// Scrolls until the element is on screen (forms load rows lazily).
@@ -36,11 +36,11 @@ final class SystemUITests: XCTestCase {
         XCTAssertTrue(icloud.exists, "No iCloud row:\n\(app.debugDescription)")
         icloud.tap()
         let backup = app.buttons["icloud.backup"]
-        _ = backup.waitForExistence(timeout: 3)
+        _ = backup.waitForExistence(slow: 3)
         reveal(backup, in: app)
         XCTAssertTrue(backup.exists, "No backup row:\n\(app.debugDescription)")
         backup.tap()
-        XCTAssertTrue(app.buttons["backup.export"].waitForExistence(timeout: 5), "No Export Backup:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["backup.export"].waitForExistence(slow: 5), "No Export Backup:\n\(app.debugDescription)")
         XCTAssertTrue(app.buttons["backup.import"].exists)
         app.buttons["backup.export"].tap()
         // The system's save sheet opens (its own process); the app stays up.
@@ -54,7 +54,7 @@ final class SystemUITests: XCTestCase {
         let add = app.buttons["settings.addServer"]
         reveal(add, in: app)
         add.tap()
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(slow: 5))
         sleep(1)
         for _ in 0..<4 { app.swipeUp() }
         XCTAssertFalse(app.buttons["serverEditor.phoneSetup"].exists, "Phone setup shouldn't show on iOS")

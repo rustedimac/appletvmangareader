@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made-up drawings in KanjiVG's combined-file format, written for the
+     builder test: not KanjiVG's data. See NOTICE.md in this folder. -->
+<!DOCTYPE kanjivg [
+<!ATTLIST g xmlns:kvg CDATA #FIXED "http://kanjivg.tagaini.net">
+]>
+<kanjivg xmlns:kvg='http://kanjivg.tagaini.net'>
+<kanji id="kvg:kanji_04e00">
+<g id="kvg:04e00" kvg:element="一">
+	<path id="kvg:04e00-s1" kvg:type="㇐" d="M10,55 C30,54 70,54 98,53"/>
+</g>
+</kanji>
+<kanji id="kvg:kanji_04e8c">
+<g id="kvg:04e8c" kvg:element="二">
+	<path kvg:type="㇐" d="M20,60c20,-1 50,-1 70,-2" id="kvg:04e8c-s2"/>
+	<path id="kvg:04e8c-s1" kvg:type="㇐" d="M30,30 L80,29"/>
+</g>
+</kanji>
+<kanji id="kvg:kanji_04e00-Kaisho">
+<g id="kvg:04e00-Kaisho" kvg:element="一">
+	<path id="kvg:04e00-Kaisho-s1" kvg:type="㇐" d="M5,5 L9,9"/>
+</g>
+</kanji>
+</kanjivg>

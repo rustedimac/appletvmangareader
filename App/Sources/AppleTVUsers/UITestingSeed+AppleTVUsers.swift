@@ -28,15 +28,20 @@ extension UITestingSeed {
     /// `-uiTestingOpenLink series:<server name>:<series id>` or
     /// `read:<server name>:<series id>:<chapter id>` opens that Top Shelf
     /// link at launch. Server ids are random in tests, so names are used.
+    /// `-uiTestingOpenLinkProfile <name>` makes it a link for that profile.
     @MainActor
     static func openLink(in model: AppModel) -> DeepLink? {
         guard isUITesting, let spec = value(after: "-uiTestingOpenLink") else { return nil }
         let parts = spec.split(separator: ":").map(String.init)
         guard parts.count >= 3, let server = model.servers.first(where: { $0.name == parts[1] }) else { return nil }
         let ref = SeriesRef(serverID: server.id, seriesID: parts[2])
+        // `-uiTestingOpenLinkProfile <name>`: the item was made for that
+        // profile instead of the active one.
+        let profile = value(after: "-uiTestingOpenLinkProfile")
+            .flatMap { name in model.state.profiles.first { $0.name == name }?.id } ?? model.activeProfile.id
         switch parts[0] {
-        case "series": return .series(ref, profile: model.activeProfile.id)
-        case "read" where parts.count >= 4: return .read(ref, chapterID: parts[3], page: nil, profile: model.activeProfile.id)
+        case "series": return .series(ref, profile: profile)
+        case "read" where parts.count >= 4: return .read(ref, chapterID: parts[3], page: nil, profile: profile)
         default: return nil
         }
     }

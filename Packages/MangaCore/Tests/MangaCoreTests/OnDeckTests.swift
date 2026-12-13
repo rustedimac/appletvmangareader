@@ -1,0 +1,117 @@
+import XCTest
+@testable import MangaCore
+
+/// On Deck: when the reader leaves an entry, what its second line says,
+/// and how entries are kept per profile (docs/ON_DECK.md).
+final class OnDeckTests: XCTestCase {
+    private let ref = SeriesRef(serverID: UUID(uuidString: "00000000-0000-0000-0000-0000000000D1")!, seriesID: "7")
+
+    private func chapter(_ title: String, number: Double? = nil, format: ContentFormat? = nil,
+                         pages: Int = 30) -> Chapter {
+        Chapter(id: "c", seriesRef: ref, title: title, number: 1, pageCount: pages, format: format,
+                chapterNumber: number)
+    }
+
+    func testOnlyTheEndOfTheLastChapterClearsIt() {
+        XCTAssertTrue(OnDeckRule.keeps(chapterFinished: false, isLastChapter: false))
+        XCTAssertTrue(OnDeckRule.keeps(chapterFinished: true, isLastChapter: false))
+        XCTAssertTrue(OnDeckRule.keeps(chapterFinished: false, isLastChapter: true))
+        XCTAssertFalse(OnDeckRule.keeps(chapterFinished: true, isLastChapter: true))
+    }
+
+    func testNumberedChapters() {
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Whatever", number: 12), chapterCount: 40, page: 3, pageCount: 30),
+                       "Chapter 12")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Chapter 10.5: Rain"), chapterCount: 40, page: 0, pageCount: 30),
+                       "Chapter 10.5")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Vol.3 Ch.20 - The Bridge"), chapterCount: 40, page: 0,
+                                        pageCount: 30), "Vol. 3 · Ch. 20")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Volume 2", number: 14), chapterCount: 40, page: 0, pageCount: 30),
+                       "Vol. 2 · Ch. 14")
+    }
+
+    func testVolumesWithoutChapterNumbers() {
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Volume 3"), chapterCount: 8, page: 0, pageCount: 200),
+                       "Volume 3")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Vol. 4"), chapterCount: 8, page: 0, pageCount: 200),
+                       "Volume 4")
+    }
+
+    /// John's question (2026-12-05): a single book with no number shows the
+    /// place in it instead.
+    func testSingleBooksShowTheirPlace() {
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("The Lantern Keeper", pages: 180), chapterCount: 1, page: 41,
+                                        pageCount: 180), "Page 42 of 180")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Notes", format: .pdf, pages: 12), chapterCount: 1, page: 99,
+                                        pageCount: 12), "Page 12 of 12")
+        let epub = chapter("A Quiet Harbor", format: .epub, pages: 20)
+        XCTAssertEqual(OnDeckLabel.make(chapter: epub, chapterCount: 1, page: 4, pageCount: 20, percent: 42,
+                                        sectionTitle: "The Storm"), "The Storm")
+        XCTAssertEqual(OnDeckLabel.make(chapter: epub, chapterCount: 1, page: 4, pageCount: 20, percent: 42,
+                                        sectionTitle: "  "), "42% read")
+    }
+
+    func testOtherTitlesShowAsTheyAre() {
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Special"), chapterCount: 20, page: 0, pageCount: 10),
+                       "Special")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Extra 2"), chapterCount: 20, page: 0, pageCount: 10), "Extra 2")
+    }
+
+    func testAuthorLineKeepsTwoDistinctNames() {
+        XCTAssertNil(OnDeckEntry.authorLine(nil))
+        XCTAssertNil(OnDeckEntry.authorLine([" "]))
+        XCTAssertEqual(OnDeckEntry.authorLine(["Mina Sato", "mina sato"]), "Mina Sato")
+        XCTAssertEqual(OnDeckEntry.authorLine(["Mina Sato", "Ren Ito", "Third"]), "Mina Sato, Ren Ito")
+    }
+
+    func testStoreKeepsOneEntryPerProfileAndTheSwitch() {
+        let backing = InMemoryKeyValueStore()
+        let me = UUID(), kid = UUID()
+        let entry = OnDeckEntry(series: ref, title: "Harbor Lights", author: "Mina Sato", coverURL: nil,
+                                chapterID: "c", label: "Chapter 3", format: .epub, closedAt: Date(timeIntervalSince1970: 0))
+        let store = OnDeckStore(backing: backing)
+        XCTAssertTrue(store.isEnabled(profile: me))
+        store.setEntry(entry, profile: me)
+        XCTAssertEqual(OnDeckStore(backing: backing).entry(profile: me), entry, "kept across launches")
+        XCTAssertNil(store.entry(profile: kid))
+        XCTAssertTrue(entry.isEPUB)
+
+        store.setEnabled(false, profile: me)
+        let reloaded = OnDeckStore(backing: backing)
+        XCTAssertFalse(reloaded.isEnabled(profile: me))
+        XCTAssertNil(reloaded.entry(profile: me), "turning it off puts the entry away")
+        XCTAssertTrue(reloaded.isEnabled(profile: kid))
+    }
+
+    func testUnreadableEntryCostsOnlyThatEntry() throws {
+        let backing = InMemoryKeyValueStore()
+        let me = UUID(), kid = UUID()
+        let good = OnDeckEntry(series: ref, title: "Harbor Lights", author: nil, coverURL: nil, chapterID: "c",
+                               label: "Chapter 3", format: nil, closedAt: Date(timeIntervalSince1970: 0))
+        let store = OnDeckStore(backing: backing)
+        store.setEntry(good, profile: me)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(backing.data(forKey: OnDeckStore.key)))
+            as? [String: Any])
+        var entries = try XCTUnwrap(json["entries"] as? [String: Any])
+        entries[kid.uuidString] = ["title": 5]
+        json["entries"] = entries
+        backing.set(try JSONSerialization.data(withJSONObject: json), forKey: OnDeckStore.key)
+        let reloaded = OnDeckStore(backing: backing)
+        XCTAssertEqual(reloaded.entry(profile: me), good)
+        XCTAssertNil(reloaded.entry(profile: kid))
+    }
+
+    /// John's rule (2026-12-06): Back re-reads the sentence; again within
+    /// about 2 s of that press goes to the one before. A sentence starting
+    /// on its own doesn't start the window.
+    func testReadAloudBackRestartsThenGoesToThePreviousSentence() {
+        let t = Date(timeIntervalSince1970: 1000)
+        XCTAssertEqual(ReadAloudBackRule.window, 2)
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: nil, now: t), .restartSentence, "first press")
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t, now: t + 0.4), .previousSentence, "double press")
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t, now: t + 1.9), .previousSentence)
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t, now: t + 2), .restartSentence, "the window's end restarts")
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t, now: t + 30), .restartSentence)
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t + 5, now: t), .restartSentence, "clock went back")
+    }
+}

@@ -34,18 +34,33 @@ public extension AppState {
         return style.apply(to: base)
     }
 
-    /// The series' own settings, else its library default.
+    /// The series' own settings on top of its library default: settings
+    /// the series never changed follow the profile default live.
     func readerSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
-        profileData[profile.uuidString]?.readerOverrides[series.ref.storageKey]?.normalizedPairing
-            ?? defaultReaderSettings(for: series, profile: profile)
+        let base = defaultReaderSettings(for: series, profile: profile)
+        guard let override = profileData[profile.uuidString]?.readerOverrides[series.ref.storageKey] else { return base }
+        return override.applied(to: base).normalizedPairing
+    }
+
+    /// Saves an edit made in the reader: only the settings that changed
+    /// between `old` and `new` become the series' own, measured against
+    /// its library default (`recordReaderSettingsChange(from:to:base:for:profile:)`).
+    mutating func recordReaderSettingsChange(from old: ReaderSettings, to new: ReaderSettings,
+                                             for series: SeriesSummary, profile: UUID) {
+        recordReaderSettingsChange(from: old, to: new, base: defaultReaderSettings(for: series, profile: profile),
+                                   for: series.ref, profile: profile)
     }
 
     // MARK: Continue Reading
 
-    /// Continue Reading without the series the profile removed from it
-    /// (until it reads them again).
+    /// Continue Reading without finished series and those the profile
+    /// removed from it (until it reads them again). A server's own counts
+    /// say a series is finished only where the profile syncs its progress.
     func filterContinueReading(_ series: [SeriesSummary], profile: UUID) -> [SeriesSummary] {
-        browse(profile: profile).filterContinueReading(series) { progress($0, profile: profile)?.updatedAt }
+        browse(profile: profile).filterContinueReading(
+            series,
+            lastRead: { progress($0, profile: profile)?.updatedAt },
+            listingIsOwn: { serverSettings(profile: profile, server: $0.serverID).syncProgressToServer })
     }
 
     // MARK: Up to Date

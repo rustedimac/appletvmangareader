@@ -75,6 +75,19 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertEqual(value(app.element("welcome.collection.comics")), "on")
     }
 
+    /// Back on the welcome page never leaves the app (John 2026-12-09).
+    /// Back from Add a Server and Restore still returns here
+    /// (`testOtherWaysToStartOpenAndComeBack`).
+    func testBackStaysInTheApp() {
+        let app = launch()
+        let start = app.element("welcome.start")
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "no welcome on an empty install")
+        remote.press(.menu)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(app.state, .runningForeground, "Back left the app from the welcome")
+        XCTAssertTrue(start.exists, "the welcome page went away")
+    }
+
     func testNeverShownWhenServersExist() {
         let app = launch(["-uiTestingSeed", "servers"])
         // The seeded servers don't exist, so Home only shows error rows;
@@ -141,6 +154,31 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(opened, "backup page didn't open")
         remote.press(.menu)
         XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10))
+    }
+
+    /// A-03: with a parental PIN ("blurred" seeds 1111 and no server, so
+    /// the welcome shows), Add Server and Restore Backup ask for it, as
+    /// they do in Settings. The right PIN opens the server editor.
+    func testAddServerAndRestoreAskForTheParentalPIN() {
+        let app = launch(["-uiTestingSeed", "blurred"])
+        XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10), "no welcome")
+
+        select(app.element("welcome.restore"))
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10), "Restore didn't ask for the PIN")
+        XCTAssertFalse(app.element("backup.address").exists)
+        remote.press(.menu)
+        XCTAssertTrue(app.element("welcome.addServer").waitForExistence(timeout: 10))
+
+        select(app.element("welcome.addServer"))
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10), "Add Server didn't ask for the PIN")
+        XCTAssertFalse(app.element("serverEditor.address").exists)
+        XCTAssertTrue(focus(app.element("pin.key.1"), .right))
+        for _ in 0..<4 {
+            remote.press(.select)
+            usleep(300_000)
+        }
+        XCTAssertTrue(app.element("serverEditor.address").waitForExistence(timeout: 10),
+                      "the right PIN didn't open the server editor")
     }
 
     private func waitFor(_ element: XCUIElement, value expected: String, timeout: TimeInterval = 5) -> Bool {

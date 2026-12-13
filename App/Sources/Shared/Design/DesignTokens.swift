@@ -113,6 +113,10 @@ enum Radius {
     static let poster: CGFloat = 8
     static let card: CGFloat = 12
     static let panel: CGFloat = 20
+    /// Cards and floating panels in the Look (docs/DESIGN_GUIDE.md §5
+    /// "Shapes and corner radii"): the reader's Pages panel and its
+    /// chapter-finished card.
+    static let group: CGFloat = 22
 }
 
 enum Size {
@@ -170,7 +174,17 @@ enum TextStyle {
         #if os(tvOS)
         .body
         #else
-        .subheadline
+        AppFont.ui(.subheadline)
+        #endif
+    }
+
+    /// `detail` in a heavier weight. Use this, not `detail.weight(_:)`:
+    /// the UI font is a bundled face per weight (`AppFont`).
+    static func detail(weight: Font.Weight) -> Font {
+        #if os(tvOS)
+        .body.weight(weight)
+        #else
+        AppFont.ui(.subheadline, weight: weight)
         #endif
     }
 
@@ -181,20 +195,169 @@ enum TextStyle {
         #if os(tvOS)
         .body
         #else
-        .footnote
+        AppFont.ui(.footnote)
+        #endif
+    }
+
+    /// `fineDetail` in a heavier weight (see `detail(weight:)`).
+    static func fineDetail(weight: Font.Weight) -> Font {
+        #if os(tvOS)
+        .body.weight(weight)
+        #else
+        AppFont.ui(.footnote, weight: weight)
         #endif
     }
 
     /// A row's trailing value or status, on the same line as its label
     /// ("john", "2 GB", "Can't connect"): body, like the system's trailing
     /// values in a Form. Apple TV 29 pt.
-    static let value: Font = .body
+    static var value: Font {
+        #if os(tvOS)
+        .body
+        #else
+        AppFont.ui(.body)
+        #endif
+    }
 
     /// Text that labels artwork or floats on the reader: a poster's title,
     /// page numbers, the reader's info pills. Apple TV 25 pt.
-    static let caption: Font = .caption
+    static var caption: Font {
+        #if os(tvOS)
+        .caption
+        #else
+        AppFont.ui(.caption)
+        #endif
+    }
 
     /// The smallest text: badges and the lines under a poster title.
     /// Apple TV 23 pt, the HIG minimum. Never go below it.
-    static let badge: Font = .caption2
+    static var badge: Font {
+        #if os(tvOS)
+        .caption2
+        #else
+        AppFont.ui(.caption2)
+        #endif
+    }
+
+    /// `detail` for a number that changes in place (a character counter):
+    /// the system font with monospaced digits (`AppFont.numbers`).
+    static var detailNumbers: Font {
+        #if os(tvOS)
+        Font.body.monospacedDigit()
+        #else
+        AppFont.numbers(.subheadline)
+        #endif
+    }
+
+    /// The letters of the A-Z index beside a sorted grid: the system font
+    /// at caption2 (11 pt on iPhone and iPad, never smaller; 23 pt on Apple
+    /// TV), so the column keeps SF's even letter widths.
+    static func indexLetter(weight: Font.Weight) -> Font {
+        Font.caption2.weight(weight)
+    }
+
+    /// A page's title (Settings, Collection and the other pushed pages):
+    /// DM Serif Display at large-title size on iPhone and iPad. For a title
+    /// that may be Korean, Japanese or Chinese, use
+    /// `AppFont.title(.largeTitle, for:)`, which falls back to the UI font.
+    static var pageTitle: Font {
+        #if os(tvOS)
+        .largeTitle
+        #else
+        AppFont.brandTitle(.largeTitle)
+        #endif
+    }
+}
+
+/// The large-canvas text step (docs/DESIGN_GUIDE.md "Text on large iPads").
+/// A window at least `minWidth` wide (a 13-inch iPad either way up, an iPad
+/// mini in landscape) is read at arm's length, so the small text that labels
+/// artwork and the reader's chrome goes one step up there: poster titles,
+/// the lines and badges under them, the reader's info pills, title and
+/// page counter (John, 2026-12-02: iPhone-sized on the 13-inch). Rows,
+/// values and footers use `TextStyle.detail` and friends instead, which are
+/// already larger on every iPhone and iPad. Apple TV, iPhones and an iPad
+/// mini in portrait don't change.
+enum LargeCanvas {
+    static let minWidth: CGFloat = 1000
+    /// The default Grid's poster width there (150 pt elsewhere on iPad).
+    static let gridPosterWidth: CGFloat = 180
+
+    /// What a large-canvas step applies to.
+    enum Role {
+        /// `TextStyle.caption`: poster titles, info pills (caption → footnote).
+        case caption
+        /// `TextStyle.badge`: lines under a title, badges (caption2 → caption).
+        case badge
+        /// The reader chrome's title (subheadline → headline).
+        case readerTitle
+        /// The reader chrome's chapter line (caption2 → caption).
+        case readerSubtitle
+        /// The reader's page counter (footnote → subheadline).
+        case readerCounter
+    }
+
+    static func font(_ role: Role, large: Bool) -> Font {
+        #if os(tvOS)
+        switch role {
+        case .caption: TextStyle.caption
+        case .badge: TextStyle.badge
+        case .readerTitle: .subheadline
+        case .readerSubtitle: .caption2
+        case .readerCounter: .footnote
+        }
+        #else
+        AppFont.ui(Self.style(role, large: large))
+        #endif
+    }
+
+    /// The text style `role` uses on iPhone and iPad.
+    static func style(_ role: Role, large: Bool) -> Font.TextStyle {
+        switch role {
+        case .caption: large ? .footnote : .caption
+        case .badge: large ? .caption : .caption2
+        case .readerTitle: large ? .headline : .subheadline
+        case .readerSubtitle: large ? .caption : .caption2
+        case .readerCounter: large ? .subheadline : .footnote
+        }
+    }
+
+    /// `font(_:large:)` in `weight`, or in the system font with monospaced
+    /// digits when `digits` is set (numbers that change in place).
+    static func font(_ role: Role, large: Bool, weight: Font.Weight?, digits: Bool) -> Font {
+        #if os(tvOS)
+        var result = Self.font(role, large: large)
+        if let weight { result = result.weight(weight) }
+        return digits ? result.monospacedDigit() : result
+        #else
+        let textStyle = Self.style(role, large: large)
+        return digits ? AppFont.numbers(textStyle, weight: weight) : AppFont.ui(textStyle, weight: weight)
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// The window is a large canvas (`LargeCanvas.minWidth`), set by the iOS
+    /// tab view from the window's width.
+    @Entry var isLargeCanvas = false
+}
+
+extension View {
+    /// The font for `role`, one step up on a large canvas
+    /// (`LargeCanvas`), in `weight`. `digits` draws it in the system font
+    /// with monospaced digits, for numbers that change in place.
+    func textStyle(_ role: LargeCanvas.Role, weight: Font.Weight? = nil, digits: Bool = false) -> some View {
+        modifier(LargeCanvasFont(role: role, weight: weight, digits: digits))
+    }
+}
+
+private struct LargeCanvasFont: ViewModifier {
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
+    let role: LargeCanvas.Role
+    let weight: Font.Weight?
+    let digits: Bool
+
+    func body(content: Content) -> some View {
+        content.font(LargeCanvas.font(role, large: isLargeCanvas, weight: weight, digits: digits))
+    }
 }

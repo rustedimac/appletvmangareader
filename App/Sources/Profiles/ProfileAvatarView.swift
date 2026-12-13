@@ -43,7 +43,7 @@ struct ProfileAvatarView: View {
             .fill(ProfileColors.color(colorIndex).gradient)
             .frame(width: size, height: size)
             .overlay {
-                Image(systemName: symbol)
+                Image(systemName: symbol) // system-symbol: profile avatars stay Apple's (keep_system)
                     .font(.system(size: size * 0.45, weight: .semibold))
                     .foregroundStyle(.white)
             }

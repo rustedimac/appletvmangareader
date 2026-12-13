@@ -18,9 +18,9 @@ final class ReaderDownloadUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoDownload", "6"]
         app.launch()
         let card = element("reader.download")
-        XCTAssertTrue(card.waitForExistence(timeout: 15), "No download card:\n\(app.debugDescription)")
+        XCTAssertTrue(card.waitForExistence(slow: 15), "No download card:\n\(app.debugDescription)")
         let size = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'of 120 MB'")).firstMatch
-        XCTAssertTrue(size.waitForExistence(timeout: 5), "No size line:\n\(app.debugDescription)")
+        XCTAssertTrue(size.waitForExistence(slow: 5), "No size line:\n\(app.debugDescription)")
         XCTAssertTrue(app.staticTexts["Downloading PDF"].exists)
         // No page bar ("1 / 1", Play, Pages) for a book that isn't here yet.
         let counter = element("reader.chrome.pageNumber")
@@ -34,7 +34,7 @@ final class ReaderDownloadUITests: XCTestCase {
         XCTAssertLessThan(card.frame.maxX, window.maxX)
         // The reader is built (hidden) under the card, so wait for the card to go.
         XCTAssertTrue(card.waitForNonExistence(timeout: 20), "The download card stayed")
-        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 5), "No page after the download")
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 5), "No page after the download")
     }
 
     func testCancelClosesTheReader() {
@@ -42,11 +42,11 @@ final class ReaderDownloadUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoCover", "-readerDemoDownload", "60"]
         app.launch()
         let open = app.buttons["Open Reader"]
-        XCTAssertTrue(open.waitForExistence(timeout: 15))
+        XCTAssertTrue(open.waitForExistence(slow: 15))
         open.tap()
         let cancel = element("reader.download.cancel")
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "No Cancel:\n\(app.debugDescription)")
+        XCTAssertTrue(cancel.waitForExistence(slow: 10), "No Cancel:\n\(app.debugDescription)")
         cancel.tap()
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "The reader didn't close")
+        XCTAssertTrue(open.waitForExistence(slow: 5), "The reader didn't close")
     }
 }

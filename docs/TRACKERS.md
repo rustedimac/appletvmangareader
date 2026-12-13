@@ -27,7 +27,7 @@ One redirect for both platforms and both services: a static page,
 what the service handed it and never stores anything.
 
 - **iPhone and iPad.** `ASWebAuthenticationSession` opens the service's
-  page. The bridge page forwards the result to `mangareader-tracker://…`,
+  page. The bridge page forwards the result to `atoreader-tracker://…`,
   which the session catches. (Universal links would skip the bridge but need
   associated domains, which need the paid membership.)
 - **Apple TV.** Settings shows a QR code for the Apple TV's phone page (the

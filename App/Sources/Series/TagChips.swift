@@ -70,7 +70,7 @@ struct TagMoreStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.footnote.weight(.semibold)) // design-ok: touch-only branch, not the tvOS table
-            .lineLimit(1)
+            .lineLimit(1) // full-text: "+5" or "Less", never cut (fixedSize)
             .fixedSize()
             .foregroundStyle(.tint)
             .padding(.horizontal, Space.xs)
@@ -82,19 +82,19 @@ struct TagMoreStyle: ButtonStyle {
 
 /// Smaller than `ChipButtonStyle` (a filter strip), footnote text, so
 /// three fit beside the cover on a phone (John, 2026-12-04). The touch
-/// area reaches past the capsule.
+/// area is still 44 pt tall (`MinTargetShape`), past the capsule.
 struct TagChipStyle: ButtonStyle {
     static let height: CGFloat = 28
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.footnote) // design-ok: touch-only branch, not the tvOS table
-            .lineLimit(1)
+            .lineLimit(1) // full-text: opens results headed with the whole tag
             .foregroundStyle(Color.primary)
             .padding(.horizontal, Space.s + Space.xxs)
             .frame(minHeight: Self.height)
             .background(Capsule().fill(Color(uiColor: .secondarySystemFill)))
-            .contentShape(Capsule().inset(by: -Space.xxs))
+            .contentShape(MinTargetShape(minWidth: Size.minTarget))
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
@@ -174,7 +174,7 @@ struct TagChipStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(.callout)
-                .lineLimit(1)
+                .lineLimit(1) // full-text: opens results headed with the whole tag
                 .foregroundStyle(isFocused ? Color.black : Color.primary)
                 .padding(.horizontal, Space.m)
                 .frame(minHeight: Size.minTarget)

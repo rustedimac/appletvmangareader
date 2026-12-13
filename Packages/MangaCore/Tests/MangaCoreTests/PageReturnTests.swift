@@ -37,6 +37,42 @@ final class PageReturnTests: XCTestCase {
         XCTAssertEqual(back.origin, 11)
     }
 
+    func testAJumpAfterGoingBackRemembersThePageYouLeave() {
+        // Page 1 -> 25, back to 1 (button says 25), then 1 -> 20: the
+        // button says 1 again, not 25.
+        var back = PageReturn()
+        back.jumped(from: 0, to: 24)
+        XCTAssertEqual(back.origin, 0)
+        XCTAssertEqual(back.goBack(from: 24), 0)
+        XCTAssertEqual(back.origin, 24)
+        back.jumped(from: 0, to: 19)
+        XCTAssertEqual(back.origin, 0)
+        XCTAssertEqual(back.goBack(from: 19), 0)
+        XCTAssertEqual(back.origin, 19)
+    }
+
+    func testAJumpAfterGoingBackAndReadingOnUsesThePageYouLeave() {
+        var back = PageReturn()
+        back.jumped(from: 0, to: 24)
+        _ = back.goBack(from: 24)
+        back.turned()
+        back.turned()
+        back.jumped(from: 2, to: 19)
+        XCTAssertEqual(back.origin, 2)
+    }
+
+    func testSkimmingAfterReturningToALookedAtPageKeepsTheReadingPlace() {
+        var back = PageReturn()
+        back.jumped(from: 0, to: 24)
+        _ = back.goBack(from: 24)
+        // A second press returns to page 25; skimming on from there still
+        // remembers page 1.
+        XCTAssertEqual(back.goBack(from: 0), 24)
+        XCTAssertEqual(back.origin, 0)
+        back.jumped(from: 24, to: 29)
+        XCTAssertEqual(back.origin, 0)
+    }
+
     func testGoingBackFromNearbyLeavesNoWayForward() {
         var back = PageReturn()
         back.jumped(from: 11, to: 29)

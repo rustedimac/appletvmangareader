@@ -24,21 +24,48 @@ public struct FrameStats: Equatable, Sendable {
     /// Shortest frame duration seen, in seconds: the refresh rate the
     /// display actually ran at (1/120 on ProMotion when it's allowed to).
     public private(set) var shortestDuration: Double = 0
+    /// Times the reading position moved to another page while moving.
+    public private(set) var pageChanges = 0
+    /// Frames that came late right after a page change (the change's own
+    /// frame or the next one): the work a page change sets off.
+    public private(set) var pageChangeHitches = 0
+    /// Longest gap between two frames right after a page change, in seconds.
+    public private(set) var pageChangeWorst: Double = 0
+    /// Frames still to come that count as right after a page change.
+    private var pageChangeFrames = 0
+
+    /// How many frames after a page change count towards it: the frame the
+    /// change happened in can only come late at the next callback, and a
+    /// SwiftUI update it starts may land one frame later.
+    public static let framesPerPageChange = 2
 
     public init() {}
+
+    /// The reading position moved to another page; the next frames are
+    /// counted towards it (`pageChangeHitches`, `pageChangeWorst`).
+    public mutating func notePageChange() {
+        pageChanges += 1
+        pageChangeFrames = Self.framesPerPageChange
+    }
 
     /// Adds one frame: `interval` is the time since the previous frame and
     /// `duration` the display's frame duration at the time (both seconds).
     public mutating func add(interval: Double, duration: Double) {
         guard interval > 0, duration > 0 else { return }
         // A long gap is the strip starting to move again, not a hitch.
-        guard interval < 0.5 else { return }
+        guard interval < 0.5 else { pageChangeFrames = 0; return }
+        let afterPageChange = pageChangeFrames > 0
+        if afterPageChange {
+            pageChangeFrames -= 1
+            pageChangeWorst = max(pageChangeWorst, interval)
+        }
         frames += 1
         movingTime += interval
         worstInterval = max(worstInterval, interval)
         shortestDuration = shortestDuration == 0 ? duration : min(shortestDuration, duration)
         if interval > duration * 1.5 {
             hitches += 1
+            if afterPageChange { pageChangeHitches += 1 }
             hitchTime += interval - duration
             droppedFrames += max(1, Int((interval / duration).rounded()) - 1)
         }
@@ -69,9 +96,16 @@ public struct FrameStats: Equatable, Sendable {
                refreshRate, fps, hitchRatio, droppedFrames)
     }
 
-    /// Machine-readable for UI tests: "frames=… fps=… hz=… hitch=… dropped=… worst=…".
+    /// Share of page changes that made a frame late, 0...1.
+    public var pageChangeHitchRate: Double {
+        pageChanges > 0 ? min(1, Double(pageChangeHitches) / Double(pageChanges)) : 0
+    }
+
+    /// Machine-readable for UI tests: "frames=… fps=… hz=… hitch=… dropped=…
+    /// worstms=… pages=… pagehitches=… pageworstms=…".
     public var report: String {
-        String(format: "frames=%ld fps=%.1f hz=%ld hitch=%.2f dropped=%ld worstms=%.1f",
-               frames, fps, refreshRate, hitchRatio, droppedFrames, worstInterval * 1000)
+        String(format: "frames=%ld fps=%.1f hz=%ld hitch=%.2f dropped=%ld worstms=%.1f pages=%ld pagehitches=%ld pageworstms=%.1f",
+               frames, fps, refreshRate, hitchRatio, droppedFrames, worstInterval * 1000,
+               pageChanges, pageChangeHitches, pageChangeWorst * 1000)
     }
 }

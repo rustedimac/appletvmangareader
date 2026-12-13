@@ -1,4 +1,5 @@
 import SwiftUI
+import MangaCore
 
 /// The tvOS Settings layout: the page's symbol and title in a fixed column on
 /// the leading side, and the form in a column of at most `Size.formColumn` on
@@ -41,9 +42,11 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .environment(\.isTabRoot, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
-            .readableFormColumn()
+            .iPadReadingFormColumn()
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
+            // iPad: the title sits on the reading column's edge.
+            .onIPadReadingColumn()
             .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
@@ -62,7 +65,10 @@ struct SettingsPage<Hero: View, Content: View>: View {
                     Text(title)
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.center)
-                        .lineLimit(3)
+                        .fullTextWraps(3)
+                        .fullTextMenu(title)
+                        // "ato。Reader" is read as "Ato Reader".
+                        .accessibilityLabel(AppName.spoken(title))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("settingsPage.title")
                 }
@@ -110,7 +116,7 @@ struct SettingsHeroSymbol: View {
     var body: some View {
         // Same height for every symbol (wide ones get wider, not shorter),
         // so the gap to the title matches on every page.
-        Image(systemName: systemImage)
+        Image(panelName: systemImage)
             .resizable()
             .scaledToFit()
             .frame(maxWidth: Size.heroSymbol * 1.4, maxHeight: Size.heroSymbol * 0.75)
@@ -167,7 +173,8 @@ struct SettingsHeader: View {
             // header style, which is hard to read across a room.
             .foregroundColor(Color(uiColor: .label).opacity(0.8))
             .textCase(nil)
-            .lineLimit(1)
+            .fullTextWraps(1)
+            .fullTextMenu(title)
             .padding(.top, Space.m)
             .padding(.bottom, Space.s)
             .accessibilityAddTraits(.isHeader)
@@ -181,6 +188,10 @@ struct SettingsHeader: View {
 /// error. iPhone and iPad keep the system footer style.
 struct SettingsFooter: View {
     private let text: Text
+    /// Set when the footer names the app, so "ato。Reader" is read as
+    /// "Ato Reader". Pass such text as a `String` (`"…" as String`): a
+    /// localized key can't be read back.
+    private var spokenLabel: String?
 
     init(_ key: LocalizedStringKey) {
         text = Text(key)
@@ -189,13 +200,19 @@ struct SettingsFooter: View {
     @_disfavoredOverload
     init<S: StringProtocol>(_ string: S) {
         text = Text(string)
+        let plain = String(string)
+        if plain.contains(AppName.mark) { spokenLabel = AppName.spoken(plain) }
     }
 
     /// `TextStyle.detail` everywhere: 29 pt on Apple TV (the system footer
     /// is caption size there) and subheadline on iPhone and iPad (the
     /// system footnote read too small, John 2026-12-01).
     var body: some View {
-        text.font(TextStyle.detail)
+        if let spokenLabel {
+            text.font(TextStyle.detail).accessibilityLabel(spokenLabel)
+        } else {
+            text.font(TextStyle.detail)
+        }
     }
 }
 
@@ -334,12 +351,12 @@ struct RowActionLabel: View {
 
     var body: some View {
         #if os(tvOS)
-        Label(title, systemImage: systemImage)
+        Label(title, panelImage: systemImage)
         #else
         Label {
             Text(title).foregroundStyle(Color(uiColor: .label))
         } icon: {
-            Image(systemName: systemImage).foregroundStyle(.tint)
+            Image(panelName: systemImage).foregroundStyle(.tint)
         }
         #endif
     }

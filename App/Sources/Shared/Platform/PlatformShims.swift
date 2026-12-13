@@ -155,6 +155,20 @@ extension GridDensity {
         #endif
     }
 
+    /// Poster width in a window: on a large canvas (`LargeCanvas`, a 13-inch
+    /// iPad or an iPad mini in landscape) the default Grid steps up to
+    /// `LargeCanvas.gridPosterWidth`, so it reads in proportion to the
+    /// larger text there (John, 2026-12-02: "bigger posters only"). A
+    /// Large Grid someone picked stays as it is; so do iPhones and an iPad
+    /// mini in portrait.
+    func points(largeCanvas: Bool) -> CGFloat {
+        #if os(tvOS)
+        points
+        #else
+        largeCanvas && self != .large ? max(points, LargeCanvas.gridPosterWidth) : points
+        #endif
+    }
+
     /// Gap between posters on this device.
     var spacingPoints: CGFloat {
         #if os(tvOS)
@@ -285,7 +299,13 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                 // removing the title removed the center item with it.
                 .modifier(RemovesSystemTitle(active: center == nil))
                 .toolbar {
-                    BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
+                    // iPad shell: a screen with its sections in the bar
+                    // (Collection) draws no title; the sections and the
+                    // highlighted tab in the menu name it (the mockup's
+                    // tab rule: the top row never repeats the tab's name).
+                    if center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
+                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
+                    }
                     if let center {
                         ToolbarItem(placement: .principal) { center }
                     }
@@ -472,15 +492,17 @@ private struct BarTitleLabel: View {
     let isLarge: Bool
     let room: CGFloat
     @State private var shift: CGFloat = 0
+    @Environment(\.titleOnReadingColumn) private var onReadingColumn
 
     var body: some View {
         let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
         let text = Text(title)
             .font(isLarge ? .largeTitle.bold() : .title3.bold())
-            .lineLimit(1)
-            .truncationMode(.tail)
+            .lineLimit(1) // full-text: long-press menu
+            .truncationMode(.tail) // full-text: long-press menu
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
+            .fullTextMenu(title)
             .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), cap),
                    alignment: .leading)
         // The probe is the background of the offset text, so it stays at
@@ -489,7 +511,7 @@ private struct BarTitleLabel: View {
         // ran off the screen).
         text
             .offset(x: shift)
-            .background(BarSlotProbe { needed in
+            .background(BarSlotProbe(onReadingColumn: onReadingColumn) { needed in
                 let target = Self.shift(needed: needed, isLarge: isLarge)
                 // Half a point of dead band: a re-measure that lands on the
                 // same line changes nothing.
@@ -525,17 +547,20 @@ private struct BarTitleLabel: View {
 /// laid out, or the navigation bar changes size (rotation, a resized
 /// window), each time after the bar's own layout pass.
 private struct BarSlotProbe: UIViewRepresentable {
+    var onReadingColumn = false
     let report: (CGFloat) -> Void
 
     func makeUIView(context: Context) -> ProbeView { ProbeView() }
 
     func updateUIView(_ view: ProbeView, context: Context) {
         view.report = report
+        view.onReadingColumn = onReadingColumn
         view.scheduleMeasure()
     }
 
     final class ProbeView: UIView {
         var report: ((CGFloat) -> Void)?
+        var onReadingColumn = false
         private var measurePending = false
         private weak var tracker: BarSizeTracker?
         /// The navigation bar this title is in: as wide as its page.
@@ -571,7 +596,7 @@ private struct BarSlotProbe: UIViewRepresentable {
         }
 
         private func measure() {
-            guard let window, let line = Layout.contentLine(in: bar ?? window) else { return }
+            guard let window, let line = Layout.contentLine(in: bar ?? window, onReadingColumn: onReadingColumn) else { return }
             let slot = convert(bounds.origin, to: nil).x
             report?(line - slot)
         }

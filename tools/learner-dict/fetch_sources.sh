@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Downloads the dictionary sources into a folder (default: ./sources).
-# Used by learner-dict.yml in rustedimac/ato-reader-downloads; needs curl, tar and python3.
+# Used by learner-dict.yml in rustedimac/ato-reader-downloads; needs curl, tar, gunzip and python3.
 set -euo pipefail
 dest="${1:-sources}"
 mkdir -p "$dest/jlpt"
 auth=()
 if [ -n "${GITHUB_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer $GITHUB_TOKEN"); fi
 
+release_of() { curl -fsSL "${auth[@]}" "https://api.github.com/repos/$1/releases/latest"; }
+
 # jmdict-simplified: the newest release's English JMdict (all entries) and KANJIDIC2.
-release="$(curl -fsSL "${auth[@]}" https://api.github.com/repos/scriptin/jmdict-simplified/releases/latest)"
+release="$(release_of scriptin/jmdict-simplified)"
 # jmdict-simplified is taken from its newest release on purpose (JMdict changes
 # every month). Each file is checked against the SHA-256 GitHub records for
 # the release asset ("digest"), so a swapped or truncated download fails.
@@ -41,6 +43,14 @@ tar -xzf "$dest/jmdict-all.tgz" -C "$dest"
 mv "$dest"/jmdict-eng-*.json "$dest/jmdict-eng.json"
 mv "$dest"/kanjidic2-en-*.json "$dest/kanjidic2-en.json"
 mv "$dest"/jmdict-all-*.json "$dest/jmdict-all.json"
+
+# KanjiVG (stroke order, CC BY-SA 3.0): the newest release's combined file,
+# checked against its recorded digest like the files above. build.py finds
+# kanjivg.xml next to jmdict-eng.json and builds learner-strokes.sqlite.gz.
+release="$(release_of KanjiVG/kanjivg)"
+echo "KanjiVG release: $(python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])' <<<"$release")"
+get_asset 'kanjivg-[0-9]+\.xml\.gz' "$dest/kanjivg.xml.gz"
+gunzip -f "$dest/kanjivg.xml.gz"
 
 # Kanjium pitch accents and the JLPT word lists rarely change: pinned to a
 # commit, with a checksum per file (audit 2026-12-06). To update, change the

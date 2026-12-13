@@ -3,3 +3,7 @@ Development Group, CC BY-SA 4.0, via jmdict-simplified), Kanjium pitch accents
 (CC BY-SA 4.0) and the JLPT lists (Jonathan Waller / stephenmk, CC BY-SA 4.0),
 in the builder's input formats. Used by `LookupDictionaryBuilderTests` to check
 that `build.py` writes what the app reads. CC BY-SA 4.0; see `../NOTICE.md`.
+
+`kanjivg.xml` is not KanjiVG's data: two made-up drawings (一 with one
+stroke, 二 with two, listed out of order) and one variant, written in
+KanjiVG's combined-file format so the stroke builder can be tested.

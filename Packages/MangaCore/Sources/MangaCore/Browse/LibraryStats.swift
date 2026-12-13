@@ -10,7 +10,8 @@ public struct LibraryStats: Hashable, Sendable {
     /// shows no number for it rather than a wrong one.
     public var categories: [String: Int]
     /// Distinct series across the server's imported categories. Nil when
-    /// any category's count is missing.
+    /// any category's count is missing, or the server's categories don't
+    /// add up to one (`MangaServer.countsServerTotal`, OPDS).
     public var totalSeries: Int?
     /// How many libraries/categories the profile imports from the server.
     public var categoryCount: Int
@@ -56,7 +57,7 @@ public struct LibraryStats: Hashable, Sendable {
             }
         }
         var total: Int?
-        if counts.count == categories.count {
+        if server.countsServerTotal, counts.count == categories.count {
             if shared {
                 total = Set(ids.values.joined()).count
             } else {
@@ -86,6 +87,8 @@ public extension MangaServer {
     }
 
     var categoriesShareSeries: Bool { false }
+
+    var countsServerTotal: Bool { true }
 
     /// Pages through the category and collects distinct ids, giving up
     /// (nil) past `SeriesListing.maxIDs`.

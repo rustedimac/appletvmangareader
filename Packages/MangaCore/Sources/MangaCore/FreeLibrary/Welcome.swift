@@ -12,6 +12,32 @@ public enum Welcome {
     /// The rest (illustrated books, pulp magazines) are a tick away.
     public static let suggestedCollections: Set<String> = ["comics", "webcomics"]
 
+    /// What the welcome offers besides picking collections. Adding a server
+    /// and restoring a backup change the whole household (every profile's
+    /// servers, or all saved data), so with a parental PIN they ask for it,
+    /// exactly like their Settings rows. The welcome shows per profile, so a
+    /// new child profile limited to the Free Library reaches this page too.
+    public enum Action: CaseIterable, Sendable {
+        case startReading, addServer, restoreBackup
+
+        /// Whether this asks for the parental PIN (when one is set).
+        public var needsParentalPIN: Bool {
+            switch self {
+            case .startReading: return false
+            case .addServer, .restoreBackup: return true
+            }
+        }
+
+        /// The PIN prompt's message, the same wording as Settings.
+        public var pinReason: String {
+            switch self {
+            case .startReading: return ""
+            case .addServer: return "Enter the parental PIN to add a server."
+            case .restoreBackup: return "Enter the parental PIN to restore a backup."
+            }
+        }
+    }
+
     /// Whether `profile` should see the welcome instead of Home.
     public static func shouldShow(_ state: AppState, profile: UUID) -> Bool {
         // Someone with a server of their own is never stopped here.

@@ -38,9 +38,24 @@ At 120 Hz a frame is 8.3 ms. `scrollViewDidScroll` runs every frame, so:
   Animation on the main thread the first time the page is drawn: a hitch
   each time a new page scrolls in.
 
+- **A page change doesn't save while the strip moves.** Saving the reading
+  position changes the app's saved state (`AppModel.state`), and every
+  screen that reads it updates on the main thread, the ones behind the
+  reader (Home, the library, posters) included: one late frame at every
+  page boundary. While the scroll driver runs (`ReaderSession.stripIsMoving`,
+  set from `WebtoonScrollDriver.onStart`/`onIdle`), a page change moves
+  only the page number and times the page for stats
+  (`AppModel.notePageShown`); the position is written when the strip
+  rests, and a due save waits for that (at most 20 s, for auto-scroll).
+- **The reader view doesn't read the page on screen in its own body.**
+  The bookmark ribbon, the ink toggle and the watchers for the spread and
+  the profile's state are views of their own (`ReaderChangeWatcher`), so a
+  page change redraws them, not the whole reader.
+
 When adding anything to the reader: no work proportional to the number of
-pages per frame, no SwiftUI state that changes every frame, and no image
-work on the main thread.
+pages per frame, no SwiftUI state that changes every frame, no image work
+on the main thread, and no change to `AppModel.state` while the strip
+moves.
 
 ## Measuring
 
@@ -56,6 +71,13 @@ on (`-frameMeter 1`) and prints a `FRAME METER:` line in the iOS job log.
 The CI simulator is a slow shared machine at 60 Hz, so its numbers compare
 runs with each other, not with a device. The math is in MangaCore
 (`FrameStats`, tested by `FrameStatsTests`).
+
+The meter also counts the frames right after each page change apart
+(`pages=`, `pagehitches=`, `pageworstms=` in the report): the bump at a
+page boundary shows there even when the overall ratio looks fine.
+`WebtoonSmoothnessUITests.testPageChangesOverTheAppStaySmooth` opens the
+vertical reader from Home in the real app (demo servers, a heavy reader's
+saved state) and prints a `FRAME METER (app):` line.
 
 The meter counts the scroll driver's display-link callbacks. A late
 callback means the main thread was busy; a render-server hitch (GPU) isn't

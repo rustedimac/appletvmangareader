@@ -3,6 +3,10 @@ import Foundation
 import CryptoKit
 #else
 import Crypto
+import _CryptoExtras
+#endif
+#if canImport(CommonCrypto)
+import CommonCrypto
 #endif
 
 /// The hashes and cipher NTLM needs that CryptoKit doesn't have (MD4, RC4),
@@ -141,5 +145,127 @@ extension String {
         var w = SMBWriter()
         for unit in utf16 { w.u16(unit) }
         return w.data
+    }
+}
+
+/// SMB 3.1.1's cryptography (MS-SMB2 3.1.4): the key derivation, AES-CMAC
+/// and AES-GMAC signing, and AES-128-GCM encryption. Everything comes from
+/// CryptoKit, except the single AES block that CMAC needs, which CryptoKit
+/// doesn't offer (CommonCrypto on Apple platforms).
+enum SMB3Crypto {
+    /// SP 800-108 counter-mode KDF with HMAC-SHA256, one round, 128-bit
+    /// output: SMB 3's signing and cipher keys from the session key.
+    static func kdf(key: Data, label: String, context: Data) -> Data {
+        var input = Data([0, 0, 0, 1])
+        input.append(Data(label.utf8))
+        input.append(0) // the label's own terminating zero
+        input.append(0) // separator
+        input.append(context)
+        input.append(contentsOf: [0, 0, 0, 128])
+        return SMBCrypto.hmacSHA256(key: key, input).prefix(16)
+    }
+
+    static func sha512(_ data: Data) -> Data { Data(SHA512.hash(data: data)) }
+
+    /// One AES-128 block (ECB, no padding).
+    static func aesBlock(key: Data, _ block: Data) -> Data {
+        precondition(block.count == 16 && key.count == 16)
+        #if canImport(CommonCrypto)
+        var out = Data(count: 16 + kCCBlockSizeAES128)
+        var moved = 0
+        let status = out.withUnsafeMutableBytes { o in
+            block.withUnsafeBytes { b in
+                key.withUnsafeBytes { k in
+                    CCCrypt(CCOperation(kCCEncrypt), CCAlgorithm(kCCAlgorithmAES), CCOptions(kCCOptionECBMode),
+                            k.baseAddress, 16, nil, b.baseAddress, 16, o.baseAddress, o.count, &moved)
+                }
+            }
+        }
+        precondition(status == kCCSuccess)
+        return out.prefix(16)
+        #else
+        var bytes = Array(block)
+        try! AES.permute(&bytes, key: SymmetricKey(data: key))
+        return Data(bytes)
+        #endif
+    }
+
+    /// AES-CMAC (RFC 4493), the signature of SMB 3.0 to 3.1.1 when the
+    /// server doesn't offer GMAC.
+    static func cmac(key: Data, _ message: Data) -> Data {
+        func shiftLeft(_ d: Data) -> Data {
+            var out = Data(count: 16)
+            var carry: UInt8 = 0
+            for i in stride(from: 15, through: 0, by: -1) {
+                let b = d[d.startIndex + i]
+                out[i] = (b << 1) | carry
+                carry = b >> 7
+            }
+            return out
+        }
+        func xor(_ a: Data, _ b: Data) -> Data { Data(zip(a, b).map { $0 ^ $1 }) }
+        let rb = Data([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x87])
+        let l = aesBlock(key: key, Data(count: 16))
+        var k1 = shiftLeft(l)
+        if l[l.startIndex] & 0x80 != 0 { k1 = xor(k1, rb) }
+        var k2 = shiftLeft(k1)
+        if k1[k1.startIndex] & 0x80 != 0 { k2 = xor(k2, rb) }
+
+        let bytes = Data(message)
+        let blocks = max(1, (bytes.count + 15) / 16)
+        let complete = !bytes.isEmpty && bytes.count % 16 == 0
+        var x = Data(count: 16)
+        for i in 0..<(blocks - 1) {
+            x = aesBlock(key: key, xor(x, bytes.subdata(in: i * 16..<(i * 16 + 16))))
+        }
+        var last = bytes.subdata(in: (blocks - 1) * 16..<bytes.count)
+        if complete {
+            last = xor(last, k1)
+        } else {
+            last.append(0x80)
+            last.append(Data(count: 16 - last.count))
+            last = xor(last, k2)
+        }
+        return aesBlock(key: key, xor(x, last))
+    }
+
+    /// AES-GMAC: AES-GCM over no plaintext with the message as associated
+    /// data. The nonce is the message id, then the role bit (1 = server).
+    static func gmac(key: Data, messageID: UInt64, isResponse: Bool, _ message: Data) throws -> Data {
+        var nonce = Data()
+        withUnsafeBytes(of: messageID.littleEndian) { nonce.append(contentsOf: $0) }
+        nonce.append(contentsOf: [isResponse ? 1 : 0, 0, 0, 0])
+        let box = try AES.GCM.seal(Data(), using: SymmetricKey(data: key), nonce: AES.GCM.Nonce(data: nonce),
+                                   authenticating: message)
+        return Data(box.tag)
+    }
+
+    /// An SMB2 message wrapped in a TRANSFORM_HEADER, AES-128-GCM.
+    static func encrypt(_ message: Data, key: Data, sessionID: UInt64, nonce: Data = SMBCrypto.random(12)) throws -> Data {
+        var header = SMBWriter()
+        header.bytes(Data([0xFD, 0x53, 0x4D, 0x42]))
+        header.zeros(16) // signature (the GCM tag), filled in below
+        header.bytes(nonce)
+        header.zeros(4)
+        header.u32(UInt32(message.count))
+        header.u16(0)
+        header.u16(1) // encrypted
+        header.u64(sessionID)
+        var out = header.data
+        let aad = out.subdata(in: 20..<52)
+        let box = try AES.GCM.seal(message, using: SymmetricKey(data: key), nonce: AES.GCM.Nonce(data: nonce),
+                                   authenticating: aad)
+        out.replaceSubrange(4..<20, with: box.tag)
+        out.append(box.ciphertext)
+        return out
+    }
+
+    /// The SMB2 message inside a TRANSFORM_HEADER, checked and decrypted.
+    static func decrypt(_ frame: Data, key: Data) throws -> Data {
+        let f = Data(frame)
+        guard f.count >= 52, f.starts(with: [0xFD, 0x53, 0x4D, 0x42]) else { throw SMBConnectionLost() }
+        let box = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: f.subdata(in: 20..<32)),
+                                        ciphertext: f.subdata(in: 52..<f.count), tag: f.subdata(in: 4..<20))
+        return try AES.GCM.open(box, using: SymmetricKey(data: key), authenticating: f.subdata(in: 20..<52))
     }
 }

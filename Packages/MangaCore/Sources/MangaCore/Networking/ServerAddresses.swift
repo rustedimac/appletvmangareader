@@ -99,6 +99,19 @@ public final class ServerAddressRouter: @unchecked Sendable {
         return chosen
     }
 
+    /// Reaches the server once, without a login, so the address in use is
+    /// settled and the connection is open before anyone needs it (the
+    /// launch splash does this for every server, whichever profile reads
+    /// next). A server with several addresses picks the one that answers,
+    /// as `resolve` does. True when it answered. A server that isn't on the
+    /// web (a folder on this device) has nothing to reach and counts as
+    /// answered.
+    public func connect(_ config: ServerConfig, transport: HTTPTransport) async -> Bool {
+        if config.hasAlternateAddresses { return await resolve(config, transport: transport) != nil }
+        guard let scheme = config.baseURL.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return true }
+        return await Self.probe(config.baseURL, transport: transport, timeout: probeTimeout)
+    }
+
     /// Forgets the chosen address after a request to it couldn't connect,
     /// so the next `resolve` checks again.
     public func markFailed(_ config: ServerConfig, address: URL) {

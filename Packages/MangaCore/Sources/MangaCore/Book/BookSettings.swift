@@ -45,19 +45,36 @@ public struct BookSettings: Codable, Hashable, Sendable {
     /// One column, or two side by side like an open book.
     public var columns: Int
     public var justified: Bool
+    /// The font picked for each script (`BookScript.rawValue` →
+    /// `BookTypeface.id`). A script with nothing picked uses its first
+    /// choice the device has; Latin falls back to `font`.
+    public var fonts: [String: String]
+    /// The text color picked for each theme (`BookTheme.rawValue` →
+    /// `BookTextColor.id`). Kept per theme, so a dark ink picked for Sepia
+    /// never ends up on the Dark page.
+    public var textColors: [String: String]
+    /// A series' language when the reader set it by hand
+    /// (`BookSettings.seriesKey` → `BookScript.rawValue`). Without one the
+    /// book's declared language, or its text, decides.
+    public var seriesLanguages: [String: String]
 
     /// Sizes the menu steps through. TV text is read from across a room,
     /// so the smallest is still large.
     public static let fontSizes: [Double] = [26, 30, 34, 38, 44, 50, 58]
 
     public init(fontSize: Double = 34, font: BookFont = .serif, lineSpacing: BookLineSpacing = .normal,
-                theme: BookTheme = .dark, columns: Int = 2, justified: Bool = true) {
+                theme: BookTheme = .dark, columns: Int = 2, justified: Bool = true,
+                fonts: [String: String] = [:], textColors: [String: String] = [:],
+                seriesLanguages: [String: String] = [:]) {
         self.fontSize = fontSize
         self.font = font
         self.lineSpacing = lineSpacing
         self.theme = theme
         self.columns = columns
         self.justified = justified
+        self.fonts = fonts
+        self.textColors = textColors
+        self.seriesLanguages = seriesLanguages
     }
 
     public static let `default` = BookSettings()
@@ -84,7 +101,66 @@ public struct BookSettings: Codable, Hashable, Sendable {
         return s
     }
 
-    enum CodingKeys: String, CodingKey { case fontSize, font, lineSpacing, theme, columns, justified }
+    // MARK: Fonts per script
+
+    /// The font id picked for a script, if any (Latin: the old Serif / Sans
+    /// Serif setting when nothing newer was picked).
+    public func typefaceID(for script: BookScript) -> String? {
+        if let id = fonts[script.rawValue], BookTypeface.choice(id: id, for: script) != nil { return id }
+        return script == .latin ? font.rawValue : nil
+    }
+
+    public func withTypeface(_ id: String, for script: BookScript) -> BookSettings {
+        var s = self
+        s.fonts[script.rawValue] = id
+        if script == .latin, let legacy = BookFont(rawValue: id) { s.font = legacy }
+        return s
+    }
+
+    // MARK: Text color
+
+    /// The color picked for a theme, nil for the theme's own. A saved color
+    /// that no longer reads well on that theme counts as none.
+    public func textColor(for theme: BookTheme) -> BookTextColor? {
+        guard let id = textColors[theme.rawValue] else { return nil }
+        return BookTextColor.choices(for: theme).first { $0.id == id }
+    }
+
+    /// `BookTextColor.themeID` (or an unknown id) goes back to the theme's.
+    public func withTextColor(_ id: String, for theme: BookTheme) -> BookSettings {
+        var s = self
+        if BookTextColor.choices(for: theme).contains(where: { $0.id == id }) {
+            s.textColors[theme.rawValue] = id
+        } else {
+            s.textColors.removeValue(forKey: theme.rawValue)
+        }
+        return s
+    }
+
+    /// The text color in use (sRGB): the picked one or the theme's.
+    public var resolvedTextRGB: (Double, Double, Double) {
+        textColor(for: theme)?.rgb ?? theme.textRGB
+    }
+
+    // MARK: Language per series
+
+    public static func seriesKey(_ ref: SeriesRef) -> String { "\(ref.serverID.uuidString)/\(ref.seriesID)" }
+
+    /// The language set by hand for a series, nil for Automatic.
+    public func language(for series: SeriesRef) -> BookScript? {
+        seriesLanguages[Self.seriesKey(series)].flatMap(BookScript.init(rawValue:))
+    }
+
+    /// nil resets the series to Automatic.
+    public func withLanguage(_ script: BookScript?, for series: SeriesRef) -> BookSettings {
+        var s = self
+        s.seriesLanguages[Self.seriesKey(series)] = script?.rawValue
+        return s
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
+    }
 
     /// Missing or unknown values fall back to defaults, so adding a setting
     /// never loses the others.
@@ -97,5 +173,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
         theme = (try? c.decodeIfPresent(BookTheme.self, forKey: .theme)) ?? d.theme
         columns = (try? c.decodeIfPresent(Int.self, forKey: .columns)) ?? d.columns
         justified = (try? c.decodeIfPresent(Bool.self, forKey: .justified)) ?? d.justified
+        fonts = (try? c.decodeIfPresent([String: String].self, forKey: .fonts)) ?? d.fonts
+        textColors = (try? c.decodeIfPresent([String: String].self, forKey: .textColors)) ?? d.textColors
+        seriesLanguages = (try? c.decodeIfPresent([String: String].self, forKey: .seriesLanguages)) ?? d.seriesLanguages
     }
 }

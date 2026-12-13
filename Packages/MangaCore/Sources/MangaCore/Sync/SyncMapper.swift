@@ -11,7 +11,8 @@ import Foundation
 ///   size, per-library sort and reading style), whether the profile
 ///   finished the first-run welcome, bookmarks, book reader settings, the
 ///   Favorites sort and the webtoon auto-scroll speed, the reading log
-///   and History choices (Collection tab),
+///   (day totals and per-series sittings) and History choices (Collection tab),
+///   the profile's own lists of series (Collection > Lists) and their default sort,
 /// - whether the built-in Free Library was removed.
 ///
 /// Secrets stay in the device's Keychain. New features add a `Domain` to
@@ -90,6 +91,35 @@ public enum SyncMapper {
             s.syncProgressToServer = syncProgressToServer
             s.selectedCategoryIDs = selectedCategoryIDs.map(Set.init)
             s.turnedOff = turnedOff
+        }
+    }
+
+    /// A `ReadingSession` that names its series by key, not by a
+    /// device's own index.
+    struct SyncedSession: Codable, Equatable {
+        /// `SeriesRef.storageKey`; "" when the series was forgotten.
+        var series: String
+        var start: Int
+        var end: Int
+        var seconds: Int
+        var pages: Int
+        var chapters: Int
+
+        init(series: String, session: ReadingSession) {
+            self.series = series
+            start = session.start
+            end = session.end
+            seconds = Int(session.seconds.rounded())
+            pages = session.pages
+            chapters = session.chapters
+        }
+
+        /// The sitting for this device's log, adding the series to its list.
+        func session(in activity: inout ReadingActivity) -> ReadingSession {
+            let s = min(max(start, 0), 1439)
+            return ReadingSession(series: activity.index(forSeries: series), start: s,
+                                  end: min(max(end, s), 1439), seconds: Double(max(seconds, 0)),
+                                  pages: max(pages, 0), chapters: max(chapters, 0))
         }
     }
 
@@ -210,7 +240,7 @@ public enum SyncMapper {
                    guard let profile = UUID(uuidString: id) else { return }
                    data(&state, profile) { $0.defaultReaderSettings = value ?? .default }
                }),
-        domain(.readerOverride, order: 6, ReaderSettings.self,
+        domain(.readerOverride, order: 6, ReaderSettingsOverride.self,
                values: { perProfile($0) { $0.readerOverrides } },
                apply: { state, id, value, _ in
                    guard let (profile, key) = split(id) else { return }
@@ -306,6 +336,38 @@ public enum SyncMapper {
                        d.activity = a
                    }
                }),
+        // Sittings: one record per profile, day and device, like `readingDay`.
+        // A sitting names its series by key here, because each device keeps
+        // its own `seriesKeys` order.
+        domain(.readingSessions, order: 17, [SyncedSession].self,
+               values: { perProfile($0) { d in
+                   guard let a = d.activity else { return [:] }
+                   var out: [String: [SyncedSession]] = [:]
+                   for (day, devices) in a.sessions {
+                       for (device, list) in devices {
+                           let named = list.map { SyncedSession(series: a.seriesKey(of: $0) ?? "", session: $0) }
+                           if !named.isEmpty { out["\(day)|\(device)"] = named }
+                       }
+                   }
+                   return out
+               } },
+               apply: { state, id, value, _ in
+                   guard let (profile, key) = split(id), let bar = key.firstIndex(of: "|") else { return }
+                   let day = String(key[..<bar]), device = String(key[key.index(after: bar)...])
+                   guard ReadingActivity.date(fromDayKey: day) != nil, !device.isEmpty else { return }
+                   data(&state, profile) { d in
+                       var a = d.activity ?? ReadingActivity()
+                       if let value, !value.isEmpty {
+                           var list: [ReadingSession] = []
+                           for synced in value { list.append(synced.session(in: &a)) }
+                           a.sessions[day, default: [:]][device] = list
+                       } else {
+                           a.sessions[day]?[device] = nil
+                           if a.sessions[day]?.isEmpty == true { a.sessions[day] = nil }
+                       }
+                       d.activity = a
+                   }
+               }),
         domain(.historyHidden, order: 15, Date.self, natural: { $0 },
                values: { perProfile($0) { $0.activity?.hiddenFromHistory ?? [:] } },
                apply: { state, id, value, _ in
@@ -324,6 +386,38 @@ public enum SyncMapper {
                        var a = d.activity ?? ReadingActivity()
                        a.historyClearedAt = value
                        d.activity = a
+                   }
+               }),
+        // One record per list, carrying its series' titles and covers so
+        // it draws on a device that never opened them. A change on two
+        // devices at once keeps the later list whole.
+        domain(.readingList, order: 18, SyncedReadingList.self, natural: { $0.modifiedAt ?? $0.createdAt },
+               values: { perProfile($0) { d in
+                   guard let lists = d.readingLists else { return [:] }
+                   return Dictionary(lists.lists.map { ($0.id.uuidString, SyncedReadingList($0, series: lists.series)) },
+                                     uniquingKeysWith: { a, _ in a })
+               } },
+               apply: { state, id, value, _ in
+                   guard let (profile, key) = split(id), let listID = UUID(uuidString: key) else { return }
+                   data(&state, profile) { d in
+                       var lists = d.readingLists ?? ReadingLists()
+                       lists.lists.removeAll { $0.id == listID }
+                       if let value {
+                           lists.lists.append(value.list(id: listID))
+                           for item in value.items { lists.series[item.series.ref.storageKey] = item.series }
+                       }
+                       lists.normalize(renumber: false)
+                       d.readingLists = lists.isEmpty ? nil : lists
+                   }
+               }),
+        domain(.readingListSort, order: 19, ReadingListSort.self,
+               values: { state in state.profileData.compactMapValues { $0.readingLists?.defaultSort } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { d in
+                       var lists = d.readingLists ?? ReadingLists()
+                       lists.defaultSort = value
+                       d.readingLists = lists.isEmpty ? nil : lists
                    }
                }),
     ]
@@ -378,6 +472,42 @@ public enum SyncMapper {
             effects.appliedCount[record.kind, default: 0] += 1
         }
         return effects
+    }
+}
+
+/// A list as it syncs: self-contained, with each series' title and cover.
+struct SyncedReadingList: Codable, Equatable {
+    struct Item: Codable, Equatable {
+        var series: SeriesSummary
+        var addedAt: Date
+    }
+
+    var name: String
+    var items: [Item]
+    var sort: ReadingListSort?
+    var order: Int
+    var createdAt: Date
+    var modifiedAt: Date?
+
+    init(_ list: ReadingList, series: [String: SeriesSummary]) {
+        name = list.name
+        // A series whose title was lost can't be drawn anywhere; it stays
+        // on this device's list only.
+        items = list.items.compactMap { item in
+            series[item.ref.storageKey].map { Item(series: $0, addedAt: item.addedAt) }
+        }
+        sort = list.sort
+        order = list.order
+        createdAt = list.createdAt
+        modifiedAt = list.modifiedAt
+    }
+
+    func list(id: UUID) -> ReadingList {
+        var seen = Set<SeriesRef>()
+        let unique = items.filter { seen.insert($0.series.ref).inserted }
+        return ReadingList(id: id, name: ReadingList.cleanName(name) ?? ReadingList.untitledName,
+                           items: unique.map { ReadingListItem(ref: $0.series.ref, addedAt: $0.addedAt) },
+                           sort: sort, order: order, createdAt: createdAt, modifiedAt: modifiedAt)
     }
 }
 

@@ -124,8 +124,18 @@ stroke.
   (`blocksReaderGestures`, a `GestureMask`): on iOS 18 those ancestor
   SwiftUI gestures otherwise win the touch and cancel the stroke.
 - A spread sliding in during a swipe shows its ink, display only.
-- Ink sits above the picture controls, so filters never recolor it.
+- Ink sits above the picture controls, so filters never recolor it,
+  except Night (Invert): the ink inverts with the page so it keeps its
+  contrast with the artwork (John, 2026-12-07). Saved ink and exports stay
+  as drawn.
+- The first tool is a red pen (John, 2026-12-07); after that the picker
+  remembers the person's choice.
+- The lasso menu is Apple's, including Insert Space (John, 2026-12-07).
 - The top bar's Annotate button turns Annotate on and keeps the bar up.
+  While a paged chapter loads it holds its place, dimmed, so the bar's
+  buttons don't shift when the ink opens (John, 2026-12-06). Options waits
+  at the bottom, where the page bar puts it, so the top bar is the same
+  before and after the pages arrive.
   While Annotate is off, a Pencil double-tap or squeeze turns it on; while
   on, the tool picker answers them as Settings > Apple Pencil says.
 - The tools are Apple's own `PKToolPicker` (`AnnotationToolPicker`), as in
@@ -183,7 +193,9 @@ stroke.
 - The gesture demo (`AnnotationGestureDemo`, steps in MangaCore
   `AnnotationDemo`): the first time a profile turns Annotate on, one step
   per input animated over a drawn sample page, with the reader tutorial's
-  caption card, Next, Back and Skip; Reduce Motion holds the pictures
+  caption card; swipe sideways between steps (page dots under the card),
+  swipe down to close, Got It on the last step (John, 2026-12-05: no Skip
+  or Next); Reduce Motion holds the pictures
   still. Shown again from the options' "Show Annotation Gestures", the
   layers page and Settings > Annotation Gestures (the remote's controls
   help page is Apple TV only). UI tests skip it unless `-annotationDemo`.

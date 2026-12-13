@@ -14,11 +14,20 @@ public enum GenreSearch {
         guard let query = CrossServerSearch.normalize(name) else {
             return ServerSearchResults(server: server.config, series: [])
         }
-        do {
-            guard server.libraryFilterSupport.contains(.genres) else {
+        guard server.libraryFilterSupport.contains(.genres) else {
+            do {
                 return ServerSearchResults(server: server.config, series: try await server.search(query))
+            } catch {
+                return ServerSearchResults(server: server.config, series: [], errorMessage: userMessage(error))
             }
-            let filter = LibraryFilter(genres: [query])
+        }
+        return await run(filter: LibraryFilter(genres: [query]), on: server, limit: limit)
+    }
+
+    /// Series on `server` that pass a library filter, library by library,
+    /// each once. The caller checks the server supports the filter.
+    public static func run(filter: LibraryFilter, on server: MangaServer, limit: Int = 180) async -> ServerSearchResults {
+        do {
             var seen = Set<SeriesRef>()
             var found: [SeriesSummary] = []
             for category in try await server.categories() {

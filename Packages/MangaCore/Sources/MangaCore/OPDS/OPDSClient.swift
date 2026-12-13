@@ -577,7 +577,11 @@ actor OPDSState {
 }
 
 extension OPDSClient {
-    /// Sections are views of one catalog ("All", "By author", ...), so a
-    /// book can be in several; the server total is the union of their ids.
-    public var categoriesShareSeries: Bool { true }
+    /// Sections are views of one catalog ("All", "By author", "Hot"): a
+    /// section lists folders (letters, authors) beside books, and a book's
+    /// entry differs from section to section, so neither a sum nor a union
+    /// is the catalog's size (Calibre-Web read "46 series" for 10 books,
+    /// 2026-12-03). Each section keeps its own count; the server shows no
+    /// total.
+    public var countsServerTotal: Bool { false }
 }

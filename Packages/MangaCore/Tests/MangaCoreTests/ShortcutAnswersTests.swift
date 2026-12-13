@@ -111,4 +111,13 @@ final class ShortcutAnswersTests: XCTestCase {
         XCTAssertTrue(pick.map { ["a", "b"].contains($0.ref.seriesID) } ?? false)
         XCTAssertNil(ShortcutAnswers.randomPick(from: [], using: &rng))
     }
+
+    // MARK: Reader commands
+
+    func testReaderCommandWording() {
+        XCTAssertEqual(ReaderCommand.opened("Chapter 4"), "Opening Chapter 4.")
+        XCTAssertEqual(ReaderCommand.opened(""), "Opening the chapter.")
+        XCTAssertEqual(ReaderCommand.bookmarked(page: 12), "Bookmarked page 12.")
+        XCTAssertEqual(ReaderCommand.allCases.count, 7)
+    }
 }

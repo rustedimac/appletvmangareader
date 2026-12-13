@@ -1,8 +1,11 @@
 import Foundation
 
 /// Which profiles were opened with the parental PIN this session, and the
-/// wrong-PIN throttle. Lives in memory only: everything locks again when
-/// the app goes to the background or the profile changes.
+/// wrong-PIN throttle. The unlocked set lives in memory only: everything
+/// locks again when the app goes to the background or the profile changes.
+/// The throttle is also saved in the `PINStore` (the Keychain) on every
+/// try, and read back before every try, so quitting and reopening the app
+/// doesn't reset it.
 ///
 /// There's one parental PIN (`ParentalPIN`) for every profile. Once it's
 /// set, changing content settings, libraries, servers, profiles or sync asks
@@ -25,7 +28,13 @@ public struct ProfileLocks: Sendable {
     /// `PINVisit` opened before that closes too.
     public private(set) var generation = 0
     /// One throttle for every profile, so guessing can't be spread out.
+    /// The saved copy in the `PINStore` is the one that counts: `attempt`
+    /// reads it first, so a relaunch, another Apple TV user, or a new PIN
+    /// (which clears it) is seen. This copy only fills in while the store
+    /// can't be written.
     public private(set) var limiter = PINAttemptLimiter()
+    /// True when the last save of `limiter` failed.
+    private var unsaved = false
 
     public init() {}
 
@@ -39,13 +48,20 @@ public struct ProfileLocks: Sendable {
     /// given) counts as opened for the rest of the session.
     public mutating func attempt(_ pin: String, opening profile: UUID? = nil, store: PINStore,
                                  now: Date = Date()) -> Result {
+        let saved = store.attemptLimiter()
+        limiter = unsaved ? limiter.merged(with: saved, now: now)
+                          : PINAttemptLimiter().merged(with: saved, now: now)
         if let wait = limiter.lockoutRemaining(now: now) { return .lockedOut(seconds: Int(wait.rounded(.up))) }
         if store.verifyParental(pin) {
             limiter.recordSuccess()
+            unsaved = !store.setAttemptLimiter(nil)
             if let profile { unlocked.insert(profile) }
             return .unlocked(profile ?? ParentalPIN.id)
         }
         limiter.recordFailure(now: now)
+        // Saved before the answer goes back, so a force-quit right after a
+        // wrong PIN still counts it.
+        unsaved = !store.setAttemptLimiter(limiter)
         if let wait = limiter.lockoutRemaining(now: now) { return .lockedOut(seconds: Int(wait.rounded(.up))) }
         return .wrong(triesLeft: max(0, PINAttemptLimiter.freeAttempts - limiter.failures))
     }

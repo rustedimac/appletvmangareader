@@ -136,7 +136,8 @@ final class BackScrollsToTopUITests: XCTestCase {
     }
 
     /// Library (a server's page, pushed from the server list): Back from
-    /// deep in the grid scrolls up onto the first library chip; Back again
+    /// deep in the grid scrolls up onto the open library's chip (the first,
+    /// All Series, here); Back again
     /// goes back to the server list.
     func testLibraryBackScrollsToTopThenLeavesThePage() {
         let app = XCUIApplication()
@@ -163,8 +164,8 @@ final class BackScrollsToTopUITests: XCTestCase {
         XCTAssertFalse(firstChip.exists)
     }
 
-    /// Collection: Back from lower in a section scrolls up onto the section
-    /// tabs; Back again goes to the tab bar.
+    /// Collection: Back from lower in a section scrolls up onto the open
+    /// section's tab; Back again goes to the tab bar.
     func testCollectionBackScrollsToTopThenTabBar() {
         // History is taller than the screen; Stats fits it on Apple TV.
         let app = XCUIApplication.launched(tab: "history", extra: ["-demoServers", "-demoHistory"])
@@ -174,9 +175,9 @@ final class BackScrollsToTopUITests: XCTestCase {
         let top = scrollDown(app, presses: 6, marker: tabs)
 
         backScrollsUp(app, marker: tabs, top: top)
-        let now = focused(app)
-        XCTAssertTrue(now.identifier.hasPrefix("collection.section."),
-                      "focus isn't on the section tabs: \(focusedDescription())")
+        // The open section's tab (SectionRowBackUITests).
+        XCTAssertTrue(app.buttons["collection.section.history"].hasFocus,
+                      "focus isn't on the History tab: \(focusedDescription())")
 
         remote.press(.menu)
         settle()
@@ -196,8 +197,9 @@ final class BackScrollsToTopUITests: XCTestCase {
         XCTAssertTrue(focusedTab(app).exists, "Back at the top didn't reach the tab bar: \(focusedDescription())")
     }
 
-    /// Series page: Back from down in the chapters scrolls up to the
-    /// header with focus on it; Back again leaves the series.
+    /// Series page: Back from down in the chapters puts focus on Continue
+    /// (its own rule since 2026-12-08, `SeriesFocusUITests`); Back again
+    /// leaves the series.
     func testSeriesPageBackScrollsToTopThenLeaves() {
         let app = XCUIApplication.launched(extra: ["-demoServers"])
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
@@ -206,17 +208,17 @@ final class BackScrollsToTopUITests: XCTestCase {
         let title = app.buttons["series.title"]
         XCTAssertTrue(app.buttons["series.continue"].waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1)
-        let top = scrollDown(app, presses: 5, marker: title)
-
-        backScrollsUp(app, marker: title, top: top)
-        let now = focused(app)
-        XCTAssertTrue(now.identifier.hasPrefix("series."),
-                      "focus isn't in the series header: \(focusedDescription())")
-        XCTAssertFalse(now.identifier.hasPrefix("chapter."))
+        _ = scrollDown(app, presses: 5, marker: title)
 
         remote.press(.menu)
         settle()
-        XCTAssertFalse(title.exists, "Back at the top didn't leave the series page")
+        XCTAssertTrue(app.buttons["series.continue"].hasFocus,
+                      "Back didn't put focus on Continue: \(focusedDescription())")
+        XCTAssertTrue(title.exists, "Back left the series page")
+
+        remote.press(.menu)
+        settle()
+        XCTAssertFalse(title.exists, "Back on Continue didn't leave the series page")
     }
 
     /// Search: Back from lower results scrolls them up onto the first
@@ -228,6 +230,7 @@ final class BackScrollsToTopUITests: XCTestCase {
         remote.press(.down)
         Thread.sleep(forTimeInterval: 0.5)
         field.typeText("Chronicles")
+        submitSearch(app)
         let firstShelf = app.staticTexts["shelf.search.Demo Kavita"]
         XCTAssertTrue(firstShelf.waitForExistence(timeout: 15))
         // Down from the keyboard into the results.

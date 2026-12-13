@@ -80,6 +80,47 @@ final class HomeMergeTests: XCTestCase {
         XCTAssertEqual(all.map(\.server.name), ["Slow", "Fast"], "load keeps server order")
     }
 
+    // MARK: HomeRowGrid (See All)
+
+    func testSeeAllLoadsMoreThanTheHomeRowPerServer() async throws {
+        let one = SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "One", baseURL: URL(string: "https://one.invalid")!),
+                                      seriesCount: 60, latency: .zero)
+        let two = SampleLibraryServer(config: ServerConfig(kind: .suwayomi, name: "Two", baseURL: URL(string: "https://two.invalid")!),
+                                      seriesCount: 8, latency: .zero)
+        let lists = await HomeRowGrid.load(.recentlyUpdated, from: [HomeSource(server: one), HomeSource(server: two)], limit: 50)
+        XCTAssertEqual(lists.count, 2)
+        XCTAssertEqual(lists[0]?.count, 50, "past Home's 20")
+        XCTAssertEqual(lists[1]?.count, 8)
+        XCTAssertTrue(lists[0]?.allSatisfy { $0.ref.serverID == one.config.id } ?? false, "kept in server order")
+    }
+
+    func testSeeAllUsesLocalContinueReadingWhenNotSynced() async {
+        let server = SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "One", baseURL: URL(string: "https://one.invalid")!),
+                                         seriesCount: 5, latency: .zero)
+        let local = [s(server.config.id, "7"), s(server.config.id, "8")]
+        let lists = await HomeRowGrid.load(.continueReading,
+                                           from: [HomeSource(server: server, includeContinueReading: false,
+                                                             localContinueReading: local)])
+        XCTAssertEqual(lists.first??.map(\.ref.seriesID), ["7", "8"])
+    }
+
+    func testSeeAllGivesUpOnASlowServer() async {
+        let slow = SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "Slow", baseURL: URL(string: "https://slow.invalid")!),
+                                       seriesCount: 5, latency: .seconds(5))
+        let lists = await HomeRowGrid.load(.recentlyUpdated, from: [HomeSource(server: slow)], timeout: .milliseconds(50))
+        XCTAssertEqual(lists.count, 1)
+        XCTAssertNil(lists[0], "nil, so the grid keeps the Home row")
+    }
+
+    func testSeeAllStartsWithTheHomeRowAndShowsEachSeriesOnce() {
+        let home = [[s(a, "3"), s(a, "1")], [s(b, "9")]]
+        let loaded: [[SeriesSummary]?] = [[s(a, "1"), s(a, "2"), s(a, "3"), s(a, "4")], nil]
+        let combined = HomeRowGrid.combine(loaded: loaded, home: home)
+        XCTAssertEqual(ids(combined[0]), ["3", "1", "2", "4"], "Home's order first, then the rest")
+        XCTAssertEqual(ids(combined[1]), ["9"], "a failed server keeps its Home row")
+        XCTAssertEqual(HomeRowGrid.combine(loaded: [[s(c, "5")]], home: []).map(ids), [["5"]])
+    }
+
     // MARK: HomeLayout
 
     func testServerOptionsDefaultToMergedAndUnderTitle() throws {
