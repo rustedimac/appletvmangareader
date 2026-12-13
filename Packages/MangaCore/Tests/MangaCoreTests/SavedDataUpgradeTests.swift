@@ -432,8 +432,17 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-see-all-list"))
         XCTAssertEqual(old.profileData[kid]?.browse.libraryDefaults.gridOrder, .leftToRight, "no Shelf Direction saved")
         XCTAssertEqual(old.profileData[me]?.browse.libraryDefaults.gridOrder, .leftToRight)
+        let kidBrowse = old.profileData[kid]?.browse ?? BrowsePreferences()
+        let anyLibrary = LibraryKey(serverID: UUID(uuidString: F.kavitaID)!, categoryID: "1")
+        XCTAssertFalse(kidBrowse.options(for: anyLibrary).resolved(with: kidBrowse.libraryDefaults)
+            .gridIsRightToLeft(defaultDirection: .rightToLeft), "a right-to-left reader's grid starts at the left")
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-shelf-direction"))
-        XCTAssertEqual(new.profileData[me]?.browse.libraryDefaults.gridOrder, .automatic)
+        let browse = try XCTUnwrap(new.profileData[me]?.browse)
+        XCTAssertEqual(browse.libraryDefaults.gridOrder, .automatic)
+        // A library's own Right to Left stays.
+        let own = browse.options(for: anyLibrary)
+        XCTAssertEqual(own.gridOrder, .rightToLeft)
+        XCTAssertTrue(own.resolved(with: browse.libraryDefaults).gridIsRightToLeft(defaultDirection: .leftToRight))
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.
