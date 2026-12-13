@@ -1,0 +1,109 @@
+Application, 0x102f5d680, pid: 7930, label: 'Ato Reader' <App element pid: 7930>
+  Window (Main), 0x102f5d400, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 7930, elementOrHash.elementID: 4389847040.5>
+    Other, 0x102f5db80, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 7930, elementOrHash.elementID: 4438942464.7>
+      Other, 0x102f5d900, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 7930, elementOrHash.elementID: 4438943744.9>
+        Other, 0x102f5ed00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 7930, elementOrHash.elementID: 4390177280.11>
+          Other, 0x102f5ebc0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 7930, elementOrHash.elementID: 4550159136.12>
+            Other, 0x102f5ee40, {{0.0, -214.5}, {1032.0, 1324.0}} <AX element pid: 7930, elementOrHash.elementID: 4438886400.3>
+            Other, 0x102f5ef80, {{0.0, -214.5}, {1032.0, 1324.0}}, identifier: 'reader.paged' <AX element pid: 7930, elementOrHash.elementID: 4550156896.13>
+              Other, 0x102f5f200, {{0.0, -214.5}, {1032.0, 1324.0}} <AX element pid: 7930, elementOrHash.elementID: 4438886912.25>
+              Other, 0x102f5da40, {{0.0, -214.5}, {1032.0, 1324.0}} <AX element pid: 7930, elementOrHash.elementID: 4438897152.26>
+                ScrollView, 0x102f5e300, {{75.0, -214.5}, {882.5, 1324.0}} <AX element pid: 7930, elementOrHash.elementID: 4440852992.35>
+              Other, 0x102f5e080, {{75.0, -214.5}, {882.5, 1324.0}}, identifier: 'reader.slot.current' <AX element pid: 7930, elementOrHash.elementID: 4550156096.27>
+              Other, 0x102f5e440, {{75.0, -214.5}, {882.5, 1324.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded <AX element pid: 7930, elementOrHash.elementID: 4550156256.28>
+              Image, 0x102f5e580, {{75.0, -214.5}, {882.5, 1324.0}} <AX element pid: 7930, elementOrHash.elementID: 4550156416.29>
+              Other, 0x102f5e800, {{344.0, -214.5}, {344.0, 1324.0}} <AX element pid: 7930, elementOrHash.elementID: 4550156576.30>
+              Other, 0x102f5e6c0, {{185.5, 646.5}, {608.0, 65.5}} <AX element pid: 7930, elementOrHash.elementID: 4853696704.39>
+              Other, 0x102f5e940, {{329.0, 650.5}, {72.0, 57.5}} <AX element pid: 7930, elementOrHash.elementID: 4853697664.40>
+            Other, 0x102f5dcc0, {{106.0, -210.5}, {820.0, 48.0}}, identifier: 'reader.chrome' <AX element pid: 7930, elementOrHash.elementID: 4550158016.16>
+              Button, 0x102f5ea80, {{108.0, -208.5}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close' <AX element pid: 7930, elementOrHash.elementID: 4550157056.31>
+              Other, 0x102f5f0c0, {{180.0, -196.5}, {636.0, 20.5}}, identifier: 'reader.chrome.title' <AX element pid: 7930, elementOrHash.elementID: 4550157536.32>
+                Button, 0x102f5f340, {{180.0, -196.8}, {76.5, 20.5}}, label: 'Chapter 1' <AX element pid: 7930, elementOrHash.elementID: 4550157216.36>
+                StaticText, 0x102f5f5c0, {{264.5, -192.2}, {72.0, 14.5}}, label: 'Demo Series' <AX element pid: 7930, elementOrHash.elementID: 4550157376.37>
+              Button, 0x102f5f700, {{848.0, -208.5}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page' <AX element pid: 7930, elementOrHash.elementID: 4550157696.33>
+              Button, 0x102f5f480, {{884.0, -208.5}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate' <AX element pid: 7930, elementOrHash.elementID: 4550157856.34>
+            Other, 0x102f5f980, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 7930, elementOrHash.elementID: 4391350272.14>
+            Other, 0x102f5fc00, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 7930, elementOrHash.elementID: 4438885888.15>
+            Other, 0x102f5fd40, {{515.5, 447.0}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n... <AX element pid: 7930, elementOrHash.elementID: 4550158976.17>
+            Other, 0x102f5fac0, {{516.0, 447.4}, {0.0, 0.0}} <AX element pid: 7930, elementOrHash.elementID: 4550155616.18>
+            Other, 0x102f5fe80, {{516.0, 447.4}, {0.0, 0.0}} <AX element pid: 7930, elementOrHash.elementID: 4550155776.19>
+            Other, 0x102f5cc80, {{146.0, 760.0}, {740.0, 616.0}}, identifier: 'lookup.panel' <AX element pid: 7930, elementOrHash.elementID: 4854596384.115>
+              ScrollView, 0x102f5c8c0, {{146.0, 760.0}, {740.0, 616.0}} <AX element pid: 7930, elementOrHash.elementID: 4390492160.116>
+                Other, 0x102db8780, {{146.0, 760.0}, {740.0, 475.5}} <AX element pid: 7930, elementOrHash.elementID: 4856505728.118>
+                  Other, 0x102dbb480, {{165.8, 776.0}, {174.8, 37.5}}, identifier: 'lookup.sentence', label: '猫が魚を食べている' <AX element pid: 7930, elementOrHash.elementID: 4890919072.120>
+                    StaticText, 0x102dbb700, {{165.8, 776.0}, {21.0, 13.5}}, label: 'ねこ' <AX element pid: 7930, elementOrHash.elementID: 4890921952.128>
+                    StaticText, 0x102dbb840, {{194.2, 776.0}, {3.5, 13.5}}, label: ' ' <AX element pid: 7930, elementOrHash.elementID: 4890921632.129>
+                    StaticText, 0x102dbbac0, {{199.8, 776.0}, {31.5, 13.5}}, label: 'さかな' <AX element pid: 7930, elementOrHash.elementID: 4890921312.130>
+                    StaticText, 0x102dbbc00, {{233.2, 776.0}, {3.5, 13.5}}, label: ' ' <AX element pid: 7930, elementOrHash.elementID: 4890920992.131>
+                    StaticText, 0x102dbb980, {{249.2, 776.0}, {10.5, 13.5}}, label: 'た' <AX element pid: 7930, elementOrHash.elementID: 4890920672.132>
+                    StaticText, 0x102db8f00, {{272.2, 776.0}, {3.5, 13.5}}, label: ' ' <AX element pid: 7930, elementOrHash.elementID: 4890920352.133>
+                    StaticText, 0x107624000, {{291.2, 776.0}, {3.5, 13.5}}, label: ' ' <AX element pid: 7930, elementOrHash.elementID: 4890920032.134>
+                    StaticText, 0x107624140, {{310.2, 776.0}, {3.5, 13.5}}, label: ' ' <AX element pid: 7930, elementOrHash.elementID: 4890919712.135>
+                    StaticText, 0x107624280, {{329.2, 776.0}, {3.5, 13.5}}, label: ' ' <AX element pid: 7930, elementOrHash.elementID: 4890919392.136>
+                    StaticText, 0x1076243c0, {{166.5, 789.5}, {19.5, 24.0}}, label: '猫' <AX element pid: 7930, elementOrHash.elementID: 4890921792.137>
+                    StaticText, 0x107624500, {{186.5, 789.5}, {19.0, 24.0}}, label: 'が' <AX element pid: 7930, elementOrHash.elementID: 4890921472.138>
+                    StaticText, 0x107624640, {{205.8, 789.5}, {19.5, 24.0}}, label: '魚' <AX element pid: 7930, elementOrHash.elementID: 4890921152.139>
+                    StaticText, 0x107624780, {{225.5, 789.5}, {19.0, 24.0}}, label: 'を' <AX element pid: 7930, elementOrHash.elementID: 4890920832.140>
+                    StaticText, 0x1076248c0, {{244.8, 789.5}, {19.5, 24.0}}, label: '食' <AX element pid: 7930, elementOrHash.elementID: 4890920512.141>
+                    StaticText, 0x107624a00, {{264.5, 789.5}, {19.0, 24.0}}, label: 'べ' <AX element pid: 7930, elementOrHash.elementID: 4890920192.142>
+                    StaticText, 0x107624b40, {{283.5, 789.5}, {19.0, 24.0}}, label: 'て' <AX element pid: 7930, elementOrHash.elementID: 4890919872.143>
+                    StaticText, 0x107624c80, {{302.5, 789.5}, {19.0, 24.0}}, label: 'い' <AX element pid: 7930, elementOrHash.elementID: 4890919552.144>
+                    StaticText, 0x107624dc0, {{321.5, 789.5}, {19.0, 24.0}}, label: 'る' <AX element pid: 7930, elementOrHash.elementID: 4890919232.145>
+                  Button, 0x107624f00, {{166.0, 828.5}, {88.0, 28.0}}, identifier: 'lookup.speakSentence', label: 'Speak' <AX element pid: 7930, elementOrHash.elementID: 4890928832.121>
+                    StaticText, 0x107625040, {{166.0, 828.5}, {88.0, 28.0}}, label: 'Speak' <AX element pid: 7930, elementOrHash.elementID: 4890928672.146>
+                    Image, 0x107625180, {{177.0, 835.0}, {15.5, 15.0}}, label: 'Speaker' <AX element pid: 7930, elementOrHash.elementID: 4890928512.147>
+                  Button, 0x1076252c0, {{266.0, 828.0}, {129.5, 28.5}}, identifier: 'lookup.savePhrase', label: 'Save Phrase' <AX element pid: 7930, elementOrHash.elementID: 4890929312.122>
+                    StaticText, 0x107625400, {{266.0, 828.0}, {129.5, 28.5}}, label: 'Save Phrase' <AX element pid: 7930, elementOrHash.elementID: 4890929152.148>
+                    Image, 0x107625540, {{278.0, 834.5}, {13.0, 15.5}}, label: 'Dictionary' <AX element pid: 7930, elementOrHash.elementID: 4890928992.149>
+                  Button, 0x107625680, {{407.5, 825.5}, {85.0, 31.0}}, identifier: 'lookup.share', label: 'Share' <AX element pid: 7930, elementOrHash.elementID: 4890929952.123>
+                    Button, 0x1076257c0, {{407.5, 825.5}, {85.0, 31.0}} <AX element pid: 7930, elementOrHash.elementID: 4894849920.150>
+                      StaticText, 0x107625900, {{407.5, 825.5}, {85.0, 31.0}}, label: 'Share' <AX element pid: 7930, elementOrHash.elementID: 4890929632.168>
+                      Image, 0x107625a40, {{419.5, 832.0}, {13.0, 18.0}}, identifier: 'square.and.arrow.up', label: 'Share' <AX element pid: 7930, elementOrHash.elementID: 4890929472.169>
+                  Button, 0x107625b80, {{504.5, 828.0}, {95.0, 28.5}}, identifier: 'lookup.language', label: 'Language', value: English <AX element pid: 7930, elementOrHash.elementID: 4890930592.124>
+                    Button, 0x107625cc0, {{504.5, 828.0}, {95.0, 28.5}} <AX element pid: 7930, elementOrHash.elementID: 4437808384.151>
+                      StaticText, 0x107625e00, {{504.5, 828.0}, {95.0, 28.5}}, label: 'English' <AX element pid: 7930, elementOrHash.elementID: 4890930112.171>
+                      Image, 0x107625f40, {{515.5, 834.5}, {15.5, 15.5}}, label: 'Globe' <AX element pid: 7930, elementOrHash.elementID: 4890922592.172>
+                  Other, 0x107626080, {{166.0, 872.5}, {364.0, 44.0}}, identifier: 'lookup.words' <AX element pid: 7930, elementOrHash.elementID: 4890931552.125>
+                    Button, 0x1076261c0, {{166.0, 872.5}, {44.0, 44.0}}, identifier: 'lookup.word.0', label: '猫', value: Noun <AX element pid: 7930, elementOrHash.elementID: 4890922272.152>
+                    Button, 0x107626300, {{218.0, 872.5}, {43.5, 44.0}}, identifier: 'lookup.word.1', label: 'が' <AX element pid: 7930, elementOrHash.elementID: 4890930752.153>
+                    Button, 0x107626440, {{269.5, 872.5}, {44.0, 44.0}}, identifier: 'lookup.word.2', label: '魚', value: Noun, Selected <AX element pid: 7930, elementOrHash.elementID: 4890931072.154>
+                    Button, 0x107626580, {{321.5, 872.5}, {43.5, 44.0}}, identifier: 'lookup.word.3', label: 'を' <AX element pid: 7930, elementOrHash.elementID: 4890931232.155>
+                    Button, 0x1076266c0, {{373.0, 872.5}, {105.0, 44.0}}, identifier: 'lookup.word.4', label: '食べている', value: Verb <AX element pid: 7930, elementOrHash.elementID: 4890930912.156>
+                    Button, 0x107626800, {{486.0, 872.5}, {44.0, 44.0}}, identifier: 'lookup.words.legend', label: 'Word colors: JLPT level' <AX element pid: 7930, elementOrHash.elementID: 4890931392.157>
+                  Other, 0x107626940, {{166.0, 932.5}, {700.0, 279.0}}, identifier: 'lookup.card' <AX element pid: 7930, elementOrHash.elementID: 4518143520.126>
+                    StaticText, 0x107626a80, {{166.0, 932.5}, {59.0, 65.5}}, identifier: 'lookup.card.word', label: '魚' <AX element pid: 7930, elementOrHash.elementID: 4890931712.158>
+                    StaticText, 0x107626bc0, {{221.0, 956.0}, {57.0, 24.0}}, identifier: 'lookup.card.reading', label: 'さかな' <AX element pid: 7930, elementOrHash.elementID: 4890931872.159>
+                    Button, 0x107626d00, {{818.0, 947.0}, {44.0, 44.0}}, identifier: 'lookup.card.speak', label: 'Speak' <AX element pid: 7930, elementOrHash.elementID: 4890932032.160>
+                    Other, 0x107626e40, {{182.0, 986.0}, {75.5, 22.0}}, identifier: 'lookup.card.pitch', label: 'Pitch accent 平板' <AX element pid: 7930, elementOrHash.elementID: 4890932992.161>
+                      StaticText, 0x107626f80, {{182.0, 988.0}, {14.5, 18.0}}, label: 'さ' <AX element pid: 7930, elementOrHash.elementID: 4890932192.173>
+                      StaticText, 0x1076270c0, {{196.5, 988.0}, {14.5, 18.0}}, label: 'か' <AX element pid: 7930, elementOrHash.elementID: 4890932512.174>
+                      StaticText, 0x107627200, {{211.0, 988.0}, {14.5, 18.0}}, label: 'な' <AX element pid: 7930, elementOrHash.elementID: 4890932672.175>
+                      StaticText, 0x107627340, {{233.5, 991.0}, {24.0, 14.5}}, label: '平板' <AX element pid: 7930, elementOrHash.elementID: 4890932832.176>
+                    Button, 0x107627480, {{318.5, 1000.0}, {44.0, 44.0}}, identifier: 'lookup.card.jlptInfo', label: 'The JLPT hasn't published official word lists since 2010. These levels come from Jonathan Waller's lists.' <AX element pid: 7930, elementOrHash.elementID: 4890933312.162>
+                    StaticText, 0x1076275c0, {{182.0, 1014.8}, {140.5, 14.5}}, identifier: 'lookup.card.tags', label: 'Common word · JLPT N5' <AX element pid: 7930, elementOrHash.elementID: 4890933152.163>
+                    Button, 0x107627700, {{182.0, 1040.0}, {118.5, 28.5}}, identifier: 'lookup.card.saveWord', label: 'Save Word' <AX element pid: 7930, elementOrHash.elementID: 4890933952.164>
+                      StaticText, 0x107627840, {{182.0, 1040.0}, {118.5, 28.5}}, label: 'Save Word' <AX element pid: 7930, elementOrHash.elementID: 4890933792.177>
+                      Image, 0x107627980, {{194.0, 1046.5}, {13.0, 15.5}}, label: 'Dictionary' <AX element pid: 7930, elementOrHash.elementID: 4890933632.178>
+                    StaticText, 0x107627ac0, {{166.0, 1080.6}, {76.0, 52.9}}, identifier: 'lookup.card.senses', label: 'noun, 1. fish' <AX element pid: 7930, elementOrHash.elementID: 4890934432.165>
+                      StaticText, 0x107627c00, {{182.0, 1080.6}, {28.5, 14.5}}, label: 'noun' <AX element pid: 7930, elementOrHash.elementID: 4890922432.179>
+                      StaticText, 0x107627d40, {{182.0, 1097.1}, {44.0, 20.5}}, label: '1. fish' <AX element pid: 7930, elementOrHash.elementID: 4890934272.180>
+                    Other, 0x107627e80, {{182.0, 1129.5}, {668.0, 66.0}}, identifier: 'lookup.card.kanji' <AX element pid: 7930, elementOrHash.elementID: 4547950176.166>
+                      Button, 0x107628000, {{182.0, 1138.0}, {668.0, 57.5}}, identifier: 'lookup.kanji.魚', label: '魚, fish, ギョ・うお・さかな・-ざかな, 11 strokes · taught in grade 2' <AX element pid: 7930, elementOrHash.elementID: 4547942816.181>
+                        StaticText, 0x107628140, {{182.0, 1138.1}, {21.0, 26.5}}, label: '魚' <AX element pid: 7930, elementOrHash.elementID: 4890934592.184>
+                        StaticText, 0x107628280, {{215.0, 1144.6}, {25.0, 18.0}}, label: 'fish' <AX element pid: 7930, elementOrHash.elementID: 4890922752.185>
+                        Image, 0x1076283c0, {{843.0, 1149.0}, {6.5, 11.0}}, identifier: 'chevron.forward', label: 'Forward' <AX element pid: 7930, elementOrHash.elementID: 4890935072.186>
+                        StaticText, 0x107628500, {{215.0, 1164.6}, {154.0, 14.5}}, label: 'ギョ・うお・さかな・-ざかな' <AX element pid: 7930, elementOrHash.elementID: 4890934752.187>
+                        StaticText, 0x107628640, {{215.0, 1181.1}, {163.5, 14.5}}, label: '11 strokes · taught in grade 2' <AX element pid: 7930, elementOrHash.elementID: 4890934912.188>
+                Other, 0x107628780, {{853.0, 760.0}, {30.0, 616.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 7930, elementOrHash.elementID: 4438401024.119>
+                  Other, 0x1076288c0, {{880.0, 883.5}, {3.0, 489.5}} <AX element pid: 7930, elementOrHash.elementID: 4890886144.127>
+                Other, 0x107628a00, {{853.0, 760.0}, {30.0, 616.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 7930, elementOrHash.elementID: 4438401024.119>
+                  Other, 0x107628b40, {{880.0, 883.5}, {3.0, 489.5}} <AX element pid: 7930, elementOrHash.elementID: 4890886144.127>
+              Button, 0x107628c80, {{837.5, 779.0}, {44.0, 44.0}}, identifier: 'lookup.close', label: 'Close Look Up' <AX element pid: 7930, elementOrHash.elementID: 4854597184.117>
+            Button, 0x107628dc0, {{112.0, 1055.5}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer' <AX element pid: 7930, elementOrHash.elementID: 4550158176.20>
+            Button, 0x107628f00, {{148.0, 1055.5}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages' <AX element pid: 7930, elementOrHash.elementID: 4550158336.21>
+            Button, 0x107629040, {{884.0, 1055.5}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options' <AX element pid: 7930, elementOrHash.elementID: 4550158816.22>
+            Slider, 0x107629180, {{184.0, 1055.5}, {669.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6 <AX element pid: 7930, elementOrHash.elementID: 4550158496.23>
+            StaticText, 0x1076292c0, {{857.0, 1068.5}, {27.0, 18.0}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6' <AX element pid: 7930, elementOrHash.elementID: 4550158656.24>
+  Window, 0x107629400, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 7930, elementOrHash.elementID: 4390178560.6>
+    Other, 0x107629540, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 7930, elementOrHash.elementID: 4438887424.8>
+      Other, 0x107629680, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 7930, elementOrHash.elementID: 4438891520.10>
