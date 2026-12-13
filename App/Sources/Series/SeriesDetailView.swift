@@ -1141,7 +1141,8 @@ private struct SeriesDetailContent: View {
     /// leaves the page.
     private var backToContinue: (() -> Void)? {
         guard hasContinue, focus != .primary else { return nil }
-        return { focus = .primary }
+        // A jump still walking would pull focus back into the list.
+        return { chapterHold.stopJumping(); focus = .primary }
     }
 
     /// Where focus lands moving Down from the buttons into the bookmarks
@@ -1172,6 +1173,9 @@ private struct SeriesDetailContent: View {
 
     private func open(_ chapter: Chapter, page: Int? = nil) {
         guard let detail else { return }
+        #if os(tvOS)
+        chapterHold.stopJumping()
+        #endif
         #if os(iOS)
         if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref), !downloads.isDownloaded(chapter) {
             return
