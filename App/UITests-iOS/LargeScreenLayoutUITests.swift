@@ -440,9 +440,14 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(chip.frame.height, 44, "A tag chip's touch is short: \(chip.frame)")
     }
 
+    /// Between two lines of poster title at footnote and at caption size.
+    /// Titles draw in Pretendard (`AppFont`), whose line is 1.19 em: two
+    /// lines of footnote (13 pt) are about 31.5 pt, two of caption (12 pt)
+    /// about 29 pt. (It was 32 for SF, whose lines are taller.)
+    private static let titleStepHeight: CGFloat = 30
+
     /// On a large canvas the default Grid's posters are at least 175 pt wide
-    /// and their titles a step larger (two lines of footnote, more than the
-    /// 30.5 pt two lines of caption take); elsewhere they don't change.
+    /// and their titles a step larger; elsewhere they don't change.
     func testLargeCanvasPostersAndTitles() {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
@@ -456,9 +461,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
             let titleFrame: CGRect = title.frame
             if isLargeCanvas {
                 XCTAssertGreaterThanOrEqual(posterFrame.width, 175, "Default posters are small (\(orientation.rawValue)): \(posterFrame)")
-                XCTAssertGreaterThan(titleFrame.height, 32, "Poster titles didn't step up (\(orientation.rawValue)): \(titleFrame)")
+                XCTAssertGreaterThan(titleFrame.height, Self.titleStepHeight, "Poster titles didn't step up (\(orientation.rawValue)): \(titleFrame)")
             } else {
-                XCTAssertLessThanOrEqual(titleFrame.height, 32, "Poster titles grew on a small window (\(orientation.rawValue)): \(titleFrame)")
+                XCTAssertLessThanOrEqual(titleFrame.height, Self.titleStepHeight, "Poster titles grew on a small window (\(orientation.rawValue)): \(titleFrame)")
             }
             app.terminate()
         }
