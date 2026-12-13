@@ -1,4 +1,5 @@
 import XCTest
+import CryptoKit
 import Compression
 @testable import MangaCore
 
@@ -94,6 +95,42 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         XCTAssertThrowsError(try LookupDictionaryFiles.decodeManifest(Data("<html>404</html>".utf8))) {
             XCTAssertEqual($0 as? LookupDictionaryInstallError, .badManifest)
         }
+    }
+
+    /// A downloaded manifest must be signed by the release key: its
+    /// checksum comes from the same release as the file.
+    func testDownloadedManifestsMustBeSigned() throws {
+        // Signed by tools/learner-dict/sign_manifests.py with the real key:
+        // Python and OpenSSL agree with CryptoKit on what's signed.
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/lookup-signed-manifest", withExtension: "json"))
+        let published = try Data(contentsOf: url)
+        let manifest = try LookupDictionaryFiles.verifiedManifest(published, schema: "3")
+        XCTAssertEqual(manifest.bytes, 42)
+
+        // Anything else is refused: unsigned, another key, any signed field changed.
+        func refused(_ change: (inout [String: Any]) -> Void, key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey,
+                     line: UInt = #line) throws {
+            var object = try JSONSerialization.jsonObject(with: published) as! [String: Any]
+            change(&object)
+            XCTAssertThrowsError(try LookupDictionaryFiles.verifiedManifest(JSONSerialization.data(withJSONObject: object),
+                                                                            schema: "3", key: key), line: line) {
+                XCTAssertEqual($0 as? LookupDictionaryInstallError, .badManifest)
+            }
+        }
+        try refused { $0["signature"] = nil }
+        try refused { $0["signature"] = "not base64" }
+        try refused({ _ in }, key: Curve25519.Signing.PrivateKey().publicKey)
+        try refused { $0["sha256"] = String(repeating: "b", count: 64) }
+        try refused { $0["bytes"] = 43 }
+        try refused { $0["file"] = "learner-gloss-deu.sqlite.gz" }
+        try refused { $0["version"] = "20991231" }
+
+        // A manifest signed with another key verifies only with that key.
+        let other = Curve25519.Signing.PrivateKey()
+        var mine = manifest
+        mine.signature = try other.signature(for: Data(mine.signedText.utf8)).base64EncodedString()
+        XCTAssertTrue(mine.isSigned(by: other.publicKey))
+        XCTAssertFalse(mine.isSigned())
     }
 
     func testNewerVersionsAndTheMonthlyCheck() {

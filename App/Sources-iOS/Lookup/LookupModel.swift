@@ -358,7 +358,7 @@ final class LookupModel {
         guard let http = response as? HTTPURLResponse else { throw LookupDictionaryInstallError.badDownload }
         if http.statusCode == 404 { throw LookupDictionaryInstallError.notPublished }
         guard http.statusCode == 200 else { throw LookupDictionaryInstallError.badDownload }
-        return try LookupDictionaryFiles.decodeManifest(data, schema: schema)
+        return try LookupDictionaryFiles.verifiedManifest(data, schema: schema)
     }
 
     private func downloadFile(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
