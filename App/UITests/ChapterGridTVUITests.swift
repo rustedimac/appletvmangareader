@@ -25,13 +25,27 @@ final class ChapterGridTVUITests: XCTestCase {
         add(shot)
     }
 
-    /// Presses Down until `element` has focus (the buttons, any bookmarks
-    /// and the Chapters line sit above the grid).
+    /// The chapter tile with focus, if any.
+    private var focusedTile: XCUIElement? {
+        let tile = app.buttons.matching(NSPredicate(format: "hasFocus == true AND identifier BEGINSWITH 'chapter.'")).firstMatch
+        return tile.exists ? tile : nil
+    }
+
+    /// Presses Down until a tile has focus (tvOS enters the grid at the
+    /// tile nearest the button above), then Left and Up to the first one.
     private func moveDown(to element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<8 {
-            if element.hasFocus { return }
+        for _ in 0..<8 where focusedTile == nil {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertNotNil(focusedTile, "Down never reached the grid", file: file, line: line)
+        for _ in 0..<6 where !element.hasFocus && focusedTile != nil {
+            remote.press(.left)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        for _ in 0..<3 where !element.hasFocus {
+            remote.press(.up)
+            Thread.sleep(forTimeInterval: 0.4)
         }
         XCTAssertTrue(element.hasFocus, "\(element.identifier) never took focus", file: file, line: line)
     }

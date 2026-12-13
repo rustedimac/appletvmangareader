@@ -378,9 +378,11 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                             status: Self.status(for: n).title, chapters: chapters(n))
     }
 
-    /// The first page, so demo grids and screenshots have pictures.
+    /// The first page when a real server serves the pages (`pageBase`);
+    /// otherwise none, so tiles show their titles rather than a failed
+    /// picture (the demo address answers nothing).
     public func chapterCoverURL(for chapter: Chapter) async -> URL? {
-        (pageBase ?? config.baseURL).appendingPathComponent("page/\(chapter.id)/0.png")
+        pageBase?.appendingPathComponent("page/\(chapter.id)/0.png")
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
