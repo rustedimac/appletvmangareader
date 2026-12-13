@@ -19,8 +19,9 @@ The app's source code has its own licence; this notice covers the data only.
   https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project ·
   https://www.edrdg.org/wiki/index.php/KANJIDIC_Project
   Taken as JSON from jmdict-simplified (https://github.com/scriptin/jmdict-simplified),
-  whose files carry the same licence. From KANJIDIC2 only meanings, on and
-  kun readings, school grade and stroke count are used.
+  whose files carry the same licence. From KANJIDIC2 only meanings (English,
+  and French, Spanish and Portuguese where it has them), on and kun
+  readings, school grade and stroke count are used.
 - **Pitch accents**: Kanjium (https://github.com/mvf/kanjium), CC BY-SA 4.0.
   The pitch accent notation, verb particle data, phonetics, homonyms and
   other additions or modifications to EDICT, KANJIDIC or KRADFILE were
@@ -40,6 +41,21 @@ that file under the same licence, with this credit. It holds each
 character's strokes as SVG path data in writing order, taken unchanged from
 KanjiVG's combined file (only whitespace inside the path data is
 normalised); KanjiVG's variant drawings and stroke types are left out.
+
+## Korean meanings (separate file)
+
+`learner-gloss-kor.sqlite` is a separate download with its own licence:
+**한국어기초사전 (Basic Korean Dictionary)** of the **National Institute of
+Korean Language** (https://krdict.korean.go.kr), released under the
+**Creative Commons Attribution-ShareAlike 2.0 Korea** licence
+(https://creativecommons.org/licenses/by-sa/2.0/kr/). You may copy and change
+that file under the same licence, with this credit. KRDict lists the Japanese
+equivalents of its Korean words; the file reverses that list: for each JMdict
+entry (stored by its JMdict number) whose written form and reading KRDict
+names, it holds those Korean words and KRDict's Korean explanations,
+unchanged. Equivalents that name no JMdict entry, or a reading alone that
+fits more than one, are left out. No pictures, sound or pronunciation files
+from KRDict are used.
 
 ## Changes made
 
