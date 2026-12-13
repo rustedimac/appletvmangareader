@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: VolumeGroupsUITests
+Commit: 685fde4756ada439d1f163f96379e659bbc42d8d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49040263001
+Tests passed: no (exit 65)
