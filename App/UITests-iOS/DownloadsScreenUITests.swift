@@ -195,6 +195,15 @@ final class DownloadsScreenUITests: XCTestCase {
             if deleteAll.frame.midY < window.midY { app.swipeDown() } else { app.swipeUp() }
         }
         XCTAssertTrue(deleteAll.isHittable, "Delete All Downloads isn't on screen: \(deleteAll.frame)")
+        // A tap while the list still coasts from the swipe only stops it:
+        // wait until the button holds still.
+        var last = deleteAll.frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = deleteAll.frame
+            if abs(now.minY - last.minY) < 0.5 { break }
+            last = now
+        }
         deleteAll.tap()
         let confirmAll = app.alerts.firstMatch
         XCTAssertTrue(confirmAll.waitForExistence(slow: 5), "Delete All Downloads didn't ask first")
