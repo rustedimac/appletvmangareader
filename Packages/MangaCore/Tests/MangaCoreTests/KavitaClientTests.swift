@@ -434,8 +434,24 @@ extension KavitaClientTests {
         """
         let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
         let zone = KavitaClient.serverZone(items)
-        XCTAssertEqual(zone.secondsFromGMT(), -8 * 3600)
+        XCTAssertEqual(zone.secondsFromGMT(for: try XCTUnwrap(DateParsing.parse("2026-12-01T17:00:00Z"))), -8 * 3600)
         XCTAssertEqual(KavitaClient.readDate(items[0].latestReadDate, zone: zone), DateParsing.parse("2026-12-13T18:00:00Z"))
         XCTAssertEqual(KavitaClient.serverZone([items[1]]), .current, "no usable pair: this device's zone")
+    }
+
+    /// Pairs from summer and winter pin down the daylight-saving rules, so a
+    /// summer read on a Pacific server converts with summer's offset even
+    /// though the newest pair is from winter.
+    func testServerZoneKeepsDaylightSaving() throws {
+        let json = """
+        [{"id":1,"name":"Paper Kites","lastChapterAdded":"2026-12-01T09:00:00","lastChapterAddedUtc":"2026-12-01T17:00:00"},
+         {"id":2,"name":"Salt Road","lastChapterAdded":"2026-07-01T09:00:00","lastChapterAddedUtc":"2026-07-01T16:00:00"}]
+        """
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        let zone = KavitaClient.serverZone(items)
+        XCTAssertEqual(KavitaClient.readDate("2026-08-10T10:00:00", zone: zone), DateParsing.parse("2026-08-10T17:00:00Z"),
+                       "summer: UTC-7")
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00", zone: zone), DateParsing.parse("2026-12-13T18:00:00Z"),
+                       "winter: UTC-8")
     }
 }

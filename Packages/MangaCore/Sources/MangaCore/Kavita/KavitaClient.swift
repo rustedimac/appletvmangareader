@@ -516,21 +516,26 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         text.flatMap { DateParsing.parse($0, naiveZone: zone) }
     }
 
-    /// The server's own offset from UTC, wherever this device is: Kavita
-    /// sends each series' `lastChapterAdded` in its clock and again in UTC.
-    /// The newest pair counts, rounded to 15 minutes; with none, this
-    /// device's zone.
-    /// shortcut: one offset for the list, so across a daylight-saving change
-    /// an older read can be an hour off; reads in the app still order right
-    /// (`HomeSource.localReadDates`).
+    /// The server's time zone, wherever this device is. Kavita doesn't name
+    /// it, but sends each series' `lastChapterAdded` in its clock and again
+    /// in UTC: each pair is the server's offset on that date. The first zone
+    /// (this device's, then every known one) that matches every pair is
+    /// used, so its daylight-saving rules convert each read time; zones that
+    /// agree on all the dates convert the same. With no pair, this device's.
+    /// shortcut: pairs only from one season can't tell a zone with daylight
+    /// saving from one without; a wrong guess is an hour off in the other
+    /// season for reads outside the app (reads here order by the app's own
+    /// time, `HomeSource.localReadDates`).
     static func serverZone(_ items: [KavitaSeriesDTO]) -> TimeZone {
-        let pairs = items.compactMap { item -> (local: Date, utc: Date)? in
+        let seen = items.compactMap { item -> (at: Date, offset: Int)? in
             guard let local = realDate(item.lastChapterAdded), let utc = realDate(item.lastChapterAddedUtc) else { return nil }
-            return (local, utc)
+            return (utc, Int((local.timeIntervalSince(utc) / 900).rounded()) * 900)
         }
-        guard let newest = pairs.max(by: { $0.utc < $1.utc }) else { return .current }
-        let offset = Int((newest.local.timeIntervalSince(newest.utc) / 900).rounded()) * 900
-        return TimeZone(secondsFromGMT: offset) ?? .current
+        guard let newest = seen.max(by: { $0.at < $1.at }) else { return .current }
+        func fits(_ zone: TimeZone) -> Bool { seen.allSatisfy { zone.secondsFromGMT(for: $0.at) == $0.offset } }
+        if fits(.current) { return .current }
+        let named = TimeZone.knownTimeZoneIdentifiers.lazy.compactMap(TimeZone.init(identifier:))
+        return named.first(where: fits) ?? TimeZone(secondsFromGMT: newest.offset) ?? .current
     }
 
     /// Kavita sends `0001-01-01T00:00:00` for "never".
