@@ -217,17 +217,22 @@ final class BookReaderUITests: XCTestCase {
         wait(element("book.menu"), "exists == false")
     }
 
-    /// Settings / Contents are tabs like the top bar, not radio options.
+    /// Settings / Contents / Search are tabs like the top bar, not radio
+    /// options. Search shows its field.
     func testSectionTabsLookLikeTheTopBar() {
         launch()
         openMenu()
-        let ids = ["book.menu.tab.settings", "book.menu.tab.contents"]
-        assertSectionTabLayout(app, track: "book.menu.tabs", tabs: ids, titles: ["Settings", "Contents"])
+        let ids = ["book.menu.tab.settings", "book.menu.tab.contents", "book.menu.tab.search"]
+        assertSectionTabLayout(app, track: "book.menu.tabs", tabs: ids, titles: ["Settings", "Contents", "Search"])
         XCTAssertTrue(element("book.menu.tab.settings").isSelected)
         moveFocus(to: "book.menu.tab.contents")
         remote.press(.select)
         wait(element("book.menu.tab.contents"), "isSelected == true")
         XCTAssertFalse(element("book.menu.tab.settings").isSelected)
+        moveFocus(to: "book.menu.tab.search")
+        remote.press(.select)
+        wait(element("book.menu.tab.search"), "isSelected == true")
+        XCTAssertTrue(element("book.search.field").waitForExistence(timeout: 5), "No search field")
     }
 }
 
