@@ -307,7 +307,9 @@ public struct ButtonPINEntry: Hashable, Sendable {
 /// with the parental PIN.
 public protocol PINStore: AnyObject, Sendable {
     func record(profile: UUID) -> PINRecord?
-    func setRecord(_ record: PINRecord?, profile: UUID)
+    /// Returns false when it couldn't be saved; the old record is kept then.
+    @discardableResult
+    func setRecord(_ record: PINRecord?, profile: UUID) -> Bool
     /// The saved wrong-PIN throttle, or nil when there's none.
     func attemptLimiter() -> PINAttemptLimiter?
     /// Saves the throttle; nil (or a clear one) removes it. Returns false
@@ -320,17 +322,14 @@ public extension PINStore {
     func hasPIN(profile: UUID) -> Bool { record(profile: profile) != nil }
 
     /// Sets or (with nil) removes a profile's PIN. Returns false for a PIN
-    /// that isn't valid for its kind (four digits, or 6 to 10 presses).
+    /// that isn't valid for its kind (four digits, or 6 to 10 presses), or
+    /// one that couldn't be saved (the old PIN still applies then).
     @discardableResult
     func setPIN(_ pin: String?, kind: PINKind = .digits, profile: UUID,
                 iterations: Int = ProfilePIN.defaultIterations) -> Bool {
-        guard let pin else {
-            setRecord(nil, profile: profile)
-            return true
-        }
+        guard let pin else { return setRecord(nil, profile: profile) }
         guard let record = ProfilePIN.makeRecord(pin, kind: kind, iterations: iterations) else { return false }
-        setRecord(record, profile: profile)
-        return true
+        return setRecord(record, profile: profile)
     }
 
     func verify(_ pin: String, profile: UUID) -> Bool {
@@ -360,6 +359,9 @@ public enum ParentalPIN {
         if !store.hasParentalPIN, let found, let record = store.record(profile: found) {
             store.setRecord(record, profile: id)
         }
+        // An old PIN goes only once it's carried over, so a failed save
+        // never leaves no PIN at all.
+        guard store.hasParentalPIN else { return nil }
         for profile in profiles where store.record(profile: profile) != nil {
             store.setRecord(nil, profile: profile)
         }
@@ -407,9 +409,11 @@ public final class InMemoryPINStore: PINStore, @unchecked Sendable {
         return values[profile]
     }
 
-    public func setRecord(_ record: PINRecord?, profile: UUID) {
+    @discardableResult
+    public func setRecord(_ record: PINRecord?, profile: UUID) -> Bool {
         lock.lock(); defer { lock.unlock() }
         values[profile] = record
+        return true
     }
 
     public func attemptLimiter() -> PINAttemptLimiter? {
@@ -466,11 +470,21 @@ public final class KeychainPINStore: PINStore, @unchecked Sendable {
 
     @discardableResult
     private func write(_ data: Data?, _ base: [String: Any]) -> Bool {
-        let deleted = SecItemDelete(base as CFDictionary)
-        guard let data else { return deleted == errSecSuccess || deleted == errSecItemNotFound }
+        guard let data else {
+            let deleted = SecItemDelete(base as CFDictionary)
+            return deleted == errSecSuccess || deleted == errSecItemNotFound
+        }
+        // Replaced in place: deleting first and then failing to add would
+        // leave no PIN, which unlocks everything.
+        let updated = SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if updated == errSecSuccess { return true }
         var q = base
         q[kSecValueData as String] = data
         q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        // An update this keychain won't do (e.g. a query option it only
+        // takes for add and delete): replace it the old way, so a PIN
+        // change never fails where it used to work.
+        if updated != errSecItemNotFound { SecItemDelete(base as CFDictionary) }
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
@@ -479,8 +493,11 @@ public final class KeychainPINStore: PINStore, @unchecked Sendable {
         return try? JSONDecoder().decode(PINRecord.self, from: data)
     }
 
-    public func setRecord(_ record: PINRecord?, profile: UUID) {
-        write(record.flatMap { try? JSONEncoder().encode($0) }, query(profile))
+    @discardableResult
+    public func setRecord(_ record: PINRecord?, profile: UUID) -> Bool {
+        guard let record else { return write(nil, query(profile)) }
+        guard let data = try? JSONEncoder().encode(record) else { return false }
+        return write(data, query(profile))
     }
 
     public func attemptLimiter() -> PINAttemptLimiter? {

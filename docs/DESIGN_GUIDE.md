@@ -229,7 +229,9 @@ View page.
 **List layout.** The Display tab's Layout is List, Grid or Large Grid
 (`GridDensity`; the old Small poster size is the List). The list is rows in
 a card (`SeriesList`): small cover, title, the poster caption line and the
-unread count. Per library, with the profile's default from Customize Home.
+unread count. Per library, and on a Home row's See All with the switch in
+its top right corner. Customize Home's Poster Size is only Normal or Large
+(John, 2026-12-08): Home's rows are always posters.
 
 **Chips.** A strip that switches what a screen shows (a server's
 libraries and categories; on tvOS with Sort & View and the list buttons
@@ -376,13 +378,49 @@ still scales with a text style: `.custom(name, size:, relativeTo: .headline)`. t
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
 
+### Typefaces (iPhone and iPad)
+
+The app bundles three fonts (`App/Fonts/`, registered by `UIAppFonts` in
+`project.yml`) and reaches them through `AppFont` in
+`Shared/Design/AppType.swift`. Each is `Font.custom(_:size:relativeTo:)`
+at the system size for its text style, so Dynamic Type still scales it.
+
+| Font | Used for | Call |
+| --- | --- | --- |
+| Pretendard (Regular, Medium, SemiBold, Bold) | All UI text, Latin and Korean | `AppFont.ui(.body)`, `AppFont.ui(.callout, weight: .semibold)` |
+| Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms | the same calls |
+| DM Serif Display (Regular) | Page and section titles, Latin only | `TextStyle.pageTitle`, `AppFont.title(.largeTitle, for: text)` |
+| SF (system) | Numbers that change in place, the tab bar's labels, the A-Z index | `AppFont.numbers(.footnote)`, `TextStyle.indexLetter(weight:)` |
+
+- **Weights are faces.** Pass `weight:`; never add `.weight()` or
+  `.bold()` to an `AppFont` or `TextStyle` font. `TextStyle.detail(weight:)`
+  and `.textStyle(_:weight:digits:)` take a weight too. A missing weight
+  draws the next heavier face (Zen Kaku has no 600, so semibold is Bold).
+- **CJK titles:** DM Serif Display has no Korean, Japanese or Chinese
+  letters. `AppFont.title(_:for:)` checks the text and draws such a title
+  in the UI font, semibold.
+- **Numbers that change** (counters, percentages, times, page numbers)
+  stay SF with `.monospacedDigit()` via `AppFont.numbers`, so they don't
+  jitter; Zen Kaku has no tabular figures. The A-Z index stays SF caption2
+  (11 pt, never smaller).
+- Every `TextStyle` token and `.textStyle(_:)` role is Pretendard on
+  iPhone and iPad. There is no app-wide default font: a root `.font()`
+  also reached bare `Text` section footers and drew them at body size, so
+  text without a font of its own stays SF until its screen sets one.
+  Screens move their system styles (`.font(.headline)`, plain row labels
+  and the like) to `AppFont` as each look job reworks them.
+- Apple TV keeps the system font for now; every `AppFont` call returns the
+  system style there.
+- Debug builds stop at launch if a bundled face fails to register
+  (`AppFont.assertRegistered()`).
+
 ### Text on large iPads (`LargeCanvas`)
 
 A window at least 1,000 pt wide (a 13-inch iPad either way up, an iPad mini
 in landscape) is read at arm's length, so the small text that labels
 artwork and the reader's chrome goes one step up there (John, 2026-12-02:
 it was iPhone-sized on a 13-inch iPad). One rule, `LargeCanvas` in
-`DesignTokens.swift`, applied with `.textStyle(_:)`:
+`DesignTokens.swift`, applied with `.textStyle(_:weight:digits:)`:
 
 | Role | Elsewhere | Large canvas |
 | --- | --- | --- |
@@ -1163,8 +1201,8 @@ Again". Focus stays on the button while the grid reloads.
 
 ### List layout (Apple TV)
 
-Layout → List (`GridDensity.list`, in Sort & View and as the Poster Size
-default) replaces the grid with rows (`SeriesList`): **two equal columns**
+Layout → List (`GridDensity.list`, in a library's Sort & View, and See
+All's grid/list switch on a Home row) replaces the grid with rows (`SeriesList`): **two equal columns**
 of focus platters across the 1,760 pt safe width, `Space.l` (40) between
 the columns and `Space.m` (24) between rows. One full-width column would
 be a runway (§1); two keep the left edge on the server name's line and the
@@ -1253,7 +1291,14 @@ then the drawer, and focus goes back to Sort & View.
   row's selected button, never the first poster or the tab bar; the next
   Back goes to the tab bar or the page before. Put
   `.backFocusesSectionRow { … }` on the content under the row, setting the
-  selected button's `@FocusState` (John, 2026-12-07).
+  selected button's `@FocusState` (John, 2026-12-07). The series page has
+  its own rule: Back from anywhere but Continue puts focus on Continue,
+  and Back on Continue leaves the page, scrolled or not (John,
+  2026-12-08; `backScrollsToTop(enabled:)` stays off while Continue is
+  there). Where tvOS's own focus search lands on the wrong neighbour, set
+  it with `.defaultFocus(_:_:priority: .userInitiated)` on the region
+  focus enters (the series page's bookmarks and chapters, its header), and
+  use `.onMoveCommand` only where tvOS finds nothing in that direction.
 - A tab left for 10 seconds or more goes back to its top screen
   (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;

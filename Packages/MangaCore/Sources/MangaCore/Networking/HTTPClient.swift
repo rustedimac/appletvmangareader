@@ -169,8 +169,9 @@ public struct HTTPClient: Sendable {
                 return Date(timeIntervalSince1970: number > 1e11 ? number / 1000 : number)
             }
             let string = try container.decode(String.self)
-            if let date = DateParsing.parse(string) { return date }
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Bad date \(string)")
+            // A date this build can't read counts as "long ago", never
+            // fails the whole reply (one odd series would empty a list).
+            return DateParsing.parse(string) ?? .distantPast
         }
         return d
     }()
