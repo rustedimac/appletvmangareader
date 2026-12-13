@@ -34,14 +34,16 @@ get_asset() {  # <pattern> <output file>
 }
 echo "jmdict-simplified release: $(python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])' <<<"$release")"
 get_asset 'jmdict-eng-[0-9.+]+\.json\.tgz' "$dest/jmdict-eng.tgz"
-get_asset 'kanjidic2-en-[0-9.+]+\.json\.tgz' "$dest/kanjidic2-en.tgz"
+# KANJIDIC2 with every language: kanji meanings in French, Spanish and
+# Portuguese ride along with the English ones (build.py KANJI_LANGS).
+get_asset 'kanjidic2-all-[0-9.+]+\.json\.tgz' "$dest/kanjidic2-all.tgz"
 # Every language, for the optional meanings files (build.py --jmdict-all).
 get_asset 'jmdict-all-[0-9.+]+\.json\.tgz' "$dest/jmdict-all.tgz"
 tar -xzf "$dest/jmdict-eng.tgz" -C "$dest"
-tar -xzf "$dest/kanjidic2-en.tgz" -C "$dest"
+tar -xzf "$dest/kanjidic2-all.tgz" -C "$dest"
 tar -xzf "$dest/jmdict-all.tgz" -C "$dest"
 mv "$dest"/jmdict-eng-*.json "$dest/jmdict-eng.json"
-mv "$dest"/kanjidic2-en-*.json "$dest/kanjidic2-en.json"
+mv "$dest"/kanjidic2-all-*.json "$dest/kanjidic2-all.json"
 mv "$dest"/jmdict-all-*.json "$dest/jmdict-all.json"
 
 # KanjiVG (stroke order, CC BY-SA 3.0): the newest release's combined file,
@@ -51,6 +53,20 @@ release="$(release_of KanjiVG/kanjivg)"
 echo "KanjiVG release: $(python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])' <<<"$release")"
 get_asset 'kanjivg-[0-9]+\.xml\.gz' "$dest/kanjivg.xml.gz"
 gunzip -f "$dest/kanjivg.xml.gz"
+
+# KRDict (한국어기초사전, National Institute of Korean Language, CC BY-SA 2.0 KR):
+# the full dictionary as JSON (seq=223 on its download page, no sign-in).
+# build.py --krdict turns it into Korean meanings for Japanese words
+# (learner-gloss-kor). The site publishes no checksum; the zip must open and
+# the build checks its entry count. A failed download only skips Korean:
+# learner-dict-latest keeps the Korean file it has.
+if curl -fsSL --retry 3 --max-time 900 -o "$dest/krdict.zip" "https://krdict.korean.go.kr/dicBatchDownload?seq=223" \
+   && python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert any(n.endswith(".json") for n in z.namelist())' "$dest/krdict.zip"; then
+  echo "KRDict: $(python3 -c 'import sys, zipfile; print(", ".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$dest/krdict.zip")"
+else
+  rm -f "$dest/krdict.zip"
+  echo "::warning::KRDict download failed; building without Korean meanings this time"
+fi
 
 # Kanjium pitch accents and the JLPT word lists rarely change: pinned to a
 # commit, with a checksum per file (audit 2026-12-06). To update, change the

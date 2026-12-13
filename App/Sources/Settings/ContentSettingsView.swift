@@ -52,7 +52,8 @@ struct ContentSettingsView: View {
     private var profile: Profile { model.activeProfile }
     private var editsOwn: Bool { target == .own && !model.ownServers.isEmpty }
     private var filter: ContentFilter { editsOwn ? model.ownContentFilter : model.contentRules.filter }
-    /// The servers the page is about: every shared one, or the profile's own.
+    /// The servers whose genres, tags and age limit the page edits: every
+    /// shared one, or the profile's own.
     private var scopedServers: [ServerConfig] {
         editsOwn ? model.ownServers : model.servers.filter { !model.state.isPrivate($0.id, to: profile.id) }
     }
@@ -188,9 +189,11 @@ struct ContentSettingsView: View {
 
     @ViewBuilder
     private var librariesSection: some View {
-        if !scopedServers.isEmpty {
+        // Every server the profile reads from, shared or its own, whichever
+        // set Applies To edits: library levels are per server either way.
+        if !model.servers.isEmpty {
             Section {
-                ForEach(scopedServers) { server in
+                ForEach(model.servers) { server in
                     let summary = model.contentRules.categorySummary(server: server.id)
                     #if os(tvOS)
                     // The same value row as the genres below, so the value

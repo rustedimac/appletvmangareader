@@ -867,7 +867,8 @@ struct LookupKanjiList: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("lookup.kanji.\(info.literal)")
             }
-            if text.language != "en" {
+            // KANJIDIC2 has meanings in French, Spanish and Portuguese for school kanji; others stay English.
+            if text.language != "en", kanji.contains(where: { !$0.hasMeanings(in: lookup.target) }) {
                 Text(text(.kanjiInEnglish))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -886,7 +887,7 @@ struct LookupKanjiList: View {
             Text(info.literal)
                 .font(.title2)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(info.meanings.prefix(4).joined(separator: ", "))
+                Text(info.meanings(in: lookup.target).prefix(4).joined(separator: ", "))
                     .font(.subheadline)
                 Text(LookupCardView.readings(info))
                     .font(.caption)
@@ -939,7 +940,7 @@ struct LookupKanjiDetail: View {
                         Text(info.literal)
                             .font(.system(size: glyphSize)) // design-ok: the kanji itself, scaled with Dynamic Type
                         VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(info.meanings.joined(separator: ", "))
+                            Text(info.meanings(in: lookup.target).joined(separator: ", "))
                                 .font(.title3)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let detail = LookupCardView.detail(info, text) {
@@ -952,7 +953,7 @@ struct LookupKanjiDetail: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lookup.kanjiDetail.literal")
                 } footer: {
-                    if text.language != "en" { Text(text(.kanjiInEnglish)) }
+                    if text.language != "en", !info.hasMeanings(in: lookup.target) { Text(text(.kanjiInEnglish)) }
                 }
                 if let strokes, !strokes.isEmpty {
                     Section(text(.kanjiStrokeOrder)) {

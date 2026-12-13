@@ -4,6 +4,12 @@ Development Group, CC BY-SA 4.0, via jmdict-simplified), Kanjium pitch accents
 in the builder's input formats. Used by `LookupDictionaryBuilderTests` to check
 that `build.py` writes what the app reads. CC BY-SA 4.0; see `../NOTICE.md`.
 
+`krdict.json` is seven entries of 한국어기초사전 (Basic Korean Dictionary),
+© National Institute of Korean Language (https://krdict.korean.go.kr),
+CC BY-SA 2.0 KR, from its 2026-11-19 JSON download: 고양이, 내일 (two),
+먹다 (three) and 모으다, with only their English and Japanese equivalents
+kept and at most three senses each. Used to test `build.py --krdict`.
+
 `kanjivg.xml` is not KanjiVG's data: two made-up drawings (一 with one
 stroke, 二 with two, listed out of order) and one variant, written in
 KanjiVG's combined-file format so the stroke builder can be tested.

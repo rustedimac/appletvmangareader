@@ -635,6 +635,14 @@ Posters (`SeriesPoster`):
   The unread tag is as wide as its digits, with phone-sized type and padding
   on iPhone/iPad (`PosterTagStyle`), never the TV sizes.
   `PosterLayoutUITests` checks the title rules.
+- A favorite (this profile's) carries a white heart on the same square tag
+  in the top-left corner, `PosterTagStyle.inset` from the edges, opposite
+  the unread count or check (John, 2026-12-13). It sits over a blurred
+  cover too, and VoiceOver reads "Favorite" first in the poster's value.
+  The Favorites grid, Home's Favorites row and its See All leave it out
+  (`hidesFavoriteMark`): every poster there is one.
+  Settings › Posters → Show Favorite Mark (on by default) turns it off.
+  `FavoriteMarkUITests` checks it.
 
 With Show Percentage Read on, a started poster carries its percentage
 ("40%", from `PosterBadges.percentText`, never "0%" once something is read or
@@ -1140,8 +1148,10 @@ Menu simply goes back.
   showing "Can't connect" on iPhone), move the status under the subtitle
   (`ViewThatFits`) instead of truncating the title.
 - Status words ("No API key") use `TextStyle.value` on the trailing line
-  (`detail` under a label) and a semantic color (`.orange` for attention,
-  `.red` only for errors).
+  (`detail` under a label) and `AppColor.errorText` for attention and
+  errors, `AppColor.successText` for a check that passed. Never the system
+  `.red` or `.green` for text or a status symbol: they are too light on a
+  light page.
 
 ### Empty, loading and error states
 
