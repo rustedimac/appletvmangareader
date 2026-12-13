@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: FavoritesShuffleUITests/testShuffleSwitchesToRandomInLightAndDark
+Commit: 2bcb3ab2bc4fad8f7d837eb0327ec5e613f888a8
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49177129801
+Tests passed: yes
