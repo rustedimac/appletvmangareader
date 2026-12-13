@@ -330,12 +330,20 @@ private struct SeriesDetailContent: View {
         // the floating tab bar when the page opens (stacked, it started
         // 4 pt into the tab bar's band).
         if verticalSizeClass == .compact {
+            let coverWidth: CGFloat = 120
             HStack(alignment: .top, spacing: Space.l) {
-                cover(width: 120)
+                cover(width: coverWidth)
                 VStack(alignment: .leading, spacing: Space.s) {
-                    titleBlock
-                    tagLine
-                    actions
+                    // At least the cover's height, Continue at its foot,
+                    // so their bottoms share a line; a taller title block
+                    // just pushes it down.
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        titleBlock
+                        tagLine
+                        Spacer(minLength: 0)
+                        actions
+                    }
+                    .frame(minHeight: coverWidth * 1.5, alignment: .top)
                     synopsisBlock
                 }
                 .frame(maxWidth: Size.readableText, alignment: .leading)
