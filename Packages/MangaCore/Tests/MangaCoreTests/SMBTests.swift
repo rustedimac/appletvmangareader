@@ -226,4 +226,20 @@ final class SMBTests: XCTestCase {
         XCTAssertEqual(none.cipher, 0)
         XCTAssertEqual(none.signing, 1, "AES-CMAC when the server names none")
     }
+
+    /// A READ reply only as long as the SMB2 header must fail, not crash
+    /// (it used to index byte 66 of a 64-byte frame).
+    func testShortReadReplyThrows() throws {
+        var header = Data([0xFE, 0x53, 0x4D, 0x42]); header += Data(count: 60)
+        XCTAssertThrowsError(try SMB2Client.readData(header, body: 64))
+        // A whole reply: StructureSize 17, DataOffset 80, length 3, then the data.
+        var w = SMBWriter()
+        w.u16(17); w.u8(80); w.u8(0); w.u32(3); w.u32(0); w.u32(0)
+        let reply = header + w.data + Data([1, 2, 3])
+        XCTAssertEqual(try SMB2Client.readData(reply, body: 64), Data([1, 2, 3]))
+        // A length past the end gives nothing rather than reading outside.
+        var lying = SMBWriter()
+        lying.u16(17); lying.u8(80); lying.u8(0); lying.u32(1_000_000); lying.u32(0); lying.u32(0)
+        XCTAssertEqual(try SMB2Client.readData(header + lying.data, body: 64), Data())
+    }
 }

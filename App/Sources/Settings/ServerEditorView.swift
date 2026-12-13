@@ -22,6 +22,9 @@ struct ServerEditorView: View {
     @State private var draft = ServerDraft(kavitaMethod: .password)
     @State private var loaded = false
     @State private var test: TestState = .idle
+    /// The newest connection test: an older one finishing late doesn't
+    /// overwrite its result.
+    @State private var testRun = UUID()
     @State private var saving = false
     @State private var saveError: String?
     @State private var confirmingRemove = false
@@ -651,6 +654,8 @@ struct ServerEditorView: View {
         }
         guard let config = draft.config(id: serverID) else { return }
         let draft = self.draft
+        let run = UUID()
+        testRun = run
         test = .running
         Task {
             do {
@@ -659,11 +664,12 @@ struct ServerEditorView: View {
                 if let user = await model.suwayomiUser(config, credential: credential) {
                     message += ". Signed in as \(user), with progress of your own."
                 }
-                guard draft == self.draft else { return } // Edited meanwhile.
+                guard draft == self.draft, run == testRun else { return } // Edited or tested again meanwhile.
                 resolvedCredential = credential
                 test = .success(message)
                 loadCategories()
             } catch {
+                guard run == testRun else { return }
                 test = .failure(ConnectionErrorMessage.describe(error, kind: config.kind, url: config.baseURL,
                                                                 password: draft.needsKavitaSignIn))
             }
