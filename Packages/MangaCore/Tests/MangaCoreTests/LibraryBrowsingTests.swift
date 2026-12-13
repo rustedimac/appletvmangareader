@@ -242,8 +242,10 @@ final class LibrarySortTests: XCTestCase {
         XCTAssertFalse(match.gridIsRightToLeft(defaultDirection: .leftToRight))
         XCTAssertTrue(match.gridIsRightToLeft(defaultDirection: .rightToLeft),
                       "Match Reading on My Default follows the profile's direction")
-        XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
-        XCTAssertFalse(LibraryOptions(readingStyle: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
+        XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight),
+                       "a right-to-left library still starts at the left unless asked")
+        XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .automatic).gridIsRightToLeft(defaultDirection: .leftToRight))
+        XCTAssertFalse(LibraryOptions(readingStyle: .leftToRight, gridOrder: .automatic).gridIsRightToLeft(defaultDirection: .rightToLeft))
         XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
         XCTAssertTrue(LibraryOptions(readingStyle: .leftToRight, gridOrder: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
     }
