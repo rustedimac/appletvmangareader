@@ -1,0 +1,86 @@
+Attributes: Button, 0x10a21ad00, {{32.0, 630.3}, {290.0, 62.0}}, identifier: 'chapter.7-1', label: 'Chapter 1, Nov 15, 2023 · 20 pages', value: unread
+Element subtree:
+ →Button, 0x10a21ad00, {{32.0, 630.3}, {290.0, 62.0}}, identifier: 'chapter.7-1', label: 'Chapter 1, Nov 15, 2023 · 20 pages', value: unread
+Path to element:
+ →Application, 0x10a2192c0, pid: 15133, label: 'Ato Reader'
+  ↳Window (Main), 0x10a21aa80, {{0.0, 0.0}, {402.0, 874.0}}
+   ↳Other, 0x10a21a580, {{0.0, 0.0}, {402.0, 874.0}}
+    ↳Other, 0x10a219cc0, {{0.0, 0.0}, {402.0, 874.0}}
+     ↳Other, 0x10a219f40, {{0.0, 0.0}, {402.0, 874.0}}
+      ↳Other, 0x10a219a40, {{0.0, 0.0}, {402.0, 874.0}}
+       ↳Other, 0x10a21a080, {{0.0, 0.0}, {402.0, 874.0}}
+        ↳Other, 0x10a219540, {{0.0, 0.0}, {402.0, 874.0}}
+         ↳Other, 0x10a219680, {{0.0, 0.0}, {402.0, 874.0}}
+          ↳Other, 0x10a218780, {{0.0, 0.0}, {402.0, 874.0}}
+           ↳ScrollView, 0x10a21a800, {{0.0, 0.0}, {402.0, 874.0}}
+            ↳Other, 0x10a21abc0, {{0.0, 116.0}, {386.0, 1350.0}}
+             ↳Other, 0x10a21a940, {{16.0, 581.0}, {370.0, 860.7}}
+              ↳Button, 0x10a21ad00, {{32.0, 630.3}, {290.0, 62.0}}, identifier: 'chapter.7-1', label: 'Chapter 1, Nov 15, 2023 · 20 pages', value: unread
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x114ea8dc0, pid: 15133, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Button
+    Output: {
+      Button, 0x114e9b480, {{20.0, 66.0}, {36.0, 36.0}}, identifier: 'deepLink.close', label: 'Close'
+      Button, 0x114e9b5c0, {{346.0, 66.0}, {36.0, 36.0}}, identifier: 'series.download', label: 'Download'
+      Button, 0x114ea8640, {{201.0, 478.0}, {0.0, 0.0}}, label: 'Close'
+      Button, 0x114ea0280, {{16.0, 116.0}, {120.0, 180.0}}, identifier: 'series.cover', label: 'Cover'
+      Button, 0x114ea03c0, {{152.0, 116.0}, {200.7, 26.3}}, identifier: 'series.title', label: 'Willow Chronicles 7'
+      Button, 0x114ea1040, {{16.0, 398.3}, {370.0, 44.0}}, identifier: 'series.synopsis.more', label: 'Show More'
+      Button, 0x114ea1180, {{16.0, 458.3}, {370.0, 50.3}}, identifier: 'series.continue', label: 'Continue Chapter 3'
+      Button, 0x114ea1540, {{16.0, 520.7}, {111.3, 36.3}}, identifier: 'series.favorite', label: 'Favorite', value: off
+      Button, 0x114ea1900, {{139.3, 520.7}, {139.7, 36.3}}, identifier: 'series.sort', label: 'Oldest First'
+      Button, 0x114ea1cc0, {{291.0, 520.7}, {46.0, 36.3}}, identifier: 'series.more', label: 'More'
+      Button, 0x114e97c00, {{334.0, 737.0}, {44.0, 44.0}}, identifier: 'undo.button', label: 'Undo'
+      Button, 0x114e988c0, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home', Selected
+      Button, 0x114e98b40, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library'
+      Button, 0x114e98dc0, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection'
+      Button, 0x114e99040, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+      Button, 0x114e992c0, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+      Button, 0x114ea0c80, {{16.0, 305.0}, {80.7, 44.0}}, identifier: 'series.tag.Comedy', label: 'Comedy'
+      Button, 0x114ea0dc0, {{104.7, 305.0}, {63.0, 44.0}}, identifier: 'series.tag.Demo', label: 'Demo'
+      Button, 0x114ea1e00, {{291.0, 520.7}, {46.0, 36.3}}
+      Button, 0x114ea2800, {{32.0, 630.3}, {290.0, 62.0}}, identifier: 'chapter.7-1', label: 'Chapter 1, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea2d00, {{322.0, 630.3}, {64.0, 62.0}}, identifier: 'chapterDownload.7-1', label: 'Download Chapter 1', value: not downloaded
+      Button, 0x114ea2f80, {{32.0, 692.7}, {290.0, 62.0}}, identifier: 'chapter.7-2', label: 'Chapter 2, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea3480, {{322.0, 692.7}, {64.0, 62.0}}, identifier: 'chapterDownload.7-2', label: 'Stop Downloading Chapter 2', value: downloading 0 perc...
+      Button, 0x114ea3ac0, {{32.0, 792.7}, {290.0, 62.0}}, identifier: 'chapter.7-3', label: 'Chapter 3, Nov 15, 2023 · Page 6 of 20', value: in progress
+      Button, 0x114ea4000, {{322.0, 792.7}, {64.0, 62.0}}, identifier: 'chapterDownload.7-3', label: 'Download Chapter 3', value: not downloaded
+      Button, 0x114ea4280, {{32.0, 855.0}, {290.0, 62.0}}, identifier: 'chapter.7-4', label: 'Chapter 4, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea4780, {{322.0, 855.0}, {64.0, 62.0}}, identifier: 'chapterDownload.7-4', label: 'Download Chapter 4', value: not downloaded
+      Button, 0x114ea4dc0, {{32.0, 955.0}, {290.0, 62.0}}, identifier: 'chapter.7-5', label: 'Chapter 5, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea52c0, {{322.0, 955.0}, {64.0, 62.0}}, identifier: 'chapterDownload.7-5', label: 'Download Chapter 5', value: not downloaded
+      Button, 0x114ea5540, {{32.0, 1017.3}, {290.0, 62.0}}, identifier: 'chapter.7-6', label: 'Chapter 6, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea5a40, {{322.0, 1017.3}, {64.0, 62.0}}, identifier: 'chapterDownload.7-6', label: 'Download Chapter 6', value: not downloaded
+      Button, 0x114ea6080, {{32.0, 1117.3}, {290.0, 62.0}}, identifier: 'chapter.7-7', label: 'Chapter 7, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea6580, {{322.0, 1117.3}, {64.0, 62.0}}, identifier: 'chapterDownload.7-7', label: 'Download Chapter 7', value: not downloaded
+      Button, 0x114ea6800, {{32.0, 1179.7}, {290.0, 62.0}}, identifier: 'chapter.7-8', label: 'Chapter 8, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea6d00, {{322.0, 1179.7}, {64.0, 62.0}}, identifier: 'chapterDownload.7-8', label: 'Download Chapter 8', value: not downloaded
+      Button, 0x114ea7340, {{32.0, 1279.7}, {290.0, 62.0}}, identifier: 'chapter.7-9', label: 'Chapter 9, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea7840, {{322.0, 1279.7}, {64.0, 62.0}}, identifier: 'chapterDownload.7-9', label: 'Download Chapter 9', value: not downloaded
+      Button, 0x114ea7e80, {{32.0, 1379.7}, {290.0, 62.0}}, identifier: 'chapter.7-10', label: 'Chapter 10, Nov 15, 2023 · 20 pages', value: unread
+      Button, 0x114ea83c0, {{322.0, 1379.7}, {64.0, 62.0}}, identifier: 'chapterDownload.7-10', label: 'Download Chapter 10', value: not downloaded
+      Button, 0x114e8fc00, {{346.0, 66.0}, {36.0, 36.0}}, identifier: 'home.customize', label: 'Customize Home'
+      Button, 0x114e90c80, {{313.7, 106.0}, {72.3, 42.0}}, identifier: 'shelf.seeAll.recentlyUpdated', label: 'See All Recently Updated'
+      Button, 0x114e94280, {{313.7, 374.0}, {72.3, 42.0}}, identifier: 'shelf.seeAll.newlyAdded', label: 'See All Newly Added'
+      Button, 0x114e91540, {{16.0, 152.3}, {100.0, 199.7}}, identifier: 'poster.90', label: 'Harbor Chronicles 90, Demo Kavita · All Series', value: 7 unread, 22 perce...
+      Button, 0x114e91b80, {{128.0, 152.3}, {100.0, 199.7}}, identifier: 'poster.90', label: 'Harbor Chronicles 90, Demo Suwayomi · All Series', value: 7 unread, 22 perce...
+      Button, 0x114e921c0, {{240.0, 152.3}, {100.0, 199.7}}, identifier: 'poster.89', label: 'Ember Chronicles 89, Demo Kavita · All Series', value: 6 unread, 25 perce...
+      Button, 0x114e92800, {{352.0, 152.3}, {100.0, 199.7}}, identifier: 'poster.89', label: 'Ember Chronicles 89, Demo Suwayomi · All Series', value: 6 unread, 25 perce...
+      Button, 0x114e92e40, {{464.0, 152.3}, {100.0, 199.7}}, identifier: 'poster.88', label: 'Zephyr Chronicles 88, Demo Kavita · All Series', value: 5 unread, 29 perce...
+      Button, 0x114e93480, {{576.0, 152.3}, {100.0, 199.7}}, identifier: 'poster.88', label: 'Zephyr Chronicles 88, Demo Suwayomi · All Series', value: 5 unread, 29 perce...
+      Button, 0x114e93ac0, {{688.0, 152.3}, {100.0, 199.7}}, identifier: 'poster.87', label: 'Willow Chronicles 87, Demo Kavita · All Series', value: 4 unread, 33 perce...
+      Button, 0x114e94b40, {{16.0, 420.3}, {100.0, 199.7}}, identifier: 'poster.85', label: 'Orbit Chronicles 85, Demo Kavita · All Series', value: 2 unread, 50 perce...
+      Button, 0x114e95180, {{128.0, 420.3}, {100.0, 199.7}}, identifier: 'poster.85', label: 'Orbit Chronicles 85, Demo Suwayomi · All Series', value: 2 unread, 50 perce...
+      Button, 0x114e957c0, {{240.0, 420.3}, {100.0, 199.7}}, identifier: 'poster.83', label: 'Lantern Chronicles 83, Demo Kavita · All Series', value: 12 unread, 14 perc...
+      Button, 0x114e95e00, {{352.0, 420.3}, {100.0, 199.7}}, identifier: 'poster.83', label: 'Lantern Chronicles 83, Demo Suwayomi · All Series', value: 12 unread, 14 perc...
+      Button, 0x114e96440, {{464.0, 420.3}, {100.0, 199.7}}, identifier: 'poster.81', label: 'Ember Chronicles 81, Demo Kavita · All Series', value: 10 unread, 17 perc...
+      Button, 0x114e96a80, {{576.0, 420.3}, {100.0, 199.7}}, identifier: 'poster.81', label: 'Ember Chronicles 81, Demo Suwayomi · All Series', value: 10 unread, 17 perc...
+      Button, 0x114e970c0, {{688.0, 420.3}, {100.0, 199.7}}, identifier: 'poster.79', label: 'Willow Chronicles 79, Demo Kavita · All Series', value: 8 unread, 20 perce...
+    }
+    ↪︎Find: Elements matching predicate '"chapter.7-1" IN identifiers'
+      Output: {
+        Button, 0x10a230c80, {{32.0, 630.3}, {290.0, 62.0}}, identifier: 'chapter.7-1', label: 'Chapter 1, Nov 15, 2023 · 20 pages', value: unread
+      }
