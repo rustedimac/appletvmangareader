@@ -56,10 +56,14 @@ struct KavitaSeriesDTO: Decodable {
     /// zone; the `…Utc` twins (newer Kavita) are the same moments in UTC.
     var created: Date?
     var createdUtc: Date?
+    /// The server's clock time (read as UTC by the decoder); with
+    /// `lastChapterAddedUtc` it gives the server's offset (`KavitaClient.serverZone`).
     var lastChapterAdded: Date?
     var lastChapterAddedUtc: Date?
-    /// When this user last read the series (On Deck's order).
-    var latestReadDate: Date?
+    /// When this user last read the series (On Deck's order). Kept as sent:
+    /// Kavita gives it in the server's clock time with no zone
+    /// (`KavitaClient.readDate`).
+    var latestReadDate: String?
     /// `MangaFormat`: Image 0, Archive 1, Unknown 2, Epub 3, Pdf 4.
     var format: Int?
 }
