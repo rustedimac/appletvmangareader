@@ -145,7 +145,22 @@ public extension AppState {
             .filter { !rules.isUntracked($0.1) }
             .sorted { $0.0 > $1.0 }
             .prefix(limit)
-            .map(\.1)
+            .map { date, s in
+                var s = s
+                s.feedDate = date // merges with other servers by when it was read
+                return s
+            }
+    }
+
+    /// When `profile` last read each series on `server`, by series id.
+    func localReadDates(server: UUID, profile: UUID) -> [String: Date] {
+        let prefix = server.uuidString + "|"
+        var out: [String: Date] = [:]
+        for (key, p) in profileData[profile.uuidString]?.progress ?? [:] where key.hasPrefix(prefix) {
+            let id = String(key.dropFirst(prefix.count))
+            out[id] = max(out[id] ?? p.updatedAt, p.updatedAt)
+        }
+        return out
     }
 }
 

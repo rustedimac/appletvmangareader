@@ -12,6 +12,9 @@ extension AppModel {
         update { effects = SyncMapper.apply(patch, to: &$0) }
         effects.applyCredentials(to: secrets, servers: state.servers.map(\.id),
                                  profiles: Array(Set(profilesBefore + state.profiles.map(\.id))))
+        // Removed on another device: their tokens, ink and downloads go too.
+        for id in effects.removedProfileIDs { forgetDeviceData(profile: id) }
+        for id in effects.removedServerIDs { forgetDeviceData(server: id) }
         resetClients()
         if !state.profiles.contains(where: { $0.id == activeProfile.id }), let first = state.profiles.first {
             update { $0.setActiveProfile(first.id) }
