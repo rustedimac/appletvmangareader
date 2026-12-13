@@ -88,13 +88,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         openSeries()
         let favorite: CGRect = app.buttons["series.favorite"].frame
         let more = app.buttons["series.more"]
-        XCTAssertTrue(more.waitForExistence(timeout: 10), "No More button:\n\(app.debugDescription)")
+        XCTAssertTrue(more.waitForExistence(slow: 10), "No More button:\n\(app.debugDescription)")
         XCTAssertEqual(more.frame.midY, favorite.midY, accuracy: 1, "More isn't on Favorite's line")
         XCTAssertGreaterThan(more.frame.minX, favorite.maxX - 1, "More should follow the heart")
 
         let start = app.buttons["series.continue"]
         let download = app.buttons["series.download"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "No Continue button:\n\(app.debugDescription)")
+        XCTAssertTrue(start.waitForExistence(slow: 10), "No Continue button:\n\(app.debugDescription)")
         XCTAssertTrue(download.exists, "No download button beside Continue")
         let a: CGRect = start.frame, b: CGRect = download.frame
         XCTAssertGreaterThan(a.minY, favorite.maxY, "Continue should be on the page, under the top bar")
@@ -120,10 +120,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
     func testSeriesTagsCollapseToThree() {
         launch(["-demoServers", "-demoManyTags"])
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
         let more = app.buttons["series.tags.more"]
-        XCTAssertTrue(more.waitForExistence(timeout: 10), "No +N after the tags:\n\(app.debugDescription)")
+        XCTAssertTrue(more.waitForExistence(slow: 10), "No +N after the tags:\n\(app.debugDescription)")
         let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'"))
         let shown = tags.count
         XCTAssertLessThanOrEqual(shown, 3, "More than three tags before +N")
@@ -134,10 +134,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertLessThanOrEqual(more.frame.maxX, window.maxX - 16 + 0.5, "+N runs past the page margin: \(more.frame)")
         more.tap()
         let less = app.buttons["series.tags.less"]
-        XCTAssertTrue(less.waitForExistence(timeout: 5), "+N didn't show the rest")
+        XCTAssertTrue(less.waitForExistence(slow: 5), "+N didn't show the rest")
         XCTAssertGreaterThan(tags.count, shown, "No more tags after +N")
         less.tap()
-        XCTAssertTrue(more.waitForExistence(timeout: 5), "Less didn't put the tags away")
+        XCTAssertTrue(more.waitForExistence(slow: 5), "Less didn't put the tags away")
         XCTAssertEqual(tags.count, shown)
     }
 
@@ -146,17 +146,17 @@ final class LargeScreenLayoutUITests: XCTestCase {
     func testSeriesLocationOpensItsLibrary() {
         launch(["-demoServers"])
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
         let location = app.buttons["series.location"]
-        XCTAssertTrue(location.waitForExistence(timeout: 10), "The location isn't a button:\n\(app.debugDescription)")
+        XCTAssertTrue(location.waitForExistence(slow: 10), "The location isn't a button:\n\(app.debugDescription)")
         XCTAssertTrue(location.label.hasPrefix("Demo "), location.label)
         location.tap()
         let library = app.buttons["category.all"]
-        XCTAssertTrue(library.waitForExistence(timeout: 10), "The location didn't open the library:\n\(app.debugDescription)")
+        XCTAssertTrue(library.waitForExistence(slow: 10), "The location didn't open the library:\n\(app.debugDescription)")
         XCTAssertEqual(library.value as? String, "selected")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(location.waitForExistence(timeout: 5), "Back didn't return to the series")
+        XCTAssertTrue(location.waitForExistence(slow: 5), "Back didn't return to the series")
     }
 
     /// The series page's Bookmarks start collapsed to their header (with
@@ -553,7 +553,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
         let week = any["stats.range.week"]
-        XCTAssertTrue(week.waitForExistence(timeout: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        XCTAssertTrue(week.waitForExistence(slow: 15), "No range tabs on Stats:\n\(app.debugDescription)")
         keep("stats-month-portrait")
         let tiles: CGRect = any["stats.today"].frame
         let ranges: CGRect = any["stats.ranges"].frame
@@ -561,7 +561,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
 
         week.tap()
         let today = app.buttons["stats.day.\(todayKey)"]
-        XCTAssertTrue(today.waitForExistence(timeout: 5), "Today isn't a button on the calendar:\n\(app.debugDescription)")
+        XCTAssertTrue(today.waitForExistence(slow: 5), "Today isn't a button on the calendar:\n\(app.debugDescription)")
         app.swipeUp()
         keep("stats-week-calendar-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -574,13 +574,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         keep("stats-week-days-portrait")
         today.tap()
         let first = any["stats.day.series.1"], second = any["stats.day.series.2"]
-        XCTAssertTrue(first.waitForExistence(timeout: 8), "Series 1 isn't listed for today:\n\(app.debugDescription)")
+        XCTAssertTrue(first.waitForExistence(slow: 8), "Series 1 isn't listed for today:\n\(app.debugDescription)")
         XCTAssertTrue(second.exists, "Series 2 isn't listed for today")
         XCTAssertLessThan(first.frame.minY, second.frame.minY, "Titles aren't in the order they were read")
         XCTAssertTrue(any["stats.day.totals"].exists, "No totals line on the day")
         keep("stats-day-portrait")
         first.tap()
-        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "The title didn't open its series")
+        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(slow: 10), "The title didn't open its series")
     }
 
     /// The same screens in Dark, for the screenshots; the year's months
@@ -591,16 +591,16 @@ final class LargeScreenLayoutUITests: XCTestCase {
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
         let any = app.descendants(matching: .any)
         let year = any["stats.range.year"]
-        XCTAssertTrue(year.waitForExistence(timeout: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        XCTAssertTrue(year.waitForExistence(slow: 15), "No range tabs on Stats:\n\(app.debugDescription)")
         keep("stats-month-dark")
         year.tap()
-        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(timeout: 5), "Today isn't on the year's calendar")
+        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(slow: 5), "Today isn't on the year's calendar")
         app.swipeUp()
         keep("stats-year-dark")
         // Most Read, under the chart: over the year series 2 (120 min)
         // leads series 1 (67 min); a row opens its series.
         let top = any["stats.mostRead.2"], next = any["stats.mostRead.1"]
-        XCTAssertTrue(top.waitForExistence(timeout: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
+        XCTAssertTrue(top.waitForExistence(slow: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
         // Genres and Tags between Most Read and the calendar: Mystery
         // (series 2 and 5, 152 min) leads Comedy (series 1 and 4, 112 min).
@@ -615,6 +615,6 @@ final class LargeScreenLayoutUITests: XCTestCase {
         for _ in 0..<12 where !top.isHittable { app.swipeUp() }
         keep("stats-most-read-dark")
         top.tap()
-        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "Most Read didn't open the series")
+        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(slow: 10), "Most Read didn't open the series")
     }
 }

@@ -31,7 +31,7 @@ final class DownloadsScreenUITests: XCTestCase {
     /// touch and hold; otherwise a tap opens them.
     private func openDownloadMenu(file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons["series.download"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "No download button on the series page", file: file, line: line)
+        XCTAssertTrue(button.waitForExistence(slow: 10), "No download button on the series page", file: file, line: line)
         if (button.value as? String) == "Next 5 Unread" {
             button.press(forDuration: 1.0)
         } else {
@@ -169,7 +169,7 @@ final class DownloadsScreenUITests: XCTestCase {
         app.buttons["downloads.deleteSelected"].tap()
         // It asks first, with Cancel (audit 2026-12-04).
         let confirm = app.alerts.firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Delete didn't ask first")
+        XCTAssertTrue(confirm.waitForExistence(slow: 5), "Delete didn't ask first")
         XCTAssertTrue(confirm.buttons["Cancel"].exists, "No Cancel in the confirmation")
         confirm.buttons.matching(NSPredicate(format: "label == %@", "Delete")).firstMatch.tap()
         XCTAssertTrue(element("downloads.empty").waitForExistence(slow: 5), "No empty state")
@@ -203,7 +203,7 @@ final class DownloadsScreenUITests: XCTestCase {
         for _ in 0..<3 where !deleteAll.isHittable { app.swipeUp() }
         deleteAll.tap()
         let confirmAll = app.alerts.firstMatch
-        XCTAssertTrue(confirmAll.waitForExistence(timeout: 5), "Delete All Downloads didn't ask first")
+        XCTAssertTrue(confirmAll.waitForExistence(slow: 5), "Delete All Downloads didn't ask first")
         confirmAll.buttons.matching(NSPredicate(format: "label == %@", "Delete All Downloads")).firstMatch.tap()
         let storage = app.descendants(matching: .any)["settings.downloads.storage"]
         let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '0 KB used'"), object: storage)
