@@ -98,6 +98,11 @@ struct IOSMainTabs: View {
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
                 DeepLinkView(link: route.link)
+                    // Its own ground: the cover's is clear, so the app shows
+                    // around the card while the reader grows out of the bar.
+                    .background { Color(uiColor: .systemBackground).ignoresSafeArea() }
+                    .presentationBackground(.clear)
+                    .onAppear { OnDeckMorph.shared.coverAppeared() }
             }
     }
 
@@ -109,8 +114,18 @@ struct IOSMainTabs: View {
         bottom.keyboardShown ? nil : model.onDeckEntry
     }
 
+    /// Opens the reader at the bar's chapter: it grows out of the bar as
+    /// Music's player does (`OnDeckMorph`), so the cover comes up with no
+    /// slide of its own.
     private func openOnDeck(_ entry: OnDeckEntry) {
-        onDeckRoute = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
+        let route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
+        guard OnDeckMorph.shared.prepareOpen(reduceMotion: reduceMotion) else {
+            onDeckRoute = route
+            return
+        }
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant) { onDeckRoute = route }
     }
 
     /// The hold menu's Go to Series: the series page over the tabs, with

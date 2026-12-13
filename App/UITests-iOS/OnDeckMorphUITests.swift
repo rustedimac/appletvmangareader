@@ -1,7 +1,8 @@
 import XCTest
 
-/// The reader closing into the On Deck bar (docs/ON_DECK.md, "Closing into
-/// the bar"; TESTING_GUIDE IOS-70). The morph runs eight times slower here
+/// The reader opening out of and closing into the On Deck bar as one card,
+/// like Music's mini player (docs/ON_DECK.md, "Opening from and closing into
+/// the bar"; TESTING_GUIDE IOS-72). The card runs eight times slower here
 /// (`-slowOnDeckMorph`) and its frames are kept as screenshots for a look
 /// by eye (CI's ios-screenshots artifact); the test checks that the bar is
 /// there and takes taps once it ends.
@@ -45,9 +46,9 @@ final class OnDeckMorphUITests: XCTestCase {
         XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15), "Reader didn't open")
     }
 
-    /// Screenshots every 0.4 s through the slowed morph (4 s).
+    /// Screenshots every 0.4 s through the slowed card (6 s at 8×).
     private func keepFrames(_ name: String) {
-        for frame in 1...11 {
+        for frame in 1...15 {
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             shot.name = "\(name) \(frame)"
             shot.lifetime = .keepAlways
@@ -101,5 +102,24 @@ final class OnDeckMorphUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         keepFrames("On Deck morph, swipe down, \(device) portrait")
         checkBarTakesTaps()
+    }
+
+    /// A tap on the bar grows the reader out of it: frames kept, then the
+    /// reader takes taps (its chrome shows).
+    func testTapOnTheBarGrowsTheReaderOutOfIt() {
+        launch()
+        openReader()
+        let close = element("reader.chrome.close")
+        if !close.waitForExistence(slow: 3) {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(close.waitForExistence(slow: 5), "No Close button")
+        close.tap()
+        XCTAssertTrue(bar.waitForExistence(slow: 10), "No On Deck bar:\n\(app.debugDescription)")
+        sleep(7)
+        bar.tap()
+        keepFrames("On Deck card, open, \(device) portrait")
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 10), "The reader didn't open from the bar")
+        XCTAssertTrue(element("reader.paged").isHittable, "The reader isn't on screen after growing out of the bar")
     }
 }

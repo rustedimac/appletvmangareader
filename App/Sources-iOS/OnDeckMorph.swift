@@ -2,41 +2,45 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-/// The reader closing into the On Deck bar, a little like the Mac's genie
-/// minimize (John, 2026-12-09: "when i close the reader, I'd like the reader
-/// UI to 'morph' into the on deck row a bit like a genie effect").
+/// The reader opening out of the On Deck bar and closing back into it, as
+/// Apple Music's player does with its mini player (John, 2026-12-13, with a
+/// recording of Music as the reference; this replaced a genie close).
 ///
-/// When a close leaves the series On Deck, the reader is pictured as it is
-/// on screen (bars and all, or where a swipe to close left it), dismissed
-/// at once with no slide, and the picture is drawn in thin strips over the
-/// app (`OnDeckGenie` gives each strip's place) as it squeezes down into
-/// the bar. The bar itself is clear until the picture is nearly there, then
-/// the two cross-fade. Reduce Motion: the picture fades out while the bar
-/// fades in, nothing moves. A close that doesn't leave it On Deck (the end
-/// of the last chapter, On Deck off) closes as before. See docs/ON_DECK.md.
+/// The reader is one rounded card (`OnDeckCard` gives its shape at each
+/// moment, `progress` 0 the bar, 1 the whole reader), moved by a spring
+/// frame by frame:
+/// - **Opening** (a tap on the bar): the reader's cover is presented with
+///   no slide and drawn, live, scaled into the card as it grows out of the
+///   bar. The bar fades out under it as the reader fades in.
+/// - **Closing** into On Deck (Close, or a swipe down from where the finger
+///   left it): the reader is pictured as it is on screen, dismissed at once,
+///   and the picture shrinks as the card onto the bar, which fades in as
+///   the card lands.
+/// Reduce Motion: cross-fades, nothing moves. A close that doesn't leave
+/// the series On Deck (end of the last chapter, On Deck off, the tutorial)
+/// closes as before. See docs/ON_DECK.md.
 @MainActor
 @Observable
 final class OnDeckMorph {
     static let shared = OnDeckMorph()
 
-    /// The genie's length.
-    static var duration: Double { 0.5 * slowdown }
-    /// The cross-fade into the bar at the genie's end.
-    static var fade: Double { 0.16 * slowdown }
     /// Reduce Motion's cross-fade.
     static var reducedFade: Double { 0.25 * slowdown }
     /// UI tests only (`-slowOnDeckMorph`): eight times slower, so
     /// screenshots catch its frames (`OnDeckMorphUITests`).
-    private static var slowdown: Double {
+    static var slowdown: Double {
         UITestingSeed.isUITesting && UITestingSeed.arguments.contains("-slowOnDeckMorph") ? 8 : 1
     }
 
-    /// The bar's opacity: 0 while the reader closes into it, so it fades in
-    /// only at the end.
-    private(set) var barOpacity: Double = 1
-    /// A reader is closing into the bar: the bar appears where it sits,
-    /// without its slide up, so the picture can aim at it.
+    /// How much of the reader shows while the card moves: 0 the bar, 1 the
+    /// whole reader. 1 at rest.
+    private(set) var progress: Double = 1
+    /// The card is moving: the bar shows at `OnDeckCard.barOpacity`, and
+    /// appears in place instead of sliding up (the card is aiming at it).
     private(set) var isRunning = false
+
+    /// The bar's opacity now.
+    var barOpacity: Double { isRunning ? OnDeckCard.barOpacity(progress) : 1 }
 
     /// Each On Deck bar on screen (one per tab on iPhone), by its own id:
     /// its frame in the window. They all sit in the same place.
@@ -46,9 +50,13 @@ final class OnDeckMorph {
     @ObservationIgnored private var hosts = 0
     @ObservationIgnored private var stage: OnDeckMorphStage?
     @ObservationIgnored private var window: UIWindow?
+    @ObservationIgnored private var ticker: OnDeckTicker?
+    /// A reader about to grow out of the bar: its card, until its cover
+    /// shows.
+    @ObservationIgnored private var pendingOpen: OnDeckCard?
 
     /// How the bar comes and goes: up from the bottom with a fade, or, while
-    /// a reader closes into it, in place (the picture is aiming at it).
+    /// the card moves, in place (the card is aiming at it).
     static var onDeckTransition: AnyTransition {
         shared.isRunning ? .identity : .move(edge: .bottom).combined(with: .opacity)
     }
@@ -60,7 +68,7 @@ final class OnDeckMorph {
 
     func reportBar(_ id: UUID, frame: CGRect) {
         bars[id] = frame
-        if let stage, frame.width > 0, frame.height > 0 { stage.target = frame }
+        if let stage, frame.width > 0, frame.height > 0 { stage.card.bar = frame }
     }
 
     func removeBar(_ id: UUID) { bars[id] = nil }
@@ -75,18 +83,83 @@ final class OnDeckMorph {
         hosts > 0 && !isRunning && model.showsOnDeck
     }
 
-    // MARK: Closing the reader
+    // MARK: Opening from the bar
+
+    /// Before the bar's tap presents the reader: true when the reader will
+    /// grow out of the bar, and then it must be presented with no animation
+    /// (`openingCover` does the rest once it shows).
+    func prepareOpen(reduceMotion: Bool) -> Bool {
+        guard !reduceMotion, !isRunning, let bar = barFrame, let window = Self.keyWindow else { return false }
+        pendingOpen = OnDeckCard(reader: window.bounds, bar: bar, readerRadius: Self.screenRadius(of: window))
+        isRunning = true
+        progress = 0
+        // In case the cover never shows: the bar never stays faded.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, self.pendingOpen != nil else { return }
+            self.pendingOpen = nil
+            self.finish()
+        }
+        return true
+    }
+
+    /// The reader's cover appeared: draws it as the card at the bar, before
+    /// the first frame shows, then grows it.
+    func coverAppeared() {
+        guard let card = pendingOpen else { return }
+        pendingOpen = nil
+        guard let view = Self.topPresentedView() else {
+            finish()
+            return
+        }
+        let shape = CAShapeLayer()
+        view.layer.mask = shape
+        let draw = { [weak self] (p: Double) in
+            guard let self else { return }
+            self.progress = p
+            Self.place(view, mask: shape, card: card, progress: p)
+        }
+        draw(0)
+        run(from: 0, to: 1, draw: draw) { [weak self] in
+            view.transform = .identity
+            view.alpha = 1
+            view.layer.mask = nil
+            self?.finish()
+        }
+    }
+
+    /// The presented reader drawn as the card at `progress`: scaled and
+    /// moved to the card, clipped to its rounded shape, fading in as the bar
+    /// fades out.
+    private static func place(_ view: UIView, mask: CAShapeLayer, card: OnDeckCard, progress p: Double) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let frame = card.frame(p), scale = max(card.scale(p), 0.001)
+        let size = view.bounds.size
+        // Scaled about the view's middle, then moved so its top left sits
+        // at the card's.
+        view.transform = CGAffineTransform(translationX: frame.minX - card.reader.minX + (scale - 1) * size.width / 2,
+                                           y: frame.minY - card.reader.minY + (scale - 1) * size.height / 2)
+            .scaledBy(x: scale, y: scale)
+        // The mask is in the view's own (unscaled) points.
+        mask.path = UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: size.width, height: frame.height / scale),
+                                 cornerRadius: card.radius(p) / scale).cgPath
+        view.alpha = 1 - OnDeckCard.barOpacity(p)
+        CATransaction.commit()
+    }
+
+    // MARK: Closing into the bar
 
     /// Call after the reader's session closed (which leaves its entry).
     /// When the series is On Deck now, takes over the closing: pictures
-    /// the reader, dismisses it with no animation and morphs the picture
-    /// into the bar; true then. False: the reader dismisses as usual.
+    /// the reader, dismisses it with no animation and shrinks the picture
+    /// onto the bar; true then. False: the reader dismisses as usual.
     func closeReader(series: SeriesRef, model: AppModel, drag: ReaderCloseDrag?, reduceMotion: Bool,
                      dismiss: @escaping () -> Void) -> Bool {
         guard hosts > 0, !isRunning, model.onDeckEntry?.series == series,
               let shot = Self.pictureOfReader() else { return false }
         var source = shot.frame
         var image = shot.image
+        var radius = Self.screenRadius(of: shot.window)
         if let drag, drag.offset != .zero {
             // A swipe to close left it moved and shrunk: start from there.
             let visual = drag.visualFrame(in: shot.frame, reduceMotion: reduceMotion).intersection(shot.frame)
@@ -95,13 +168,18 @@ final class OnDeckMorph {
                                 width: visual.width * shot.scale, height: visual.height * shot.scale).integral
             if !visual.isEmpty, let cropped = image.cropping(to: pixels) {
                 image = cropped
+                radius *= visual.width / max(shot.frame.width, 1)
                 source = visual
             }
         }
         isRunning = true
-        barOpacity = 0
-        let stage = OnDeckMorphStage(strips: Self.strips(of: image, scale: shot.scale), source: source,
-                                     target: barFrame ?? source)
+        progress = 1
+        // No bar yet (it appears with this close): aim at the bottom middle
+        // until it reports where it is.
+        let target = barFrame ?? CGRect(x: source.midX - 1, y: source.maxY - 2, width: 2, height: 2)
+        let stage = OnDeckMorphStage(image: Image(decorative: image, scale: shot.scale),
+                                     card: OnDeckCard(reader: source, bar: target, readerRadius: radius),
+                                     reduced: reduceMotion)
         self.stage = stage
         show(stage, in: shot.scene)
         // The picture is up over the reader (the same pixels); now the
@@ -110,46 +188,66 @@ final class OnDeckMorph {
             var instant = Transaction()
             instant.disablesAnimations = true
             withTransaction(instant) { dismiss() }
-            DispatchQueue.main.async { self.run(stage, reduceMotion: reduceMotion) }
+            DispatchQueue.main.async { self.runClose(stage) }
         }
         return true
     }
 
-    private func run(_ stage: OnDeckMorphStage, reduceMotion: Bool) {
+    private func runClose(_ stage: OnDeckMorphStage) {
         guard self.stage === stage else { return }
-        guard !reduceMotion, let target = barFrame else {
-            // Reduce Motion, or no bar to aim at: a cross-fade.
-            withAnimation(.easeOut(duration: Self.reducedFade)) {
-                stage.opacity = 0
-                barOpacity = 1
-            } completion: { self.end(stage) }
-            endLater(stage, after: Self.reducedFade)
-            return
+        run(from: 1, to: 0, draw: { [weak self] p in
+            self?.progress = p
+            stage.progress = p
+        }) { [weak self] in
+            self?.endClose(stage)
         }
-        stage.target = target
-        withAnimation(.easeInOut(duration: Self.duration)) {
-            stage.progress = 1
-        } completion: { self.end(stage) }
-        withAnimation(.easeOut(duration: Self.fade).delay(Self.duration - Self.fade)) {
-            stage.opacity = 0
-            barOpacity = 1
-        }
-        endLater(stage, after: Self.duration)
     }
 
-    /// In case an animation's completion never comes (the app went to the
-    /// background mid-way): the picture never stays over the app.
-    private func endLater(_ stage: OnDeckMorphStage, after seconds: Double) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds + 0.4) { self.end(stage) }
-    }
-
-    private func end(_ stage: OnDeckMorphStage) {
+    private func endClose(_ stage: OnDeckMorphStage) {
         guard self.stage === stage else { return }
         self.stage = nil
         window?.isHidden = true
         window = nil
-        barOpacity = 1
+        finish()
+    }
+
+    private func finish() {
+        ticker?.stop()
+        ticker = nil
+        progress = 1
         isRunning = false
+    }
+
+    // MARK: The motion
+
+    /// Moves `progress` from one end to the other: along the spring, or
+    /// with Reduce Motion (`stage.reduced` or no stage) a plain fade's
+    /// timing. `draw` gets each frame's progress; `done` runs once.
+    private func run(from start: Double, to end: Double, draw: @escaping (Double) -> Void,
+                     done: @escaping () -> Void) {
+        let reduced = stage?.reduced ?? false
+        let length = (reduced ? Self.reducedFade : OnDeckCard.springLength * Self.slowdown)
+        ticker?.stop()
+        var finished = false
+        let finishOnce = {
+            guard !finished else { return }
+            finished = true
+            draw(end)
+            done()
+        }
+        ticker = OnDeckTicker { elapsed in
+            guard elapsed < length else {
+                finishOnce()
+                return false
+            }
+            let t = elapsed / Self.slowdown
+            let eased = reduced ? elapsed / length : min(OnDeckCard.spring(t), 1)
+            draw(start + (end - start) * eased)
+            return true
+        }
+        // In case frames stop coming (the app went to the background
+        // mid-way): never leave the card over the app.
+        DispatchQueue.main.asyncAfter(deadline: .now() + length + 0.5) { finishOnce() }
     }
 
     /// A window over the app that only draws: touches go through to the
@@ -168,107 +266,113 @@ final class OnDeckMorph {
         self.window = window
     }
 
-    // MARK: Picturing the reader
+    // MARK: Screens and pictures
+
+    private static var keyWindow: UIWindow? {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+    }
+
+    /// The topmost presented screen's view (the reader's cover).
+    private static func topPresentedView() -> UIView? {
+        guard let root = keyWindow?.rootViewController else { return nil }
+        var top = root
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        return top === root ? nil : top.view
+    }
+
+    /// The screen's corner radius, which the card's corners end at: an
+    /// estimate for screens with rounded corners (a home indicator), square
+    /// otherwise.
+    static func screenRadius(of window: UIWindow) -> CGFloat {
+        guard window.safeAreaInsets.bottom > 0 else { return 0 }
+        return window.traitCollection.userInterfaceIdiom == .pad ? 18 : 55
+    }
 
     /// The reader as it is on screen: the topmost presented screen (the
     /// reader's full-screen cover), drawn with its clear background.
-    private static func pictureOfReader() -> (image: CGImage, frame: CGRect, scale: CGFloat, scene: UIWindowScene)? {
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        guard let window = windows.first(where: \.isKeyWindow), let scene = window.windowScene,
-              let root = window.rootViewController else { return nil }
-        var top = root
-        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-        guard top !== root, let view = top.view, view.bounds.width > 0, view.bounds.height > 0 else { return nil }
+    private static func pictureOfReader()
+        -> (image: CGImage, frame: CGRect, scale: CGFloat, scene: UIWindowScene, window: UIWindow)? {
+        guard let window = keyWindow, let scene = window.windowScene, let view = topPresentedView(),
+              view.bounds.width > 0, view.bounds.height > 0 else { return nil }
         let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
         format.opaque = false
         let picture = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
             _ = view.drawHierarchy(in: view.bounds, afterScreenUpdates: false)
         }
         guard let image = picture.cgImage else { return nil }
-        return (image, view.convert(view.bounds, to: window), format.scale, scene)
+        return (image, view.convert(view.bounds, to: window), format.scale, scene, window)
     }
-
-    /// The picture cut into horizontal strips a few points tall, on whole
-    /// pixel rows, each drawn where `OnDeckGenie` puts it.
-    private static func strips(of image: CGImage, scale: CGFloat) -> [OnDeckMorphStrip] {
-        let height = image.height
-        let count = max(1, min(stripCount, height))
-        var rows = (0...count).map { Int((Double($0) * Double(height) / Double(count)).rounded()) }
-        rows[count] = height
-        return (0..<count).compactMap { i in
-            let top = rows[i], bottom = rows[i + 1]
-            guard bottom > top,
-                  let piece = image.cropping(to: CGRect(x: 0, y: top, width: image.width, height: bottom - top))
-            else { return nil }
-            return OnDeckMorphStrip(image: Image(decorative: piece, scale: scale),
-                                    top: Double(top) / Double(height), bottom: Double(bottom) / Double(height))
-        }
-    }
-
-    /// Enough that the curved sides look smooth (about 5 pt a strip on
-    /// iPhone, 7 on a 13-inch iPad).
-    static let stripCount = 160
 }
 
-/// One morph's picture and where it goes, drawn by `OnDeckMorphView`.
+/// One close's picture and its card, drawn by `OnDeckMorphView`.
 @MainActor
 @Observable
 final class OnDeckMorphStage {
-    let strips: [OnDeckMorphStrip]
-    let source: CGRect
-    /// The bar: follows its frame while it settles in.
-    var target: CGRect
-    var progress: Double = 0
-    var opacity: Double = 1
-
-    init(strips: [OnDeckMorphStrip], source: CGRect, target: CGRect) {
-        self.strips = strips
-        self.source = source
-        self.target = target
-    }
-}
-
-struct OnDeckMorphStrip {
     let image: Image
-    /// Its rows, as fractions of the picture's height.
-    let top: Double
-    let bottom: Double
+    /// The bar end follows the bar's frame while it settles in.
+    var card: OnDeckCard
+    var progress: Double = 1
+    /// Reduce Motion: the picture stays where it is and fades.
+    let reduced: Bool
+
+    init(image: Image, card: OnDeckCard, reduced: Bool) {
+        self.image = image
+        self.card = card
+        self.reduced = reduced
+    }
 }
 
 private struct OnDeckMorphView: View {
     let stage: OnDeckMorphStage
 
     var body: some View {
-        OnDeckGenieCanvas(strips: stage.strips, genie: OnDeckGenie(source: stage.source, target: stage.target),
-                          progress: stage.progress)
-            .opacity(stage.opacity)
+        let p = stage.progress
+        let card = stage.card
+        let shape = stage.reduced ? card.reader : card.frame(p)
+        let content = stage.reduced ? card.reader : card.content(p)
+        let radius = stage.reduced ? card.readerRadius : card.radius(p)
+        stage.image
+            .resizable()
+            .frame(width: content.width, height: content.height)
+            .offset(x: content.minX, y: content.minY)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .mask(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .frame(width: shape.width, height: shape.height)
+                    .offset(x: shape.minX, y: shape.minY)
+            }
+            .opacity(1 - OnDeckCard.barOpacity(p))
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }
 
-/// Draws the strips at `progress`, which SwiftUI animates frame by frame.
-private struct OnDeckGenieCanvas: View, Animatable {
-    let strips: [OnDeckMorphStrip]
-    let genie: OnDeckGenie
-    var progress: Double
+/// Calls `tick` with the seconds since it started, once a screen frame,
+/// until it returns false.
+@MainActor
+private final class OnDeckTicker: NSObject {
+    private var link: CADisplayLink?
+    private let start = CACurrentMediaTime()
+    private let tick: (Double) -> Bool
 
-    var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
+    init(tick: @escaping (Double) -> Bool) {
+        self.tick = tick
+        super.init()
+        let link = CADisplayLink(target: self, selector: #selector(step))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        self.link = link
     }
 
-    var body: some View {
-        Canvas { context, _ in
-            for strip in strips {
-                var rect = genie.strip(from: strip.top, to: strip.bottom, progress: progress)
-                guard rect.width > 0.5, rect.height > 0 else { continue }
-                // A hair taller, so no seam shows between strips.
-                rect.size.height += 0.5
-                context.draw(strip.image, in: rect)
-            }
-        }
+    @objc private func step() {
+        if !tick(CACurrentMediaTime() - start) { stop() }
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
     }
 }
 
