@@ -79,7 +79,7 @@ final class TopShelfPublisher {
         var out: [UUID: SeriesGate] = [:]
         var asks: [(id: UUID, key: String, kind: String, client: any MangaServer, filter: ContentFilter)] = []
         for server in model.servers {
-            let filter = TopShelfSafety.filter(model.contentFilter(for: server.id))
+            let filter = model.state.topShelfFilter(profile: model.activeProfile.id, server: server.id)
             let key = model.contentKey(for: server) + "|" + filter.cacheKey
             if let gate = gateCache.gate(for: server.id, key: key) {
                 out[server.id] = gate

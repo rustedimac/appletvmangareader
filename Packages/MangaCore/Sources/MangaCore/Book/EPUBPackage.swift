@@ -90,7 +90,7 @@ public struct EPUBPackage: Hashable, Sendable {
             entries = NCXDocument(data, base: ncx.url, sections: indexByPath).entries
         }
         toc = entries
-        imagePages = Self.imageOnlyPages(sections)
+        imagePages = Self.imageOnlyPages(sections, folder: folder)
         self.folder = folder
         details = EPUBDetails(opf: extra, opfURL: opfURL, folder: folder, sections: sections)
     }
@@ -107,8 +107,10 @@ public struct EPUBPackage: Hashable, Sendable {
         let folder = self.folder
         let document = String(decoding: data, as: UTF8.self)
         var parser = HTMLBookParser(resolveURL: { src in
-            guard let url = Self.resolve(src, relativeTo: item.url) else { return nil }
-            return url.isFileURL || url.scheme == "http" || url.scheme == "https" ? url : nil
+            // Only the book's own files: a remote picture would tell its
+            // host what's being read, and a file elsewhere isn't the book's.
+            guard let url = Self.resolve(src, relativeTo: item.url), Self.isInside(url, folder) else { return nil }
+            return url
         }, resolveLink: { href in
             // A link to another page of the book.
             guard let url = Self.resolve(href, relativeTo: item.url), Self.isInside(url, folder),
@@ -204,7 +206,7 @@ public struct EPUBPackage: Hashable, Sendable {
 
     /// Picture-only books: every section is an image, or an XHTML page
     /// holding one image and next to no text.
-    static func imageOnlyPages(_ sections: [Item]) -> [URL]? {
+    static func imageOnlyPages(_ sections: [Item], folder: URL) -> [URL]? {
         var pages: [URL] = []
         for item in sections {
             if item.mediaType.hasPrefix("image/") {
@@ -227,7 +229,8 @@ public struct EPUBPackage: Hashable, Sendable {
                     break
                 }
             }
-            guard images.count == 1, textCount < 40, let url = resolve(images[0], relativeTo: item.url) else { return nil }
+            guard images.count == 1, textCount < 40, let url = resolve(images[0], relativeTo: item.url),
+                  isInside(url, folder) else { return nil }
             pages.append(url)
         }
         return pages.isEmpty ? nil : pages
@@ -246,7 +249,9 @@ public struct EPUBPackage: Hashable, Sendable {
     }
 
     static func isInside(_ url: URL, _ folder: URL) -> Bool {
-        url.isFileURL && url.standardizedFileURL.path.hasPrefix(folder.standardizedFileURL.path)
+        let base = folder.standardizedFileURL.path
+        // "/books/a" must not take "/books/a-other/x".
+        return url.isFileURL && url.standardizedFileURL.path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
     }
 
     /// Path key for matching TOC links to spine items.
