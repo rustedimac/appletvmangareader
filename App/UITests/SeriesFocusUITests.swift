@@ -177,9 +177,22 @@ final class SeriesFocusUITests: XCTestCase {
 
     /// Left from Continue is the cover when the tags wrap to two or more
     /// rows and Continue sits below the cover's bottom edge (John,
-    /// 2026-12-08).
+    /// 2026-12-08). Three tags show before "+N", so the test opens the
+    /// rest first, then Back puts focus on Continue.
     func testLeftFromContinueReachesCoverWithWrappedTags() {
         open("series:Demo Kavita:3", extra: ["-demoManyTags"])
+        let more = app.buttons["series.tags.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "no +N chip")
+        press(.up, goesTo: app.buttons["series.synopsis"])
+        remote.press(.up)
+        for _ in 0..<6 where !hasFocus(more) {
+            remote.press(.right)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        waitForFocus(more)
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["series.tags.less"].waitForExistence(timeout: 5), "+N didn't show the rest")
+        press(.menu, goesTo: continueButton)
         let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).allElementsBoundByIndex
         XCTAssertGreaterThan(Set(tags.map { Int($0.frame.minY.rounded()) }).count, 1, "the tags didn't wrap")
         shot("tags wrapped")

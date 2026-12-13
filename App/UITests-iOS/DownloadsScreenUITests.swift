@@ -156,7 +156,7 @@ final class DownloadsScreenUITests: XCTestCase {
         app.buttons["downloads.deleteSelected"].tap()
         // It asks first, with Cancel (audit 2026-12-04).
         let confirm = app.alerts.firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Delete didn't ask first")
+        XCTAssertTrue(confirm.waitForExistence(slow: 5), "Delete didn't ask first")
         XCTAssertTrue(confirm.buttons["Cancel"].exists, "No Cancel in the confirmation")
         confirm.buttons.matching(NSPredicate(format: "label == %@", "Delete")).firstMatch.tap()
         XCTAssertTrue(element("downloads.empty").waitForExistence(slow: 5), "No empty state")
@@ -190,7 +190,7 @@ final class DownloadsScreenUITests: XCTestCase {
         for _ in 0..<3 where !deleteAll.isHittable { app.swipeUp() }
         deleteAll.tap()
         let confirmAll = app.alerts.firstMatch
-        XCTAssertTrue(confirmAll.waitForExistence(timeout: 5), "Delete All Downloads didn't ask first")
+        XCTAssertTrue(confirmAll.waitForExistence(slow: 5), "Delete All Downloads didn't ask first")
         confirmAll.buttons.matching(NSPredicate(format: "label == %@", "Delete All Downloads")).firstMatch.tap()
         let storage = app.descendants(matching: .any)["settings.downloads.storage"]
         let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '0 KB used'"), object: storage)
@@ -201,9 +201,7 @@ final class DownloadsScreenUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15))
         poster.tap()
-        let menu = app.buttons["series.download"]
-        XCTAssertTrue(menu.waitForExistence(slow: 10))
-        menu.tap()
+        app.openDownloadMenu()
         let rule = menuItem("series.download.removeAfterReading", "Remove After Reading")
         XCTAssertTrue(rule.waitForExistence(slow: 5), "No Remove After Reading:\n\(app.debugDescription)")
         XCTAssertTrue(shown(rule).contains("Default (1 Day After)"), shown(rule))
