@@ -263,6 +263,11 @@ private struct SeriesDetailContent: View {
                                                focus: $focus, focusKey: { bookmarkField($0) },
                                                rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1) }
                             .padding(.top, Space.l)
+                            // Room for the header's 44 pt target, which
+                            // reaches past the row when it's collapsed (the
+                            // row's cell would cut it); the Chapters line
+                            // takes the same off its own top.
+                            .padding(.bottom, Space.m)
                             .plainListRow()
                     }
                     .modifier(NoListSectionSideMargins())
@@ -1067,7 +1072,7 @@ private struct SeriesDetailContent: View {
                                             isOffline: downloads.isShowingSavedCopy(series.ref))
                     }
                 }
-                .padding(.top, Space.xl)
+                .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xl : Space.xl - Space.m)
                 .padding(.bottom, Space.s)
                 .plainListRow()
             }
