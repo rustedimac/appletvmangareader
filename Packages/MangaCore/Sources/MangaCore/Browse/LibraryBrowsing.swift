@@ -76,7 +76,6 @@ public enum GridDensity: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
-
     /// Accepts the old "compact" value as `.list`; other unknown values
     /// throw, so the tolerant decoders fall back to the default.
     public init(from decoder: Decoder) throws {
