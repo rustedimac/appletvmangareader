@@ -69,7 +69,9 @@ final class MangaBackupTests: XCTestCase {
         var source = local
         var moved = source.servers[0]
         let home = moved.baseURL
+        let homeAlternates = moved.alternateURLs
         moved.baseURL = URL(string: "http://collector.example:8080")!
+        moved.alternateURLs = [URL(string: "http://collector.example:9090")!]
         moved.name = "Renamed"
         source.updateServer(moved)
         var records = try MangaBackup.parse(MangaBackup.export(state: source))
@@ -81,6 +83,7 @@ final class MangaBackupTests: XCTestCase {
         XCTAssertFalse(patch.records.contains { $0.key.contains(stranger.uuidString) }, "no data for an unknown profile")
         SyncMapper.apply(patch, to: &local)
         XCTAssertEqual(local.server(moved.id)?.baseURL, home, "the address stays")
+        XCTAssertEqual(local.server(moved.id)?.alternateURLs, homeAlternates, "and so do the other addresses")
         XCTAssertEqual(local.server(moved.id)?.name, "Renamed", "other server settings still restore")
         XCTAssertNil(local.profileData[stranger.uuidString])
         XCTAssertTrue(MangaBackup.preview(patch).contains("1 server"))

@@ -125,7 +125,9 @@ public enum MangaBackup {
     static func keepingAddress(_ record: SyncRecord, in state: AppState) -> SyncRecord? {
         guard let uuid = UUID(uuidString: id(of: record)), let local = state.server(uuid) else { return record }
         guard let payload = record.payload, var value = SyncMapper.decode(ServerConfig.self, payload) else { return nil }
+        // Every address: an alternate is one the login goes to as well.
         value.baseURL = local.baseURL
+        value.alternateURLs = local.alternateURLs
         var out = record
         out.payload = SyncMapper.encode(value)
         return out

@@ -58,7 +58,9 @@ struct WiFiBackupView: View {
         .task { await start() }
         .alert("Restore from This Backup?", isPresented: Binding(
             get: { restores.asking != nil },
-            set: { if !$0 { restores.reply(false) } })) {
+            // The buttons answer: SwiftUI may close the alert before a
+            // button's action runs, and a "no" here would beat the Restore.
+            set: { _ in })) {
             Button("Restore") { restores.reply(true) }
                 .accessibilityIdentifier("backup.confirmRestore")
             Button("Cancel", role: .cancel) { restores.reply(false) }
