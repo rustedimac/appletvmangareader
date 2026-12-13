@@ -76,7 +76,7 @@ public enum LibArchive {
             if n == 0 { break }
             guard n > 0 else { throw error(a, "data") }
             out.append(contentsOf: buffer[0..<n])
-            guard out.count <= LocalArchiveCache.maxArchiveBytes else {
+            guard out.count <= ZipArchive.maxEntryBytes else {
                 throw MangaError.decoding("A page in this archive is too big to open.")
             }
         }
@@ -147,24 +147,30 @@ public enum LibArchive {
     private static func coverAndComicInfo(isWhole: Bool, wantsInfo: Bool = true,
                                           _ each: ((Entry, () throws -> Data) throws -> Bool) throws -> Void)
         -> (cover: Data?, comicInfo: Data?) {
-        var pages: [(String, Data)] = []
+        // Only the page that sorts first is kept, never every page at once.
+        var cover: (name: String, data: Data)?
         var info: Data?
         do {
             try each { entry, read in
                 if FolderPath.name(entry.path).caseInsensitiveCompare("ComicInfo.xml") == .orderedSame {
                     info = try read()
                 } else if isImage(entry.path) {
-                    guard isWhole || pages.isEmpty else { return info == nil }
-                    pages.append((entry.path, try read()))
+                    if let current = cover {
+                        guard isWhole else { return info == nil }
+                        if entry.path.localizedStandardCompare(current.name) == .orderedAscending {
+                            cover = (entry.path, try read())
+                        }
+                    } else {
+                        cover = (entry.path, try read())
+                    }
                 }
                 // From a partial file, stop once both are found.
-                return isWhole || (wantsInfo && info == nil) || pages.isEmpty
+                return isWhole || (wantsInfo && info == nil) || cover == nil
             }
         } catch {
             // A cut-off file ends in an error; keep what was read before it.
         }
-        let first = pages.min { $0.0.localizedStandardCompare($1.0) == .orderedAscending }
-        return (first?.1, info)
+        return (cover?.data, info)
     }
 }
 
