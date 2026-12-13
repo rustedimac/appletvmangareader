@@ -70,13 +70,19 @@ public final class DownloadStore: @unchecked Sendable {
         try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
         Self.excludeFromBackup(directory)
         let url = directory.appendingPathComponent("index.json")
-        let saved = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder.downloads.decode(DownloadIndex.self, from: $0) }
+        let raw = try? Data(contentsOf: url)
+        let saved = raw.flatMap { try? JSONDecoder.downloads.decode(DownloadIndex.self, from: $0) }
         var index = saved ?? DownloadIndex()
         index.resetInterrupted()
         _index = index
-        // Only against an index that was read: an unreadable one would
-        // make every download look like a leftover.
-        if saved != nil { sweepOrphans() }
+        // Only against an index read whole: one that failed, came back
+        // empty, or dropped entries it couldn't read (damage, a newer
+        // build's format) would make good downloads look like leftovers.
+        if let saved, !saved.entries.isEmpty,
+           let object = raw.flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any],
+           (object["entries"] as? [Any])?.count == saved.entries.count {
+            sweepOrphans()
+        }
     }
 
     /// Removes server, series and chapter folders the index doesn't name:

@@ -246,9 +246,19 @@ final class DownloadTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: strayServer.path))
         XCTAssertEqual(store.pagesOnDisk(DownloadKey(kept)).count, 1, "named downloads stay")
 
-        try Data("not json".utf8).write(to: dir.appendingPathComponent("index.json"))
-        _ = DownloadStore(directory: dir)
-        XCTAssertEqual(store.pagesOnDisk(DownloadKey(kept)).count, 1, "an unreadable index deletes nothing")
+        // An index that can't be read whole deletes nothing: not JSON, valid
+        // JSON with no entries, or entries this build can't read.
+        let indexFile = dir.appendingPathComponent("index.json")
+        let good = try Data(contentsOf: indexFile)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: good) as? [String: Any])
+        var entries = try XCTUnwrap(object["entries"] as? [Any])
+        entries.append(["from": "a newer build"])
+        object["entries"] = entries
+        for damaged in [Data("not json".utf8), Data("{}".utf8), try JSONSerialization.data(withJSONObject: object)] {
+            try damaged.write(to: indexFile)
+            _ = DownloadStore(directory: dir)
+            XCTAssertEqual(store.pagesOnDisk(DownloadKey(kept)).count, 1, "a partly read index deleted downloads")
+        }
     }
 
     func testRelaunchRequeuesInterruptedDownloads() {
