@@ -96,10 +96,10 @@ targets:
         # Only HTTPS through URLSession (exempt), as on iOS: skips the export
         # compliance question on every TestFlight upload (docs/HIG_AUDIT.md A3).
         ITSAppUsesNonExemptEncryption: false
-        # Top Shelf items open mangareader://series and mangareader://read links.
+        # Top Shelf items open atoreader://series and atoreader://read links.
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
-            CFBundleURLSchemes: [mangareader]
+            CFBundleURLSchemes: [atoreader]
         NSLocalNetworkUsageDescription: ato。Reader connects to your Kavita and Suwayomi servers on your local network.
         # Servers are plain HTTP on home hostnames (e.g. kavita.home). Don't add
         # NSAllowsLocalNetworking: when present, ATS ignores NSAllowsArbitraryLoads
@@ -146,6 +146,11 @@ targets:
       - path: App/Resources
         excludes: [Assets.xcassets]
       - App/Sources-iOS
+      # Pretendard, Zen Kaku Gothic New and DM Serif Display, with their
+      # OFL licence texts (docs/DESIGN_GUIDE.md "Typefaces"). iPhone and
+      # iPad only for now; Apple TV keeps the system font.
+      - path: App/Fonts
+        buildPhase: resources
     dependencies:
       - package: MangaCore
     info:
@@ -171,6 +176,16 @@ targets:
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
         UIApplicationSupportsIndirectInputEvents: true
+        # The bundled fonts (App/Fonts, AppFont in Shared/Design/AppType.swift).
+        UIAppFonts:
+          - Pretendard-Regular.otf
+          - Pretendard-Medium.otf
+          - Pretendard-SemiBold.otf
+          - Pretendard-Bold.otf
+          - ZenKakuGothicNew-Regular.ttf
+          - ZenKakuGothicNew-Medium.ttf
+          - ZenKakuGothicNew-Bold.ttf
+          - DMSerifDisplay-Regular.ttf
         # Lets our own display links (the vertical reader's scroll driver)
         # run at 120 Hz on ProMotion iPhones; without it iPhone caps them at
         # 60 (docs/PERFORMANCE.md). iPad doesn't need the key.
@@ -203,7 +218,7 @@ targets:
           - ProfileName: ExtendedGamepad
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
-            CFBundleURLSchemes: [mangareader]
+            CFBundleURLSchemes: [atoreader]
         NSLocalNetworkUsageDescription: ato。Reader connects to your Kavita and Suwayomi servers on your local network.
         # Search's microphone button: say a title, author or genre
         # (VoiceSearch). Recognized on the device where it can be.
