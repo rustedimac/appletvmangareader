@@ -347,6 +347,21 @@ dictionary before it replaces the installed one; a bad download leaves the
 working dictionary alone. Until the first release is published the app
 says "Dictionary isn't available yet. Try again later."
 
+**Signed releases.** The checksum comes from the same release as the file,
+so on its own it only catches a damaged download. Every manifest (the
+dictionary's, each meaning language's and the stroke order's) also carries
+an Ed25519 `signature` of its schema, version, file name, size and SHA-256
+(`LookupDictionaryManifest.signedText`), so it vouches for the database
+too. The release build signs them with `tools/learner-dict/sign_manifests.py`
+using the secret `LOOKUP_SIGNING_KEY` of `ato-reader-downloads`, and checks
+each signature against `tools/learner-dict/signing-key.pub` first, so a
+wrong secret fails the build. The app holds the same public key
+(`LookupDictionaryRelease.signingKey`) and refuses a downloaded manifest
+without a good signature (`verifiedManifest`, shown as a bad download; the
+installed dictionary keeps working). A new key needs an app update with the
+new public key. A copy of the private key is in the maintainer's login
+keychain.
+
 ### Meanings in other languages
 
 The same workflow builds one small file per JMdict meaning language from

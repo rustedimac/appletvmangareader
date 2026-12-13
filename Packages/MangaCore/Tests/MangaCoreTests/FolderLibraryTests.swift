@@ -550,4 +550,25 @@ final class FolderDraftTests: XCTestCase {
         XCTAssertEqual(LocalFolderAccess.resolve(config), LocalFolderAccess.documentsFolder)
         #endif
     }
+
+    /// An entry whose header offset points past the end of the file throws
+    /// instead of building a backwards range.
+    func testRangedZipRejectsAnOffsetPastTheEnd() async throws {
+        let zip = DownloadedBookTests.storedZip([("page001.jpg", "x")])
+        let ranged = try await RangedZip.open(size: zip.count) { range in
+            zip.subdata(in: max(0, range.lowerBound)..<min(zip.count, range.upperBound))
+        }
+        var entry = try XCTUnwrap(ranged.imageEntries.first)
+        entry.localHeaderOffset = 0xFFFF_FFF0
+        do {
+            _ = try await ranged.extract(entry)
+            XCTFail("a bad offset should throw")
+        } catch {}
+    }
+
+    /// A deflated entry may not claim more than `maxEntryBytes`: the size
+    /// is allocated up front, so a tiny file could ask for gigabytes.
+    func testInflateRefusesAHugeClaimedSize() {
+        XCTAssertThrowsError(try ZipArchive.inflate(Data([0x03, 0x00]), size: ZipArchive.maxEntryBytes + 1))
+    }
 }
