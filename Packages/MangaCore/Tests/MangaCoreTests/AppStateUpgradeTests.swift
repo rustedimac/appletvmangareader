@@ -263,6 +263,14 @@ final class AppStateUpgradeTests: XCTestCase {
         backing.set(Data("[]".utf8), forKey: StateStore.key)
         _ = store.load()
         XCTAssertEqual(backing.data(forKey: StateStore.backupKey), garbage)
+        // The newer damaged save is kept too, under its own key.
+        XCTAssertEqual(backing.data(forKey: StateStore.latestBackupKey), Data("[]".utf8))
+
+        // A third copy only while both backups fit the budget.
+        let big = Data(repeating: UInt8(ascii: "x"), count: StateStore.backupBudget)
+        backing.set(big, forKey: StateStore.key)
+        _ = store.load()
+        XCTAssertEqual(backing.data(forKey: StateStore.latestBackupKey), Data("[]".utf8), "too big to keep a third copy")
     }
 
     func testStateFromANewerBuildStillLoads() throws {

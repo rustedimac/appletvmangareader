@@ -170,6 +170,13 @@ final class LookupModel {
         finder = nil
         files.remove()
         deleteStrokes()
+        // Meanings in other languages only work with the dictionary, and
+        // have no delete of their own: they go with it.
+        for code in Set(glossTasks.keys).union(glossStates.keys).union(glossDictionaries.keys) { deleteGlosses(code) }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        for name in names where name.hasPrefix("glosses-") {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
         update = nil
         lastUpdateError = nil
         state = .notInstalled
@@ -238,6 +245,9 @@ final class LookupModel {
                 try Task.checkCancellation()
                 self.glossStates[code] = .installing
                 try await Task.detached(priority: .userInitiated) { try files.install(compressed: file, manifest: manifest) }.value
+                // Deleted while the install ran: the install doesn't stop,
+                // so take back what it put in place.
+                if Task.isCancelled { files.remove(); throw CancellationError() }
                 let glosses = try LookupGlossDictionary(path: files.database.path)
                 self.glossDictionaries[code] = glosses
                 self.glossStates[code] = .installed(manifest)
@@ -368,7 +378,7 @@ final class LookupModel {
         guard let http = response as? HTTPURLResponse else { throw LookupDictionaryInstallError.badDownload }
         if http.statusCode == 404 { throw LookupDictionaryInstallError.notPublished }
         guard http.statusCode == 200 else { throw LookupDictionaryInstallError.badDownload }
-        return try LookupDictionaryFiles.decodeManifest(data, schema: schema)
+        return try LookupDictionaryFiles.verifiedManifest(data, schema: schema)
     }
 
     private func downloadFile(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {

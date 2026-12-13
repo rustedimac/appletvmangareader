@@ -4,7 +4,9 @@
     "categoryLevels": {
       "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": {
         "2": "hidden",
-        "3": "blurred"
+        "3": "blurred",
+        "4": "coverBlurred",
+        "5": "offHome"
       }
     },
     "filter": {
@@ -15,16 +17,38 @@
       "blurredTags": [
         "Kiss"
       ],
+      "genreLevels": {
+        "Slice of Life": "offHome",
+        "Thriller": "coverBlurred"
+      },
       "hiddenGenres": [
         "Horror",
-        "Romance"
+        "Romance",
+        "Slice of Life",
+        "Thriller"
       ],
       "hiddenTags": [
+        "Cliffhanger",
         "Gore",
-        "Kiss"
+        "Kiss",
+        "Spoilers"
       ],
       "hideUnrated": true,
-      "maxAgeRating": 8
+      "maxAgeRating": 8,
+      "tagLevels": {
+        "Cliffhanger": "coverBlurred",
+        "Spoilers": "offHome"
+      }
+    },
+    "untrackedCategories": {
+      "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
+        "4"
+      ]
+    },
+    "adultCategories": {
+      "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
+        "5"
+      ]
     }
   },
   "freeLibraryRemoved": true,
@@ -187,7 +211,8 @@
             "recentlyUpdated",
             "caughtUp"
           ],
-          "serverLabel": "onCover",
+          "seeAllLayout": "list",
+          "serverLabel": "off",
           "serverRows": "perServer"
         },
         "libraries": {
@@ -224,6 +249,7 @@
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "collapsed"
         },
         "showsAuthor": false,
+        "showsFavoriteMark": false,
         "showsProgressPercent": false
       },
       "defaultReaderSettings": {
@@ -242,6 +268,7 @@
         "mode": "paged",
         "naturalScrolling": false,
         "orientationLock": "landscape",
+        "pageTimerBorder": "blue",
         "pencilDraws": "always",
         "picture": {
           "brightness": 0,
@@ -399,6 +426,7 @@
           "mode": "webtoon",
           "naturalScrolling": true,
           "orientationLock": "auto",
+          "pageTimerBorder": "off",
           "pencilDraws": "whileAnnotating",
           "picture": {
             "brightness": -0.2,
@@ -423,6 +451,109 @@
           "background": "white",
           "picture": {
             "tint": "warm"
+          }
+        }
+      },
+      "readingLists": {
+        "defaultSort": {
+          "ascending": true,
+          "key": "title"
+        },
+        "lists": [
+          {
+            "createdAt": 786200000,
+            "id": "9C4E7A10-0000-4B6D-8E2F-0000000000E1",
+            "items": [
+              {
+                "addedAt": 786200100,
+                "ref": {
+                  "seriesID": "12",
+                  "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
+                }
+              },
+              {
+                "addedAt": 786200200,
+                "ref": {
+                  "seriesID": "31",
+                  "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
+                }
+              },
+              {
+                "addedAt": 786200300,
+                "ref": {
+                  "seriesID": "7",
+                  "serverID": "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
+                }
+              }
+            ],
+            "modifiedAt": 786200300,
+            "name": "Rainy Day Rereads",
+            "order": 0,
+            "sort": {
+              "ascending": true,
+              "key": "random",
+              "seed": 8675309
+            }
+          },
+          {
+            "createdAt": 786200400,
+            "id": "9C4E7A10-0000-4B6D-8E2F-0000000000E2",
+            "items": [
+              {
+                "addedAt": 786200500,
+                "ref": {
+                  "seriesID": "31",
+                  "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
+                }
+              }
+            ],
+            "modifiedAt": 786200500,
+            "name": "Try Next",
+            "order": 1
+          }
+        ],
+        "series": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": {
+            "authors": [
+              "Mira Tolland"
+            ],
+            "coverURL": "http://kavita.local:5000/api/image/series-cover?seriesId=12",
+            "libraryID": "1",
+            "ref": {
+              "seriesID": "12",
+              "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
+            },
+            "title": "Lantern Harbor",
+            "unreadCount": 3
+          },
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|31": {
+            "authors": [
+              "Mira Tolland"
+            ],
+            "coverURL": "http://kavita.local:5000/api/image/series-cover?seriesId=31",
+            "libraryID": "1",
+            "pageCount": 180,
+            "pagesRead": 0,
+            "ref": {
+              "seriesID": "31",
+              "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
+            },
+            "title": "Quiet Orchard",
+            "unreadCount": 180
+          },
+          "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B|7": {
+            "authors": [
+              "Mira Tolland"
+            ],
+            "categoryIDs": [
+              "0",
+              "2"
+            ],
+            "ref": {
+              "seriesID": "7",
+              "serverID": "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
+            },
+            "title": "Paper Comet"
           }
         }
       },
@@ -525,110 +656,7 @@
         }
       },
       "webtoonAutoScrollLevel": 7,
-      "welcomeCompleted": true,
-      "readingLists": {
-        "defaultSort": {
-          "ascending": true,
-          "key": "title"
-        },
-        "lists": [
-          {
-            "createdAt": 786200000,
-            "id": "9C4E7A10-0000-4B6D-8E2F-0000000000E1",
-            "items": [
-              {
-                "addedAt": 786200100,
-                "ref": {
-                  "seriesID": "12",
-                  "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
-                }
-              },
-              {
-                "addedAt": 786200200,
-                "ref": {
-                  "seriesID": "31",
-                  "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
-                }
-              },
-              {
-                "addedAt": 786200300,
-                "ref": {
-                  "seriesID": "7",
-                  "serverID": "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
-                }
-              }
-            ],
-            "modifiedAt": 786200300,
-            "name": "Rainy Day Rereads",
-            "order": 0,
-            "sort": {
-              "ascending": true,
-              "key": "random",
-              "seed": 8675309
-            }
-          },
-          {
-            "createdAt": 786200400,
-            "id": "9C4E7A10-0000-4B6D-8E2F-0000000000E2",
-            "items": [
-              {
-                "addedAt": 786200500,
-                "ref": {
-                  "seriesID": "31",
-                  "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
-                }
-              }
-            ],
-            "modifiedAt": 786200500,
-            "name": "Try Next",
-            "order": 1
-          }
-        ],
-        "series": {
-          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": {
-            "coverURL": "http://kavita.local:5000/api/image/series-cover?seriesId=12",
-            "libraryID": "1",
-            "ref": {
-              "seriesID": "12",
-              "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
-            },
-            "title": "Lantern Harbor",
-            "unreadCount": 3,
-            "authors": [
-              "Mira Tolland"
-            ]
-          },
-          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|31": {
-            "coverURL": "http://kavita.local:5000/api/image/series-cover?seriesId=31",
-            "libraryID": "1",
-            "pageCount": 180,
-            "pagesRead": 0,
-            "ref": {
-              "seriesID": "31",
-              "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
-            },
-            "title": "Quiet Orchard",
-            "unreadCount": 180,
-            "authors": [
-              "Mira Tolland"
-            ]
-          },
-          "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B|7": {
-            "categoryIDs": [
-              "0",
-              "2"
-            ],
-            "ref": {
-              "seriesID": "7",
-              "serverID": "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
-            },
-            "title": "Paper Comet",
-            "authors": [
-              "Mira Tolland"
-            ]
-          }
-        }
-      }
+      "welcomeCompleted": true
     },
     "0E5B8C3A-2222-4A7B-9C3D-000000000002": {
       "contentFilter": {
@@ -639,16 +667,28 @@
         "blurredTags": [
           "Kiss"
         ],
+        "genreLevels": {
+          "Slice of Life": "offHome",
+          "Thriller": "coverBlurred"
+        },
         "hiddenGenres": [
           "Horror",
-          "Romance"
+          "Romance",
+          "Slice of Life",
+          "Thriller"
         ],
         "hiddenTags": [
+          "Cliffhanger",
           "Gore",
-          "Kiss"
+          "Kiss",
+          "Spoilers"
         ],
         "hideUnrated": true,
-        "maxAgeRating": 8
+        "maxAgeRating": 8,
+        "tagLevels": {
+          "Cliffhanger": "coverBlurred",
+          "Spoilers": "offHome"
+        }
       },
       "defaultReaderSettings": {
         "background": "white",
@@ -666,6 +706,7 @@
         "mode": "paged",
         "naturalScrolling": false,
         "orientationLock": "auto",
+        "pageTimerBorder": "purple",
         "pencilDraws": "always",
         "picture": {
           "brightness": 0,
