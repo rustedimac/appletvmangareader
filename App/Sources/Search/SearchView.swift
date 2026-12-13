@@ -92,8 +92,9 @@ struct SearchView: View {
             }
         case .idle:
             scrolling {
-                DiscoverSections(recents: { tvRecents }, openTag: { open(RecentSearch(kind: .tag, text: $0)) },
-                                 openSeries: { open(RecentSearch(kind: .series, text: $0.title, series: $0)) })
+                // Not kept as recent searches: nothing was searched.
+                DiscoverSections(recents: { tvRecents }, openTag: { path.append(SeriesQuery.tag($0)) },
+                                 openSeries: { path.append($0) })
                 hint
             }
             .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
@@ -141,7 +142,7 @@ struct SearchView: View {
                         .playOpensReader(entry.kind == .series ? entry.series : nil)
                         .contextMenu {
                             Button(role: .destructive) { model.removeRecentSearch(entry.id) } label: { Label("Remove", panelImage: "trash") }
-                            Button(role: .destructive) { confirmsClearRecents = true } label: { Label("Clear All", panelImage: "clear") }
+                            Button(role: .destructive) { confirmsClearRecents = true } label: { Label("Clear All", panelImage: "trash") }
                         }
                 }
                 Button("Clear All", role: .destructive) { confirmsClearRecents = true }
