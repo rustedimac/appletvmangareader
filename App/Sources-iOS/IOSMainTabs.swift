@@ -255,11 +255,7 @@ private struct TabScreen<Content: View>: View {
             .environment(\.ipadTabMenuClearance, usesMenu ? IPadTabMenuMetrics.clearance : 0)
             .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
             .background { if !usesMenu { TabBarProbe { bottom.tabBar = $0 } } }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !usesMenu, let entry {
-                    phoneBar(entry)
-                }
-            }
+            .modifier(PhoneOnDeckInset { if !usesMenu, let entry { phoneBar(entry) } })
     }
 
     /// iPhone (and iPad in a compact window): as wide as the tab bar and
@@ -389,5 +385,29 @@ private struct TabBarProbe: UIViewRepresentable {
             }
             return nil
         }
+    }
+}
+
+/// The iPhone On Deck bar as each tab's bottom inset. On iOS 26 and later
+/// it's a safe-area bar, so pages scrolling under it get the system's soft
+/// scroll edge, as under the tab bar: in landscape the bar sits over poster
+/// titles, and through plain glass they showed beside its own text (PR #492
+/// check, 2026-12-13). Before iOS 26 it is a plain inset on a material,
+/// which is opaque enough.
+private struct PhoneOnDeckInset<Bar: View>: ViewModifier {
+    @ViewBuilder let bar: Bar
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .safeAreaBar(edge: .bottom, spacing: 0) { bar }
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) { bar }
+        }
+        #else
+        content.safeAreaInset(edge: .bottom, spacing: 0) { bar }
+        #endif
     }
 }

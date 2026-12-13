@@ -72,9 +72,12 @@ struct OnDeckBar: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1) // full-text: long-press menu
+                // Primary, not grey: grey is faint on glass over busy
+                // pages (DESIGN_GUIDE, "Glass and transparency"); the
+                // smaller, lighter type keeps it under the title.
                 Text(detailLine)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .lineLimit(1) // full-text: long-press menu
             }
             Spacer(minLength: 0)

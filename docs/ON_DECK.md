@@ -36,6 +36,11 @@ viewer to the bottom row right above the menu in a widget form."
   `padMaximumWidth`; on iPad mini upright that is about 272 pt and the text
   truncates. Never above or over the menu, so tabs need no extra room.
 - Hidden while the keyboard is up, like the tab bar.
+- **Legible over any page:** both lines are primary text (grey is faint on
+  glass). On iPhone with iOS 26 or later the bar is each tab's safe-area bar
+  (`safeAreaBar`), so pages scrolling under it get the system's soft scroll
+  edge, as under the tab bar; in landscape poster titles had shown through
+  the glass beside the bar's text (2026-12-13).
 
 ## Where it says you are (`OnDeckLabel`)
 
