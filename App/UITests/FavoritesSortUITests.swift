@@ -69,7 +69,7 @@ final class FavoritesSortUITests: XCTestCase {
 
     /// The selected sort key and direction, as the sort bar shows them.
     private var sortState: String {
-        let keys = ["dateFavorited", "title", "latestChapter", "lastRead", "unread", "server"]
+        let keys = ["dateFavorited", "title", "author", "latestChapter", "serverAdded", "lastRead", "unread", "server"]
         let selected = keys.first { app.buttons["favorites.sort.\($0)"].isSelected } ?? "?"
         let direction = (app.buttons["favorites.sort.direction"].value as? String) ?? "?"
         return "\(selected) \(direction)"

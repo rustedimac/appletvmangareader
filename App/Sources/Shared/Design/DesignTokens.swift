@@ -340,6 +340,10 @@ extension EnvironmentValues {
     /// The window is a large canvas (`LargeCanvas.minWidth`), set by the iOS
     /// tab view from the window's width.
     @Entry var isLargeCanvas = false
+    /// The vertical reader's page column as a share of the window's width
+    /// (`ReaderSettings.webtoonWidth`, full width in portrait), so the
+    /// reader's bars can fit inside it; nil in the other readers.
+    @Entry var readerColumnFraction: CGFloat? = nil
 }
 
 extension View {
