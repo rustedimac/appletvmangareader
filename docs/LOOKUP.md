@@ -127,7 +127,7 @@ when the word was saved from another page.
 Any page the reader can open can be shared this way; nothing else is
 checked. Apple TV has no Look Up and no Share. Share Panel asks the feature
 gate (`FeatureAccess`, `.sharePanel`), which every build answers
-"unlocked"; UI tests pass `-paidTier locked` to see the locked state: the
+"unlocked"; UI tests pass `-featureGate locked` to see the locked state: the
 button is gone and the sentence's menu says so in one line.
 
 ## Target language

@@ -89,18 +89,18 @@ final class SharePanelCropTests: XCTestCase {
     }
 }
 
-/// The paid-feature gate: every build answers "unlocked".
+/// The feature gate: every build answers "unlocked".
 final class FeatureAccessTests: XCTestCase {
     func testEveryBuildUnlocksEverything() {
         let access = FeatureAccessChoice.make(arguments: ["MangaReader"])
         XCTAssertTrue(access is AlwaysUnlocked)
-        for feature in PaidFeature.allCases { XCTAssertTrue(access.isUnlocked(feature), "\(feature) is locked") }
+        for feature in GatedFeature.allCases { XCTAssertTrue(access.isUnlocked(feature), "\(feature) is locked") }
     }
 
     func testOnlyTheTestArgumentLocks() {
-        XCTAssertTrue(FeatureAccessChoice.make(arguments: ["x", "-paidTier", "unlocked"]) is AlwaysUnlocked)
-        XCTAssertTrue(FeatureAccessChoice.make(arguments: ["x", "-paidTier"]) is AlwaysUnlocked)
-        let locked = FeatureAccessChoice.make(arguments: ["x", "-paidTier", "locked"])
+        XCTAssertTrue(FeatureAccessChoice.make(arguments: ["x", "-featureGate", "unlocked"]) is AlwaysUnlocked)
+        XCTAssertTrue(FeatureAccessChoice.make(arguments: ["x", "-featureGate"]) is AlwaysUnlocked)
+        let locked = FeatureAccessChoice.make(arguments: ["x", "-featureGate", "locked"])
         XCTAssertFalse(locked.isUnlocked(.sharePanel))
     }
 }

@@ -105,11 +105,11 @@ final class SharePanelUITests: XCTestCase {
     }
 
     /// Share Text is in the sentence's long-press menu, beside Copy Sentence.
-    /// With the feature gate locked (`-paidTier locked`, a test-only switch:
+    /// With the feature gate locked (`-featureGate locked`, a test-only switch:
     /// every build is unlocked) Share Panel's button is gone and that menu
     /// says so in one quiet line; Share Text stays.
     func testLockedGateShowsOneQuietLine() {
-        launch(["-paidTier", "locked"])
+        launch(["-featureGate", "locked"])
         openPanel()
         XCTAssertFalse(app.buttons["lookup.share.panel"].exists, "Share Panel offered while locked")
         openSentenceMenu()
