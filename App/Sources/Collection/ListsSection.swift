@@ -362,6 +362,9 @@ private struct ListGrid: View {
             .accessibilityIdentifier("list.grid")
             .accessibilityValue(series.map(\.ref.seriesID).joined(separator: ","))
             .environment(\.currentReadingList, id)
+            // A smart list holds only favorites: the heart would say
+            // nothing (as on Favorites).
+            .environment(\.hidesFavoriteMark, model.readingList(id)?.isSmart ?? false)
             // Rebuild on a new order: LazyVGrid can keep stale cell
             // positions when every item moves at once.
             .id(sort)
