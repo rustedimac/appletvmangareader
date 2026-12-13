@@ -96,7 +96,7 @@ final class ProgressSyncUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Who's reading?"].waitForExistence(timeout: 10))
         select(app.element("profilePicker.Kid"), .right)
         XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15), "Home never loaded")
         XCTAssertEqual(suwayomiContinueReadingCaptions.count, 0, "Kid has no Suwayomi progress yet")
 
         // Library → Demo Suwayomi → a series → Start Reading → turn a page.
