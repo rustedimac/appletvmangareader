@@ -39,11 +39,6 @@ struct SearchView: View {
         NavigationStack(path: $path) {
             page
                 .background { SearchFieldReader(selected: $fieldSelected) }
-                // On the page, not the Recent list, so it outlives the list.
-                .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
-                                    action: "Clear All", actionID: "search.confirmClearRecents") {
-                    model.clearRecentSearches()
-                }
                 #if os(iOS)
                 // Always shown under the title: the default drawer stays hidden
                 // until the content is pulled down, and an empty Search page
@@ -51,9 +46,6 @@ struct SearchView: View {
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
                 #else
                 .searchable(text: $query, prompt: Self.prompt)
-                #endif
-                #if os(iOS)
-                .searchSuggestions { ipadRecents }
                 #endif
                 .onSubmit(of: .search) { submit(query) }
                 .characterLimit(.search, text: $query)
@@ -86,8 +78,7 @@ struct SearchView: View {
         if model.servers.isEmpty { return .noServers }
         guard let q = CrossServerSearch.normalize(query) else {
             // Apple TV's search keyboard is always on screen above the page.
-            // iPad lists them as the field's suggestions (`ipadRecents`).
-            let selected = (fieldSelected && !Platform.isPad) || Platform.isTV
+            let selected = fieldSelected || Platform.isTV
             return selected && !model.recentSearches.isEmpty ? .recents : .idle
         }
         return q == submitted ? .results : .suggestions
@@ -107,6 +98,10 @@ struct SearchView: View {
             SearchRecentsList(recents: model.recentSearches, open: open,
                               remove: { model.removeRecentSearch($0) },
                               clearAll: { confirmsClearRecents = true })
+                .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
+                                    action: "Clear All", actionID: "search.confirmClearRecents") {
+                    model.clearRecentSearches()
+                }
         case .suggestions:
             SearchSuggestionsList(query: CrossServerSearch.normalize(query) ?? query, suggestions: suggestions,
                                   isLoading: typed?.query != CrossServerSearch.normalize(query),
@@ -128,29 +123,6 @@ struct SearchView: View {
             .backScrollsToTop()
         }
         .screenMargins()
-    }
-
-    /// iPad: the recent searches as the field's suggestions. A touch on a
-    /// list under the field ends iPad's search (and moves the list) before
-    /// the tap lands; its suggestions keep the search going. Hold a row
-    /// for Remove; Clear All asks first.
-    @ViewBuilder
-    private var ipadRecents: some View {
-        if Platform.isPad && query.isEmpty && !model.recentSearches.isEmpty {
-            Section {
-                ForEach(model.recentSearches) { entry in
-                    Button { open(entry) } label: { SearchRow(entry: entry) }
-                        .accessibilityIdentifier("search.recent.\(entry.text)")
-                        .contextMenu {
-                            Button(role: .destructive) { model.removeRecentSearch(entry.id) } label: { Label("Remove", panelImage: "trash") }
-                        }
-                }
-                Button("Clear All", role: .destructive) { confirmsClearRecents = true }
-                    .accessibilityIdentifier("search.clearRecents")
-            } header: {
-                SettingsHeader("Recent")
-            }
-        }
     }
 
     private var hint: some View {
