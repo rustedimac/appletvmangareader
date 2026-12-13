@@ -396,4 +396,19 @@ final class ScriptedKavitaTransport: HTTPTransport, @unchecked Sendable {
         }
         return try await inner.send(request)
     }
+
+    /// One date the app can't read doesn't fail the whole list.
+    func testAnUnreadableDateKeepsTheList() throws {
+        let json = #"[{"id":1,"name":"A","created":"sometime"},{"id":2,"name":"B","created":"2026-11-20T10:00:00"}]"#
+        let list = try HTTPClient.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        XCTAssertEqual(list.map(\.id), [1, 2])
+        XCTAssertNil(KavitaClient.realDate(list[0].created))
+    }
+
+    /// Kavita's plain dates are the server's local time; the UTC twin wins.
+    func testUTCDatesWinOverLocalOnes() throws {
+        let json = #"{"id":1,"name":"A","created":"2026-11-20T19:00:00","createdUtc":"2026-11-20T10:00:00Z"}"#
+        let dto = try HTTPClient.decode(KavitaSeriesDTO.self, from: Data(json.utf8))
+        XCTAssertEqual(dto.createdUtc ?? dto.created, DateParsing.parse("2026-11-20T10:00:00Z"))
+    }
 }

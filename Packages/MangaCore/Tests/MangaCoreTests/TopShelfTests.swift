@@ -483,4 +483,19 @@ final class TopShelfGateCacheTests: XCTestCase {
         XCTAssertEqual(cache.count, 1)
         XCTAssertNil(cache.gate(for: a, key: "k", now: t0))
     }
+
+    /// Kavita reports unread *pages* in `unreadCount`: the Top Shelf's
+    /// "new chapters" never shows that as chapters.
+    func testPageCountsArentChapterCounts() {
+        var kavita = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "K", coverURL: nil,
+                                   unreadCount: 1240)
+        kavita.pageCount = 1300
+        XCTAssertNil(kavita.unreadChapterCount)
+        XCTAssertEqual(Favorite(series: kavita).newChapterCount, 0)
+        kavita.unreadChapters = 3
+        XCTAssertEqual(Favorite(series: kavita).newChapterCount, 3)
+        let suwayomi = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "2"), title: "S", coverURL: nil,
+                                     unreadCount: 4)
+        XCTAssertEqual(suwayomi.unreadChapterCount, 4, "a listing without pages counts chapters")
+    }
 }

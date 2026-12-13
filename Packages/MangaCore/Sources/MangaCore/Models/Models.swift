@@ -237,6 +237,12 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// (`SeriesCount.unread`), so the poster can show the same unread
     /// badge as a Suwayomi poster. Nil when unknown.
     public var unreadChapters: Int? = nil
+
+    /// Unread chapters, when known. A listing that reports pages (Kavita)
+    /// has pages in `unreadCount`, so only `unreadChapters` counts there.
+    public var unreadChapterCount: Int? {
+        unreadChapters ?? (pageCount == nil ? unreadCount : nil)
+    }
     /// When the series got its place in a Home feed: last read (Continue
     /// Reading), added (Newly Added) or last new chapter (Recently
     /// Updated). Set by feeds when the server says, so rows from several
