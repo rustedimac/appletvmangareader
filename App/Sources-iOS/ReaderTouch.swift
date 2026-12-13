@@ -487,6 +487,9 @@ enum ReaderBarMetrics {
     /// A large canvas (`LargeCanvas`: a 13-inch iPad, an iPad mini in
     /// landscape): wider bars for the larger title and counter there.
     static let largeCanvasMaxWidth: CGFloat = 820
+    /// The narrowest the iPad bars get to fit a narrow vertical-reader
+    /// column: the top bar's three shapes and the page bar still fit.
+    static let columnMinWidth: CGFloat = 480
     /// Bar glyphs grow with Dynamic Type up to here, then stay inside
     /// their 44 pt targets.
     static let largestGlyphSize: DynamicTypeSize = .xxLarge
@@ -526,6 +529,7 @@ private struct ReaderBottomBarPlacement: ViewModifier {
 
 struct ReaderBarSideInset: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.readerColumnFraction) private var columnFraction
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -548,11 +552,21 @@ struct ReaderBarSideInset: ViewModifier {
 
     private func maxWidth(largeCanvas: Bool) -> CGFloat {
         guard sizeClass == .regular else { return .infinity }
-        if largeCanvas { return ReaderBarMetrics.largeCanvasMaxWidth }
-        if Layout.usesIPadShell(sizeClass: sizeClass), width > 0 {
-            return IPadShell.columnWidth(available: width)
+        let cap: CGFloat
+        if largeCanvas {
+            cap = ReaderBarMetrics.largeCanvasMaxWidth
+        } else if Layout.usesIPadShell(sizeClass: sizeClass), width > 0 {
+            cap = IPadShell.columnWidth(available: width)
+        } else {
+            cap = ReaderBarMetrics.regularMaxWidth
         }
-        return ReaderBarMetrics.regularMaxWidth
+        // Vertical reader: inside its page column, a content margin in from
+        // each edge, so the bars never reach (or pass) the page's edges, as
+        // in landscape where the column is narrower than the bars' cap.
+        // Never narrower than the bars' own minimum.
+        guard let columnFraction, width > 0 else { return cap }
+        let inColumn = width * columnFraction - 2 * Layout.contentMargin(width: width, sizeClass: sizeClass)
+        return min(cap, max(ReaderBarMetrics.columnMinWidth, inColumn))
     }
 }
 

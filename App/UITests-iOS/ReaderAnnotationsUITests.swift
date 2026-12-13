@@ -120,14 +120,45 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     /// Ink is for the page reader only for now; webtoon has no Annotate,
     /// and its options have no Annotations group.
-    func testWebtoonHasNoAnnotateButton() {
+    /// The vertical reader inks its pages too: while annotating one finger
+    /// draws instead of scrolling; with Annotate off it scrolls again and the
+    /// ink stays on its page.
+    func testWebtoonStrokeInksThePageWithoutScrolling() {
         launch(["-readerMode", "webtoon"])
-        XCTAssertTrue(element("reader.chrome.close").waitForExistence(slow: 5))
-        XCTAssertFalse(element("reader.chrome.annotate").exists)
-        openOptions()
-        XCTAssertTrue(element("reader.menu.picture").waitForExistence(slow: 3))
-        XCTAssertFalse(element("reader.menu.annotations").exists, "Webtoon options shouldn't offer annotations")
-        XCTAssertFalse(element("reader.menu.layers").exists)
+        let annotate = element("reader.chrome.annotate")
+        if !annotate.waitForExistence(slow: 5) { point(0.5, 0.5).tap() }
+        XCTAssertTrue(annotate.waitForExistence(slow: 5), "No Annotate button in webtoon:\n\(app.debugDescription)")
+        expectStatus(containing: "layers 0")
+        annotate.tap()
+        expectStatus(containing: "annotating on")
+        let before = stripOffset()
+        point(0.3, 0.6).press(forDuration: 0.1, thenDragTo: point(0.6, 0.35))
+        expectStatus(containing: "layers 1, active Layer 1, inked pages 1")
+        expectStatus(containing: "ink on screen 1")
+        XCTAssertEqual(stripOffset(), before, "A stroke while annotating mustn't scroll the strip")
+        // Nor do keys (Space, Down) or Play's auto-scroll (as in the page reader).
+        app.typeKey(" ", modifierFlags: [])
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        sleep(1)
+        XCTAssertEqual(stripOffset(), before, "A key while annotating mustn't scroll the strip")
+        snap("30-webtoon-ink")
+
+        annotate.tap()
+        expectStatus(containing: "annotating off")
+        point(0.5, 0.7).press(forDuration: 0.05, thenDragTo: point(0.5, 0.5))
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.stripOffset() != before },
+                                              object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 5 * ciSlow), .completed,
+                       "With Annotate off a drag should scroll the strip")
+        expectStatus(containing: "inked pages 1")
+    }
+
+    /// The strip's scroll position, from its accessibility value ("offset=N").
+    private func stripOffset() -> Int {
+        let value = element("reader.webtoon.strip").value as? String ?? ""
+        guard let part = value.split(separator: ";").first(where: { $0.contains("offset=") }),
+              let n = Int(part.split(separator: "=").last ?? "") else { return -1 }
+        return n
     }
 
     // MARK: Layers page and options

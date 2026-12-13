@@ -92,6 +92,8 @@ struct HomeRowGridView: View {
         } else {
             SeriesGrid(series: series, showsServer: showsServer, focus: gridFocus, showsPlace: true,
                        display: layout == .list ? .list : model.gridDensity)
+                // Favorites' See All: every poster is one, no heart.
+                .environment(\.hidesFavoriteMark, route.kind == .favorites)
             if isLoadingMore {
                 ProgressView().frame(maxWidth: .infinity).padding(Space.l)
                     .accessibilityIdentifier("homeGrid.loading")

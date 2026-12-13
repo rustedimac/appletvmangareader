@@ -303,6 +303,9 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// default; saved only when off. Home posters keep their
     /// "Server · Library" line instead (John's pick, 2026-12-02).
     public var showsAuthor: Bool
+    /// Shows a heart in the top-left corner of a favorite's poster (John,
+    /// 2026-12-13). On by default; saved only when off.
+    public var showsFavoriteMark: Bool
     /// Keyed by `LibraryKey.storageKey`.
     public var libraries: [String: LibraryOptions]
     /// Sort, grid order and filter for libraries without their own.
@@ -327,7 +330,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public static let seriesSectionLimit = 200
 
     public init(home: HomeLayout = .default, gridDensity: GridDensity = .default,
-                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
+                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, showsFavoriteMark: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
                 caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default,
                 bookmarksSection: SectionDisclosure = .collapsed,
                 seriesBookmarksSection: [String: SectionDisclosure] = [:]) {
@@ -339,6 +342,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         self.posterCaption = posterCaption
         self.showsProgressPercent = showsProgressPercent
         self.showsAuthor = showsAuthor
+        self.showsFavoriteMark = showsFavoriteMark
         self.libraries = libraries
         self.dismissedContinueReading = dismissedContinueReading
         self.caughtUp = caughtUp
@@ -346,7 +350,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -367,6 +371,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         posterCaption = (try? c.decodeIfPresent(PosterCaption.self, forKey: .posterCaption)) ?? .default
         showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? false
         showsAuthor = (try? c.decodeIfPresent(Bool.self, forKey: .showsAuthor)) ?? true
+        showsFavoriteMark = (try? c.decodeIfPresent(Bool.self, forKey: .showsFavoriteMark)) ?? true
         // One unreadable entry costs that entry, not the list.
         libraries = c.tolerantDictionary(.libraries)
         dismissedContinueReading = c.tolerantDictionary(.dismissedContinueReading)
@@ -385,6 +390,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if posterCaption != .default { try c.encode(posterCaption, forKey: .posterCaption) }
         if showsProgressPercent { try c.encode(showsProgressPercent, forKey: .showsProgressPercent) }
         if !showsAuthor { try c.encode(showsAuthor, forKey: .showsAuthor) }
+        if !showsFavoriteMark { try c.encode(showsFavoriteMark, forKey: .showsFavoriteMark) }
         if !libraries.isEmpty { try c.encode(libraries, forKey: .libraries) }
         if !dismissedContinueReading.isEmpty { try c.encode(dismissedContinueReading, forKey: .dismissedContinueReading) }
         if !caughtUp.isEmpty { try c.encode(caughtUp, forKey: .caughtUp) }

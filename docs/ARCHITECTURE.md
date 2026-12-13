@@ -639,7 +639,17 @@ hold the accessors.
   `HomeMerge` interleaves each server's list without reordering it, newest
   `SeriesSummary.feedDate` first (last read / added / new chapter, set by
   the Kavita, Suwayomi, Komga and Free Library feeds), else by rank on its
-  server. "Row per Server" brings back "Recently Updated · Server" rows;
+  server. In Continue Reading a series' date is the later of the server's
+  and this profile's own last read here (`HomeSource.localReadDates`,
+  re-sorted in `HomeSource.tracked`), and the local list for a server the
+  profile doesn't sync to is dated by its reads, so the row follows when
+  you read whatever a server's clock says. Kavita's `latestReadDate` comes
+  in the server's clock time with no zone; it is read in the server's
+  own time zone, worked out from the `lastChapterAdded` /
+  `lastChapterAddedUtc` pairs in the same response (each is the server's
+  offset on its date; the first zone matching all of them, this device's
+  tried first, `KavitaClient.serverZone`), so it is right wherever the
+  device is, across daylight-saving changes too. "Row per Server" brings back "Recently Updated · Server" rows;
   Continue Reading stays one merged row whatever it says
   (`HomeLayout.mergesServers`, John 2026-12-08).
   Home appears whole (John 2026-12-01): `HomeLoader.each` loads every
@@ -926,17 +936,25 @@ server comes back on the next merge.
 ## Favorites sorting
 
 `FavoritesSort` (key + direction) is saved per profile in
-`ProfileData.favoritesSort`. Keys: date favorited, title, latest chapter
-("Updated"), last read (local progress time), unread chapters, server.
+`ProfileData.favoritesSort`. Keys: date favorited, title, author, latest
+chapter ("Newly Updated"), added to the server ("Newly Added"), last read
+(local progress time), unread chapters, server.
 Picking the selected key again, or the direction button, flips the order.
 Missing values sort last either way; ties go by title.
 
-"Updated" and "Unread" need server data, kept on `Favorite`
-(`latestChapterAt`, `unreadChapters`, `refreshedAt`). They refresh whenever
+Newly Updated, Newly Added and Unread need server data, kept on `Favorite`
+(`latestChapterAt`, `unreadChapters`, `refreshedAt`) and its series
+(`SeriesSummary.serverAddedAt` and `latestChapterAt`, which Kavita, Suwayomi,
+Komga and Calibre listings fill in). They refresh whenever
 series detail loads (`AppModel.didLoadSeriesDetail`) and, when the Favorites
 tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
-else the newest chapter date.
+else the newest chapter date; `serverAddedDate` is Kavita's `created` or
+Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
+listed series, so Lists sort by Newly Updated and Newly Added too; a list
+sorted by either reloads its series that aren't favorites when its page
+opens, at most once an hour each (`AppModel.refreshListDates`). The
+Library sort menu uses the same two names for the server's own sorts.
 
 UI tests: `-uiTesting -demoServers -demoFavorites` seeds four favorites with
 distinct sort values and two bookmarks (`AppModel+DemoBookmarks.swift`), used

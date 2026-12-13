@@ -6,8 +6,10 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
     case title
     /// The series' first author (`AuthorOrder.sortName`).
     case author
-    /// When the newest chapter was added to the server.
+    /// When the newest chapter was added to the server ("Newly Updated").
     case latestChapter
+    /// When the series was added to the server ("Newly Added").
+    case serverAdded
     /// When this profile last read the series.
     case lastRead
     /// Unread chapter count.
@@ -22,7 +24,8 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
         case .dateFavorited: return "Favorited"
         case .title: return "Title"
         case .author: return "Author"
-        case .latestChapter: return "Updated"
+        case .latestChapter: return "Newly Updated"
+        case .serverAdded: return "Newly Added"
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
         case .server: return "Server"
@@ -34,12 +37,14 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
     public var defaultAscending: Bool {
         switch self {
         case .title, .author, .server: return true
-        case .dateFavorited, .latestChapter, .lastRead, .unread: return false
+        case .dateFavorited, .latestChapter, .serverAdded, .lastRead, .unread: return false
         }
     }
 
     /// Whether sorting by this key needs data refreshed from the server.
-    public var needsServerData: Bool { self == .latestChapter || self == .unread || self == .author }
+    public var needsServerData: Bool {
+        self == .latestChapter || self == .serverAdded || self == .unread || self == .author
+    }
 }
 
 /// A profile's Favorites sort: a key and a direction.
@@ -78,7 +83,7 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
         switch key {
         case .title, .author, .server: return ascending ? "A to Z" : "Z to A"
         case .unread: return ascending ? "Fewest First" : "Most First"
-        case .dateFavorited, .latestChapter, .lastRead: return ascending ? "Oldest First" : "Newest First"
+        case .dateFavorited, .latestChapter, .serverAdded, .lastRead: return ascending ? "Oldest First" : "Newest First"
         }
     }
 
@@ -113,7 +118,9 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
                 let r = a.series.title.localizedStandardCompare(b.series.title)
                 decided = r == .orderedSame ? nil : ((r == .orderedAscending) == ascending)
             case .latestChapter:
-                decided = compare(a.latestChapterAt, b.latestChapterAt)
+                decided = compare(a.latestChapterAt ?? a.series.latestChapterAt, b.latestChapterAt ?? b.series.latestChapterAt)
+            case .serverAdded:
+                decided = compare(a.series.serverAddedAt, b.series.serverAddedAt)
             case .lastRead:
                 decided = compare(reads[a.series.ref] ?? nil, reads[b.series.ref] ?? nil)
             case .unread:
@@ -142,7 +149,13 @@ public extension SeriesDetail {
     /// When the newest chapter arrived: the server's own value when it has
     /// one (Kavita's `lastChapterAdded`), else the newest chapter date.
     var latestChapterDate: Date? {
-        latestChapterAt ?? chapters.compactMap(\.updatedAt).max()
+        latestChapterAt ?? summary.latestChapterAt ?? chapters.compactMap(\.updatedAt).max()
+    }
+
+    /// When the series was added to the server, from the detail or its
+    /// summary.
+    var serverAddedDate: Date? {
+        serverAddedAt ?? summary.serverAddedAt
     }
 }
 
@@ -168,13 +181,16 @@ public extension AppState {
     /// the series isn't a favorite of this profile.
     mutating func updateFavorite(from detail: SeriesDetail, profile: UUID, now: Date = Date()) {
         let ref = detail.summary.ref
+        refreshListedSeriesDates(from: detail, profile: profile)
         guard let i = profileData[profile.uuidString]?.favorites.firstIndex(where: { $0.series.ref == ref }) else { return }
         mutateData(profile) { data in
             var f = data.favorites[i]
             f.latestChapterAt = detail.latestChapterDate ?? f.latestChapterAt
+            f.series.serverAddedAt = detail.serverAddedDate ?? f.series.serverAddedAt
             f.unreadChapters = detail.chapters.isEmpty ? f.unreadChapters : detail.chapters.filter { !$0.isRead }.count
             if let unread = detail.summary.unreadCount { f.series.unreadCount = unread }
             f.series.authors = detail.authors
+            f.facts = detail.facts
             f.refreshedAt = now
             data.favorites[i] = f
         }

@@ -80,9 +80,9 @@ func submitSearch(_ app: XCUIApplication, file: StaticString = #filePath, line: 
 }
 
 /// Focuses `element` and clicks it.
-func select(_ element: XCUIElement, _ direction: XCUIRemote.Button = .down,
+func select(_ element: XCUIElement, _ direction: XCUIRemote.Button = .down, maxPresses: Int = 16,
             file: StaticString = #filePath, line: UInt = #line) {
-    if focus(element, direction, file: file, line: line) {
+    if focus(element, direction, maxPresses: maxPresses, file: file, line: line) {
         XCUIRemote.shared.press(.select)
     }
 }

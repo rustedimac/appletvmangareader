@@ -189,6 +189,8 @@ struct HomeView: View {
                 let row = HomeRowCap.shelf(favorites, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "favorites", showsServer: isMultiServer,
                             showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                    // Every poster here is a favorite: no heart.
+                    .environment(\.hidesFavoriteMark, true)
             }
         case .pickUpAgain:
             let waiting = model.pickUpAgainSeries
