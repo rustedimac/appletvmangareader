@@ -32,6 +32,13 @@ final class LibArchiveTests: XCTestCase {
         XCTAssertEqual(try files(fixture("rar5")), ["test.bin": 1200])
     }
 
+    /// libarchive's own reproducer for CVE-2025-5915 (a filter block
+    /// bigger than the window, fixed in 3.8.0): reading it fails instead
+    /// of writing past the buffer.
+    func testRAROverflowArchiveFails() {
+        XCTAssertThrowsError(try files(fixture("rar-overflow")))
+    }
+
     func testRARWithoutPicturesHasNoPages() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("rar-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
