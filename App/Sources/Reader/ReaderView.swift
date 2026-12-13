@@ -212,6 +212,10 @@ struct ReaderView: View {
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
                                   onPanelDismiss: { session.isMenuPresented = false })
+                // iPad vertical reader: the bars sit inside the page column
+                // (ReaderBarSideInset).
+                .environment(\.readerColumnFraction, session.settings.mode == .webtoon
+                             ? CGFloat(session.layoutSettings.clampedWebtoonWidth) : nil)
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)

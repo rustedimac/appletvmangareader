@@ -169,6 +169,11 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
     /// Queue order: keys in the order they were asked for. Complete
     /// entries stay in it harmlessly; `nextToStart` skips them.
     public private(set) var order: [DownloadKey] = []
+    /// Series Remove After Reading emptied while Keep Next Chapters
+    /// Downloaded was on for them, by profile id: they still take part, so
+    /// the next top-up refills them (docs/DOWNLOADS.md §2). Deleting by hand
+    /// drops the series.
+    public private(set) var keptForKeepNext: [String: Set<SeriesRef>] = [:]
 
     public init() {}
 
@@ -208,12 +213,30 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         return added
     }
 
-    /// `owner` no longer wants these. Returns the keys nobody holds any
-    /// more: delete their files. `keepingLookAheadCache` leaves the owner's
-    /// Look-Ahead Cache claim (Remove After Reading, which the cache ignores);
-    /// the person deleting a download drops both.
+    /// Remove After Reading deleted these for `owner`. Series that
+    /// `keepsNext` (Keep Next Chapters Downloaded is on for them) stay in
+    /// Keep Next with no download left, so its top-up refills them.
+    @discardableResult
+    public mutating func removeRead(_ keys: [DownloadKey], owner: UUID,
+                                    keepsNext: (SeriesRef) -> Bool) -> [DownloadKey] {
+        let orphaned = remove(keys, owner: owner, keepingLookAheadCache: true)
+        var kept = keptForKeepNext(owner)
+        kept.formUnion(Set(keys.map(\.seriesRef)).filter(keepsNext))
+        keptForKeepNext[owner.uuidString] = kept.isEmpty ? nil : kept
+        return orphaned
+    }
+
+    /// `owner` no longer wants these (deleted by hand: their series leave
+    /// Keep Next unless a download of them is left). Returns the keys
+    /// nobody holds any more: delete their files. `keepingLookAheadCache`
+    /// leaves the owner's Look-Ahead Cache claim (Remove After Reading,
+    /// which the cache ignores); the person deleting a download drops both.
     @discardableResult
     public mutating func remove(_ keys: [DownloadKey], owner: UUID, keepingLookAheadCache: Bool = false) -> [DownloadKey] {
+        if var kept = keptForKeepNext[owner.uuidString] {
+            kept.subtract(keys.map(\.seriesRef))
+            keptForKeepNext[owner.uuidString] = kept.isEmpty ? nil : kept
+        }
         var orphaned: [DownloadKey] = []
         for key in keys {
             guard var entry = entries[key] else { continue }
@@ -229,12 +252,25 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         return orphaned
     }
 
+    // MARK: Keep Next after Remove After Reading
+
+    /// Whether `ref` takes part in `profile`'s Keep Next Chapters Downloaded
+    /// though Remove After Reading left it with no download.
+    public func keepsNext(_ ref: SeriesRef, for profile: UUID) -> Bool {
+        keptForKeepNext[profile.uuidString]?.contains(ref) ?? false
+    }
+
+    public func keptForKeepNext(_ profile: UUID) -> Set<SeriesRef> {
+        keptForKeepNext[profile.uuidString] ?? []
+    }
+
     /// A profile was deleted: it owns nothing now. Returns the keys left
     /// with no owner.
     @discardableResult
     public mutating func removeOwner(_ owner: UUID) -> [DownloadKey] {
-        remove(entries.values.filter { $0.owners.contains(owner) || $0.cachedFor.contains(owner) }.map(\.key),
-               owner: owner)
+        keptForKeepNext[owner.uuidString] = nil
+        return remove(entries.values.filter { $0.owners.contains(owner) || $0.cachedFor.contains(owner) }.map(\.key),
+                      owner: owner)
     }
 
     // MARK: Look-Ahead Cache (docs/DOWNLOADS.md §6f)
@@ -325,6 +361,10 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
     public mutating func removeServer(_ serverID: UUID) -> [DownloadKey] {
         let keys = entries.keys.filter { $0.serverID == serverID }.sorted()
         for key in keys { drop(key) }
+        keptForKeepNext = keptForKeepNext.compactMapValues { refs in
+            let left = refs.filter { $0.serverID != serverID }
+            return left.isEmpty ? nil : left
+        }
         return keys
     }
 
@@ -334,6 +374,7 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         let keys = entries.keys.sorted()
         entries = [:]
         order = []
+        keptForKeepNext = [:]
         return keys
     }
 
@@ -447,7 +488,7 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
 
     // MARK: Saving
 
-    enum CodingKeys: String, CodingKey { case entries, order }
+    enum CodingKeys: String, CodingKey { case entries, order, keptForKeepNext }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -458,12 +499,20 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         order = savedOrder.filter { entries[$0] != nil && seen.insert($0).inserted }
         // Entries the order lost (a newer build, a partial write) go last.
         order += entries.keys.filter { !seen.contains($0) }.sorted()
+        let kept: [String: [String]] = c.tolerantDictionary(.keptForKeepNext)
+        keptForKeepNext = kept.compactMapValues { keys in
+            let refs = Set(keys.compactMap(SeriesRef.init(storageKey:)))
+            return refs.isEmpty ? nil : refs
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(entries.values.sorted { $0.key < $1.key }, forKey: .entries)
         try c.encode(order, forKey: .order)
+        if !keptForKeepNext.isEmpty {
+            try c.encode(keptForKeepNext.mapValues { $0.map(\.storageKey).sorted() }, forKey: .keptForKeepNext)
+        }
     }
 }
 

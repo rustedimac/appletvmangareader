@@ -276,6 +276,9 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
                               format: formats.count == 1 ? formats.first! : nil)
         var people = Set<String>()
         s.authors = group.books.flatMap(\.authors).filter { people.insert($0).inserted }
+        // A group is "added" with its first book and "updated" with its newest.
+        s.serverAddedAt = group.books.compactMap(\.added).min()
+        s.latestChapterAt = group.added
         return s
     }
 

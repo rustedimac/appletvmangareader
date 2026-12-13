@@ -259,6 +259,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                               chapterCount: dto.booksCount, countUnit: .book)
         // Series listings carry the books' authors.
         s.authors = dto.booksMetadata.map { Self.uniqueAuthors($0.authors ?? []) }
+        s.serverAddedAt = dto.created
         return s
     }
 
