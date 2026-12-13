@@ -378,11 +378,6 @@ struct ReaderDefaultsView: View {
         .settingsPage("Default Reader Settings", systemImage: "book")
     }
 
-    /// Preset values, plus the current one if it isn't a preset, so the
-    /// picker always has a matching row.
-    #if os(tvOS)
-    /// The zoom row on Apple TV: magnification or Half Page. One row sets
-    /// both `settings.zoomScale` and `settings.halfPageZoom`.
     /// Books (EPUB and text) keep their own default direction: Left to
     /// Right, Right to Left, or Automatic (follows a Japanese book).
     private var bookDirectionRow: some View {
@@ -393,6 +388,11 @@ struct ReaderDefaultsView: View {
             .accessibilityIdentifier("readerDefaults.bookDirection")
     }
 
+    /// Preset values, plus the current one if it isn't a preset, so the
+    /// picker always has a matching row.
+    #if os(tvOS)
+    /// The zoom row on Apple TV: magnification or Half Page. One row sets
+    /// both `settings.zoomScale` and `settings.halfPageZoom`.
     private var zoomChoice: Binding<ZoomChoice> {
         Binding(get: { model.defaultReaderSettings.zoomChoice(halfPageAvailable: true) },
                 set: { model.setDefaultReaderSettings(model.defaultReaderSettings.with(zoomChoice: $0)) })
