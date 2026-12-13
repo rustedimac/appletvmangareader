@@ -76,8 +76,6 @@ public enum GridDensity: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// As a poster size: a List (which has no poster size) is Normal.
-    public var posterSize: GridDensity { self == .list ? .standard : self }
 
     /// Accepts the old "compact" value as `.list`; other unknown values
     /// throw, so the tolerant decoders fall back to the default.

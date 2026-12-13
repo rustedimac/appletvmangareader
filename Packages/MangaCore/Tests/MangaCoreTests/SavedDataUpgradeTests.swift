@@ -184,7 +184,7 @@ enum SavedFormats {
         // 2026-12-08), and Server Name Off where "On Cover" was (removed
         // that day). Built on the content-levels fixture, so the newest
         // covers everything.
-        "appstate-v1-2026-12-08-see-all-list",
+        "appstate-v1-2026-12-12-see-all-list",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
