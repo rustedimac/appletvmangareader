@@ -49,6 +49,21 @@ final class BookPageBarUITests: XCTestCase {
 
     // MARK: Tests
 
+    /// BOK-23: a swipe left turns to the next page, a swipe right back; a
+    /// short drag springs back and stays.
+    func testSwipeTurnsPages() {
+        launch()
+        wait(page, "value BEGINSWITH '1.1'")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '1.2'")
+        page.swipeRight()
+        wait(page, "value BEGINSWITH '1.1'")
+        let middle = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: -30, dy: 0)),
+                     withVelocity: .slow, thenHoldForDuration: 0.1)
+        wait(page, "value BEGINSWITH '1.1'")
+    }
+
     /// Chapters: Previous Chapter is off on the first chapter, Next Chapter
     /// moves on and the panel stays open to step again.
     func testChaptersPanelPreviousAndNext() {

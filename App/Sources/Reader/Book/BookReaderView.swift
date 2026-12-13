@@ -137,6 +137,9 @@ struct BookReaderView: View {
                     // reader (docs/CONTROLS.md, "Closing and going back").
                     .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
                                                 && session.note == nil && !session.isPictureZoomed) { closeBook() }
+                    // Sideways swipes turn, the page sliding with the finger.
+                    .bookSwipeToTurn(session: session, isEnabled: !session.isMenuPresented && session.panel == nil
+                                                && session.note == nil && !session.isPictureZoomed)
                     .ignoresSafeArea()
                     #endif
                 #if os(iOS)
