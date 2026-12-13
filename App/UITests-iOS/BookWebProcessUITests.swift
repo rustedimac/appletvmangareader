@@ -1,0 +1,49 @@
+import XCTest
+
+/// iOS may end WebKit's page process while the app is in the background.
+/// The book page then loads again at the same place instead of staying
+/// blank (`BookWebSection.onProcessEnded`). `-bookWebKillInBackground`
+/// (debug builds) ends the page's process whenever the app goes to the
+/// background.
+final class BookWebProcessUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 10,
+                      file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
+                       "\(element) never matched \(format)", file: file, line: line)
+    }
+
+    func testPageComesBackAfterTheWebProcessEnds() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookLong", "-bookWebKillInBackground"]
+        app.launch()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
+        wait(page, "label != ''")
+        // Move a few pages in, so the place in the section is checked too.
+        for _ in 0..<6 where (page.value as? String) != "1.3" {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        let value = page.value as? String
+        let text = page.label
+        XCTAssertFalse(text.isEmpty, "No page text before the background")
+
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        app.activate()
+
+        wait(page, "label != ''", timeout: 15)
+        XCTAssertEqual(page.value as? String, value, "The page moved after its process ended")
+        XCTAssertEqual(page.label, text, "A different page came back after its process ended")
+    }
+}
