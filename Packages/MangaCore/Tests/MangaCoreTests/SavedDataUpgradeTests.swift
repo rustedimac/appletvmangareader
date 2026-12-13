@@ -544,8 +544,6 @@ final class SavedDataUpgradeTests: XCTestCase {
         }
     }
 
-    /// Fails when the code saves a field the newest fixture doesn't have:
-    /// add a new fixture with it (see the top of this file).
     /// The server dates on a saved series (Newly Added, Newly Updated)
     /// come back after a restart: the summary's own decoder reads them.
     func testSeriesServerDatesSurviveARestart() throws {
@@ -559,6 +557,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
     }
 
+    /// Fails when the code saves a field the newest fixture doesn't have:
+    /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
         let data = try SavedJSON.load(SavedFormats.newestAppState)
         let (state, _) = try decodeState(data)

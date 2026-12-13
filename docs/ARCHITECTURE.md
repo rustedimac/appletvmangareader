@@ -920,7 +920,9 @@ tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
 else the newest chapter date; `serverAddedDate` is Kavita's `created` or
 Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
-listed series, so Lists sort by Newly Updated and Newly Added too. The
+listed series, so Lists sort by Newly Updated and Newly Added too; a list
+sorted by either reloads its series that aren't favorites when its page
+opens, at most once an hour each (`AppModel.refreshListDates`). The
 Library sort menu uses the same two names for the server's own sorts.
 
 UI tests: `-uiTesting -demoServers -demoFavorites` seeds four favorites with

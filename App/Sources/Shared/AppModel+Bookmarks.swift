@@ -154,8 +154,42 @@ extension AppModel {
         let profile = activeProfile.id
         let stale = state.favoritesNeedingRefresh(profile: profile, maxAge: maxAge)
         guard !stale.isEmpty else { return }
-        let refs = stale.map(\.series.ref)
-        let details = await withTaskGroup(of: SeriesDetail?.self, returning: [SeriesDetail].self) { group in
+        let details = await loadDetails(stale.map(\.series.ref))
+        // Series that failed to load still count as refreshed for a while,
+        // so an offline server isn't asked again on every visit.
+        update { s in
+            for detail in details { s.updateFavorite(from: detail, profile: profile) }
+            for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) {
+                s.markFavoriteRefreshed(f.series.ref, profile: profile)
+            }
+        }
+    }
+
+    /// Reloads series detail for a list's series that aren't favorites
+    /// (favorites refresh with `refreshStaleFavorites`) and weren't
+    /// reloaded in the last hour, while the list is sorted by Newly
+    /// Updated or Newly Added: their saved dates come from when they were
+    /// added or last opened, and a new chapter since would sort wrong.
+    func refreshListDates(_ id: UUID, maxAge: TimeInterval = 3600, now: Date = Date()) async {
+        guard [.latestChapter, .serverAdded].contains(listSort(id).key) else { return }
+        await refreshStaleFavorites(maxAge: maxAge)
+        let profile = activeProfile.id
+        let refs = state.visibleReadingListEntries(id, profile: profile).map(\.series.ref).filter { ref in
+            !isFavorite(ref) && (listedSeriesRefreshedAt[ref].map { now.timeIntervalSince($0) > maxAge } ?? true)
+        }
+        guard !refs.isEmpty else { return }
+        // Asked once an hour even when a server doesn't answer.
+        for ref in refs { listedSeriesRefreshedAt[ref] = now }
+        let details = await loadDetails(refs)
+        guard !details.isEmpty else { return }
+        update { s in
+            for detail in details { s.refreshListedSeriesDates(from: detail, profile: profile) }
+        }
+    }
+
+    /// Series detail for `refs`, four at a time; ones that fail are left out.
+    private func loadDetails(_ refs: [SeriesRef]) async -> [SeriesDetail] {
+        await withTaskGroup(of: SeriesDetail?.self, returning: [SeriesDetail].self) { group in
             var nextIndex = 0
             while nextIndex < min(4, refs.count) {
                 let ref = refs[nextIndex]
@@ -172,14 +206,6 @@ extension AppModel {
                 }
             }
             return loaded
-        }
-        // Series that failed to load still count as refreshed for a while,
-        // so an offline server isn't asked again on every visit.
-        update { s in
-            for detail in details { s.updateFavorite(from: detail, profile: profile) }
-            for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) {
-                s.markFavoriteRefreshed(f.series.ref, profile: profile)
-            }
         }
     }
 }
