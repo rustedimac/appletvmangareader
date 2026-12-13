@@ -48,6 +48,13 @@ final class PageSwipeTests: XCTestCase {
         XCTAssertEqual(PageSwipe.pitch(toward: .right, current: 0...0, neighbor: 10...10), 1)
     }
 
+    func testPagesJoinOnlyWhereArtMeetsArt() {
+        XCTAssertTrue(PageSwipe.joins(currentEdgeBlank: false, neighborEdgeBlank: false))
+        XCTAssertFalse(PageSwipe.joins(currentEdgeBlank: true, neighborEdgeBlank: false))
+        XCTAssertFalse(PageSwipe.joins(currentEdgeBlank: false, neighborEdgeBlank: true))
+        XCTAssertFalse(PageSwipe.joins(currentEdgeBlank: false, neighborEdgeBlank: nil))
+    }
+
     func testCatchUsesThePitch() {
         // Sliding toward a narrow neighbor 918 away, caught at -600: past
         // halfway, so the turn happens; the new page is held 318 right.
