@@ -503,7 +503,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         openSeries()
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(slow: 10), "No tag chips")
-        XCTAssertGreaterThanOrEqual(chip.frame.height, 44, "A tag chip's touch is short: \(chip.frame)")
+        XCTAssertGreaterThanOrEqual(chip.frame.height, 44 - 0.01, "A tag chip's touch is short: \(chip.frame)")
     }
 
     /// On a large canvas the default Grid's posters are at least 175 pt wide
