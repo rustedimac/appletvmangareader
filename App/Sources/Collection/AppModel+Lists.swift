@@ -180,7 +180,13 @@ extension AppModel {
     /// Puts a series in a list or takes it out. Never touches Favorites.
     func setSeries(_ series: SeriesSummary, inList id: UUID, _ member: Bool) {
         let profile = activeProfile.id
+        let old = state.readingList(id, profile: profile)
         update { $0.setSeries(series, inReadingList: id, member, profile: profile) }
+        if let old, !member, old.contains(series.ref) {
+            offerUndo("Removed from \u{201C}\(old.name)\u{201D}") { [weak self] in
+                self?.update { $0.restoreReadingList(old, series: series, profile: profile) }
+            }
+        }
     }
 
     /// The cleaned name, numbered when another list (not `id`) has it.

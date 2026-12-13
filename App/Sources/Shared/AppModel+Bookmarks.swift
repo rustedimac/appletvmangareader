@@ -43,14 +43,30 @@ extension AppModel {
         }
     }
 
-    func removeBookmark(_ bookmark: Bookmark) {
+    /// Removes a bookmark (its note goes with it). `undoable` offers Undo,
+    /// for the Remove Bookmark menu items; the reader's bookmark toggle
+    /// doesn't need one.
+    func removeBookmark(_ bookmark: Bookmark, undoable: Bool = false) {
         let profile = activeProfile.id
         update { $0.setBookmark(bookmark, false, profile: profile) }
+        if undoable {
+            offerUndo("Removed the bookmark") { [weak self] in self?.restoreBookmark(bookmark, profile: profile) }
+        }
         guard !bookmark.needsUpload, let client = bookmarkClient(for: bookmark.series.ref) else { return }
         let remaining = bookmarks(for: bookmark.series.ref)
         guard BookmarkSync.shouldSendRemoval(of: bookmark, remaining: remaining,
                                              granularity: client.bookmarkGranularity) else { return }
         Task { try? await client.setBookmark(false, bookmark) }
+    }
+
+    /// Undo for Remove Bookmark: it comes back with its note, and goes to
+    /// the server again when the series syncs bookmarks.
+    private func restoreBookmark(_ bookmark: Bookmark, profile: UUID) {
+        var restored = bookmark
+        let client = profile == activeProfile.id ? bookmarkClient(for: bookmark.series.ref) : nil
+        if client != nil { restored.needsUpload = true }
+        update { $0.setBookmark(restored, true, profile: profile) }
+        if let client { Task { await uploadPending([restored], client: client) } }
     }
 
     /// The client to sync a series' bookmarks with, or nil to keep them local.

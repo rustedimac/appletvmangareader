@@ -8,7 +8,11 @@ extension AppModel {
     /// Removes a series from History until it's read again.
     func hideFromHistory(_ ref: SeriesRef) {
         let profile = activeProfile.id
+        let old = state.hiddenFromHistory(ref, profile: profile)
         update { $0.hideFromHistory(ref, profile: profile) }
+        offerUndo("Removed from History") { [weak self] in
+            self?.update { $0.setHiddenFromHistory(ref, at: old, profile: profile) }
+        }
     }
 
     /// Settings > Clear History & Stats.

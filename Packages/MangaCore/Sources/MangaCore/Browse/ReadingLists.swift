@@ -666,6 +666,18 @@ public extension AppState {
         }
     }
 
+    /// Undo for Remove from List: the list goes back as it was, with the
+    /// series in its old place.
+    mutating func restoreReadingList(_ list: ReadingList, series: SeriesSummary, profile: UUID) {
+        mutateReadingLists(profile, now: nil) { lists in
+            guard let i = lists.lists.firstIndex(where: { $0.id == list.id }) else { return }
+            var saved = series
+            saved.feedDate = nil
+            lists.series[series.ref.storageKey] = saved
+            lists.lists[i] = list
+        }
+    }
+
     /// Moves a series within its list to just before `other`; nil moves it
     /// to the end. Callers pass the neighbour as shown, so series hidden
     /// from the profile keep their places.
