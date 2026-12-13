@@ -607,8 +607,9 @@ hold the accessors.
   libraries/categories' styles applied. The reader menu's "Reset to Default"
   goes back to that.
 - **Right-to-left grids.** `SeriesGrid(rightToLeft:)` flips the grid's layout
-  direction (posters keep left-to-right text). `GridOrder.automatic` is right
-  to left only when the library's style is Right to Left.
+  direction (posters keep left-to-right text). Shelf Direction defaults to
+  Left to Right (`LibraryDefaults.gridOrder`); `GridOrder.automatic` (Match
+  Reading) is right to left when the library reads right to left.
 - **Poster badges.** `PosterBadges(series:)`: Kavita gets a page progress
   bar and "N pages" (its `unreadCount` is pages, too big for a badge);
   Suwayomi grids get unread chapters, a progress bar and "N chapters"; a

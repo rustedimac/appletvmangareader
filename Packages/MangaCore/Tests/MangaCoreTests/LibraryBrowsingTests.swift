@@ -236,13 +236,27 @@ final class LibrarySortTests: XCTestCase {
         XCTAssertEqual(LibraryReadingStyle.vertical.apply(to: .default).mode, .webtoon)
         XCTAssertEqual(LibraryReadingStyle.leftToRight.apply(to: .default).direction, .leftToRight)
 
-        XCTAssertFalse(LibraryOptions().gridIsRightToLeft(defaultDirection: .leftToRight))
-        XCTAssertTrue(LibraryOptions().gridIsRightToLeft(defaultDirection: .rightToLeft),
-                      "My Default matches the profile's direction")
+        XCTAssertFalse(LibraryOptions().gridIsRightToLeft(defaultDirection: .rightToLeft),
+                       "unset grids fill from the top left, even for manga (John, 2026-12-13)")
+        let match = LibraryOptions(gridOrder: .automatic)
+        XCTAssertFalse(match.gridIsRightToLeft(defaultDirection: .leftToRight))
+        XCTAssertTrue(match.gridIsRightToLeft(defaultDirection: .rightToLeft),
+                      "Match Reading on My Default follows the profile's direction")
         XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
         XCTAssertFalse(LibraryOptions(readingStyle: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
         XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
         XCTAssertTrue(LibraryOptions(readingStyle: .leftToRight, gridOrder: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
+    }
+
+    /// Older builds saved nothing for Match Reading; it now loads as Left to
+    /// Right, and a picked Match Reading is saved so it stays.
+    func testShelfDirectionDefaultsToLeftToRight() throws {
+        XCTAssertEqual(LibraryDefaults.default.gridOrder, .leftToRight)
+        let old = try JSONDecoder().decode(LibraryDefaults.self, from: Data("{}".utf8))
+        XCTAssertEqual(old.gridOrder, .leftToRight)
+        let match = LibraryDefaults(gridOrder: .automatic)
+        XCTAssertEqual(try JSONDecoder().decode(LibraryDefaults.self, from: JSONEncoder().encode(match)), match)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(LibraryDefaults.default), as: UTF8.self), "{}")
     }
 
     func testDictatedSearchLosesPunctuation() {
