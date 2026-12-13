@@ -50,6 +50,28 @@
     },
     {
       "group": "Japanese Look Up",
+      "title": "Korean meanings",
+      "by": "National Institute of Korean Language (한국어기초사전)",
+      "licence": "CC BY-SA 2.0 KR",
+      "text": "Korean meanings come from the Basic Korean Dictionary (한국어기초사전) by the National Institute of Korean Language. They are a separate download that keeps that licence.",
+      "id": "basic-korean-dictionary",
+      "links": [
+        {
+          "label": "Basic Korean Dictionary",
+          "url": "https://krdict.korean.go.kr"
+        },
+        {
+          "label": "CC BY-SA 2.0 KR",
+          "url": "https://creativecommons.org/licenses/by-sa/2.0/kr/"
+        }
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "opens": "dictionary-sources"
+    },
+    {
+      "group": "Japanese Look Up",
       "title": "Pitch accents",
       "by": "Uros O. (Kanjium)",
       "licence": "CC BY-SA 4.0",

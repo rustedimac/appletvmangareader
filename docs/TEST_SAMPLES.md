@@ -56,6 +56,7 @@ Status of every fixture and demo source (inventory 2026-12-06).
 | `Fixtures/FreeLibrary/ia_littlenemo_manifest.json` | Internet Archive IIIF manifest for Little Nemo (no images) | Public Domain Mark |
 | `Fixtures/FreeLibrary/peppercarrot_episodes.json` | Pepper&Carrot episode list (ep 1–2) | CC BY 4.0 |
 | `Fixtures/LookupDictionary/fixture.json`, `tools/learner-dict/testdata/*` | JMdict, KANJIDIC2, Kanjium, JLPT extracts | CC BY-SA 4.0 (see their NOTICE.md) |
+| `tools/learner-dict/testdata/krdict.json` | 7 entries of the Basic Korean Dictionary (KRDict, National Institute of Korean Language), only their English and Japanese equivalents kept | CC BY-SA 2.0 KR (see `testdata/NOTICE.md`) |
 | `Fixtures/libarchive/rar4.rar`, `rar5.rar`, `rar-overflow.rar` | libarchive's own test archives | BSD 2-clause |
 | `MangaCore/Demo/SampleBookFile.swift`, `App/Sources/Reader/Demo/DemoBook.swift` | Alice's Adventures in Wonderland text (1865) | Public domain |
 | `App/Resources/Tutorial/*.jpg` | Pepper&Carrot Ep 1 pages 1–3 | CC BY 4.0 (to be replaced, John) |
