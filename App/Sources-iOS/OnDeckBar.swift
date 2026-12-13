@@ -25,8 +25,10 @@ struct OnDeckBar: View {
     /// removed after the swipe and a new one starts fresh.
     @State private var leaving = false
     @State private var width: CGFloat = 0
-    /// Add to List > New List…'s name prompt.
-    @State private var listPrompt: ListNamePrompt?
+    /// Add to List > New List…'s name prompt. Hosted by `IOSMainTabs`, not
+    /// here: the prompt's keyboard hides the bar, which would take the
+    /// prompt with it.
+    @Binding var listPrompt: ListNamePrompt?
     /// A hold-menu action that failed (Download, Mark as Read).
     @State private var failure: OnDeckFailure?
     /// A hold-menu action is waiting on the server: a spinner shows.
@@ -60,7 +62,6 @@ struct OnDeckBar: View {
         .simultaneousGesture(swipe)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("onDeck")
-        .listNamePrompt($listPrompt)
         .alert(failure?.title ?? "", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
                presenting: failure) { _ in
             Button("OK", role: .cancel) {}

@@ -125,6 +125,24 @@ final class OnDeckUITests: XCTestCase {
                       "Go to Series didn't open the series page:\n\(app.debugDescription)")
     }
 
+    /// Add to List > New List…: the name prompt's keyboard hides the bar,
+    /// and the prompt stays (it's hosted outside the bar).
+    func testNewListPromptStays() {
+        launch(["-demoOnDeck"])
+        XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
+        bar.press(forDuration: 1.0)
+        let addToList = app.buttons["Add to List"]
+        XCTAssertTrue(addToList.waitForExistence(slow: 5), "No Add to List")
+        addToList.tap()
+        let new = element("listMenu.new")
+        XCTAssertTrue(new.waitForExistence(slow: 5), "No New List…")
+        new.tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No name prompt:\n\(app.debugDescription)")
+        sleep(2)
+        XCTAssertTrue(field.exists, "The name prompt closed by itself")
+    }
+
     func testMarkAsReadMovesOnAndUndoPutsItBack() {
         launch(["-demoOnDeck"])
         XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")

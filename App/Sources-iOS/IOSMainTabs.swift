@@ -41,6 +41,9 @@ struct IOSMainTabs: View {
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onDeckRoute: DeepLinkRoute?
+    /// The On Deck bar's Add to List > New List… prompt. Kept here, outside
+    /// the bar: its keyboard hides the bar.
+    @State private var onDeckListPrompt: ListNamePrompt?
     /// Where the bottom chrome is, measured, for the On Deck bar and the
     /// room each tab keeps at its end. Shared by reference, so each tab's
     /// screen redraws when it changes.
@@ -87,6 +90,7 @@ struct IOSMainTabs: View {
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.35), value: onDeckShown?.series)
             .task { DemoReadAloudPlayer.installIfAsked() }
+            .listNamePrompt($onDeckListPrompt)
             .fullScreenCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
@@ -118,7 +122,8 @@ struct IOSMainTabs: View {
     private func padOnDeck(_ entry: OnDeckEntry) -> some View {
         if bottom.padWidth > 0 {
             OnDeckBar(entry: entry, height: OnDeckMetrics.padHeight, onOpen: { openOnDeck(entry) },
-                      onOpenSeries: { openOnDeckSeries(entry) }, onDismiss: { dismissOnDeck() })
+                      onOpenSeries: { openOnDeckSeries(entry) }, onDismiss: { dismissOnDeck() },
+                      listPrompt: $onDeckListPrompt)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .frame(width: bottom.padWidth)
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
@@ -209,7 +214,8 @@ struct IOSMainTabs: View {
     /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(_ value: String, @ViewBuilder _ content: () -> Content) -> some View {
         TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
-                  onOpen: openOnDeck, onOpenSeries: openOnDeckSeries, onDismiss: dismissOnDeck, content: content()
+                  onOpen: openOnDeck, onOpenSeries: openOnDeckSeries, onDismiss: dismissOnDeck,
+                  listPrompt: $onDeckListPrompt, content: content()
                     .navigationResetTab(value)
                     // Inside the tab's safe area, so on iPhone it sits above
                     // the On Deck bar (John, 2026-12-07: Undo on top for its
@@ -249,6 +255,7 @@ private struct TabScreen<Content: View>: View {
     let onOpen: (OnDeckEntry) -> Void
     let onOpenSeries: (OnDeckEntry) -> Void
     let onDismiss: () -> Void
+    @Binding var listPrompt: ListNamePrompt?
     let content: Content
 
     @Environment(AppModel.self) private var model
@@ -283,7 +290,7 @@ private struct TabScreen<Content: View>: View {
         let dx = measured ? bar.midX - insetFrame.midX : 0
         let lift = measured ? bar.minY - insetFrame.maxY : 0
         return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
-                         onOpenSeries: { onOpenSeries(entry) }, onDismiss: onDismiss)
+                         onOpenSeries: { onOpenSeries(entry) }, onDismiss: onDismiss, listPrompt: $listPrompt)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .frame(width: max(width, 0))
             .offset(x: dx)

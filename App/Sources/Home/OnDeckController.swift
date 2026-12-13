@@ -135,7 +135,16 @@ extension AppModel {
         let chapter = chapters[index]
         let libraryID = entry.libraryID ?? detail.summary.libraryID
         let snapshot = progressSnapshot(entry.series)
-        try await markRead([chapter], in: entry.series, libraryID: libraryID)
+        // `markRead` marks it on this device before asking the server, so
+        // when only the server call fails (offline with sync on) the bar
+        // still moves on, Undo is still offered, and the error says the
+        // server didn't get it.
+        var serverError: Error?
+        do {
+            try await markRead([chapter], in: entry.series, libraryID: libraryID)
+        } catch {
+            serverError = error
+        }
         let profile = activeProfile.id
         let guest = isGuest
         // The bar moves on only if it still shows this chapter (nothing
@@ -151,15 +160,22 @@ extension AppModel {
             }
             Task { await self.restoreReadState(snapshot, chapters: [chapter], libraryID: libraryID) }
         }
+        if let serverError {
+            throw OnDeckError.serverMissed((serverError as? LocalizedError)?.errorDescription
+                                           ?? serverError.localizedDescription)
+        }
     }
 }
 
 enum OnDeckError: LocalizedError {
     case chapterGone
+    case serverMissed(String)
 
     var errorDescription: String? {
         switch self {
         case .chapterGone: return "This chapter is no longer on the server. Open the series to pick another."
+        case .serverMissed(let reason):
+            return "It's marked read on this device, but the server didn't get it: \(reason)"
         }
     }
 }
