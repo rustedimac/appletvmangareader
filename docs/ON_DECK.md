@@ -35,6 +35,8 @@ viewer to the bottom row right above the menu in a widget form."
   Forms, Lists or pushed pages. Its place follows the tab bar only once
   the tab bar settles for a layout (window and text size): following the
   tab bar's bounce on every tab tap made it shake (John, 2026-12-13).
+  The settled frame isn't re-read while the layout stays the same, so a tab
+  bar that minimizes on scroll (none does today) would need a new trigger.
 - **iPad** (floating menu, `IPadTabMenu`): always the left of the bottom row
   (John, 2026-12-05), on the menu's line and as tall as it, from the leading
   edge (`IPadTabMenuMetrics.edge`). Its width is the room up to the menu's

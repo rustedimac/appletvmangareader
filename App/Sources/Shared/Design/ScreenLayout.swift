@@ -301,14 +301,18 @@ private struct MarginRule: ViewModifier {
 /// with the soft scroll edge, so what scrolls under the floating glass is
 /// softened as under the tab bar (On Deck text had poster captions showing
 /// through it in landscape); before, plain safe-area padding.
+/// Branches on the OS only, never on the height: the room goes to 0 and
+/// back when On Deck's entry comes or goes and while the keyboard shows,
+/// and a different view there would rebuild the page (scroll position,
+/// state and a field's focus lost).
 private struct BottomClearance: ViewModifier {
     let height: CGFloat
 
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
-        if #available(iOS 26.0, *), height > 0 {
+        if #available(iOS 26.0, *) {
             content
-                .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .scrollEdgeEffectStyle(height > 0 ? .soft : .automatic, for: .bottom)
                 .safeAreaBar(edge: .bottom, spacing: 0) {
                     Color.clear.frame(height: height).allowsHitTesting(false)
                 }
