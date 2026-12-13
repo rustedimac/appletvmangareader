@@ -13,9 +13,9 @@ final class BookReaderUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch() {
+    private func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
         XCTAssertTrue(element("book.reader").waitForExistence(timeout: 15))
         XCTAssertTrue(page.waitForExistence(timeout: 15))
@@ -82,6 +82,15 @@ final class BookReaderUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertFalse(element("book.edge").exists)
         expectPage("1.1")
+    }
+
+    /// Time left at a fixed 30 s a screen (`-readerPace 30`): this
+    /// chapter and the whole book on the position line.
+    func testPositionLineShowsTimeLeft() {
+        launch(["-readerPace", "30"])
+        let line = app.staticTexts["book.position"]
+        wait(line, "label CONTAINS ' min left'")
+        XCTAssertTrue(line.label.contains(" in book"), line.label)
     }
 
     func testCrossesSectionsAndChapters() {

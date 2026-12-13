@@ -156,6 +156,16 @@ Suwayomi goes through the image readers; format labels don't apply.
     Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
     brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
     columns, Justify).
+  - Time left: each screen is timed until it is turned forward (skims
+    under 1 s and pauses over 3 min don't count; time behind the options
+    or a panel doesn't either), and the median is the profile's pace for
+    the series, kept on the device with the manga pace but in its own
+    bucket (`ReadingPaceBook.bookBucket`). The position line (and the top
+    bar's subtitle on iPhone/iPad) then adds "6 min left · 3 hr 40 min in
+    book": the rest of this section, and the rest of the book with
+    sections not laid out yet counted as the average of those that are
+    (`TimeLeft.bookScreensLeft`). Reading time for Stats is recorded
+    elsewhere.
   - Direction: books turn left to right unless Settings > Default Reader
     Settings > Book Direction says otherwise (`BookSettings.direction`);
     the reader's Direction row sets it for one series

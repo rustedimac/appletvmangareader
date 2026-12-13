@@ -223,6 +223,17 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertTrue(try JSONDecoder().decode(BookSettings.self, from: Data("{}".utf8)).dimsPictures)
     }
 
+    func testBookTimeLeftCountsUnlaidSectionsAsTheAverage() {
+        // On screen 2 of 10 in section 0 of 4; section 1 has 6, 2 and 3 unknown (avg 8).
+        XCTAssertEqual(TimeLeft.bookScreensLeft(section: 0, page: 1, pageCounts: [0: 10, 1: 6], sectionCount: 4), 8 + 6 + 8 + 8)
+        XCTAssertEqual(TimeLeft.bookScreensLeft(section: 1, page: 5, pageCounts: [0: 10, 1: 6], sectionCount: 2), 0)
+        XCTAssertNil(TimeLeft.bookScreensLeft(section: 0, page: 0, pageCounts: [:], sectionCount: 3))
+        var pace = ReadingPaceBook()
+        for _ in 0..<5 { pace.add(seconds: 20, pages: 1, series: "book|s", bucket: ReadingPaceBook.bookBucket, now: 0) }
+        XCTAssertEqual(pace.secondsPerPage(series: "book|s", bucket: ReadingPaceBook.bookBucket), 20)
+        XCTAssertNil(pace.secondsPerPage(series: "other", mode: .paged), "Books don't teach the manga pace")
+    }
+
     func testEPUBDeclaredLanguage() {
         let opf = Data("""
         <package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/">

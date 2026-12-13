@@ -62,6 +62,7 @@ final class BookReaderSession {
     private(set) var edge: ChapterEdge?
     var isMenuPresented = false {
         didSet {
+            if isMenuPresented != oldValue { paceCovered(isMenuPresented) }
             // The drawer opens on Settings next time (holding Play/Pause
             // means "reader options"); only Contents opens on Contents.
             if !isMenuPresented { menuPicker = nil; menuTab = .settings }
@@ -76,8 +77,17 @@ final class BookReaderSession {
     /// iPhone/iPad: the panel open above the bottom bar (`BookPageBar`).
     enum Panel: Equatable { case chapters, images }
     var panel: Panel? {
-        didSet { if panel == .images { loadGallery() } }
+        didSet {
+            if panel == .images { loadGallery() }
+            if (panel == nil) != (oldValue == nil) { paceCovered(panel != nil) }
+        }
     }
+
+    /// Reading pace (time left): each screen is timed until it's turned
+    /// forward (`BookReaderSession+Pace.swift`).
+    @ObservationIgnored var dwell = PageDwell()
+    @ObservationIgnored var paceBook = ReadingPaceBook()
+    @ObservationIgnored var paceNeedsSave = false
 
     enum GalleryState: Equatable { case idle, loading, loaded }
     /// The book's pictures in reading order, found section by section the
@@ -125,7 +135,7 @@ final class BookReaderSession {
     /// The text on the web page in view, for VoiceOver (iPhone and iPad).
     private(set) var webPageText = ""
 
-    @ObservationIgnored private let model: AppModel
+    @ObservationIgnored let model: AppModel
     @ObservationIgnored private let pipeline: any ImageLoading
     @ObservationIgnored private var viewport: CGSize = .zero
     @ObservationIgnored private var sections: [Int: BookSection] = [:]
@@ -156,6 +166,7 @@ final class BookReaderSession {
         self.chapter = start
         self.pipeline = pipeline
         self.settings = model.bookSettings
+        self.paceBook = ReaderPace.book(for: model, tutorial: false)
         BookFontLibrary.shared.activate(settings)
         #if os(iOS)
         // Compiled once and stored by WebKit; ready before the first page.
@@ -360,6 +371,7 @@ final class BookReaderSession {
     enum Start: Equatable { case beginning, end }
 
     func load(chapter: Chapter, at start: Start?) async {
+        dwell.reset()
         flushProgress()
         for task in fetches.values { task.cancel() }
         fetches = [:]
@@ -603,6 +615,7 @@ final class BookReaderSession {
             switch move {
             case .moved:
                 cursor = moved
+                notePaceTurn(forward: forward)
                 scheduleSave()
                 prefetchNeighbors()
                 return
@@ -623,6 +636,7 @@ final class BookReaderSession {
 
     /// Opens a table-of-contents entry.
     func jump(to entry: BookTOCEntry) async {
+        dwell.reset()
         guard await ensureLayout(entry.section), let layout = layouts[entry.section] else { return }
         pendingStart = nil
         let page = entry.anchor.flatMap { self.page(forAnchor: $0, inSection: entry.section) } ?? 0
@@ -650,6 +664,7 @@ final class BookReaderSession {
 
     /// Opens the place a slider position stands for.
     func jump(toPosition position: Double) async {
+        dwell.reset()
         guard loadState == .loaded, sectionCount > 0 else { return }
         let target = BookScrubber.target(position: position, sectionCount: sectionCount)
         guard await ensureLayout(target.section), let layout = layouts[target.section] else { return }
@@ -707,6 +722,7 @@ final class BookReaderSession {
 
     /// Opens the page a picture is on.
     func jump(to image: BookImageRef) async {
+        dwell.reset()
         guard loadState == .loaded, await ensureLayout(image.section), let layout = layouts[image.section] else { return }
         pendingStart = nil
         edge = nil
@@ -764,6 +780,7 @@ final class BookReaderSession {
 
     func close() {
         flushProgress()
+        savePace()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose {
             refreshedOnClose = true

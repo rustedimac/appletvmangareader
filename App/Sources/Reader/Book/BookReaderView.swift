@@ -51,7 +51,8 @@ struct BookReaderView: View {
     private func pageLabel(_ session: BookReaderSession) -> String? {
         let count = session.pageCount
         guard session.loadState == .loaded, session.edge == nil, count > 0 else { return nil }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        let page = "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
     }
     #endif
 
@@ -365,7 +366,8 @@ private struct BookPositionLine: View {
     private var label: String {
         let count = session.pageCount
         guard count > 0 else { return "\(session.percent)%" }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        let line = "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }
 
