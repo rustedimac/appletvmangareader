@@ -167,7 +167,7 @@ struct LookupMeaningNote<English: View>: View {
         .task(id: "\(lookup.target)|\(card.word)|\(card.senses.first?.glosses.first ?? "")|\(glossesFailed)") {
             availability = await LookupTranslation.availability(from: LookupTranslation.english, to: lookup.target)
             // Installed: translate right away, nothing to ask.
-            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded || glossesFailed,
+            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded || glossesFailed || lookup.isGuest,
                lookup.meaningTranslation == .none {
                 lookup.requestMeaningTranslation()
             }

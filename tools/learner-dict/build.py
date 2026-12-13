@@ -565,7 +565,10 @@ def build(args):
     if args.krdict:
         try:
             build_krdict(args, version)
-        except (ValueError, KeyError, TypeError, OSError, zipfile.BadZipFile) as error:
+        except Exception as error:  # any KRDict surprise skips Korean, never the Japanese build
+            partial = os.path.join(args.out, "learner-gloss-kor.sqlite")
+            if os.path.exists(partial):
+                os.remove(partial)
             print("::warning::KRDict could not be read (%s); Korean meanings not built this run" % error)
     if args.kanjivg is None:
         nearby = os.path.join(os.path.dirname(os.path.abspath(args.jmdict)), "kanjivg.xml")

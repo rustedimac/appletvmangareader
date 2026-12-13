@@ -197,7 +197,8 @@ final class LookupSession {
     var text: LookupText { LookupText(target) }
 
     @ObservationIgnored private let model: LookupModel
-    @ObservationIgnored private let isGuest: Bool
+    /// Guests never download, so their cards translate on the device instead.
+    @ObservationIgnored let isGuest: Bool
     @ObservationIgnored private var speech: AVSpeechSynthesizer?
     /// Where each page overlay sits on screen, for hit-testing a hold.
     @ObservationIgnored private var placements: [String: Placement] = [:]
