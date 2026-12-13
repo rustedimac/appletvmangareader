@@ -1,0 +1,92 @@
+import SwiftUI
+import UIKit
+import MangaCore
+
+/// What a hold on book text picked: the lines tinted, and once the finger
+/// lifts, a small glass menu above them (below when they're near the top):
+/// Copy, Look Up (the system dictionary) and Share. A tap anywhere else,
+/// a page turn or a new hold drops the pick.
+struct BookSelectionOverlay: View {
+    let session: BookReaderSession
+    let selection: BookTextSelection
+    /// The reader's size.
+    let size: CGSize
+    @State private var lookUp: String?
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(selection.rects.enumerated()), id: \.offset) { _, rect in
+                Rectangle()
+                    .fill(Color.accentColor.opacity(0.3))
+                    .frame(width: rect.width, height: rect.height)
+                    .position(x: rect.midX, y: rect.midY)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            if !session.isSelectingText {
+                menu
+                    .fixedSize()
+                    .position(menuCenter)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: session.isSelectingText)
+        .sheet(isPresented: Binding(get: { lookUp != nil }, set: { if !$0 { lookUp = nil } })) {
+            if let lookUp { BookDictionaryView(term: lookUp).ignoresSafeArea() }
+        }
+    }
+
+    private var menu: some View {
+        HStack(spacing: 0) {
+            button("Copy", id: "book.selection.copy") {
+                UIPasteboard.general.string = selection.text
+                session.clearTextSelection()
+            }
+            Divider().frame(height: Size.minTarget / 2)
+            button("Look Up", id: "book.selection.lookUp") { lookUp = selection.text }
+            Divider().frame(height: Size.minTarget / 2)
+            ShareLink(item: selection.text) { label("Share") }
+                .accessibilityIdentifier("book.selection.share")
+        }
+        .font(.subheadline.weight(.semibold))
+        .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+        .glassChrome(in: Capsule(), fallback: .ultraThinMaterial)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("book.selection.menu")
+    }
+
+    private func button(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { label(title) }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(id)
+    }
+
+    private func label(_ title: String) -> some View {
+        Text(title)
+            .padding(.horizontal, Space.m)
+            .frame(minHeight: Size.minTarget)
+            .contentShape(Rectangle())
+    }
+
+    /// Above the pick, or below it when there's no room; kept on screen.
+    private var menuCenter: CGPoint {
+        let bounds = selection.bounds
+        let half = Size.minTarget / 2
+        let gap = Space.s + half
+        let above = bounds.minY - gap
+        let y = above - half > Space.xl ? above : bounds.maxY + gap
+        let x = min(max(bounds.midX, 120), max(120, size.width - 120))
+        return CGPoint(x: x, y: min(y, size.height - Space.xl - half))
+    }
+}
+
+/// The system dictionary for a word or phrase.
+private struct BookDictionaryView: UIViewControllerRepresentable {
+    let term: String
+
+    func makeUIViewController(context: Context) -> UIReferenceLibraryViewController {
+        UIReferenceLibraryViewController(term: term)
+    }
+
+    func updateUIViewController(_ controller: UIReferenceLibraryViewController, context: Context) {}
+}

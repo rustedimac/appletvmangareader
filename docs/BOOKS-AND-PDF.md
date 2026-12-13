@@ -338,6 +338,15 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   TextKit pages and right-to-left books turn on release.
   The direction is decided at the first move, so a swipe down still
   closes the book.
+- **Hold to pick text** (`BookTextSelection.swift`, `BookSelectionMenu.swift`).
+  A hold on text (0.45 s; a recognizer on the window, like the picture
+  zoom's, that never begins on a picture) picks the word under the finger
+  with WebKit's word breaking; dragging on stretches the pick from that
+  word. The page script returns the text and its line boxes, which the
+  reader tints itself. On lift a glass menu sits above the lines: Copy,
+  Look Up (the system dictionary) and Share. A tap, a page turn or a new
+  hold drops the pick; while a finger holds text, swipes don't turn or
+  close.
 - **VoiceOver.** `book.page` reads the text on the screen page. Each
   picture on it is its own element over the page (`book.picture.<n>`, the
   book's description or "Picture"); activating it opens the picture viewer.

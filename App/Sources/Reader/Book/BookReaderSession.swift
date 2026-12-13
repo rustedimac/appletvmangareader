@@ -175,6 +175,12 @@ final class BookReaderSession {
     private(set) var webLinks: [BookWebLink] = []
     /// A web address a tapped link goes to, waiting for a yes.
     var webLink: URL?
+    /// Text picked by a hold (`BookTextSelection`), with the Copy menu.
+    var textSelection: BookTextSelection?
+    /// A finger is holding text now (no page turns, no menu yet).
+    var isSelectingText = false
+    /// When the hold that picked text let go: the lift is no tap.
+    @ObservationIgnored var selectionEndedAt = Date.distantPast
     /// Opens a picture on the page in view in the viewer (VoiceOver's
     /// "View Picture"); the reader sets it.
     @ObservationIgnored var openPicture: ((BookWebPicture) -> Void)?
@@ -1167,6 +1173,7 @@ extension BookReaderSession {
         let page = min(cursor.page, max(0, web.pageCount - 1))
         web.show(pageNow: page)
         webStage.show(web.webView)
+        clearTextSelection()
         webPictures = []
         webLinks = []
         webShowToken += 1

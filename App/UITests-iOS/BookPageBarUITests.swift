@@ -64,6 +64,32 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
     }
 
+    /// BOK-24: a hold on text picks the word, dragging stretches it, and
+    /// the menu shows on lift; Copy puts it on the pasteboard and drops
+    /// the pick; a tap drops it without turning.
+    func testHoldPicksTextToCopy() {
+        launch()
+        wait(page, "value BEGINSWITH '1.1'")
+        let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45))
+        start.press(forDuration: 0.8, thenDragTo: start.withOffset(CGVector(dx: 80, dy: 0)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        let menu = element("book.selection.menu")
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No menu after a hold:\n\(app.debugDescription)")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "book-selection"
+        shot.lifetime = .keepAlways
+        add(shot)
+        wait(page, "value BEGINSWITH '1.1'")
+        element("book.selection.copy").tap()
+        wait(menu, "exists == false")
+
+        start.press(forDuration: 0.8)
+        XCTAssertTrue(menu.waitForExistence(slow: 5))
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        wait(menu, "exists == false")
+        wait(page, "value BEGINSWITH '1.1'")
+    }
+
     /// Chapters: Previous Chapter is off on the first chapter, Next Chapter
     /// moves on and the panel stays open to step again.
     func testChaptersPanelPreviousAndNext() {
