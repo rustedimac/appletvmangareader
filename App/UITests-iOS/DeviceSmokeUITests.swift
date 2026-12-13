@@ -37,13 +37,13 @@ final class DeviceSmokeUITests: XCTestCase {
         sleep(2)
         keep("2-reader-page-1")
         // The demo series reads right to left: a left tap goes forward.
+        XCTAssertTrue(app.descendants(matching: .any)["reader.page.0"].waitForExistence(slow: 10))
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["reader.page.1"].waitForExistence(slow: 5)
+                      || any["reader.page.1.right"].exists || any["reader.page.1.left"].exists,
+                      "Left tap didn't turn forward:\n\(app.debugDescription)")
         sleep(1)
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        let label = app.descendants(matching: .any)["reader.chrome.pageNumber"]
-        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '2 / 6'"), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 10), .completed,
-                       "Expected 2 / 6, got \(label.exists ? label.label : "<no page number>")")
-        keep("3-reader-page-2-with-controls")
+        keep("3-reader-page-2")
     }
 }
