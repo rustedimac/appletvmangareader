@@ -538,6 +538,8 @@ extension SeriesSummary {
         feedDate = c.tolerant(.feedDate)
         unreadChapters = c.tolerant(.unreadChapters)
         authors = c.tolerant(.authors)
+        serverAddedAt = c.tolerant(.serverAddedAt)
+        latestChapterAt = c.tolerant(.latestChapterAt)
     }
 }
 
