@@ -58,6 +58,31 @@ final class OnDeckTests: XCTestCase {
         XCTAssertEqual(resolved.push.map(\.chapterID), ["c3"])
     }
 
+    /// An offline Mark Previous as Read queues many finished marks: none is
+    /// dropped for room, and a page change queued before stays too.
+    func testFinishedMarksDontPushOutQueuedPages() {
+        let profile = UUID()
+        var state = AppState()
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        state.queuePending(PendingProgress(chapterID: "c50", page: 7, completed: false, at: start), for: ref, profile: profile)
+        for n in 1...40 {
+            state.queuePending(PendingProgress(chapterID: "c\(n)", page: 19, completed: true, at: start.addingTimeInterval(1)),
+                               for: ref, profile: profile)
+        }
+        let pending = state.pending(ref, profile: profile)
+        XCTAssertEqual(pending.count, 41)
+        XCTAssertTrue(pending.contains { $0.chapterID == "c50" && $0.page == 7 })
+        // Page changes alone still keep only the newest 30.
+        for n in 51...90 {
+            state.queuePending(PendingProgress(chapterID: "c\(n)", page: 1, completed: false, at: start.addingTimeInterval(2)),
+                               for: ref, profile: profile)
+        }
+        let after = state.pending(ref, profile: profile)
+        XCTAssertEqual(after.filter { !$0.completed }.count, AppState.maxPendingPerSeries)
+        XCTAssertEqual(after.filter(\.completed).count, 40)
+        XCTAssertFalse(after.contains { $0.chapterID == "c50" })
+    }
+
     func testNumberedChapters() {
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Whatever", number: 12), chapterCount: 40, page: 3, pageCount: 30),
                        "Chapter 12")
