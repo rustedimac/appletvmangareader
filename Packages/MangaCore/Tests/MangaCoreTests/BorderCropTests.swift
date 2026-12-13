@@ -34,6 +34,30 @@ final class BorderCropTests: XCTestCase {
         XCTAssertEqual(c.bottom, 9.0 / 300, accuracy: 1e-9)
     }
 
+    func testBlankSidesTellMarginFromArt() {
+        // Art bleeds off the right edge; white paper on the left.
+        let bleedRight = page(200, 300, background: 255, content: (20, 30, 180, 240))
+        XCTAssertEqual(BorderCropDetector.blankSides(luma: bleedRight, width: 200, height: 300),
+                       PageSides(left: true, right: false))
+        // Black paper on both sides.
+        let black = page(200, 300, background: 0, content: (40, 0, 120, 300), art: 200)
+        XCTAssertEqual(BorderCropDetector.blankSides(luma: black, width: 200, height: 300),
+                       PageSides(left: true, right: true))
+        // Full-bleed art, and a 1-pixel scanner sliver, count as art.
+        let sliver = page(200, 300, background: 255, content: (1, 0, 199, 300))
+        XCTAssertEqual(BorderCropDetector.blankSides(luma: sliver, width: 200, height: 300), .none)
+        // Pale art isn't paper; off-white paper is.
+        let pale = page(200, 300, background: 220, content: nil)
+        XCTAssertEqual(BorderCropDetector.blankSides(luma: pale, width: 200, height: 300), .none)
+        let offWhite = page(200, 300, background: 236, content: (20, 0, 180, 300))
+        XCTAssertEqual(BorderCropDetector.blankSides(luma: offWhite, width: 200, height: 300),
+                       PageSides(left: true, right: false))
+        // A blank page is margin on both sides.
+        let blank = page(200, 300, background: 255, content: nil)
+        XCTAssertEqual(BorderCropDetector.blankSides(luma: blank, width: 200, height: 300),
+                       PageSides(left: true, right: true))
+    }
+
     func testFullBleedArtIsLeftAlone() {
         let px = page(200, 300, background: 120, content: nil)
         XCTAssertEqual(BorderCropDetector.detect(luma: px, width: 200, height: 300), .zero)
