@@ -146,4 +146,16 @@ final class ProgressPercentTests: XCTestCase {
         XCTAssertFalse(try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"showsProgressPercent":"x"}"#.utf8))
             .showsProgressPercent, "bad values fall back to off")
     }
+
+    /// The favorite heart on posters: on by default, saved only when off
+    /// (John, 2026-12-13).
+    func testFavoriteMarkIsOnByDefaultAndSavedOnlyWhenOff() throws {
+        XCTAssertTrue(BrowsePreferences().showsFavoriteMark)
+        XCTAssertTrue(try JSONDecoder().decode(BrowsePreferences.self, from: Data("{}".utf8)).showsFavoriteMark)
+        var prefs = BrowsePreferences()
+        prefs.showsFavoriteMark = false
+        let data = try JSONEncoder().encode(prefs)
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), #"{"showsFavoriteMark":false}"#)
+        XCTAssertFalse(try JSONDecoder().decode(BrowsePreferences.self, from: data).showsFavoriteMark)
+    }
 }
