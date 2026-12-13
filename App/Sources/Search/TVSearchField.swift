@@ -18,12 +18,14 @@ import UIKit
 /// a recent or a suggestion picked, the 100 character limit), never while
 /// a syllable is being built.
 ///
-/// `content` is hosted in a UIKit controller of its own, so it gets this
-/// view's environment, but a `NavigationLink` inside it can't reach the
-/// NavigationStack: posters open through `openSeriesFromPoster`, which the
-/// caller sets.
+/// `content` is hosted in a UIKit controller of its own, so it gets the
+/// app's environment values (`hosted`), but a `NavigationLink` inside it
+/// can't reach the NavigationStack: posters open through
+/// `openSeriesFromPoster`, which the caller sets.
 struct TVSearchField<Content: View>: UIViewControllerRepresentable {
     @Binding var text: String
+    @Environment(AppModel.self) private var model
+    @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
     let prompt: String
     let onSubmit: () -> Void
     let content: Content
@@ -38,8 +40,8 @@ struct TVSearchField<Content: View>: UIViewControllerRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
-    func makeUIViewController(context: Context) -> UISearchContainerViewController {
-        let host = UIHostingController(rootView: hosted(context))
+    func makeUIViewController(context: Context) -> UIViewController {
+        let host = ResultsHost(rootView: hosted(context))
         host.view.backgroundColor = .clear
         let search = UISearchController(searchResultsController: host)
         search.searchResultsUpdater = context.coordinator
@@ -50,10 +52,22 @@ struct TVSearchField<Content: View>: UIViewControllerRepresentable {
         context.coordinator.host = host
         context.coordinator.search = search
         context.coordinator.lastReported = text
-        return UISearchContainerViewController(searchController: search)
+        // The search controller presents itself into the superview of the
+        // container's view. Returned bare, that superview is SwiftUI's
+        // host, which hides the presented field and page from
+        // accessibility (UI tests found neither). Under a parent of ours,
+        // the presentation stays inside the view SwiftUI hosts.
+        let parent = UIViewController()
+        let container = UISearchContainerViewController(searchController: search)
+        parent.addChild(container)
+        container.view.frame = parent.view.bounds
+        container.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        parent.view.addSubview(container.view)
+        container.didMove(toParent: parent)
+        return parent
     }
 
-    func updateUIViewController(_ container: UISearchContainerViewController, context: Context) {
+    func updateUIViewController(_ controller: UIViewController, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
         coordinator.host?.rootView = hosted(context)
@@ -79,13 +93,58 @@ struct TVSearchField<Content: View>: UIViewControllerRepresentable {
         return field(in: bar)?.markedTextRange != nil
     }
 
+    /// The page with this view's environment: the app's own values only.
+    /// A copy of the whole environment (`\.self`) also carried SwiftUI's
+    /// internal values from the outer host into this one, and a List under
+    /// them (recents, suggestions) dropped out of the accessibility tree.
+    /// Colour scheme and the like come with the window, as for any
+    /// UIHostingController.
     private func hosted(_ context: Context) -> AnyView {
-        AnyView(content.environment(\.self, context.environment))
+        let env = context.environment
+        return AnyView(content
+            .environment(model)
+            .environment(navigationReset)
+            .environment(\.playSeries, env.playSeries)
+            .environment(\.openSeriesQuery, env.openSeriesQuery)
+            .environment(\.openSeriesFromPoster, env.openSeriesFromPoster)
+            .environment(\.navigationResetTab, env.navigationResetTab)
+            .environment(\.imagePipeline, env.imagePipeline)
+            .environment(\.posterWidth, env.posterWidth)
+            .environment(\.currentReadingList, env.currentReadingList)
+            .environment(\.settingsNavigator, env.settingsNavigator)
+            .environment(\.settingsRowsOutsideForm, env.settingsRowsOutsideForm)
+            .environment(\.contentMargin, env.contentMargin)
+            .environment(\.isGroupedPage, env.isGroupedPage)
+            .environment(\.isLargeCanvas, env.isLargeCanvas)
+            .environment(\.tabBarNamesScreen, env.tabBarNamesScreen)
+            .environment(\.hidesTabRootTitle, env.hidesTabRootTitle)
+            .environment(\.isTabRoot, env.isTabRoot))
+    }
+
+    /// Hands the page's scroll view (it changes with the step: a List, a
+    /// ScrollView) to the search controller, which then scrolls the field
+    /// and keyboard away with it, as `.searchable` did. Without it the
+    /// keyboard folds up as soon as focus leaves it, and scrolling back to
+    /// the top (Back) doesn't bring it back.
+    final class ResultsHost: UIHostingController<AnyView> {
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            let scroll = Self.firstScrollView(in: view)
+            if contentScrollView(for: .top) !== scroll { setContentScrollView(scroll, for: .top) }
+        }
+
+        private static func firstScrollView(in view: UIView) -> UIScrollView? {
+            for sub in view.subviews {
+                if let scroll = sub as? UIScrollView { return scroll }
+                if let found = firstScrollView(in: sub) { return found }
+            }
+            return nil
+        }
     }
 
     final class Coordinator: NSObject, UISearchResultsUpdating, UISearchBarDelegate {
         var parent: TVSearchField
-        weak var host: UIHostingController<AnyView>?
+        weak var host: ResultsHost?
         weak var search: UISearchController?
         /// The field's text as last reported to `text` (or written to the
         /// field by the app).
