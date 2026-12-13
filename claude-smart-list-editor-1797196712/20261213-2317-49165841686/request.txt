@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: SmartListEditorUITests/testRulesPagesInLightAndDark
+Commit: c606c30a67a9b92bf277a78b0e7fd4f6c7dc74b4
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49165841686
+Tests passed: no (exit 65)
