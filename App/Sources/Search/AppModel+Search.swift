@@ -8,7 +8,14 @@ extension AppModel {
     var searchPreferences: SearchPreferences { state.searchPreferences(profile: activeProfile.id) }
 
     /// The recent list to show: none in a guest session or when it is off.
-    var recentSearches: [RecentSearch] { isGuest ? [] : searchPreferences.recents }
+    /// A series entry shows only while the profile may see it now: a
+    /// filter tightened since (or a server not loaded yet) leaves it out.
+    var recentSearches: [RecentSearch] {
+        guard !isGuest else { return [] }
+        return searchPreferences.recents.filter { entry in
+            entry.series.map { contentLevel(of: $0) == .visible } ?? true
+        }
+    }
 
     /// Puts an entry first in the recent list. Skipped for a guest, and for
     /// anything the profile may only open with the PIN.
