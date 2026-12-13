@@ -128,7 +128,7 @@ final class TrackerAuthTests: XCTestCase {
 
     func testAcceptsOnlyItsOwnFreshResult() throws {
         let a = TrackerSignIn(service: .aniList, returnTo: .app, now: start, nonce: "N")
-        let url = URL(string: "mangareader-tracker://callback#access_token=tok&token_type=Bearer&expires_in=31536000&state=anilist.N.app")!
+        let url = URL(string: "atoreader-tracker://callback#access_token=tok&token_type=Bearer&expires_in=31536000&state=anilist.N.app")!
         let params = TrackerSignIn.parameters(in: url)
         XCTAssertEqual(try a.accept(params, now: start.addingTimeInterval(30)),
                        .token(TrackerToken(accessToken: "tok", expiresAt: start.addingTimeInterval(30 + 31_536_000))))
@@ -141,7 +141,7 @@ final class TrackerAuthTests: XCTestCase {
         XCTAssertThrowsError(try a.accept(["code": "c", "state": "myanimelist.N.app"], now: start))
 
         let m = TrackerSignIn(service: .myAnimeList, returnTo: .app, now: start, nonce: "M")
-        let mp = TrackerSignIn.parameters(in: URL(string: "mangareader-tracker://callback?code=xyz&state=myanimelist.M.app")!)
+        let mp = TrackerSignIn.parameters(in: URL(string: "atoreader-tracker://callback?code=xyz&state=myanimelist.M.app")!)
         XCTAssertEqual(try m.accept(mp, now: start), .code("xyz"))
     }
 
@@ -493,6 +493,35 @@ final class TrackerPhoneSignInTests: XCTestCase {
         XCTAssertEqual(post, 405)
         XCTAssertEqual(calls, 0)
     }
+
+    #if canImport(Network)
+    /// Only the first callback of an attempt signs in; a second one (a
+    /// replay, or someone else with the page's code) is turned down.
+    func testCallbackSignsInOnce() async throws {
+        let calls = Counter()
+        let server = TrackerPhoneSignInServer(code: "CODE", configuration: config) { _, _ in
+            await calls.add()
+            return .success("Signed in.")
+        }
+        let port = try await server.start(preferredPort: 0)
+        defer { server.stop() }
+        let attempt = TrackerSignIn(service: .aniList, returnTo: .localNetwork(URL(string: "http://192.168.1.20:\(port)/CODE/")!),
+                                    nonce: "N")
+        server.begin(attempt)
+        let url = URL(string: "http://127.0.0.1:\(port)/CODE/callback?access_token=tok&expires_in=100&state=\(attempt.state)")!
+        let (_, first) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual((first as? HTTPURLResponse)?.statusCode, 200)
+        let (_, second) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual((second as? HTTPURLResponse)?.statusCode, 422)
+        let n = await calls.value
+        XCTAssertEqual(n, 1)
+    }
+
+    private actor Counter {
+        var value = 0
+        func add() { value += 1 }
+    }
+    #endif
 
     func testReturnAddressesArePrivateHTTPOnly() {
         for ok in ["http://192.168.1.20:8792/C/", "http://10.0.0.5:80/", "http://172.20.1.1:8792/", "http://169.254.3.4:1/"] {

@@ -72,9 +72,15 @@ public struct ZipArchive: Sendable {
         }
     }
 
+    /// The most one entry may unpack to. The size comes from the archive,
+    /// up to 4 GiB, and is allocated up front: a few-MB "zip bomb" could
+    /// otherwise claim gigabytes and get the app killed.
+    static let maxEntryBytes = 256 * 1024 * 1024
+
     static func inflate(_ data: Data, size: Int) throws -> Data {
         #if canImport(Compression)
         guard size > 0 else { return Data() }
+        guard size <= maxEntryBytes else { throw ZipError.unsupported("a file over 256 MB") }
         var output = Data(count: size)
         let written = output.withUnsafeMutableBytes { (dst: UnsafeMutableRawBufferPointer) -> Int in
             data.withUnsafeBytes { (src: UnsafeRawBufferPointer) -> Int in

@@ -132,8 +132,12 @@ re-list the share on every screen.
   client registers itself, so the image pipeline and the archive cache
   read them like any other URL. The version part changes when the file
   does, so caches never serve an old copy.
-- CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive, vendored as
-  the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only).
+- CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive 3.8.1, vendored
+  as the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only;
+  the release files compared one by one with the `v3.8.1` git tag, and the
+  RAR fixes for CVE-2025-5914 and -5915, and the read-past-end fix for CVE-2025-5918, included). To update: copy
+  the same file names from the new release's `libarchive/` folder over
+  these, add any new header the readers include, keep `config.h`.
   7z's LZMA and LZMA2 (what nearly every CB7 uses), plus its BCJ and Delta
   filters, come from the `CLZMA` target: liblzma from XZ Utils 5.8.5,
   decoders only (0BSD licence, `Sources/CLZMA/COPYING.0BSD`; release

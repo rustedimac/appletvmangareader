@@ -104,6 +104,14 @@ profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
 With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
 Each profile's own import ticks (Library tab) still apply on top.
 
+Libraries and categories can be marked **Adult**
+(`ContentRules.adultCategories`, the second section in `CategoryLevelsView`),
+for adult libraries whose books carry no age rating. `ContentRules.levels(server:under:)`
+gives each Adult one the profile's age-limit level when the limit is below
+X18+, so `AppState.contentFilter(profile:server:)` hides or blurs it like an
+X18+ series. `AppState.topShelfFilter` hides every Adult library or category
+whoever is active, even a profile with no limits.
+
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
 `CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
@@ -631,7 +639,9 @@ hold the accessors.
   `HomeMerge` interleaves each server's list without reordering it, newest
   `SeriesSummary.feedDate` first (last read / added / new chapter, set by
   the Kavita, Suwayomi, Komga and Free Library feeds), else by rank on its
-  server. "Row per Server" brings back "Recently Updated · Server" rows.
+  server. "Row per Server" brings back "Recently Updated · Server" rows;
+  Continue Reading stays one merged row whatever it says
+  (`HomeLayout.mergesServers`, John 2026-12-08).
   Home appears whole (John 2026-12-01): `HomeLoader.each` loads every
   server in parallel, each with `HomeLoader.serverTimeout` (8 s; a server
   that misses it comes back with a connection `ServerIssue`, which puts the
@@ -680,9 +690,14 @@ hold the accessors.
   (`HomeLoadLogView`) shows it on every platform. On Apple TV, `GridFocusLog` (MangaCore, in memory, newest 400 entries) records each focus move in a `SeriesGrid` with the rows its lazy grid had built at that moment (`GridBuiltItems`, from each poster's appear and disappear) and each time focus leaves its posters and each gap between frames of 50 ms or more (a display link), while Settings → Diagnostics → Grid Focus (`GridFocusLogView`) is set to Record or the app runs with `-gridFocusLog`; `GridFocusRecorder` writes each entry to the system log too (category GridFocus). Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
-  (`HomeLayout.serverLabel`: on the caption's line, a tag on the cover, or
-  off; the poster's VoiceOver label always says it). UI-test flags:
-  `-homePerServer`, `-posterServerLabel onCover|off`. Shelf ids: merged
+  (`HomeLayout.serverLabel`: on the caption's line or off; a saved
+  "onCover" from before 2026-12-08 reads as the caption's line; the
+  poster's VoiceOver label always says it). See All opens a row as a grid
+  in the profile's poster size (Normal or Large) or as a list, picked with
+  the switch in its top right corner and kept in
+  `HomeLayout.seeAllLayout`; a profile whose saved poster size was List
+  gets Normal and a List See All. UI-test flags: `-homePerServer`,
+  `-posterServerLabel off`. Shelf ids: merged
   `shelf.<feed>`, per server `shelf.<server>.<feed>`.
 - **Series location.** Series detail shows "server · library" under the meta
   line (`SeriesPlacement`): Kavita's `libraryName`, Komga's library, every
@@ -1012,8 +1027,8 @@ removed from the row on Home) and Favorites (favorites with new chapters first, 
   Favorites' new-chapter counts are `Favorite.unreadChapters` (see Favorites
   sorting), refreshed by `refreshStaleFavorites()` when the app becomes
   active and when the Favorites tab opens.
-- Items link back with `DeepLink` (`mangareader://series?…` for select,
-  `mangareader://read?…&chapter=…&page=…` for Play). `RootView.onOpenURL`
+- Items link back with `DeepLink` (`atoreader://series?…` for select,
+  `atoreader://read?…&chapter=…&page=…` for Play). `RootView.onOpenURL`
   switches to the link's profile, closes "Who's reading?", and presents
   `DeepLinkView` over the tabs.
 - Without the App Group (unsigned CI simulator builds) and in UI tests the

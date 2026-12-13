@@ -78,8 +78,21 @@ stats are built from. The Stats calendar's day page lists them by series.
   1 MB on Apple TV): `seriesKeys` lists each series once and never reorders,
   and a sitting is a short list, `[series index, start minute, end minute,
   seconds, pages, chapters]`, under `sessions[day][deviceID]`. A year of heavy
-  reading stays under 120 KB (`testAHeavyYearOfSittingsStaysSmall`). Older
-  sittings will be rolled up into per-series day totals in a later change.
+  reading stays under 120 KB (`testAHeavyYearStaysSmall`).
+- **Finished years are saved compressed.** Every year before the newest one
+  in the log is saved as one LZFSE-compressed block (base64) under
+  `activity.archive["2025"]`, holding that year's `days` and `sessions`;
+  the newest year stays plain. Loading unpacks them back, so History, Stats,
+  merging and sync see the whole log, and nothing is dropped or rolled up.
+  A heavy year goes from about 108 KB to about 22 KB, so three such years
+  save in about 150 KB instead of 320 KB
+  (`testFinishedYearsSaveCompressedAndKeepEverything`). The same log saves
+  the same bytes. A block that doesn't unpack costs only its own year.
+  **Writing is off for now** (`ReadingActivity.writesArchive`): a build
+  from before this reads no `archive`, and its sync would delete the packed
+  years on every device. Builds read `archive` already; writing is turned
+  on in its own change once every device runs one of them, with a
+  saved-data fixture holding an archived year.
 - A sitting stays inside its local day; one that runs past midnight continues
   as a new sitting on the next day.
 - **Content levels.** Totals count everything. Anything that *names* a series

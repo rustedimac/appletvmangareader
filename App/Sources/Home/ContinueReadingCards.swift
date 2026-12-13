@@ -127,6 +127,8 @@ struct ContinueReadingCard: View {
     /// Apple TV's Play/Pause (`PlaySeriesHost`).
     @Environment(\.playSeries) private var playSeries
     @State private var markError: String?
+    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
+    @State private var confirmsSeriesUnread = false
     /// The text column's height at the default text size (iPhone, iPad):
     /// title, place, bar and the capsule row. Grows with Dynamic Type, and
     /// the card with it once it passes the cover's height.
@@ -168,6 +170,15 @@ struct ContinueReadingCard: View {
             } message: {
                 Text(markError ?? "")
             }
+            .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
+                Task {
+                    do {
+                        try await model.markSeriesUnread(series.ref)
+                    } catch {
+                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    }
+                }
+            })
             .onAppear(perform: requestLibraryNameIfNeeded)
             // Again after every Home reload: reading moves the page.
             .task(id: CardLoad(key: key, generation: model.home.generation, isLocked: isLocked)) {
@@ -346,13 +357,7 @@ struct ContinueReadingCard: View {
         }
         .accessibilityIdentifier("poster.menu.removeFromContinueReading")
         Button {
-            Task {
-                do {
-                    try await model.markSeriesUnread(series.ref)
-                } catch {
-                    markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                }
-            }
+            confirmsSeriesUnread = true
         } label: {
             Label("Mark Series as Unread", panelImage: "circle")
         }
@@ -432,7 +437,7 @@ private struct ActionCapsule: View {
 
     private static var font: Font {
         #if os(tvOS)
-        TextStyle.detail.weight(.semibold)
+        TextStyle.detail(weight: .semibold)
         #else
         .callout.weight(.semibold)
         #endif

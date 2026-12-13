@@ -187,6 +187,20 @@ final class KavitaClientTests: XCTestCase {
         let expected = try XCTUnwrap(DateParsing.parse("2026-11-20T10:00:00.1234567"))
         XCTAssertEqual(try XCTUnwrap(chapters[0].lastReadAt).timeIntervalSince1970, expected.timeIntervalSince1970, accuracy: 1)
         XCTAssertNil(chapters[1].lastReadAt, "0001-01-01 means never read")
+
+        // Marked unread elsewhere: pagesRead 0 but a real date, which beats
+        // an older change queued on this device.
+        let unread = """
+        [{"id":1,"minNumber":1,"name":"1","chapters":[
+          {"id":12,"range":"3","minNumber":3,"sortOrder":3,"pages":20,"pagesRead":0,"volumeId":1,"lastReadingProgressUtc":"2026-12-10T10:00:00"}
+        ]}]
+        """
+        let marked = KavitaClient.chapters(from: try HTTPClient.decode([KavitaVolumeDTO].self, from: Data(unread.utf8)),
+                                           seriesRef: ref)
+        XCTAssertNotNil(marked[0].lastReadAt)
+        let detail = SeriesDetail(summary: SeriesSummary(ref: ref, title: "S", coverURL: nil), synopsis: nil, authors: [], genres: [], status: nil, chapters: marked)
+        let older = PendingProgress(chapterID: "12", page: 12, completed: false, at: DateParsing.parse("2026-12-09T00:00:00Z")!)
+        XCTAssertEqual(ProgressSync.reconcile(detail, pending: [older]).push, [], "mark unread isn't undone")
     }
 
     func testChaptersCarryTranslatorAndNumber() throws {
@@ -395,5 +409,23 @@ final class ScriptedKavitaTransport: HTTPTransport, @unchecked Sendable {
             return (Data(), HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!)
         }
         return try await inner.send(request)
+    }
+
+}
+
+extension KavitaClientTests {
+    /// One date the app can't read doesn't fail the whole list.
+    func testAnUnreadableDateKeepsTheList() throws {
+        let json = #"[{"id":1,"name":"A","created":"sometime"},{"id":2,"name":"B","created":"2026-11-20T10:00:00"}]"#
+        let list = try HTTPClient.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        XCTAssertEqual(list.map(\.id), [1, 2])
+        XCTAssertNil(KavitaClient.realDate(list[0].created))
+    }
+
+    /// Kavita's plain dates are the server's local time; the UTC twin wins.
+    func testUTCDatesWinOverLocalOnes() throws {
+        let json = #"{"id":1,"name":"A","created":"2026-11-20T19:00:00","createdUtc":"2026-11-20T10:00:00Z"}"#
+        let dto = try HTTPClient.decode(KavitaSeriesDTO.self, from: Data(json.utf8))
+        XCTAssertEqual(dto.createdUtc ?? dto.created, DateParsing.parse("2026-11-20T10:00:00Z"))
     }
 }
