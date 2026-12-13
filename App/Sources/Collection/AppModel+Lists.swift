@@ -184,7 +184,7 @@ extension AppModel {
         update { $0.setSeries(series, inReadingList: id, member, profile: profile) }
         if let old, !member, old.contains(series.ref) {
             offerUndo("Removed from \u{201C}\(old.name)\u{201D}") { [weak self] in
-                self?.update { $0.restoreReadingList(old, series: series, profile: profile) }
+                self?.update { $0.restoreSeries(series, inReadingList: old, profile: profile) }
             }
         }
     }

@@ -95,6 +95,7 @@ final class ReadingListTests: XCTestCase {
 
     /// Undo for Remove from List: the series goes back in its old place,
     /// with its saved title even when no other list held it.
+    /// (Undo re-inserts the one item, so other edits to the list stay.)
     func testRestoringAListPutsTheSeriesBackInItsPlace() throws {
         var (s, me, _, series) = fixture()
         let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
@@ -104,9 +105,9 @@ final class ReadingListTests: XCTestCase {
 
         s.setSeries(series[1], inReadingList: list, false, profile: me, now: at(10))
         XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.series[series[1].ref.storageKey])
-        s.restoreReadingList(before, series: series[1], profile: me)
+        s.restoreSeries(series[1], inReadingList: before, profile: me)
 
-        XCTAssertEqual(s.readingList(list, profile: me), before)
+        XCTAssertEqual(s.readingList(list, profile: me)?.items, before.items, "same place, same date added")
         XCTAssertEqual(titles(s, list, me), ["Star Harbor", "Paper Comet", "Quiet Orchard", "Amber Tide"])
     }
 

@@ -666,15 +666,20 @@ public extension AppState {
         }
     }
 
-    /// Undo for Remove from List: the list goes back as it was, with the
-    /// series in its old place.
-    mutating func restoreReadingList(_ list: ReadingList, series: SeriesSummary, profile: UUID) {
+    /// Undo for Remove from List: puts the series back in its old place
+    /// (`before` is the list as it was), with its date added. Other changes
+    /// made to the list since stay.
+    mutating func restoreSeries(_ series: SeriesSummary, inReadingList before: ReadingList, profile: UUID, now: Date = Date()) {
+        guard let index = before.items.firstIndex(where: { $0.ref == series.ref }) else { return }
+        let item = before.items[index]
         mutateReadingLists(profile, now: nil) { lists in
-            guard let i = lists.lists.firstIndex(where: { $0.id == list.id }) else { return }
+            guard let i = lists.lists.firstIndex(where: { $0.id == before.id }),
+                  !lists.lists[i].contains(series.ref) else { return }
             var saved = series
             saved.feedDate = nil
             lists.series[series.ref.storageKey] = saved
-            lists.lists[i] = list
+            lists.lists[i].items.insert(item, at: min(index, lists.lists[i].items.count))
+            lists.lists[i].modifiedAt = now
         }
     }
 
