@@ -201,6 +201,11 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         return try? await http.get("api/v1/libraries/\(Self.pathSegment(id))")
     }
 
+    /// Komga keeps a thumbnail for every book, PDFs and EPUBs too.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        try? http.url("api/v1/books/\(Self.pathSegment(chapter.id))/thumbnail")
+    }
+
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         let id = Self.pathSegment(chapter.id)
         let pages: [KomgaPageDTO] = try await http.get("api/v1/books/\(id)/pages")
@@ -236,8 +241,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        // Only send the login to this server, never to another host.
-        guard request.url?.host == config.baseURL.host else { return request }
+        // Only send the login to this server: same scheme, host and port.
+        guard request.url.map(config.isOwnAddress) == true else { return request }
         var request = request
         for (key, value) in authHeaders { request.setValue(value, forHTTPHeaderField: key) }
         return request

@@ -77,13 +77,20 @@ struct RootView: View {
             }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    #if os(iOS)
+                    // The tabs' Undo notice sits under this cover: a linked
+                    // series page (a link, Siri) needs its own to undo Mark
+                    // Series or Volume as Unread.
+                    .undoBar()
+                    #endif
                     #if os(tvOS)
                     // tvOS gives a full-screen cover no background of its
                     // own, so the screen that was open (a series page, the
                     // tab bar) showed through the linked series page
-                    // (John, 2026-12-06). The tvOS app is dark only, and
-                    // iPhone and iPad covers already draw their background.
-                    .background(Color.black.ignoresSafeArea())
+                    // (John, 2026-12-06). It draws the app's own ground, so
+                    // Light keeps dark text on a light page. iPhone and iPad
+                    // covers already draw their background.
+                    .tvCoverGround()
                     #endif
             }
             .onOpenURL { url in

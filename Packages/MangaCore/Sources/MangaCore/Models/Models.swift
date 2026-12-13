@@ -75,6 +75,12 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
         return ([baseURL] + alternateURLs).filter { seen.insert($0.absoluteString).inserted }
     }
 
+    /// Whether a request to `url` may carry this server's login: same
+    /// scheme, host and port as one of its addresses.
+    public func isOwnAddress(_ url: URL) -> Bool {
+        addresses.contains(where: url.isSameOrigin(as:))
+    }
+
     /// True when there's more than one address to choose from.
     public var hasAlternateAddresses: Bool { addresses.count > 1 }
 
@@ -237,6 +243,14 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// (`SeriesCount.unread`), so the poster can show the same unread
     /// badge as a Suwayomi poster. Nil when unknown.
     public var unreadChapters: Int? = nil
+
+    /// Unread chapters, when known. A listing that reports pages read
+    /// (Kavita) has pages in `unreadCount`, so only `unreadChapters` counts
+    /// there. A page total alone (the demo server, a progress override)
+    /// leaves `unreadCount` in chapters.
+    public var unreadChapterCount: Int? {
+        unreadChapters ?? (pagesRead == nil ? unreadCount : nil)
+    }
     /// When the series got its place in a Home feed: last read (Continue
     /// Reading), added (Newly Added) or last new chapter (Recently
     /// Updated). Set by feeds when the server says, so rows from several
@@ -315,11 +329,17 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// the reading-order `number`. Two releases of the same chapter share
     /// it. Nil when unknown, or for specials.
     public var chapterNumber: Double?
+    /// The volume the chapter's file says it belongs to (ComicInfo
+    /// `Volume` through Kavita, "Vol 2" in a Folder or Suwayomi name).
+    /// Nil for chapters not gathered into a volume yet, and for specials.
+    /// See `VolumeSections`.
+    public var volume: Double?
 
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,
-                group: String? = nil, chapterNumber: Double? = nil) {
+                group: String? = nil, chapterNumber: Double? = nil, volume: Double? = nil) {
+        self.volume = volume
         self.group = group
         self.chapterNumber = chapterNumber
         self.format = format

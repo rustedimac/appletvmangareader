@@ -44,6 +44,11 @@
       "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
         "4"
       ]
+    },
+    "adultCategories": {
+      "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": [
+        "5"
+      ]
     }
   },
   "freeLibraryRemoved": true,
@@ -191,9 +196,11 @@
             }
           }
         ],
+        "chapterLayout": "grid",
         "dismissedContinueReading": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": 785000800
         },
+        "groupsByVolume": false,
         "home": {
           "continueReadingStyle": "card",
           "hidden": [
@@ -243,7 +250,14 @@
         "seriesBookmarksSection": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "collapsed"
         },
+        "seriesChapterLayout": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "list"
+        },
+        "seriesGroupsByVolume": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": true
+        },
         "showsAuthor": false,
+        "showsFavoriteMark": false,
         "showsProgressPercent": false
       },
       "defaultReaderSettings": {
@@ -276,6 +290,7 @@
         },
         "shiftPairing": false,
         "showsDirectionCue": false,
+        "showsProgressStrip": false,
         "splitWidePages": false,
         "tapZoneInvert": "vertical",
         "tapZones": "lShape",
@@ -434,6 +449,7 @@
           },
           "shiftPairing": true,
           "showsDirectionCue": true,
+          "showsProgressStrip": true,
           "splitWidePages": true,
           "tapZoneInvert": "none",
           "tapZones": "default",
@@ -714,6 +730,7 @@
         },
         "shiftPairing": false,
         "showsDirectionCue": true,
+        "showsProgressStrip": true,
         "splitWidePages": false,
         "tapZoneInvert": "none",
         "tapZones": "kindle",

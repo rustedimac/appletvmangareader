@@ -763,4 +763,29 @@ final class DemoFinishedSeriesTests: XCTestCase {
         }
         XCTAssertEqual(prefs.seriesBookmarksSection.count, BrowsePreferences.seriesSectionLimit)
     }
+
+    /// Chapter Layout: rows by default; a series keeps only a layout that
+    /// differs from the default, and switching it back forgets it.
+    func testChapterLayoutDefaultAndSeriesChoice() throws {
+        let one = SeriesRef(serverID: UUID(), seriesID: "1")
+        let two = SeriesRef(serverID: UUID(), seriesID: "2")
+        var prefs = BrowsePreferences()
+        XCTAssertEqual(prefs.chapterLayout(for: one), .list)
+
+        prefs.setChapterLayout(.grid, for: one)
+        XCTAssertEqual(prefs.chapterLayout(for: one), .grid)
+        XCTAssertEqual(prefs.chapterLayout(for: two), .list)
+        prefs.setChapterLayout(.list, for: one)
+        XCTAssertTrue(prefs.seriesChapterLayout.isEmpty, "switching back to the default forgets the series")
+
+        prefs.setChapterLayout(.grid, for: one)
+        prefs.setChapterLayoutDefault(.grid)
+        XCTAssertTrue(prefs.seriesChapterLayout.isEmpty, "layouts matching the new default are dropped")
+        prefs.setChapterLayout(.list, for: two)
+
+        let back = try JSONDecoder().decode(BrowsePreferences.self, from: try JSONEncoder().encode(prefs))
+        XCTAssertEqual(back.chapterLayout(for: one), .grid)
+        XCTAssertEqual(back.chapterLayout(for: two), .list)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(BrowsePreferences()), as: UTF8.self), "{}")
+    }
 }

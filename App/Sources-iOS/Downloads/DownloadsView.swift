@@ -242,7 +242,7 @@ private struct DownloadQueueRow: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle)
                     .lineLimit(1) // full-text: long-press menu
-                // The series in grey, a failure in orange.
+                // The series in grey, a failure in red.
                 Text("\(Text(entry.seriesTitle.isEmpty ? "" : entry.seriesTitle + " · ").foregroundColor(.secondary))\(Text(status).foregroundColor(entry.state == .failed ? AppColor.errorText : .secondary))")
                     .font(.caption)
                     .lineLimit(2) // full-text: long-press menu

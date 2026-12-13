@@ -123,6 +123,15 @@ struct ReaderView: View {
                 // redraw then, not the whole reader.
                 ReaderBookmarkRibbonLayer(session: session)
             }
+            if let session, showsProgressStrip(session) {
+                // The always-on chapter progress bar, in the page bar's
+                // place while the bars are hidden; the bars replace it
+                // (ChapterProgressStrip). Its own view: it reads the page
+                // on screen, as the ribbon does.
+                ReaderProgressStrip(session: session)
+                    .transition(.opacity)
+                    .zIndex(8)
+            }
             if let session, let notice = session.notice {
                 // Over the bars' layer, below the top bar when it's up and
                 // below the status bar when it isn't, never under them
@@ -147,7 +156,8 @@ struct ReaderView: View {
                 // the page is hidden for tracing (a clean screenshot). Its
                 // own view, as the ribbon above, since it reads the pages
                 // on screen.
-                ReaderAnnotationsToggleLayer(session: session, annotations: annotations)
+                ReaderAnnotationsToggleLayer(session: session, annotations: annotations,
+                                             clearsProgressStrip: showsProgressStrip(session))
                     .zIndex(9)
             }
             if annotations.showsDemo {
@@ -233,6 +243,7 @@ struct ReaderView: View {
         }
         // While annotating nothing turns the page (ReaderSession.pageTurnsLocked).
         .onChange(of: session != nil && annotations.isAnnotating, initial: true) { _, locked in
+            // The vertical reader's auto-scroll, keys and stick stop too.
             session?.pageTurnsLocked = locked
         }
         // The layer panel's "Layers…" and the demo row: open or close the options.
@@ -296,8 +307,10 @@ struct ReaderView: View {
             let taskAt = CACurrentMediaTime()
             guard let base = server ?? model.client(for: series.ref) else { return }
             #if os(iOS)
-            // Downloaded chapters read from the device (docs/DOWNLOADS.md §5).
+            // Downloaded and Look-Ahead Cache chapters read from the device
+            // (docs/DOWNLOADS.md §5, §6f).
             let client = tutorial == nil ? model.downloads?.offlineWrapped(base) ?? base : base
+            if tutorial == nil { model.noteReadingForLookAhead(series.ref) }
             #else
             let client = base
             #endif
@@ -371,8 +384,17 @@ struct ReaderView: View {
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }
 
     #if os(iOS)
+    /// The chapter progress bar shows: on in the settings, and only while
+    /// nothing else is up (MangaCore `ChapterProgressStrip.shows`).
+    private func showsProgressStrip(_ session: ReaderSession) -> Bool {
+        ChapterProgressStrip.shows(enabled: session.settings.showsProgressStrip, controlsVisible: chromeVisible,
+                                   menuOpen: session.isMenuPresented, annotating: annotations.isAnnotating,
+                                   loaded: ReaderPageBar.shows(session), onEndCard: session.edge != nil,
+                                   tutorial: session.isTutorial)
+    }
+
     /// What decides which chapter's ink is open: the chapter, once loaded,
-    /// the profile and the page reader (webtoon has no ink yet).
+    /// the profile and an image reader (page or vertical).
     private struct AnnotationsKey: Equatable {
         var chapterID: String?
         var loaded: Bool
@@ -382,12 +404,17 @@ struct ReaderView: View {
 
     private var annotationsKey: AnnotationsKey {
         AnnotationsKey(chapterID: session?.chapter.id, loaded: session?.loadState == .loaded,
-                       profile: model.activeProfile.id, paged: session?.settings.mode == .paged)
+                       profile: model.activeProfile.id, paged: session.map(Self.hasInk) ?? false)
     }
 
-    /// A paged chapter still loading, whose ink opens once it loads.
+    /// The page reader and the vertical reader carry ink (the book reader doesn't).
+    private static func hasInk(_ session: ReaderSession) -> Bool {
+        session.settings.mode == .paged || session.settings.mode == .webtoon
+    }
+
+    /// A chapter still loading, whose ink opens once it loads.
     private func annotateLoading(_ session: ReaderSession) -> Bool {
-        session.loadState == .loading && session.settings.mode == .paged && !session.isTutorial
+        session.loadState == .loading && Self.hasInk(session) && !session.isTutorial
     }
 
     private func openAnnotations() {
@@ -808,10 +835,12 @@ private struct ReaderBookmarkRibbonLayer: View {
 private struct ReaderAnnotationsToggleLayer: View {
     let session: ReaderSession
     let annotations: ReaderAnnotations
+    /// The chapter progress bar is showing: the button keeps above it.
+    var clearsProgressStrip = false
 
     var body: some View {
         if !session.isMenuPresented, annotations.hasAnyInk(on: session.visiblePages) {
-            ReaderAnnotationsToggle(annotations: annotations)
+            ReaderAnnotationsToggle(annotations: annotations, clearsProgressStrip: clearsProgressStrip)
                 .transition(.opacity)
         }
     }
