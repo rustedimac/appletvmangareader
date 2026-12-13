@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: FavoritesShuffleUITests/testShuffleSwitchesToRandomInLightAndDark
+Commit: fe1ef5dfa19f98f6fbd83e686d330aea5a7f1ab5
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49169895357
+Tests passed: yes
