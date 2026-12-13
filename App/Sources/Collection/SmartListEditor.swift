@@ -16,6 +16,9 @@ struct SmartListEditor: View {
     @Environment(AppModel.self) private var model
     let id: UUID
     @State private var editing: SmartRuleRoute?
+    /// Apple TV asks before deleting a rule (it has no Undo bar).
+    @State private var confirmsDelete = false
+    @State private var pendingDelete: UUID?
 
     private var rules: SmartListRules { model.readingList(id)?.rules ?? SmartListRules() }
 
@@ -36,8 +39,7 @@ struct SmartListEditor: View {
                 }
                 #if os(iOS)
                 .onDelete { offsets in
-                    let ids = offsets.map { rules.rules[$0].id }
-                    update { $0.rules.removeAll { ids.contains($0.id) } }
+                    model.deleteSmartListRules(Set(offsets.map { rules.rules[$0].id }), list: id)
                 }
                 #endif
                 Menu {
@@ -66,6 +68,10 @@ struct SmartListEditor: View {
             }
         }
         .settingsPage("Rules", systemImage: "line.3.horizontal.decrease")
+        .confirmDestructive("Delete Rule?", isPresented: $confirmsDelete, action: "Delete Rule",
+                            actionID: "smartList.rule.confirmDelete") { [model, id, pendingDelete] in
+            if let pendingDelete { model.deleteSmartListRules([pendingDelete], list: id) }
+        }
         .navigationDestination(item: $editing) { SmartRuleEditor(list: $0.list, ruleID: $0.rule) }
     }
 
@@ -85,7 +91,13 @@ struct SmartListEditor: View {
         .accessibilityValue(value)
         .contextMenu {
             Button(role: .destructive) {
-                update { $0.rules.removeAll { $0.id == rule.id } }
+                // iPhone and iPad offer Undo; Apple TV asks first.
+                if Platform.isTV {
+                    pendingDelete = rule.id
+                    confirmsDelete = true
+                } else {
+                    model.deleteSmartListRules([rule.id], list: id)
+                }
             } label: {
                 Label("Delete Rule", panelImage: "trash")
             }
@@ -131,6 +143,8 @@ struct SmartRuleEditor: View {
     let list: UUID
     let ruleID: UUID
     @State private var query = ""
+    /// Apple TV asks before deleting the rule (it has no Undo bar).
+    @State private var confirmsDelete = false
 
     private var rules: SmartListRules { model.readingList(list)?.rules ?? SmartListRules() }
     private var rule: SmartListRule? { rules.rules.first { $0.id == ruleID } }
@@ -161,10 +175,12 @@ struct SmartRuleEditor: View {
                 }
                 Section {
                     Button(role: .destructive) {
-                        dismiss()
-                        var rules = self.rules
-                        rules.rules.removeAll { $0.id == ruleID }
-                        model.setSmartListRules(rules, list: list)
+                        if Platform.isTV {
+                            confirmsDelete = true
+                        } else {
+                            dismiss()
+                            model.deleteSmartListRules([ruleID], list: list)
+                        }
                     } label: {
                         Label("Delete Rule", panelImage: "trash")
                     }
@@ -173,6 +189,11 @@ struct SmartRuleEditor: View {
             }
         }
         .settingsPage(rule?.field.title ?? "Rule", systemImage: "line.3.horizontal.decrease")
+        .confirmDestructive("Delete Rule?", isPresented: $confirmsDelete, action: "Delete Rule",
+                            actionID: "smartRule.confirmDelete") {
+            dismiss()
+            model.deleteSmartListRules([ruleID], list: list)
+        }
     }
 
     /// The value picker: picked names first (also ones no favorite has any

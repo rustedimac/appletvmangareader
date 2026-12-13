@@ -163,6 +163,19 @@ extension AppModel {
         update { $0.setSmartListRules(rules, list: id, profile: profile) }
     }
 
+    /// Deletes rules from a smart list and offers Undo, which puts the
+    /// list's rules back as they were.
+    func deleteSmartListRules(_ ids: Set<UUID>, list id: UUID) {
+        guard var rules = readingList(id)?.rules else { return }
+        let before = rules
+        rules.rules.removeAll { ids.contains($0.id) }
+        guard rules != before else { return }
+        setSmartListRules(rules, list: id)
+        undoCenter.post(ids.count == 1 ? "Rule deleted" : "\(ids.count) rules deleted") { [weak self] in
+            self?.setSmartListRules(before, list: id)
+        }
+    }
+
     /// Whether any favorite matches a smart list's rules, hidden ones too
     /// (an empty page says "No favorites match" or "Nothing to show").
     func smartListHasMatches(_ id: UUID) -> Bool {

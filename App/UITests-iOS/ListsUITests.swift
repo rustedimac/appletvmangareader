@@ -59,6 +59,28 @@ final class ListsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["poster.menu.removeFromList"].exists)
     }
 
+    /// Deleting a rule (here from the rule's own page) offers Undo, which
+    /// puts it back.
+    func testDeletingARuleOffersUndo() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        row.tap()
+        XCTAssertTrue(element("list.rules").waitForExistence(timeout: 8))
+        app.buttons["list.more"].tap()
+        app.buttons["list.more.rules"].tap()
+        let rule = app.buttons["smartList.rule.unread"]
+        XCTAssertTrue(rule.waitForExistence(timeout: 8), "The rules page didn't open")
+        rule.tap()
+        let delete = app.buttons["smartRule.delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 8))
+        delete.tap()
+        wait(rule, "exists == false")
+        XCTAssertEqual(element("undo.text").label, "Rule deleted")
+        app.buttons["undo.button"].tap()
+        wait(rule, "exists == true")
+        XCTAssertEqual(rule.value as? String, "At Least 5")
+    }
+
     func testEditRulesAddsARuleFromTheValuePicker() {
         let row = app.buttons["lists.list.Long Unread"]
         XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
