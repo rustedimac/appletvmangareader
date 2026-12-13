@@ -236,8 +236,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        // Only send the login to this server, never to another host.
-        guard request.url?.host == config.baseURL.host else { return request }
+        // Only send the login to this server: same scheme, host and port.
+        guard request.url.map(config.isOwnAddress) == true else { return request }
         var request = request
         for (key, value) in authHeaders { request.setValue(value, forHTTPHeaderField: key) }
         return request

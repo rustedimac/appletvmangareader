@@ -208,6 +208,22 @@ final class SMBTests: XCTestCase {
         XCTAssertThrowsError(try SMB3Crypto.decrypt(tampered, key: key))
     }
 
+    /// On an encrypted connection a plain answer is refused (anyone on the
+    /// path could send one); an encrypted one opens.
+    func testEncryptedRequestTakesOnlyAnEncryptedAnswer() throws {
+        let key = Data(repeating: 7, count: 16)
+        var plain = Data([0xFE, 0x53, 0x4D, 0x42])
+        plain.append(Data(count: 60))
+        let sealed = try SMB3Crypto.encrypt(plain, key: key, sessionID: 1)
+        let opened = try SMB2Client.unseal(sealed, key: key)
+        XCTAssertTrue(opened.sealed)
+        XCTAssertEqual(opened.message, plain)
+        XCTAssertFalse(try SMB2Client.unseal(plain, key: key).sealed)
+        XCTAssertNoThrow(try SMB2Client.checkSealed(sent: true, received: true))
+        XCTAssertNoThrow(try SMB2Client.checkSealed(sent: false, received: false))
+        XCTAssertThrowsError(try SMB2Client.checkSealed(sent: true, received: false))
+    }
+
     func testKeyDerivationShape() {
         let a = SMB3Crypto.kdf(key: Data(repeating: 1, count: 16), label: "SMBSigningKey", context: Data(count: 64))
         let b = SMB3Crypto.kdf(key: Data(repeating: 1, count: 16), label: "SMBC2SCipherKey", context: Data(count: 64))

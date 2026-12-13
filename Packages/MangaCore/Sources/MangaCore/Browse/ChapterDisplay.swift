@@ -50,7 +50,9 @@ public extension Chapter {
 
     /// `detailLine` with this chapter's own date and progress.
     func detailLine(group: String?) -> String {
-        Self.detailLine(date: updatedAt?.formatted(.dateTime.year().month().day()), rowDetail: rowDetail, group: group)
+        // An unreadable server date decodes as `.distantPast`: no date, not "1 Jan 1".
+        let date = updatedAt.flatMap { $0.timeIntervalSince1970 > 86_400 ? $0 : nil }
+        return Self.detailLine(date: date?.formatted(.dateTime.year().month().day()), rowDetail: rowDetail, group: group)
     }
 }
 
@@ -107,7 +109,7 @@ public extension SeriesDetail {
     /// Unread count for a poster badge: the server's count when it has one,
     /// otherwise the number of unread chapters.
     var posterUnreadCount: Int {
-        summary.unreadCount ?? chapters.filter { !$0.isRead }.count
+        summary.unreadChapterCount ?? chapters.filter { !$0.isRead }.count
     }
 
     /// Chapters in display order. `chapters` is always reading order.

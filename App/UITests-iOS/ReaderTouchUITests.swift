@@ -394,7 +394,11 @@ final class ReaderTouchUITests: XCTestCase {
         let vertical = app.buttons["Vertical Scroll"].firstMatch
         XCTAssertTrue(vertical.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
         XCTAssertFalse(app.staticTexts["Press Menu to go back without changing it."].exists)
-        XCTAssertFalse(app.keyboards.firstMatch.exists, "A keyboard came up with the menu")
+        // On screen: the CI recording showed none while the query still
+        // matched a keyboard element (2026-12-10), so check where it is.
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertFalse(keyboard.exists && keyboard.frame.intersects(window.frame) && keyboard.frame.height > 0,
+                       "A keyboard came up with the menu: \(keyboard.exists ? keyboard.frame : .zero)")
         vertical.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Vertical Scroll'"), object: mode)
         XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5 * ciSlow), .completed, "Row didn't show the new value")
