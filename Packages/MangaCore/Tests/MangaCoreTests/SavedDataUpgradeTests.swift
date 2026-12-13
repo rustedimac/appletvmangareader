@@ -185,6 +185,10 @@ enum SavedFormats {
         // that day). Built on the content-levels fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-12-see-all-list",
+        // Adds browse's `showsFavoriteMark` (Show Favorite Mark: a heart on
+        // favorites' posters, saved only when off). Built on the
+        // see-all-list fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-favorite-mark",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

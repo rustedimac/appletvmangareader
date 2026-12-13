@@ -265,6 +265,15 @@ struct SeriesPoster: View {
             .frame(width: width, height: width * 1.5)
             .clipped()
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
+            .overlay(alignment: .topLeading) {
+                // Favorites carry a heart in the top-left corner, opposite
+                // the unread count (John, 2026-12-13). Drawn over the cover,
+                // blurred or not, so it shows nothing of a blurred one.
+                if showsFavoriteMark {
+                    CornerIcon(name: "heart.fill")
+                        .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
+                }
+            }
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
@@ -281,6 +290,12 @@ struct SeriesPoster: View {
             #if os(tvOS)
             .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
             #endif
+    }
+
+    /// Settings > Posters > Show Favorite Mark, and the series is one of
+    /// this profile's favorites (a guest has none).
+    private var showsFavoriteMark: Bool {
+        model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
     }
 
     /// What VoiceOver reads for the poster: the title, then the line under
@@ -321,7 +336,7 @@ struct SeriesPoster: View {
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue([blurNote, badges.accessibilityValue]
+            .accessibilityValue([showsFavoriteMark ? "Favorite" : "", blurNote, badges.accessibilityValue]
                 .filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
             // Apple TV: Play/Pause opens the reader, Select the series page.
@@ -359,14 +374,25 @@ struct SeriesPoster: View {
             // Same flat dark tag as the unread count, with a white check:
             // about 6:1 even on a white cover (white on green was ~2.3:1,
             // and green on the plate only ~2.7:1 there).
-            Image(panelName: "checkmark")
-                .font(PosterTagStyle.font)
-                .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
-                .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
-                .padding(PosterTagStyle.inset)
+            CornerIcon(name: "checkmark")
         case .none:
             EmptyView()
         }
+    }
+}
+
+/// A white symbol on the flat dark corner tag (the finished check, the
+/// favorite heart): the unread count's height, square, `PosterTagStyle.inset`
+/// from the cover's edges.
+private struct CornerIcon: View {
+    let name: String
+
+    var body: some View {
+        Image(panelName: name)
+            .font(PosterTagStyle.font)
+            .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
+            .padding(PosterTagStyle.inset)
     }
 }
 
