@@ -55,7 +55,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         if let username, !username.isEmpty {
             let auth = PasswordAuth(username: username, password: password ?? "")
             self.auth = auth
-            self.transport = PasswordAuthTransport(inner: transport, auth: auth, host: config.baseURL.host)
+            self.transport = PasswordAuthTransport(inner: transport, auth: auth, origins: config.addresses)
         } else {
             auth = nil
             self.transport = transport
@@ -382,7 +382,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
     public func markSeriesUnread(_ seriesID: String) async throws {}
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        guard let auth, let host = request.url?.host, host == config.baseURL.host else { return request }
+        guard let auth, request.url.map(config.isOwnAddress) == true else { return request }
         var r = request
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
         return r

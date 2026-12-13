@@ -75,6 +75,12 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
         return ([baseURL] + alternateURLs).filter { seen.insert($0.absoluteString).inserted }
     }
 
+    /// Whether a request to `url` may carry this server's login: same
+    /// scheme, host and port as one of its addresses.
+    public func isOwnAddress(_ url: URL) -> Bool {
+        addresses.contains(where: url.isSameOrigin(as:))
+    }
+
     /// True when there's more than one address to choose from.
     public var hasAlternateAddresses: Bool { addresses.count > 1 }
 

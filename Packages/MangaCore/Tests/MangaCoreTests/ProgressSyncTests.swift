@@ -208,6 +208,15 @@ final class ProgressSyncTests: XCTestCase {
         XCTAssertFalse(d.needsKavitaSignIn)
         XCTAssertEqual(d.credential, saved)
 
+        // Another address (typed, or sent from a phone): the saved key
+        // isn't sent there, so it needs the password.
+        var moved = d
+        moved.address = "http://other.example"
+        XCTAssertFalse(moved.keepsExistingLogin)
+        XCTAssertNil(moved.credential)
+        moved.address = "http://kavita.local/"
+        XCTAssertTrue(moved.keepsExistingLogin, "a trailing slash is the same address")
+
         // Someone else: needs their password.
         d.username = "kid"
         XCTAssertFalse(d.isValid)

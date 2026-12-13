@@ -622,7 +622,8 @@ actor SMB2Client {
             }
             message.replaceSubrange(48..<64, with: signature)
         }
-        let wire = encrypting && encryptionKey != nil
+        let sealedRequest = encrypting && encryptionKey != nil
+        let wire = sealedRequest
             ? try SMB3Crypto.encrypt(message, key: encryptionKey!, sessionID: sessionID)
             : message
         var frame = Data([0, UInt8((wire.count >> 16) & 0xFF), UInt8((wire.count >> 8) & 0xFF), UInt8(wire.count & 0xFF)])
@@ -633,13 +634,7 @@ actor SMB2Client {
             while true {
                 let head = try await stream.receive(exactly: 4)
                 let length = Int(head[head.startIndex + 1]) << 16 | Int(head[head.startIndex + 2]) << 8 | Int(head[head.startIndex + 3])
-                var reply = try await stream.receive(exactly: length)
-                if reply.starts(with: [0xFD, 0x53, 0x4D, 0x42]) {
-                    guard let key = decryptionKey, let plain = try? SMB3Crypto.decrypt(reply, key: key) else {
-                        throw FolderError("The server sent an encrypted answer the app couldn't open.")
-                    }
-                    reply = plain
-                }
+                let (reply, sealed) = try Self.unseal(try await stream.receive(exactly: length), key: decryptionKey)
                 guard reply.count >= 64, reply.starts(with: [0xFE, 0x53, 0x4D, 0x42]) else {
                     throw FolderError("The server sent something that isn't SMB 2.")
                 }
@@ -647,6 +642,7 @@ actor SMB2Client {
                 lastReply = Date()
                 let status = reply.le32(8)
                 guard reply.le64(24) == id else { continue } // e.g. an oplock break
+                try Self.checkSealed(sent: sealedRequest, received: sealed)
                 if status == Status.pending, reply.le32(16) & 0x2 != 0 { continue }
                 if status == Status.userSessionDeleted || status == Status.networkSessionExpired || status == Status.networkNameDeleted {
                     connected = false
@@ -659,6 +655,23 @@ actor SMB2Client {
         } catch {
             connected = false
             throw SMBConnectionLost()
+        }
+    }
+
+    /// A reply opened if it came encrypted, and whether it did.
+    static func unseal(_ reply: Data, key: Data?) throws -> (message: Data, sealed: Bool) {
+        guard reply.starts(with: [0xFD, 0x53, 0x4D, 0x42]) else { return (reply, false) }
+        guard let key, let plain = try? SMB3Crypto.decrypt(reply, key: key) else {
+            throw FolderError("The server sent an encrypted answer the app couldn't open.")
+        }
+        return (plain, true)
+    }
+
+    /// An encrypted request takes only an encrypted answer: a plain one
+    /// could come from anyone on the network path, not the server.
+    static func checkSealed(sent: Bool, received: Bool) throws {
+        guard !sent || received else {
+            throw FolderError("The server answered without encryption on an encrypted connection.")
         }
     }
 

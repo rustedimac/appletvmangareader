@@ -54,6 +54,9 @@ public struct ServerDraft: Equatable, Sendable {
     public var komgaMethod: SignInMethod
     /// The profile's saved login when editing. An untouched form keeps it.
     public var existing: ServerCredential?
+    /// The saved server's address when editing: the saved login is kept
+    /// only while the form still points there.
+    public var existingAddress: URL?
 
     public init(kind: ServerKind = .kavita, name: String = "", address: String = "", apiKey: String = "",
                 username: String = "", password: String = "", syncProgress: Bool = true,
@@ -84,6 +87,7 @@ public struct ServerDraft: Equatable, Sendable {
                   kavitaMethod: kavitaByPassword ? .password : .apiKey,
                   komgaMethod: komgaByPassword ? .password : .apiKey, existing: credential,
                   alternateAddresses: config.alternateURLs.map(\.absoluteString))
+        existingAddress = config.baseURL
     }
 
     /// The person picked another server type in the form: start that type
@@ -169,6 +173,9 @@ public struct ServerDraft: Equatable, Sendable {
     /// Editing a Kavita password login without typing a new password.
     public var keepsExistingLogin: Bool {
         guard usesKavitaPassword, password.isEmpty, let existing, existing.apiKey?.isEmpty == false else { return false }
+        // Another address (typed, or sent from a phone) never gets the saved
+        // key: it would go to whoever runs that address during the test.
+        if let existingAddress, resolvedURL.map({ SyncRemap.sameAddress($0, existingAddress) }) != true { return false }
         let typed = username.trimmingCharacters(in: .whitespacesAndNewlines)
         return typed.isEmpty || typed.caseInsensitiveCompare(existing.username ?? "") == .orderedSame
     }
