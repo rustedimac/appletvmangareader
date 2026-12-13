@@ -92,9 +92,11 @@ final class ListsUITests: XCTestCase {
         let move = app.buttons["poster.menu.move"]
         XCTAssertTrue(move.waitForExistence(timeout: 5), "No Move in the menu:\n\(app.debugDescription)")
         move.tap()
-        let top = app.buttons["poster.menu.move.top"]
-        XCTAssertTrue(top.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["poster.menu.move.bottom"].exists, "The last series can't go further down")
+        // A submenu's items keep their titles but not always their
+        // identifiers, so find them by title.
+        let top = app.buttons["Move to Top"].firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 5), "No Move to Top:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["Move to Bottom"].exists, "The last series can't go further down")
         top.tap()
         wait(element("list.grid"), "value == '1,2,5'")
     }
