@@ -92,6 +92,12 @@ struct SeriesQueryView: View {
     /// changed here (for this page only).
     @State private var sort: LibrarySort?
     @State private var filter: LibraryFilter?
+    @State private var also: Set<String> = []
+    @State private var without: Set<String> = []
+    @State private var genreChoices: [String] = []
+    @State private var listName = ""
+    @State private var namesList = false
+    @State private var savedList: String?
     #if os(tvOS)
     /// The first result takes focus once the results are in, so Back goes
     /// back a page instead of leaving the app from the tab bar (John,
@@ -114,7 +120,15 @@ struct SeriesQueryView: View {
                 if query.isFacet {
                     FacetOptionsBar(sort: Binding(get: { pageSort }, set: { sort = $0 }),
                                     filter: Binding(get: { pageFilter }, set: { filter = $0 }),
-                                    defaults: facetDefaults)
+                                    defaults: facetDefaults, also: $also, without: $without,
+                                    genres: genreChoices.filter { $0 != query.title },
+                                    saveAsSmartList: { listName = query.title; namesList = true })
+                    if let savedList {
+                        Text("Saved “\(savedList)” in Collection > Lists. It shows your Favorites that match.")
+                            .font(TextStyle.detail)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("facet.saved")
+                    }
                 }
                 content
             }
@@ -124,7 +138,24 @@ struct SeriesQueryView: View {
         .screenMargins()
         .browseBar(query.title, titled: true)
         .accessibilityIdentifier("seriesQuery")
-        .task(id: "\(model.contentKey)|\(query.title)|\(pageSort.rawValue)|\(pageFilter.key)") { await run() }
+        .task(id: "\(model.contentKey)|\(query.title)|\(pageSort.rawValue)|\(pageFilter.key)|\(also.sorted())|\(without.sorted())") {
+            await run()
+        }
+        .task(id: model.contentKey) {
+            guard query.isFacet else { return }
+            let found = await model.browseFacets()
+            guard !Task.isCancelled else { return }
+            genreChoices = found.filter { $0.kind != .tag }.map(\.name)
+        }
+        .alert("Save as Smart List", isPresented: $namesList) {
+            TextField("Name", text: $listName)
+                .font(SettingsFieldFont.text)
+                .accessibilityIdentifier("facet.listName")
+            Button("Create List") { saveSmartList() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The list shows your Favorites with these genres and tags.")
+        }
     }
 
     @ViewBuilder
@@ -186,6 +217,11 @@ struct SeriesQueryView: View {
     }
 
     private var pageSort: LibrarySort { sort ?? facetDefaults.sort }
+
+    private func saveSmartList() {
+        let rules = SmartListRules.browsePage(including: [query.title] + also.sorted(), excluding: without.sorted())
+        savedList = model.createSmartList(named: listName, rules: rules)?.name
+    }
     private var pageFilter: LibraryFilter { filter ?? facetDefaults.filter }
 
     private var resultFocus: FocusState<SeriesRef?>.Binding? {
@@ -231,7 +267,8 @@ struct SeriesQueryView: View {
                 loaded = true
                 return
             }
-            let found = await GenreSearch.facet(name, on: model.client(for: server), filter: pageFilter, sort: pageSort)
+            let found = await GenreSearch.facet(name, on: model.client(for: server), also: also, without: without,
+                                                filter: pageFilter, sort: pageSort)
             guard !Task.isCancelled else { return }
             results = [found]
         case .search(let text):
@@ -248,10 +285,13 @@ struct SeriesQueryView: View {
             // give a text search, which isn't what a tag means.
             let clients = model.servers.map { model.client(for: $0) }
             let filtering = clients.filter { $0.libraryFilterSupport.contains(.genres) }
-            let (filter, sort) = (pageFilter, pageSort)
+            let (filter, sort, also, without) = (pageFilter, pageSort, also, without)
             let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
                 for (index, client) in (filtering.isEmpty ? clients : filtering).enumerated() {
-                    group.addTask { (index, await GenreSearch.facet(name, on: client, filter: filter, sort: sort)) }
+                    group.addTask {
+                        (index, await GenreSearch.facet(name, on: client, also: also, without: without,
+                                                        filter: filter, sort: sort))
+                    }
                 }
                 var out: [(Int, ServerSearchResults)] = []
                 for await item in group { out.append(item) }

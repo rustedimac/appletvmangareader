@@ -45,4 +45,21 @@ final class BrowseFacetsTests: XCTestCase {
         let people = try? await server.people()
         XCTAssertEqual(people?.map(\.name), ["Demo Author"])
     }
+
+    func testNarrowingKeepsAlsoAndDropsWithout() async {
+        let server = SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "Demo", baseURL: URL(string: "https://demo.invalid")!),
+                                         seriesCount: 30, latency: .zero)
+        // Demo: every series has "Demo"; multiples of 5 have "Horror".
+        let without = await GenreSearch.facet("Demo", on: server, also: [], without: ["Horror"])
+        XCTAssertEqual(without.series.count, 24)
+        let also = await GenreSearch.facet("Demo", on: server, also: ["Horror"], without: [])
+        XCTAssertEqual(Set(also.series.map(\.ref.seriesID)), Set(["5", "10", "15", "20", "25", "30"]))
+    }
+
+    func testBrowsePageRulesNeedEveryIncludedName() {
+        let rules = SmartListRules.browsePage(including: ["Mystery", "Time Travel"], excluding: ["Horror"])
+        XCTAssertEqual(rules.match, .all)
+        XCTAssertEqual(rules.rules.map(\.field), [.genre, .tag, .genre])
+        XCTAssertEqual(rules.rules.map(\.comparison), [.isAny, .isAny, .isNone])
+    }
 }
