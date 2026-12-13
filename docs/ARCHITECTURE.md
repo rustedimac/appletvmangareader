@@ -636,8 +636,10 @@ hold the accessors.
   re-sorted in `HomeSource.tracked`), and the local list for a server the
   profile doesn't sync to is dated by its reads, so the row follows when
   you read whatever a server's clock says. Kavita's `latestReadDate` comes
-  in the server's clock time with no zone and is read in the device's zone
-  (`KavitaClient.readDate`). "Row per Server" brings back "Recently Updated · Server" rows;
+  in the server's clock time with no zone; it is read with the server's
+  own offset, taken from the `lastChapterAdded` / `lastChapterAddedUtc`
+  pair in the same response (`KavitaClient.serverZone`), so it is right
+  wherever the device is. "Row per Server" brings back "Recently Updated · Server" rows;
   Continue Reading stays one merged row whatever it says
   (`HomeLayout.mergesServers`, John 2026-12-08).
   Home appears whole (John 2026-12-01): `HomeLoader.each` loads every

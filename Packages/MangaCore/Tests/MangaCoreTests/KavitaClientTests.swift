@@ -423,4 +423,19 @@ extension KavitaClientTests {
                        "a time with a zone is taken as sent")
         XCTAssertNil(KavitaClient.realDate(KavitaClient.readDate("0001-01-01T00:00:00", zone: eastern)), "\"never\" stays never")
     }
+
+    /// The offset comes from the server, not this device: a Pacific server
+    /// reads right from anywhere (Indiana, Illinois, or abroad).
+    func testServerZoneComesFromKavitasOwnPair() throws {
+        let json = """
+        [{"id":1,"name":"Paper Kites","lastChapterAdded":"2026-12-01T09:00:00","lastChapterAddedUtc":"2026-12-01T17:00:00",
+          "latestReadDate":"2026-12-13T10:00:00"},
+         {"id":2,"name":"Salt Road","lastChapterAdded":"0001-01-01T00:00:00","lastChapterAddedUtc":"0001-01-01T00:00:00"}]
+        """
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        let zone = KavitaClient.serverZone(items)
+        XCTAssertEqual(zone.secondsFromGMT(), -8 * 3600)
+        XCTAssertEqual(KavitaClient.readDate(items[0].latestReadDate, zone: zone), DateParsing.parse("2026-12-13T18:00:00Z"))
+        XCTAssertEqual(KavitaClient.serverZone([items[1]]), .current, "no usable pair: this device's zone")
+    }
 }

@@ -164,7 +164,9 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                   query: ["pageNumber": "1", "pageSize": String(fetch), "libraryId": String(single)],
                                   body: EmptyBody())
             }
-            return Array(items.map { summary($0, feedDate: Self.readDate($0.latestReadDate)) }.scoped(to: categoryScope).prefix(limit))
+            let zone = Self.serverZone(items)
+            return Array(items.map { summary($0, feedDate: Self.readDate($0.latestReadDate, zone: zone)) }
+                .scoped(to: categoryScope).prefix(limit))
         case .newlyAdded:
             var filter = KavitaFilterV2()
             if let libraries { filter.statements = [KavitaFilterV2.libraries(libraries)] }
@@ -263,7 +265,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                                         seriesFormat: ContentFormat(kavitaFormat: series.format))
             )
             // Kavita sends 0001-01-01 for "never".
-            detail.latestChapterAt = Self.realDate(series.lastChapterAdded)
+            detail.latestChapterAt = Self.realDate(series.lastChapterAddedUtc) ?? Self.realDate(series.lastChapterAdded)
             detail.webLinks = Self.webLinks(metadata?.webLinks)
             detail.tags = metadata?.tags?.map(\.title)
             detail.language = metadata?.language
@@ -508,12 +510,27 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         [dto.range, dto.title, dto.titleName].compactMap { $0 }.first { !$0.isEmpty } ?? ""
     }
 
-    /// The series' `latestReadDate`: Kavita's clock time, usually with no
-    /// zone. One with a zone is taken as sent.
-    /// shortcut: a zone-less time is taken as this device's zone (one
-    /// household); if servers elsewhere matter, read Kavita's own zone.
-    static func readDate(_ text: String?, zone: TimeZone = .current) -> Date? {
+    /// The series' `latestReadDate`: the server's clock time with no zone,
+    /// read in `zone` (`serverZone`). One with a zone is taken as sent.
+    static func readDate(_ text: String?, zone: TimeZone) -> Date? {
         text.flatMap { DateParsing.parse($0, naiveZone: zone) }
+    }
+
+    /// The server's own offset from UTC, wherever this device is: Kavita
+    /// sends each series' `lastChapterAdded` in its clock and again in UTC.
+    /// The newest pair counts, rounded to 15 minutes; with none, this
+    /// device's zone.
+    /// shortcut: one offset for the list, so across a daylight-saving change
+    /// an older read can be an hour off; reads in the app still order right
+    /// (`HomeSource.localReadDates`).
+    static func serverZone(_ items: [KavitaSeriesDTO]) -> TimeZone {
+        let pairs = items.compactMap { item -> (local: Date, utc: Date)? in
+            guard let local = realDate(item.lastChapterAdded), let utc = realDate(item.lastChapterAddedUtc) else { return nil }
+            return (local, utc)
+        }
+        guard let newest = pairs.max(by: { $0.utc < $1.utc }) else { return .current }
+        let offset = Int((newest.local.timeIntervalSince(newest.utc) / 900).rounded()) * 900
+        return TimeZone(secondsFromGMT: offset) ?? .current
     }
 
     /// Kavita sends `0001-01-01T00:00:00` for "never".
