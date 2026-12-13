@@ -247,6 +247,7 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
+    @Environment(\.contentMargin) private var contentMargin
     /// iPhone and iPad: a List, so chapter rows get the system's own swipe
     /// actions (a full swipe marks a chapter read or unread, John
     /// 2026-12-13). The header, bookmarks and Chapters line are clear rows;
@@ -286,7 +287,9 @@ private struct SeriesDetailContent: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(0)
-        .modifier(NoListSectionSideMargins())
+        // Cards at the page margin with their own corners; the clear rows'
+        // sections stay flat (no corners to clip their text).
+        .contentMargins(.horizontal, contentMargin, for: .scrollContent) // margin-ok: the page's own margin (MarginRule) for the cards
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 0, for: .scrollContent) // margin-ok: top, not a side; the header starts under the bar as before
@@ -1099,7 +1102,6 @@ private struct SeriesDetailContent: View {
                     chapterRow(chapter, detail: detail, showsGroups: showsGroups)
                 }
             }
-            .modifier(NoListSectionSideMargins())
         }
     }
     #else
