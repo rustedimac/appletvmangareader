@@ -218,7 +218,23 @@ struct IOSMainTabs: View {
 @Observable
 final class BottomChrome {
     var window: CGRect = .zero
-    var tabBar: CGRect = .zero
+    private(set) var tabBar: CGRect = .zero
+    /// The layout (window size and text size) whose tab bar measurement
+    /// has settled. Once settled, later measurements for the same layout
+    /// are ignored: tapping a tab makes iOS 26's tab bar bounce and its
+    /// glass change size for a moment, and following that made the On
+    /// Deck bar shake with every tap (John, 2026-12-13). The two are
+    /// separate things; only a new layout (rotation, Split View, text
+    /// size) moves the bar.
+    @ObservationIgnored private var settledLayout: String?
+
+    /// A measurement from `TabBarProbe`. `settled` marks the last one of a
+    /// series, taken once the tab bar has finished animating.
+    func reportTabBar(_ frame: CGRect, layout: String, settled: Bool) {
+        guard settledLayout != layout else { return }
+        if tabBar != frame { tabBar = frame }
+        if settled { settledLayout = layout }
+    }
     var menuFrame: CGRect = .zero
     var keyboardShown = false
 
@@ -254,7 +270,7 @@ private struct TabScreen<Content: View>: View {
             .environment(\.horizontalSizeClass, sizeClass)
             .environment(\.ipadTabMenuClearance, usesMenu ? IPadTabMenuMetrics.clearance : 0)
             .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
-            .background { if !usesMenu { TabBarProbe { bottom.tabBar = $0 } } }
+            .background { if !usesMenu { TabBarProbe { bottom.reportTabBar($0, layout: $1, settled: $2) } } }
             .modifier(PhoneOnDeckInset { if !usesMenu, let entry { phoneBar(entry) } })
     }
 
@@ -276,6 +292,10 @@ private struct TabScreen<Content: View>: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .frame(width: max(width, 0))
             .offset(x: dx)
+            // Each tab draws its own bar: hidden for the moment before its
+            // inset is measured, so a tab's first visit doesn't show it
+            // jump into place.
+            .opacity(insetFrame.width > 0 ? 1 : 0)
             .padding(.bottom, OnDeckMetrics.phoneGapAboveTabBar - lift)
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { insetFrame = $0 }
@@ -290,7 +310,9 @@ private struct TabScreen<Content: View>: View {
 /// screen lays out, rotation included, so the On Deck bar can line up with
 /// it. A zero-size, untouchable view.
 private struct TabBarProbe: UIViewRepresentable {
-    let report: (CGRect) -> Void
+    /// The glass frame, the layout it belongs to, and whether the tab bar
+    /// had time to settle (the last measurement of a series).
+    let report: (CGRect, String, Bool) -> Void
 
     func makeUIView(context: Context) -> ProbeView {
         let view = ProbeView()
@@ -305,12 +327,22 @@ private struct TabBarProbe: UIViewRepresentable {
     }
 
     final class ProbeView: UIView {
-        var report: ((CGRect) -> Void)?
+        var report: ((CGRect, String, Bool) -> Void)?
         private var last: CGRect = .null
+        private var lastLayout: String?
 
+        /// Layout passes (a tab tap, a push) only start a new series when
+        /// the layout itself changed; `BottomChrome` ignores the rest once
+        /// the bar has settled.
         override func layoutSubviews() {
             super.layoutSubviews()
-            remeasure()
+            if layout != lastLayout { remeasure() } else { measure(settled: false) }
+        }
+
+        /// Window size and text size: what the tab bar's place depends on.
+        private var layout: String? {
+            guard let window else { return nil }
+            return "\(window.bounds.size)|\(traitCollection.preferredContentSizeCategory.rawValue)"
         }
 
         override func didMoveToWindow() {
@@ -326,18 +358,23 @@ private struct TabBarProbe: UIViewRepresentable {
         /// glass animates to its new width (measured mid-way on iPhone
         /// landscape, the bar came out 160 pt too wide).
         @objc private func remeasure() {
-            measure()
-            for delay in [0.1, 0.35, 0.7, 1.2, 2.0] {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.measure() }
+            lastLayout = layout
+            last = .null
+            measure(settled: false)
+            let delays = [0.1, 0.35, 0.7, 1.2, 2.0]
+            for delay in delays {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    self?.measure(settled: delay == delays.last)
+                }
             }
         }
 
-        private func measure() {
-            guard let window, let bar = Self.tabBar(in: window), !bar.isHidden else { return }
+        private func measure(settled: Bool) {
+            guard let window, let layout, let bar = Self.tabBar(in: window), !bar.isHidden else { return }
             let frame = Self.glass(of: bar)
-            guard frame != last else { return }
+            guard frame != last || settled else { return }
             last = frame
-            report?(frame)
+            report?(frame, layout, settled)
         }
 
         /// The tab bar's visible shape: on iOS 26 the bar's own frame runs
