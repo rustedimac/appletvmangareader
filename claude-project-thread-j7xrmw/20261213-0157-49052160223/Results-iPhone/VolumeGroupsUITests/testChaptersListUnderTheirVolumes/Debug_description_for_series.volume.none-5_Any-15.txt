@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate '"series.volume.none-5" IN identifiers'
