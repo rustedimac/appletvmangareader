@@ -1,0 +1,23 @@
+Failed to tap "smartList.add.genre" Button: No matches found for Elements matching predicate '"smartList.add.genre" IN identifiers' from input {(
+    Button, identifier: 'tab.home', label: 'Home',
+    Button, identifier: 'tab.library', label: 'Library',
+    Button, identifier: 'tab.collection', label: 'Collection', Selected,
+    Button, identifier: 'tab.settings', label: 'Settings',
+    Button, identifier: 'tab.search', label: 'Search',
+    Button, identifier: 'BackButton', label: 'Back',
+    Button, identifier: 'smartList.match', label: 'Match', value: All Rules,
+    Button, identifier: 'smartList.rule.unread', label: 'Unread Chapters', value: At Least 5,
+    Button, identifier: 'smartList.add', label: 'Add Rule',
+    Button, identifier: 'smartList.limit', label: 'Limit', value: No Limit,
+    Button,
+    Button,
+    Button
+)}
+Possibly caused by runtime issues:
+Automation type mismatch: computed Button from legacy attributes vs PopUpButton from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 14;
+    "XC_kAXXCAttributeElementBaseType" = NSObject;
+    "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
+    "XC_kAXXCAttributeTraits" = 1108101562369;
+}
+See test report attachments for more detail.
