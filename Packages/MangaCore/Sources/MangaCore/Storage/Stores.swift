@@ -141,8 +141,15 @@ public final class StateStore: @unchecked Sendable {
             backing.set(data, forKey: Self.backupKey)
             return
         }
-        if first != data { backing.set(data, forKey: Self.latestBackupKey) }
+        // A third full copy only while it fits: Apple TV gives the app's
+        // UserDefaults about 1 MB, and the live state must still save.
+        if first != data, first.count + data.count <= Self.backupBudget {
+            backing.set(data, forKey: Self.latestBackupKey)
+        }
     }
+
+    /// The most both backups may take together.
+    static let backupBudget = 400_000
 }
 
 /// Stores per-profile, per-server credentials.

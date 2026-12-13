@@ -36,7 +36,7 @@ reads the same and later default changes reach it. The sparse shape is in
 `appstate-v1-2026-12-06-sparse-overrides.json`.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
-(Caches), the Top Shelf snapshot (rewritten on every launch), image caches.
+(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches.
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain
 booleans and numbers.
 

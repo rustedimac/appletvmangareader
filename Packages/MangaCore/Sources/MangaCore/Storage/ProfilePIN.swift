@@ -477,10 +477,14 @@ public final class KeychainPINStore: PINStore, @unchecked Sendable {
         // Replaced in place: deleting first and then failing to add would
         // leave no PIN, which unlocks everything.
         let updated = SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        guard updated == errSecItemNotFound else { return updated == errSecSuccess }
+        if updated == errSecSuccess { return true }
         var q = base
         q[kSecValueData as String] = data
         q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        // An update this keychain won't do (e.g. a query option it only
+        // takes for add and delete): replace it the old way, so a PIN
+        // change never fails where it used to work.
+        if updated != errSecItemNotFound { SecItemDelete(base as CFDictionary) }
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
