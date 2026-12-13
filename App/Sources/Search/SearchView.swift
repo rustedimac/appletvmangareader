@@ -31,9 +31,9 @@ struct SearchView: View {
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
-    /// When a row under the field was picked. iPad ends the search on a
-    /// touch below the field, which empties it right after the pick.
-    @State private var pickedAt: Date?
+    /// iPad ends the search on the touch-down of a row under the field:
+    /// the Recent list stays this long after, so the row's tap still lands.
+    @State private var holdsRecents = false
     #if os(iOS)
     @State private var voice = VoiceSearch()
     #endif
@@ -42,6 +42,11 @@ struct SearchView: View {
         NavigationStack(path: $path) {
             page
                 .background { SearchFieldReader(selected: $fieldSelected) }
+                // On the page, not the Recent list, so it outlives the list.
+                .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
+                                    action: "Clear All", actionID: "search.confirmClearRecents") {
+                    model.clearRecentSearches()
+                }
                 #if os(iOS)
                 // Always shown under the title: the default drawer stays hidden
                 // until the content is pulled down, and an empty Search page
@@ -67,11 +72,12 @@ struct SearchView: View {
             if !listening { submit(query) }
         }
         #endif
-        .onChange(of: query) { _, new in
-            // The emptying that follows a pick (iPad) keeps the search.
-            if new.isEmpty, let submitted, let pickedAt, Date().timeIntervalSince(pickedAt) < 1 {
-                self.pickedAt = nil
-                query = submitted
+        .onChange(of: fieldSelected) { _, selected in
+            guard !selected else { return }
+            holdsRecents = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                holdsRecents = false
             }
         }
         .resetsNavigationWhenLeft(path: $path)
@@ -88,7 +94,7 @@ struct SearchView: View {
         if model.servers.isEmpty { return .noServers }
         guard let q = CrossServerSearch.normalize(query) else {
             // Apple TV's search keyboard is always on screen above the page.
-            let selected = fieldSelected || Platform.isTV
+            let selected = fieldSelected || holdsRecents || Platform.isTV
             return selected && !model.recentSearches.isEmpty ? .recents : .idle
         }
         return q == submitted ? .results : .suggestions
@@ -108,10 +114,6 @@ struct SearchView: View {
             SearchRecentsList(recents: model.recentSearches, open: open,
                               remove: { model.removeRecentSearch($0) },
                               clearAll: { confirmsClearRecents = true })
-                .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
-                                    action: "Clear All", actionID: "search.confirmClearRecents") {
-                    model.clearRecentSearches()
-                }
         case .suggestions:
             SearchSuggestionsList(query: CrossServerSearch.normalize(query) ?? query, suggestions: suggestions,
                                   isLoading: typed?.query != CrossServerSearch.normalize(query),
@@ -274,7 +276,6 @@ struct SearchView: View {
     private func open(_ entry: RecentSearch) {
         switch entry.kind {
         case .query:
-            pickedAt = Date()
             submit(entry.text)
             return
         case .series:
