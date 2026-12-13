@@ -51,7 +51,7 @@ final class ChapterGridTVUITests: XCTestCase {
     }
 
     func testGridFocusAndLayout() {
-        open()
+        open(appearance: "light")
         let one = app.buttons["chapter.7-1"], two = app.buttons["chapter.7-2"]
         XCTAssertTrue(app.buttons["series.chapterLayout"].waitForExistence(timeout: 10), "No Chapter Layout button")
         XCTAssertEqual(app.buttons["series.chapterLayout"].value as? String, "Grid")
