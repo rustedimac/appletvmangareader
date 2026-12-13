@@ -58,6 +58,9 @@ struct CameraLookupView: View {
             }
         }
         .lookupPanel(lookup)
+        // No status bar over the photo, as in Camera: the page moves up to
+        // clear the panel and would slide under the clock.
+        .statusBarHidden()
         .closesOnEscape(close)
         .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: $showsCamera) {
