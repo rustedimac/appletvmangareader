@@ -75,9 +75,9 @@ struct SearchView: View {
     private var step: Step {
         if model.servers.isEmpty { return .noServers }
         guard let q = CrossServerSearch.normalize(query) else {
-            // Apple TV's search keyboard is always on screen above the page.
-            let selected = fieldSelected || Platform.isTV
-            return selected && !model.recentSearches.isEmpty ? .recents : .idle
+            // Apple TV's keyboard is always up: its recents are part of
+            // Discover (`tvRecents`).
+            return fieldSelected && !Platform.isTV && !model.recentSearches.isEmpty ? .recents : .idle
         }
         return q == submitted ? .results : .suggestions
     }
@@ -92,8 +92,13 @@ struct SearchView: View {
             }
         case .idle:
             scrolling {
-                BrowseTiles()
+                DiscoverSections(recents: { tvRecents }, openTag: { open(RecentSearch(kind: .tag, text: $0)) },
+                                 openSeries: { open(RecentSearch(kind: .series, text: $0.title, series: $0)) })
                 hint
+            }
+            .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
+                                action: "Clear All", actionID: "search.confirmClearRecents") {
+                model.clearRecentSearches()
             }
         case .recents:
             SearchRecentsList(recents: model.recentSearches, open: open,
@@ -120,6 +125,33 @@ struct SearchView: View {
             .backScrollsToTop()
         }
         .screenMargins()
+    }
+
+    /// Apple TV: the recent searches at the top of Discover. Hold Select
+    /// for Remove or Clear All.
+    @ViewBuilder
+    private var tvRecents: some View {
+        #if os(tvOS)
+        if !model.recentSearches.isEmpty {
+            VStack(alignment: .leading, spacing: Space.m) {
+                SettingsHeader("Recent")
+                ForEach(model.recentSearches) { entry in
+                    Button { open(entry) } label: { SearchRow(entry: entry) }
+                        .accessibilityIdentifier("search.recent.\(entry.text)")
+                        .playOpensReader(entry.kind == .series ? entry.series : nil)
+                        .contextMenu {
+                            Button(role: .destructive) { model.removeRecentSearch(entry.id) } label: { Label("Remove", panelImage: "trash") }
+                            Button(role: .destructive) { confirmsClearRecents = true } label: { Label("Clear All", panelImage: "clear") }
+                        }
+                }
+                Button("Clear All", role: .destructive) { confirmsClearRecents = true }
+                    .accessibilityIdentifier("search.clearRecents")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("search.recents")
+            .tvFocusSection()
+        }
+        #endif
     }
 
     private var hint: some View {
