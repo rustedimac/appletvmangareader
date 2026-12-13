@@ -130,6 +130,39 @@ struct DemoBookServer: MangaServer, BookProviding {
         return BookDocument(section: index, source: .html(html, base: folder))
     }
 
+    static var isLong: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookLong") }
+
+    /// Section `index`'s HTML; with `-readerBookLong` the first section's
+    /// paragraphs come 30 times (about 200,000 characters).
+    static func html(_ index: Int) -> String {
+        guard index == 0, isLong else { return sections[index] }
+        let text = sections[0]
+        guard let start = text.range(of: "<p>"), let end = text.range(of: "</div>", options: .backwards) else { return text }
+        let paragraphs = String(text[start.lowerBound..<end.lowerBound])
+        return String(text[..<start.lowerBound]) + String(repeating: paragraphs, count: 30) + "</div>"
+    }
+
+    /// The page for WebKit (iPhone and iPad): the same HTML, with the
+    /// plates as pictures from the temporary folder.
+    func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        let folder = FileManager.default.temporaryDirectory
+        if chapter.id == "alice-2" { return .plainText(Self.partTwo, section: 0, base: folder) }
+        guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
+        var pictures = ""
+        for block in DemoBookPlates.blocks(forSection: index) {
+            if case .image(let url, let alt) = block {
+                pictures += "<p><img src=\"DemoBookPlates/\(url.lastPathComponent)\" alt=\"\(alt ?? "")\"/></p>\n"
+            }
+        }
+        let html = """
+        <!DOCTYPE html>
+        <html><head><meta charset="utf-8"/><title>Alice</title></head><body>
+        \(Self.japanese ? Self.japaneseSection : Self.html(index))
+        \(pictures)</body></html>
+        """
+        return BookDocument(section: index, source: .html(html, base: folder))
+    }
+
     func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         if chapter.id == "alice-2" { return PlainTextBookParser.parse(Self.partTwo, section: 0) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
