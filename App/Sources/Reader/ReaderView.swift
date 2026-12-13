@@ -546,11 +546,14 @@ private struct ReaderContent: View {
     }
 }
 
-/// "Page timer · Slow" at the bottom while the page reader turns pages on
-/// its own (Play/Pause), so it's clear why pages move. A ring in front of
-/// the words fills up until the page turns (John, 2026-11-28: a circular
-/// timer, no numbers). Hidden while the options are open (the timer stops)
-/// and while the page is zoomed in (the timer holds still).
+/// The page timer while the page reader turns pages on its own
+/// (Play/Pause), so it's clear why pages move: a ring that fills up until
+/// the page turns (John, 2026-11-28: a circular timer, no numbers).
+/// iPhone and iPad: just the ring, on a small round plate in the bottom
+/// trailing corner (John, 2026-12-13). Apple TV: "Page timer · Slow" with
+/// the ring, above the page number. Hidden while the options are open
+/// (the timer stops) and while the page is zoomed in (the timer holds
+/// still). White, not orange: orange only marks where you are in a book.
 struct ReaderPageTimerBadge: View {
     let session: ReaderSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -564,14 +567,22 @@ struct ReaderPageTimerBadge: View {
                 TimelineView(.animation(minimumInterval: reduceMotion ? 0.5 : nil,
                                         paused: countdown.isPaused)) { context in
                     let progress = countdown.progress(at: context.date.timeIntervalSinceReferenceDate)
-                    HStack(spacing: PageTimerRing.spacing) {
-                        PageTimerRing(progress: progress)
-                        Text(text)
+                    Group {
+                        if Platform.isTV {
+                            HStack(spacing: PageTimerRing.spacing) {
+                                PageTimerRing(progress: progress)
+                                Text(text)
+                            }
+                            .textStyle(.caption)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
+                            .infoPlate(in: Capsule())
+                        } else {
+                            PageTimerRing(progress: progress)
+                                .padding(PageTimerRing.platePadding)
+                                .infoPlate(in: Circle())
+                        }
                     }
-                    .textStyle(.caption)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
-                    .infoPlate(in: Capsule())
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("reader.paged.pageTimer")
                     .accessibilityLabel(text)
@@ -581,13 +592,17 @@ struct ReaderPageTimerBadge: View {
                 }
                 // Apple TV: the row above the page number, one gap over it
                 // (at 80 the badge sat on the page number when both showed).
+                // iPhone and iPad: the corner, clear of the page bar when it
+                // is up, inside the side safe area (sideways iPhone).
                 .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: 80))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.trailing, platformValue(tv: 0, touch: PageTimerRing.cornerInset))
+                .frame(maxWidth: .infinity, maxHeight: .infinity,
+                       alignment: Platform.isTV ? .bottom : .bottomTrailing)
                 .transition(.opacity)
             }
         }
         .allowsHitTesting(false)
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: Platform.isTV ? .all : .vertical)
     }
 }
 
@@ -662,6 +677,10 @@ struct PageTimerRing: View {
     static let lineWidth: CGFloat = 2.5
     static let spacing: CGFloat = 7
     #endif
+    /// iPhone and iPad: the round plate around the ring alone (29 pt).
+    static let platePadding: CGFloat = 7
+    /// iPhone and iPad: from the trailing edge, the bars' side margin.
+    static let cornerInset: CGFloat = 20
 
     var body: some View {
         ZStack {
