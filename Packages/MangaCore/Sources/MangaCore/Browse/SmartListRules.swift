@@ -116,6 +116,24 @@ public struct SmartListField: RawRepresentable, Codable, Hashable, Sendable, Ide
         }
     }
 
+    /// What the value picker's search field searches: "Search Genres".
+    public var searchPrompt: String {
+        switch self {
+        case .author: "Search Authors"
+        case .genre: "Search Genres"
+        case .tag: "Search Tags"
+        case .language: "Search Languages"
+        default: "Search"
+        }
+    }
+
+    /// The numbers the rule editor offers, with `current` among them when
+    /// it is a number saved elsewhere (4.2 stays pickable).
+    public func numberChoices(keeping current: Double?) -> [Double] {
+        guard let current, !numberChoices.contains(current) else { return numberChoices }
+        return (numberChoices + [current]).sorted()
+    }
+
     /// The comparisons a rule on this field may use, the default first.
     public var comparisons: [SmartListComparison] {
         isNumeric ? [.atLeast, .atMost] : [.isAny, .isNone]
@@ -164,13 +182,15 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
     /// The number for Rating or Unread Chapters.
     public var number: Double?
 
+    /// A new number rule starts at the field's first choice, so what its
+    /// picker shows is what the rule says.
     public init(id: UUID = UUID(), field: SmartListField, comparison: SmartListComparison? = nil,
                 values: [String] = [], number: Double? = nil) {
         self.id = id
         self.field = field
         self.comparison = comparison ?? field.comparisons[0]
         self.values = values
-        self.number = number
+        self.number = number ?? field.numberChoices.first
     }
 
     private enum CodingKeys: String, CodingKey { case id, field, comparison, values, number }
@@ -231,7 +251,7 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
 
     /// The rule switched to another field: its comparison goes back to
     /// that field's first and what was picked is cleared, since names and
-    /// numbers don't carry over.
+    /// numbers don't carry over (a number field starts at its first choice).
     public func switching(to newField: SmartListField) -> SmartListRule {
         guard newField != field else { return self }
         return SmartListRule(id: id, field: newField)

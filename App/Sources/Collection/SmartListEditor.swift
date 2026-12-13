@@ -57,7 +57,7 @@ struct SmartListEditor: View {
 
             Section {
                 SettingsPicker("Limit", selection: Binding(get: { rules.limit }, set: { limit in update { $0.limit = limit } }),
-                               options: SmartListRules.limitChoices, systemImage: "number") { limit in
+                               options: SmartListRules.limitChoices, systemImage: "list.number") { limit in
                     limit.map { "\($0) Series" } ?? "No Limit"
                 }
                 .accessibilityIdentifier("smartList.limit")
@@ -145,12 +145,12 @@ struct SmartRuleEditor: View {
                         .accessibilityIdentifier("smartRule.field")
                     SettingsPicker("Comparison", selection: Binding(get: { rule.comparison }, set: { comparison in
                         update { $0.comparison = comparison }
-                    }), options: rule.field.comparisons, systemImage: "equal") { $0.title }
+                    }), options: rule.field.comparisons, systemImage: "slider.horizontal.3") { $0.title }
                         .accessibilityIdentifier("smartRule.comparison")
                     if rule.field.isNumeric {
                         SettingsPicker(rule.field.title, selection: Binding(get: { rule.number ?? rule.field.numberChoices[0] },
                                                                             set: { n in update { $0.number = n } }),
-                                       options: rule.field.numberChoices, systemImage: "number") { Self.number($0) }
+                                       options: rule.field.numberChoices(keeping: rule.number), systemImage: "list.number") { Self.number($0) }
                             .accessibilityIdentifier("smartRule.number")
                     }
                 } footer: {
@@ -185,7 +185,7 @@ struct SmartRuleEditor: View {
         let counts = Dictionary(suggestions.map { (SmartListText.folded($0.value), $0.count) }, uniquingKeysWith: { a, _ in a })
         Section {
             if !rule.field.isPickList {
-                TextField("Search \(rule.field.title)s", text: $query) // design-ok: the value picker's search field
+                TextField(rule.field.searchPrompt, text: $query) // design-ok: the value picker's search field
                     .autocorrectionDisabled()
                     #if os(iOS)
                     .textInputAutocapitalization(.never)

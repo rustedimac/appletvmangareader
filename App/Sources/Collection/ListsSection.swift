@@ -55,7 +55,7 @@ struct ListsSection: View {
     }
 
     private var newListButton: some View {
-        HStack(spacing: platformValue(tv: Space.l, touch: Space.l)) {
+        HStack(spacing: Space.l) {
             Button {
                 prompt = .new(adding: nil)
             } label: {
