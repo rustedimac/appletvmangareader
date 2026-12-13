@@ -438,4 +438,25 @@ final class MockKomgaTransportTests: XCTestCase {
             XCTAssertEqual(error as? MangaError, .unauthorized)
         }
     }
+
+    /// A book's read progress carries its date, so a change queued offline
+    /// that's older than reading done elsewhere is dropped, not pushed over it.
+    func testReadProgressDateBeatsAnOlderQueuedChange() throws {
+        let json = """
+        [{"id":"a","seriesId":"s","name":"One","metadata":{"numberSort":1},"media":{"pagesCount":10},
+          "readProgress":{"page":10,"completed":true,"readDate":"2026-12-10T08:00:00Z","lastModified":"2026-12-10T09:00:00Z"}},
+         {"id":"b","seriesId":"s","name":"Two","metadata":{"numberSort":2},"media":{"pagesCount":10}}]
+        """
+        let ref = SeriesRef(serverID: config.id, seriesID: "s")
+        let books = try HTTPClient.decode([KomgaBookDTO].self, from: Data(json.utf8))
+        let chapters = KomgaClient.chapters(from: books, seriesRef: ref)
+        XCTAssertEqual(chapters[0].lastReadAt, DateParsing.parse("2026-12-10T09:00:00Z"))
+        XCTAssertNil(chapters[1].lastReadAt, "never opened: no date")
+
+        let detail = SeriesDetail(summary: SeriesSummary(ref: ref, title: "S", coverURL: nil), synopsis: nil, authors: [], genres: [], status: nil, chapters: chapters)
+        let older = PendingProgress(chapterID: "a", page: 3, completed: false, at: DateParsing.parse("2026-12-09T00:00:00Z")!)
+        let r = ProgressSync.reconcile(detail, pending: [older])
+        XCTAssertEqual(r.push, [], "the chapter finished on another device stays finished")
+        XCTAssertEqual(r.dropped, [older])
+    }
 }

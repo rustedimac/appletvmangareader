@@ -126,6 +126,10 @@ final class BookTypographyTests: XCTestCase {
         // A pick saved before the fonts shipped still resolves.
         XCTAssertNotNil(BookTypeface.choice(id: "ko.nanumMyeongjo", for: .korean))
         XCTAssertNotNil(BookTypeface.choice(id: "ja.mincho", for: .japanese))
+        // The app's UI fonts are offered too, by family (iPhone and iPad
+        // have them; Apple TV doesn't, so its menu leaves them out).
+        XCTAssertEqual(BookTypeface.choice(id: "ja.zenKaku", for: .japanese)?.familyName, "Zen Kaku Gothic New")
+        XCTAssertEqual(BookTypeface.choice(id: "ko.pretendard", for: .korean)?.familyName, "Pretendard")
     }
 
     func testEveryScriptHasChoicesAndLatinKeepsOldFont() {

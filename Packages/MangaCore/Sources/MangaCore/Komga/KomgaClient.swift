@@ -236,8 +236,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        // Only send the login to this server, never to another host.
-        guard request.url?.host == config.baseURL.host else { return request }
+        // Only send the login to this server: same scheme, host and port.
+        guard request.url.map(config.isOwnAddress) == true else { return request }
         var request = request
         for (key, value) in authHeaders { request.setValue(value, forHTTPHeaderField: key) }
         return request
@@ -289,6 +289,10 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 isRead: completed,
                 updatedAt: book.lastModified,
                 format: format(book),
+                // When this book's progress last changed, so a change
+                // queued offline doesn't overwrite newer reading elsewhere
+                // (`ProgressSync.reconcile`).
+                lastReadAt: progress.flatMap { $0.lastModified ?? $0.readDate },
                 // ComicInfo `Translator` (Mihon/Suwayomi: the scanlation team).
                 group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
                 chapterNumber: book.metadata?.numberSort

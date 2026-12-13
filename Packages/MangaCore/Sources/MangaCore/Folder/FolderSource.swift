@@ -195,7 +195,7 @@ public enum FolderSources {
                 return WebDAVSource(baseURL: url, transport: transport)
             }
             let auth = PasswordAuth(username: username, password: credential?.password ?? "")
-            return WebDAVSource(baseURL: url, transport: PasswordAuthTransport(inner: transport, auth: auth, host: url.host))
+            return WebDAVSource(baseURL: url, transport: PasswordAuthTransport(inner: transport, auth: auth, origins: [url]))
         case "file":
             guard let folder = LocalFolderAccess.resolve(config) else {
                 return UnavailableFolderSource(reason: "This folder isn't on this device. Folders picked in the Files app open only on the device they were picked on; pick it again in Settings → Servers if it moved.")

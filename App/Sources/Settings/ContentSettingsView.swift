@@ -25,6 +25,8 @@ struct ContentSettingsView: View {
     /// A Blurred and Locked choice waiting for a parental PIN to be set first.
     @State private var pendingBlur: PendingBlur?
     @State private var setsPINForBlur = false
+    /// Remove Parental PIN waits for OK: it unlocks every profile.
+    @State private var confirmsRemovePIN = false
     @State private var target: Target = .everyone
     #if os(tvOS)
     /// The server whose libraries and categories page is open.
@@ -50,7 +52,8 @@ struct ContentSettingsView: View {
     private var profile: Profile { model.activeProfile }
     private var editsOwn: Bool { target == .own && !model.ownServers.isEmpty }
     private var filter: ContentFilter { editsOwn ? model.ownContentFilter : model.contentRules.filter }
-    /// The servers the page is about: every shared one, or the profile's own.
+    /// The servers whose genres, tags and age limit the page edits: every
+    /// shared one, or the profile's own.
     private var scopedServers: [ServerConfig] {
         editsOwn ? model.ownServers : model.servers.filter { !model.state.isPrivate($0.id, to: profile.id) }
     }
@@ -78,6 +81,11 @@ struct ContentSettingsView: View {
             }
         }
         .settingsPage(ContentSettingsView.title, systemImage: ContentSettingsView.symbol)
+        .confirmDestructive("Remove the parental PIN?", isPresented: $confirmsRemovePIN,
+                            action: "Remove PIN", actionID: "content.confirmRemovePIN",
+                            message: "Every profile opens without it, and Blurred and Locked series open without asking.") {
+            model.setParentalPIN(nil)
+        }
         // Setting a PIN is Apple TV only (John 2026-11-29).
         #if os(tvOS)
         .alert("Set a Parental PIN First", isPresented: Binding(get: { pendingBlur != nil && !setsPINForBlur },
@@ -90,9 +98,10 @@ struct ContentSettingsView: View {
         }
         .navigationDestination(isPresented: $setsPINForBlur) {
             PINSetupView { pin, kind in
-                model.setParentalPIN(pin, kind: kind)
+                guard model.setParentalPIN(pin, kind: kind) else { return false }
                 pendingBlur?.write()
                 pendingBlur = nil
+                return true
             }
         }
         .onChange(of: setsPINForBlur) { _, showing in if !showing { pendingBlur = nil } }
@@ -180,9 +189,11 @@ struct ContentSettingsView: View {
 
     @ViewBuilder
     private var librariesSection: some View {
-        if !scopedServers.isEmpty {
+        // Every server the profile reads from, shared or its own, whichever
+        // set Applies To edits: library levels are per server either way.
+        if !model.servers.isEmpty {
             Section {
-                ForEach(scopedServers) { server in
+                ForEach(model.servers) { server in
                     let summary = model.contentRules.categorySummary(server: server.id)
                     #if os(tvOS)
                     // The same value row as the genres below, so the value
@@ -236,7 +247,7 @@ struct ContentSettingsView: View {
                 }
 
                 Button(role: .destructive) {
-                    model.setParentalPIN(nil)
+                    confirmsRemovePIN = true
                 } label: {
                     Label("Remove Parental PIN", panelImage: "lock.open")
                 }
