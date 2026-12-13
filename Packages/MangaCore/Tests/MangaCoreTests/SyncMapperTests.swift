@@ -114,6 +114,31 @@ final class SyncMapperTests: XCTestCase {
         XCTAssertNotNil(local.profileData[remoteProfile.id.uuidString]?.serverSettings[remoteServer.id.uuidString])
     }
 
+    /// Same address isn't enough: an OPDS feed keyed per user in its query,
+    /// or one person's private server, is someone else's server.
+    func testRemapKeepsDifferentUsersAndPrivateServersApart() {
+        var local = AppState.initial()
+        let mine = ServerConfig(kind: .opds, name: "Feed", baseURL: URL(string: "http://shelf.example/opds?apiKey=alice")!)
+        var kids = ServerConfig(kind: .kavita, name: "Kids", baseURL: URL(string: "http://kavita.example:5000")!)
+        kids.onlyForProfileID = local.profiles[0].id
+        local.addServer(mine)
+        local.addServer(kids)
+        let theirs = ServerConfig(kind: .opds, name: "Feed", baseURL: URL(string: "http://shelf.example/opds?apiKey=bob")!)
+        let shared = ServerConfig(kind: .kavita, name: "Kavita", baseURL: URL(string: "http://kavita.example:5000")!)
+        let incoming = [theirs, shared].map {
+            SyncRecord(key: "server/\($0.id.uuidString)", kind: .server, payload: SyncMapper.encode($0),
+                       modifiedAt: Date(), deviceID: "x")
+        }
+        XCTAssertEqual(SyncRemap.matching(incoming: incoming, local: local).servers, [:])
+
+        var same = theirs
+        same.baseURL = mine.baseURL
+        let match = SyncRecord(key: "server/\(same.id.uuidString)", kind: .server, payload: SyncMapper.encode(same),
+                               modifiedAt: Date(), deviceID: "x")
+        XCTAssertEqual(SyncRemap.matching(incoming: [match], local: local).servers, [mine.id: same.id],
+                       "the same feed and user still match")
+    }
+
     func testBrowsePreferencesSyncAndFollowARemappedServer() {
         var source = SyncFixtures.populated()
         let p = source.activeProfile!.id

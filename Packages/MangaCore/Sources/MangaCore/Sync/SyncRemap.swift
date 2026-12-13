@@ -36,6 +36,8 @@ public struct SyncRemap: Sendable, Equatable {
             if let match = remoteServers.first(where: {
                 !localServerIDs.contains($0.id) && !taken.contains($0.id)
                     && $0.kind == local.kind
+                    // One person's private server is never someone's shared one.
+                    && $0.isShared == local.isShared
                     && $0.addresses.contains { remote in local.addresses.contains { mine in sameAddress(remote, mine) } }
             }) {
                 remap.servers[local.id] = match.id
@@ -66,7 +68,9 @@ public struct SyncRemap: Sendable, Equatable {
         a.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(b.trimmingCharacters(in: .whitespaces)) == .orderedSame
     }
 
-    /// Same scheme, host (any case), port and path (ignoring a trailing slash).
+    /// Same scheme, host (any case), port, path (ignoring a trailing slash)
+    /// and query: OPDS feeds often carry the user's key in the query, so
+    /// the same path with another key is another person's server.
     static func sameAddress(_ a: URL, _ b: URL) -> Bool {
         func norm(_ u: URL) -> String {
             var c = URLComponents(url: u, resolvingAgainstBaseURL: false) ?? URLComponents()
@@ -74,7 +78,6 @@ public struct SyncRemap: Sendable, Equatable {
             c.host = c.host?.lowercased()
             if c.port == 80 && c.scheme == "http" || c.port == 443 && c.scheme == "https" { c.port = nil }
             while c.path.hasSuffix("/") { c.path.removeLast() }
-            c.query = nil
             c.fragment = nil
             return c.string ?? u.absoluteString
         }

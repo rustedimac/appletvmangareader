@@ -309,6 +309,14 @@ final class AppModel {
             ServerAddressRouter.shared.forget(server.id)
             secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         }
+        update { $0.removeProfile(id) }
+        forgetDeviceData(profile: id)
+        resetClients()
+    }
+
+    /// What a removed profile leaves outside `AppState`, removed here or
+    /// through sync from another device.
+    func forgetDeviceData(profile id: UUID) {
         locks.lock(id)
         // Its tracker sign-ins, links and queue go too.
         trackers.removeProfile(id)
@@ -316,11 +324,9 @@ final class AppModel {
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         // And their Word List (docs/WORD_LIST.md).
         FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
-        update { $0.removeProfile(id) }
         #if os(iOS)
         downloads?.removeOwner(id)
         #endif
-        resetClients()
     }
 
     // MARK: Servers
@@ -500,19 +506,25 @@ final class AppModel {
     }
 
     func removeServer(_ server: ServerConfig) {
-        ServerAddressRouter.shared.forget(server.id)
         secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         if server.kind == .freeLibrary {
             update { $0.removeFreeLibrary() }
         } else {
             update { $0.removeServer(server.id) }
         }
-        #if os(iOS)
-        downloads?.removeServer(server.id)
-        #endif
-        libraryStats.forget(server: server.id)
-        homeRows.forget(server: server.id)
+        forgetDeviceData(server: server.id)
         resetClients()
+    }
+
+    /// What a removed server leaves outside `AppState`, removed here or
+    /// through sync from another device.
+    func forgetDeviceData(server id: UUID) {
+        ServerAddressRouter.shared.forget(id)
+        #if os(iOS)
+        downloads?.removeServer(id)
+        #endif
+        libraryStats.forget(server: id)
+        homeRows.forget(server: id)
     }
 
     // MARK: Favorites
