@@ -44,7 +44,10 @@ JSON) and prints `TURN-STATE` lines.
 reader with real scanned pages, steadily, quickly, and with Crop Borders,
 and print `TURN-SPEED` lines (median, 90th percentile, slowest, turns cut
 short by the next one). The app writes one line per turn to the file given
-by `-turnTimingLog <path>`; the tests use `build/turn-timing/` in the clone.
+by `-turnTimingLog <path>`; the tests use `build/turn-timing/` in the clone. On a
+device, give a bare file name (`-turnTimingLog timing.log`): it lands in the
+app's Documents folder, and `xcrun devicectl device copy from --domain-type
+appDataContainer` brings it back.
 
 `BookOpenSpeedUITests` (iOS UI tests) is a budget, not just a report: it
 opens a long demo chapter (`-readerBookLong`) three times and fails if a
