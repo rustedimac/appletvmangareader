@@ -138,8 +138,10 @@ final class SmartListTests: XCTestCase {
         target.activeProfileID = source.activeProfileID
         SyncMapper.apply(SyncPatch(records: records), to: &target)
         XCTAssertEqual(target.readingList(list, profile: me)?.rules, rules)
-        XCTAssertEqual(target.readingListEntries(list, profile: me).map(\.series.title),
-                       source.readingListEntries(list, profile: me).map(\.series.title))
+        // Sync may deliver the favorites in another order; the list's sort
+        // puts them back in the same one.
+        XCTAssertEqual(target.sorted(target.readingListEntries(list, profile: me), list: list, profile: me).map(\.series.title),
+                       source.sorted(source.readingListEntries(list, profile: me), list: list, profile: me).map(\.series.title))
         XCTAssertEqual(source.readingListEntries(list, profile: me).count, 2)
 
         // Backup.
@@ -167,5 +169,11 @@ final class SmartListTests: XCTestCase {
         let list = try JSONDecoder().decode(ReadingList.self, from: Data(json.utf8))
         XCTAssertEqual(list.name, "Smart")
         XCTAssertFalse(list.isSmart)
+
+        // A rule that can't be read costs only that rule.
+        let ruleJSON = #"{"match":"any","rules":[{"values":["Drama"]},{"field":"genre","values":["Mystery"]}]}"#
+        let rules = try JSONDecoder().decode(SmartListRules.self, from: Data(ruleJSON.utf8))
+        XCTAssertEqual(rules.rules.map(\.values), [["Mystery"]])
+        XCTAssertEqual(rules.match, .any)
     }
 }
