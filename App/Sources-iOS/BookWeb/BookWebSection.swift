@@ -275,24 +275,32 @@ final class BookWebSection: NSObject, BookPages {
         return min(max(0, pageCount - 1), Int(x / Double(viewport.width)))
     }
 
+    /// The page's text as one string (so a word split by styling is one
+    /// match, as in `BookSearch`), then the n-th match back to its node.
     private static let matchScript = """
-    const q = query.toLowerCase();
-    let seen = 0;
+    const nodes = [], starts = [];
+    let all = '';
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
         const parent = node.parentElement;
         if (parent && parent.closest('rt, rp, script, style')) continue;
-        const t = node.data.toLowerCase();
-        for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + q.length)) {
-            if (seen === ordinal) {
-                const r = document.createRange();
-                r.setStart(node, i);
-                r.setEnd(node, i + q.length);
-                return r.getBoundingClientRect().left + window.scrollX;
-            }
-            seen += 1;
+        nodes.push(node);
+        starts.push(all.length);
+        all += node.data;
+    }
+    const text = all.toLowerCase(), q = query.toLowerCase();
+    let seen = 0;
+    for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) {
+        if (seen === ordinal) {
+            let n = 0;
+            while (n + 1 < nodes.length && starts[n + 1] <= i) n += 1;
+            const r = document.createRange();
+            r.setStart(nodes[n], i - starts[n]);
+            r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + q.length));
+            return r.getBoundingClientRect().left + window.scrollX;
         }
+        seen += 1;
     }
     return -1;
     """

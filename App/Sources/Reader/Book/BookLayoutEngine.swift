@@ -129,13 +129,19 @@ final class BookSectionLayout: BookPages {
     }
 
     /// The text on a screen page, for VoiceOver.
+    /// Searches the section's text as one string (a match may cross a
+    /// page break) and returns the page its first letter is on.
     func page(ofMatch query: String, ordinal: Int) async -> Int? {
-        var seen = 0
+        var whole = ""
+        var starts: [String.Index] = []
         for page in 0..<pageCount {
-            seen += BookSearch.occurrences(of: query, in: text(onPage: page))
-            if seen > ordinal { return page }
+            starts.append(whole.endIndex)
+            whole += text(onPage: page)
         }
-        return nil
+        let matches = BookSearch.ranges(of: query, in: whole)
+        guard ordinal < matches.count else { return nil }
+        let at = matches[ordinal].lowerBound
+        return starts.lastIndex { $0 <= at }
     }
 
     func text(onPage page: Int) -> String {

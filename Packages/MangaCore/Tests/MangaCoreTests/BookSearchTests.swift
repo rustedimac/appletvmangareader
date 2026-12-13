@@ -19,6 +19,16 @@ final class BookSearchTests: XCTestCase {
         XCTAssertTrue(s.contains("white rabbit"))
     }
 
+    /// A word split by styling (curious<em>er</em>) is one match: the
+    /// runs are joined before searching.
+    func testStyledSplitWordIsOneMatch() {
+        let section = BookSection(index: 0, blocks: [
+            .paragraph(runs: [TextRun("Curious"), TextRun("er", style: .italic), TextRun(" and curiouser")],
+                       alignment: .natural, anchor: nil),
+        ])
+        XCTAssertEqual(BookSearch.occurrences(of: "curiouser", in: BookSearch.text(of: section)), 2)
+    }
+
     func testQueriesWorthSearching() {
         XCTAssertNil(BookSearch.normalized(" a "))
         XCTAssertEqual(BookSearch.normalized(" al "), "al")

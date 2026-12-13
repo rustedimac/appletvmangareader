@@ -105,6 +105,8 @@ final class BookReaderSession {
     private(set) var searchHits: [BookSearchHit] = []
     private(set) var searchState: SearchState = .idle
     @ObservationIgnored private var searchTask: Task<Void, Never>?
+    /// Each section's searchable text, once read (`BookSearch.text`).
+    @ObservationIgnored private var searchTexts: [Int: String] = [:]
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
     /// The script the book's text turned out to be in, from the first
@@ -394,6 +396,7 @@ final class BookReaderSession {
         galleryOrnaments = []
         galleryState = .idle
         searchTask?.cancel()
+        searchTexts = [:]
         searchQuery = ""
         searchHits = []
         searchState = .idle
@@ -765,12 +768,16 @@ final class BookReaderSession {
         searchTask = Task { [weak self] in
             for index in 0..<count {
                 guard let self, !Task.isCancelled else { return }
-                var section = self.sections[index]
-                if section == nil { section = try? await server.bookSection(index, of: chapter) }
+                var text = self.searchTexts[index] ?? self.sections[index].map(BookSearch.text(of:))
+                if text == nil, let section = try? await server.bookSection(index, of: chapter) {
+                    text = BookSearch.text(of: section)
+                }
                 guard !Task.isCancelled, self.chapter.id == chapter.id, self.searchQuery == q else { return }
-                if let section {
+                if let text {
+                    // Kept for the next search, so it doesn't fetch again.
+                    self.searchTexts[index] = text
                     let room = BookSearch.maxHits - self.searchHits.count
-                    self.searchHits += BookSearch.hits(section: index, text: BookSearch.text(of: section), query: q, limit: room)
+                    self.searchHits += BookSearch.hits(section: index, text: text, query: q, limit: room)
                     if self.searchHits.count >= BookSearch.maxHits { break }
                 }
             }
@@ -783,7 +790,9 @@ final class BookReaderSession {
     func jump(to hit: BookSearchHit) async {
         dwell.reset()
         guard loadState == .loaded, await ensureLayout(hit.section), let layout = layouts[hit.section] else { return }
-        let page = await layout.page(ofMatch: searchQuery, ordinal: hit.ordinal) ?? 0
+        // Not found on the laid-out page (the book's own text differs):
+        // stay where we are rather than guess.
+        guard let page = await layout.page(ofMatch: searchQuery, ordinal: hit.ordinal) else { return }
         pendingStart = nil
         edge = nil
         cursor = BookCursor(section: hit.section, page: min(page, max(0, layout.pageCount - 1)))
