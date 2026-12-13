@@ -53,10 +53,10 @@ final class VolumeGroupsUITests: XCTestCase {
         XCTAssertTrue(header("volume-1-0").label.contains("2 chapters"))
         snapshot("volumes-light")
         // The list builds rows near the screen only: scroll to the end.
-        let other = header("none-5")
+        let other = header("volume-none-5")
         for _ in 0..<8 where !other.exists { app.swipeUp() }
         XCTAssertTrue(other.waitForExistence(slow: 5), "Chapter 10 is in no volume")
-        XCTAssertTrue(header("none-5").label.contains("Other Chapters"))
+        XCTAssertTrue(header("volume-none-5").label.contains("Other Chapters"))
         snapshot("volumes-light-end")
     }
 
