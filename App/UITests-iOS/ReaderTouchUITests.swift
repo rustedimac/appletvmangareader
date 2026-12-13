@@ -44,6 +44,55 @@ final class ReaderTouchUITests: XCTestCase {
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
+    private func ringPercent(_ timer: XCUIElement) -> Int {
+        Int(((timer.value as? String) ?? "").replacingOccurrences(of: "%", with: "")) ?? -1
+    }
+
+    /// The page timer on iPhone and iPad: just the ring, in the bottom
+    /// trailing corner (John, 2026-12-13). Play pauses it and the next Play
+    /// goes on from where it stopped; a page turned by hand while paused
+    /// switches it off, so Play starts afresh.
+    func testPageTimerRingInTheCornerPausesAndResumes() {
+        launch(["-readerLayout", "single"])
+        expectPage("1 / 6")
+        let play = element("reader.chrome.play")
+        let timer = element("reader.paged.pageTimer")
+        play.tap()
+        XCTAssertTrue(timer.waitForExistence(slow: 5), "No page timer:\n\(app.debugDescription)")
+        // The ring alone: a small round plate in the corner, not a badge.
+        let ring = timer.frame
+        XCTAssertLessThan(ring.width, 40, "the ring alone, no words: \(ring)")
+        XCTAssertEqual(ring.width, ring.height, accuracy: 1)
+        XCTAssertGreaterThan(ring.midX, window.frame.midX, "trailing side: \(ring)")
+        XCTAssertGreaterThan(ring.midY, window.frame.midY, "bottom: \(ring)")
+        XCTAssertLessThanOrEqual(ring.maxY, element("reader.chrome.play").frame.minY,
+                                 "the ring sits clear of the page bar: \(ring)")
+        sleep(4)
+        play.tap()
+        func shows(_ label: String) -> Bool {
+            let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: timer)
+            return XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow) == .completed
+        }
+        XCTAssertTrue(shows("Page timer · Paused"), "Play didn't pause the timer")
+        let held = ringPercent(timer)
+        XCTAssertGreaterThan(held, 5, "the ring had filled before the pause (Slow is 20 s a page)")
+        sleep(3)
+        XCTAssertLessThanOrEqual(abs(ringPercent(timer) - held), 1, "a paused ring holds still")
+        expectPage("1 / 6")
+        play.tap()
+        XCTAssertTrue(shows("Page timer · Slow"), "Play didn't resume")
+        XCTAssertGreaterThanOrEqual(ringPercent(timer), held, "Play goes on from where it paused, not from empty")
+        // Paused, then a page turned by hand: the timer is off.
+        play.tap()
+        XCTAssertTrue(shows("Page timer · Paused"))
+        point(0.1, 0.5).tap() // right to left: the left side is the next page
+        expectPage("2 / 6")
+        XCTAssertTrue(timer.waitForNonExistence(timeout: 5), "a turn by hand while paused should switch the timer off")
+        play.tap()
+        XCTAssertTrue(shows("Page timer · Slow"))
+        XCTAssertLessThan(ringPercent(timer), held, "after a turn by hand, Play starts the ring afresh")
+    }
+
     /// The arrow that shows which way the book reads (`ReaderDirectionCue`)
     /// points left on the right-to-left demo, lets touches through, and any
     /// touch takes it away at once. Vertical scroll points down.

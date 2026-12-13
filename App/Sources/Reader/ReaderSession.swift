@@ -91,7 +91,9 @@ final class ReaderSession {
             if isMenuPresented {
                 hideDirectionCue()
                 if isAutoScrolling { isAutoScrolling = false }
-                stopAutoTurn()
+                // A running timer stops; one paused with Play/Pause stays
+                // paused, ready for the next Play.
+                if isAutoTurning { stopAutoTurn() }
                 hideHUD()
                 if overlay == .menu { note(.openOptions) }
             } else {
@@ -137,6 +139,12 @@ final class ReaderSession {
     /// countdown ring (`ReaderPageTimerBadge`). Nil while it isn't running;
     /// paused while the page is zoomed in.
     private(set) var autoTurnCountdown: PageTurnCountdown?
+    /// Paged reader: the page-turn timer as Play/Pause paused it, frozen
+    /// where it was (John, 2026-12-13). The next Play resumes from there; a
+    /// page turned by hand meanwhile drops it, so Play starts afresh.
+    private(set) var pausedAutoTurn: PageTurnCountdown?
+    /// The ring to draw: running, or held by Play/Pause.
+    var pageTimerRing: PageTurnCountdown? { autoTurnCountdown ?? pausedAutoTurn }
     /// The page number and reading info are showing (a tap on the touch
     /// surface). They stay up through page turns, swipes and zoom until the
     /// next tap or Menu (John, 2026-11-30); opening the options hides them.
@@ -662,6 +670,8 @@ final class ReaderSession {
             notePageTurnForReturn()
             note(.turnPage)
             progressChanged()
+            // Turned by hand while paused: the timer is off until Play.
+            pausedAutoTurn = nil
             restartAutoTurnInterval()
         case .leaveChapter(let edge):
             guard chapter(across: edge) != nil else { return }
@@ -684,6 +694,8 @@ final class ReaderSession {
 
     /// Jumps the paged reader to a page.
     func go(toPage page: Int) {
+        // A jump while Play/Pause holds the timer: off until Play.
+        if page != currentPage { pausedAutoTurn = nil }
         navigator.go(toPage: page)
         progressChanged()
     }
@@ -787,7 +799,7 @@ final class ReaderSession {
         if settings.mode == .webtoon {
             webtoonInput?.toggleAutoScroll()
         } else if isAutoTurning {
-            stopAutoTurn()
+            pauseAutoTurn()
         } else {
             startAutoTurn()
         }
@@ -800,18 +812,38 @@ final class ReaderSession {
     func startAutoTurn() {
         guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning, !pageTurnsLocked else { return }
         isAutoTurning = true
-        var countdown = PageTurnCountdown(duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel),
+        var countdown: PageTurnCountdown
+        if var held = pausedAutoTurn {
+            // Play after Pause: on from where the ring stopped.
+            held.changeDuration(WebtoonAutoScroll.secondsPerPage(autoScrollLevel))
+            if !isZoomed { held.resume(at: Self.clock) }
+            countdown = held
+        } else {
+            countdown = PageTurnCountdown(duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel),
                                           now: Self.clock)
-        if isZoomed { countdown.pause(at: Self.clock) }
+            if isZoomed { countdown.pause(at: Self.clock) }
+        }
+        pausedAutoTurn = nil
         autoTurnCountdown = countdown
         note(.startPlay)
         scheduleAutoTurn()
     }
 
+    /// Play/Pause while the timer runs: it stops turning and the ring holds
+    /// where it is until the next Play.
+    func pauseAutoTurn() {
+        guard isAutoTurning, var countdown = autoTurnCountdown else { return stopAutoTurn() }
+        countdown.pause(at: Self.clock)
+        stopAutoTurn()
+        pausedAutoTurn = countdown
+    }
+
+    /// Stops the timer altogether; the next Play starts a fresh interval.
     func stopAutoTurn() {
         autoTurnTask?.cancel()
         autoTurnTask = nil
         autoTurnCountdown = nil
+        pausedAutoTurn = nil
         if isAutoTurning {
             isAutoTurning = false
             note(.stopPlay)

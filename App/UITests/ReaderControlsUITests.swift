@@ -87,14 +87,48 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertEqual(timer.label, "Page timer · Slow")
         XCTAssertFalse(menu.exists, "a press plays; only a hold opens the options")
         Thread.sleep(forTimeInterval: 0.5)
+        // A second press pauses it: the ring stays, held.
         remote.press(.playPause)
-        wait(timer, "exists == false")
-        // Menu (Back) stops it too, before it would close the reader.
+        wait(timer, "label == 'Page timer · Paused'")
+        // Menu (Back) stops a running timer, before it would close the reader.
         remote.press(.playPause)
-        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        wait(timer, "label == 'Page timer · Slow'")
         remote.press(.menu)
         wait(timer, "exists == false")
         XCTAssertTrue(element("reader.paged").exists)
+    }
+
+    /// Play/Pause pauses the timer and the next Play goes on from where the
+    /// ring stopped (John, 2026-12-13); a page turned by hand while paused
+    /// switches it off, so Play starts a fresh interval.
+    func testPagedPlayPausePausesAndResumesThePageTimer() {
+        launchReader("paged", ["-readerLayout", "single"])
+        let indicator = app.staticTexts["reader.pageIndicator"]
+        wait(indicator, "label == '1 / 6'")
+        let timer = element("reader.paged.pageTimer")
+        remote.press(.playPause)
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 4)
+        remote.press(.playPause)
+        wait(timer, "label == 'Page timer · Paused'")
+        let held = ringPercent(timer)
+        XCTAssertGreaterThan(held, 5, "the ring had filled before the pause (Slow is 20 s a page)")
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertLessThanOrEqual(abs(ringPercent(timer) - held), 1, "a paused ring holds still")
+        XCTAssertEqual(indicator.label, "1 / 6", "a paused timer turns no pages")
+        remote.press(.playPause)
+        wait(timer, "label == 'Page timer · Slow'")
+        XCTAssertGreaterThanOrEqual(ringPercent(timer), held, "Play goes on from where it paused, not from empty")
+        // Paused, then a page turned by hand: the timer is off.
+        remote.press(.playPause)
+        wait(timer, "label == 'Page timer · Paused'")
+        remote.press(.left) // right to left: left is the next page
+        wait(indicator, "label == '2 / 6'")
+        wait(timer, "exists == false")
+        // Play then starts a fresh interval.
+        remote.press(.playPause)
+        wait(timer, "label == 'Page timer · Slow'")
+        XCTAssertLessThan(ringPercent(timer), held, "after a turn by hand, Play starts the ring afresh")
     }
 
     /// The badge's value is how full the countdown ring is (0-100); the

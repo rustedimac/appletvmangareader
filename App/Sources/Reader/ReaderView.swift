@@ -551,7 +551,8 @@ private struct ReaderContent: View {
 /// the page turns (John, 2026-11-28: a circular timer, no numbers).
 /// iPhone and iPad: just the ring, on a small round plate in the bottom
 /// trailing corner (John, 2026-12-13). Apple TV: "Page timer · Slow" with
-/// the ring, above the page number. Hidden while the options are open
+/// the ring, above the page number. Paused with Play/Pause it holds still
+/// and dimmed ("Page timer · Paused") until the next Play. Hidden while the options are open
 /// (the timer stops) and while the page is zoomed in (the timer holds
 /// still). White, not orange: orange only marks where you are in a book.
 struct ReaderPageTimerBadge: View {
@@ -560,9 +561,13 @@ struct ReaderPageTimerBadge: View {
 
     var body: some View {
         ZStack {
-            if session.isAutoTurning, !session.isMenuPresented, !session.isZoomed,
-               let countdown = session.autoTurnCountdown {
-                let text = "Page timer · \(WebtoonAutoScroll.label(session.autoScrollLevel))"
+            if !session.isMenuPresented, !session.isZoomed,
+               let countdown = session.pageTimerRing {
+                // Held by Play/Pause: the ring stays, still and dimmed,
+                // until the next Play or a page turned by hand.
+                let held = !session.isAutoTurning
+                let text = held ? "Page timer · Paused"
+                                : "Page timer · \(WebtoonAutoScroll.label(session.autoScrollLevel))"
                 // Reduce Motion: the ring moves in small steps.
                 TimelineView(.animation(minimumInterval: reduceMotion ? 0.5 : nil,
                                         paused: countdown.isPaused)) { context in
@@ -583,6 +588,7 @@ struct ReaderPageTimerBadge: View {
                                 .infoPlate(in: Circle())
                         }
                     }
+                    .opacity(held ? 0.6 : 1)
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("reader.paged.pageTimer")
                     .accessibilityLabel(text)
