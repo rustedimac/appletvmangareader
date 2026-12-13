@@ -190,7 +190,12 @@ final class SharePanelUITests: XCTestCase {
     func testCardShowsTheCropAndText() {
         launch(["-sharePanelCardPreview"])
         openPanel()
-        app.buttons["lookup.share.panel"].tap()
+        // Wait for the button as the other tests do: on an iPhone in landscape
+        // a tap the moment the panel appears was lost.
+        let sharePanel = app.buttons["lookup.share.panel"]
+        XCTAssertTrue(sharePanel.waitForExistence(slow: 5) && sharePanel.isHittable, "No Share Panel button:\n\(app.debugDescription)")
+        sleep(1)
+        sharePanel.tap()
         XCTAssertTrue(element("sharePanel.crop").waitForExistence(slow: 10), "No crop screen:\n\(app.debugDescription)")
         element("sharePanel.word").tap()
         app.buttons["sharePanel.share"].tap()
