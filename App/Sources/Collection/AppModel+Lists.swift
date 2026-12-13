@@ -76,9 +76,40 @@ extension AppModel {
         update { $0.shuffleReadingList(id, profile: profile) }
     }
 
-    /// The series Start Reading opens: the first one in the list's sort.
+    /// The series Start Reading opens: the first one in the list's sort,
+    /// passing over finished series when the list skips them.
     func listStartSeries(_ id: UUID) -> SeriesSummary? {
-        listSeries(id).first
+        let profile = activeProfile.id
+        let entries = state.visibleReadingListEntries(id, profile: profile, gates: contentGates)
+        return state.readingListStart(state.sorted(entries, list: id, profile: profile), list: id, profile: profile)?.series
+    }
+
+    /// The list's own Start Reading choice: nil follows Settings > Lists.
+    func listOwnSkipsFinished(_ id: UUID) -> Bool? {
+        readingList(id)?.skipsFinished
+    }
+
+    func setListSkipsFinished(_ skips: Bool?, list id: UUID) {
+        let profile = activeProfile.id
+        update { $0.setReadingListSkipsFinished(skips, list: id, profile: profile) }
+    }
+
+    // MARK: Settings > Lists
+
+    /// The sort of lists that don't pick their own.
+    var listDefaultSort: ReadingListSort { state.readingListDefaultSort(profile: activeProfile.id) }
+
+    func setListDefaultSort(_ sort: ReadingListSort) {
+        let profile = activeProfile.id
+        update { $0.setReadingListDefaultSort(sort, profile: profile) }
+    }
+
+    /// Whether Start Reading passes over finished series in lists that don't say.
+    var listDefaultSkipsFinished: Bool { state.readingListDefaultSkipsFinished(profile: activeProfile.id) }
+
+    func setListDefaultSkipsFinished(_ skips: Bool) {
+        let profile = activeProfile.id
+        update { $0.setReadingListDefaultSkipsFinished(skips, profile: profile) }
     }
 
     // MARK: Moving series by hand

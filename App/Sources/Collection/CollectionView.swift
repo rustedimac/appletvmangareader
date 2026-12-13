@@ -59,6 +59,9 @@ struct CollectionView: View {
     #if os(iOS)
     /// Offline downloads: a sheet from the bar (docs/DOWNLOADS.md).
     @State private var showsDownloads = false
+    /// Camera Look Up (docs/LOOKUP.md): from the Word List's bar.
+    @State private var showsCameraLookUp = false
+    @Environment(\.featureAccess) private var featureAccess
     #endif
 
     var body: some View {
@@ -89,7 +92,14 @@ struct CollectionView: View {
             .groupedPageBackground(section == .lists || section == .bookmarks || section == .wordList || section == .history)
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       showsActions: model.downloads?.canDownload == true) {
+                       showsActions: model.downloads?.canDownload == true || offersCameraLookUp) {
+                // Look Up on a photo of a printed page, beside the words it saves.
+                if offersCameraLookUp {
+                    Button { showsCameraLookUp = true } label: {
+                        Label("Look Up a Photo", panelImage: "camera")
+                    }
+                    .accessibilityIdentifier("collection.cameraLookUp")
+                }
                 // Offline downloads (docs/DOWNLOADS.md). Guests can't
                 // download, so they don't see it.
                 if model.downloads?.canDownload == true {
@@ -104,6 +114,9 @@ struct CollectionView: View {
                     .outsideTabMenu()
                     // Escape on a keyboard or the Mac (CloseGestures.swift).
                     .closesOnEscape { showsDownloads = false }
+            }
+            .fullScreenCover(isPresented: $showsCameraLookUp) {
+                CameraLookupView { showsCameraLookUp = false }
             }
             #else
             .browseBar("Collection")
@@ -133,6 +146,10 @@ struct CollectionView: View {
         // "Open Stats in Ato Reader" and the like (docs/SHORTCUTS.md).
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
     }
+
+    #if os(iOS)
+    private var offersCameraLookUp: Bool { section == .wordList && featureAccess.isUnlocked(.cameraLookUp) }
+    #endif
 
     /// A section a Siri or Shortcuts command asked for, at its top screen.
     /// Each request is carried out once per screen; a screen built later

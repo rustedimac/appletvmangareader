@@ -57,6 +57,10 @@ enum UITestingSeed {
         return value(after: "-uiTestingTab").flatMap(CollectionSection.init(rawValue:))
     }
 
+    /// Camera Look Up opens on the demo's code-drawn Japanese page in place
+    /// of a photo (`-cameraLookUpSample`): the simulator has no camera.
+    static var cameraLookUpSample: Bool { isUITesting && arguments.contains("-cameraLookUpSample") }
+
     static var navigationResetDelay: Duration? {
         guard isUITesting, let raw = value(after: "-uiTestingNavigationResetDelay"),
               let seconds = Double(raw) else { return nil }
