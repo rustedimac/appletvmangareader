@@ -150,6 +150,7 @@ private struct SeriesDetailContent: View {
     @FocusState private var focus: Field?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
     fileprivate enum Field: Hashable {
@@ -324,7 +325,22 @@ private struct SeriesDetailContent: View {
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
         // rest full width below. Regular width: the TV layout, smaller.
-        if sizeClass == .compact {
+        // iPhone in landscape: everything beside the small cover, Continue
+        // ending on the cover's bottom line, so the description sits above
+        // the floating tab bar when the page opens (stacked, it started
+        // 4 pt into the tab bar's band).
+        if verticalSizeClass == .compact {
+            HStack(alignment: .top, spacing: Space.l) {
+                cover(width: 120)
+                VStack(alignment: .leading, spacing: Space.s) {
+                    titleBlock
+                    tagLine
+                    actions
+                    synopsisBlock
+                }
+                .frame(maxWidth: Size.readableText, alignment: .leading)
+            }
+        } else if sizeClass == .compact {
             // The tags sit beside the cover, under the progress line; the
             // synopsis comes after the buttons, so opening it never moves
             // them.

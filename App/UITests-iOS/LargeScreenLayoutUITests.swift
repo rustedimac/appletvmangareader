@@ -115,6 +115,30 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertLessThan(first.maxY, a.minY, "Tags should sit above Continue")
     }
 
+    /// iPhone in landscape: the cover's column holds the title, tags,
+    /// Continue and the description, Continue ending on the cover's bottom
+    /// line, so the description sits above the floating tab bar when the
+    /// page opens (stacked, it ran under it).
+    func testSeriesLandscapeDescriptionClearsTheTabBar() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPhone only: iPad keeps the cover-beside layout") }
+        launch(["-demoServers"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
+        poster.tap()
+        let synopsis = app.descendants(matching: .any)["series.synopsis"]
+        XCTAssertTrue(synopsis.waitForExistence(slow: 10), "No description:\n\(app.debugDescription)")
+        sleep(1)
+        let cover: CGRect = app.buttons["series.cover"].frame
+        let start: CGRect = app.buttons["series.continue"].frame
+        let text: CGRect = synopsis.frame
+        XCTAssertGreaterThan(start.minX, cover.maxX, "Continue should be beside the cover in landscape")
+        XCTAssertEqual(start.maxY, cover.maxY, accuracy: 1, "Continue should end on the cover's bottom line")
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.exists, "No tab bar")
+        XCTAssertLessThanOrEqual(text.maxY, bar.frame.minY, "The tab bar covers the description: \(text) vs \(bar.frame)")
+    }
+
     /// More than three tags: three show (or as many as fit), then "+N"
     /// brings in the rest and "Less" puts them away.
     func testSeriesTagsCollapseToThree() {
