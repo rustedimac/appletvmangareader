@@ -848,6 +848,7 @@ extension BookReaderSession {
                                          origin: BookWebResources.origin(for: document, server: server),
                                          background: self.settings.theme.backgroundColor)
                 self.webStage.add(web.webView)
+                web.onProcessEnded = { [weak self] web in self?.webPageEnded(web) }
                 do {
                     try await web.load(document, settings: self.settings, script: self.script, viewport: self.viewport)
                 } catch {
@@ -923,6 +924,27 @@ extension BookReaderSession {
             } else {
                 self.cursor.page = BookCursor.page(forFraction: fraction, pageCount: count)
             }
+            self.showWebPage()
+        }
+    }
+
+    /// WebKit ended a loaded page's process (iOS may, in the background):
+    /// the page is loaded again, and the page in view comes back at the
+    /// same place in its section.
+    private func webPageEnded(_ web: BookWebSection) {
+        let index = web.section
+        guard (layouts[index] as? BookWebSection) === web else { return }
+        let fraction = index == cursor.section ? cursor.fraction(pageCount: web.pageCount) : nil
+        web.onProcessEnded = nil
+        layouts[index] = nil
+        webLoads[index] = nil
+        BookWebPool.shared.give(web.webView)
+        guard let fraction else { return }
+        let chapterID = chapter.id
+        Task { [weak self] in
+            guard let self, await self.ensureLayout(index), self.chapter.id == chapterID,
+                  self.cursor.section == index, let count = self.layouts[index]?.pageCount else { return }
+            self.cursor.page = BookCursor.page(forFraction: fraction, pageCount: count)
             self.showWebPage()
         }
     }
