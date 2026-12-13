@@ -68,12 +68,12 @@ struct ChapterHoldCatchers: View {
     var focus: FocusState<String?>.Binding
 
     var body: some View {
-        ScrollViewReader { proxy in
+        Group {
             ZStack {
                 RemoteHoldCatcher(arrows: [.up, .down],
                                   holdDelay: { _ in ChapterHold.holdDelay },
                                   isEnabled: { (focus.wrappedValue != nil || state.target != nil) && !state.isJumping },
-                                  onStep: { arrow, _ in holdStep(down: arrow == .down, proxy: proxy) },
+                                  onStep: { arrow, _ in holdStep(down: arrow == .down) },
                                   onEnd: {
                                       state.log("hold end r\(state.rows) j\(state.jumps)")
                                       state.rows = 0
@@ -89,7 +89,7 @@ struct ChapterHoldCatchers: View {
                                       onStep: { arrow, _ in
                                           state.log("jump press")
                                           state.startJumping()
-                                          return move(by: ChapterHold.jumpSize, down: arrow == .down, proxy: proxy)
+                                          return move(by: ChapterHold.jumpSize, down: arrow == .down)
                                               ? ChapterHold.jumpInterval : nil
                                       },
                                       onEnd: {
@@ -124,15 +124,15 @@ struct ChapterHoldCatchers: View {
 
     /// One step of a hold: a row, or (after 30 rows and a stop) a jump.
     /// Returns the seconds to the next step.
-    private func holdStep(down: Bool, proxy: ScrollViewProxy) -> Double? {
+    private func holdStep(down: Bool) -> Double? {
         let (step, _) = ChapterHold.next(rows: state.rows, jumps: state.jumps)
         let moved: Bool
         switch step {
         case .rows(let n):
-            moved = move(by: n, down: down, proxy: proxy)
+            moved = move(by: n, down: down)
             state.rows += n
         case .jump(let n):
-            moved = move(by: n, down: down, proxy: proxy)
+            moved = move(by: n, down: down)
             state.jumps += 1
         }
         guard moved else { return nil }
@@ -143,7 +143,7 @@ struct ChapterHoldCatchers: View {
     }
 
     /// Moves focus `delta` rows down (or up) the list. False at its end.
-    private func move(by delta: Int, down: Bool, proxy: ScrollViewProxy) -> Bool {
+    private func move(by delta: Int, down: Bool) -> Bool {
         guard let from = state.target ?? focus.wrappedValue,
               let index = chapters.firstIndex(where: { $0.id == from }) else {
             state.log("no start")
@@ -152,18 +152,36 @@ struct ChapterHoldCatchers: View {
         let to = ChapterHold.target(from: index, by: delta, down: down, count: chapters.count)
         guard to != index else {
             state.log("at end")
+            state.stopJumping()
             return false
         }
         state.log("\(index)>\(to)")
+        // On the first or last chapter the next Up or Down must reach the
+        // focus engine (Continue above, nothing below), not a jump catcher
+        // that can't move: jumps end there.
+        if to == 0 || to == chapters.count - 1 { state.stopJumping() }
         let id = chapters[to].id
         state.target = id
         state.title = chapters[to].title
-        // No animation: the row must exist before focus can move to it.
-        proxy.scrollTo(id, anchor: .center)
-        // The list is lazy: a row far away appears after the scroll, and
-        // focus set in the pass a view appears is dropped on tvOS.
-        for delay in [0.02, 0.15, 0.4, 0.8, 1.4] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        // Focus can only go to a row the lazy list has made, and it makes
+        // the rows near the focused one: so focus walks there in hops of a
+        // few rows (each hop scrolls the next ones in), then lands on the
+        // target. A programmatic scroll doesn't help: the focus engine
+        // scrolls straight back to the focused row.
+        let current = focus.wrappedValue.flatMap { f in chapters.firstIndex { $0.id == f } } ?? index
+        let step = to > current ? 3 : -3
+        var hops = Array(stride(from: current + step, to: to, by: step))
+        hops.append(to)
+        for (k, hop) in hops.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 * Double(k)) {
+                guard state.target == id else { return }
+                focus.wrappedValue = chapters[hop].id
+            }
+        }
+        // A write in the pass a row appears is dropped on tvOS: try again.
+        let landed = 0.05 * Double(hops.count)
+        for delay in [0.1, 0.3, 0.6, 1.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + landed + delay) {
                 guard state.target == id, focus.wrappedValue != id else { return }
                 state.log("w\(to)@\(delay)")
                 focus.wrappedValue = id
