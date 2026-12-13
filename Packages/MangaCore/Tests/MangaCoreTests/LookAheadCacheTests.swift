@@ -92,7 +92,7 @@ final class LookAheadCacheTests: XCTestCase {
         index.cacheForLookAhead([d.chapters[0]], seriesTitle: "Lantern", profile: alice, now: now)
         index.setState(.complete, for: key, now: now)
         // Remove After Reading: the download goes, the cache keeps the files.
-        XCTAssertEqual(index.remove([key], owner: alice, keepingLookAheadCache: true), [])
+        XCTAssertEqual(index.removeRead([key], owner: alice) { _ in false }, [])
         XCTAssertFalse(index.isComplete(key, for: alice))
         XCTAssertTrue(index.isReadable(key, for: alice))
         XCTAssertFalse(index.isReadable(key, for: bob))
