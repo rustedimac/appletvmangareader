@@ -15,6 +15,9 @@ import MangaCore
 /// top of the series page (`SeriesQuery.search`), so Back returns to it.
 struct SearchView: View {
     @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
     @State private var query = ""
     /// Clear All waits for OK: the list can't be put back.
     @State private var confirmsClearRecents = false
@@ -95,7 +98,7 @@ struct SearchView: View {
         case .idle:
             scrolling {
                 BrowseTiles()
-                hint
+                if showsHint { hint }
             }
         case .recents:
             SearchRecentsList(recents: model.recentSearches, open: open,
@@ -126,6 +129,16 @@ struct SearchView: View {
             .backScrollsToTop()
         }
         .screenMargins()
+    }
+
+    /// iPhone landscape has no room for the hint under Browse (it ended
+    /// under the tab bar); the field's prompt says the same.
+    private var showsHint: Bool {
+        #if os(iOS)
+        verticalSizeClass != .compact
+        #else
+        true
+        #endif
     }
 
     private var hint: some View {
