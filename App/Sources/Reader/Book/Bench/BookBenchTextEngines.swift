@@ -161,7 +161,7 @@ final class BookBenchTextKit2Engine: BookBenchEngine {
 
     private func build(settings: BookSettings, host: UIView) {
         guard let parsed else { return }
-        geometry = BookPageGeometry.make(viewport: host.bounds.size, columns: settings.clampedColumns)
+        geometry = BookPageGeometry.make(viewport: host.bounds.size, columns: settings.columns(width: host.bounds.width, height: host.bounds.height))
         text = BookLayoutEngine.attributedText(parsed.section, settings: settings, columnSize: geometry.columnSize,
                                                images: parsed.images).0
         breaks = Self.paginate(text, columnSize: geometry.columnSize)

@@ -195,6 +195,23 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertEqual(BookDirection.rightToLeft.resolved(progression: nil, script: .latin), .rightToLeft)
     }
 
+    func testColumnsAutomaticFollowsTheScreenShape() throws {
+        let auto = BookSettings()
+        XCTAssertEqual(auto.columnsChoice, BookSettings.automaticColumns)
+        XCTAssertEqual(auto.columns(width: 1366, height: 1024), 2)
+        XCTAssertEqual(auto.columns(width: 1024, height: 1366), 1)
+        var s = auto
+        s.columns = 2
+        XCTAssertEqual(s.columns(width: 1024, height: 1366), 2)
+        s.columns = 5
+        XCTAssertEqual(s.columnsChoice, 2)
+        s.columns = 1
+        XCTAssertEqual(s.columns(width: 1366, height: 1024), 1)
+        // A saved Two stays Two.
+        let saved = try JSONDecoder().decode(BookSettings.self, from: Data(#"{"columns": 2}"#.utf8))
+        XCTAssertEqual(saved.columnsChoice, 2)
+    }
+
     func testEPUBDeclaredLanguage() {
         let opf = Data("""
         <package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/">

@@ -299,7 +299,8 @@ struct BookReaderMenu: View {
                 var s = settings; s.theme = $0; set(s)
             }
         default:
-            return makeSpec(key, "Columns", [(1, "1", "One"), (2, "2", "Two")], selected: settings.clampedColumns) {
+            return makeSpec(key, "Columns", [(BookSettings.automaticColumns, "auto", "Automatic"), (1, "1", "One"), (2, "2", "Two")],
+                            selected: settings.columnsChoice) {
                 var s = settings; s.columns = $0; set(s)
             }
         }

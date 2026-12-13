@@ -132,6 +132,8 @@ final class BookReaderUITests: XCTestCase {
         menu.pick("font.georgia")
         menu.expectValue("font", "Georgia")
 
+        // Automatic by default: two on the TV's wide screen.
+        menu.expectValue("columns", "Automatic")
         menu.pick("columns.1")
         menu.expectValue("columns", "One")
 

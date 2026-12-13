@@ -178,7 +178,7 @@ enum BookLayoutEngine {
 
     static func layout(_ section: BookSection, settings: BookSettings, script: BookScript = .latin, viewport: CGSize,
                        images: [URL: UIImage]) -> BookSectionLayout {
-        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.clampedColumns)
+        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
         let (text, offsets) = attributedText(section, settings: settings, script: script, columnSize: geometry.columnSize,
                                              images: images)
         let storage = NSTextStorage(attributedString: text)

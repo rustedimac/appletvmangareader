@@ -154,7 +154,7 @@ final class BookWebSection: NSObject, BookPages {
     // MARK: Page style
 
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize) -> String {
-        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.clampedColumns)
+        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
         let top = geometry.origins.first?.y ?? 0

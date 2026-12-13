@@ -70,7 +70,9 @@ public struct BookSettings: Codable, Hashable, Sendable {
     public var font: BookFont
     public var lineSpacing: BookLineSpacing
     public var theme: BookTheme
-    /// One column, or two side by side like an open book.
+    /// One column, two side by side like an open book, or 0 for Automatic:
+    /// one on an upright screen, two on a wide one (the manga reader's
+    /// Page Layout rule; an Apple TV is always wide).
     public var columns: Int
     public var justified: Bool
     /// The font picked for each script (`BookScript.rawValue` →
@@ -96,7 +98,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
     public static let fontSizes: [Double] = [26, 30, 34, 38, 44, 50, 58]
 
     public init(fontSize: Double = 34, font: BookFont = .serif, lineSpacing: BookLineSpacing = .normal,
-                theme: BookTheme = .dark, columns: Int = 2, justified: Bool = true,
+                theme: BookTheme = .dark, columns: Int = BookSettings.automaticColumns, justified: Bool = true,
                 fonts: [String: String] = [:], textColors: [String: String] = [:],
                 seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
                 seriesDirections: [String: String] = [:]) {
@@ -115,7 +117,17 @@ public struct BookSettings: Codable, Hashable, Sendable {
 
     public static let `default` = BookSettings()
 
-    public var clampedColumns: Int { columns >= 2 ? 2 : 1 }
+    public static let automaticColumns = 0
+
+    /// The Columns choice: 0 (Automatic), 1 or 2.
+    public var columnsChoice: Int { columns == Self.automaticColumns ? columns : (columns >= 2 ? 2 : 1) }
+
+    /// Columns for a screen this shape: Automatic is two when it's wider
+    /// than tall. `BookPageGeometry` still drops to one when two would be
+    /// too narrow.
+    public func columns(width: Double, height: Double) -> Int {
+        columnsChoice == Self.automaticColumns ? (width > height ? 2 : 1) : columnsChoice
+    }
 
     /// Index of the current size in `fontSizes` (nearest).
     public var fontSizeIndex: Int {
