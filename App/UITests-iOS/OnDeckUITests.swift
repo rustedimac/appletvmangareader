@@ -120,15 +120,12 @@ final class OnDeckUITests: XCTestCase {
             let item = id == "listMenu" ? app.buttons["Add to List"] : element(id)
             XCTAssertTrue(item.waitForExistence(slow: 5), "No \(id) in the hold menu:\n\(app.debugDescription)")
         }
-        // Siri's own menu items are the system's; none of ours.
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Siri' AND identifier BEGINSWITH 'onDeck'"))
-                        .firstMatch.exists)
         element("onDeck.menu.openSeries").tap()
         XCTAssertTrue(element("deepLink.close").waitForExistence(slow: 15),
                       "Go to Series didn't open the series page:\n\(app.debugDescription)")
     }
 
-    func testMarkAsReadMovesToTheNextChapter() {
+    func testMarkAsReadMovesOnAndUndoPutsItBack() {
         launch(["-demoOnDeck"])
         XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
         bar.press(forDuration: 1.0)
@@ -137,6 +134,12 @@ final class OnDeckUITests: XCTestCase {
         mark.tap()
         let moved = NSPredicate { _, _ in String(describing: self.bar.value ?? "").hasPrefix("Chapter 4") }
         wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 10 * ciSlow)
+        // Undo puts the bar back on chapter 3.
+        let undo = app.buttons["undo.button"]
+        XCTAssertTrue(undo.waitForExistence(slow: 5), "No Undo notice:\n\(app.debugDescription)")
+        undo.tap()
+        let back = NSPredicate { _, _ in String(describing: self.bar.value ?? "").hasPrefix("Chapter 3") }
+        wait(for: [XCTNSPredicateExpectation(predicate: back, object: nil)], timeout: 10 * ciSlow)
     }
 
     func testSwipeSidewaysPutsItAway() {

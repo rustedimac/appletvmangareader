@@ -124,15 +124,43 @@ extension AppModel {
     /// The bar's hold menu > Mark as Read: the chapter on deck is marked
     /// read, and the bar moves on to the next chapter (from its start), or
     /// comes off after the last one, as finishing it in the reader does.
+    /// The Undo notice puts the read state, the server's marks and the bar
+    /// back (a download Remove After Reading deleted stays deleted).
     func markOnDeckRead(_ entry: OnDeckEntry) async throws {
         let detail = try await seriesDetail(entry.series)
         let chapters = detail.chapters
-        guard let index = chapters.firstIndex(where: { $0.id == entry.chapterID }) else { return }
-        try await markRead([chapters[index]], in: entry.series, libraryID: entry.libraryID ?? detail.summary.libraryID)
+        guard let index = chapters.firstIndex(where: { $0.id == entry.chapterID }) else {
+            throw OnDeckError.chapterGone
+        }
+        let chapter = chapters[index]
+        let libraryID = entry.libraryID ?? detail.summary.libraryID
+        let snapshot = progressSnapshot(entry.series)
+        try await markRead([chapter], in: entry.series, libraryID: libraryID)
         let profile = activeProfile.id
-        // Only if the bar still shows this chapter (nothing replaced it meanwhile).
-        guard onDeck.entry(profile: profile, guest: isGuest) == entry else { return }
-        onDeck.setEntry(OnDeckRule.next(after: entry, chapters: chapters), profile: profile, guest: isGuest)
+        let guest = isGuest
+        // The bar moves on only if it still shows this chapter (nothing
+        // replaced it while the server answered).
+        let moves = onDeck.entry(profile: profile, guest: guest) == entry
+        let next = OnDeckRule.next(after: entry, chapters: chapters)
+        if moves { onDeck.setEntry(next, profile: profile, guest: guest) }
+        undoCenter.post("Marked \(entry.label) as read") { [weak self] in
+            guard let self else { return }
+            // The bar comes back unless something else went on deck since.
+            if moves, self.activeProfile.id == profile, self.onDeck.entry(profile: profile, guest: guest) == next {
+                self.onDeck.setEntry(entry, profile: profile, guest: guest)
+            }
+            Task { await self.restoreReadState(snapshot, chapters: [chapter], libraryID: libraryID) }
+        }
+    }
+}
+
+enum OnDeckError: LocalizedError {
+    case chapterGone
+
+    var errorDescription: String? {
+        switch self {
+        case .chapterGone: return "This chapter is no longer on the server. Open the series to pick another."
+        }
     }
 }
 #endif

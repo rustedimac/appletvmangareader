@@ -29,11 +29,18 @@ struct OnDeckBar: View {
     @State private var listPrompt: ListNamePrompt?
     /// A hold-menu action that failed (Download, Mark as Read).
     @State private var failure: OnDeckFailure?
+    /// A hold-menu action is waiting on the server: a spinner shows.
+    @State private var busy = false
     private var readAloud: ReadAloudSlot { .shared }
 
     var body: some View {
         HStack(spacing: OnDeckMetrics.gap) {
             details
+            if busy {
+                ProgressView()
+                    .accessibilityLabel("Working")
+                    .accessibilityIdentifier("onDeck.busy")
+            }
             if let player = readAloud.player, entry.isEPUB, player.canReadAloud(entry) {
                 OnDeckTransport(entry: entry, player: player,
                                 skips: width == 0 || width >= OnDeckMetrics.skipsMinimumWidth)
@@ -162,6 +169,8 @@ struct OnDeckBar: View {
 
     private func run(_ title: String, _ action: @escaping () async throws -> Void) {
         Task {
+            busy = true
+            defer { busy = false }
             do {
                 try await action()
             } catch {
