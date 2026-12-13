@@ -282,7 +282,7 @@ private struct SeriesDetailContent: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(0)
-        .listSectionMargins(.horizontal, 0)
+        .modifier(NoListSectionSideMargins())
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 0, for: .scrollContent) // margin-ok: top, not a side; the header starts under the bar as before
@@ -1917,6 +1917,18 @@ extension View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
+    }
+}
+
+/// The page's cards reach the page margins, like the header above them
+/// (iOS 26 and later; earlier versions keep the list's own inset).
+private struct NoListSectionSideMargins: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.listSectionMargins(.horizontal, 0)
+        } else {
+            content
+        }
     }
 }
 
