@@ -201,6 +201,9 @@ enum SavedFormats {
         // Built on the server-dates fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-13-smart-lists",
+        // Adds Start Reading's skipsFinished, the profile's default (Settings >
+        // Lists) and one list's own. Built on the smart-lists fixture.
+        "appstate-v1-2026-12-13-start-reading",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -606,6 +609,20 @@ final class SavedDataUpgradeTests: XCTestCase {
                                           language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
     }
 
+    /// Start Reading's choices (Settings > Lists and a list's own) come back
+    /// after a restart.
+    func testStartReadingChoicesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-start-reading"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertFalse(state.readingListDefaultSkipsFinished(profile: me))
+        let lists = state.readingLists(profile: me)
+        let rainy = try XCTUnwrap(lists.first { $0.name == "Rainy Day Rereads" })
+        XCTAssertEqual(rainy.skipsFinished, true)
+        XCTAssertTrue(state.readingListSkipsFinished(rainy.id, profile: me))
+        let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
+        XCTAssertFalse(state.readingListSkipsFinished(other.id, profile: me), "follows the profile's default")
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -613,9 +630,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (state, _) = try decodeState(data)
         // A library's level reaches a filter from `ContentRules` for one
         // server at a time; it's never saved in the filter itself.
+        // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
+        // only in memory (not in its `CodingKeys`); the check below shows
+        // nothing new is written.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
-                          "ContentFilter.mildCategoryLevels"])
+                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
