@@ -228,11 +228,22 @@ final class SeriesFocusUITests: XCTestCase {
         XCTAssertEqual(synopsis.frame.height, collapsedFocused, accuracy: 2, "Less didn't close the description")
     }
 
-    /// Light and Dark: the page with the bookmark, All Releases focused,
-    /// for a look at both.
+    /// Light and Dark: the page's ground follows the appearance, and
+    /// shots of the page with the bookmark, All Releases focused, for a
+    /// look at both.
     func testLightAndDarkScreenshots() {
         for appearance in ["light", "dark"] {
             openReleaseSeries(appearance: appearance)
+            // The page's ground follows the appearance (a linked series
+            // opens on a full-screen cover, which once stayed black in
+            // Light under dark text).
+            let ground = AppearancePixels.medianLuminance(of: app.screenshot().image)
+            XCTAssertNotNil(ground, "no screenshot pixels")
+            if appearance == "light" {
+                XCTAssertGreaterThan(ground ?? 0, 0.6, "Light: the page ground is dark")
+            } else {
+                XCTAssertLessThan(ground ?? 1, 0.3, "Dark: the page ground is light")
+            }
             shot("\(appearance): Continue focused")
             press(.up, goesTo: app.buttons["series.synopsis"])
             remote.press(.select)
