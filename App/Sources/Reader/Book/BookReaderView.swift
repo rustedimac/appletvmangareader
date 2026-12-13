@@ -160,10 +160,12 @@ struct BookReaderView: View {
             BookOpenTiming.begin()
             var client = server ?? model.client(for: series.ref)
             #if os(iOS)
-            // A downloaded book reads from the device (docs/DOWNLOADS.md §7).
-            if let base = client, model.downloads?.isDownloaded(start) == true {
+            // A downloaded or Look-Ahead Cache book reads from the device
+            // (docs/DOWNLOADS.md §7, §6f).
+            if let base = client, model.downloads?.isReadableOffline(start) == true {
                 client = model.downloads?.offlineBookServer(base) ?? base
             }
+            model.noteReadingForLookAhead(series.ref)
             #endif
             guard let books = client?.unfiltered as? BookProviding else {
                 unsupported = true

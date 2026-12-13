@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(Network)
+import Network
+#endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -119,6 +122,40 @@ final class BackupWebServerTests: XCTestCase {
         post.httpBody = Data(repeating: 65, count: 300_000) // spans several reads
         let (answer, _) = try await URLSession.shared.data(for: post)
         XCTAssertEqual(String(decoding: answer, as: UTF8.self), "done")
+    }
+
+    /// Slow or half-sent requests can't pile up: past the cap new ones are
+    /// refused, and a request not sent in time is dropped.
+    func testSlowConnectionsAreCappedAndDropped() async throws {
+        let server = LocalHTTPServer(maxConnections: 2, readTimeout: 0.5) { _ in .text(200, "ok") }
+        let port = try await server.start(preferredPort: 0)
+        defer { server.stop() }
+        var slow: [NWConnection] = []
+        for _ in 0..<2 {
+            let c = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
+            c.start(queue: .global())
+            c.send(content: Data("POST /x HTTP/1.1\r\nContent-Length: 100\r\n".utf8), completion: .idempotent)
+            slow.append(c)
+        }
+        defer { slow.forEach { $0.cancel() } }
+        func waitFor(_ n: Int) async throws -> Bool {
+            for _ in 0..<40 {
+                if server.openConnections == n { return true }
+                try await Task.sleep(nanoseconds: 25_000_000)
+            }
+            return false
+        }
+        let full = try await waitFor(2)
+        XCTAssertTrue(full)
+        let url = URL(string: "http://127.0.0.1:\(port)/x")!
+        do {
+            _ = try await URLSession.shared.data(from: url)
+            XCTFail("a third connection is refused while two are open")
+        } catch {}
+        let dropped = try await waitFor(0)
+        XCTAssertTrue(dropped, "unfinished requests are dropped after the read timeout")
+        let (data, _) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), "ok")
     }
 
     func testServerStopsAfterTooManyWrongPaths() async throws {

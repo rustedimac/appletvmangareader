@@ -16,8 +16,8 @@ and export below).
 
 | | |
 | --- | --- |
-| Formats | Image books in the page reader: CBZ and other archives, PDF (servers hand PDF pages over as images), picture-only EPUB |
-| Not yet | Vertical (webtoon) reader, EPUB and text books, highlights and typed notes |
+| Formats | Image books in the page reader and the vertical (webtoon) reader: CBZ and other archives, PDF (servers hand PDF pages over as images), picture-only EPUB |
+| Not yet | EPUB and text books, highlights and typed notes |
 | iPad | Apple Pencil draws (always, or only while annotating: Apple Pencil Draws); fingers keep every reader gesture |
 | iPhone | Shows overlays; a finger draws only while Annotate is on |
 | Apple TV | No annotations, nothing shown |
@@ -102,8 +102,8 @@ CloudKit asset (records are limited to 1 MB).
 
 `ReaderAnnotations` (App/Sources-iOS) owns the open chapter's
 `AnnotationSession`, Apple's tool picker and the ink waiting to be
-saved. `ReaderView` opens it once a chapter loads in the page reader
-(never in the tutorial or the vertical reader) and saves on page turns,
+saved. `ReaderView` opens it once a chapter loads in the page or vertical
+reader (never in the tutorial or the book reader) and saves on page turns,
 chapter changes, closing and backgrounding, and a second after the last
 stroke.
 
@@ -212,11 +212,37 @@ stroke.
   screen` the canvases that show strokes (reported by the overlay after
   each update), `pencil` whether the Pencil draws now.
 
+## Vertical reader
+
+`WebtoonInk` (App/Sources-iOS/WebtoonInk.swift) lays the same overlay
+(`InkOverlayView`, `InkOverlayCoordinator`) over the strip, in screen
+space: the strip (`WebtoonStripController.inkPages`) reports each page
+of the open chapter near the screen at its drawn size, zoom included,
+and refreshes the overlay as the strip scrolls, zooms or lays out. So
+ink is saved in the same page units as in the page reader (a chapter
+inked in one mode shows its ink in the other), stays sharp when the
+strip is pinched in, and sits outside the strip's view, where only
+Night (Invert) touches it.
+
+- Ink shows on the pages of the chapter the reader is on. The strip
+  joins chapters; when the reading position moves into the next one,
+  its annotations open (the last chapter's ink saves first) and the
+  previous chapter's pages show no ink until the reader is back on it.
+- While annotating, one finger on a page of that chapter draws and the
+  strip doesn't scroll; two fingers pinch, zoom and move the strip (a
+  stroke the first finger began is dropped). Outside those pages (chapter
+  breaks, another chapter) a finger scrolls as usual.
+- While annotating the strip holds still, as the page reader does
+  (`ReaderSession.pageTurnsLocked`): auto-scroll stops at once and can't
+  start, and keys (Space, arrows, page turners), tap zones and a game
+  controller's stick don't scroll it. Clear This Page clears the page at
+  the reading position.
+
 ## Layers page and options (iPhone and iPad)
 
-The reader options of the page reader have an **Annotations** group
-between the reading rows (Page Timer) and Picture. Never in the vertical
-reader, the tutorial or on Apple TV (it shows only while
+The reader options of the page and vertical readers have an **Annotations**
+group between the reading rows and Picture. Never in the book reader, the
+tutorial or on Apple TV (it shows only while
 `ReaderAnnotations.session` is open).
 
 | Row | What it does |
@@ -265,7 +291,6 @@ and squeeze. The simulator and UI tests draw with a finger.
   Annotations for the book. A 36 pt dark glass circle in a 44 pt target,
   its edges on the bars' side margin. Never while annotating (the tools
   are up then) or while the page is hidden.
-  The vertical reader has no ink yet, so it never shows there.
 - **Page row** (John, 2026-12-02, for tracing): the layers page lists
   "Page" under the bottom layer with the same eye. Off, plain white paper
   covers each page's frame (same zoom, pan, crop and split as the ink), so

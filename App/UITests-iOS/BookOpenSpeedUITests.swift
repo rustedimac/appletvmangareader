@@ -13,7 +13,15 @@ final class BookOpenSpeedUITests: XCTestCase {
     /// after launch (`BookWebPool`), and a person doesn't open a book
     /// sooner, so the test waits for that before timing: starting
     /// WebKit's processes on a fresh simulator took 12 to 18 s on CI.
+    /// Even after that a simulator's first open takes 4 to 6 s, while an
+    /// iPhone 16 Pro opened it cold in 0.26 to 0.74 s (2026-12-13), so the
+    /// simulator holds the first open to a looser budget and a device to
+    /// the real one.
+    #if targetEnvironment(simulator)
+    static let coldBudget = 8000.0
+    #else
     static let coldBudget = 1500.0
+    #endif
     static let warmBudget = 800.0
 
     private var app: XCUIApplication!

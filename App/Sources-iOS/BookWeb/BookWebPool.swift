@@ -82,6 +82,7 @@ final class BookWebPool {
 
     /// A page is done with its web view: it goes back for the next page.
     func give(_ webView: WKWebView) {
+        (webView.navigationDelegate as? BookWebSection)?.cancel()
         webView.stopLoading()
         webView.navigationDelegate = nil
         webView.removeFromSuperview()

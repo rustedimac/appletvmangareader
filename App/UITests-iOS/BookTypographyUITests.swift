@@ -110,7 +110,10 @@ final class BookTypographyUITests: XCTestCase {
         let page = element("book.page")
         XCTAssertEqual(page.value as? String, "1.1")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
-        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1.2'"), object: page)
+        // Forward is the next page, or the next chapter when the first
+        // one fits on one page at this size.
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1.2' OR value BEGINSWITH '2.'"),
+                                               object: page)
         XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8), .completed,
                        "A left tap didn't turn forward: \(String(describing: page.value))")
     }
