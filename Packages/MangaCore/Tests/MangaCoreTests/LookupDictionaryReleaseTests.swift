@@ -1,4 +1,5 @@
 import XCTest
+import CryptoKit
 import Compression
 @testable import MangaCore
 
@@ -96,6 +97,42 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         }
     }
 
+    /// A downloaded manifest must be signed by the release key: its
+    /// checksum comes from the same release as the file.
+    func testDownloadedManifestsMustBeSigned() throws {
+        // Signed by tools/learner-dict/sign_manifests.py with the real key:
+        // Python and OpenSSL agree with CryptoKit on what's signed.
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/lookup-signed-manifest", withExtension: "json"))
+        let published = try Data(contentsOf: url)
+        let manifest = try LookupDictionaryFiles.verifiedManifest(published, schema: "3")
+        XCTAssertEqual(manifest.bytes, 42)
+
+        // Anything else is refused: unsigned, another key, any signed field changed.
+        func refused(_ change: (inout [String: Any]) -> Void, key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey,
+                     line: UInt = #line) throws {
+            var object = try JSONSerialization.jsonObject(with: published) as! [String: Any]
+            change(&object)
+            XCTAssertThrowsError(try LookupDictionaryFiles.verifiedManifest(JSONSerialization.data(withJSONObject: object),
+                                                                            schema: "3", key: key), line: line) {
+                XCTAssertEqual($0 as? LookupDictionaryInstallError, .badManifest)
+            }
+        }
+        try refused { $0["signature"] = nil }
+        try refused { $0["signature"] = "not base64" }
+        try refused({ _ in }, key: Curve25519.Signing.PrivateKey().publicKey)
+        try refused { $0["sha256"] = String(repeating: "b", count: 64) }
+        try refused { $0["bytes"] = 43 }
+        try refused { $0["file"] = "learner-gloss-deu.sqlite.gz" }
+        try refused { $0["version"] = "20991231" }
+
+        // A manifest signed with another key verifies only with that key.
+        let other = Curve25519.Signing.PrivateKey()
+        var mine = manifest
+        mine.signature = try other.signature(for: Data(mine.signedText.utf8)).base64EncodedString()
+        XCTAssertTrue(mine.isSigned(by: other.publicKey))
+        XCTAssertFalse(mine.isSigned())
+    }
+
     func testNewerVersionsAndTheMonthlyCheck() {
         let old = LookupDictionaryManifest(schema: "1", version: "20261101", file: "f.gz", compressedBytes: 1, bytes: 1, sha256: "")
         var new = old; new.version = "20261201"
@@ -126,6 +163,10 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         XCTAssertFalse(dictionary.hits("猫").isEmpty)
         XCTAssertEqual(try files.directory.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
         XCTAssertFalse(FileManager.default.fileExists(atPath: files.directory.appendingPathComponent("dictionary.sqlite.new").path))
+        // An update over an installed dictionary swaps it in place.
+        try files.install(compressed: download, manifest: manifest)
+        XCTAssertFalse(try LookupDictionary(path: files.database.path).hits("猫").isEmpty)
+        XCTAssertFalse(dictionary.hits("猫").isEmpty, "an open copy keeps working through the swap")
         files.remove()
         XCTAssertNil(files.installed)
         XCTAssertFalse(FileManager.default.fileExists(atPath: files.database.path))

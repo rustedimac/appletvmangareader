@@ -78,12 +78,15 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Closes a popover with a tap outside it, in the middle of the top
-    /// bar (taps on the page would draw).
+    /// Closes a popover with a tap outside it, on the top bar's row just
+    /// before Undo, above any popover (taps on the page would draw). Not
+    /// the bar's middle: on iPhone the annotating bar is three glass shapes
+    /// and its element's frame runs down the screen, so its middle landed
+    /// inside the Layers panel (on "Layers…").
     private func dismissPopover() {
-        let bar = element("reader.chrome").frame
+        let undo = element("reader.annotations.undo").frame
         window.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: bar.midX - window.frame.minX, dy: bar.midY - window.frame.minY)).tap()
+            .withOffset(CGVector(dx: undo.minX - 4 - window.frame.minX, dy: undo.midY - window.frame.minY)).tap()
         sleep(1)
     }
 
