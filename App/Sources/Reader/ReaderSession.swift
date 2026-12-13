@@ -810,16 +810,18 @@ final class ReaderSession {
     /// transition card), when the options open, or on Play/Pause. Any page
     /// turn starts a fresh interval; zooming in pauses it.
     func startAutoTurn() {
-        guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning, !pageTurnsLocked else { return }
+        guard settings.mode == .paged, loadState == .loaded, !isAutoTurning, !pageTurnsLocked,
+              edge == nil || autoTurnCarriesOn else { return }
         isAutoTurning = true
         var countdown: PageTurnCountdown
         if var held = pausedAutoTurn {
             // Play after Pause: on from where the ring stopped.
-            held.changeDuration(WebtoonAutoScroll.secondsPerPage(autoScrollLevel))
+            held.changeDuration(edge == nil ? WebtoonAutoScroll.secondsPerPage(autoScrollLevel) : Self.finishedCardHold)
             if !isZoomed { held.resume(at: Self.clock) }
             countdown = held
         } else {
-            countdown = PageTurnCountdown(duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel),
+            countdown = PageTurnCountdown(duration: edge == nil ? WebtoonAutoScroll.secondsPerPage(autoScrollLevel)
+                                                                : Self.finishedCardHold,
                                           now: Self.clock)
             if isZoomed { countdown.pause(at: Self.clock) }
         }
@@ -864,8 +866,21 @@ final class ReaderSession {
         autoTurnTask = Task { [weak self] in
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             guard !Task.isCancelled, let self, self.isAutoTurning else { return }
+            if self.edge == .end {
+                // The chapter-finished card has had its moment: on into
+                // the next chapter, still playing.
+                guard self.autoTurnCarriesOn else { return self.stopAutoTurn() }
+                await self.nextChapter()
+                if self.loadState == .loaded { self.startAutoTurn() }
+                return
+            }
             self.forward()
-            if self.edge != nil {
+            if self.edge == .end, self.autoTurnCarriesOn {
+                // Hold on the chapter-finished card while its ring plays,
+                // then a moment more (John, 2026-12-13).
+                self.autoTurnCountdown?.restart(at: Self.clock, duration: Self.finishedCardHold)
+                self.scheduleAutoTurn()
+            } else if self.edge != nil {
                 self.stopAutoTurn()
             } else if self.autoTurnCountdown?.isDue(at: Self.clock) == true {
                 // The turn didn't move (nothing restarted the interval).
@@ -874,12 +889,24 @@ final class ReaderSession {
         }
     }
 
+    /// How long the page timer stays on the chapter-finished card before
+    /// it opens the next chapter: the ring's motion (1.3 s), time to take in
+    /// the card, then a second more (John, 2026-12-13: "2~3 seconds until
+    /// the chapter finished animation finishes playing then additional
+    /// second afterward").
+    static let finishedCardHold: Double = 3.5
+
+    /// The page timer goes on past the end of this chapter: there is a next
+    /// one. After the last chapter it stops on the series-finished card.
+    private var autoTurnCarriesOn: Bool { edge == .end && chapter(across: .end) != nil }
+
     /// A page turned or the speed changed while the timer runs: a full
     /// interval from now at the current speed.
     private func restartAutoTurnInterval() {
         guard isAutoTurning, autoTurnCountdown != nil else { return }
         autoTurnCountdown?.restart(at: Self.clock,
-                                   duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel))
+                                   duration: edge == .end ? Self.finishedCardHold
+                                                          : WebtoonAutoScroll.secondsPerPage(autoScrollLevel))
         if isZoomed { autoTurnCountdown?.pause(at: Self.clock) }
         scheduleAutoTurn()
     }
