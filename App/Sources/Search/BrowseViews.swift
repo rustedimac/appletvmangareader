@@ -17,11 +17,14 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         }
     }
 
+    /// The Browse tile's label: short enough for the narrowest tile.
+    var tileTitle: String { self == .people ? "People" : title }
+
     var symbol: String {
         switch self {
         case .genres: return "square.grid.3x2"
         case .tags: return "tag"
-        case .people: return "person"
+        case .people: return "person.2"
         }
     }
 }
@@ -63,7 +66,7 @@ struct BrowseTiles: View {
                       alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
                 ForEach(BrowsePage.allCases) { page in
                     NavigationLink(value: page) {
-                        Label(page.title, panelImage: page.symbol)
+                        Label(page.tileTitle, panelImage: page.symbol)
                             .lineLimit(1) // full-text: fixed label
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
@@ -143,7 +146,8 @@ struct BrowseListView: View {
                     #if os(tvOS)
                     Text(page.title).font(.title3.bold())
                     #endif
-                    genreSection("Genres", all.filter { $0.kind == .genre })
+                    // The page title already says Genres.
+                    genreSection(nil, all.filter { $0.kind == .genre })
                     genreSection("Demographics", all.filter { $0.kind == .demographic })
                 }
                 .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
@@ -154,10 +158,10 @@ struct BrowseListView: View {
     }
 
     @ViewBuilder
-    private func genreSection(_ title: String, _ items: [BrowseFacet]) -> some View {
+    private func genreSection(_ title: String?, _ items: [BrowseFacet]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
-                SettingsHeader(title)
+                if let title { SettingsHeader(title) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
                                              spacing: platformValue(tv: 40, touch: Space.m))],
                           alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {

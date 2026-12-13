@@ -62,4 +62,15 @@ final class BrowseFacetsTests: XCTestCase {
         XCTAssertEqual(rules.rules.map(\.field), [.genre, .tag, .genre])
         XCTAssertEqual(rules.rules.map(\.comparison), [.isAny, .isAny, .isNone])
     }
+
+    func testPeopleWhoseEverySeriesIsHiddenAreLeftOut() async throws {
+        let server = SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "Demo", baseURL: URL(string: "https://demo.invalid")!),
+                                         seriesCount: 30, latency: .zero)
+        let someHidden = ContentFilteredServer.wrapping(server, filter: ContentFilter(hiddenGenres: ["Horror"]))
+        let someHiddenPeople = try await someHidden.people()
+        XCTAssertEqual(someHiddenPeople.map(\.name), ["Demo Author"])
+        let allHidden = ContentFilteredServer.wrapping(server, filter: ContentFilter(hiddenGenres: ["Demo"]))
+        let allHiddenPeople = try await allHidden.people()
+        XCTAssertEqual(allHiddenPeople, [])
+    }
 }
