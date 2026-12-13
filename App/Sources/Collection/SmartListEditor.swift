@@ -48,7 +48,10 @@ struct SmartListEditor: View {
                             .accessibilityIdentifier("smartList.add.\(field.rawValue)")
                     }
                 } label: {
+                    // The whole row opens the menu, not only its words.
                     Label("Add Rule", panelImage: "plus")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("smartList.add")
             } header: {
