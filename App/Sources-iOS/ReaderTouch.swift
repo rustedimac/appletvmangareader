@@ -165,7 +165,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .glassChrome(in: Capsule())
                 Button(action: onAnnotate) {
                     Text("Done") // save-button-ok: ends annotating (a mode), saves nothing; the Look mockup's "Annotating" frame
-                        .font(TextStyle.detail.weight(.semibold))
+                        .font(TextStyle.detail(weight: .semibold))
                         .foregroundStyle(.tint)
                         .padding(.horizontal, Space.l)
                         .frame(minHeight: ReaderBarMetrics.height)
@@ -286,7 +286,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     }
 
     private var titleText: some View {
-        Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1) // full-text: tap opens the whole-title popover
+        Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1) // full-text: tap opens the whole-title popover
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Shows the full title")
             .accessibilityAction { showsFullTitle = true }
@@ -639,7 +639,7 @@ struct PageCounter: View {
                 .accessibilityLabel(Text(verbatim: "\(page) / \(count)"))
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
-        .textStyle(.readerCounter) { $0.monospacedDigit() }
+        .textStyle(.readerCounter, digits: true)
         .lineLimit(1) // full-text: fixed label
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.

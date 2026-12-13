@@ -135,7 +135,7 @@ struct ReaderPageReturnRow: View {
                 } label: {
                     HStack(spacing: Space.xs + Space.xxs) {
                         Image(panelName: "arrow.uturn.backward")
-                            .font(TextStyle.detail.weight(.semibold))
+                            .font(TextStyle.detail(weight: .semibold))
                         Text(verbatim: "\(page + 1)")
                             .font(TextStyle.detail.monospacedDigit().weight(.semibold))
                     }
