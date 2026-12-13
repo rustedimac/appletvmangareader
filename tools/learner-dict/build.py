@@ -280,19 +280,29 @@ def as_list(value):
 
 
 def feats(node):
-    """An LMF node's "feat" as {att: val}; the first value wins."""
+    """An LMF node's "feat" as {att: val}; the first value wins. A node that
+    is a list (KRDict gives some words two Lemma objects) reads them in order."""
     out = {}
-    for item in as_list((node or {}).get("feat")):
-        if isinstance(item, dict) and "att" in item and item["att"] not in out:
-            out[item["att"]] = html.unescape(str(item.get("val", ""))).strip()
+    for one in as_list(node):
+        if not isinstance(one, dict):
+            continue
+        for item in as_list(one.get("feat")):
+            if isinstance(item, dict) and "att" in item and item["att"] not in out:
+                out[item["att"]] = html.unescape(str(item.get("val", ""))).strip()
     return out
+
+
+def nodes(value):
+    """The dict items of a value that is one LMF object or a list of them."""
+    return [item for item in as_list(value) if isinstance(item, dict)]
 
 
 def krdict_entries(path):
     """Every LexicalEntry of the download: the zip, a folder of its JSON files, or one JSON file."""
     def from_text(text):
         root = json.loads(text)
-        return as_list(root["LexicalResource"]["Lexicon"].get("LexicalEntry"))
+        return [entry for lexicon in nodes(root["LexicalResource"]["Lexicon"])
+                for entry in nodes(lexicon.get("LexicalEntry"))]
     if os.path.isdir(path):
         for name in sorted(os.listdir(path)):
             if name.endswith(".json"):
@@ -387,9 +397,9 @@ def build_krdict(args, version):
             continue
         headwords += 1
         level = KRDICT_LEVELS.get(info.get("vocabularyLevel", ""), 3)
-        for sense in as_list(raw.get("Sense")):
+        for sense in nodes(raw.get("Sense")):
             definition = feats(sense).get("definition", "")
-            for equivalent in as_list(sense.get("Equivalent")):
+            for equivalent in nodes(sense.get("Equivalent")):
                 item = feats(equivalent)
                 if item.get("language") != "일본어":
                     continue
@@ -596,7 +606,21 @@ def self_test():
         if got != expected:
             failed += 1
             print("FAIL match(%r, %r) = %r, expected %r" % (readings, kanji, sorted(got), sorted(expected)))
-    print("build.py self-test: %d of %d cases passed" % (len(cases) - failed, len(cases)))
+    # KRDict shapes: a feat or node that is one object or a list, two Lemma objects.
+    shapes = [
+        (feats({"feat": {"att": "writtenForm", "val": "먹다"}}), {"writtenForm": "먹다"}),
+        (feats([{"feat": [{"att": "writtenForm", "val": "가"}]}, {"feat": {"att": "writtenForm", "val": "나"}}]),
+         {"writtenForm": "가"}),
+        (feats(None), {}),
+        (nodes([{"a": 1}, "x", None]), [{"a": 1}]),
+        (nodes({"a": 1}), [{"a": 1}]),
+    ]
+    for got, expected in shapes:
+        if got != expected:
+            failed += 1
+            print("FAIL shape: %r, expected %r" % (got, expected))
+    total = len(cases) + len(shapes)
+    print("build.py self-test: %d of %d cases passed" % (total - failed, total))
     return 1 if failed else 0
 
 
