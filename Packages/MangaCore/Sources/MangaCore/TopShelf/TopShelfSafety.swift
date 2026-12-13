@@ -26,7 +26,10 @@ public enum TopShelfSafety {
     public static let maxAgeRating: AgeRating = .teen
 
     /// `base` (the profile's filter for one server) made Top Shelf safe.
-    public static func filter(_ base: ContentFilter) -> ContentFilter {
+    /// `adultCategoryIDs`: the server's libraries or categories marked
+    /// Adult (`ContentRules.adultCategories`), hidden here even for a
+    /// profile with no limits, so untagged adult books never show.
+    public static func filter(_ base: ContentFilter, adultCategoryIDs: Set<String> = []) -> ContentFilter {
         var f = base
         f.hiddenGenres = base.hiddenGenres.union(base.blurredGenres).union(adultTerms)
         f.hiddenTags = base.hiddenTags.union(base.blurredTags).union(adultTerms)
@@ -34,7 +37,7 @@ public enum TopShelfSafety {
         f.blurredTags = []
         f.maxAgeRating = min(base.maxAgeRating ?? maxAgeRating, maxAgeRating)
         f.ageLimitLevel = .hidden
-        f.hiddenCategoryIDs = base.hiddenCategoryIDs.union(base.blurredCategoryIDs)
+        f.hiddenCategoryIDs = base.hiddenCategoryIDs.union(base.blurredCategoryIDs).union(adultCategoryIDs)
         f.blurredCategoryIDs = []
         return f
     }

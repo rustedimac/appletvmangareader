@@ -23,10 +23,27 @@ public struct LookupDictionaryManifest: Codable, Hashable, Sendable {
     /// SHA-256 of the database after decompression, lowercase hex.
     public var sha256: String
     public var entries: Int?
+    /// Ed25519 signature of `signedText`, base64, made by the release
+    /// build (`tools/learner-dict/sign_manifests.py`).
+    public var signature: String?
 
-    public init(schema: String, version: String, file: String, compressedBytes: Int, bytes: Int, sha256: String, entries: Int? = nil) {
+    public init(schema: String, version: String, file: String, compressedBytes: Int, bytes: Int, sha256: String,
+                entries: Int? = nil, signature: String? = nil) {
         self.schema = schema; self.version = version; self.file = file
         self.compressedBytes = compressedBytes; self.bytes = bytes; self.sha256 = sha256; self.entries = entries
+        self.signature = signature
+    }
+
+    /// What the signature covers. The checksum pins the database, so a
+    /// signed manifest vouches for the file it names.
+    public var signedText: String {
+        ["atoreader-lookup-v1", schema, version, file, String(bytes), sha256.lowercased()].joined(separator: "\n")
+    }
+
+    /// Signed by the key the release build holds.
+    public func isSigned(by key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey) -> Bool {
+        guard let signature, let raw = Data(base64Encoded: signature) else { return false }
+        return key.isValidSignature(raw, for: Data(signedText.utf8))
     }
 
     /// This build can read the database.
@@ -47,6 +64,10 @@ public enum LookupDictionaryRelease {
     /// The fixed release the workflow keeps up to date.
     public static let base = URL(string: "https://github.com/rustedimac/ato-reader-downloads/releases/download/learner-dict-latest/")!
     public static let manifestName = "learner-dict.json"
+    /// The public half of the key `ato-reader-downloads` signs manifests
+    /// with (its secret LOOKUP_SIGNING_KEY). A new key needs an app update.
+    public static let signingKey = try! Curve25519.Signing.PublicKey(
+        rawRepresentation: Data(base64Encoded: "f9kn7mw10HKPjR9VpWcBpwONPIJQ64tVMv2vCyZWY0A=")!)
 
     public static var manifestURL: URL { base.appendingPathComponent(manifestName) }
 
@@ -126,8 +147,11 @@ public enum Gzip {
 
     /// Decompresses `source` (a .gz file) into `destination`, returning the
     /// size written. `progress` gets the fraction of the input consumed.
+    /// More than `limit` bytes out is `Failure.corrupt`, so a wrong or
+    /// hostile file can't fill the disk before its checksum is checked.
     @discardableResult
-    public static func inflate(_ source: URL, to destination: URL, progress: ((Double) -> Void)? = nil) throws -> Int {
+    public static func inflate(_ source: URL, to destination: URL, limit: Int = .max,
+                               progress: ((Double) -> Void)? = nil) throws -> Int {
         guard let input = try? FileHandle(forReadingFrom: source) else { throw Failure.io }
         defer { try? input.close() }
         let total = (try? FileManager.default.attributesOfItem(atPath: source.path)[.size] as? Int) ?? 0
@@ -167,6 +191,7 @@ public enum Gzip {
                     if produced > 0 {
                         do { try output.write(contentsOf: Data(bytes: buffer, count: produced)) } catch { throw Failure.io }
                         written += produced
+                        guard written <= limit else { throw Failure.corrupt }
                     }
                 } while status == COMPRESSION_STATUS_OK && (stream.pointee.src_size > 0 || stream.pointee.dst_size == 0)
             }
@@ -246,6 +271,16 @@ public struct LookupDictionaryFiles: Sendable {
         return manifest
     }
 
+    /// `decodeManifest`, for a manifest downloaded from a release: it must
+    /// carry a good signature, since its checksum comes from the same place
+    /// as the file.
+    public static func verifiedManifest(_ data: Data, schema: String = LookupDictionarySchema.version,
+                                        key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey) throws -> LookupDictionaryManifest {
+        let manifest = try decodeManifest(data, schema: schema)
+        guard manifest.isSigned(by: key) else { throw LookupDictionaryInstallError.badManifest }
+        return manifest
+    }
+
     /// Unpacks a downloaded .gz, checks it against the manifest and that it
     /// opens as a dictionary, then puts it in place. The old dictionary
     /// stays until the new one has passed every check.
@@ -255,7 +290,9 @@ public struct LookupDictionaryFiles: Sendable {
         let staging = directory.appendingPathComponent("\(stem).sqlite.new")
         try? fm.removeItem(at: staging)
         defer { try? fm.removeItem(at: staging) }
-        do { try Gzip.inflate(compressed, to: staging, progress: progress) } catch { throw LookupDictionaryInstallError.badDownload }
+        do { try Gzip.inflate(compressed, to: staging, limit: manifest.bytes, progress: progress) } catch {
+            throw LookupDictionaryInstallError.badDownload
+        }
         guard (try? FileChecksum.sha256(of: staging)) == manifest.sha256.lowercased() else {
             throw LookupDictionaryInstallError.checksumMismatch
         }
@@ -270,8 +307,13 @@ public struct LookupDictionaryFiles: Sendable {
         } catch {
             throw LookupDictionaryInstallError.notADictionary
         }
-        try? fm.removeItem(at: database)
-        try fm.moveItem(at: staging, to: database)
+        // Swapped in one step: a crash or full disk never leaves no
+        // dictionary where the old one worked.
+        if fm.fileExists(atPath: database.path) {
+            _ = try fm.replaceItemAt(database, withItemAt: staging)
+        } else {
+            try fm.moveItem(at: staging, to: database)
+        }
         try JSONEncoder().encode(manifest).write(to: manifestFile, options: .atomic)
         var folder = directory
         var values = URLResourceValues()
