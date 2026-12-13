@@ -775,7 +775,14 @@ public struct AppState: Codable, Hashable, Sendable {
     /// profile's own), plus that server's library and category levels.
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
         let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
-        return base.withCategories(rules.levels(server: server))
+        return base.withCategories(rules.levels(server: server, under: base))
+    }
+
+    /// The Top Shelf's filter for one server: the profile's, made Top Shelf
+    /// safe, with every Adult library or category hidden whoever is active.
+    public func topShelfFilter(profile: UUID, server: UUID) -> ContentFilter {
+        TopShelfSafety.filter(contentFilter(profile: profile, server: server),
+                              adultCategoryIDs: rules.adultCategoryIDs(server: server))
     }
 
     public func requiresPINToOpen(profile: UUID) -> Bool {

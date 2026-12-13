@@ -996,8 +996,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let touches = recognizer.numberOfTouches
         switch recognizer.state {
         case .began:
+            // Not while the Pencil draws: a resting hand would drop its stroke.
             guard !session.isMenuPresented, driver.autoLevel == nil, viewport.width > 0,
-                  !layout.items.isEmpty else { return }
+                  !layout.items.isEmpty, ink?.annotations?.pencilDown != true else { return }
             driver.stop()
             // Two fingers zoom page and ink together: the stroke a first
             // finger started is dropped (as in the page reader).
