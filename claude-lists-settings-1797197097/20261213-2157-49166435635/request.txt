@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ListsSettingsUITests/testListsSettingsInLightAndDark
+Commit: e8ca59cded20e931fd37c5e7835b106d2126770e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49166435635
+Tests passed: yes
