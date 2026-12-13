@@ -134,13 +134,14 @@ final class OnDeckUITests: XCTestCase {
         let addToList = app.buttons["Add to List"]
         XCTAssertTrue(addToList.waitForExistence(slow: 5), "No Add to List")
         addToList.tap()
-        let new = element("listMenu.new")
-        XCTAssertTrue(new.waitForExistence(slow: 5), "No New List…")
+        // A submenu's items don't keep their identifiers: find it by name.
+        let new = app.buttons["New List…"]
+        XCTAssertTrue(new.waitForExistence(slow: 5), "No New List…:\n\(app.debugDescription)")
         new.tap()
-        let field = app.alerts.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(slow: 5), "No name prompt:\n\(app.debugDescription)")
+        let alert = app.alerts["New List"]
+        XCTAssertTrue(alert.waitForExistence(slow: 5), "No name prompt:\n\(app.debugDescription)")
         sleep(2)
-        XCTAssertTrue(field.exists, "The name prompt closed by itself")
+        XCTAssertTrue(alert.exists, "The name prompt closed by itself")
     }
 
     func testMarkAsReadMovesOnAndUndoPutsItBack() {
