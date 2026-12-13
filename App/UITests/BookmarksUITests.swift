@@ -347,8 +347,11 @@ final class BookmarksUITests: XCTestCase {
         let confirm = element("clearHistory.confirm")
         XCTAssertTrue(confirm.waitForExistence(timeout: 8), "Clear didn't ask first")
         attachScreenshot("clear-history-confirm")
-        for step in 0..<6 where !isFocused(confirm) {
-            remote.press(step % 2 == 0 ? .down : .up)
+        // The dialog opens on Cancel; where Clear sits beside it is the
+        // system's choice, so try every side.
+        let sides: [XCUIRemote.Button] = [.right, .left, .up, .down]
+        for step in 0..<8 where !isFocused(confirm) {
+            remote.press(sides[step % sides.count])
             Thread.sleep(forTimeInterval: 0.35)
         }
         XCTAssertTrue(isFocused(confirm), "Couldn't focus Clear in the dialog. Focus: \(focusedDescription())")
