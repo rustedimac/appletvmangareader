@@ -994,6 +994,7 @@ private struct SeriesDetailContent: View {
                         Spacer(minLength: 0)
                         HStack(spacing: Space.m) {
                             releaseMenu(all)
+                            chapterLayoutSwitch
                             sortMenu
                         }
                         .padding(.trailing, RowCardMetrics.inset)
@@ -1011,9 +1012,11 @@ private struct SeriesDetailContent: View {
                     RowCardHeader("Chapters")
                     Spacer(minLength: 0)
                     releaseMenu(all)
+                    chapterLayoutSwitch
                 }
                 #endif
                 let showsGroups = all.showsChapterGroups
+                let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
                 #if os(iOS)
                 if let sections = volumeSections(chapters) {
                     // Group by Volume: a card per volume under its header.
@@ -1021,12 +1024,18 @@ private struct SeriesDetailContent: View {
                         VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
                                      markRead: { bulk(.volume(section, read: true)) },
                                      markUnread: { bulk(.volume(section, read: false)) })
-                        ForEach(section.chapters) { chapter in
-                            chapterRow(chapter, detail: detail, showsGroups: showsGroups,
-                                       first: chapter.id == section.chapters.first?.id,
-                                       last: chapter.id == section.chapters.last?.id)
+                        if showsGrid {
+                            chapterGrid(section.chapters, detail: detail)
+                        } else {
+                            ForEach(section.chapters) { chapter in
+                                chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                                           first: chapter.id == section.chapters.first?.id,
+                                           last: chapter.id == section.chapters.last?.id)
+                            }
                         }
                     }
+                } else if showsGrid {
+                    chapterGrid(chapters, detail: detail)
                 } else {
                     ForEach(chapters) { chapter in
                         chapterRow(chapter, detail: detail, showsGroups: showsGroups,
@@ -1034,14 +1043,78 @@ private struct SeriesDetailContent: View {
                     }
                 }
                 #else
-                ForEach(chapters) { chapter in
-                    chapterRow(chapter, detail: detail, showsGroups: showsGroups,
-                               first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
+                if showsGrid {
+                    chapterGrid(chapters, detail: detail)
+                } else {
+                    ForEach(chapters) { chapter in
+                        chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                                   first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
+                    }
                 }
                 #endif
             }
             .tvFocusSection()
         }
+    }
+
+    /// The chapters as a grid of their covers (`ChapterGrid`).
+    private func chapterGrid(_ chapters: [Chapter], detail: SeriesDetail) -> some View {
+        let server = model.client(for: series.ref)
+        let blurred = model.isBlurred(summary)
+        return ChapterGrid(chapters: chapters) { chapter in
+            let earlier = detail.chapters(before: chapter)
+            ChapterTile(chapter: chapter, server: server, blurred: blurred,
+                        isAvailable: isAvailable(chapter),
+                        open: { open(chapter) },
+                        menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: earlier.contains { !$0.isRead },
+                                               markRead: { markRead([chapter]) },
+                                               markUnread: { markUnread([chapter]) },
+                                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
+                                               prefix: "chapter.menu"))
+                #if os(iOS)
+                .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
+                #endif
+        }
+    }
+
+    /// Offline, only downloaded chapters open.
+    private func isAvailable(_ chapter: Chapter) -> Bool {
+        #if os(iOS)
+        guard let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref) else { return true }
+        return downloads.isDownloaded(chapter)
+        #else
+        return true
+        #endif
+    }
+
+    /// Chapter Layout, at the trailing end of the Chapters line: rows or a
+    /// grid of covers. A series remembers a layout that differs from the
+    /// default (Settings > Customize Home > Series Pages); switching back
+    /// to the default forgets it. The icon shows the layout a tap switches
+    /// to, as on See All.
+    private var chapterLayoutSwitch: some View {
+        let ref = series.ref
+        let layout = model.browsePreferences.chapterLayout(for: ref)
+        let next: HomeGridLayout = layout == .grid ? .list : .grid
+        return Button {
+            model.updateBrowse { $0.setChapterLayout(next, for: ref) }
+        } label: {
+            #if os(tvOS)
+            Image(panelName: next.symbolName)
+                .font(.body.weight(.semibold))
+            #else
+            Image(panelName: next.symbolName)
+                .font(.callout.weight(.semibold))
+                .frame(width: Size.icon, height: Size.minTarget)
+                .contentShape(Rectangle())
+            #endif
+        }
+        #if os(iOS)
+        .buttonStyle(.borderless)
+        #endif
+        .accessibilityLabel("Show Chapters as \(next.title)")
+        .accessibilityValue(layout.title)
+        .accessibilityIdentifier("series.chapterLayout")
     }
 
     private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool,
@@ -1685,32 +1758,6 @@ private struct ChapterRow: View {
             open()
         }
     }
-
-    @ViewBuilder
-    private func downloadItems(prefix: String) -> some View {
-        if let download {
-            switch download.state {
-            case .none:
-                if download.canDownload {
-                    Button(action: download.download) { Label("Download", panelImage: "arrow.down.circle") }
-                        .accessibilityIdentifier("\(prefix).download")
-                }
-            case .failed, .paused:
-                Button(action: download.retry) { Label("Retry Download", panelImage: "arrow.clockwise") }
-                    .accessibilityIdentifier("\(prefix).retryDownload")
-                deleteDownloadItem(prefix: prefix, download: download)
-            case .queued, .downloading, .downloaded:
-                deleteDownloadItem(prefix: prefix, download: download)
-            }
-        }
-    }
-
-    private func deleteDownloadItem(prefix: String, download: ChapterDownloadContext) -> some View {
-        Button(role: .destructive, action: download.delete) {
-            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", panelImage: "trash")
-        }
-        .accessibilityIdentifier("\(prefix).deleteDownload")
-    }
     #endif
 
     #if os(tvOS)
@@ -1728,31 +1775,9 @@ private struct ChapterRow: View {
     }
     #endif
 
-    @ViewBuilder
     private func items(prefix: String) -> some View {
-        if chapter.readState != .read {
-            Button(action: markRead) {
-                Label("Mark as Read", panelImage: "checkmark.circle")
-            }
-            .accessibilityIdentifier("\(prefix).read")
-        }
-        if chapter.readState != .unread {
-            Button(action: markUnread) {
-                Label("Mark as Unread", panelImage: "circle")
-            }
-            .accessibilityIdentifier("\(prefix).unread")
-        }
-        if hasUnreadBefore {
-            Button(action: markPreviousRead) {
-                Label("Mark Previous as Read", panelImage: "text.badge.checkmark")
-            }
-            .accessibilityIdentifier("\(prefix).previousRead")
-        }
-        // Mark Series as Unread lives only in the series "…" menu
-        // (John, 2026-12-05), never on a chapter row.
-        #if os(iOS)
-        Section { downloadItems(prefix: prefix) }
-        #endif
+        ChapterMenuItems(chapter: chapter, hasUnreadBefore: hasUnreadBefore, markRead: markRead,
+                         markUnread: markUnread, markPreviousRead: markPreviousRead, prefix: prefix)
     }
 
     #if os(tvOS)
@@ -1867,3 +1892,72 @@ private struct SeriesColumn: ViewModifier {
     }
 }
 #endif
+
+/// A chapter's long-press items (and, on Apple TV, its options menu): read
+/// marks, and on iPhone and iPad its download. Rows and grid tiles share them.
+struct ChapterMenuItems: View {
+    let chapter: Chapter
+    let hasUnreadBefore: Bool
+    let markRead: () -> Void
+    let markUnread: () -> Void
+    let markPreviousRead: () -> Void
+    let prefix: String
+    #if os(iOS)
+    @Environment(\.chapterDownload) private var download
+    #endif
+
+    @ViewBuilder
+    var body: some View {
+        if chapter.readState != .read {
+            Button(action: markRead) {
+                Label("Mark as Read", panelImage: "checkmark.circle")
+            }
+            .accessibilityIdentifier("\(prefix).read")
+        }
+        if chapter.readState != .unread {
+            Button(action: markUnread) {
+                Label("Mark as Unread", panelImage: "circle")
+            }
+            .accessibilityIdentifier("\(prefix).unread")
+        }
+        if hasUnreadBefore {
+            Button(action: markPreviousRead) {
+                Label("Mark Previous as Read", panelImage: "text.badge.checkmark")
+            }
+            .accessibilityIdentifier("\(prefix).previousRead")
+        }
+        // Mark Series as Unread lives only in the series "…" menu
+        // (John, 2026-12-05), never on a chapter row.
+        #if os(iOS)
+        Section { downloadItems(prefix: prefix) }
+        #endif
+    }
+
+    #if os(iOS)
+    @ViewBuilder
+    private func downloadItems(prefix: String) -> some View {
+        if let download {
+            switch download.state {
+            case .none:
+                if download.canDownload {
+                    Button(action: download.download) { Label("Download", panelImage: "arrow.down.circle") }
+                        .accessibilityIdentifier("\(prefix).download")
+                }
+            case .failed, .paused:
+                Button(action: download.retry) { Label("Retry Download", panelImage: "arrow.clockwise") }
+                    .accessibilityIdentifier("\(prefix).retryDownload")
+                deleteDownloadItem(prefix: prefix, download: download)
+            case .queued, .downloading, .downloaded:
+                deleteDownloadItem(prefix: prefix, download: download)
+            }
+        }
+    }
+
+    private func deleteDownloadItem(prefix: String, download: ChapterDownloadContext) -> some View {
+        Button(role: .destructive, action: download.delete) {
+            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", panelImage: "trash")
+        }
+        .accessibilityIdentifier("\(prefix).deleteDownload")
+    }
+    #endif
+}

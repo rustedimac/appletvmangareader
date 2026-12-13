@@ -315,6 +315,11 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         return out
     }
 
+    /// Kavita draws a cover for every chapter, PDFs and EPUBs too.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        Int(chapter.id).flatMap { chapterCoverURL($0) }
+    }
+
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         if chapter.format == .pdf { return try await pdfPages(for: chapter) }
         let dimensions: [KavitaFileDimensionDTO]? = try? await withAuth {

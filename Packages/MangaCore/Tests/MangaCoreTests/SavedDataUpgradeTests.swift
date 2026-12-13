@@ -189,6 +189,10 @@ enum SavedFormats {
         // by Volume on series pages). Built on the content-levels fixture,
         // so the newest covers everything.
         "appstate-v1-2026-12-12-group-by-volume",
+        // Adds `chapterLayout` and `seriesChapterLayout` to browse (Chapter
+        // Layout: chapters as a grid of covers). Built on the group-by-volume
+        // fixture with the see-all-list fields, so the newest covers everything.
+        "appstate-v1-2026-12-13-chapter-layout",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

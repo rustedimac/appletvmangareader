@@ -356,14 +356,7 @@ struct SeriesPoster: View {
         case .unread(let n):
             UnreadBadge(count: n)
         case .finished:
-            // Same flat dark tag as the unread count, with a white check:
-            // about 6:1 even on a white cover (white on green was ~2.3:1,
-            // and green on the plate only ~2.7:1 there).
-            Image(panelName: "checkmark")
-                .font(PosterTagStyle.font)
-                .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
-                .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
-                .padding(PosterTagStyle.inset)
+            FinishedTag()
         case .none:
             EmptyView()
         }
@@ -440,8 +433,22 @@ enum ProgressBarStyle {
     static let trackOnPage = AppColor.progressTrack
 }
 
+/// The check in the top right corner of a finished series' or chapter's
+/// cover: the same flat dark tag as the unread count, with a white check,
+/// about 6:1 even on a white cover (white on green was ~2.3:1, and green
+/// on the plate only ~2.7:1 there).
+struct FinishedTag: View {
+    var body: some View {
+        Image(panelName: "checkmark")
+            .font(PosterTagStyle.font)
+            .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
+            .padding(PosterTagStyle.inset)
+    }
+}
+
 /// A thin read-progress bar along the bottom of a cover.
-private struct ProgressBadge: View {
+struct ProgressBadge: View {
     static let height: CGFloat = 8
     let fraction: Double
 

@@ -236,6 +236,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         try await base.pages(for: chapter)
     }
 
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        await base.chapterCoverURL(for: chapter)
+    }
+
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
         try await base.saveProgress(chapter: chapter, libraryID: libraryID, page: page, completed: completed)
     }

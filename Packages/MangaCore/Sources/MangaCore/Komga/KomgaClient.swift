@@ -201,6 +201,11 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         return try? await http.get("api/v1/libraries/\(Self.pathSegment(id))")
     }
 
+    /// Komga keeps a thumbnail for every book, PDFs and EPUBs too.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        try? http.url("api/v1/books/\(Self.pathSegment(chapter.id))/thumbnail")
+    }
+
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         let id = Self.pathSegment(chapter.id)
         let pages: [KomgaPageDTO] = try await http.get("api/v1/books/\(id)/pages")
