@@ -190,6 +190,8 @@ struct ListPage: View {
         }
         .screenMargins()
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
+        // Newly Updated and Newly Added need fresh server dates.
+        .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
         .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
                 dismiss()
