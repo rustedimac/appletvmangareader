@@ -148,6 +148,30 @@ final class BookReaderUITests: XCTestCase {
         expectPage("1.2")
     }
 
+    /// Direction for this series: Right to Left turns forward with Left;
+    /// Default goes back to Left to Right.
+    func testRightToLeftTurnsWithLeft() {
+        launch()
+        openMenu()
+        let menu = MenuRowDriver(app: app, prefix: "book.menu")
+        menu.expectValue("direction", "Default: Left to Right")
+        menu.pick("direction.rightToLeft")
+        menu.expectValue("direction", "Right to Left")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+        remote.press(.left)
+        expectPage("1.2")
+        remote.press(.right)
+        expectPage("1.1")
+        openMenu()
+        menu.pick("direction.default")
+        menu.expectValue("direction", "Default: Left to Right")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+        remote.press(.right)
+        expectPage("1.2")
+    }
+
     func testContentsJumpsToEntry() {
         launch()
         openMenu()

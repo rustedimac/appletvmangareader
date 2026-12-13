@@ -64,14 +64,14 @@ struct BookReaderView: View {
                     #if os(iOS)
                     .readerTapRegions { location in
                         guard !session.isMenuPresented, session.panel == nil else { return }
-                        // Books read left to right; the profile's reader
-                        // Tap Zones apply.
+                        // The profile's reader Tap Zones apply, mirrored
+                        // for a right-to-left book.
                         let reader = model.defaultReaderSettings
                         switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
-                                               mode: .paged, direction: .leftToRight) {
-                        case .turn(let direction):
+                                               mode: .paged, direction: session.readingDirection) {
+                        case .turn(let side):
                             // The bars stay as they are (docs/CONTROLS.md).
-                            Task { await session.turn(forward: direction == .right) }
+                            Task { await session.turn(toward: side) }
                         case .toggleChrome: chromeVisible.toggle()
                         case .scroll, .none: break
                         }
@@ -233,8 +233,8 @@ private struct BookReaderContent: View {
 
     private func handleMove(_ direction: RemoteMoveDirection) {
         switch direction {
-        case .left: Task { await session.turn(forward: false) }
-        case .right: Task { await session.turn(forward: true) }
+        case .left: Task { await session.turn(toward: .left) }
+        case .right: Task { await session.turn(toward: .right) }
         case .down:
             #if os(tvOS)
             // Contents, like page thumbnails in the page reader: a press of

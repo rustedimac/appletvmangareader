@@ -180,6 +180,9 @@ enum SavedFormats {
         // to `categoryLevels`. Built on the untracked fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-09-content-levels",
+        // Adds `direction` and `seriesDirections` to book settings (Book
+        // Direction default and each series' own).
+        "appstate-v1-2026-12-13-book-direction",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

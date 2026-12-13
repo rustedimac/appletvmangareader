@@ -43,6 +43,7 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
+                bookDirectionRow
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
                     .accessibilityIdentifier("readerDefaults.background")
@@ -51,7 +52,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                SettingsFooter("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
             Section {
@@ -158,10 +159,11 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
+                bookDirectionRow
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Series you change in the reader keep their own settings.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Series you change in the reader keep their own settings.")
             }
 
             Section {
@@ -381,6 +383,16 @@ struct ReaderDefaultsView: View {
     #if os(tvOS)
     /// The zoom row on Apple TV: magnification or Half Page. One row sets
     /// both `settings.zoomScale` and `settings.halfPageZoom`.
+    /// Books (EPUB and text) keep their own default direction: Left to
+    /// Right, Right to Left, or Automatic (follows a Japanese book).
+    private var bookDirectionRow: some View {
+        SettingsPicker("Book Direction",
+                       selection: Binding(get: { model.bookSettings.direction },
+                                          set: { var s = model.bookSettings; s.direction = $0; model.setBookSettings(s) }),
+                       options: BookDirection.allCases, systemImage: "arrow.left.arrow.right") { $0.title }
+            .accessibilityIdentifier("readerDefaults.bookDirection")
+    }
+
     private var zoomChoice: Binding<ZoomChoice> {
         Binding(get: { model.defaultReaderSettings.zoomChoice(halfPageAvailable: true) },
                 set: { model.setDefaultReaderSettings(model.defaultReaderSettings.with(zoomChoice: $0)) })

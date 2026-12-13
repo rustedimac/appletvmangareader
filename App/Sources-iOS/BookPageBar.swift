@@ -52,6 +52,8 @@ struct BookPageBar: View {
                     }
                 }
             }
+            // Fills from the right in a right-to-left book.
+            .environment(\.layoutDirection, session.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .accessibilityIdentifier("book.bar.slider")
             .accessibilityValue("\(BookScrubber.percent(position)) percent")
             BookPercentCounter(percent: BookScrubber.percent(position))

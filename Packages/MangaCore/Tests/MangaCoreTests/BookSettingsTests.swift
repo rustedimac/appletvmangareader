@@ -175,6 +175,26 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertEqual(decoded, s)
     }
 
+    func testDirectionDefaultSeriesAndAutomatic() throws {
+        let a = SeriesRef(serverID: UUID(), seriesID: "1")
+        let b = SeriesRef(serverID: UUID(), seriesID: "2")
+        var s = BookSettings()
+        XCTAssertEqual(s.direction(for: a), .leftToRight)
+        s.direction = .automatic
+        s = s.withDirection(.rightToLeft, for: a)
+        XCTAssertEqual(s.direction(for: a), .rightToLeft)
+        XCTAssertEqual(s.direction(for: b), .automatic)
+        XCTAssertEqual(s.withDirection(nil, for: a).direction(for: a), .automatic)
+        XCTAssertEqual(try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(s)), s)
+
+        // Automatic follows the book only when it reads as Japanese.
+        XCTAssertEqual(BookDirection.automatic.resolved(progression: .rightToLeft, script: .japanese), .rightToLeft)
+        XCTAssertEqual(BookDirection.automatic.resolved(progression: .rightToLeft, script: .latin), .leftToRight)
+        XCTAssertEqual(BookDirection.automatic.resolved(progression: nil, script: .japanese), .leftToRight)
+        XCTAssertEqual(BookDirection.leftToRight.resolved(progression: .rightToLeft, script: .japanese), .leftToRight)
+        XCTAssertEqual(BookDirection.rightToLeft.resolved(progression: nil, script: .latin), .rightToLeft)
+    }
+
     func testEPUBDeclaredLanguage() {
         let opf = Data("""
         <package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/">

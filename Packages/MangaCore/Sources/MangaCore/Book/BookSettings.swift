@@ -34,6 +34,34 @@ public enum BookLineSpacing: String, Codable, CaseIterable, Sendable, Identifiab
     }
 }
 
+/// Which way a book's pages turn. Left to Right is the default (PR #247);
+/// Automatic follows the book's own `page-progression-direction` only when
+/// the book reads as Japanese (John, 2026-12-04, plan decision 3).
+public enum BookDirection: String, Codable, CaseIterable, Sendable, Identifiable {
+    case leftToRight
+    case rightToLeft
+    case automatic
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .leftToRight: return "Left to Right"
+        case .rightToLeft: return "Right to Left"
+        case .automatic: return "Automatic"
+        }
+    }
+
+    /// The direction pages turn for a book that declares `progression`
+    /// (nil when it says nothing, as on Kavita) in `script`.
+    public func resolved(progression: ReadingDirection?, script: BookScript) -> ReadingDirection {
+        switch self {
+        case .leftToRight: return .leftToRight
+        case .rightToLeft: return .rightToLeft
+        case .automatic: return script == .japanese && progression == .rightToLeft ? .rightToLeft : .leftToRight
+        }
+    }
+}
+
 /// Book reader settings. Saved per profile, not per book, the way Kindle
 /// and Apple Books work: people pick a comfortable size and theme once.
 public struct BookSettings: Codable, Hashable, Sendable {
@@ -57,6 +85,11 @@ public struct BookSettings: Codable, Hashable, Sendable {
     /// (`BookSettings.seriesKey` → `BookScript.rawValue`). Without one the
     /// book's declared language, or its text, decides.
     public var seriesLanguages: [String: String]
+    /// The profile's default direction for books.
+    public var direction: BookDirection
+    /// A series' own direction (`seriesKey` → `BookDirection.rawValue`);
+    /// none means the default above.
+    public var seriesDirections: [String: String]
 
     /// Sizes the menu steps through. TV text is read from across a room,
     /// so the smallest is still large.
@@ -65,7 +98,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
     public init(fontSize: Double = 34, font: BookFont = .serif, lineSpacing: BookLineSpacing = .normal,
                 theme: BookTheme = .dark, columns: Int = 2, justified: Bool = true,
                 fonts: [String: String] = [:], textColors: [String: String] = [:],
-                seriesLanguages: [String: String] = [:]) {
+                seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
+                seriesDirections: [String: String] = [:]) {
         self.fontSize = fontSize
         self.font = font
         self.lineSpacing = lineSpacing
@@ -75,6 +109,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
         self.fonts = fonts
         self.textColors = textColors
         self.seriesLanguages = seriesLanguages
+        self.direction = direction
+        self.seriesDirections = seriesDirections
     }
 
     public static let `default` = BookSettings()
@@ -158,8 +194,27 @@ public struct BookSettings: Codable, Hashable, Sendable {
         return s
     }
 
+    // MARK: Direction per series
+
+    /// The series' own direction, nil when it follows the default.
+    public func seriesDirection(for series: SeriesRef) -> BookDirection? {
+        seriesDirections[Self.seriesKey(series)].flatMap(BookDirection.init(rawValue:))
+    }
+
+    public func direction(for series: SeriesRef) -> BookDirection {
+        seriesDirection(for: series) ?? direction
+    }
+
+    /// nil resets the series to the default.
+    public func withDirection(_ direction: BookDirection?, for series: SeriesRef) -> BookSettings {
+        var s = self
+        s.seriesDirections[Self.seriesKey(series)] = direction?.rawValue
+        return s
+    }
+
     enum CodingKeys: String, CodingKey {
         case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
+        case direction, seriesDirections
     }
 
     /// Missing or unknown values fall back to defaults, so adding a setting
@@ -176,5 +231,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
         fonts = (try? c.decodeIfPresent([String: String].self, forKey: .fonts)) ?? d.fonts
         textColors = (try? c.decodeIfPresent([String: String].self, forKey: .textColors)) ?? d.textColors
         seriesLanguages = (try? c.decodeIfPresent([String: String].self, forKey: .seriesLanguages)) ?? d.seriesLanguages
+        direction = (try? c.decodeIfPresent(BookDirection.self, forKey: .direction)) ?? d.direction
+        seriesDirections = (try? c.decodeIfPresent([String: String].self, forKey: .seriesDirections)) ?? d.seriesDirections
     }
 }

@@ -181,6 +181,30 @@ final class BookReaderSession {
         updateSettings(settings.withLanguage(script, for: series.ref))
     }
 
+    // MARK: Direction
+
+    /// The series' direction setting, or the profile's default.
+    var bookDirection: BookDirection { settings.direction(for: series.ref) }
+
+    /// Which way pages turn here: Automatic follows the book only when it
+    /// reads as Japanese.
+    var readingDirection: ReadingDirection {
+        bookDirection.resolved(progression: manifest?.pageProgression, script: script)
+    }
+
+    /// nil goes back to the default. Nothing moves on the page, so no
+    /// new layout.
+    func setDirection(_ direction: BookDirection?) {
+        settings = settings.withDirection(direction, for: series.ref)
+        model.setBookSettings(settings)
+    }
+
+    /// A turn toward one side of the screen (tap, remote, page turner):
+    /// forward is to the left in a right-to-left book.
+    func turn(toward side: ScreenDirection) async {
+        await turn(forward: side == ReaderTouch.forwardScreenDirection(readingDirection))
+    }
+
     /// Picks the font for the book's script; a font iOS downloads starts
     /// downloading, and the page changes to it when it's ready.
     func setTypeface(_ id: String) {
@@ -280,7 +304,7 @@ final class BookReaderSession {
         switch action {
         case .toggleMenu: isMenuPresented.toggle()
         case .jumpChapter(let forward): Task { await goToChapter(forward: forward) }
-        case .turnPage(let direction): Task { await turn(forward: direction == .right) }
+        case .turnPage(let side): Task { await turn(toward: side) }
         case .togglePlay, .toggleBookmark, .toggleHUD: break
         }
     }

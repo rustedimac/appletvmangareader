@@ -97,6 +97,24 @@ final class BookTypographyUITests: XCTestCase {
 
     /// A Japanese book (no declared language) reads as Japanese: the Font
     /// row lists Japanese faces, and the Latin pick is kept apart.
+    /// Book Direction Automatic follows a Japanese book that declares
+    /// right-to-left pages: a tap on the left turns forward.
+    func testJapaneseBookAutomaticDirection() {
+        open(["-readerBookJapanese"])
+        expectValue("direction", "Default: Left to Right")
+        pick("direction", "Automatic")
+        eachOrientation { shot("book-direction-options") }
+        // A tap outside closes the options without turning.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.25)).tap()
+        XCTAssertTrue(element("book.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        let page = element("book.page")
+        XCTAssertEqual(page.value as? String, "1.1")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1.2'"), object: page)
+        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8), .completed,
+                       "A left tap didn't turn forward: \(String(describing: page.value))")
+    }
+
     func testJapaneseBookGetsJapaneseFonts() {
         open(["-readerBookJapanese"])
         expectValue("language", "Automatic")

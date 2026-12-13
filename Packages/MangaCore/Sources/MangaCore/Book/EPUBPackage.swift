@@ -35,7 +35,7 @@ public struct EPUBPackage: Hashable, Sendable {
 
     public var manifest: BookManifest {
         BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil,
-                     language: language)
+                     language: language, pageProgression: details.pageProgression.readingDirection)
     }
 
     public enum EPUBError: Error, LocalizedError, Equatable {

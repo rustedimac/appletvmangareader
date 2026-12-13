@@ -151,7 +151,17 @@ Suwayomi goes through the image readers; format labels don't apply.
     is fetched ahead of time.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme Dark /
-    Sepia / Light, Text Color) and Layout (line spacing, columns, Justify).
+    Sepia / Light, Text Color) and Layout (Direction, line spacing,
+    columns, Justify).
+  - Direction: books turn left to right unless Settings > Default Reader
+    Settings > Book Direction says otherwise (`BookSettings.direction`);
+    the reader's Direction row sets it for one series
+    (`seriesDirections`), and Default goes back. Automatic turns right to
+    left only for a Japanese book (series Language, `dc:language`, or its
+    text) whose package declares `page-progression-direction="rtl"`
+    (`BookDirection.resolved`). Kavita serves no package file, so there
+    Automatic reads left to right. Right to left mirrors the tap zones,
+    the remote's and keyboard's left/right, and the iPhone/iPad slider.
   - Fonts per language (2026-12-04, John: "serif, sans serif only works on
     english"). A Latin serif has no CJK characters, so Japanese, Korean and
     Chinese text used to fall back to the system gothic. Now the book's
