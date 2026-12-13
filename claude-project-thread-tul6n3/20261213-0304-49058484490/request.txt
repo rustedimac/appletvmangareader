@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SharePanelUITests
+Commit: b372f1e68481d99b0e3206a6688364ddc4ed6674
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49058484490
+Tests passed: yes
