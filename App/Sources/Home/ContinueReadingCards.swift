@@ -151,9 +151,9 @@ struct ContinueReadingCard: View {
     private var route: ReaderRoute? {
         guard let detail, let card else { return nil }
         #if os(iOS)
-        // Offline, only a downloaded chapter opens.
+        // Offline, only a chapter on the device opens.
         if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref),
-           !downloads.isDownloaded(card.chapter) {
+           !downloads.isReadableOffline(card.chapter) {
             return nil
         }
         #endif

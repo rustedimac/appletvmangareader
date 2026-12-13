@@ -158,10 +158,12 @@ struct BookReaderView: View {
             guard session == nil, !unsupported else { return }
             var client = server ?? model.client(for: series.ref)
             #if os(iOS)
-            // A downloaded book reads from the device (docs/DOWNLOADS.md §7).
-            if let base = client, model.downloads?.isDownloaded(start) == true {
+            // A downloaded or Travel Cache book reads from the device
+            // (docs/DOWNLOADS.md §7, §6f).
+            if let base = client, model.downloads?.isReadableOffline(start) == true {
                 client = model.downloads?.offlineBookServer(base) ?? base
             }
+            model.noteReadingForTravel(series.ref)
             #endif
             guard let books = client?.unfiltered as? BookProviding else {
                 unsupported = true

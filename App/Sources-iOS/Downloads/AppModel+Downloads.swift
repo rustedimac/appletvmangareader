@@ -66,7 +66,7 @@ extension AppModel {
     func noteServerSeriesDetail(_ detail: SeriesDetail) {
         guard let downloads else { return }
         downloads.noteSavedCopy(detail.summary.ref, shown: false)
-        if !downloads.entries(of: detail.summary.ref).isEmpty { downloads.store.saveSeries(detail) }
+        if downloads.keepsSavedCopy(of: detail.summary.ref) { downloads.store.saveSeries(detail) }
     }
 
     /// `-downloadsDemo`: the demo servers stop answering, as if switched
@@ -162,6 +162,8 @@ extension AppModel {
         guard guestSession == nil else { return }
         await syncPendingProgress()
         await syncAllBookmarks()
+        // A stop on a ride may be short: the Travel Cache goes first.
+        await topUpTravelCache()
         await keepNextUnreadForAll()
         await checkFavoritesForNewChapters()
     }
