@@ -128,7 +128,9 @@ Any page the reader can open can be shared this way; nothing else is
 checked. Apple TV has no Look Up and no Share. Share Panel asks the feature
 gate (`FeatureAccess`, `.sharePanel`), which every build answers
 "unlocked"; UI tests pass `-featureGate locked` to see the locked state: the
-button is gone and the sentence's menu says so in one line.
+button is gone and the sentence's menu says so in one line. UI tests pass
+`-sharePanelCardPreview` to show the finished card on screen in place of the
+share sheet, which runs outside the app and doesn't show in screenshots.
 
 ## Target language
 

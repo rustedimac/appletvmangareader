@@ -94,8 +94,7 @@ final class SharePanelUITests: XCTestCase {
         let sheet = app.otherElements["ActivityListView"].firstMatch
         let shown = sheet.waitForExistence(slow: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(slow: 2)
         XCTAssertTrue(shown || app.buttons["Copy"].exists, "Share didn't open the share sheet:\n\(app.debugDescription)")
-        sleep(2) // the sheet slides in and draws the card's thumbnail
-        attach("Share Panel share sheet")
+        sleep(1)
         dismissShareSheet()
 
         let cancel = app.buttons["sharePanel.cancel"]
@@ -117,6 +116,22 @@ final class SharePanelUITests: XCTestCase {
         XCTAssertTrue(app.buttons["lookup.share.text"].waitForExistence(slow: 5), "No Share Text:\n\(app.debugDescription)")
         XCTAssertTrue(element("lookup.share.locked").exists, "No locked line:\n\(app.debugDescription)")
         attach("Sentence menu, gate locked")
+    }
+
+    /// The card itself (`-sharePanelCardPreview` shows it on screen in
+    /// place of the share sheet, which screenshots can't capture): the
+    /// crop, the sentence and word lines, the source and the ato。 mark.
+    func testCardShowsTheCropAndText() {
+        launch(["-sharePanelCardPreview"])
+        openPanel()
+        app.buttons["lookup.share.panel"].tap()
+        XCTAssertTrue(element("sharePanel.crop").waitForExistence(slow: 10), "No crop screen:\n\(app.debugDescription)")
+        element("sharePanel.word").tap()
+        app.buttons["sharePanel.share"].tap()
+        let card = element("sharePanel.cardPreview")
+        XCTAssertTrue(card.waitForExistence(slow: 10), "No card:\n\(app.debugDescription)")
+        XCTAssertGreaterThan(card.frame.width, 100)
+        attach("Share card, Sentence and Word on")
     }
 
     private func dismissShareSheet() {

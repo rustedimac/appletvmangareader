@@ -16,6 +16,10 @@ struct SharePanelEditor: View {
     @State private var showsSentence = true
     @State private var showsWord = false
     @State private var shared: SharedCard?
+    /// UI tests only (`-sharePanelCardPreview`): Share shows the card on
+    /// screen instead of the share sheet, which screenshots can't capture.
+    @State private var preview: SharedCard?
+    private static let showsCardPreview = ProcessInfo.processInfo.arguments.contains("-sharePanelCardPreview")
 
     init(draft: SharePanelDraft, text: LookupText, onClose: @escaping () -> Void) {
         self.draft = draft
@@ -74,6 +78,9 @@ struct SharePanelEditor: View {
                 if completed { onClose() }
             }
             .ignoresSafeArea()
+        }
+        .fullScreenCover(item: $preview) { card in
+            CardPreview(card: card) { preview = nil }
         }
     }
 
@@ -198,13 +205,37 @@ struct SharePanelEditor: View {
         let card = ShareCard(picture: picture, sentence: showsSentence ? draft.sentence : nil,
                              word: showsWord ? draft.word : nil, source: draft.source)
         guard let file = card.file() else { return }
-        shared = SharedCard(file: file)
+        if Self.showsCardPreview {
+            preview = SharedCard(file: file)
+        } else {
+            shared = SharedCard(file: file)
+        }
     }
 }
 
 private struct SharedCard: Identifiable {
     let id = UUID()
     let file: URL
+}
+
+/// The shared card shown as it was written, for UI test screenshots only.
+private struct CardPreview: View {
+    let card: SharedCard
+    var onClose: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if let image = UIImage(contentsOfFile: card.file.path) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(Space.xl)
+                    .accessibilityIdentifier("sharePanel.cardPreview")
+            }
+        }
+        .onTapGesture(perform: onClose)
+    }
 }
 
 /// A crop corner: two short strokes meeting at the handle's centre.
