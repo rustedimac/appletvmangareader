@@ -89,6 +89,43 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(element("list.grid").value as? String, "4,3")
     }
 
+    /// Screenshots of the rules page and a rule's value picker in Light
+    /// and Dark, for the look check (`screenshots.yml`).
+    func testRulePagesInLightAndDark() {
+        for appearance in ["light", "dark"] {
+            app.terminate()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists",
+                                   "-uiTestingAppearance", appearance]
+            app.launch()
+            let row = app.buttons["lists.list.Long Unread"]
+            XCTAssertTrue(row.waitForExistence(timeout: 15))
+            shot("lists-\(appearance)")
+            row.tap()
+            XCTAssertTrue(element("list.rules").waitForExistence(timeout: 8))
+            shot("smart-list-page-\(appearance)")
+            app.buttons["list.more"].tap()
+            app.buttons["list.more.rules"].tap()
+            XCTAssertTrue(app.buttons["smartList.rule.unread"].waitForExistence(timeout: 8))
+            shot("rules-\(appearance)")
+            app.buttons["smartList.add"].tap()
+            app.buttons["smartList.add.genre"].tap()
+            XCTAssertTrue(element("smartRule.search").waitForExistence(timeout: 8))
+            shot("rule-genre-\(appearance)")
+            app.backButton().tap()
+            app.buttons["smartList.rule.unread"].tap()
+            XCTAssertTrue(app.buttons["smartRule.delete"].waitForExistence(timeout: 8))
+            shot("rule-unread-\(appearance)")
+        }
+    }
+
+    private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.6)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testShuffleSwitchesToRandomAndKeepsEverySeries() {
         openWeekendReads()
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "listOrder")
