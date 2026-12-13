@@ -17,23 +17,21 @@ import MangaCore
 /// - Back (Menu) returns to the book on the same page.
 struct BookTVPictureZoom {
     var pictures: [BookSectionLayout.Picture]
+    /// Each picture's own size in points: its file's pixels (a book's
+    /// picture is made for a page, not a 4K screen), known from the page's
+    /// own load, so the first view doesn't change when the detail arrives.
+    var ownSizes: [CGSize]
     var index: Int
     /// Into `BookPictureZoom.tvSteps`.
     var step = 0
     /// How far the picture is moved by the touch surface, in points.
     var pan: CGSize = .zero
-    /// The pictures' own files, as they arrive (`index` -> image).
-    var full: [Int: LoadedImage] = [:]
+    /// The pictures' own files at more detail, as they arrive.
+    var full: [Int: UIImage] = [:]
 
     var picture: BookSectionLayout.Picture { pictures[index] }
-    var image: UIImage { full[index]?.image ?? picture.image }
-
-    /// The picture's own size in points: its file's pixels (a book's
-    /// picture is made for a page, not a 4K screen), else what the page drew.
-    var ownSize: CGSize {
-        if let size = full[index]?.pixelSize { return CGSize(width: size.width, height: size.height) }
-        return picture.image.size
-    }
+    var image: UIImage { full[index] ?? picture.image }
+    var ownSize: CGSize { ownSizes[index] }
 
     /// The scale for `screen` at the current step.
     func scale(on screen: CGSize) -> CGFloat {
@@ -77,7 +75,8 @@ extension BookReaderSession {
         guard pictureZoom == nil, !isMenuPresented, let (layout, page) = currentTextPage else { return false }
         let pictures = layout.pictures(onPage: page)
         guard !pictures.isEmpty else { return false }
-        pictureZoom = BookTVPictureZoom(pictures: pictures, index: 0)
+        let sizes = pictures.map { picture in picture.url.flatMap { pictureSizes[$0] } ?? picture.image.size }
+        pictureZoom = BookTVPictureZoom(pictures: pictures, ownSizes: sizes, index: 0)
         loadFullPicture(0)
         return true
     }
@@ -124,7 +123,7 @@ extension BookReaderSession {
                                                         scaling: .fit) else { return }
             guard let self, !Task.isCancelled, var zoom = self.pictureZoom,
                   zoom.pictures.indices.contains(index), zoom.pictures[index].url == url else { return }
-            zoom.full[index] = loaded
+            zoom.full[index] = loaded.image
             self.pictureZoom = zoom
         }
     }

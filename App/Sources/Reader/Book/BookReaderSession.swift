@@ -157,6 +157,9 @@ final class BookReaderSession {
     @ObservationIgnored private var viewport: CGSize = .zero
     @ObservationIgnored private var sections: [Int: BookSection] = [:]
     @ObservationIgnored private var images: [URL: UIImage] = [:]
+    /// The pictures' files' own sizes in pixels (`images` are downsampled
+    /// copies), for Apple TV's picture zoom.
+    @ObservationIgnored private(set) var pictureSizes: [URL: CGSize] = [:]
     @ObservationIgnored private var fetches: [Int: Task<BookSection?, Never>] = [:]
     @ObservationIgnored private var turning = false
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -490,21 +493,22 @@ final class BookReaderSession {
         return true
     }
 
-    private func store(images loaded: [URL: UIImage]) {
-        images.merge(loaded) { a, _ in a }
+    private func store(images loaded: [URL: LoadedImage]) {
+        images.merge(loaded.mapValues(\.image)) { a, _ in a }
+        pictureSizes.merge(loaded.mapValues { CGSize(width: $0.pixelSize.width, height: $0.pixelSize.height) }) { a, _ in a }
     }
 
-    private static func loadImages(_ urls: [URL], server: MangaServer, pipeline: any ImageLoading) async -> [URL: UIImage] {
+    private static func loadImages(_ urls: [URL], server: MangaServer, pipeline: any ImageLoading) async -> [URL: LoadedImage] {
         guard !urls.isEmpty else { return [:] }
-        return await withTaskGroup(of: (URL, UIImage?).self) { group in
+        return await withTaskGroup(of: (URL, LoadedImage?).self) { group in
             for url in Set(urls) {
                 group.addTask {
                     let image = try? await pipeline.load(url, server: server, targetSize: CGSize(width: 1600, height: 1600),
-                                                         scaling: .fit).image
+                                                         scaling: .fit)
                     return (url, image)
                 }
             }
-            var result: [URL: UIImage] = [:]
+            var result: [URL: LoadedImage] = [:]
             for await (url, image) in group { if let image { result[url] = image } }
             return result
         }

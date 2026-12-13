@@ -336,7 +336,9 @@ shows one over the page on the page's colour (John, 2026-12-08):
 - **Back** returns to the book on the same page. Hold Play/Pause (the
   options) and Down (Contents) wait while a picture is up.
 - **Detail.** The picture starts as the page drew it, then its own file
-  loads at up to 3,840 pixels. Its own size is the file's pixels.
+  loads at up to 3,840 pixels. Its own size is the file's pixels, known
+  from the page's own load, so the first view never changes size when the
+  detail arrives.
 
 ## PDF chapters (the outline)
 

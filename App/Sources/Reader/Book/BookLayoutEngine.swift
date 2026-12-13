@@ -144,40 +144,27 @@ final class BookSectionLayout: BookPages {
     /// The file a picture attachment came from.
     static let pictureURLKey = NSAttributedString.Key("atoBookPictureURL")
 
-    /// A picture on a screen page: the image drawn, its file, and where
-    /// it's drawn on the page (points, the page's top left at 0, 0).
+    /// A picture on a screen page: the image drawn and its file.
     struct Picture {
         let image: UIImage
         let url: URL?
-        let frame: CGRect
     }
 
     /// The pictures on a screen page in reading order, ornaments left out
-    /// (MangaCore `BookPictureZoom.isZoomable`): what Apple TV's picture
-    /// zoom steps through.
+    /// (MangaCore `BookPictureZoom.isZoomable` on their drawn size): what
+    /// Apple TV's picture zoom steps through.
     func pictures(onPage page: Int) -> [Picture] {
         var found: [Picture] = []
-        for (k, index) in containerIndices(forPage: page).enumerated() where k < geometry.origins.count {
-            let container = containers[index]
-            let glyphs = layoutManager.glyphRange(for: container)
+        for index in containerIndices(forPage: page) {
+            let glyphs = layoutManager.glyphRange(for: containers[index])
             guard glyphs.length > 0 else { continue }
             let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
             storage.enumerateAttribute(.attachment, in: chars) { value, range, _ in
                 guard let attachment = value as? NSTextAttachment, let image = attachment.image else { return }
-                let glyph = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-                var rect = layoutManager.boundingRect(forGlyphRange: glyph, in: container)
-                // The line's box is taller than the picture: the picture
-                // sits on its baseline at its own size.
                 let size = attachment.bounds.size
-                let location = layoutManager.location(forGlyphAt: glyph.location)
-                let line = layoutManager.lineFragmentRect(forGlyphAt: glyph.location, effectiveRange: nil)
-                rect = CGRect(x: rect.minX, y: line.minY + location.y - size.height,
-                              width: size.width, height: size.height)
-                guard BookPictureZoom.isZoomable(width: Double(rect.width), height: Double(rect.height)) else { return }
-                let origin = geometry.origins[k]
+                guard BookPictureZoom.isZoomable(width: Double(size.width), height: Double(size.height)) else { return }
                 found.append(Picture(image: image,
-                                     url: storage.attribute(Self.pictureURLKey, at: range.location, effectiveRange: nil) as? URL,
-                                     frame: rect.offsetBy(dx: origin.x, dy: origin.y)))
+                                     url: storage.attribute(Self.pictureURLKey, at: range.location, effectiveRange: nil) as? URL))
             }
         }
         return found
