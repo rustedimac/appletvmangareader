@@ -479,7 +479,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     pageCount: pages,
                     lastPageRead: max(0, min(read, max(pages - 1, 0))),
                     isRead: pages > 0 && read >= pages,
-                    updatedAt: dto.lastModifiedUtc ?? dto.createdUtc ?? dto.created,
+                    updatedAt: realDate(dto.lastModifiedUtc) ?? realDate(dto.createdUtc) ?? realDate(dto.created),
                     format: dto.files?.lazy.compactMap { ContentFormat(kavitaFormat: $0.format) }.first ?? seriesFormat,
                     lastReadAt: read > 0 ? realDate(dto.lastReadingProgressUtc) : nil,
                     group: dto.releaseGroup,

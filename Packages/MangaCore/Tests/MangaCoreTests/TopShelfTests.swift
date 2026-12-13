@@ -490,6 +490,7 @@ final class TopShelfGateCacheTests: XCTestCase {
         var kavita = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "K", coverURL: nil,
                                    unreadCount: 1240)
         kavita.pageCount = 1300
+        kavita.pagesRead = 60
         XCTAssertNil(kavita.unreadChapterCount)
         XCTAssertEqual(Favorite(series: kavita).newChapterCount, 0)
         kavita.unreadChapters = 3
@@ -497,5 +498,8 @@ final class TopShelfGateCacheTests: XCTestCase {
         let suwayomi = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "2"), title: "S", coverURL: nil,
                                      unreadCount: 4)
         XCTAssertEqual(suwayomi.unreadChapterCount, 4, "a listing without pages counts chapters")
+        var demo = suwayomi
+        demo.pageCount = 200
+        XCTAssertEqual(demo.unreadChapterCount, 4, "a page total without pages read still counts chapters")
     }
 }

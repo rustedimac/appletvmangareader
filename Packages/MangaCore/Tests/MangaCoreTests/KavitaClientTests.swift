@@ -397,6 +397,9 @@ final class ScriptedKavitaTransport: HTTPTransport, @unchecked Sendable {
         return try await inner.send(request)
     }
 
+}
+
+extension KavitaClientTests {
     /// One date the app can't read doesn't fail the whole list.
     func testAnUnreadableDateKeepsTheList() throws {
         let json = #"[{"id":1,"name":"A","created":"sometime"},{"id":2,"name":"B","created":"2026-11-20T10:00:00"}]"#

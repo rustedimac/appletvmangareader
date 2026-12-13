@@ -50,7 +50,9 @@ public extension Chapter {
 
     /// `detailLine` with this chapter's own date and progress.
     func detailLine(group: String?) -> String {
-        Self.detailLine(date: updatedAt?.formatted(.dateTime.year().month().day()), rowDetail: rowDetail, group: group)
+        // An unreadable server date decodes as `.distantPast`: no date, not "1 Jan 1".
+        let date = updatedAt.flatMap { $0.timeIntervalSince1970 > 86_400 ? $0 : nil }
+        return Self.detailLine(date: date?.formatted(.dateTime.year().month().day()), rowDetail: rowDetail, group: group)
     }
 }
 
