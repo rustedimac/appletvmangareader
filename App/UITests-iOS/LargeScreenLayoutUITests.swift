@@ -522,6 +522,26 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "The title didn't open its series")
     }
 
+    /// Reading Patterns under Genres and Tags, on their leading line: Days
+    /// of the Week and Time of Day (the demo reading is at 9 and 12).
+    func testStatsReadingPatterns() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let weekdays = any["stats.weekdays"], genres = any["stats.genres"]
+        XCTAssertTrue(weekdays.waitForExistence(timeout: 15), "No Days of the Week on Stats:\n\(app.debugDescription)")
+        XCTAssertEqual(weekdays.frame.minX, genres.frame.minX, accuracy: 1, "Days of the Week off Genres' leading line")
+        XCTAssertLessThan(genres.frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
+        XCTAssertTrue(any["stats.dayParts"].exists, "No Time of Day")
+        XCTAssertTrue(any["stats.pattern.morning"].exists, "No Morning bar")
+        for _ in 0..<8 where !weekdays.isHittable { app.swipeUp() }
+        keep("stats-patterns-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("stats-patterns-landscape")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     /// The same screens in Dark, for the screenshots; the year's months
     /// are there under Most Read, Genres and Tags, and a Most Read row
     /// opens a series.

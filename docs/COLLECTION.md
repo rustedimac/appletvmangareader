@@ -164,6 +164,16 @@ never saved, so guests leave no history or stats behind.
     adds up only series the profile can see by name, so a Hidden or
     Blurred series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
+  - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`): the
+    range's time by day of the week (from the day totals, in the
+    calendar's week order) and by part of the day (Morning from 5,
+    Afternoon from 12, Evening from 17, Night from 22; a sitting counts
+    where it began), as bars against the longest; side by side on Apple TV
+    and iPad, one over the other on iPhone. Under them tiles for the
+    sittings: how many, the average, the longest with its date, and pages
+    a minute. It names no series, so it counts all of the range's reading.
+    Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
+    which it is in every build. Plain: nothing takes focus on Apple TV.
   - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
     its seven days, Month one block of calendar weeks, Year and All one
     block per month, newest month first. Each week is its own focus area
