@@ -31,9 +31,6 @@ struct SearchView: View {
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
-    /// iPad ends the search on the touch-down of a row under the field:
-    /// the Recent list stays this long after, so the row's tap still lands.
-    @State private var holdsRecents = false
     #if os(iOS)
     @State private var voice = VoiceSearch()
     #endif
@@ -55,6 +52,9 @@ struct SearchView: View {
                 #else
                 .searchable(text: $query, prompt: Self.prompt)
                 #endif
+                #if os(iOS)
+                .searchSuggestions { ipadRecents }
+                #endif
                 .onSubmit(of: .search) { submit(query) }
                 .characterLimit(.search, text: $query)
                 #if os(iOS)
@@ -72,14 +72,6 @@ struct SearchView: View {
             if !listening { submit(query) }
         }
         #endif
-        .onChange(of: fieldSelected) { _, selected in
-            guard !selected else { return }
-            holdsRecents = true
-            Task {
-                try? await Task.sleep(for: .milliseconds(600))
-                holdsRecents = false
-            }
-        }
         .resetsNavigationWhenLeft(path: $path)
         .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
     }
@@ -94,7 +86,8 @@ struct SearchView: View {
         if model.servers.isEmpty { return .noServers }
         guard let q = CrossServerSearch.normalize(query) else {
             // Apple TV's search keyboard is always on screen above the page.
-            let selected = fieldSelected || holdsRecents || Platform.isTV
+            // iPad lists them as the field's suggestions (`ipadRecents`).
+            let selected = (fieldSelected && !Platform.isPad) || Platform.isTV
             return selected && !model.recentSearches.isEmpty ? .recents : .idle
         }
         return q == submitted ? .results : .suggestions
@@ -135,6 +128,29 @@ struct SearchView: View {
             .backScrollsToTop()
         }
         .screenMargins()
+    }
+
+    /// iPad: the recent searches as the field's suggestions. A touch on a
+    /// list under the field ends iPad's search (and moves the list) before
+    /// the tap lands; its suggestions keep the search going. Hold a row
+    /// for Remove; Clear All asks first.
+    @ViewBuilder
+    private var ipadRecents: some View {
+        if Platform.isPad && query.isEmpty && !model.recentSearches.isEmpty {
+            Section {
+                ForEach(model.recentSearches) { entry in
+                    Button { open(entry) } label: { SearchRow(entry: entry) }
+                        .accessibilityIdentifier("search.recent.\(entry.text)")
+                        .contextMenu {
+                            Button(role: .destructive) { model.removeRecentSearch(entry.id) } label: { Label("Remove", panelImage: "trash") }
+                        }
+                }
+                Button("Clear All", role: .destructive) { confirmsClearRecents = true }
+                    .accessibilityIdentifier("search.clearRecents")
+            } header: {
+                SettingsHeader("Recent")
+            }
+        }
     }
 
     private var hint: some View {

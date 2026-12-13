@@ -59,12 +59,11 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(lantern.waitForExistence(timeout: 5), "no recents with the field selected")
         XCTAssertTrue(element("search.recent.Romance").exists)
 
-        lantern.swipeLeft()
+        // iPad lists recents as the field's suggestions: hold for Remove.
+        if UIDevice.current.userInterfaceIdiom == .pad { lantern.press(forDuration: 1) } else { lantern.swipeLeft() }
         let remove = app.buttons["Remove"].firstMatch
         if remove.waitForExistence(timeout: 2) { remove.tap() }
-        XCTAssertTrue(lantern.waitForNonExistence(timeout: 5), "swipe left didn't remove the entry")
-        // iPad ends the search on a touch below the field: select it again.
-        if !element("search.clearRecents").waitForExistence(timeout: 2) { field.tap() }
+        XCTAssertTrue(lantern.waitForNonExistence(timeout: 5), "Remove didn't remove the entry")
 
         element("search.clearRecents").tap()
         // An alert's button is listed twice: take the first.
