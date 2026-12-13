@@ -153,7 +153,8 @@ Suwayomi goes through the image readers; format labels don't apply.
     is fetched ahead of time.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme Dark /
-    Sepia / Light, Text Color) and Layout (Direction, line spacing,
+    Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
+    brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
     columns, Justify).
   - Direction: books turn left to right unless Settings > Default Reader
     Settings > Book Direction says otherwise (`BookSettings.direction`);

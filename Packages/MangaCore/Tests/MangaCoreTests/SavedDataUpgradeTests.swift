@@ -183,6 +183,8 @@ enum SavedFormats {
         // Adds `direction` and `seriesDirections` to book settings (Book
         // Direction default and each series' own).
         "appstate-v1-2026-12-13-book-direction",
+        // Adds `dimsPictures` to book settings (Dim Pictures on Dark).
+        "appstate-v1-2026-12-13-book-dim-pictures",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

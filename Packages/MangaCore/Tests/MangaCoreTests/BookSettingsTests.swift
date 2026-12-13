@@ -212,6 +212,17 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertEqual(saved.columnsChoice, 2)
     }
 
+    func testPicturesDimOnlyOnDark() throws {
+        var s = BookSettings()
+        XCTAssertEqual(s.pictureBrightness, 0.8)
+        s.theme = .sepia
+        XCTAssertEqual(s.pictureBrightness, 1)
+        s.theme = .dark
+        s.dimsPictures = false
+        XCTAssertEqual(s.pictureBrightness, 1)
+        XCTAssertTrue(try JSONDecoder().decode(BookSettings.self, from: Data("{}".utf8)).dimsPictures)
+    }
+
     func testEPUBDeclaredLanguage() {
         let opf = Data("""
         <package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/">

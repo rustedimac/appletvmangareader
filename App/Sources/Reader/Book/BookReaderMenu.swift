@@ -160,6 +160,11 @@ struct BookReaderMenu: View {
                 groupDivider
                 pickerRow("theme")
                 pickerRow("color")
+                PanelValueRow(title: "Dim Pictures on Dark", isOn: settings.dimsPictures) {
+                    var s = settings; s.dimsPictures.toggle(); set(s)
+                }
+                .focused($focus, equals: "dimPictures")
+                .accessibilityIdentifier("book.menu.dimPictures")
                 groupDivider
                 pickerRow("direction")
                 pickerRow("spacing")

@@ -87,6 +87,9 @@ public struct BookSettings: Codable, Hashable, Sendable {
     /// (`BookSettings.seriesKey` → `BookScript.rawValue`). Without one the
     /// book's declared language, or its text, decides.
     public var seriesLanguages: [String: String]
+    /// Pictures a little darker on the Dark theme, so a bright
+    /// illustration doesn't glare out of a dark page (on by default).
+    public var dimsPictures: Bool
     /// The profile's default direction for books.
     public var direction: BookDirection
     /// A series' own direction (`seriesKey` → `BookDirection.rawValue`);
@@ -101,7 +104,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
                 theme: BookTheme = .dark, columns: Int = BookSettings.automaticColumns, justified: Bool = true,
                 fonts: [String: String] = [:], textColors: [String: String] = [:],
                 seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
-                seriesDirections: [String: String] = [:]) {
+                seriesDirections: [String: String] = [:], dimsPictures: Bool = true) {
         self.fontSize = fontSize
         self.font = font
         self.lineSpacing = lineSpacing
@@ -113,7 +116,11 @@ public struct BookSettings: Codable, Hashable, Sendable {
         self.seriesLanguages = seriesLanguages
         self.direction = direction
         self.seriesDirections = seriesDirections
+        self.dimsPictures = dimsPictures
     }
+
+    /// How bright pictures are drawn: 0.8 on Dark with Dim Pictures on.
+    public var pictureBrightness: Double { dimsPictures && theme == .dark ? 0.8 : 1 }
 
     public static let `default` = BookSettings()
 
@@ -226,7 +233,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
-        case direction, seriesDirections
+        case direction, seriesDirections, dimsPictures
     }
 
     /// Missing or unknown values fall back to defaults, so adding a setting
@@ -245,5 +252,6 @@ public struct BookSettings: Codable, Hashable, Sendable {
         seriesLanguages = (try? c.decodeIfPresent([String: String].self, forKey: .seriesLanguages)) ?? d.seriesLanguages
         direction = (try? c.decodeIfPresent(BookDirection.self, forKey: .direction)) ?? d.direction
         seriesDirections = (try? c.decodeIfPresent([String: String].self, forKey: .seriesDirections)) ?? d.seriesDirections
+        dimsPictures = (try? c.decodeIfPresent(Bool.self, forKey: .dimsPictures)) ?? d.dimsPictures
     }
 }

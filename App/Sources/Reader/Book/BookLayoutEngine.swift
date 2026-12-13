@@ -351,7 +351,7 @@ enum BookLayoutEngine {
             case .image(let url, let alt):
                 if let image = images[url], image.size.width > 0, image.size.height > 0 {
                     let attachment = NSTextAttachment()
-                    attachment.image = image
+                    attachment.image = image.dimmed(to: settings.pictureBrightness)
                     // Fit inside the column. Illustrations may be enlarged
                     // up to 2x; small ornaments stay their own size.
                     let w = image.size.width, h = image.size.height
@@ -430,4 +430,19 @@ protocol BookPages: AnyObject {
     var section: Int { get }
     /// Screen pages; zero for a section with nothing to show.
     var pageCount: Int { get }
+}
+
+extension UIImage {
+    /// Darker by `1 - brightness` (Dim Pictures on the Dark theme);
+    /// transparent parts stay transparent.
+    func dimmed(to brightness: Double) -> UIImage {
+        guard brightness < 1 else { return self }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            draw(at: .zero)
+            UIColor.black.withAlphaComponent(1 - brightness).setFill()
+            context.fill(CGRect(origin: .zero, size: size), blendMode: .sourceAtop)
+        }
+    }
 }

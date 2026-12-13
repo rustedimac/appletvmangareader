@@ -200,7 +200,7 @@ final class BookWebSection: NSObject, BookPages {
         p, li, blockquote, dd, dt, div { line-height: inherit !important; }
         img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
                max-height: \(Int(geometry.columnSize.height * 0.96))px !important; height: auto;
-               object-fit: contain; break-inside: avoid; }
+               object-fit: contain; break-inside: avoid; filter: brightness(\(settings.pictureBrightness)); }
         svg { height: auto !important; }
         a, a:visited { color: inherit !important; text-decoration: underline; text-decoration-color: \(text)66; }
         table { border-collapse: collapse; }
