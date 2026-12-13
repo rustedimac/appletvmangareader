@@ -51,6 +51,9 @@ final class SyncCoverageTests: XCTestCase {
         // to its other iPhones, iPads and Apple TVs; its SyncMapper domain comes
         // with the release choices sync PR. Until then it stays on this device.
         "releases",
+        // Reading goals belong to the profile on every device; they have
+        // no SyncMapper domain, so a goal stays on the device it was set on.
+        "goals",
     ]
 
     /// `AppState` top-level fields.
@@ -259,6 +262,7 @@ final class SyncCoverageTests: XCTestCase {
                                 modifiedAt: Date(timeIntervalSince1970: 1_700_000_200))],
             series: [ref.storageKey: series],
             defaultSort: ReadingListSort(key: .title, ascending: true))
+        data.goals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
         return data
     }
 

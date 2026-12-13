@@ -193,6 +193,10 @@ enum SavedFormats {
         // favorites' posters, saved only when off). Built on the adult
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-favorite-mark",
+        // Adds a profile's `goals` (reading goals: minutes a day, chapters
+        // a year). Built on the favorite-mark fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-13-goals",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
