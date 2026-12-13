@@ -117,12 +117,22 @@ def assign(need, backlog, mac_online=True, hosted_jobs=0, stalled=False):
             side = "mac"
         else:
             side = "hosted" if finish("hosted", kind, backlog) < finish("mac", kind, backlog) else "mac"
-            if side == "hosted" and hosted_free <= 0:
-                side = "mac"  # GitHub full: a queued GitHub job can be dropped
-        if side == "hosted":
-            hosted_free -= 1
         where[kind] = side
         backlog[side] += MINUTES[side][kind]
+    if mac_online:
+        # GitHub's free runners go to the longest jobs first; the rest wait
+        # in the Mac's line (a queued GitHub job can be dropped). One that
+        # takes the iOS smoke job (55 Mac minutes) frees far more of the
+        # Mac's line than one that takes MangaCore (2): handing them out
+        # MangaCore first sent every iOS job to the Mac, and on 2026-12-13
+        # 18 PR runs waited there up to 4 hours while GitHub's line was 8
+        # minutes.
+        for kind in ("ios", "tvos", "core"):
+            if where[kind] == "hosted":
+                if hosted_free > 0:
+                    hosted_free -= 1
+                else:
+                    where[kind] = "mac"
     return where
 
 
@@ -247,8 +257,11 @@ def self_test():
     full_cases = [
         # need, mac minutes, hosted minutes, GitHub jobs, Mac online -> want
         (dict(core=True, tvos=True, ios=False), 75, 0, 5, True, dict(core="mac", tvos="mac", ios="mac")),
-        # One free: the first job decided (MangaCore) takes it, tvOS waits.
-        (dict(core=True, tvos=True, ios=False), 75, 0, 4, True, dict(core="hosted", tvos="mac", ios="mac")),
+        # One free: the longest job (tvOS) takes it, MangaCore waits.
+        (dict(core=True, tvos=True, ios=False), 75, 0, 4, True, dict(core="mac", tvos="hosted", ios="mac")),
+        # 2026-12-13: a long Mac line (370 min) and 2 of GitHub's 5 free. iOS
+        # and tvOS take them; MangaCore, the shortest, waits on the Mac.
+        (dict(core=True, tvos=True, ios=True), 1110, 40, 3, True, dict(core="mac", tvos="hosted", ios="hosted")),
         # Mac off: GitHub anyway, full or not (the retry catches a drop).
         (dict(core=True, tvos=True, ios=True), 0, 400, 5, False, dict(core="hosted", tvos="hosted", ios="hosted")),
     ]
