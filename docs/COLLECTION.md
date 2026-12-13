@@ -193,6 +193,16 @@ never saved, so guests leave no history or stats behind.
     a minute. It names no series, so it counts all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
     which it is in every build. Plain: nothing takes focus on Apple TV.
+  - What You Read (`StatsSplits`, `AppState.readingSplits` and
+    `seriesStates`): Reading, Paused (not read for 90 days) and Finished
+    tiles with the first tiles, each only when it counts a series; under
+    Reading Patterns the range's time by format (with more than one read),
+    by server (with more than one) and by author (five at most; a series
+    counts in full for each of its authors), as bars against the longest.
+    Built from the series the profile can be shown by name, so a Hidden or
+    Blurred series is in no bar, and neither is a removed server's reading.
+    Drawn only when the `statsBreakdowns` gate is open, which it is in
+    every build. Plain: nothing takes focus on Apple TV.
   - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
     its seven days, Month one block of calendar weeks, Year and All one
     block per month, newest month first. Each week is its own focus area

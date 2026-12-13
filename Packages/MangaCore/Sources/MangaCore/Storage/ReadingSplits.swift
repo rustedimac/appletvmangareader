@@ -1,0 +1,90 @@
+import Foundation
+
+/// Where the series a profile has read stand now (Collection > Stats).
+public struct SeriesStates: Hashable, Sendable {
+    /// Read within `pausedAfterDays`, with something left.
+    public var reading = 0
+    /// Not finished and not read for `pausedAfterDays`.
+    public var paused = 0
+    /// Every chapter read, as far as the app knows.
+    public var finished = 0
+
+    /// John, 2026-12-05: a series counts as paused after 90 days.
+    public static let pausedAfterDays = 90
+
+    public var total: Int { reading + paused + finished }
+}
+
+/// A range's reading split three ways, most time first. Built from the
+/// series the profile can be shown by name, like Most Read.
+public struct ReadingSplits: Hashable, Sendable {
+    public var formats: [PatternBar]
+    public var servers: [PatternBar]
+    /// A series counts in full toward each of its authors.
+    public var authors: [PatternBar]
+
+    public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar]) {
+        self.formats = formats
+        self.servers = servers
+        self.authors = authors
+    }
+
+    public var isEmpty: Bool { formats.isEmpty && servers.isEmpty && authors.isEmpty }
+}
+
+public extension ContentFormat {
+    /// The format's name in Stats.
+    var statsTitle: String {
+        switch self {
+        case .images: return "Manga and Comics"
+        case .pdf: return "PDF"
+        case .epub: return "EPUB"
+        case .text: return "Text"
+        }
+    }
+}
+
+public extension AppState {
+    /// Reading, paused and finished series among those the profile has
+    /// read and can see (`readSeries`).
+    func seriesStates(profile: UUID, gates: [UUID: SeriesGate], now: Date = Date(),
+                      calendar: Calendar = .current) -> SeriesStates {
+        let caughtUp = Set(browse(profile: profile).caughtUp.map(\.series.ref))
+        let pausedBefore = calendar.date(byAdding: .day, value: -SeriesStates.pausedAfterDays, to: now) ?? .distantPast
+        var states = SeriesStates()
+        for entry in readSeries(profile: profile, gates: gates, calendar: calendar) {
+            if entry.series.isFinished || caughtUp.contains(entry.series.ref)
+                || (entry.chaptersRead > 0 && entry.series.unreadChapters == 0) {
+                states.finished += 1
+            } else if entry.readAt <= pausedBefore {
+                states.paused += 1
+            } else {
+                states.reading += 1
+            }
+        }
+        return states
+    }
+
+    /// The reading from `first` through `last` (local days; nil = no
+    /// bound) by format, by server and by author.
+    func readingSplits(profile: UUID, gates: [UUID: SeriesGate], from first: Date? = nil,
+                       through last: Date? = nil, calendar: Calendar = .current) -> ReadingSplits {
+        var formats: [String: Double] = [:], servers: [String: Double] = [:], authors: [String: Double] = [:]
+        for entry in readingBreakdown(profile: profile, gates: gates, from: first, through: last, calendar: calendar).series
+        where entry.reading.seconds > 0 {
+            // A removed server's reading stays in the totals, in no split.
+            guard let server = server(entry.series.ref.serverID) else { continue }
+            formats[(entry.series.format ?? .images).statsTitle, default: 0] += entry.reading.seconds
+            servers[server.name, default: 0] += entry.reading.seconds
+            for author in Set(entry.series.authors ?? []) where !author.isEmpty {
+                authors[author, default: 0] += entry.reading.seconds
+            }
+        }
+        func bars(_ totals: [String: Double], _ prefix: String) -> [PatternBar] {
+            totals.sorted { ($0.value, $1.key) > ($1.value, $0.key) }
+                .map { PatternBar(id: "\(prefix).\($0.key)", name: $0.key, seconds: $0.value) }
+        }
+        return ReadingSplits(formats: bars(formats, "format"), servers: bars(servers, "server"),
+                             authors: bars(authors, "author"))
+    }
+}
