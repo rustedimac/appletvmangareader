@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ReaderTouchUITests/testVerticalBarsSitInsideTheColumnSideways
+Commit: e9a58a9a6c1ff48e482467a7ad7b23bddc411bfa
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49136376769
+Tests passed: yes
