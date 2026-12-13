@@ -430,8 +430,8 @@ final class SavedDataUpgradeTests: XCTestCase {
     func testShelfDirectionLoads() throws {
         let me = UUID(uuidString: F.meID)!.uuidString, kid = UUID(uuidString: F.kidID)!.uuidString
         let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-see-all-list"))
-        XCTAssertEqual(old.profileData[kid]?.browse.libraryDefaults.gridOrder, .leftToRight, "no Shelf Direction saved")
-        XCTAssertEqual(old.profileData[me]?.browse.libraryDefaults.gridOrder, .leftToRight)
+        XCTAssertNil(old.profileData[kid]?.browse, "the kid profile saved no browse settings")
+        XCTAssertEqual(old.profileData[me]?.browse?.libraryDefaults.gridOrder, .leftToRight)
         let kidBrowse = old.profileData[kid]?.browse ?? BrowsePreferences()
         let anyLibrary = LibraryKey(serverID: UUID(uuidString: F.kavitaID)!, categoryID: "1")
         XCTAssertFalse(kidBrowse.options(for: anyLibrary).resolved(with: kidBrowse.libraryDefaults)
