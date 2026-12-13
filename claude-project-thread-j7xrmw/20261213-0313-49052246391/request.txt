@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: VolumeGroupsUITests
+Commit: 3f2fe13002a2247bdf1fc222f76642f1f61d310f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49052246391
+Tests passed: no (exit 65)
