@@ -293,8 +293,20 @@ public struct ServerDraft: Equatable, Sendable {
     }
 
     /// The login to save. Nil for a Kavita password login that still has
-    /// to sign in (`needsKavitaSignIn`).
+    /// to sign in (`needsKavitaSignIn`). When the address moved, a saved
+    /// key or password the form still holds unchanged is dropped: it would
+    /// go to whoever runs the new address during the test. Typing it again
+    /// sends it.
     public var credential: ServerCredential? {
+        guard let login = formCredential else { return nil }
+        guard let existing, let existingAddress,
+              resolvedURL.map({ SyncRemap.sameAddress($0, existingAddress) }) != true else { return login }
+        let keepsKey = login.apiKey?.isEmpty == false && login.apiKey == existing.apiKey
+        let keepsPassword = login.password?.isEmpty == false && login.password == existing.password
+        return keepsKey || keepsPassword ? nil : login
+    }
+
+    private var formCredential: ServerCredential? {
         switch kind {
         case .kavita:
             if usesKavitaPassword { return keepsExistingLogin ? existing : nil }

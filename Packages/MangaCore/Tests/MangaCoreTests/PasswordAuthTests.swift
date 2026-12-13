@@ -132,6 +132,9 @@ final class DigestServer: HTTPTransport, @unchecked Sendable {
                                         headerFields: ["WWW-Authenticate": challenge])!)
     }
 
+}
+
+extension PasswordAuthTests {
     /// A login goes only to the server's own scheme, host and port.
     func testLoginStaysOnTheSameOrigin() {
         let base = URL(string: "https://Books.example/opds")!

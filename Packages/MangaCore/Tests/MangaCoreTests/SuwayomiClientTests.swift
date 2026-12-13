@@ -29,6 +29,8 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(mock.requests.last?.value(forHTTPHeaderField: "Authorization"), "Basic am9objpwdw==")
         let img = c.imageRequest(URL(string: "http://suwayomi.local:4567/api/v1/manga/1/thumbnail")!)
         XCTAssertEqual(img.value(forHTTPHeaderField: "Authorization"), "Basic am9objpwdw==")
+        let elsewhere = c.imageRequest(URL(string: "https://cdn.example/thumb.jpg")!)
+        XCTAssertNil(elsewhere.value(forHTTPHeaderField: "Authorization"), "the login never goes to another host")
     }
 
     func testGraphQLErrorsSurface() async {
