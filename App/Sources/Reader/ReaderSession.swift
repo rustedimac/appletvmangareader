@@ -755,6 +755,8 @@ final class ReaderSession {
         guard newSettings != settings else { return }
         let old = settings
         settings = newSettings
+        // The vertical reader has no page timer: a paused one would linger.
+        if newSettings.mode != .paged { stopAutoTurn() }
         navigator.updateSettings(layoutSettings)
         guard !isTutorial else { return }
         model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
@@ -881,7 +883,7 @@ final class ReaderSession {
                 // the next chapter, still playing.
                 guard self.autoTurnCarriesOn else { return self.stopAutoTurn() }
                 await self.nextChapter()
-                if self.loadState == .loaded { self.startAutoTurn() }
+                if self.loadState == .loaded, !self.isMenuPresented { self.startAutoTurn() }
                 return
             }
             self.forward()
