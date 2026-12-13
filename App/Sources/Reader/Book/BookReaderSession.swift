@@ -714,7 +714,8 @@ final class BookReaderSession {
         if link.isNote, let anchor {
             var text = noteText.flatMap { $0.isEmpty ? nil : $0 }
             if text == nil {
-                let parsed = sections[section] ?? (try? await server.bookSection(section, of: chapter))
+                var parsed = sections[section]
+                if parsed == nil { parsed = try? await server.bookSection(section, of: chapter) }
                 text = parsed?.noteText(anchor)
             }
             if let text {
