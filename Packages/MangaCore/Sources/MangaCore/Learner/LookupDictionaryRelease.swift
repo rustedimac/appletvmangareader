@@ -24,7 +24,7 @@ public struct LookupDictionaryManifest: Codable, Hashable, Sendable {
     public var sha256: String
     public var entries: Int?
     /// Ed25519 signature of `signedText`, base64, made by the release
-    /// build (`tools/learner-dict/sign_manifests.sh`).
+    /// build (`tools/learner-dict/sign_manifests.py`).
     public var signature: String?
 
     public init(schema: String, version: String, file: String, compressedBytes: Int, bytes: Int, sha256: String,
