@@ -63,12 +63,6 @@ extension KomgaClient {
     }
 }
 
-/// An entry of `api/v2/authors`.
-struct KomgaAuthorDTO: Decodable {
-    var name: String
-    var role: String?
-}
-
 extension KomgaClient {
     /// Writers and artists (pencillers) of the libraries this profile
     /// imports, from one unpaged `api/v2/authors` call.
