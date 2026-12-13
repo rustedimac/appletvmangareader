@@ -117,11 +117,13 @@ struct BookReaderView: View {
                     .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
                                                 && !session.isPictureZoomed) { session.close(); dismiss() }
                     .ignoresSafeArea()
+                    #endif
+                #if os(iOS)
                 // Pictures lift out of the page over everything, bars too.
                 BookPictureViewerLayer(viewer: pictureViewer, session: session,
                                        canStart: !session.isMenuPresented && session.panel == nil)
                     .ignoresSafeArea()
-                    #endif
+                #endif
             } else if unsupported {
                 VStack(spacing: 20) {
                     Text("This server can't open books yet").font(.title3)
