@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ChapterGridTVUITests SeriesFocusUITests
+Commit: 010101b09402a44931ab8dd8b2011616d06eb8c8
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49102401711
+Tests passed: no (exit 65)
