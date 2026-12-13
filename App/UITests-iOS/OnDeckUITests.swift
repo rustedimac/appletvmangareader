@@ -111,32 +111,32 @@ final class OnDeckUITests: XCTestCase {
     /// Favorite, Add to List, Download and Mark as Read.
     func testHoldMenuAndChapterFirst() {
         launch(["-demoOnDeck"])
-        XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
+        XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
         let value = String(describing: bar.value ?? "")
         XCTAssertTrue(value.hasPrefix("Chapter 3"), "The chapter isn't first: \(value)")
         bar.press(forDuration: 1.0)
         for id in ["onDeck.menu.openSeries", "poster.menu.favorite", "listMenu", "onDeck.menu.download",
                    "onDeck.menu.markRead"] {
             let item = id == "listMenu" ? app.buttons["Add to List"] : element(id)
-            XCTAssertTrue(item.waitForExistence(timeout: 5), "No \(id) in the hold menu:\n\(app.debugDescription)")
+            XCTAssertTrue(item.waitForExistence(slow: 5), "No \(id) in the hold menu:\n\(app.debugDescription)")
         }
         // Siri's own menu items are the system's; none of ours.
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Siri' AND identifier BEGINSWITH 'onDeck'"))
                         .firstMatch.exists)
         element("onDeck.menu.openSeries").tap()
-        XCTAssertTrue(element("deepLink.close").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("deepLink.close").waitForExistence(slow: 15),
                       "Go to Series didn't open the series page:\n\(app.debugDescription)")
     }
 
     func testMarkAsReadMovesToTheNextChapter() {
         launch(["-demoOnDeck"])
-        XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
+        XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
         bar.press(forDuration: 1.0)
         let mark = element("onDeck.menu.markRead")
-        XCTAssertTrue(mark.waitForExistence(timeout: 5), "No Mark as Read")
+        XCTAssertTrue(mark.waitForExistence(slow: 5), "No Mark as Read")
         mark.tap()
         let moved = NSPredicate { _, _ in String(describing: self.bar.value ?? "").hasPrefix("Chapter 4") }
-        wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 10)
+        wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 10 * ciSlow)
     }
 
     func testSwipeSidewaysPutsItAway() {
