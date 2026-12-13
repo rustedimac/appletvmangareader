@@ -32,8 +32,11 @@ final class BookWebResources: NSObject {
         didSet {
             for task in running.values { task.cancel() }
             running = [:]
+            htmlPage = nil
         }
     }
+    /// A page that isn't well-formed XHTML, served as HTML instead.
+    var htmlPage: URL?
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
 
     init(origin: Origin) {
@@ -113,7 +116,8 @@ final class BookWebResources: NSObject {
     }
 
     private func respond(_ task: WKURLSchemeTask, data: Data, url: URL, mimeType: String?) {
-        let type = mimeType ?? Self.mimeType(for: url)
+        let asHTML = htmlPage != nil && task.request.url.map(Self.withoutFragment) == htmlPage.map(Self.withoutFragment)
+        let type = asHTML ? "text/html" : mimeType ?? Self.mimeType(for: url)
         var data = data
         if type == "text/html" || type == "application/xhtml+xml", let text = String(data: data, encoding: .utf8) {
             data = Data(Self.withoutLookAheads(text).utf8)
@@ -140,6 +144,10 @@ final class BookWebResources: NSObject {
             text.insert(contentsOf: off, at: head.upperBound)
         }
         return text
+    }
+
+    private static func withoutFragment(_ url: URL) -> String {
+        String(url.absoluteString.prefix { $0 != "#" })
     }
 
     static func mimeType(for url: URL) -> String {
