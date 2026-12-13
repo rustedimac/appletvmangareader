@@ -37,6 +37,13 @@ final class BookWebSection: NSObject, BookPages {
     /// This page's navigation; a reused web view may still report on the
     /// one before it.
     private var navigation: WKNavigation?
+    /// Called when WebKit's page process ends after the page loaded (iOS
+    /// may end it while the app is in the background), so the reader can
+    /// load the page again instead of showing a blank one.
+    var onProcessEnded: ((BookWebSection) -> Void)?
+    #if DEBUG
+    private var backgroundKill: NSObjectProtocol?
+    #endif
 
     /// A web view from `BookWebPool`, its loader pointed at `origin`.
     init(section: Int, entry: BookWebPool.Entry, origin: BookWebResources.Origin, background: UIColor) {
@@ -49,6 +56,20 @@ final class BookWebSection: NSObject, BookPages {
         webView.backgroundColor = background
         webView.scrollView.backgroundColor = background
         webView.scrollView.setContentOffset(.zero, animated: false)
+        #if DEBUG
+        // `BookWebProcessUITests`: ends the page process when the app goes
+        // to the background, as iOS may do to save memory.
+        if ProcessInfo.processInfo.arguments.contains("-bookWebKillInBackground") {
+            backgroundKill = NotificationCenter.default.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+            ) { [weak webView] _ in
+                MainActor.assumeIsolated {
+                    let kill = NSSelectorFromString("_killWebContentProcess")
+                    if let webView, webView.superview != nil, webView.responds(to: kill) { webView.perform(kill) }
+                }
+            }
+        }
+        #endif
     }
 
     // MARK: Loading and layout
@@ -287,7 +308,11 @@ extension BookWebSection: @preconcurrency WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        loaded?.resume(throwing: MangaError.decoding("The page stopped loading."))
-        loaded = nil
+        if let loaded {
+            loaded.resume(throwing: MangaError.decoding("The page stopped loading."))
+            self.loaded = nil
+        } else {
+            onProcessEnded?(self)
+        }
     }
 }
