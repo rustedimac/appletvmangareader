@@ -31,6 +31,9 @@ struct SearchView: View {
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
+    /// When a row under the field was picked. iPad ends the search on a
+    /// touch below the field, which empties it right after the pick.
+    @State private var pickedAt: Date?
     #if os(iOS)
     @State private var voice = VoiceSearch()
     #endif
@@ -64,6 +67,13 @@ struct SearchView: View {
             if !listening { submit(query) }
         }
         #endif
+        .onChange(of: query) { _, new in
+            // The emptying that follows a pick (iPad) keeps the search.
+            if new.isEmpty, let submitted, let pickedAt, Date().timeIntervalSince(pickedAt) < 1 {
+                self.pickedAt = nil
+                query = submitted
+            }
+        }
         .resetsNavigationWhenLeft(path: $path)
         .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
     }
@@ -264,6 +274,7 @@ struct SearchView: View {
     private func open(_ entry: RecentSearch) {
         switch entry.kind {
         case .query:
+            pickedAt = Date()
             submit(entry.text)
             return
         case .series:

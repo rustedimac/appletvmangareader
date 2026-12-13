@@ -63,6 +63,8 @@ final class SearchFlowUITests: XCTestCase {
         let remove = app.buttons["Remove"].firstMatch
         if remove.waitForExistence(timeout: 2) { remove.tap() }
         XCTAssertTrue(lantern.waitForNonExistence(timeout: 5), "swipe left didn't remove the entry")
+        // iPad ends the search on a touch below the field: select it again.
+        if !element("search.clearRecents").waitForExistence(timeout: 2) { field.tap() }
 
         element("search.clearRecents").tap()
         // An alert's button is listed twice: take the first.
