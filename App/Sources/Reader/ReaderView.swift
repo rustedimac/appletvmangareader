@@ -297,8 +297,10 @@ struct ReaderView: View {
             let taskAt = CACurrentMediaTime()
             guard let base = server ?? model.client(for: series.ref) else { return }
             #if os(iOS)
-            // Downloaded chapters read from the device (docs/DOWNLOADS.md §5).
+            // Downloaded and Look-Ahead Cache chapters read from the device
+            // (docs/DOWNLOADS.md §5, §6f).
             let client = tutorial == nil ? model.downloads?.offlineWrapped(base) ?? base : base
+            if tutorial == nil { model.noteReadingForLookAhead(series.ref) }
             #else
             let client = base
             #endif
