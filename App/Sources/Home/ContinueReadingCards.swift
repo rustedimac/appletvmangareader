@@ -432,7 +432,7 @@ private struct ActionCapsule: View {
 
     private static var font: Font {
         #if os(tvOS)
-        TextStyle.detail.weight(.semibold)
+        TextStyle.detail(weight: .semibold)
         #else
         .callout.weight(.semibold)
         #endif
