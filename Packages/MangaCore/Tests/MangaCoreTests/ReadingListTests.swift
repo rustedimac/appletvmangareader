@@ -102,6 +102,58 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(s.readingList(list, profile: me)?.modifiedAt, at(2))
     }
 
+    func testMovesFromTheHoldMenu() {
+        let r = (1...4).map { SeriesRef(serverID: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, seriesID: "\($0)") }
+        // First to Last: Up is earlier in the list.
+        XCTAssertEqual(ReadingListMove.available(for: r[0], in: r, ascending: true), [.down, .bottom])
+        XCTAssertEqual(ReadingListMove.available(for: r[3], in: r, ascending: true), [.top, .up])
+        XCTAssertEqual(ReadingListMove.available(for: r[1], in: r, ascending: true), ReadingListMove.allCases)
+        XCTAssertEqual(ReadingListMove.up.target(of: r[2], in: r, ascending: true), .before(r[1]))
+        XCTAssertEqual(ReadingListMove.down.target(of: r[1], in: r, ascending: true), .before(r[3]))
+        XCTAssertEqual(ReadingListMove.down.target(of: r[2], in: r, ascending: true), .end)
+        XCTAssertEqual(ReadingListMove.top.target(of: r[2], in: r, ascending: true), .before(r[0]))
+        XCTAssertNil(ReadingListMove.top.target(of: r[0], in: r, ascending: true))
+        // Last to First: the page shows 4 3 2 1, so Up on the page is later in the list.
+        XCTAssertEqual(ReadingListMove.available(for: r[3], in: r, ascending: false), [.down, .bottom])
+        XCTAssertEqual(ReadingListMove.up.target(of: r[1], in: r, ascending: false), .before(r[3]))
+        XCTAssertEqual(ReadingListMove.top.target(of: r[1], in: r, ascending: false), .end)
+        XCTAssertNil(ReadingListMove.up.target(of: SeriesRef(serverID: UUID(), seriesID: "x"), in: r, ascending: true))
+    }
+
+    func testDragsOnTheReorderPage() {
+        let r = (1...4).map { SeriesRef(serverID: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, seriesID: "\($0)") }
+        XCTAssertNil(ReadingListMoveTarget.drag(from: 1, to: 1, in: r, ascending: true))
+        XCTAssertNil(ReadingListMoveTarget.drag(from: 1, to: 2, in: r, ascending: true), "dropped right below itself")
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 3, to: 0, in: r, ascending: true), .before(r[0]))
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 0, to: 4, in: r, ascending: true), .end)
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 0, to: 3, in: r, ascending: true), .before(r[3]))
+        // Shown Last to First (4 3 2 1): dragging 1 (row 3) to the top puts it after 4 in the list.
+        let shown = Array(r.reversed())
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 3, to: 0, in: shown, ascending: false), .end)
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 0, to: 4, in: shown, ascending: false), .before(r[0]))
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 0, to: 2, in: shown, ascending: false), .before(r[2]))
+    }
+
+    func testMovingByHandSwitchesToListOrderAndKeepsHiddenPlaces() {
+        var (s, me, _, series) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for (i, one) in series.enumerated() { s.setSeries(one, inReadingList: list, true, profile: me, now: at(Double(i))) }
+        s.shuffleReadingList(list, profile: me, seed: 3)
+        // Series 2 isn't shown (say it's Hidden): moving 4 up past 3 keeps 2 where it was.
+        let shown = [series[0], series[2], series[3]].map(\.ref)
+        let target = ReadingListMove.up.target(of: series[3].ref, in: shown, ascending: true)!
+        s.moveSeries(series[3].ref, to: target, inReadingList: list, profile: me, now: at(10))
+        XCTAssertEqual(s.readingListSort(list, profile: me), ReadingListSort(key: .listOrder, ascending: true))
+        XCTAssertEqual(s.readingList(list, profile: me)?.items.map(\.ref.seriesID), ["1", "2", "4", "3"])
+        XCTAssertEqual(s.readingList(list, profile: me)?.modifiedAt, at(10))
+
+        // Already in List Order, Last to First: the direction stays.
+        s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: false), list: list, profile: me)
+        s.moveSeries(series[0].ref, to: .end, inReadingList: list, profile: me, now: at(11))
+        XCTAssertEqual(s.readingListSort(list, profile: me).ascending, false)
+        XCTAssertEqual(s.readingList(list, profile: me)?.items.map(\.ref.seriesID), ["2", "4", "3", "1"])
+    }
+
     func testFreshTitlesComeFromFavoritesAndRefreshes() {
         var (s, me, _, series) = fixture()
         let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
@@ -144,6 +196,29 @@ final class ReadingListTests: XCTestCase {
 
         s.setReadingListDefaultSort(.default, profile: me)
         XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.defaultSort)
+    }
+
+    func testNewlyAddedAndNewlyUpdatedUseTheServersDates() {
+        var (s, me, _, series) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        var dated = series
+        dated[1].serverAddedAt = at(300); dated[1].latestChapterAt = at(10)
+        dated[2].serverAddedAt = at(100); dated[2].latestChapterAt = at(900)
+        for (i, one) in dated.enumerated() { s.setSeries(one, inReadingList: list, true, profile: me, now: at(Double(i))) }
+        s.setReadingListSort(ReadingListSort(key: .serverAdded, ascending: false), list: list, profile: me)
+        XCTAssertEqual(Array(titles(s, list, me).prefix(2)), ["Paper Comet", "Quiet Orchard"], "unknown dates go last")
+        s.setReadingListSort(ReadingListSort(key: .latestChapter, ascending: false), list: list, profile: me)
+        XCTAssertEqual(Array(titles(s, list, me).prefix(2)), ["Quiet Orchard", "Paper Comet"])
+
+        // Series detail refreshes the dates saved with a listed series.
+        var summary = series[3]
+        summary.serverAddedAt = at(999)
+        let detail = SeriesDetail(summary: summary, synopsis: nil, authors: [], genres: [], status: nil, chapters: [])
+        s.updateFavorite(from: detail, profile: me)
+        s.setReadingListSort(ReadingListSort(key: .serverAdded, ascending: false), list: list, profile: me)
+        XCTAssertEqual(titles(s, list, me).first, "Amber Tide")
+        XCTAssertEqual(ReadingListSortKey.serverAdded.title, "Newly Added")
+        XCTAssertEqual(ReadingListSortKey.latestChapter.title, "Newly Updated")
     }
 
     func testShuffleKeepsItsOrderUntilReshuffled() {

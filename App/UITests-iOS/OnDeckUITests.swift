@@ -186,6 +186,45 @@ final class OnDeckUITests: XCTestCase {
     }
 
     /// A page's end scrolls clear of the bar: the last poster row ends above it.
+    /// Forms and pushed pages leave room too (John, 2026-12-13: Settings'
+    /// last rows sat under the bar by its whole height): Settings, scrolled
+    /// all the way down, has its last row above the bar.
+    func testSettingsEndsAboveTheBar() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            launch(["-demoOnDeck", "-uiTestingTab", "settings"])
+            XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
+            let window = app.windows.firstMatch.frame
+            // Drags from above the bar, not `swipeUp`: on iOS 27.2 that
+            // didn't scroll Settings in iPhone landscape. Stop once three
+            // drags in a row move nothing.
+            let top = barFrame.minY
+            let from = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: window.midX, dy: top - 20))
+            let to = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: window.midX, dy: max(top - 20 - window.height * 0.6, window.minY + 60)))
+            var still = 0
+            var lastFrames: [CGRect] = []
+            for _ in 0..<40 where still < 3 {
+                from.press(forDuration: 0.05, thenDragTo: to)
+                let frames = app.cells.allElementsBoundByIndex.map(\.frame)
+                still = frames == lastFrames ? still + 1 : 0
+                lastFrames = frames
+            }
+            sleep(1)
+            // The page's rows, not a tab bar's (iPad has none: its menu
+            // floats at the window's bottom).
+            let tabBar = app.tabBars.firstMatch
+            let pageBottom = tabBar.exists ? tabBar.frame.minY : window.maxY
+            let rows = app.cells.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty && $0.frame.minY < pageBottom }
+            let lowest = rows.map(\.frame.maxY).max() ?? 0
+            XCTAssertGreaterThan(lowest, 0, "No Settings rows:\n\(app.debugDescription)")
+            XCTAssertLessThanOrEqual(lowest, barFrame.minY,
+                                     "\(orientation.rawValue): the last row ends at \(lowest), under the bar at \(barFrame.minY)")
+            app.terminate()
+        }
+    }
+
     func testPagesScrollClearOfTheBar() {
         launch(["-demoOnDeck", "-uiTestingTab", "library"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")

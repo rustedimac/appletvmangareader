@@ -202,6 +202,10 @@ struct ReaderView: View {
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
                                   onPanelDismiss: { session.isMenuPresented = false })
+                // iPad vertical reader: the bars sit inside the page column
+                // (ReaderBarSideInset).
+                .environment(\.readerColumnFraction, session.settings.mode == .webtoon
+                             ? CGFloat(session.layoutSettings.clampedWebtoonWidth) : nil)
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -554,48 +558,55 @@ private struct ReaderContent: View {
     }
 }
 
-/// "Page timer · Slow" at the bottom while the page reader turns pages on
-/// its own (Play/Pause), so it's clear why pages move. A ring in front of
-/// the words fills up until the page turns (John, 2026-11-28: a circular
-/// timer, no numbers). Hidden while the options are open (the timer stops)
-/// and while the page is zoomed in (the timer holds still).
+/// The page timer while the page reader turns pages on its own
+/// (Play/Pause), so it's clear why pages move: just a ring that fills up
+/// until the page turns (John, 2026-11-28: a circular timer, no numbers),
+/// on a small round plate in the bottom trailing corner (John, 2026-12-13,
+/// every platform). Apple TV: above the "Hold for options" hint in that
+/// corner. Paused with Play/Pause it holds still and dimmed until the next
+/// Play. Hidden while the options are open (the timer stops), while the
+/// page is zoomed in (the timer holds still) and over the chapter cards.
+/// White, not orange: orange only marks where you are in a book. The
+/// speed is in the options (and spoken by VoiceOver here).
 struct ReaderPageTimerBadge: View {
     let session: ReaderSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            if session.isAutoTurning, !session.isMenuPresented, !session.isZoomed,
-               let countdown = session.autoTurnCountdown {
-                let text = "Page timer · \(WebtoonAutoScroll.label(session.autoScrollLevel))"
+            if !session.isMenuPresented, !session.isZoomed, session.edge == nil,
+               let countdown = session.pageTimerRing {
+                // Held by Play/Pause: the ring stays, still and dimmed,
+                // until the next Play or a page turned by hand.
+                let held = !session.isAutoTurning
+                let text = held ? "Page timer · Paused"
+                                : "Page timer · \(WebtoonAutoScroll.label(session.autoScrollLevel))"
                 // Reduce Motion: the ring moves in small steps.
                 TimelineView(.animation(minimumInterval: reduceMotion ? 0.5 : nil,
                                         paused: countdown.isPaused)) { context in
                     let progress = countdown.progress(at: context.date.timeIntervalSinceReferenceDate)
-                    HStack(spacing: PageTimerRing.spacing) {
-                        PageTimerRing(progress: progress)
-                        Text(text)
-                    }
-                    .textStyle(.caption)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
-                    .infoPlate(in: Capsule())
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityIdentifier("reader.paged.pageTimer")
-                    .accessibilityLabel(text)
-                    // How full the ring is, 0 to 100 (UI tests). Spoken as
-                    // a percentage; nothing on screen shows a number.
-                    .accessibilityValue("\(Int((progress * 100).rounded()))%")
+                    PageTimerRing(progress: progress)
+                        .padding(PageTimerRing.platePadding)
+                        .infoPlate(in: Circle())
+                        .opacity(held ? 0.6 : 1)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityIdentifier("reader.paged.pageTimer")
+                        .accessibilityLabel(text)
+                        // How full the ring is, 0 to 100 (UI tests). Spoken as
+                        // a percentage; nothing on screen shows a number.
+                        .accessibilityValue("\(Int((progress * 100).rounded()))%")
                 }
-                // Apple TV: the row above the page number, one gap over it
-                // (at 80 the badge sat on the page number when both showed).
+                // iPhone and iPad: clear of the page bar when it is up,
+                // inside the side safe area (sideways iPhone). Apple TV: the
+                // row above the "Hold for options" hint.
                 .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: 80))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.trailing, PageTimerRing.cornerInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .transition(.opacity)
             }
         }
         .allowsHitTesting(false)
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: Platform.isTV ? .all : .vertical)
     }
 }
 
@@ -670,6 +681,11 @@ struct PageTimerRing: View {
     static let lineWidth: CGFloat = 2.5
     static let spacing: CGFloat = 7
     #endif
+    /// The round plate around the ring (29 pt; 46 pt on Apple TV).
+    static let platePadding: CGFloat = platformValue(tv: 10, touch: 7)
+    /// From the trailing edge: the bars' side margin; on Apple TV the
+    /// "Hold for options" hint's.
+    static let cornerInset: CGFloat = platformValue(tv: 60, touch: 20)
 
     var body: some View {
         ZStack {

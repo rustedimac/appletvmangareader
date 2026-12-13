@@ -95,9 +95,12 @@ struct OnDeckBar: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1) // full-text: long-press menu
+                // Primary, not grey: grey is faint on glass over busy
+                // pages (DESIGN_GUIDE, "Glass and transparency"); the
+                // smaller, lighter type keeps it under the title.
                 Text(detailLine)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .lineLimit(1) // full-text: long-press menu
             }
             Spacer(minLength: 0)
@@ -325,6 +328,9 @@ enum OnDeckMetrics {
     static let phoneMaximumWidth: CGFloat = 560
     /// iPhone: from the bar to the tab bar under it.
     static let phoneGapAboveTabBar: CGFloat = 8
+    /// iPhone: between the bar's top and the end of a page scrolled all
+    /// the way down.
+    static let phoneAir: CGFloat = 16
     /// iPad: the bar takes the room left of the menu, up to this; narrower
     /// windows (iPad mini upright) shrink it and the text truncates.
     static let padMaximumWidth: CGFloat = 400
