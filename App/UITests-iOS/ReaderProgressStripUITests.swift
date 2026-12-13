@@ -71,7 +71,7 @@ final class ReaderProgressStripUITests: XCTestCase {
         XCTAssertFalse(element("reader.progressStrip").exists, "Turned off, the bar still showed")
     }
 
-    /// Pictures for a look on each device (docs/TESTING_GUIDE.md IOS-69):
+    /// Pictures for a look on each device (docs/TESTING_GUIDE.md IOS-70):
     /// over dark and white pages, upright and sideways, the vertical
     /// reader, the last chapter, and the bars that replace it, in Light
     /// and in Dark.
