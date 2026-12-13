@@ -78,6 +78,9 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
             if messages.contains(where: { $0.localizedCaseInsensitiveContains("unauthorized") }) {
                 throw MangaError.unauthorized
             }
+            // Partial answer: the data still decoded, so one failing field
+            // (a source that's down, say) doesn't fail the whole list.
+            if let value = response.data { return value }
             throw MangaError.graphQL(messages)
         }
         guard let value = response.data else { throw MangaError.decoding("GraphQL response had no data") }
@@ -449,6 +452,9 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     }
 
     public func authorize(_ request: URLRequest) -> URLRequest {
+        // A thumbnail URL the server gives can name any host: the login
+        // goes only to this server's own addresses.
+        guard request.url.map(config.isOwnAddress) == true else { return request }
         var r = request
         for (key, value) in authHeaders { r.setValue(value, forHTTPHeaderField: key) }
         return r
@@ -533,7 +539,9 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 lastReadAt: (c.lastReadAt?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil },
                 group: c.scanlator,
                 // Suwayomi sends -1 for "no number".
-                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil }
+                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil },
+                // Sources write it in the name ("Vol.2 Ch.11").
+                volume: c.name.flatMap { FolderChapterName($0).volume }
             )
         }
     }

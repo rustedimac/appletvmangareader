@@ -406,7 +406,6 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     var blurredTagKeys: Set<String> { Set(blurredTags.map(Self.normalize)) }
 
     public func isGenreHidden(_ name: String) -> Bool { hiddenGenreKeys.contains(Self.normalize(name)) }
-    public func isTagHidden(_ name: String) -> Bool { hiddenTagKeys.contains(Self.normalize(name)) }
 
     /// One genre's level.
     public func level(ofGenre name: String) -> ContentLevel {

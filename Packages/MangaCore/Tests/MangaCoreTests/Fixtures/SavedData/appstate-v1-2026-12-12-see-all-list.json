@@ -206,7 +206,8 @@
             "recentlyUpdated",
             "caughtUp"
           ],
-          "serverLabel": "onCover",
+          "seeAllLayout": "list",
+          "serverLabel": "off",
           "serverRows": "perServer"
         },
         "libraries": {
@@ -275,7 +276,6 @@
         },
         "shiftPairing": false,
         "showsDirectionCue": false,
-        "showsProgressStrip": false,
         "splitWidePages": false,
         "tapZoneInvert": "vertical",
         "tapZones": "lShape",
@@ -434,7 +434,6 @@
           },
           "shiftPairing": true,
           "showsDirectionCue": true,
-          "showsProgressStrip": true,
           "splitWidePages": true,
           "tapZoneInvert": "none",
           "tapZones": "default",
@@ -715,7 +714,6 @@
         },
         "shiftPairing": false,
         "showsDirectionCue": true,
-        "showsProgressStrip": true,
         "splitWidePages": false,
         "tapZoneInvert": "none",
         "tapZones": "kindle",

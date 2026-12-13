@@ -7,7 +7,7 @@ import MangaCore
 /// up the same (docs/DOWNLOADS.md §1): a download arrow, a dashed ring
 /// while queued, the progress ring with a stop square (a spinning arc for
 /// a one-file book, the still dashed ring under Reduce Motion), a check
-/// when it's on the device, an orange retry arrow when it failed.
+/// when it's on the device, a red retry arrow when it failed.
 struct DownloadStatusGlyph: View {
     enum Style {
         /// Series page: tapping a running download stops (deletes) it.
@@ -143,6 +143,33 @@ struct ChapterDownloadButton: View {
         case .paused: return "Resume Download of \(chapter.title)"
         case .downloaded: return "Downloaded"
         }
+    }
+}
+
+/// The series page's round download button beside Continue, like Apple
+/// Music's: a circle as tall as the button, with a download arrow, a
+/// spinner while chapters come in, or a check once they're on the device
+/// (John, 2026-12-04).
+struct SeriesDownloadGlyph: View {
+    let state: SeriesDownloadState
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.tint.opacity(0.16))
+            switch state {
+            case .downloading:
+                ProgressView()
+            case .downloaded:
+                Image(panelName: "checkmark")
+            case .ready, .idle:
+                Image(panelName: "arrow.down")
+            }
+        }
+        .font(.body.weight(.semibold))
+        .foregroundStyle(.tint)
+        .frame(width: Size.minTarget, height: Size.minTarget)
+        .contentShape(Circle())
+        .accessibilityHidden(true)
     }
 }
 
