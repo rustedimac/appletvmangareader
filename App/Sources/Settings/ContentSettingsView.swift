@@ -97,9 +97,10 @@ struct ContentSettingsView: View {
         }
         .navigationDestination(isPresented: $setsPINForBlur) {
             PINSetupView { pin, kind in
-                model.setParentalPIN(pin, kind: kind)
+                guard model.setParentalPIN(pin, kind: kind) else { return false }
                 pendingBlur?.write()
                 pendingBlur = nil
+                return true
             }
         }
         .onChange(of: setsPINForBlur) { _, showing in if !showing { pendingBlur = nil } }

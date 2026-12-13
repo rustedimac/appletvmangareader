@@ -82,6 +82,9 @@ final class BackgroundFetcher: NSObject, DownloadFetching, URLSessionDownloadDel
 
     override init() {
         incoming = FileManager.default.temporaryDirectory.appendingPathComponent("DownloadsIncoming", isDirectory: true)
+        // What a past launch fetched ahead and nobody took (a cancelled or
+        // paused download) is never claimed: the slots naming it are gone.
+        try? FileManager.default.removeItem(at: incoming)
         try? FileManager.default.createDirectory(at: incoming, withIntermediateDirectories: true)
         super.init()
     }

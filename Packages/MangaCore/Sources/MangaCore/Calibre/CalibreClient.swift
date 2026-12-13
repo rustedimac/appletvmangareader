@@ -52,7 +52,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         if let username, !username.isEmpty {
             let auth = PasswordAuth(username: username, password: password ?? "")
             self.auth = auth
-            self.transport = PasswordAuthTransport(inner: transport, auth: auth, host: config.baseURL.host)
+            self.transport = PasswordAuthTransport(inner: transport, auth: auth, origins: config.addresses)
         } else {
             auth = nil
             self.transport = transport
@@ -177,7 +177,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     public func markSeriesUnread(_ seriesID: String) async throws {}
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        guard let auth, let host = request.url?.host, host == config.baseURL.host else { return request }
+        guard let auth, request.url.map(config.isOwnAddress) == true else { return request }
         var r = request
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
         return r
@@ -220,14 +220,19 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     func loadIndex(_ library: String) async throws -> CalibreIndex {
         let path = "ajax/search/\(Self.segment(library))"
         var ids: [Int] = []
+        var seen = Set<Int>()
         var total = Int.max
         while ids.count < min(total, Self.maxBooks) {
             let page: CalibreSearchDTO = try await http.get(path, query: [
                 "num": "1000", "offset": String(ids.count), "sort": "timestamp", "sort_order": "desc",
             ])
             total = page.totalNum
-            if page.bookIDs.isEmpty { break }
-            ids += page.bookIDs
+            // Offsets shift when books are added meanwhile: skip repeats,
+            // and stop when a page brings nothing new.
+            let fresh = page.bookIDs.filter { !seen.contains($0) }
+            if fresh.isEmpty { break }
+            seen.formUnion(fresh)
+            ids += fresh
         }
         var books: [Int: CalibreBookDTO] = [:]
         let batches = stride(from: 0, to: ids.count, by: Self.batchSize).map { Array(ids[$0..<min(ids.count, $0 + Self.batchSize)]) }

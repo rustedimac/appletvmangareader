@@ -33,14 +33,14 @@ extension AppModel {
 
     /// The server says every chapter is read.
     nonisolated static func allRead(_ s: SeriesSummary) -> Bool {
-        guard let total = s.chapterCount, total > 0, let unread = s.unreadChapters ?? s.unreadCount else { return false }
+        guard let total = s.chapterCount, total > 0, let unread = s.unreadChapterCount else { return false }
         return unread == 0
     }
 
     /// The server says some, not all, is read.
     nonisolated static func someRead(_ s: SeriesSummary) -> Bool {
         if let read = s.pagesRead, read > 0 { return true }
-        guard let total = s.chapterCount, let unread = s.unreadChapters ?? s.unreadCount else { return false }
+        guard let total = s.chapterCount, let unread = s.unreadChapterCount else { return false }
         return unread < total
     }
 }

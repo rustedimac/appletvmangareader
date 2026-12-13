@@ -55,7 +55,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         if let username, !username.isEmpty {
             let auth = PasswordAuth(username: username, password: password ?? "")
             self.auth = auth
-            self.transport = PasswordAuthTransport(inner: transport, auth: auth, host: config.baseURL.host)
+            self.transport = PasswordAuthTransport(inner: transport, auth: auth, origins: config.addresses)
         } else {
             auth = nil
             self.transport = transport
@@ -283,7 +283,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         case .folder(let url):
             return try await folderDetail(url, seriesID: seriesID)
         case .book(let book):
-            let chapter = Self.chapter(book, seriesRef: ref(seriesID), number: 1)
+            let chapter = Self.chapter(book, seriesRef: ref(seriesID), number: 1, lastReadFromZero: lastReadCountsFromZero)
             let summary = SeriesSummary(ref: ref(seriesID), title: book.title, coverURL: book.cover.flatMap(URL.init(string:)),
                                         format: book.format)
             return SeriesDetail(summary: summary, synopsis: book.summary, authors: book.authors, genres: [], status: nil,
@@ -315,8 +315,9 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         var seen = Set<String>()
         books = books.filter { seen.insert($0.id).inserted }
         let ref = ref(seriesID)
+        let fromZero = lastReadCountsFromZero
         let chapters = books.enumerated().map { index, entry in
-            Self.chapter(OPDSBook(entry), seriesRef: ref, number: Double(index + 1))
+            Self.chapter(OPDSBook(entry), seriesRef: ref, number: Double(index + 1), lastReadFromZero: fromZero)
         }
         var people = Set<String>()
         let authors = books.flatMap(\.authors).filter { people.insert($0).inserted }
@@ -392,7 +393,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
     public func markSeriesUnread(_ seriesID: String) async throws {}
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        guard let auth, let host = request.url?.host, host == config.baseURL.host else { return request }
+        guard let auth, request.url.map(config.isOwnAddress) == true else { return request }
         var r = request
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
         return r
@@ -419,10 +420,14 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         return s
     }
 
-    static func chapter(_ book: OPDSBook, seriesRef: SeriesRef, number: Double) -> Chapter {
+    /// Kavita's feed (`…/api/opds/<key>`) sends `pse:lastRead` as its
+    /// zero-based page; Komga and others count from one.
+    var lastReadCountsFromZero: Bool { config.baseURL.path.contains("/api/opds/") }
+
+    static func chapter(_ book: OPDSBook, seriesRef: SeriesRef, number: Double,
+                        lastReadFromZero: Bool = false) -> Chapter {
         let count = book.count ?? 0
-        // pse:lastRead counts from one in Komga, the main server sending it.
-        let last = max(0, min((book.lastRead ?? 0) - 1, max(count - 1, 0)))
+        let last = max(0, min((book.lastRead ?? 0) - (lastReadFromZero ? 0 : 1), max(count - 1, 0)))
         return Chapter(id: book.chapterID, seriesRef: seriesRef, title: book.title, number: number, pageCount: count,
                        lastPageRead: last, isRead: count > 0 && (book.lastRead ?? 0) >= count, updatedAt: book.updated,
                        format: book.format)
