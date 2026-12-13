@@ -12,6 +12,9 @@ extension AppModel {
         update { effects = SyncMapper.apply(patch, to: &$0) }
         effects.applyCredentials(to: secrets, servers: state.servers.map(\.id),
                                  profiles: Array(Set(profilesBefore + state.profiles.map(\.id))))
+        // Removed on another device: their tokens, ink and downloads go too.
+        for id in effects.removedProfileIDs { forgetDeviceData(profile: id) }
+        for id in effects.removedServerIDs { forgetDeviceData(server: id) }
         resetClients()
         if !state.profiles.contains(where: { $0.id == activeProfile.id }), let first = state.profiles.first {
             update { $0.setActiveProfile(first.id) }
@@ -31,8 +34,15 @@ extension AppModel {
 
     /// Restores (merges) a backup file. Returns a summary for the person.
     func restoreBackup(_ data: Data) throws -> String {
-        let records = try MangaBackup.parse(data)
-        let effects = applySync(MangaBackup.restorePatch(state: state, backup: records))
-        return MangaBackup.summary(effects)
+        applyRestore(restorePatch(try MangaBackup.parse(data)))
+    }
+
+    /// What restoring these backup records would change here.
+    func restorePatch(_ records: [SyncRecord]) -> SyncPatch {
+        MangaBackup.restorePatch(state: state, backup: records)
+    }
+
+    func applyRestore(_ patch: SyncPatch) -> String {
+        MangaBackup.summary(applySync(patch))
     }
 }
