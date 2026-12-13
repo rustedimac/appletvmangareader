@@ -15,13 +15,13 @@ struct StatsPatterns: View {
         Group {
             if sideBySide {
                 HStack(alignment: .top, spacing: StatsMetrics.gap) {
-                    list("Days of the Week", patterns.weekdays, identifier: "stats.weekdays")
-                    list("Time of Day", patterns.dayParts, identifier: "stats.dayParts")
+                    StatsBarList(title: "Days of the Week", bars: patterns.weekdays, identifier: "stats.weekdays")
+                    StatsBarList(title: "Time of Day", bars: patterns.dayParts, identifier: "stats.dayParts")
                 }
             } else {
                 VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
-                    list("Days of the Week", patterns.weekdays, identifier: "stats.weekdays")
-                    list("Time of Day", patterns.dayParts, identifier: "stats.dayParts")
+                    StatsBarList(title: "Days of the Week", bars: patterns.weekdays, identifier: "stats.weekdays")
+                    StatsBarList(title: "Time of Day", bars: patterns.dayParts, identifier: "stats.dayParts")
                 }
             }
         }
@@ -36,9 +36,17 @@ struct StatsPatterns: View {
         return true
         #endif
     }
+}
 
-    @ViewBuilder
-    private func list(_ title: String, _ bars: [PatternBar], identifier: String) -> some View {
+/// One titled card of bars, each against the longest. Draws nothing
+/// when no bar has time. Shared by Reading Patterns and What You Read.
+struct StatsBarList: View {
+    let title: String
+    let bars: [PatternBar]
+    let identifier: String
+    var rowPrefix = "stats.pattern"
+
+    var body: some View {
         let longest = bars.map(\.seconds).max() ?? 0
         if longest > 0 {
             VStack(alignment: .leading, spacing: Space.xs) {
@@ -49,7 +57,7 @@ struct StatsPatterns: View {
                 VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {
                     ForEach(bars) { bar in
                         StatsBarRow(name: bar.name, seconds: bar.seconds, share: bar.seconds / longest,
-                                    identifier: "stats.pattern.\(bar.id)")
+                                    identifier: "\(rowPrefix).\(bar.id)")
                     }
                 }
                 .padding(StatsMetrics.tilePadding)
@@ -59,6 +67,27 @@ struct StatsPatterns: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(identifier)
+        }
+    }
+}
+
+/// What You Read on Collection > Stats: the range's time by format (with
+/// more than one), by server (with more than one) and by author, the
+/// `StatsMetrics.mostReadCount` read longest. Only series the profile can
+/// be shown by name count (`AppState.readingSplits`).
+struct StatsSplits: View {
+    let splits: ReadingSplits
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
+            if splits.formats.count > 1 {
+                StatsBarList(title: "Formats", bars: splits.formats, identifier: "stats.formats", rowPrefix: "stats.split")
+            }
+            if splits.servers.count > 1 {
+                StatsBarList(title: "Servers", bars: splits.servers, identifier: "stats.servers", rowPrefix: "stats.split")
+            }
+            StatsBarList(title: "Authors", bars: Array(splits.authors.prefix(StatsMetrics.mostReadCount)),
+                         identifier: "stats.authors", rowPrefix: "stats.split")
         }
     }
 }

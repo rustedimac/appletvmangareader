@@ -542,6 +542,24 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// What You Read (FAV-14): Authors under Reading Patterns on the same
+    /// leading line, most time first, and the Reading tile with the others.
+    func testStatsWhatYouRead() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-demoAuthors", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let authors = any["stats.authors"], weekdays = any["stats.weekdays"]
+        XCTAssertTrue(authors.waitForExistence(timeout: 15), "No Authors on Stats:\n\(app.debugDescription)")
+        XCTAssertEqual(authors.frame.minX, weekdays.frame.minX, accuracy: 1, "Authors off Reading Patterns' leading line")
+        XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
+        for _ in 0..<8 where !authors.isHittable { app.swipeUp() }
+        keep("stats-what-you-read-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("stats-what-you-read-landscape")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     /// The same screens in Dark, for the screenshots; the year's months
     /// are there under Most Read, Genres and Tags, and a Most Read row
     /// opens a series.
