@@ -21,8 +21,7 @@ final class DeviceSmokeUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]
         app.launch()
-        let home = app.tabBars.buttons["Home"].exists ? app.tabBars.buttons["Home"]
-            : app.buttons.matching(NSPredicate(format: "label == 'Home'")).firstMatch
+        let home = app.buttons.matching(NSPredicate(format: "label == 'Home'")).firstMatch
         XCTAssertTrue(home.waitForExistence(slow: 20), "No Home tab:\n\(app.debugDescription)")
         sleep(2) // let the splash finish
         keep("1-home")
