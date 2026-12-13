@@ -645,7 +645,10 @@ final class AppModel {
         let saved = state.keepsFinished(ref, chapterID: chapter.id, completed: completed,
                                         serverSaysRead: chapter.isRead, profile: profile)
         #if os(iOS)
-        if completed { downloads?.chapterFinished(chapter) }
+        if completed {
+            downloads?.chapterFinished(chapter)
+            lookAheadCacheAfterFinishing(ref)
+        }
         #endif
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
@@ -878,6 +881,8 @@ final class AppModel {
             keepNextUnread(in: detail)
             // And favorites download chapters added since the last check.
             autoDownloadNew(in: detail)
+            // And the Look-Ahead Cache holds the next chapters of what's being read.
+            lookAheadCache(in: detail)
         }
         #endif
         return detail
