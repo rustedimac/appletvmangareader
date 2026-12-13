@@ -195,7 +195,11 @@ final class DownloadManager {
     /// screen's Delete, Cancel and Edit).
     func delete(keys: [DownloadKey]) {
         guard let owner, !keys.isEmpty else { return }
-        let orphaned = store.mutate { $0.remove(keys, owner: owner) }
+        discard(store.mutate { $0.remove(keys, owner: owner) })
+    }
+
+    /// Stops and deletes the files of downloads nobody owns any more.
+    private func discard(_ orphaned: [DownloadKey]) {
         for key in orphaned { running.removeValue(forKey: key)?.cancel() }
         store.deleteFiles(orphaned)
         refresh()
@@ -281,7 +285,10 @@ final class DownloadManager {
         let due = DownloadRemoval.due(in: store.index, profile: owner,
                                       rule: { state.removeAfterReading(for: $0, profile: owner).value }, now: now)
         guard !due.isEmpty else { return }
-        delete(keys: due)
+        // Series Keep Next Chapters Downloaded is on for stay in it, so the top-up refills them.
+        discard(store.mutate {
+            $0.removeRead(due, owner: owner) { state.keepNextUnread(for: $0, profile: owner).value > 0 }
+        })
     }
 
     // MARK: Storage
