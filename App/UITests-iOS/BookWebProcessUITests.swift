@@ -44,6 +44,8 @@ final class BookWebProcessUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         app.activate()
 
+        // A new page process starts first: seconds on a busy test Mac.
+        XCTAssertTrue(page.waitForExistence(slow: 30), "The page didn't come back:\n\(app.debugDescription)")
         wait(page, "label != ''", timeout: 15)
         XCTAssertEqual(page.value as? String, value, "The page moved after its process ended")
         XCTAssertEqual(page.label, text, "A different page came back after its process ended")
