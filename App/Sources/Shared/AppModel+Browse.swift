@@ -93,7 +93,9 @@ extension AppModel {
         let key = "\(clientKey(for: server))|\(credentialRevision)|\(category.id)|\(filter.key)"
         let client = client(for: server)
         return try await WholeCategory.list(
-            cached: wholeCategories[key], authors: authors,
+            // Reading changes what a progress filter (Unread, In Progress)
+            // matches, so that list loads fresh each time.
+            cached: filter.readProgress == .any ? wholeCategories[key] : nil, authors: authors,
             parallel: client.loadsPagesInParallel ? WholeCategory.parallelPages : 1,
             fetch: { page, size in
                 try await client.series(in: category, page: page, pageSize: size, sort: .titleAscending, filter: filter)
