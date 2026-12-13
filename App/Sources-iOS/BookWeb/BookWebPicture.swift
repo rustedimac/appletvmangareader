@@ -74,7 +74,11 @@ extension BookWebSection {
     func fullImage(of picture: BookWebPicture, maxPixels: CGFloat = 4096) async -> UIImage? {
         if let source = picture.source, source.scheme == BookWebResources.scheme,
            let data = await resources.data(at: source),
-           let image = Self.decode(data, maxPixels: maxPixels) {
+           // Off the main thread: a big plate's decode would stall the
+           // picture under the fingers.
+           let image = await Task.detached(priority: .userInitiated, operation: {
+               Self.decode(data, maxPixels: maxPixels)
+           }).value {
             return image
         }
         let config = WKSnapshotConfiguration()
