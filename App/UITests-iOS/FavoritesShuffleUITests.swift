@@ -41,6 +41,10 @@ final class FavoritesShuffleUITests: XCTestCase {
             let seed = app.buttons["favorites.shuffle"].value as? String
             app.buttons["favorites.shuffle"].tap()
             wait(app.buttons["favorites.shuffle"], "value != '\(seed ?? "")'")
+            // Undo brings the order before the shuffle back.
+            XCTAssertEqual(app.descendants(matching: .any)["undo.text"].firstMatch.label, "Favorites shuffled")
+            app.buttons["undo.button"].tap()
+            wait(app.buttons["favorites.shuffle"], "value == '\(seed ?? "")'")
             // Picking another sort brings the direction back.
             app.buttons["favorites.sort.menu"].tap()
             let title = app.buttons["Title"].firstMatch
