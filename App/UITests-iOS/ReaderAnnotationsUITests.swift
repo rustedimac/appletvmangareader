@@ -81,9 +81,15 @@ final class ReaderAnnotationsUITests: XCTestCase {
     /// Closes a popover with a tap outside it, in the middle of the top
     /// bar (taps on the page would draw).
     private func dismissPopover() {
-        let bar = element("reader.chrome").frame
+        // On the top bar's empty middle, between Redo and Layers: the
+        // chrome now spans the screen, so its centre is on the page, where
+        // the tap could land on the ink instead of closing the popover.
+        let redo = element("reader.annotations.redo").frame
+        let layers = element("reader.annotations.layers").frame
+        let x = redo.isEmpty || layers.isEmpty ? window.frame.midX : (redo.maxX + layers.minX) / 2
+        let y = redo.isEmpty ? element("reader.chrome").frame.minY + 20 : redo.midY
         window.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: bar.midX - window.frame.minX, dy: bar.midY - window.frame.minY)).tap()
+            .withOffset(CGVector(dx: x - window.frame.minX, dy: y - window.frame.minY)).tap()
         sleep(1)
     }
 
