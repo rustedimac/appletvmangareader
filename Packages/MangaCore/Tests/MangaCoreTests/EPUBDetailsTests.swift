@@ -412,6 +412,34 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertThrowsError(try book.document(5))
     }
 
+    func testTappedLinksFindTheirSection() throws {
+        let book = try package(itemrefs: ["", "", ""])
+        let paths = book.manifest.sectionPaths
+        XCTAssertEqual(paths, ["EPUB/p1.xhtml", "EPUB/p2.xhtml", "EPUB/p3.xhtml"])
+        func tap(_ href: String, _ address: String?, note: Bool = false) -> BookLink? {
+            BookLink.tapped(href: href, address: address.flatMap(URL.init(string:)), isNote: note, section: 0,
+                            sectionPaths: paths)
+        }
+        XCTAssertEqual(tap("#fn%201", "atobook://book/EPUB/p1.xhtml#fn%201", note: true),
+                       BookLink(.place(section: nil, anchor: "fn 1"), isNote: true))
+        XCTAssertEqual(tap("p3.xhtml#s3", "atobook://book/EPUB/p3.xhtml#s3"), BookLink(.place(section: 2, anchor: "s3")))
+        XCTAssertEqual(tap("p1.xhtml", "atobook://book/EPUB/p1.xhtml"), BookLink(.place(section: nil, anchor: nil)))
+        XCTAssertEqual(tap("https://example.org", "https://example.org"), BookLink(.web(URL(string: "https://example.org")!)))
+        XCTAssertNil(tap("style.css", "atobook://book/EPUB/style.css"))
+        XCTAssertEqual(BookLink.tapped(href: "", address: nil, kavitaPage: 4, kavitaPart: "", isNote: false, section: 0,
+                                       sectionPaths: []), BookLink(.place(section: 4, anchor: nil)))
+    }
+
+    func testNoteTextIsTheNoteOrItsParagraph() {
+        let section = HTMLBookParser().parse("""
+        <p id="a">Text<a epub:type="noteref" href="#n1">1</a>.</p>
+        <aside epub:type="footnote" id="n1"><p>The note itself.</p></aside>
+        """)
+        XCTAssertEqual(section.noteText("n1"), "The note itself.")
+        XCTAssertEqual(section.noteText("a"), "Text1.")
+        XCTAssertNil(section.noteText("missing"))
+    }
+
     func testPlainTextBecomesEscapedParagraphs() {
         let doc = BookDocument.plainText("One <b> & two.\n\nRoses are red\nViolets blue\n\n***", section: 3,
                                          base: URL(fileURLWithPath: "/tmp"))

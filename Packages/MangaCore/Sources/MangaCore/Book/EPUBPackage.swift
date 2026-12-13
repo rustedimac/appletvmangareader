@@ -34,8 +34,14 @@ public struct EPUBPackage: Hashable, Sendable {
     public var details: EPUBDetails
 
     public var manifest: BookManifest {
-        BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil,
-                     language: language)
+        var manifest = BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil,
+                                    language: language)
+        let root = folder.standardizedFileURL.resolvingSymlinksInPath().path
+        manifest.sectionPaths = sections.map { item in
+            let path = item.url.standardizedFileURL.resolvingSymlinksInPath().path
+            return path.hasPrefix(root) ? String(path.dropFirst(root.count).drop { $0 == "/" }) : ""
+        }
+        return manifest
     }
 
     public enum EPUBError: Error, LocalizedError, Equatable {

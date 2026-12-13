@@ -57,11 +57,19 @@ struct BookReaderView: View {
     /// picture first waits for a second tap, which opens the picture (not
     /// with Double Tap to Zoom off, where every tap acts at once).
     private func tapped(_ location: TapLocation, session: BookReaderSession) {
-        guard !session.isMenuPresented, session.panel == nil, !session.isPictureZoomed else { return }
+        guard !session.isMenuPresented, session.panel == nil, session.note == nil, !session.isPictureZoomed else { return }
         let reader = model.defaultReaderSettings
         // The tap is a fraction of the reader; the viewer covers it all.
         let size = pictureViewer.bounds.size
         let point = CGPoint(x: location.x * size.width, y: location.y * size.height)
+        // A link goes where it points, whatever the Tap Zones.
+        if let (found, link) = session.link(at: point, in: pictureViewer) {
+            Task {
+                await session.activate(found, target: link)
+                if session.note != nil { chromeVisible = false }
+            }
+            return
+        }
         if reader.doubleTapZoom != .off, let (web, picture) = session.picture(at: point, in: pictureViewer) {
             if let pending = pendingPictureTap, hypot(pending.point.x - point.x, pending.point.y - point.y) < 44 {
                 pending.work.cancel()
@@ -115,7 +123,7 @@ struct BookReaderView: View {
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
                     .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
-                                                && !session.isPictureZoomed) { session.close(); dismiss() }
+                                                && session.note == nil && !session.isPictureZoomed) { session.close(); dismiss() }
                     .ignoresSafeArea()
                     #endif
                 #if os(iOS)
@@ -151,6 +159,13 @@ struct BookReaderView: View {
                                       // Options goes back to the top bar
                                       // while the bar is clear (loading,
                                       // start and end cards).
+                                      if let back = session.linkReturn, BookPageBar.shows(session) {
+                                          let percent = BookScrubber.percent(session.position(of: back))
+                                          ReaderReturnCapsule(text: "\(percent)%", label: "Back to \(percent) percent",
+                                                              identifier: "book.linkReturn") {
+                                              Task { await session.returnFromLink() }
+                                          }
+                                      }
                                       BookPageBar(session: session, options: BookPageBar.shows(session) ? options : nil)
                                   },
                                   optionsAtBottom: BookPageBar.shows(session),
@@ -161,12 +176,35 @@ struct BookReaderView: View {
                                   // Light and Sepia pages wash out glass.
                                   opaqueOptions: session.settings.theme != .dark)
             }
+            if let session, let note = session.note {
+                // A tap anywhere else closes the note.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { session.note = nil }
+                    .accessibilityHidden(true)
+                BookNoteCard(session: session, note: note)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             #endif
         }
         #if os(iOS)
         .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
+        .animation(.easeOut(duration: 0.2), value: session?.note)
+        // After following a link, the bars bring the way back (↩ above the bar).
+        .onChange(of: session?.linkReturn) { _, back in if back != nil { chromeVisible = true } }
+        .confirmationDialog("Open this link?",
+                            isPresented: Binding(get: { session?.webLink != nil }, set: { if !$0 { session?.webLink = nil } }),
+                            titleVisibility: .visible, presenting: session?.webLink) { url in
+            Button("Open") { UIApplication.shared.open(url) }
+            Button("Copy Link") { UIPasteboard.general.url = url }
+            Button("Cancel", role: .cancel) {}
+        } message: { url in
+            Text(verbatim: url.absoluteString)
+        }
         .animation(.easeInOut(duration: 0.2), value: session?.isPictureZoomed)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
                                      onClose: { session?.close(); dismiss() })
@@ -382,6 +420,21 @@ private struct BookReaderSurface: View {
                             .accessibilityHint("Opens the picture")
                             .accessibilityIdentifier("book.picture.\(index)")
                             .accessibilityAction { session.openPicture?(picture) }
+                    }
+                    // Links too: a footnote opens its note, a place in the
+                    // book opens there, a web address asks first.
+                    ForEach(Array(session.webLinks.enumerated()), id: \.offset) { index, link in
+                        if let target = session.target(of: link), let box = link.rects.first {
+                            Color.clear
+                                .frame(width: box.width, height: box.height)
+                                .position(x: box.midX, y: box.midY)
+                                .accessibilityElement()
+                                .accessibilityLabel(link.label.isEmpty ? "Link" : link.label)
+                                .accessibilityAddTraits(.isLink)
+                                .accessibilityHint(link.isNote ? "Shows the note" : "")
+                                .accessibilityIdentifier("book.link.\(index)")
+                                .accessibilityAction { Task { await session.activate(link, target: target) } }
+                        }
                     }
                 }
                 #endif

@@ -36,6 +36,8 @@ final class BookWebSection: NSObject, BookPages {
     /// The pictures on the page in view, where they are on screen
     /// (`BookWebPicture`); measured each time a page is shown.
     private(set) var pictures: [BookWebPicture] = []
+    /// The links on the page in view (`BookWebLink`), measured with it.
+    private(set) var links: [BookWebLink] = []
     private var loaded: CheckedContinuation<Void, Error>?
     /// This page's navigation; a reused web view may still report on the
     /// one before it.
@@ -150,6 +152,7 @@ final class BookWebSection: NSObject, BookPages {
         ], in: nil, contentWorld: .defaultClient)
         let info = result as? [String: Any] ?? [:]
         pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
+        links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
         return (info["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
@@ -271,11 +274,11 @@ final class BookWebSection: NSObject, BookPages {
              sample: text.slice(0, 4000) };
     """
 
-    /// Moves to a page and returns the text on it and its pictures: where
-    /// each one is drawn in the viewport (for a picture letterboxed by
-    /// `object-fit: contain`, the picture itself, not its box), its
-    /// address and its description. Pictures smaller than `minimum` on
-    /// both sides are left out (ornaments).
+    /// Moves to a page and returns the text on it, its links, and its
+    /// pictures: where each one is drawn in the viewport (for a picture
+    /// letterboxed by `object-fit: contain`, the picture itself, not its
+    /// box), its address and its description. Pictures smaller than
+    /// `minimum` on both sides are left out (ornaments).
     private static let showScript = """
     if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);
     const pictures = [];
@@ -311,6 +314,35 @@ final class BookWebSection: NSObject, BookPages {
         }
         seen.add(el);
     }
+    // Links on the page, with every line box they cover. A link to an
+    // `id` that is a footnote reference (`epub:type="noteref"`, or a short
+    // superscript like "1" or "*") brings the note's own text along.
+    const links = [];
+    for (const el of document.querySelectorAll('a[href], a[kavita-page]')) {
+        if (links.length >= 300) break;
+        const rects = [];
+        for (const r of el.getClientRects()) {
+            if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+            rects.push({ x: r.left, y: r.top, width: r.width, height: r.height });
+        }
+        if (rects.length === 0) continue;
+        const raw = el.getAttribute('href') || '';
+        const types = (el.getAttributeNS('http://www.idpf.org/2007/ops', 'type') || el.getAttribute('epub:type') || '')
+            + ' ' + (el.getAttribute('role') || '');
+        const label = (el.textContent || '').trim();
+        const note = /noteref/.test(types)
+            || (raw.indexOf('#') >= 0 && label.length > 0 && label.length <= 4 && !!(el.closest('sup') || el.querySelector('sup')));
+        let noteText = '';
+        if (note && raw.startsWith('#')) {
+            let target = null;
+            try { target = document.getElementById(decodeURIComponent(raw.slice(1))); } catch (e) {}
+            if (target && !(target.textContent || '').trim()) target = target.parentElement;
+            if (target) noteText = (target.innerText || target.textContent || '').trim().slice(0, 4000);
+        }
+        links.push({ rects: rects, href: raw, address: el.href || '', page: el.getAttribute('kavita-page') || '',
+                     part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
+                     label: label.slice(0, 200) });
+    }
     const a = document.caretRangeFromPoint(2, 2);
     const b = document.caretRangeFromPoint(width - 2, height - 2);
     let text = '';
@@ -320,7 +352,7 @@ final class BookWebSection: NSObject, BookPages {
         range.setEnd(b.endContainer, b.endOffset);
         text = range.collapsed ? '' : range.toString();
     }
-    return { text: text, pictures: pictures };
+    return { text: text, pictures: pictures, links: links };
     """
 }
 

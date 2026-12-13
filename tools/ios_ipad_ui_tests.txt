@@ -8,3 +8,4 @@ ScrollIndicatorUITests
 SharedDeviceUITests
 CoverTagsUITests
 BookPictureZoomUITests
+BookLinksUITests
