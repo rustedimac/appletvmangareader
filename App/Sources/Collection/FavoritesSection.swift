@@ -46,6 +46,8 @@ private struct FavoritesGrid: View {
             // Rebuild on a new order: LazyVGrid can keep stale cell
             // positions when every item moves at once (a reversal).
             .id(sort)
+            // Every poster here is a favorite: the heart would say nothing.
+            .environment(\.hidesFavoriteMark, true)
     }
 }
 

@@ -23,6 +23,10 @@ private struct PosterWidthKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    /// The Favorites grid, where every poster is a favorite, leaves out the
+    /// favorite heart (2026-12-13).
+    @Entry var hidesFavoriteMark = false
+
     /// Poster width for `SeriesPoster`. Grids set it from the profile's
     /// poster size (`GridDensity`), and so do shelves.
     var posterWidth: CGFloat {
@@ -38,6 +42,7 @@ extension EnvironmentValues {
 struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
+    @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
     let series: SeriesSummary
     var showsServer = false
     /// Home: a line under the title says where the series lives, the
@@ -292,10 +297,11 @@ struct SeriesPoster: View {
             #endif
     }
 
-    /// Settings > Posters > Show Favorite Mark, and the series is one of
-    /// this profile's favorites (a guest has none).
+    /// Settings > Posters > Show Favorite Mark, the series is one of this
+    /// profile's favorites (a guest has none), and this isn't the
+    /// Favorites grid.
     private var showsFavoriteMark: Bool {
-        model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
+        !hidesFavoriteMark && model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
     }
 
     /// What VoiceOver reads for the poster: the title, then the line under

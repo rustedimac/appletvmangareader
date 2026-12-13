@@ -3,7 +3,8 @@ import XCTest
 /// Favorites carry a heart in their cover's top-left corner (John,
 /// 2026-12-13). `-demoFavorites` favorites "Demo Kavita" series 1–4; the
 /// rest of the library isn't. Checked in the Library grid in both
-/// orientations, where favorites and other series sit side by side.
+/// orientations, where favorites and other series sit side by side; the
+/// Favorites screen itself leaves the heart out.
 final class FavoriteMarkUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -27,6 +28,16 @@ final class FavoriteMarkUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(1)
         checkHearts("landscape")
+    }
+
+    /// The Favorites grid leaves the heart out: every poster there is one.
+    func testNoHeartOnTheFavoritesScreen() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-uiTestingTab", "favorites"]
+        app.launch()
+        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(slow: 15), "No favorites:\n\(app.debugDescription)")
+        sleep(1)
+        XCTAssertEqual(app.frames(withIdentifierPrefix: "poster.favorite.").count, 0, "A heart on the Favorites screen")
     }
 
     // MARK: Helpers
