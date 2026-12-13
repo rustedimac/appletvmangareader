@@ -104,6 +104,14 @@ profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
 With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
 Each profile's own import ticks (Library tab) still apply on top.
 
+Libraries and categories can be marked **Adult**
+(`ContentRules.adultCategories`, the second section in `CategoryLevelsView`),
+for adult libraries whose books carry no age rating. `ContentRules.levels(server:under:)`
+gives each Adult one the profile's age-limit level when the limit is below
+X18+, so `AppState.contentFilter(profile:server:)` hides or blurs it like an
+X18+ series. `AppState.topShelfFilter` hides every Adult library or category
+whoever is active, even a profile with no limits.
+
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
 `CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`

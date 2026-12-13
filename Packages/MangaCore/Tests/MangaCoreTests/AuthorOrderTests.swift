@@ -168,4 +168,16 @@ final class AuthorOrderTests: XCTestCase {
         XCTAssertEqual(SampleLibraryServer.authors(for: 1).count, 1)
         XCTAssertNotEqual(SampleLibraryServer.authors(for: 1), ["Demo Author"])
     }
+
+    /// A feed whose next link points back at itself repeats the same page:
+    /// loading stops after a page with nothing new instead of looping.
+    func testWholeCategoryStopsWhenAPageRepeats() async throws {
+        var calls = 0
+        let result = try await WholeCategory.load(maxItems: 500, pageSize: 2) { _, _ in
+            calls += 1
+            return Paged(items: [self.series(1, "A", nil), self.series(2, "B", nil)], hasMore: true)
+        }
+        XCTAssertEqual(result.series.map(\.title), ["A", "B"])
+        XCTAssertEqual(calls, 2)
+    }
 }
