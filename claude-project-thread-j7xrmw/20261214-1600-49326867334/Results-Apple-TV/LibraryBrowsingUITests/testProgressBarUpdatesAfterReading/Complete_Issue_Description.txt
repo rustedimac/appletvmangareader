@@ -1,0 +1,32 @@
+Failed to get matching snapshot: No matches found for Elements matching predicate '"chapter.1-4" IN identifiers' from input {(
+    Button, label: 'Home',
+    Button, label: 'Library',
+    Button, label: 'Collection',
+    Button, label: 'Search',
+    Button, label: 'Settings',
+    Button, identifier: 'series.cover', label: 'Cover of Ember Chronicles 1',
+    Button, identifier: 'series.title', label: 'Ember Chronicles 1',
+    Button, identifier: 'series.author.Demo Author', label: 'Demo Author',
+    Button, identifier: 'series.location', label: 'Demo Kavita · All Series',
+    Button, identifier: 'series.synopsis', label: 'A generated demo series used to try out the app without a server. Number 1 of 90. Each one has a few short chapters of drawn test pages, so the paged and vertical readers, bookmarks, reading progress and the library's sort and filter options can all be tried before a real server is set up.', value: collapsed,
+    Button, identifier: 'series.continue', label: 'Continue Chapter 4',
+    Button, identifier: 'series.favorite', label: 'Favorite', value: off,
+    Button, identifier: 'series.sort', label: 'Oldest First',
+    Button, identifier: 'series.more',
+    Button, identifier: 'series.tag.Comedy', label: 'Comedy',
+    Button, identifier: 'series.tag.Demo', label: 'Demo',
+    Button, identifier: 'chapter.1-1', label: 'Chapter 1, Nov 14, 2023, Read', value: read, Selected,
+    Button, identifier: 'chapterOptions.1-1', label: 'Options for Chapter 1',
+    Button, identifier: 'chapter.1-2', label: 'Chapter 2, Nov 14, 2023, Read', value: read, Selected,
+    Button, identifier: 'chapterOptions.1-2', label: 'Options for Chapter 2',
+    Button, identifier: 'chapter.1-3', label: 'Chapter 3, Nov 14, 2023, Read', value: read, Selected,
+    Button, identifier: 'chapterOptions.1-3', label: 'Options for Chapter 3'
+)}
+Possibly caused by runtime issues:
+Automation type mismatch: computed Button from legacy attributes vs PopUpButton from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 14;
+    "XC_kAXXCAttributeElementBaseType" = NSObject;
+    "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
+    "XC_kAXXCAttributeTraits" = 1108101562369;
+}
+See test report attachments for more detail.
