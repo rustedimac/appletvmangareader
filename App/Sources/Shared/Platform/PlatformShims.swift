@@ -212,7 +212,8 @@ extension View {
     /// Search, 2026-12-01), so a screen whose actions can all be hidden
     /// says when.
     /// `showsMark` draws the ato。 mark in the title's place (Home: the
-    /// mockup's tab rule, the top row never repeats the tab's name).
+    /// mockup's tab rule, the top row never repeats the tab's name); tab
+    /// roots only, it ignores `titled`'s small-title style.
     @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
                                                showsActions: Bool = true, showsMark: Bool = false,
                                                @ViewBuilder actions: () -> Actions) -> some View {
@@ -511,7 +512,8 @@ private struct BarTitleLabel: View {
     /// The ato。 mark where the title would be, its "a" on the content
     /// line. The hidden title sets the row's height, so the bar row and
     /// the other tabs' titles line up exactly as before. VoiceOver says
-    /// "Ato Reader" (the app-name rule).
+    /// "Ato Reader, Home" (the app-name rule, then the screen). The mark
+    /// stays 26 pt at every text size, like the logo elsewhere.
     private var mark: some View {
         let width = Self.markHeight * AtoMark.aspect
         return Text(title).font(.largeTitle.bold()).fixedSize().hidden()
@@ -520,6 +522,7 @@ private struct BarTitleLabel: View {
                 .frame(width: width, height: Self.markHeight))
             .accessibilityElement()
             .accessibilityLabel(AppName.spoken)
+            .accessibilityValue(title)
             .accessibilityAddTraits([.isHeader, .isStaticText])
             .accessibilityIdentifier("browseBar.title")
     }
