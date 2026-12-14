@@ -469,6 +469,23 @@ final class LargeScreenLayoutUITests: XCTestCase {
         }
     }
 
+    /// Home's Pick Up Again row: series left 70 and 100 days ago, on the
+    /// other rows' leading line, and Customize Home can hide it.
+    func testPickUpAgainRowOnHome() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoPickUpAgain"])
+        let shelf = app.staticTexts["shelf.pickUpAgain"], updated = app.staticTexts["shelf.recentlyUpdated"]
+        XCTAssertTrue(updated.waitForExistence(slow: 15), "Home never loaded")
+        XCTAssertTrue(shelf.exists, "No Pick Up Again row:\n\(app.debugDescription)")
+        XCTAssertLessThan(shelf.frame.minY, updated.frame.minY, "Pick Up Again should come before Recently Updated")
+        XCTAssertEqual(shelf.frame.minX, updated.frame.minX, accuracy: 0.5, "Pick Up Again is off the rows' leading line")
+        keep("home-pick-up-again-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("home-pick-up-again-landscape")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     private func keep(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
