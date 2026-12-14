@@ -5,11 +5,14 @@ extension View {
     /// Shows the Look Up panel for a reader (docs/LOOKUP.md): a side panel
     /// when the window is wide (a sideways iPhone or iPad); otherwise a
     /// bottom sheet on iPhone and a bottom panel across an upright iPad.
-    ///
-    /// Also the cue that Look Up is on: a Look Up button at the top of the
-    /// page (below the bars while they show) that turns it off.
-    func readerLookup(session: ReaderSession?, chromeVisible: Bool = false) -> some View {
-        modifier(ReaderLookupPresentation(session: session, chromeVisible: chromeVisible))
+    func readerLookup(session: ReaderSession?) -> some View {
+        modifier(ReaderLookupPresentation(lookup: session?.lookup, session: session))
+    }
+
+    /// The same panel for Look Up outside the reader (Camera Look Up): no
+    /// pages to follow, no series setting.
+    func lookupPanel(_ lookup: LookupSession?) -> some View {
+        modifier(ReaderLookupPresentation(lookup: lookup, session: nil))
     }
 }
 
@@ -42,8 +45,10 @@ enum LookupPanelMetrics {
 }
 
 private struct ReaderLookupPresentation: ViewModifier {
+    let lookup: LookupSession?
+    /// The reader, when Look Up is a reader's: the panel follows its pages,
+    /// chapter and language setting.
     let session: ReaderSession?
-    let chromeVisible: Bool
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var size: CGSize = .zero
@@ -54,7 +59,6 @@ private struct ReaderLookupPresentation: ViewModifier {
     /// moves when it lifts (true when it was already shifted then).
     @State private var pendingShift: Bool?
 
-    private var lookup: LookupSession? { session?.lookup }
     private var presented: Bool { lookup?.isPanelPresented ?? false }
     private var side: Bool { LookupPanelMetrics.usesSidePanel(size: size) }
     /// An upright regular-width window (iPad): the system would show the
@@ -132,7 +136,8 @@ private struct ReaderLookupPresentation: ViewModifier {
         }
         .onChange(of: session?.visiblePages) { _, _ in pagesChanged() }
         .onChange(of: session?.settings.lookUpLanguage, initial: true) { _, language in
-            lookup?.languageSetting = language ?? LookupLanguage.device
+            guard let language else { return }
+            lookup?.languageSetting = language
         }
         .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
     }

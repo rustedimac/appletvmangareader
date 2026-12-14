@@ -155,16 +155,21 @@ private struct ListCover: View {
     }
 }
 
-/// One list's page: its name and count, the sort row with Shuffle, and the
-/// series as posters (or rows, following the profile's layout). Blurred
-/// series are drawn blurred; Hidden ones aren't here at all. Holding a
-/// poster offers Add to List, where unticking this list removes it.
+/// One list's page: its name and count, Start Reading, the sort row with
+/// Shuffle, and the series as posters (or rows, following the profile's
+/// layout). Blurred series are drawn blurred; Hidden ones aren't here at
+/// all. Holding a poster offers Move (in List Order) and Remove from List;
+/// on iPhone and iPad, More > Reorder lists the series to drag. A smart
+/// list shows its rules under the count instead, and its series are the
+/// Favorites that match, so it has none of those.
 struct ListPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let id: UUID
     @State private var prompt: ListNamePrompt?
     @State private var confirmsDelete = false
+    @State private var starting: PlayRequest?
+    @State private var reordering = false
 
     var body: some View {
         ScrollView(.vertical) {
@@ -174,13 +179,10 @@ struct ListPage: View {
                         .listNamePrompt($prompt)
                     let series = model.listSeries(id)
                     if series.isEmpty {
-                        BrowseMessage(title: list.items.isEmpty ? "Nothing in this list yet" : "Nothing to show",
-                                      message: list.items.isEmpty
-                                          ? "Open a series and choose Add to List, or hold a poster anywhere in the app."
-                                          : "The series in this list are hidden for this profile.",
-                                      systemImage: "list.bullet.rectangle")
+                        emptyMessage(list)
                             .emptyStateFocus()
                     } else {
+                        startRow
                         ListSortBar(id: id)
                         ListGrid(id: id, series: series)
                     }
@@ -190,6 +192,18 @@ struct ListPage: View {
         }
         .screenMargins()
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
+        // Newly Updated and Newly Added need fresh server dates.
+        .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
+        .fullScreenCover(item: $starting) { request in
+            PlayReaderView(series: request.series)
+                // Dark like the reader it opens; black, because tvOS gives
+                // a full-screen cover no background of its own.
+                .background(Color.black.ignoresSafeArea())
+                .environment(\.colorScheme, .dark)
+        }
+        #if os(iOS)
+        .navigationDestination(isPresented: $reordering) { ListReorderPage(id: id) }
+        #endif
         .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
                 dismiss()
@@ -199,6 +213,40 @@ struct ListPage: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The series stay in your libraries and in Favorites.")
+        }
+    }
+
+    @ViewBuilder private func emptyMessage(_ list: ReadingList) -> some View {
+        if list.isSmart && !model.smartListHasMatches(id) {
+            BrowseMessage(title: "No favorites match",
+                          message: "This smart list shows your favorites that match its rules. A new favorite joins once its series page has loaded.",
+                          systemImage: "list.bullet.rectangle")
+        } else if !list.isSmart && list.items.isEmpty {
+            BrowseMessage(title: "Nothing in this list yet",
+                          message: "Open a series and choose Add to List, or hold a poster anywhere in the app.",
+                          systemImage: "list.bullet.rectangle")
+        } else {
+            BrowseMessage(title: "Nothing to show",
+                          message: "The series in this list are hidden for this profile.",
+                          systemImage: "list.bullet.rectangle")
+        }
+    }
+
+    /// Start Reading: the first series in the list's sort, at the chapter
+    /// its Continue button would open, like a playlist's Play.
+    @ViewBuilder private var startRow: some View {
+        if let first = model.listStartSeries(id) {
+            ActionRow {
+                Button {
+                    starting = PlayRequest(series: first)
+                } label: {
+                    Label("Start Reading", panelImage: "play.fill")
+                        .actionButtonSizing()
+                }
+                .accessibilityIdentifier("list.start")
+                .accessibilityValue(first.ref.seriesID)
+            }
+            .padding(.top, platformValue(tv: Space.m, touch: Space.s))
         }
     }
 
@@ -217,6 +265,14 @@ struct ListPage: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .accessibilityIdentifier("list.count")
+                if let rules = list.rules {
+                    Text(rules.summary)
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .fullTextWraps(2)
+                        .fullTextMenu(rules.summary)
+                        .accessibilityIdentifier("list.rules")
+                }
             }
             Spacer(minLength: Space.s)
             Menu {
@@ -232,6 +288,18 @@ struct ListPage: View {
                     Label("Duplicate", panelImage: "plus.square.on.square")
                 }
                 .accessibilityIdentifier("list.more.duplicate")
+                startReadingPicker
+                #if os(iOS)
+                // Apple TV moves series from their hold menu.
+                if !list.items.isEmpty {
+                    Button {
+                        reordering = true
+                    } label: {
+                        Label("Reorder", panelImage: "arrow.up.arrow.down")
+                    }
+                    .accessibilityIdentifier("list.more.reorder")
+                }
+                #endif
                 Button(role: .destructive) {
                     confirmsDelete = true
                 } label: {
@@ -249,6 +317,25 @@ struct ListPage: View {
         }
         .padding(.top, platformValue(tv: 20, touch: Space.s))
         .tvFocusSection()
+    }
+
+    /// More > Start Reading: whether Start Reading passes over finished
+    /// series on this list, or follows Settings > Lists (Use Default, which
+    /// says what the default is).
+    private var startReadingPicker: some View {
+        Picker(selection: Binding(get: { model.listOwnSkipsFinished(id) },
+                                  set: { skips in
+                                      let model = self.model, id = self.id
+                                      Task { @MainActor in model.setListSkipsFinished(skips, list: id) }
+                                  })) {
+            Text("Use Default (\(model.listDefaultSkipsFinished ? "Skip" : "Include"))").tag(Bool?.none)
+            Text("Skip Finished Series").tag(Bool?.some(true))
+            Text("Include Finished Series").tag(Bool?.some(false))
+        } label: {
+            Label("Start Reading", panelImage: "play.fill")
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("list.more.startReading")
     }
 }
 
@@ -283,12 +370,13 @@ struct ListSortBar: View {
 
     var body: some View {
         let sort = model.listSort(id)
+        let smart = model.readingList(id)?.isSmart ?? false
         HStack(spacing: platformValue(tv: Space.l, touch: Space.m)) {
             Menu {
                 Picker("Sort", selection: Binding(get: { sort.key },
                                                   set: { key in change { $0.key == key ? $0 : $0.selecting(key) } })) {
-                    ForEach(ReadingListSortKey.allCases) { key in
-                        Text(key.title).tag(key)
+                    ForEach(ReadingListSortKey.offered(smart: smart)) { key in
+                        Text(key.title(smart: smart)).tag(key)
                     }
                 }
                 if model.listHasOwnSort(id) {
@@ -301,7 +389,7 @@ struct ListSortBar: View {
                     .accessibilityIdentifier("list.sort.default")
                 }
             } label: {
-                Label("Sort: \(sort.key.title)", panelImage: "chevron.up.chevron.down")
+                Label("Sort: \(sort.key.title(smart: smart))", panelImage: "chevron.up.chevron.down")
                     .font(.callout)
                     .lineLimit(1) // full-text: fixed label
             }
@@ -347,3 +435,39 @@ struct ListSortBar: View {
         Task { @MainActor in model.setListSort(change(model.listSort(id)), list: id) }
     }
 }
+
+#if os(iOS)
+/// More > Reorder on a list's page (iPhone and iPad): the list's series as
+/// rows to drag, in List Order the way the list shows it. A move puts the
+/// list in List Order. Series the profile can't see aren't listed and keep
+/// their places.
+struct ListReorderPage: View {
+    @Environment(AppModel.self) private var model
+    let id: UUID
+
+    var body: some View {
+        let rows = model.listReorderRows(id)
+        List {
+            Section {
+                ForEach(rows.series, id: \.ref) { series in
+                    Text(series.title)
+                        .accessibilityIdentifier("list.reorder.row.\(series.ref.seriesID)")
+                }
+                .onMove { from, to in
+                    guard let from = from.first else { return }
+                    model.dragInList(id, from: from, to: to)
+                }
+            } footer: {
+                SettingsFooter(LocalizedStringKey(rows.ascending
+                    ? "Drag to change the order. The list shows it with Sort set to List Order."
+                    : "Drag to change the order. The list shows it last to first, with Sort set to List Order."))
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+        .accessibilityIdentifier("list.reorder")
+        .accessibilityValue(rows.series.map(\.ref.seriesID).joined(separator: ","))
+        .navigationTitle("Reorder") // pinned-header-ok: iOS title lives in the bar
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+#endif

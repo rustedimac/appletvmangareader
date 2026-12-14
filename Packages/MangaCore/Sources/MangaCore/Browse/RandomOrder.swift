@@ -7,15 +7,8 @@ import Foundation
 /// list locally: the same seed always gives the same order, so scrolling,
 /// paging and coming back keep it; reshuffling picks a new seed.
 ///
-/// Limitation: it loads the whole category first (`maxItems` series, a few
-/// requests for a big Kavita library). Past `maxItems` only the first
-/// `maxItems` titles are shuffled.
+/// It loads the whole category first (`WholeCategory`).
 public enum RandomOrder {
-    /// Enough for big libraries; ~15 requests at `loadPageSize`.
-    public static let maxItems = 3000
-    /// Page size used to load the category before shuffling.
-    public static let loadPageSize = 200
-
     /// A fresh seed for a new shuffle.
     public static func newSeed() -> UInt64 {
         UInt64.random(in: 1...UInt64.max)
@@ -34,17 +27,6 @@ public enum RandomOrder {
     /// Series shuffled by `seed`.
     public static func shuffled(_ series: [SeriesSummary], seed: UInt64) -> [SeriesSummary] {
         shuffled(series, seed: seed) { $0.ref.storageKey }
-    }
-
-    /// The category's series, loaded a page at a time in title order with
-    /// `fetch(page, pageSize)` (pages count from 1), then shuffled by
-    /// `seed`. `truncated` is true when the category had more than
-    /// `maxItems`.
-    public static func load(seed: UInt64, maxItems: Int = maxItems, pageSize: Int = loadPageSize,
-                            fetch: (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>)
-        async throws -> (series: [SeriesSummary], truncated: Bool) {
-        let all = try await WholeCategory.load(maxItems: maxItems, pageSize: pageSize, fetch: fetch)
-        return (shuffled(all.series, seed: seed), all.truncated)
     }
 
     /// One page (from 1) of an already shuffled list.

@@ -79,11 +79,13 @@ final class SmartListRulesTests: XCTestCase {
           {"comparison":"is"}
         ]}
         """
-        // One rule without a field can't be read, which costs the rules array, not the list.
+        // A rule without a field can't be read, which costs that rule only
+        // (a rule from a newer build has a field, so it is never lost this
+        // way; see below).
         let broken = try JSONDecoder().decode(SmartListRules.self, from: Data(json.utf8))
         XCTAssertEqual(broken.match, .all)
         XCTAssertNil(broken.limit)
-        XCTAssertTrue(broken.rules.isEmpty)
+        XCTAssertEqual(broken.rules.map(\.field.rawValue), ["publisher", "genre"])
 
         let newer = """
         {"match":"all","rules":[{"field":"publisher","comparison":"startsWith","values":["North"]},

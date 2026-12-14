@@ -635,6 +635,14 @@ Posters (`SeriesPoster`):
   The unread tag is as wide as its digits, with phone-sized type and padding
   on iPhone/iPad (`PosterTagStyle`), never the TV sizes.
   `PosterLayoutUITests` checks the title rules.
+- A favorite (this profile's) carries a white heart on the same square tag
+  in the top-left corner, `PosterTagStyle.inset` from the edges, opposite
+  the unread count or check (John, 2026-12-13). It sits over a blurred
+  cover too, and VoiceOver reads "Favorite" first in the poster's value.
+  The Favorites grid, Home's Favorites row and its See All leave it out
+  (`hidesFavoriteMark`): every poster there is one.
+  Settings › Posters → Show Favorite Mark (on by default) turns it off.
+  `FavoriteMarkUITests` checks it.
 
 With Show Percentage Read on, a started poster carries its percentage
 ("40%", from `PosterBadges.percentText`, never "0%" once something is read or
@@ -884,10 +892,29 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   inside its platter, on top of the system button padding.
 - Buttons side by side are the **same height**. An icon-only button beside a
   text button uses `.lineHeightLabel()`, which gives the icon one text line's
-  height plus the inset. On iPhone and iPad, where the neighbours have no
-  extra inset (the series page's Favorite, Oldest First and "…"), the icon's
-  label holds hidden, zero-width copies of the neighbours' labels, so the
-  capsules match to the point (`LargeScreenLayoutUITests`).
+  height plus the inset. On the iPhone and iPad series page Continue
+  (`SeriesPrimaryButtonStyle`, a capsule) and the round download button
+  beside it are both the 44 pt target height (`LargeScreenLayoutUITests`).
+- **Series page actions (iPhone and iPad; John, 2026-12-04)**: Favorite (a
+  heart) and the "…" menu (Mark Series as Read / Unread, Tracking) sit in
+  the top bar, not on the page. Under the cover: Continue, taking the line
+  on a phone, and the round download button. The chapter order is a menu at
+  the trailing end of the Chapters line, its glyph over the rows' download
+  marks. Shapes drawn by hand follow the one radius rule: buttons and tags
+  are capsules or circles, cover art keeps `Radius.poster`.
+- **Series page backdrop** (`SeriesBackdrop`; John, 2026-12-04): the cover,
+  zoomed in and blurred past recognition, sits behind the top of the page
+  (560 pt from the top of the screen on iPhone and iPad, the whole screen on
+  Apple TV) under a tint of the page color (77 % in Dark, 72 % in Light, blur 60 pt, zoom 1.5x; John, 2026-12-05;
+  the grey lines under the title go 50 % toward the title color, so text keeps its
+  contrast on a bright cover) and fades out before the
+  chapter list. It scrolls away with the page. Reduce Transparency, or no
+  cover, shows the plain page.
+- **Tags on the series page**: one line, as many as fit and three at most,
+  then "+N" (tint text on iPhone and iPad, a chip on Apple TV) that brings
+  in the rest with "Less" after them. On iPhone the line sits beside the
+  cover, under the title block. Apple TV always shows the authors (link text
+  at the start of the detail line), whatever the tag count.
 - **Small trailing controls in a row** (a chapter's download control, a
   reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
@@ -1010,8 +1037,10 @@ app only, no choices panel and no web search (John, 2026-12-04): the
 results, a shelf per server headed "Results for “…”", open on top of the
 series page, so Back returns to it with focus where it was (iPhone and
 iPad open results the same way from their choices). A tag opens
-every series with it on that server, and Back returns the same way. A description
-longer than two lines fades its second line and shows More; a click opens
+every series with it on that server, and Back returns the same way. Past
+three tags a "+N" chip brings in the rest (focus moves to the first of
+them) and turns into "Less". A description
+longer than three lines fades its third line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
 
@@ -1140,8 +1169,10 @@ Menu simply goes back.
   showing "Can't connect" on iPhone), move the status under the subtitle
   (`ViewThatFits`) instead of truncating the title.
 - Status words ("No API key") use `TextStyle.value` on the trailing line
-  (`detail` under a label) and a semantic color (`.orange` for attention,
-  `.red` only for errors).
+  (`detail` under a label) and `AppColor.errorText` for attention and
+  errors, `AppColor.successText` for a check that passed. Never the system
+  `.red` or `.green` for text or a status symbol: they are too light on a
+  light page.
 
 ### Empty, loading and error states
 

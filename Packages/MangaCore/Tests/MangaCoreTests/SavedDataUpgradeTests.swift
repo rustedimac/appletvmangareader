@@ -182,13 +182,38 @@ enum SavedFormats {
         "appstate-v1-2026-12-09-content-levels",
         // Adds the Home layout's `seeAllLayout` (See All as a list, John
         // 2026-12-08), and Server Name Off where "On Cover" was (removed
-        // that day). Built on the content-levels fixture, so the newest
-        // covers everything.
+        // that day). Built on the content-levels fixture.
         "appstate-v1-2026-12-12-see-all-list",
         // Adds the shared `contentRules`' `adultCategories` (a library
         // marked Adult in Content & PIN). Built on the see-all-list
-        // fixture, so the newest covers everything.
+        // fixture.
         "appstate-v1-2026-12-12-adult",
+        // Adds browse's `showsFavoriteMark` (Show Favorite Mark: a heart on
+        // favorites' posters, saved only when off). Built on the adult
+        // fixture.
+        "appstate-v1-2026-12-13-favorite-mark",
+        // Adds `serverAddedAt` and `latestChapterAt` to series summaries
+        // (the Newly Added and Newly Updated sorts of Favorites and Lists)
+        // on a favorite and a listed series. Built on the favorite-mark
+        // fixture.
+        "appstate-v1-2026-12-12-server-dates",
+        // Adds a favorite's saved `facts` and a smart list (`rules`).
+        // Built on the server-dates fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-13-smart-lists",
+        // Adds Start Reading's skipsFinished, the profile's default (Settings >
+        // Lists) and one list's own. Built on the smart-lists fixture.
+        "appstate-v1-2026-12-13-start-reading",
+        // Adds `direction` and `seriesDirections` to book settings (Book
+        // Direction default and each series' own). Built on the
+        // start-reading fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-book-direction",
+        // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
+        // on the book-direction fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-book-dim-pictures",
+        // Adds Random to the Favorites sort, with its shuffle `seed`. Built
+        // on the book-dim-pictures fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-favorites-random",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -221,6 +246,8 @@ enum SavedFormats {
         "profileData.*.readingLists.lists[].items[].ref",
         "profileData.*.readingLists.lists[].items[].ref.serverID",
         "profileData.*.readingLists.lists[].items[].ref.seriesID",
+        // A smart list rule is known by the field it looks at.
+        "profileData.*.readingLists.lists[].rules.rules[].field",
         "profileData.*.readingLists.series.*.ref", "profileData.*.readingLists.series.*.ref.serverID",
         "profileData.*.readingLists.series.*.ref.seriesID",
         // Where the profile is: without these there is no position.
@@ -352,7 +379,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
-        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .random, ascending: true, seed: 8675310))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
         XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
         XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
@@ -565,6 +592,54 @@ final class SavedDataUpgradeTests: XCTestCase {
         }
     }
 
+    /// The server dates on a saved series (Newly Added, Newly Updated)
+    /// come back after a restart: the summary's own decoder reads them.
+    func testSeriesServerDatesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-server-dates"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let favorite = try XCTUnwrap(data.favorites.first { $0.series.ref.seriesID == "12" })
+        XCTAssertEqual(favorite.series.serverAddedAt, Date(timeIntervalSinceReferenceDate: 780_000_000))
+        XCTAssertEqual(favorite.series.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_000_000))
+        let listed = try XCTUnwrap(data.readingLists?.series["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|31"])
+        XCTAssertEqual(listed.serverAddedAt, Date(timeIntervalSinceReferenceDate: 781_000_000))
+        XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
+    }
+
+    /// A smart list's rules and the details saved with a favorite come
+    /// back after a restart.
+    func testSmartListsSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let list = try XCTUnwrap(data.readingLists?.lists.first { $0.name == "Mysteries" })
+        XCTAssertTrue(list.isSmart)
+        XCTAssertEqual(list.rules?.limit, 25)
+        XCTAssertEqual(list.rules?.rules.map(\.summary), ["Genre is Mystery", "Rating at least 4"])
+        let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
+        XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
+                                          language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
+    /// Favorites in Random order keep their shuffle after a restart.
+    func testFavoritesRandomSurvivesARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-favorites-random"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .random, ascending: true, seed: 8675310))
+    }
+
+    /// Start Reading's choices (Settings > Lists and a list's own) come back
+    /// after a restart.
+    func testStartReadingChoicesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-start-reading"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertFalse(state.readingListDefaultSkipsFinished(profile: me))
+        let lists = state.readingLists(profile: me)
+        let rainy = try XCTUnwrap(lists.first { $0.name == "Rainy Day Rereads" })
+        XCTAssertEqual(rainy.skipsFinished, true)
+        XCTAssertTrue(state.readingListSkipsFinished(rainy.id, profile: me))
+        let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
+        XCTAssertFalse(state.readingListSkipsFinished(other.id, profile: me), "follows the profile's default")
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -572,9 +647,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (state, _) = try decodeState(data)
         // A library's level reaches a filter from `ContentRules` for one
         // server at a time; it's never saved in the filter itself.
+        // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
+        // only in memory (not in its `CodingKeys`); the check below shows
+        // nothing new is written.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
-                          "ContentFilter.mildCategoryLevels"])
+                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))

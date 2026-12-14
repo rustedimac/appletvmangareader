@@ -147,19 +147,66 @@ extension AppModel {
         update { $0.setFavoritesSort(sort, profile: profile) }
     }
 
+    /// Shuffle: Random order with a new seed. iPhone and iPad offer Undo,
+    /// which brings back the order before it (Apple TV has no Undo bar; a
+    /// shuffle there is put back by picking the sort again).
+    func shuffleFavorites() {
+        let profile = activeProfile.id
+        let before = favoritesSort
+        update { $0.shuffleFavorites(profile: profile) }
+        guard !Platform.isTV else { return }
+        undoCenter.post("Favorites shuffled") { [weak self] in
+            self?.setFavoritesSort(before)
+        }
+    }
+
     /// The Favorites tab's series in the profile's chosen order.
     var sortedFavorites: [Favorite] {
         state.sorted(favorites, profile: activeProfile.id)
     }
 
-    /// Reloads series detail for favorites whose "Updated" and "Unread"
+    /// Reloads series detail for favorites whose Newly Updated, Newly Added and Unread
     /// values are missing or more than an hour old, four at a time.
     func refreshStaleFavorites(maxAge: TimeInterval = 3600) async {
         let profile = activeProfile.id
         let stale = state.favoritesNeedingRefresh(profile: profile, maxAge: maxAge)
         guard !stale.isEmpty else { return }
-        let refs = stale.map(\.series.ref)
-        let details = await withTaskGroup(of: SeriesDetail?.self, returning: [SeriesDetail].self) { group in
+        let details = await loadDetails(stale.map(\.series.ref))
+        // Series that failed to load still count as refreshed for a while,
+        // so an offline server isn't asked again on every visit.
+        update { s in
+            for detail in details { s.updateFavorite(from: detail, profile: profile) }
+            for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) {
+                s.markFavoriteRefreshed(f.series.ref, profile: profile)
+            }
+        }
+    }
+
+    /// Reloads series detail for a list's series that aren't favorites
+    /// (favorites refresh with `refreshStaleFavorites`) and weren't
+    /// reloaded in the last hour, while the list is sorted by Newly
+    /// Updated or Newly Added: their saved dates come from when they were
+    /// added or last opened, and a new chapter since would sort wrong.
+    func refreshListDates(_ id: UUID, maxAge: TimeInterval = 3600, now: Date = Date()) async {
+        guard [.latestChapter, .serverAdded].contains(listSort(id).key) else { return }
+        await refreshStaleFavorites(maxAge: maxAge)
+        let profile = activeProfile.id
+        let refs = state.visibleReadingListEntries(id, profile: profile).map(\.series.ref).filter { ref in
+            !isFavorite(ref) && (listedSeriesRefreshedAt[ref].map { now.timeIntervalSince($0) > maxAge } ?? true)
+        }
+        guard !refs.isEmpty else { return }
+        // Asked once an hour even when a server doesn't answer.
+        for ref in refs { listedSeriesRefreshedAt[ref] = now }
+        let details = await loadDetails(refs)
+        guard !details.isEmpty else { return }
+        update { s in
+            for detail in details { s.refreshListedSeriesDates(from: detail, profile: profile) }
+        }
+    }
+
+    /// Series detail for `refs`, four at a time; ones that fail are left out.
+    private func loadDetails(_ refs: [SeriesRef]) async -> [SeriesDetail] {
+        await withTaskGroup(of: SeriesDetail?.self, returning: [SeriesDetail].self) { group in
             var nextIndex = 0
             while nextIndex < min(4, refs.count) {
                 let ref = refs[nextIndex]
@@ -176,14 +223,6 @@ extension AppModel {
                 }
             }
             return loaded
-        }
-        // Series that failed to load still count as refreshed for a while,
-        // so an offline server isn't asked again on every visit.
-        update { s in
-            for detail in details { s.updateFavorite(from: detail, profile: profile) }
-            for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) {
-                s.markFavoriteRefreshed(f.series.ref, profile: profile)
-            }
         }
     }
 }
