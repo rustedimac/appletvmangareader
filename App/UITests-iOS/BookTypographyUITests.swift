@@ -120,8 +120,9 @@ final class BookTypographyUITests: XCTestCase {
 
     /// Character and Word Spacing (John, 2026-12-14): both under Line
     /// Spacing in Layout, applied to the page while the options are open.
+    /// In dark mode, for the pictures.
     func testTextSpacing() {
-        open()
+        open(["-uiTestingAppearance", "dark"])
         pick("theme", "Dark")
         pick("characterSpacing", "Wide")
         pick("wordSpacing", "Wider")
