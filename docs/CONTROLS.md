@@ -173,6 +173,13 @@ book's pictures (tap one to open its page). The slider moves through the
 whole book. Esc closes an open panel first, then the options, then the
 book.
 
+**Pictures** (iPhone and iPad). Text never zooms. A pinch on a picture
+lifts it out of the page and it follows the fingers; let go near its own
+size and it goes back, let go bigger and it stays full screen. Holding a
+finger on a picture, or a double tap on it, opens it full screen too. In
+full screen: pinch, pan, double tap to zoom in or back; a tap, a swipe
+down or Esc puts it back in the page (BOOKS-AND-PDF.md, "Picture zoom").
+
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
 iPhone and iPad the Pages panel shows the chapter you're in (tap it for
