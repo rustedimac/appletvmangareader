@@ -308,6 +308,10 @@ final class ReaderMenuUITests: XCTestCase {
         menu.pick("layout.single")
         wait(menuItem("isDefault"), "exists == false")
         choose("makeDefault")
+        // Apple TV asks first (Set as Default above Cancel).
+        let confirm = app.buttons["reader.menu.makeDefault.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Set as Default didn't ask first")
+        select(confirm, .up)
         wait(menuItem("isDefault"), "exists == true")
         menu.pick("layout.double")
         wait(menuItem("isDefault"), "exists == false")

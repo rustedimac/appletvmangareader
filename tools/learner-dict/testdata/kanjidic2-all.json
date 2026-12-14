@@ -86,6 +86,58 @@
        {
         "lang": "en",
         "value": "flock"
+       },
+       {
+        "lang": "fr",
+        "value": "rassembler"
+       },
+       {
+        "lang": "fr",
+        "value": "réunir"
+       },
+       {
+        "lang": "fr",
+        "value": "collection"
+       },
+       {
+        "lang": "fr",
+        "value": "grouiller"
+       },
+       {
+        "lang": "fr",
+        "value": "attroupement"
+       },
+       {
+        "lang": "es",
+        "value": "reunir"
+       },
+       {
+        "lang": "es",
+        "value": "coleccionar"
+       },
+       {
+        "lang": "es",
+        "value": "reunirse"
+       },
+       {
+        "lang": "pt",
+        "value": "juntar"
+       },
+       {
+        "lang": "pt",
+        "value": "reunião"
+       },
+       {
+        "lang": "pt",
+        "value": "congregar"
+       },
+       {
+        "lang": "pt",
+        "value": "enxame"
+       },
+       {
+        "lang": "pt",
+        "value": "bando"
        }
       ]
      }
@@ -205,6 +257,42 @@
        {
         "lang": "en",
         "value": "food"
+       },
+       {
+        "lang": "fr",
+        "value": "manger"
+       },
+       {
+        "lang": "fr",
+        "value": "nourriture"
+       },
+       {
+        "lang": "es",
+        "value": "alimento"
+       },
+       {
+        "lang": "es",
+        "value": "comida"
+       },
+       {
+        "lang": "es",
+        "value": "eclipse"
+       },
+       {
+        "lang": "es",
+        "value": "comer"
+       },
+       {
+        "lang": "pt",
+        "value": "comer"
+       },
+       {
+        "lang": "pt",
+        "value": "comida"
+       },
+       {
+        "lang": "pt",
+        "value": "alimento"
        }
       ]
      }
@@ -301,6 +389,54 @@
        {
         "lang": "en",
         "value": "counter for days"
+       },
+       {
+        "lang": "fr",
+        "value": "jour"
+       },
+       {
+        "lang": "fr",
+        "value": "soleil"
+       },
+       {
+        "lang": "fr",
+        "value": "Japon"
+       },
+       {
+        "lang": "fr",
+        "value": "compteur de jours"
+       },
+       {
+        "lang": "es",
+        "value": "día"
+       },
+       {
+        "lang": "es",
+        "value": "solar"
+       },
+       {
+        "lang": "es",
+        "value": "Japón"
+       },
+       {
+        "lang": "es",
+        "value": "sol"
+       },
+       {
+        "lang": "es",
+        "value": "rayo de sol"
+       },
+       {
+        "lang": "pt",
+        "value": "dia"
+       },
+       {
+        "lang": "pt",
+        "value": "sol"
+       },
+       {
+        "lang": "pt",
+        "value": "Japão"
        }
       ]
      }
@@ -389,6 +525,18 @@
        {
         "lang": "en",
         "value": "cat"
+       },
+       {
+        "lang": "fr",
+        "value": "chat"
+       },
+       {
+        "lang": "es",
+        "value": "gato"
+       },
+       {
+        "lang": "pt",
+        "value": "Gato"
        }
       ]
      }
@@ -528,6 +676,58 @@
        {
         "lang": "en",
         "value": "light"
+       },
+       {
+        "lang": "fr",
+        "value": "clair"
+       },
+       {
+        "lang": "fr",
+        "value": "lumière"
+       },
+       {
+        "lang": "es",
+        "value": "luz"
+       },
+       {
+        "lang": "es",
+        "value": "brillo"
+       },
+       {
+        "lang": "es",
+        "value": "claridad"
+       },
+       {
+        "lang": "es",
+        "value": "listo"
+       },
+       {
+        "lang": "es",
+        "value": "inteligente"
+       },
+       {
+        "lang": "es",
+        "value": "claro"
+       },
+       {
+        "lang": "es",
+        "value": "luminoso"
+       },
+       {
+        "lang": "es",
+        "value": "iluminar"
+       },
+       {
+        "lang": "es",
+        "value": "aclarar"
+       },
+       {
+        "lang": "pt",
+        "value": "brilhante"
+       },
+       {
+        "lang": "pt",
+        "value": "luz"
        }
       ]
      }
