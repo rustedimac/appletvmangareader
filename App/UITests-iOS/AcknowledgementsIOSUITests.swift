@@ -10,8 +10,18 @@ final class AcknowledgementsIOSUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        launch()
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func launch(appearance: String? = nil) {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers"]
+        if let appearance { app.launchArguments += ["-uiTestingAppearance", appearance] }
         app.launch()
         XCTAssertTrue(tab("Home").waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
     }
@@ -35,8 +45,9 @@ final class AcknowledgementsIOSUITests: XCTestCase {
     /// rows sat as square strips between loose text, as close to the next
     /// credit as to their own (John, 2026-12-14). Measured on Stroke order,
     /// which has two links and Korean meanings after it. Keeps pictures of
-    /// Dictionary Sources and of the whole page, top to bottom, for
-    /// Screenshots on request (docs/CI.md).
+    /// Dictionary Sources and of the whole page, top to bottom, then of its
+    /// top in Dark, upright and on its side, for Screenshots on request
+    /// (docs/CI.md).
     func testCreditRowsSitWithTheirCredit() {
         openAcknowledgements()
         attachScreenshot("Acknowledgements 01")
@@ -76,6 +87,19 @@ final class AcknowledgementsIOSUITests: XCTestCase {
         XCTAssertTrue(last.exists, "The last credit (Servers) never came on screen")
         scrollUp(0.6)
         attachScreenshot(String(format: "Acknowledgements %02d end", shot + 1))
+
+        // The top of the page in Dark, where a card is closest to the page
+        // in tone, upright and on its side.
+        app.terminate()
+        launch(appearance: "dark")
+        openAcknowledgements()
+        attachScreenshot("Acknowledgements Dark 1")
+        scrollUp(0.6)
+        attachScreenshot("Acknowledgements Dark 2")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(1)  // let the form lay out in the new orientation
+        attachScreenshot("Acknowledgements Dark 3 landscape")
+        XCUIDevice.shared.orientation = .portrait
 
         XCTAssertGreaterThan(between, inside + 8,
                              "Stroke order's links are as close to the next credit (\(between) pt) as to their own words (\(inside) pt): a credit's rows should sit with it, apart from the next")
