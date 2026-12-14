@@ -483,7 +483,8 @@ final class LookupUITests: XCTestCase {
     /// at any point (John, 2026-12-14: it showed the whole character at once,
     /// even after Replay). Slowed to 2 s a stroke so the test can watch it.
     func testStrokeOrderDrawsAndReplays() {
-        launchReader(["-readerLookUp", "1", "-lookupStrokesFixture", Self.strokesFixture, "-lookupStrokeTime", "2"])
+        launchReader(["-readerLookUp", "1", "-lookupStrokesFixture", Self.strokesFixture, "-lookupStrokeTime", "2",
+                      "-uiTestingAppearance", "dark"])
         waitForPage()
         open(spot(.horizontal))
         let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
@@ -512,11 +513,13 @@ final class LookupUITests: XCTestCase {
 
         // Midway: Replay starts again from the first stroke.
         XCTAssertTrue(waitFor(4, timeout: 12), "Didn't get to stroke 4: \(probe.label)")
+        attachScreenshot("stroke-order-midway")
         app.buttons["lookup.kanjiDetail.replay"].tap()
         XCTAssertLessThan(drawn(), 4, "Replay didn't start over: \(probe.label)")
 
         // Finished: Replay draws it again.
         XCTAssertTrue(waitFor(10, timeout: 30), "The drawing never finished: \(probe.label)")
+        attachScreenshot("stroke-order-done")
         app.buttons["lookup.kanjiDetail.replay"].tap()
         XCTAssertLessThan(drawn(), 10, "Replay after the end didn't start over: \(probe.label)")
         XCTAssertTrue(waitFor(10, timeout: 30), "The replay never finished: \(probe.label)")
@@ -527,7 +530,7 @@ final class LookupUITests: XCTestCase {
     /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
     /// kind, with no colour it says nothing about one, and the legend follows.
     func testWordColorsFollowTheSetting() {
-        launchReader(["-readerLookUp", "1"])
+        launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "dark"])
         waitForPage()
         open(spot(.horizontal))
         let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
@@ -541,6 +544,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Word colors: JLPT level"].exists, "Legend still says JLPT level")
         XCTAssertTrue(app.staticTexts["Verb"].exists, "Legend lacks the parts of speech:\n\(app.debugDescription)")
         XCTAssertFalse(app.staticTexts["JLPT N5"].exists, "Legend still lists JLPT levels")
+        attachScreenshot("word-colors-legend-part-of-speech")
         closePanel()
 
         app.terminate()
@@ -648,6 +652,7 @@ final class LookupUITests: XCTestCase {
         legend.tap()
         XCTAssertTrue(element("lookup.words.legendText").waitForExistence(slow: 3), "No word colour legend")
         XCTAssertTrue(app.staticTexts["Word colors: JLPT level"].exists, "Legend title:\n\(app.debugDescription)")
+        attachScreenshot("word-colors-legend-jlpt")
         let outside = app.otherElements["PopoverDismissRegion"]
         if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap() }
         XCTAssertTrue(element("lookup.words.legendText").waitForNonExistence(timeout: 3), "The legend stayed")
