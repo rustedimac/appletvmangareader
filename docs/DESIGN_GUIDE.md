@@ -868,7 +868,10 @@ pages built from a `ScrollView` (Customize Home).
   settings page use `SettingsPicker` and add `.settingsRowsOutsideForm()` to
   the scroll view so its rows fill the width and get the row inset.
 - An On/Off setting: `PanelValueRow(title:isOn:toggle:)`, "On"/"Off" where
-  the chevron would be, flipped by a click (a form uses `Toggle`).
+  the chevron would be, flipped by a click (a form uses `Toggle`). On
+  iPhone and iPad "On"/"Off" is drawn like the pop-up rows' values beside
+  it (`menuValueStyle`): white in the reader's options, the tint elsewhere,
+  never grey, which reads as a disabled setting (John, 2026-12-14).
 - A number you nudge (brightness, contrast, column width, auto-scroll speed,
   text size) keeps its stepper: title above, then − value +. John likes those.
 - Help text goes under the row with `PanelFootnote`, like a form footer.
@@ -1104,21 +1107,34 @@ options drawer, page scrubber, notices, setting choices) use
 Reduce Motion is on. Repeating animations (page timer ring) drop to a slow
 step. Focus and press effects are the system's and need nothing.
 
-#### Chapter finished
+#### Chapter cards
 
-Turning past a chapter's last page on iPhone and iPad shows one dark card
-near the bottom (`ReaderFinishedCard`, the same on every page colour): the
-。 ring (`CompletionRing`, timings in MangaCore `CompletionMotion`),
-"<chapter> finished", "Chapter 3 of 10" and Next. The arc draws for 700 ms
-from 12 o'clock, lands with a small swell and one soft haptic (iPhone), and
-5 to 9 dots fly off. After the last chapter the ring ends in eight fixed
-2.2 pt ticks instead, and the button reads Close Reader.
+Turning past either end of a chapter on iPhone and iPad shows one dark card
+near the bottom (`ReaderChapterCard`, the same on every page colour and at
+both ends; John, 2026-12-14). At the end: the 。 ring (`CompletionRing`,
+timings in MangaCore `CompletionMotion`), "<chapter> finished" and
+"Chapter 3 of 10". At the start: "Start of <chapter>" and "Chapter 3 of 10",
+no ring. Under a hairline, the chapter on the other side, "Next" or
+"Previous" and its title, with an arrow on the side of the screen it lies
+on (`ReadingDirection.screenSide(across:)`): a right-to-left book's next
+chapter is to the left. That row is a signpost, not a button: a swipe or a
+tap zone turns onto the chapter, as from any page, and VoiceOver opens it
+from the row. With nothing on the other side the row reads "No more
+chapters" or "This is the first chapter", and the card offers Close Reader.
+While a card is on screen the top bar is Close and the title only: no
+Bookmark, Annotate or Options.
 
-- The motion is decoration: the words and the button are there from the
-  first frame, and Next, a swipe or a tap zone works at once.
+The arc draws for 700 ms from 12 o'clock, lands with a small swell and one
+soft haptic (iPhone), and 5 to 9 dots fly off. After the last chapter the
+ring ends in eight fixed 2.2 pt ticks instead.
+
+- The motion is decoration: the words are there from the first frame, and a
+  swipe or a tap zone works at once.
 - Reduce Motion: the whole ring, still, from the start; the haptic stays.
 - The ring is flat orange, no glow; the card is dark so it keeps contrast.
 - `-completionSeed <n>` fixes the dots for tests and screenshots.
+- Apple TV keeps its own card (`ChapterTransitionCard`), which names where
+  the next press goes.
 
 ### Buttons
 
@@ -1537,7 +1553,11 @@ fixed translucent fill for chrome; those ignore every one of those settings.
   (48 pt), their sides on the content margin line (16 / 20 pt). End buttons
   sit 2 pt from the capsule's end, concentric with it; a bar that ends in
   text keeps 16 pt. Buttons sit edge to edge (each target has its own
-  slack). The top bar starts 4 pt under the status bar; the bottom bar sits
+  slack). Top bar: Close, then the series title over the chapter's number
+  and title (`ReaderTitle.chapterLine`, "Chapter 12: The Pier" when the
+  title lacks the number) and the time left, then Bookmark and Annotate;
+  on an iPad wide enough the series and chapter share one line. The top
+  bar starts 4 pt under the status bar; the bottom bar sits
   just above the home indicator, not a whole safe area above it. Bottom
   bar: Play, Pages, slider (small 14 pt thumb in a 44 pt touch strip; the
   system thumb doesn't shrink with `controlSize`), page counter sized for

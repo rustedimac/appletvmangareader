@@ -73,6 +73,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// Reader Options at the bottom bar's right end instead of the top
     /// bar's; the bottom bar must place the button `bottom` is given.
     var optionsAtBottom: Bool = false
+    /// False: no Reader Options in the top bar (a chapter's start and end
+    /// cards, John, 2026-12-14). The bottom bar may still place it.
+    var showsOptions: Bool = true
     /// A panel that slides up above the bottom bar (the Pages panel), or
     /// nil. The bars stay, so the button that opened it can close it.
     var panel: AnyView? = nil
@@ -145,7 +148,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     }
 
     /// The top bar. iOS 26 (the Look, like the system's own bars): three
-    /// glass shapes 10 pt apart, Close in a circle, the chapter and series
+    /// glass shapes 10 pt apart, Close in a circle, the series and chapter
     /// in a capsule, and the buttons in a capsule. Close's glyph sits over
     /// Play's and the last button's over Options', as before. Older: one
     /// edge-to-edge bar.
@@ -230,8 +233,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     }
 
     private var hasTrailingButtons: Bool {
-        annotationButtons != nil || isBookmarked != nil || isAnnotating != nil || !optionsAtBottom
+        annotationButtons != nil || isBookmarked != nil || isAnnotating != nil || optionsInTopBar
     }
+
+    private var optionsInTopBar: Bool { showsOptions && !optionsAtBottom }
 
     /// Bookmark (or Undo, Redo and Layers while annotating), Annotate, and
     /// Options when it isn't in the bottom bar.
@@ -253,10 +258,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .accessibilityAddTraits(isAnnotating ? .isSelected : [])
                 .disabled(!annotateEnabled)
         }
-        if !optionsAtBottom { optionsButton }
+        if optionsInTopBar { optionsButton }
     }
 
-    /// The chapter and, smaller, the series and time left. Tap for both in
+    /// The series and, smaller, the chapter and time left. Tap for both in
     /// full in a small popover under it (John, 2026-11-29: long titles end
     /// in "…"). Not a Button: a button merges its label for accessibility,
     /// and the time left needs to stay its own element. On iPad the two
@@ -343,7 +348,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     }
 
     private var endsInButton: Bool {
-        !optionsAtBottom || isBookmarked != nil || isAnnotating != nil || annotationButtons != nil
+        optionsInTopBar || isBookmarked != nil || isAnnotating != nil || annotationButtons != nil
     }
 
     /// Reader Options and its panel: a half-height sheet on an upright
