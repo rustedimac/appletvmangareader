@@ -117,9 +117,12 @@ struct ShareCardBracket: View {
     }
 }
 
-/// The ato。 mark (v6.40 lettering and ring, the lockup's own spacing) in
-/// ivory with the orange ring, sized to the frame it's given.
+/// The ato。 mark (v6.40 lettering and ring, the lockup's own spacing),
+/// sized to the frame it's given: ivory with the orange ring (`.dark`, for
+/// a dark ground) or the `_LIGHT` masters (`.light`).
 struct AtoMark: View {
+    var palette: LaunchSplashMotion.Palette = .dark
+
     /// Width over height of the mark.
     static var aspect: CGFloat { bounds.height > 0 ? bounds.width / bounds.height : 2.4 }
 
@@ -132,7 +135,7 @@ struct AtoMark: View {
             c.translateBy(x: (size.width - b.width * s) / 2, y: (size.height - b.height * s) / 2)
             c.scaleBy(x: s, y: s)
             c.translateBy(x: -b.minX, y: -b.minY)
-            let colors = LaunchSplashMotion.Colors(.dark)
+            let colors = LaunchSplashMotion.Colors(palette)
             c.fill(Self.letters, with: .color(colors.lettering), style: FillStyle(eoFill: true))
             var ring = c
             ring.translateBy(x: Self.ringAt.x, y: Self.ringAt.y)
