@@ -53,16 +53,7 @@ struct MangaReaderApp: App {
                 if ReaderDemo.isEnabled {
                     ReaderDemo.RootView()
                 } else {
-                    #if os(iOS)
-                    // TEMPORARY (SearchProbe): a bare search page instead of the app.
-                    if SearchProbe.isBare {
-                        SearchProbeBareView()
-                    } else {
-                        RootView()
-                    }
-                    #else
                     RootView()
-                    #endif
                 }
                 #endif
             }
@@ -71,10 +62,6 @@ struct MangaReaderApp: App {
             // Settings > Display > Appearance: Automatic (the device's Light
             // or Dark setting), Light or Dark, on every platform.
             .followsAppAppearance()
-            #if os(iOS)
-            // TEMPORARY (SearchProbe): the probe's log on screen.
-            .searchProbeChrome()
-            #endif
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudSync.syncNow() }

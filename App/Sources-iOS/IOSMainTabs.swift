@@ -170,8 +170,7 @@ struct IOSMainTabs: View {
                 Label("Settings", panelImage: "gearshape")
             }
             .accessibilityIdentifier("tab.settings")
-            // TEMPORARY (SearchProbe): `norole` drops the search role.
-            Tab(value: "search", role: SearchProbe.dropsSearchRole ? nil : .search) {
+            Tab(value: "search", role: .search) {
                 screen("search") { SearchView() }
             } label: {
                 Label("Search", panelImage: "magnifyingglass")
