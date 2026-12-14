@@ -552,7 +552,9 @@ final class LookupUITests: XCTestCase {
         attachScreenshot("raised-page-backdrop")
         let raised = column(in: shot, window: frame)
         // Down the left edge, bottom 150 pt: colour every 6 pt, at rest and raised.
-        print("Raised page backdrop, page top \(restTop) pt at rest, shift \(restTop - page.frame.minY) pt\n  rest:   \(atRest)\n  raised: \(raised)")
+        let probe = element("lookup.presentation.probe")
+        let layout = probe.exists ? probe.label : "no probe"
+        print("Raised page backdrop, page top \(restTop) pt at rest, moved \(restTop - page.frame.minY) pt (\(layout))\n  rest:   \(atRest)\n  raised: \(raised)")
         if !element("lookup.panel").frame.contains(corner),
            let rest = pixel(at: corner, in: restShot, window: frame),
            let now = pixel(at: corner, in: shot, window: frame) {

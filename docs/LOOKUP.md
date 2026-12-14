@@ -77,8 +77,9 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
     sideways): a 380 pt side panel on the right, with a close button.
   - When the sheet or bottom panel would cover the held bubble, the page
     moves up just enough to clear it (never past the top of the screen).
-    The reader's page background fills the strip it leaves at the bottom,
-    so the screen behind the reader never shows there (John, 2026-12-14).
+    While the panel is up, the reader's page background fills the screen
+    behind the page, so the screen behind the reader never shows below a
+    raised page (John, 2026-12-14).
 - In the panel: tap a word chip to see its card; **Could also be** offers
   the other dictionary entries the printed form can be (分かって: 分かる or
   分かつ). **Speak** reads the sentence or the word with the chosen
