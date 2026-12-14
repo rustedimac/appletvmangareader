@@ -59,7 +59,8 @@ final class ScreenMarginsUITests: XCTestCase {
     private func checkBrowseScreens() {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
-        checkLeadingEdge(title: "Home", content: { snap in
+        // Home's title is the ato。 mark, read as "Ato Reader".
+        checkLeadingEdge(title: "Ato Reader", content: { snap in
             Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
         })
 
