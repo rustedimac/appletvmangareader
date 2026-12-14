@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ReaderChapterCardUITests ReaderScreensDarkUITests ReaderTimeLeftTouchUITests/testSeriesFirstThenChapterAndTimeLeft
+Commit: 4462bff8bb025ac168ee48311ca1c36b1e215880
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49404819044
+Tests passed: no (exit 65)
