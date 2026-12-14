@@ -185,7 +185,7 @@ struct DeepLinkView: View {
                 // On Deck card it read as a white card).
                 loading
                     .background { Color.black.ignoresSafeArea() }
-                    .readerDarkAppearance()
+                    .environment(\.colorScheme, .dark)
             } else {
                 loading
             }

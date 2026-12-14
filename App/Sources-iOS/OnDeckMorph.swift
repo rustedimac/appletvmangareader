@@ -94,7 +94,7 @@ final class OnDeckMorph {
         isRunning = true
         progress = 0
         // In case the cover never shows: the bar never stays faded.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
             guard let self, self.pendingOpen != nil else { return }
             self.pendingOpen = nil
             self.finish()
@@ -269,6 +269,9 @@ final class OnDeckMorph {
 
     // MARK: Screens and pictures
 
+    /// The key window. Shortcut: with two iPad windows side by side this
+    /// is the one last tapped, which is the one whose bar was tapped or
+    /// whose reader is closing.
     private static var keyWindow: UIWindow? {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows).first(where: \.isKeyWindow)
@@ -284,7 +287,8 @@ final class OnDeckMorph {
 
     /// The screen's corner radius, which the card's corners end at: an
     /// estimate for screens with rounded corners (a home indicator), square
-    /// otherwise.
+    /// otherwise. Shortcut: UIKit has no public value for it, so 55 pt
+    /// (current iPhones) and 18 pt (iPads) by eye.
     static func screenRadius(of window: UIWindow) -> CGFloat {
         guard window.safeAreaInsets.bottom > 0 else { return 0 }
         return window.traitCollection.userInterfaceIdiom == .pad ? 18 : 55
