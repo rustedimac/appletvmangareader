@@ -16,7 +16,7 @@ struct VolumeHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text(section.title)
-                .font(TextStyle.detail.weight(.semibold))
+                .font(TextStyle.detail(weight: .semibold))
                 .foregroundStyle(.primary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)

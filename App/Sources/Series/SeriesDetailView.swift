@@ -292,6 +292,9 @@ private struct SeriesDetailContent: View {
             }
         }
         .listStyle(.insetGrouped)
+        // Text with no font of its own (the author line, the location)
+        // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
+        .font(AppFont.ui(.body))
         .listSectionSpacing(0)
         // Cards at the page margin with their own corners; the clear rows'
         // sections stay flat (no corners to clip their text). The margins
@@ -502,8 +505,10 @@ private struct SeriesDetailContent: View {
         // A wrapped title's frame is as wide as its longer line, so the
         // choices hang at the finger's x, like authors.
         Button { DispatchQueue.main.async { lookup = Lookup(text: summary.title, source: .title) } } label: {
+            // DM Serif Display (the UI font, semibold, for a title it
+            // can't draw), as the Look mockup's series page.
             Text(summary.title)
-                .font(.title2.bold())
+                .font(AppFont.title(.title, for: summary.title))
                 .lineLimit(2) // full-text: long-press menu; tap opens choices headed with the whole title
                 .multilineTextAlignment(.leading)
         }
@@ -610,7 +615,7 @@ private struct SeriesDetailContent: View {
     private var synopsisBlock: some View {
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
             ExpandableText(text: synopsis, collapsedLines: SeriesPageMetrics.synopsisLines, identifier: "series.synopsis")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 // On a phone it ends where the button row ends; wider
                 // windows keep lines readable.
                 .frame(maxWidth: synopsisMaxWidth, alignment: .leading)
@@ -1015,7 +1020,7 @@ private struct SeriesDetailContent: View {
                     Image(panelName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .frame(minHeight: Size.minTarget)
                 .contentShape(Rectangle())
                 #endif
@@ -1657,6 +1662,10 @@ enum SeriesPageMetrics {
     static let collapsedTags = 3
     /// Synopsis lines before "more".
     static let synopsisLines = 3
+    /// Chapter row marks on iPhone and iPad (the Look mockup): the unread
+    /// dot and the you-are-here ring.
+    static let unreadDot: CGFloat = 8
+    static let hereRing: CGFloat = 14
 }
 
 #if os(iOS)
@@ -1676,7 +1685,7 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .foregroundStyle(AppColor.onTintFill)
                 .padding(.horizontal, Space.xl)
                 .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
@@ -1771,14 +1780,14 @@ private struct ChapterRow: View {
                 // Touch: the details go under the title so long titles
                 // keep their room on a phone.
                 HStack(spacing: Space.m) {
-                    Image(panelName: icon)
-                        .checkMarkStyle(!chapter.isRead)
+                    readMark
                         .frame(width: Size.icon)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         // One size down from body, so a long title fits
-                        // more often on one line (John, 2026-12-01).
+                        // more often on one line (John, 2026-12-01). The
+                        // chapter you are in is semibold.
                         Text(chapter.title)
-                            .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
+                            .font(AppFont.ui(.subheadline, weight: isHere ? .semibold : nil))
                             .lineLimit(2) // full-text: long-press menu
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         if let failure = downloadFailure {
@@ -1883,6 +1892,30 @@ private struct ChapterRow: View {
     /// "Nov 15, 2023 · 20 pages · Kizen Manga" (`Chapter.detailLine`): the
     /// date first, the group last, so the group is what gets cut.
     private var touchDetail: String { chapter.detailLine(group: group) }
+
+    private var isHere: Bool {
+        if case .inProgress = chapter.readState { return true }
+        return false
+    }
+
+    /// The Look's chapter marks (mockup "Series page and chapter rows"):
+    /// an orange dot on an unread chapter, the 。 ring filled to your page
+    /// on the one you are in, and a quiet check on a read one.
+    @ViewBuilder private var readMark: some View {
+        switch chapter.readState {
+        case .unread:
+            Circle()
+                .fill(AppColor.progressOnPage)
+                .frame(width: SeriesPageMetrics.unreadDot, height: SeriesPageMetrics.unreadDot)
+        case .inProgress(let page, let count):
+            ProgressRing(fraction: count.map { Double(page) / Double(max(1, $0)) } ?? 0,
+                         diameter: SeriesPageMetrics.hereRing)
+        case .read:
+            Image(panelName: "checkmark")
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
+    }
     #endif
 
     private var icon: String {
@@ -1914,7 +1947,7 @@ private struct LookupChoices: ViewModifier {
             if let item = lookup {
                 VStack(spacing: Space.s) {
                     Text(Self.header(item.text))
-                        .font(.body)
+                        .font(AppFont.ui(.body))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.bottom, Space.xs)
