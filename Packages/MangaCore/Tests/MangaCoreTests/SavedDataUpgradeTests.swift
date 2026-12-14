@@ -215,10 +215,14 @@ enum SavedFormats {
         "appstate-v1-2026-12-13-favorites-random",
         // Adds the reader background `automatic` (white or black with the
         // app's look) as the Kid profile's default. Built on the
-        // favorites-random fixture, so the newest covers everything.
+        // favorites-random fixture.
         "appstate-v1-2026-12-14-background-automatic",
+        // Adds the book theme's `automaticTheme` and its `lightTheme` (Sepia)
+        // to bookSettings. Built on the background-automatic fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-14-book-theme-automatic",
         // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
-        // by Volume on series pages). Built on the background-automatic
+        // by Volume on series pages). Built on the book-theme-automatic
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-group-by-volume",
     ]
@@ -637,6 +641,22 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
         XCTAssertEqual(before.profileData[kid]?.defaultReaderSettings.background, .white)
         XCTAssertEqual(before.profileData[me]?.defaultReaderSettings.background, .black)
+    }
+
+    /// A book theme set to Automatic (Sepia while light) comes back after a
+    /// restart; book settings saved before it keep their fixed theme.
+    func testBookThemeAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-theme-automatic"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertTrue(book.automaticTheme)
+        XCTAssertEqual(book.lightTheme, .sepia)
+        XCTAssertEqual(book.theme(appIsDark: true), .dark)
+        XCTAssertEqual(book.theme(appIsDark: false), .sepia)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        let saved = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertFalse(saved.automaticTheme)
+        XCTAssertEqual(saved.theme(appIsDark: true), .sepia)
     }
 
     /// Favorites in Random order keep their shuffle after a restart.

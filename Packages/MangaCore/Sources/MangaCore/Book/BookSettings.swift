@@ -7,6 +7,9 @@ public enum BookTheme: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var id: String { rawValue }
     public var title: String { rawValue.capitalized }
+
+    /// The themes Automatic can use while the app is light.
+    public static let lightThemes: [BookTheme] = [.light, .sepia]
 }
 
 public enum BookFont: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -69,7 +72,15 @@ public struct BookSettings: Codable, Hashable, Sendable {
     public var fontSize: Double
     public var font: BookFont
     public var lineSpacing: BookLineSpacing
+    /// The page's theme. With `automaticTheme` it's the one in use now
+    /// (`resolvingTheme(appIsDark:)` sets it), else the one picked.
     public var theme: BookTheme
+    /// Automatic: the page follows the app's look, `lightTheme` while it's
+    /// light and Dark while it's dark. The default; settings saved before
+    /// it keep the theme they picked.
+    public var automaticTheme: Bool
+    /// Automatic's theme while the app is light (Light or Sepia).
+    public var lightTheme: BookTheme
     /// One column, two side by side like an open book, or 0 for Automatic:
     /// one on an upright screen, two on a wide one (the manga reader's
     /// Page Layout rule; an Apple TV is always wide).
@@ -104,7 +115,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
                 theme: BookTheme = .dark, columns: Int = BookSettings.automaticColumns, justified: Bool = true,
                 fonts: [String: String] = [:], textColors: [String: String] = [:],
                 seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
-                seriesDirections: [String: String] = [:], dimsPictures: Bool = true) {
+                seriesDirections: [String: String] = [:], dimsPictures: Bool = true,
+                automaticTheme: Bool = true, lightTheme: BookTheme = .light) {
         self.fontSize = fontSize
         self.font = font
         self.lineSpacing = lineSpacing
@@ -117,6 +129,45 @@ public struct BookSettings: Codable, Hashable, Sendable {
         self.direction = direction
         self.seriesDirections = seriesDirections
         self.dimsPictures = dimsPictures
+        self.automaticTheme = automaticTheme
+        self.lightTheme = BookTheme.lightThemes.contains(lightTheme) ? lightTheme : .light
+    }
+
+    // MARK: Theme
+
+    /// The theme for the app's look: Automatic's pick, or the fixed theme.
+    public func theme(appIsDark: Bool) -> BookTheme {
+        automaticTheme ? (appIsDark ? .dark : lightTheme) : theme
+    }
+
+    /// These settings with `theme` set for the app's look.
+    public func resolvingTheme(appIsDark: Bool) -> BookSettings {
+        var s = self
+        s.theme = theme(appIsDark: appIsDark)
+        return s
+    }
+
+    /// Picks a fixed theme (Automatic off).
+    public func withTheme(_ theme: BookTheme) -> BookSettings {
+        var s = self
+        s.automaticTheme = false
+        s.theme = theme
+        return s
+    }
+
+    /// Turns Automatic on, drawing the page for the app's look.
+    public func withAutomaticTheme(appIsDark: Bool) -> BookSettings {
+        var s = self
+        s.automaticTheme = true
+        return s.resolvingTheme(appIsDark: appIsDark)
+    }
+
+    /// Automatic's light theme; Light or Sepia only.
+    public func withLightTheme(_ theme: BookTheme, appIsDark: Bool) -> BookSettings {
+        guard BookTheme.lightThemes.contains(theme) else { return self }
+        var s = self
+        s.lightTheme = theme
+        return s.resolvingTheme(appIsDark: appIsDark)
     }
 
     /// How bright pictures are drawn: 0.8 on Dark with Dim Pictures on.
@@ -234,6 +285,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey {
         case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
         case direction, seriesDirections, dimsPictures
+        case automaticTheme, lightTheme
     }
 
     /// Missing or unknown values fall back to defaults, so adding a setting
@@ -253,5 +305,9 @@ public struct BookSettings: Codable, Hashable, Sendable {
         direction = (try? c.decodeIfPresent(BookDirection.self, forKey: .direction)) ?? d.direction
         seriesDirections = (try? c.decodeIfPresent([String: String].self, forKey: .seriesDirections)) ?? d.seriesDirections
         dimsPictures = (try? c.decodeIfPresent(Bool.self, forKey: .dimsPictures)) ?? d.dimsPictures
+        // Saved before Automatic: keep the theme that was picked.
+        automaticTheme = (try? c.decodeIfPresent(Bool.self, forKey: .automaticTheme)) ?? false
+        let light = (try? c.decodeIfPresent(BookTheme.self, forKey: .lightTheme)) ?? d.lightTheme
+        lightTheme = BookTheme.lightThemes.contains(light) ? light : d.lightTheme
     }
 }
