@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ListsUITests/testRulePagesInLightAndDark
+Commit: c94e749a5bb5ca320b171728518bb0a2d4a70717
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49176335381
+Tests passed: yes
