@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit
+Commit: 35444947a845068442d49b29362ed47ed423a547
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49281401295
+Tests passed: yes
