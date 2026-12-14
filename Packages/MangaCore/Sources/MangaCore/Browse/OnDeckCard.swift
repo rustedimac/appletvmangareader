@@ -69,10 +69,14 @@ public struct OnDeckCard: Sendable, Equatable {
         reader.width > 0 ? frame(progress).width / reader.width : 1
     }
 
-    /// The bar over the card: all of it at the bar, gone by half way.
+    /// The bar over the card: all of it until a tenth of the way (on the way
+    /// back it is whole while the card's last stretch, already empty,
+    /// lands), gone by half way.
     public static func barOpacity(_ progress: Double) -> Double {
-        1 - smooth(clamped(progress) / barFadeEnd)
+        1 - smooth((clamped(progress) - barFadeStart) / (barFadeEnd - barFadeStart))
     }
+
+    public static let barFadeStart = 0.1
 
     /// The reader in the card: none until a quarter of the way, all of it
     /// from just past half way. Gone while the card is still well above

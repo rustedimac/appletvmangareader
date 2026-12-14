@@ -44,8 +44,9 @@ is one rounded card, shaped by MangaCore `OnDeckCard` at each `progress`
   the screen's.
 - The reader inside keeps its shape: scaled to the card's width and pinned
   to its top, so a short card shows the reader's top.
-- The bar fades out over the first half (and in over the last half on the
-  way back). The reader in the card shows only from a quarter of the way
+- The bar fades out between a tenth and half of the way (and back in over
+  the same stretch on the way back, so it is whole before the card lands and
+  the page behind doesn't show through its text for long). The reader in the card shows only from a quarter of the way
   and fully from just past half (`readerOpacity`): on the way back it is
   gone while the card is still well above the bar's size, so no squeezed
   ghost of the reader's top bar sits over the bar as it lands.
