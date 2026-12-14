@@ -1,0 +1,7 @@
+3 attachments
+
+
+## AcknowledgementsUITests/testAcknowledgementsOpensFromSettingsAndShowsLicence
+- [Acknowledgements_TV_1.png](AcknowledgementsUITests/testAcknowledgementsOpensFromSettingsAndShowsLicence/Acknowledgements_TV_1.png)
+- [Acknowledgements_TV_2_licence_row.png](AcknowledgementsUITests/testAcknowledgementsOpensFromSettingsAndShowsLicence/Acknowledgements_TV_2_licence_row.png)
+- [Acknowledgements_TV_3_licence_page.png](AcknowledgementsUITests/testAcknowledgementsOpensFromSettingsAndShowsLicence/Acknowledgements_TV_3_licence_page.png)
