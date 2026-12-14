@@ -51,7 +51,8 @@ struct BookReaderView: View {
     private func pageLabel(_ session: BookReaderSession) -> String? {
         let count = session.pageCount
         guard session.loadState == .loaded, session.edge == nil, count > 0 else { return nil }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        let page = "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
     }
     #endif
 
@@ -64,14 +65,14 @@ struct BookReaderView: View {
                     #if os(iOS)
                     .readerTapRegions { location in
                         guard !session.isMenuPresented, session.panel == nil else { return }
-                        // Books read left to right; the profile's reader
-                        // Tap Zones apply.
+                        // The profile's reader Tap Zones apply, mirrored
+                        // for a right-to-left book.
                         let reader = model.defaultReaderSettings
                         switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
-                                               mode: .paged, direction: .leftToRight) {
-                        case .turn(let direction):
+                                               mode: .paged, direction: session.readingDirection) {
+                        case .turn(let side):
                             // The bars stay as they are (docs/CONTROLS.md).
-                            Task { await session.turn(forward: direction == .right) }
+                            Task { await session.turn(toward: side) }
                         case .toggleChrome: chromeVisible.toggle()
                         case .scroll, .none: break
                         }
@@ -191,7 +192,7 @@ struct BookReaderView: View {
         }
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { session?.flushProgress() }
+            if phase != .active { session?.flushProgress(); session?.savePace() }
         }
     }
 }
@@ -235,8 +236,8 @@ private struct BookReaderContent: View {
 
     private func handleMove(_ direction: RemoteMoveDirection) {
         switch direction {
-        case .left: Task { await session.turn(forward: false) }
-        case .right: Task { await session.turn(forward: true) }
+        case .left: Task { await session.turn(toward: .left) }
+        case .right: Task { await session.turn(toward: .right) }
         case .down:
             #if os(tvOS)
             // Contents, like page thumbnails in the page reader: a press of
@@ -367,7 +368,8 @@ private struct BookPositionLine: View {
     private var label: String {
         let count = session.pageCount
         guard count > 0 else { return "\(session.percent)%" }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        let line = "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }
 
