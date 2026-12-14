@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: HomeMarkUITests
+Commit: a6563b113f47d4bf57abd1592a7c1aa416029eac
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49415356836
+Tests passed: yes
