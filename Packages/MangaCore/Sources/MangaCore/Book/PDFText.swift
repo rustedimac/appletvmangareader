@@ -532,7 +532,7 @@ final class PDFFontMap {
         if CGPDFDictionaryGetInteger(font, "FirstChar", &first) { firstChar = first }
         var widths: CGPDFArrayRef?
         if CGPDFDictionaryGetArray(font, "Widths", &widths), let widths {
-            simpleWidths = (0..<CGPDFArrayGetCount(widths)).map { i in
+            simpleWidths = (0..<CGPDFArrayGetCount(widths)).map { (i: Int) -> CGFloat in
                 var v: CGPDFReal = 0
                 return CGPDFArrayGetNumber(widths, i, &v) ? v : 0
             }
@@ -552,7 +552,7 @@ final class PDFFontMap {
 
     func glyphs(_ bytes: UnsafeBufferPointer<UInt8>) -> [Glyph] {
         if !composite {
-            return bytes.map { byte in
+            return bytes.map { (byte: UInt8) -> Glyph in
                 let code = Int(byte)
                 let text = toUnicode[Self.key(UInt32(byte), length: 1)] ?? byteMap[code] ?? ""
                 let index = code - firstChar
@@ -788,7 +788,7 @@ enum PDFEncoding {
     }()
 
     private static func table(_ encoding: String.Encoding) -> [String?] {
-        (0..<256).map { b in
+        (0..<256).map { (b: Int) -> String? in
             guard b >= 0x20, b != 0x7F else { return nil }
             return String(data: Data([UInt8(b)]), encoding: encoding)
         }
