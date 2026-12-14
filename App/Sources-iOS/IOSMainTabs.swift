@@ -207,8 +207,10 @@ struct IOSMainTabs: View {
                     .navigationResetTab(value)
                     // Inside the tab's safe area, so on iPhone it sits above
                     // the On Deck bar (John, 2026-12-07: Undo on top for its
-                    // 6 s), and above the menu's room on iPad.
-                    .undoBar())
+                    // 6 s). On iPad the menu row (and On Deck beside it)
+                    // floats over the safe area, so the notice stacks above
+                    // it with the menu's own gap, like the slow-servers note.
+                    .undoBar(clearance: usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.groupGap : 0))
     }
 }
 

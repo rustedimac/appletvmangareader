@@ -79,6 +79,7 @@ final class ReaderSession {
     private(set) var sizes: [Int: PageSize] = [:]
     /// Detected page margins by page index (paged reader, Crop Borders).
     private(set) var crops: [Int: CropInsets] = [:]
+    private(set) var blankSides: [Int: PageSides] = [:]
     private(set) var settings: ReaderSettings
     private(set) var navigator: ReaderNavigator
     private(set) var loadState: LoadState = .loading
@@ -462,6 +463,7 @@ final class ReaderSession {
         pages = []
         sizes = [:]
         crops = [:]
+        blankSides = [:]
         pageFailures = [:]
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
@@ -578,6 +580,7 @@ final class ReaderSession {
         pages = ordered
         sizes = known
         crops = [:]
+        blankSides = [:]
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
@@ -740,11 +743,26 @@ final class ReaderSession {
 
     func crop(ofPage index: Int) -> CropInsets? { crops[index] }
 
-    /// Records a page's detected margins. Only changes layout while Crop
-    /// Borders is on.
-    func reportCrop(_ crop: CropInsets, forPage page: Int) {
-        guard pages.indices.contains(page), crops[page] != crop else { return }
-        crops[page] = crop
+    /// The page's blank (paper) sides, once detected: the paged swipe joins
+    /// pages edge to edge only where art meets art (`PageSwipe.joins`).
+    func blankSides(ofPage index: Int) -> PageSides? { blankSides[index] }
+
+    /// Margins are found for Crop Borders, and on touch screens always, for
+    /// the swipe's blank sides.
+    var detectsMargins: Bool {
+        #if os(iOS)
+        true
+        #else
+        settings.cropBorders
+        #endif
+    }
+
+    /// Records a page's detected margins. The crop only changes layout
+    /// while Crop Borders is on.
+    func reportMargins(_ margins: PageMargins, forPage page: Int) {
+        guard pages.indices.contains(page) else { return }
+        if crops[page] != margins.crop { crops[page] = margins.crop }
+        if blankSides[page] != margins.blank { blankSides[page] = margins.blank }
     }
 
     // MARK: Settings
