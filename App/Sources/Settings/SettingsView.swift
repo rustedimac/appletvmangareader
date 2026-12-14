@@ -577,9 +577,9 @@ private struct DisplaySection: View {
                            systemImage: "circle.lefthalf.filled",
                            footnote: Self.note) { $0.title }
                 .accessibilityIdentifier("settings.appearance")
-            Toggle(isOn: $backdropMoves) {
-                Label("Moving Backdrop", panelImage: "photo.on.rectangle")
-            }
+            // No icon: the Appearance row above shows none, so the two
+            // labels start on the same line.
+            Toggle("Moving Backdrop", isOn: $backdropMoves)
             .accessibilityIdentifier("settings.backdropMotion")
         } header: {
             SettingsHeader("Display")
