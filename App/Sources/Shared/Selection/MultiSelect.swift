@@ -251,18 +251,19 @@ private struct SelectableItem<Item: Identifiable>: ViewModifier {
     }
 }
 
-/// The long-press menu's Select, in a section of its own.
+/// The long-press menu's Select, set apart from the items after it. A
+/// divider, not a `Section`: a menu item inside a section loses its
+/// accessibility identifier.
 struct SelectMenuItem: View {
     let identifier: String
     let select: () -> Void
 
     var body: some View {
-        Section {
-            Button(action: select) {
-                Label("Select", panelImage: "checkmark.square")
-            }
-            .accessibilityIdentifier(identifier)
+        Button(action: select) {
+            Label("Select", panelImage: "checkmark.square")
         }
+        .accessibilityIdentifier(identifier)
+        Divider()
     }
 }
 
