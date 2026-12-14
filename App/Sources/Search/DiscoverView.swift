@@ -90,7 +90,8 @@ struct DiscoverSections<Recents: View>: View {
             let suggested = await model.discoverSuggestions()
             guard !Task.isCancelled else { return }
             suggestions = suggested
-            DiscoverCache.entry = (cacheKey, found, suggested)
+            // A failed load comes back empty: don't keep it, so the next visit asks again.
+            if !found.isEmpty { DiscoverCache.entry = (cacheKey, found, suggested) }
         }
     }
 
