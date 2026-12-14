@@ -72,12 +72,27 @@ public enum PageLayout: String, Codable, CaseIterable, Sendable, Identifiable {
 }
 
 public enum ReaderBackground: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// White while the app is light, black while it's dark (Settings >
+    /// Display > Appearance, or the device's setting).
+    case automatic
     case black
     case gray
     case white
 
     public var id: String { rawValue }
     public var title: String { rawValue.capitalized }
+
+    /// The background drawn: Automatic picks white or black from the app's
+    /// look; the others are drawn as set.
+    public func resolved(appIsDark: Bool) -> ReaderBackground {
+        self == .automatic ? (appIsDark ? .black : .white) : self
+    }
+
+    /// Whether the page is light, so the reader's bars and menus are drawn
+    /// light over it (and dark over a black or grey page).
+    public func isLight(appIsDark: Bool) -> Bool {
+        resolved(appIsDark: appIsDark) == .white
+    }
 }
 
 /// Where taps turn pages on a touch screen (iPhone, iPad), modeled on
@@ -408,13 +423,18 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// iPad: whether the Apple Pencil draws on a page at any time or only
     /// while Annotate is on. Ignored on iPhone and Apple TV.
     public var pencilDraws: ApplePencilDraws
+    /// iPhone and iPad image readers: a very narrow line at the bottom
+    /// with the chapter's progress and the chapter numbers, while the
+    /// controls are hidden (`ChapterProgressStrip`). On by default.
+    /// Ignored on Apple TV for now.
+    public var showsProgressStrip: Bool
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
                 layout: PageLayout = .platformDefault,
                 firstPageAlone: Bool = true,
                 shiftPairing: Bool = false,
-                background: ReaderBackground = .black,
+                background: ReaderBackground = .automatic,
                 webtoonWidth: Double = 0.6,
                 webtoonScrollStep: Double = 0.75,
                 cropBorders: Bool = false,
@@ -434,7 +454,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 brightnessSlide: Bool = false,
                 lookUp: Bool = true,
                 lookUpLanguage: String = "",
-                pencilDraws: ApplePencilDraws = .always) {
+                pencilDraws: ApplePencilDraws = .always,
+                showsProgressStrip: Bool = true) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -461,6 +482,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.lookUp = lookUp
         self.lookUpLanguage = lookUpLanguage
         self.pencilDraws = pencilDraws
+        self.showsProgressStrip = showsProgressStrip
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -475,6 +497,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case pencilDraws
         case halfPageZoom
         case pageTimerBorder
+        case showsProgressStrip
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -512,6 +535,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         lookUp = value(.lookUp, d.lookUp)
         lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)
+        showsProgressStrip = value(.showsProgressStrip, d.showsProgressStrip)
     }
 
     public static let `default` = ReaderSettings()

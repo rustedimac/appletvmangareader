@@ -12,10 +12,13 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
     public var unreadChapters: Int?
     /// When `latestChapterAt` and `unreadChapters` were last refreshed.
     public var refreshedAt: Date?
+    /// Authors, genres, tags, language, status and ratings as of the last
+    /// refresh, for smart lists. Nil until the series detail first loads.
+    public var facts: SeriesFacts?
 
     public var id: SeriesRef { series.ref }
 
-    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt }
+    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts }
 
     /// A favorite saved without a date (or with one this build can't read)
     /// is kept and sorts as the oldest.
@@ -26,15 +29,17 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
         latestChapterAt = c.tolerant(.latestChapterAt)
         unreadChapters = c.tolerant(.unreadChapters)
         refreshedAt = c.tolerant(.refreshedAt)
+        facts = c.tolerant(.facts)
     }
 
     public init(series: SeriesSummary, addedAt: Date = Date(), latestChapterAt: Date? = nil,
-                unreadChapters: Int? = nil, refreshedAt: Date? = nil) {
+                unreadChapters: Int? = nil, refreshedAt: Date? = nil, facts: SeriesFacts? = nil) {
         self.series = series
         self.addedAt = addedAt
         self.latestChapterAt = latestChapterAt
         self.unreadChapters = unreadChapters
         self.refreshedAt = refreshedAt
+        self.facts = facts
     }
 }
 
@@ -549,6 +554,15 @@ public struct AppState: Codable, Hashable, Sendable {
         }
     }
 
+    /// Undo for removing a favorite: it comes back exactly as it was
+    /// (date favorited and sort details included).
+    public mutating func restoreFavorite(_ favorite: Favorite, profile: UUID) {
+        mutateData(profile) { data in
+            data.favorites.removeAll { $0.series.ref == favorite.series.ref }
+            data.favorites.append(favorite)
+        }
+    }
+
     // MARK: Progress
 
     public func progress(_ ref: SeriesRef, profile: UUID) -> SeriesProgress? {
@@ -775,7 +789,14 @@ public struct AppState: Codable, Hashable, Sendable {
     /// profile's own), plus that server's library and category levels.
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
         let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
-        return base.withCategories(rules.levels(server: server))
+        return base.withCategories(rules.levels(server: server, under: base))
+    }
+
+    /// The Top Shelf's filter for one server: the profile's, made Top Shelf
+    /// safe, with every Adult library or category hidden whoever is active.
+    public func topShelfFilter(profile: UUID, server: UUID) -> ContentFilter {
+        TopShelfSafety.filter(contentFilter(profile: profile, server: server),
+                              adultCategoryIDs: rules.adultCategoryIDs(server: server))
     }
 
     public func requiresPINToOpen(profile: UUID) -> Bool {

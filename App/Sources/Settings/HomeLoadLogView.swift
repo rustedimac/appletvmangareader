@@ -82,7 +82,7 @@ private struct HomeLoadEventRow: View {
             }
             Text(event.outcome)
                 .font(TextStyle.detail)
-                .foregroundStyle(event.failed ? Color.red : Color.secondary)
+                .foregroundStyle(event.failed ? AppColor.errorText : Color.secondary)
                 #if os(iOS)
                 .textSelection(.enabled)
                 #endif

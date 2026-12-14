@@ -26,7 +26,8 @@ public enum GenreSearch {
 
     /// Series on `server` that pass a library filter, library by library,
     /// each once. The caller checks the server supports the filter.
-    public static func run(filter: LibraryFilter, on server: MangaServer, limit: Int = 180) async -> ServerSearchResults {
+    public static func run(filter: LibraryFilter, on server: MangaServer, limit: Int = 180,
+                           sort: LibrarySort = .titleAscending) async -> ServerSearchResults {
         do {
             var seen = Set<SeriesRef>()
             var found: [SeriesSummary] = []
@@ -35,16 +36,33 @@ public enum GenreSearch {
                 while found.count < limit {
                     try Task.checkCancellation()
                     let batch = try await server.series(in: category, page: page, pageSize: pageSize,
-                                                        sort: .titleAscending, filter: filter)
+                                                        sort: sort, filter: filter)
                     for series in batch.items where seen.insert(series.ref).inserted { found.append(series) }
                     guard batch.hasMore, !batch.items.isEmpty else { break }
                     page += 1
                 }
                 if found.count >= limit { break }
             }
-            return ServerSearchResults(server: server.config, series: Array(found.prefix(limit)))
+            // Libraries were asked one after another: put them in one order.
+            return ServerSearchResults(server: server.config, series: sort.ordered(Array(found.prefix(limit))))
         } catch {
             return ServerSearchResults(server: server.config, series: [], errorMessage: userMessage(error))
         }
+    }
+
+    /// A Browse page's genre or tag (`name`, under every spelling the app
+    /// knows, `GenreVocabulary.spellings`) on `server`, narrowed by the
+    /// page's status and read filter and in its order. A server that can't
+    /// filter by genre gets a text search for the name.
+    public static func facet(_ name: String, on server: MangaServer, filter: LibraryFilter = .empty,
+                             sort: LibrarySort = .titleAscending, limit: Int = 180) async -> ServerSearchResults {
+        guard server.libraryFilterSupport.contains(.genres) else {
+            var found = await run(name, on: server, limit: limit)
+            found.series = sort.ordered(found.series)
+            return found
+        }
+        var wanted = filter
+        wanted.genres = Set(GenreVocabulary.spellings(name))
+        return await run(filter: wanted.limited(to: server.libraryFilterSupport), on: server, limit: limit, sort: sort)
     }
 }

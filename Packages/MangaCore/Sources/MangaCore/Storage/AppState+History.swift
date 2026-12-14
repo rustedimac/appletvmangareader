@@ -90,23 +90,20 @@ public extension AppState {
     /// Removes a series from History until it's read again. Progress and
     /// read state stay.
     mutating func hideFromHistory(_ ref: SeriesRef, profile: UUID, now: Date = Date()) {
-        mutateData(profile) { data in
-            var activity = data.activity ?? ReadingActivity()
-            activity.hiddenFromHistory[ref.storageKey] = now
-            data.activity = activity
-        }
+        setHiddenFromHistory(ref, at: now, profile: profile)
     }
 
-    /// Settings > Clear History & Stats: empties the reading log and
-    /// History. Progress, read state, favorites and bookmarks stay.
-    mutating func clearHistoryAndStats(profile: UUID, now: Date = Date()) {
+    /// When the series was last taken out of History, if ever.
+    func hiddenFromHistory(_ ref: SeriesRef, profile: UUID) -> Date? {
+        profileData[profile.uuidString]?.activity?.hiddenFromHistory[ref.storageKey]
+    }
+
+    /// Sets or clears (nil) when the series was taken out of History; Undo
+    /// puts the earlier value back.
+    mutating func setHiddenFromHistory(_ ref: SeriesRef, at date: Date?, profile: UUID) {
         mutateData(profile) { data in
             var activity = data.activity ?? ReadingActivity()
-            activity.days = [:]
-            activity.sessions = [:]
-            activity.seriesKeys = []
-            activity.hiddenFromHistory = [:]
-            activity.historyClearedAt = now
+            activity.hiddenFromHistory[ref.storageKey] = date
             data.activity = activity
         }
     }

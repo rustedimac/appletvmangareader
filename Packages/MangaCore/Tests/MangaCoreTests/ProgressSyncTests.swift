@@ -87,11 +87,13 @@ final class ProgressSyncTests: XCTestCase {
         XCTAssertEqual(s.seriesWithPending(server: server, profile: p), [])
     }
 
+    /// Page changes are capped; finished marks aren't (OnDeckTests
+    /// `testFinishedMarksDontPushOutQueuedPages`).
     func testQueueIsCapped() {
         var s = AppState.initial()
         let p = s.profiles[0].id
         for i in 0..<(AppState.maxPendingPerSeries + 5) {
-            s.queuePending(PendingProgress(chapterID: "\(i)", page: 0, completed: true, at: t0.addingTimeInterval(Double(i))),
+            s.queuePending(PendingProgress(chapterID: "\(i)", page: 1, completed: false, at: t0.addingTimeInterval(Double(i))),
                            for: ref, profile: p)
         }
         let pending = s.pending(ref, profile: p)
@@ -207,6 +209,32 @@ final class ProgressSyncTests: XCTestCase {
         XCTAssertTrue(d.isValid)
         XCTAssertFalse(d.needsKavitaSignIn)
         XCTAssertEqual(d.credential, saved)
+
+        // Another address (typed, or sent from a phone): the saved key
+        // isn't sent there, so it needs the password.
+        var moved = d
+        moved.address = "http://other.example"
+        XCTAssertFalse(moved.keepsExistingLogin)
+        XCTAssertNil(moved.credential)
+        moved.address = "http://kavita.local/"
+        XCTAssertTrue(moved.keepsExistingLogin, "a trailing slash is the same address")
+
+        // Every kind: a saved key or password the form still holds is
+        // dropped when the address moves, and sent again once retyped.
+        let komga = ServerConfig(kind: .komga, name: "K", baseURL: URL(string: "http://komga.local:25600")!)
+        var k1 = ServerDraft(editing: komga, credential: ServerCredential(apiKey: "komga-key"), syncProgress: true)
+        XCTAssertEqual(k1.credential?.apiKey, "komga-key", "same address keeps it")
+        k1.address = "http://komga.evil.example"
+        XCTAssertNil(k1.credential, "the saved Komga key never goes to a new address")
+        k1.apiKey = "typed-again"
+        XCTAssertEqual(k1.credential?.apiKey, "typed-again")
+        let opds = ServerConfig(kind: .opds, name: "O", baseURL: URL(string: "https://books.example/opds")!)
+        var o1 = ServerDraft(editing: opds, credential: ServerCredential(username: "me", password: "secret"), syncProgress: true)
+        XCTAssertEqual(o1.credential?.password, "secret")
+        o1.address = "https://elsewhere.example/opds"
+        XCTAssertNil(o1.credential, "the saved password never goes to a new address")
+        o1.password = "secret2"
+        XCTAssertEqual(o1.credential?.password, "secret2")
 
         // Someone else: needs their password.
         d.username = "kid"
