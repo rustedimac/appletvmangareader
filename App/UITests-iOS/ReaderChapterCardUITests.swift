@@ -96,8 +96,7 @@ final class ReaderChapterCardUITests: XCTestCase {
         XCTAssertEqual(element("reader.finished.position").label, "Chapter 1 of 3")
         let next = element("reader.transition.target")
         XCTAssertEqual(next.label, "Next: Chapter 2")
-        XCTAssertGreaterThanOrEqual(next.frame.height, 44)
-        // A signpost, not a button.
+        // A signpost, not a button (so no 44 pt target to check).
         XCTAssertFalse(app.buttons["reader.transition.target"].exists, "the next chapter isn't a button")
         XCTAssertFalse(element("reader.finished.close").exists)
         expectCardPlacement()
