@@ -17,6 +17,21 @@ extension XCUIElement {
     func waitForExistence(slow timeout: TimeInterval) -> Bool {
         waitForExistence(timeout: timeout * ciSlow)
     }
+
+    /// Waits for this element, swiping `app` up between waits: the series
+    /// page is a List, which builds only the rows on screen, so a row below
+    /// the fold (landscape) doesn't exist until it's scrolled to. Then
+    /// scrolls it fully on screen.
+    @discardableResult
+    func scrolledIntoView(in app: XCUIApplication, swipes: Int = 6) -> Bool {
+        var found = waitForExistence(slow: 5)
+        for _ in 0..<swipes where !found {
+            app.swipeUp()
+            found = waitForExistence(slow: 2)
+        }
+        for _ in 0..<swipes where found && !isHittable { app.swipeUp() }
+        return found
+    }
 }
 
 /// Lookups that differ between the iOS versions the UI tests run on: the

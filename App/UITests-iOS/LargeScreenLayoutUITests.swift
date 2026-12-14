@@ -215,12 +215,11 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(slow: 10), "No chapter rows:\n\(app.debugDescription)")
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.scrolledIntoView(in: app), "No chapter rows:\n\(app.debugDescription)")
         let chapterID = String(row.identifier.dropFirst("chapter.".count))
         XCTAssertFalse(app.descendants(matching: .any)["chapterOptions.\(chapterID)"].exists,
                        "Chapter rows still have a \"…\" button")
-        let download = app.descendants(matching: .any)["chapterDownload.\(chapterID)"]
+        let download = app.descendants(matching: .any).matching(identifier: "chapterDownload.\(chapterID)").firstMatch
         XCTAssertTrue(download.exists, "No download control for \(chapterID):\n\(app.debugDescription)")
         let rowFrame: CGRect = row.frame
         let target: CGRect = download.frame

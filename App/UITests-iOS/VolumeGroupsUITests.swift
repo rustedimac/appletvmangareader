@@ -31,8 +31,7 @@ final class VolumeGroupsUITests: XCTestCase {
     /// Scrolls until the first volume header is on screen.
     private func scrollToVolumes() {
         let first = header("volume-1-0")
-        XCTAssertTrue(first.waitForExistence(slow: 10), "No Volume 1 header")
-        for _ in 0..<6 where !first.isHittable { app.swipeUp() }
+        XCTAssertTrue(first.scrolledIntoView(in: app), "No Volume 1 header")
     }
 
     /// The Group by Volume item: a Toggle in a Menu keeps its label.

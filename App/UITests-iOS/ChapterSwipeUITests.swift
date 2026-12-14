@@ -32,10 +32,9 @@ final class ChapterSwipeUITests: XCTestCase {
     func testFullSwipeMarksReadThenUnread() {
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.' AND value == 'unread'"))
         let first = rows.firstMatch
-        XCTAssertTrue(first.waitForExistence(slow: 10), "No unread chapter row")
-        for _ in 0..<4 where !first.isHittable { app.swipeUp() }
+        XCTAssertTrue(first.scrolledIntoView(in: app), "No unread chapter row")
         let row = app.buttons[first.identifier]
-        let download = app.descendants(matching: .any)["chapterDownload.\(row.identifier.dropFirst("chapter.".count))"]
+        let download = app.descendants(matching: .any).matching(identifier: "chapterDownload.\(row.identifier.dropFirst("chapter.".count))").firstMatch
         let downloadBefore = download.exists ? download.value as? String : nil
 
         fullSwipe(row)

@@ -247,7 +247,8 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    @Environment(\.contentMargin) private var contentMargin
+    /// The List's whole side safe area (`page`).
+    @State private var sideInsets = EdgeInsets()
     /// iPhone and iPad: a List, so chapter rows get the system's own swipe
     /// actions (a full swipe marks a chapter read or unread, John
     /// 2026-12-13). The header, bookmarks and Chapters line are clear rows;
@@ -293,8 +294,13 @@ private struct SeriesDetailContent: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(0)
         // Cards at the page margin with their own corners; the clear rows'
-        // sections stay flat (no corners to clip their text).
-        .contentMargins(.horizontal, contentMargin, for: .scrollContent) // margin-ok: the page's own margin (MarginRule) for the cards
+        // sections stay flat (no corners to clip their text). The margins
+        // are the List's whole side safe area (the screen's and the page
+        // margin's): content margins replace it, and short of it the cells
+        // reach past their content and lose their corners (landscape, iPad).
+        .contentMargins(.leading, sideInsets.leading, for: .scrollContent) // margin-ok: the page's own margin (MarginRule) for the cards
+        .contentMargins(.trailing, sideInsets.trailing, for: .scrollContent) // margin-ok: as above
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 0, for: .scrollContent) // margin-ok: top, not a side; the header starts under the bar as before
