@@ -164,6 +164,7 @@ struct WordListSection: View {
         Divider()
         Button(role: .destructive) {
             words.remove(entry.id)
+            model.offerUndo("Removed \u{201C}\(entry.text)\u{201D}") { words.restore(entry) }
         } label: {
             Label("Remove", panelImage: "trash")
         }

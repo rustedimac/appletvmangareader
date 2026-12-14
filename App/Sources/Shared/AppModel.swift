@@ -152,6 +152,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
             if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
+            if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
@@ -535,7 +536,16 @@ final class AppModel {
     func toggleFavorite(_ series: SeriesSummary) {
         let profile = activeProfile.id
         let favorite = !state.isFavorite(series.ref, profile: profile)
+        let old = state.favorites(profile: profile).first { $0.series.ref == series.ref }
         update { $0.setFavorite(series, favorite, profile: profile) }
+        if let old, !favorite {
+            offerUndo("Removed from Favorites") { [weak self] in
+                self?.update { $0.restoreFavorite(old, profile: profile) }
+                #if os(iOS)
+                if let self { Task { await self.checkFavoritesForNewChapters() } }
+                #endif
+            }
+        }
         #if os(iOS)
         // A new favorite records its chapters now (when it auto-downloads),
         // so the next ones download; an old one forgets them.
