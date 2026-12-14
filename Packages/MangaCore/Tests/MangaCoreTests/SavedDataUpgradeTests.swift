@@ -221,6 +221,10 @@ enum SavedFormats {
         // to bookSettings. Built on the background-automatic fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-14-book-theme-automatic",
+        // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
+        // by Volume on series pages). Built on the book-theme-automatic
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-group-by-volume",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
