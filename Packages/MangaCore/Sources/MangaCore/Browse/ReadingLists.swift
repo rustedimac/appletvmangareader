@@ -603,6 +603,25 @@ public extension AppState {
         }
     }
 
+    /// The names the rule editor's value picker offers for a field: what
+    /// the profile's favorites have (their saved details), most used first.
+    /// Favorites on servers or libraries the profile doesn't use are left
+    /// out, and so is every favorite with a genre or tag Hidden for the
+    /// profile, so a picker never shows what the profile may not see.
+    func smartListSuggestions(for field: SmartListField, profile: UUID) -> [SmartListSuggestion] {
+        guard let data = profileData[profile.uuidString] else { return [] }
+        let facts: [SeriesFacts] = data.favorites.compactMap { f in
+            let server = f.series.ref.serverID
+            guard !hidesServer(server, from: profile),
+                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+            let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
+            let filter = contentFilter(profile: profile, server: server)
+            guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }
+            return facts
+        }
+        return SmartListSuggestions.values(for: field, in: facts)
+    }
+
     /// `entries` (in list order) in the list's sort; a smart list's limit
     /// keeps the first ones in that sort.
     func sorted(_ entries: [ListedSeries], list id: UUID, profile: UUID) -> [ListedSeries] {
@@ -706,6 +725,23 @@ public extension AppState {
             } else {
                 lists.lists[i].items.removeAll { $0.ref == series.ref }
             }
+            lists.lists[i].modifiedAt = now
+        }
+    }
+
+    /// Undo for Remove from List: puts the series back in its old place
+    /// (`before` is the list as it was), with its date added. Other changes
+    /// made to the list since stay.
+    mutating func restoreSeries(_ series: SeriesSummary, inReadingList before: ReadingList, profile: UUID, now: Date = Date()) {
+        guard let index = before.items.firstIndex(where: { $0.ref == series.ref }) else { return }
+        let item = before.items[index]
+        mutateReadingLists(profile, now: nil) { lists in
+            guard let i = lists.lists.firstIndex(where: { $0.id == before.id }),
+                  !lists.lists[i].contains(series.ref) else { return }
+            var saved = series
+            saved.feedDate = nil
+            lists.series[series.ref.storageKey] = saved
+            lists.lists[i].items.insert(item, at: min(index, lists.lists[i].items.count))
             lists.lists[i].modifiedAt = now
         }
     }

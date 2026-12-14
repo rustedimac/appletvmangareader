@@ -93,6 +93,24 @@ final class ReadingListTests: XCTestCase {
         XCTAssertTrue(s.isFavorite(series[0].ref, profile: me), "lists never touch Favorites")
     }
 
+    /// Undo for Remove from List: the series goes back in its old place,
+    /// with its saved title even when no other list held it.
+    /// (Undo re-inserts the one item, so other edits to the list stay.)
+    func testRestoringAListPutsTheSeriesBackInItsPlace() throws {
+        var (s, me, _, series) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for (i, one) in series.enumerated() { s.setSeries(one, inReadingList: list, true, profile: me, now: at(Double(i))) }
+        s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: list, profile: me)
+        let before = try XCTUnwrap(s.readingList(list, profile: me))
+
+        s.setSeries(series[1], inReadingList: list, false, profile: me, now: at(10))
+        XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.series[series[1].ref.storageKey])
+        s.restoreSeries(series[1], inReadingList: before, profile: me)
+
+        XCTAssertEqual(s.readingList(list, profile: me)?.items, before.items, "same place, same date added")
+        XCTAssertEqual(titles(s, list, me), ["Star Harbor", "Paper Comet", "Quiet Orchard", "Amber Tide"])
+    }
+
     func testMoveToTheSamePlaceDoesNotStampTheList() {
         var (s, me, _, series) = fixture()
         let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id

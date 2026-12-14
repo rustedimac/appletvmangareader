@@ -71,7 +71,7 @@ final class ReaderMenuUITests: XCTestCase {
         menu.expectValue("firstPageAlone", "On")
         XCTAssertTrue(menuItem("firstPageAlone.hint").exists)
         XCTAssertFalse(menuItem("shiftPairing").exists)   // folded into Cover on Its Own Page
-        menu.expectValue("background", "Black")
+        menu.expectValue("background", "Automatic")
         XCTAssertFalse(menuItem("webtoonWidth.value").exists)
         XCTAssertEqual(menuItem("position").label, "Page 1 of 6")
         // Rows, not chips: no option of any row is on screen until its row is opened.
