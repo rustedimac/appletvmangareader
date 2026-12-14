@@ -635,10 +635,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         let resume = app.buttons["series.continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10))
         // The series page says how far along it is (John, 2026-11-26).
-        // On the detail line with the chapter count: "2 of 4 read (50%)".
+        // On the detail line with the chapter count: "2 of 4 read (56%)",
+        // chapter 3's six pages counting (John, 2026-12-08).
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(timeout: 10))
-        XCTAssertTrue(meta.label.hasSuffix("(50%)"), meta.label)
+        XCTAssertTrue(meta.label.hasSuffix("(56%)"), meta.label)
         moveFocus(to: resume)
         remote.press(.select)
         XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
@@ -656,11 +657,51 @@ final class LibraryBrowsingUITests: XCTestCase {
         let chapter3 = app.buttons["chapter.1-3"]
         XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
         wait(chapter3, "value == 'read'", timeout: 10)
-        XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
+        // Chapter 4's row sits below the screen while focus is on Continue,
+        // and the lazy list builds it only once it scrolls near: focus
+        // chapter 3 to bring it in, then go back to Continue.
+        XCTAssertTrue(moveFocus(to: chapter3))
+        let chapter4 = app.buttons["chapter.1-4"]
+        XCTAssertTrue(chapter4.waitForExistence(timeout: 10))
+        XCTAssertEqual(chapter4.value as? String, "unread")
         wait(meta, "label ENDSWITH '(75%)'")
+        XCTAssertTrue(moveFocus(to: resume))
         remote.press(.menu) // back to the grid
         XCTAssertTrue(poster.waitForExistence(timeout: 10))
         wait(coverPercent, "label == '75%'", timeout: 15)
+    }
+
+    /// John, 2026-12-08: a series never read before got no bar after
+    /// reading its first pages; posters counted finished chapters only.
+    /// Nothing is read at launch here; a few pages of chapter 1 show.
+    func testFirstReadShowsProgressBar() {
+        launch()
+        openKavitaLibrary()
+        toggleShowsPercent()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertFalse(coverPercent.exists, "a series never read has no bar")
+        moveFocus(to: poster)
+        remote.press(.select)
+        let start = app.buttons["series.continue"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        moveFocus(to: start)
+        remote.press(.select)
+        XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
+        // Five pages into chapter 1 (right to left: Left turns forward).
+        for _ in 0..<5 {
+            remote.press(.left)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        remote.press(.menu) // close the reader
+        let meta = app.staticTexts["series.meta"]
+        XCTAssertTrue(meta.waitForExistence(timeout: 10))
+        wait(meta, "NOT label ENDSWITH '(0%)' AND label ENDSWITH '%)'", timeout: 10)
+        remote.press(.menu) // back to the grid
+        XCTAssertTrue(poster.waitForExistence(timeout: 10))
+        XCTAssertTrue(coverPercent.waitForExistence(timeout: 15), "no bar after reading a series for the first time")
+        XCTAssertNotEqual(coverPercent.label, "0%")
     }
 
     func testLibraryReadingDirectionOpensSeriesThatWay() {
@@ -794,6 +835,21 @@ final class LibraryBrowsingUITests: XCTestCase {
         selectTab("Home")
         // Up to Date is the last row by default.
         scrollDown(until: app.staticTexts["shelf.caughtUp"])
+    }
+
+    /// Series left 70 and 100 days ago get a Pick Up Again row under the
+    /// server rows that come before it; one read 30 days ago isn't in it.
+    func testPickUpAgainShowsSeriesLeftSixtyDaysAgo() {
+        launch(["-demoPickUpAgain"])
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
+        let shelf = app.staticTexts["shelf.pickUpAgain"]
+        scrollDown(until: shelf)
+        XCTAssertLessThan(shelf.frame.minY, app.staticTexts["shelf.recentlyUpdated"].frame.minY,
+                          "Pick Up Again comes before Recently Updated by default")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "home-pick-up-again"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     func testDownFromAnyPosterInLastRowReachesCustomizeHome() {

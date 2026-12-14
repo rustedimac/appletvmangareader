@@ -501,14 +501,14 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(paged.map(\.items), [
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages],
-            [.fit, .cropBorders, .background, .directionCue, .orientationLock],
+            [.fit, .cropBorders, .background, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
-            [.background, .directionCue, .orientationLock],
+            [.background, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .tapZoneInvert, .lookUp],
             [.webtoonWidth, .autoScroll],
         ])

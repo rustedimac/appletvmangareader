@@ -181,7 +181,9 @@ final class LibrarySortTests: XCTestCase {
 
     /// Grid is every library's default (John 2026-12-01): a profile layout
     /// saved before then under "gridDensity" reads as Grid unless it was
-    /// Large Grid; one saved since ("posterLayout") is kept, List included.
+    /// Large Grid; one saved since ("posterLayout") is kept, except List,
+    /// which left the poster sizes on 2026-12-08 and reads as Grid with See
+    /// All as a list (`HomeMergeTests.testSavedListPosterSizeMovesToSeeAll`).
     /// A library's own "compact" still reads as List; unknown values fall
     /// back to the default.
     func testOldProfileLayoutReadsAsGridUnlessLarge() throws {
@@ -191,17 +193,17 @@ final class LibrarySortTests: XCTestCase {
         XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .standard)
         XCTAssertEqual(try decode(#"{"gridDensity":"large"}"#), .large)
         XCTAssertEqual(try decode(#"{"gridDensity":"huge"}"#), .standard)
-        XCTAssertEqual(try decode(#"{"posterLayout":"list"}"#), .list)
-        XCTAssertEqual(try decode(#"{"gridDensity":"large","posterLayout":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{"posterLayout":"list"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"large","posterLayout":"list"}"#), .standard)
         var prefs = BrowsePreferences()
-        prefs.gridDensity = .list
-        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), #"{"posterLayout":"list"}"#)
+        prefs.gridDensity = .large
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), #"{"posterLayout":"large"}"#)
         // An old Large Grid saves back under its own key until it changes.
         var old = try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"gridDensity":"large"}"#.utf8))
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"gridDensity":"large"}"#)
         XCTAssertEqual(old, BrowsePreferences(gridDensity: .large))
-        old.gridDensity = .list
-        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"posterLayout":"list"}"#)
+        old.gridDensity = .standard
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{}"#)
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(GridDensity.list), as: UTF8.self), #""list""#)
         let options = try JSONDecoder().decode(LibraryOptions.self,
                                                from: Data(#"{"display":"compact","sort":"random"}"#.utf8))
@@ -375,20 +377,21 @@ final class HomeLayoutTests: XCTestCase {
         layout.move(.caughtUp, by: -10)
         XCTAssertEqual(layout.rows.first, .caughtUp)
         layout.move(.favorites, by: 1)
-        XCTAssertEqual(layout.rows, [.caughtUp, .continueReading, .recentlyUpdated, .favorites, .newlyAdded])
+        XCTAssertEqual(layout.rows, [.caughtUp, .continueReading, .pickUpAgain, .favorites, .recentlyUpdated, .newlyAdded])
         layout.move(.favorites, by: 99)
         XCTAssertEqual(layout.rows.last, .favorites)
         XCTAssertFalse(layout.canMove(.favorites, by: 1))
     }
 
     func testDecodingKeepsKnownKindsAndRestoresMissingOnes() throws {
-        // Saved by a version without Up to Date, plus a kind from the future.
+        // Saved by a version without Up to Date or Pick Up Again, plus a
+        // kind from the future.
         let json = #"{"order":["newlyAdded","futureRow","continueReading","favorites","recentlyUpdated"],"hidden":["favorites","futureRow"]}"#
         let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(json.utf8))
-        XCTAssertEqual(layout.rows, [.newlyAdded, .caughtUp, .continueReading, .favorites, .recentlyUpdated],
-                       "Up to Date goes back after New, which precedes it by default")
+        XCTAssertEqual(layout.rows, [.newlyAdded, .caughtUp, .continueReading, .favorites, .pickUpAgain, .recentlyUpdated],
+                       "Up to Date goes back after New, Pick Up Again after Favorites, which precede them by default")
         XCTAssertEqual(layout.hidden, [.favorites])
-        XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .recentlyUpdated])
+        XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .pickUpAgain, .recentlyUpdated])
     }
 }
 
@@ -463,14 +466,14 @@ final class BrowsePreferencesTests: XCTestCase {
         let p = state.activeProfile!.id
         let key = LibraryKey(serverID: serverID, categoryID: "4")
         state.updateBrowse(profile: p) {
-            $0.gridDensity = .list
+            $0.gridDensity = .large
             $0.home.setHidden(.newlyAdded, true)
             $0.setOptions(LibraryOptions(sort: .recentlyAdded, readingStyle: .rightToLeft), for: key)
         }
         let store = StateStore(backing: InMemoryKeyValueStore())
         store.save(state)
         let loaded = store.load().browse(profile: p)
-        XCTAssertEqual(loaded.gridDensity, .list)
+        XCTAssertEqual(loaded.gridDensity, .large)
         XCTAssertTrue(loaded.home.isHidden(.newlyAdded))
         XCTAssertEqual(loaded.options(for: key).sort, .recentlyAdded)
 
@@ -745,5 +748,30 @@ final class DemoFinishedSeriesTests: XCTestCase {
             prefs.setBookmarksSection(.collapsed, for: SeriesRef(serverID: UUID(), seriesID: "\(i)"))
         }
         XCTAssertEqual(prefs.seriesBookmarksSection.count, BrowsePreferences.seriesSectionLimit)
+    }
+
+    /// Chapter Layout: rows by default; a series keeps only a layout that
+    /// differs from the default, and switching it back forgets it.
+    func testChapterLayoutDefaultAndSeriesChoice() throws {
+        let one = SeriesRef(serverID: UUID(), seriesID: "1")
+        let two = SeriesRef(serverID: UUID(), seriesID: "2")
+        var prefs = BrowsePreferences()
+        XCTAssertEqual(prefs.chapterLayout(for: one), .list)
+
+        prefs.setChapterLayout(.grid, for: one)
+        XCTAssertEqual(prefs.chapterLayout(for: one), .grid)
+        XCTAssertEqual(prefs.chapterLayout(for: two), .list)
+        prefs.setChapterLayout(.list, for: one)
+        XCTAssertTrue(prefs.seriesChapterLayout.isEmpty, "switching back to the default forgets the series")
+
+        prefs.setChapterLayout(.grid, for: one)
+        prefs.setChapterLayoutDefault(.grid)
+        XCTAssertTrue(prefs.seriesChapterLayout.isEmpty, "layouts matching the new default are dropped")
+        prefs.setChapterLayout(.list, for: two)
+
+        let back = try JSONDecoder().decode(BrowsePreferences.self, from: try JSONEncoder().encode(prefs))
+        XCTAssertEqual(back.chapterLayout(for: one), .grid)
+        XCTAssertEqual(back.chapterLayout(for: two), .list)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(BrowsePreferences()), as: UTF8.self), "{}")
     }
 }

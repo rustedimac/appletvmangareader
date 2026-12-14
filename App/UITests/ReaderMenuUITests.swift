@@ -71,7 +71,7 @@ final class ReaderMenuUITests: XCTestCase {
         menu.expectValue("firstPageAlone", "On")
         XCTAssertTrue(menuItem("firstPageAlone.hint").exists)
         XCTAssertFalse(menuItem("shiftPairing").exists)   // folded into Cover on Its Own Page
-        menu.expectValue("background", "Black")
+        menu.expectValue("background", "Automatic")
         XCTAssertFalse(menuItem("webtoonWidth.value").exists)
         XCTAssertEqual(menuItem("position").label, "Page 1 of 6")
         // Rows, not chips: no option of any row is on screen until its row is opened.
@@ -308,6 +308,10 @@ final class ReaderMenuUITests: XCTestCase {
         menu.pick("layout.single")
         wait(menuItem("isDefault"), "exists == false")
         choose("makeDefault")
+        // Apple TV asks first (Set as Default above Cancel).
+        let confirm = app.buttons["reader.menu.makeDefault.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Set as Default didn't ask first")
+        select(confirm, .up)
         wait(menuItem("isDefault"), "exists == true")
         menu.pick("layout.double")
         wait(menuItem("isDefault"), "exists == false")

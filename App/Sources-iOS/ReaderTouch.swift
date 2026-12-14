@@ -87,6 +87,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
     @Environment(\.horizontalSizeClass) var sizeClass
+    /// The page's scheme (`readerChrome`), for the popovers this opens.
+    @Environment(\.readerScheme) private var readerScheme
 
     var body: some View {
         ZStack {
@@ -134,8 +136,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         }
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
-        .environment(\.colorScheme, .dark)
-        // On glass the system picks the label's vibrancy over the page.
+        // The page's scheme's label (`readerChrome`): on glass the system
+        // picks its vibrancy over the page.
         .foregroundStyle(.primary)
         .transition(.opacity)
     }
@@ -272,7 +274,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("reader.chrome.fullTitle")
             .presentationCompactAdaptation(.popover)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(readerScheme)
         }
         // Two short lines fit the 44 pt row even at large text sizes.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -350,10 +352,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // which follows Clear/Tinted and Reduce Transparency.
                 // Older: solid, so the page doesn't show through.
                 .readerOptionsBackground(opaque: opaqueOptions)
-                // The reader is dark-backed whatever the system
-                // setting; a popover doesn't inherit the chrome's
-                // scheme, so set it on the presentation.
-                .preferredColorScheme(.dark)
+                // In the page's scheme (`readerChrome`); a popover doesn't
+                // inherit the chrome's, so set it on the presentation.
+                .preferredColorScheme(readerScheme)
                 // iPhone upright: a half-height sheet that only
                 // scrolls, never grows over the page, so changes show
                 // on the page above as they're made (John,
@@ -413,8 +414,8 @@ extension View {
     @ViewBuilder
     func readerOptionsBackground(opaque: Bool = false) -> some View {
         if opaque {
-            // The dark sheet/popover ground (resolved dark: the panel has
-            // `.preferredColorScheme(.dark)`).
+            // The sheet/popover ground, in the page's scheme (the panel
+            // sets `.preferredColorScheme(readerScheme)`).
             presentationBackground(Color(uiColor: .secondarySystemBackground))
         } else {
             background(ReaderBarMetrics.plate.ignoresSafeArea())
@@ -453,16 +454,19 @@ enum ReaderBarMetrics {
     /// A large canvas (`LargeCanvas`: a 13-inch iPad, an iPad mini in
     /// landscape): wider bars for the larger title and counter there.
     static let largeCanvasMaxWidth: CGFloat = 820
+    /// The narrowest the iPad bars get to fit a narrow vertical-reader
+    /// column: the top bar's three shapes and the page bar still fit.
+    static let columnMinWidth: CGFloat = 480
     /// Bar glyphs grow with Dynamic Type up to here, then stay inside
     /// their 44 pt targets.
     static let largestGlyphSize: DynamicTypeSize = .xxLarge
     /// Between the top bar's shapes (Close, the title, the buttons) and
     /// between the Return to page capsule and the page bar.
     static let shapeGap: CGFloat = 10
-    /// The dark plate inside reader glass that holds text (options, Pages):
-    /// glass over a white page is nearly white, and this keeps white text
-    /// above 4.5:1 there.
-    static let plate = Color.black.opacity(0.62)
+    /// The plate inside reader glass that holds text (options, Pages): dark
+    /// under the dark scheme, light under the light one (the page's,
+    /// `readerChrome`), so the text on it stays above 4.5:1 over any page.
+    static let plate = Color(light: UIColor(white: 1, alpha: 0.62), dark: UIColor(white: 0, alpha: 0.62))
 }
 
 /// The glass bottom bar sits just above the home indicator instead
@@ -488,6 +492,7 @@ private struct ReaderBottomBarPlacement: ViewModifier {
 
 struct ReaderBarSideInset: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.readerColumnFraction) private var columnFraction
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -510,11 +515,21 @@ struct ReaderBarSideInset: ViewModifier {
 
     private func maxWidth(largeCanvas: Bool) -> CGFloat {
         guard sizeClass == .regular else { return .infinity }
-        if largeCanvas { return ReaderBarMetrics.largeCanvasMaxWidth }
-        if Layout.usesIPadShell(sizeClass: sizeClass), width > 0 {
-            return IPadShell.columnWidth(available: width)
+        let cap: CGFloat
+        if largeCanvas {
+            cap = ReaderBarMetrics.largeCanvasMaxWidth
+        } else if Layout.usesIPadShell(sizeClass: sizeClass), width > 0 {
+            cap = IPadShell.columnWidth(available: width)
+        } else {
+            cap = ReaderBarMetrics.regularMaxWidth
         }
-        return ReaderBarMetrics.regularMaxWidth
+        // Vertical reader: inside its page column, a content margin in from
+        // each edge, so the bars never reach (or pass) the page's edges, as
+        // in landscape where the column is narrower than the bars' cap.
+        // Never narrower than the bars' own minimum.
+        guard let columnFraction, width > 0 else { return cap }
+        let inColumn = width * columnFraction - 2 * Layout.contentMargin(width: width, sizeClass: sizeClass)
+        return min(cap, max(ReaderBarMetrics.columnMinWidth, inColumn))
     }
 }
 
@@ -671,12 +686,16 @@ struct ReaderPageSlider: View {
             let x = inset + width * (rtl ? 1 - fraction : fraction)
             let size = editing ? Self.thumbDragging : Self.thumb
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.25))
+                // The scheme's label at 25 %: white over a dark page,
+                // black over a white one, like the system slider's track.
+                Capsule().fill(Color.primary.opacity(0.25))
                     .frame(height: Self.track)
                     .padding(.horizontal, inset)
                 Capsule().fill(AppColor.progress)
                     .frame(width: rtl ? geo.size.width - inset - x : x - inset, height: Self.track)
                     .offset(x: rtl ? x : inset)
+                // White in both schemes, like the system slider's thumb;
+                // the shadow keeps its edge over a light bar.
                 Circle().fill(.white)
                     .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                     .frame(width: size, height: size)

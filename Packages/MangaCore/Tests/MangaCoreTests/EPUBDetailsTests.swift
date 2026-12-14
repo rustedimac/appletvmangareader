@@ -398,4 +398,54 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertNil(SMILClock.seconds("-3s"))
         XCTAssertNil(SMILClock.seconds("1:2:3:4"))
     }
+
+    // MARK: Pages for the web engine (BookDocument)
+
+    func testDocumentIsTheSpineItemsOwnFile() throws {
+        let book = try package(manifestExtra: #"<item id="pic" href="img/plate.jpg" media-type="image/jpeg"/>"#,
+                               itemrefs: ["", ""])
+        let doc = try book.document(1)
+        XCTAssertEqual(doc.section, 1)
+        guard case .file(let url, let root) = doc.source else { return XCTFail("file") }
+        XCTAssertEqual(url.lastPathComponent, "p2.xhtml")
+        XCTAssertEqual(root.standardizedFileURL, folder.standardizedFileURL)
+        XCTAssertThrowsError(try book.document(5))
+    }
+
+    func testPlainTextBecomesEscapedParagraphs() {
+        let doc = BookDocument.plainText("One <b> & two.\n\nRoses are red\nViolets blue\n\n***", section: 3,
+                                         base: URL(fileURLWithPath: "/tmp"))
+        guard case .html(let html, _) = doc.source else { return XCTFail("html") }
+        XCTAssertTrue(html.contains("<p>One &lt;b&gt; &amp; two.</p>"))
+        XCTAssertTrue(html.contains("<p>Roses are red<br/>Violets blue</p>"))
+        XCTAssertTrue(html.contains("<hr/>"))
+        XCTAssertEqual(doc.section, 3)
+    }
+
+    func testPictureSectionIsAPageWithTheImage() {
+        let url = URL(fileURLWithPath: "/books/b/EPUB/img/a \"b\".jpg")
+        let doc = BookDocument.picture(url, section: 0, root: URL(fileURLWithPath: "/books/b"))
+        guard case .html(let html, let base) = doc.source else { return XCTFail("html") }
+        XCTAssertTrue(html.contains(#"src="a &quot;b&quot;.jpg""#))
+        XCTAssertEqual(base.path, "/books/b/EPUB/img")
+    }
+
+    /// A page's pictures come only from inside the book: not from the
+    /// internet (it would learn what's being read), not from elsewhere on
+    /// the device, and not from a sibling folder whose name starts the same.
+    func testImagesStayInsideTheBook() throws {
+        write("EPUB/p1.xhtml", page("""
+        <p>Words enough to make this a text page and not a picture page.</p>
+        <img src="pic.png"/><img src="https://tracker.example/pixel.gif"/>
+        <img src="file:///etc/hosts"/><img src="../../\(folder.lastPathComponent)-other/x.png"/>
+        """))
+        let book = try package(itemrefs: [""])
+        let images = try book.section(0).blocks.compactMap { block -> URL? in
+            if case .image(let url, _) = block { return url }
+            return nil
+        }
+        XCTAssertEqual(images.map(\.lastPathComponent), ["pic.png"])
+        XCTAssertFalse(EPUBPackage.isInside(URL(fileURLWithPath: folder.path + "-other/x.png"), folder))
+        XCTAssertTrue(EPUBPackage.isInside(folder.appendingPathComponent("EPUB/pic.png"), folder))
+    }
 }

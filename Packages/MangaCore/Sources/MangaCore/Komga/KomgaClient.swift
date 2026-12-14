@@ -201,6 +201,11 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         return try? await http.get("api/v1/libraries/\(Self.pathSegment(id))")
     }
 
+    /// Komga keeps a thumbnail for every book, PDFs and EPUBs too.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        try? http.url("api/v1/books/\(Self.pathSegment(chapter.id))/thumbnail")
+    }
+
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         let id = Self.pathSegment(chapter.id)
         let pages: [KomgaPageDTO] = try await http.get("api/v1/books/\(id)/pages")
@@ -236,8 +241,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        // Only send the login to this server, never to another host.
-        guard request.url?.host == config.baseURL.host else { return request }
+        // Only send the login to this server: same scheme, host and port.
+        guard request.url.map(config.isOwnAddress) == true else { return request }
         var request = request
         for (key, value) in authHeaders { request.setValue(value, forHTTPHeaderField: key) }
         return request
@@ -254,6 +259,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                               chapterCount: dto.booksCount, countUnit: .book)
         // Series listings carry the books' authors.
         s.authors = dto.booksMetadata.map { Self.uniqueAuthors($0.authors ?? []) }
+        s.serverAddedAt = dto.created
         return s
     }
 
@@ -289,6 +295,10 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 isRead: completed,
                 updatedAt: book.lastModified,
                 format: format(book),
+                // When this book's progress last changed, so a change
+                // queued offline doesn't overwrite newer reading elsewhere
+                // (`ProgressSync.reconcile`).
+                lastReadAt: progress.flatMap { $0.lastModified ?? $0.readDate },
                 // ComicInfo `Translator` (Mihon/Suwayomi: the scanlation team).
                 group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
                 chapterNumber: book.metadata?.numberSort
@@ -360,5 +370,9 @@ extension KomgaClient: DownloadsBookFiles {
 
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         try await download(chapter).section(index)
+    }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        try await download(chapter).document(index)
     }
 }

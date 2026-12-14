@@ -28,7 +28,8 @@ final class LookupLanguageTests: XCTestCase {
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "de-CH"), "ger")
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "en"), "eng")
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "sl"), "slv")
-        XCTAssertNil(LookupLanguage.jmdictCode(for: "ko"))
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "ko-KR"), "kor")
+        XCTAssertNil(LookupLanguage.jmdictCode(for: "zh-Hans"))
     }
 
     func testTargetsHaveNoJapaneseAndNoDuplicates() {

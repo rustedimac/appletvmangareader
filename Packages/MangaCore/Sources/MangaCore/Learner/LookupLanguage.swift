@@ -17,10 +17,13 @@ public enum LookupLanguage {
         "pl", "pt", "ru", "sl", "es", "sv", "th", "tr", "uk", "vi",
     ]
 
-    /// JMdict's meaning languages by their JMdict (ISO 639-2/B) codes.
+    /// The languages with dictionary meanings (each its own download,
+    /// `learner-gloss-<code>`), by their ISO 639-2/B codes: JMdict's own, and
+    /// Korean from the Basic Korean Dictionary (KRDict), whose Korean words
+    /// list their Japanese equivalents (tools/learner-dict/build.py --krdict).
     public static let jmdictCodes: [String: String] = [
         "en": "eng", "nl": "dut", "fr": "fre", "de": "ger", "hu": "hun",
-        "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe",
+        "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe", "ko": "kor",
     ]
 
     /// "de-AT" → "de", "zh-TW" → "zh-Hant", "zh-Hans-CN" → "zh-Hans": the
@@ -52,7 +55,7 @@ public enum LookupLanguage {
         return "en"
     }
 
-    /// The JMdict code for a language, nil when JMdict has no meanings in it.
+    /// The meanings file's code for a language, nil when no dictionary has meanings in it.
     public static func jmdictCode(for language: String) -> String? { jmdictCodes[normalized(language)] }
 
     /// "German", in `locale`'s language.
@@ -99,6 +102,7 @@ public struct LookupText: Sendable, Equatable {
         case inThisSentence, otherMeanings, pickedByGrammar, pickedByTranslation, pickedByModel, anyOfThese
         case notInDictionary, misreadMended, englishMeanings, noDictionaryInLanguage
         case wordColors, notInDictionaryShort, posNoun, posVerb, posAdjective, posAdverb
+        case share, sharePanel, shareText, cancel, shareSentence, shareWord
     }
 
     /// The panel languages, in the table's column order.
@@ -203,6 +207,12 @@ public struct LookupText: Sendable, Equatable {
     downloading | Downloading… | Wird geladen … | Téléchargement… | Descargando… | Downloaden… | Hämtar … | Загрузка… | Letöltés… | Prenašanje … | Download in corso… | Baixando… | 다운로드 중… | 正在下载… | 正在下載…
     translateMeanings | Translate Meanings | Bedeutungen übersetzen | Traduire les définitions | Traducir significados | Betekenissen vertalen | Översätt betydelser | Перевести значения | Jelentések fordítása | Prevedi pomene | Traduci significati | Traduzir significados | 뜻 번역 | 翻译释义 | 翻譯釋義
     close | Close Look Up | Nachschlagen schließen | Fermer la recherche | Cerrar consulta | Opzoeken sluiten | Stäng uppslag | Закрыть словарь | Szótár bezárása | Zapri iskanje | Chiudi ricerca | Fechar consulta | 찾아보기 닫기 | 关闭查词 | 關閉查詞
+    share | Share | Teilen | Partager | Compartir | Delen | Dela | Поделиться | Megosztás | Deli | Condividi | Compartilhar | 공유 | 共享 | 分享
+    sharePanel | Share Panel | Panel teilen | Partager la case | Compartir viñeta | Paneel delen | Dela ruta | Поделиться кадром | Képkocka megosztása | Deli okvir | Condividi vignetta | Compartilhar quadro | 컷 공유 | 共享分格 | 分享分格
+    shareText | Share Text | Text teilen | Partager le texte | Compartir texto | Tekst delen | Dela text | Поделиться текстом | Szöveg megosztása | Deli besedilo | Condividi testo | Compartilhar texto | 텍스트 공유 | 共享文本 | 分享文字
+    cancel | Cancel | Abbrechen | Annuler | Cancelar | Annuleren | Avbryt | Отменить | Mégsem | Prekliči | Annulla | Cancelar | 취소 | 取消 | 取消
+    shareSentence | Sentence | Satz | Phrase | Frase | Zin | Mening | Фраза | Mondat | Stavek | Frase | Frase | 문장 | 句子 | 句子
+    shareWord | Word | Wort | Mot | Palabra | Woord | Ord | Слово | Szó | Beseda | Parola | Palavra | 단어 | 单词 | 單字
     copySentence | Copy Sentence | Satz kopieren | Copier la phrase | Copiar frase | Zin kopiëren | Kopiera mening | Скопировать фразу | Mondat másolása | Kopiraj stavek | Copia frase | Copiar frase | 문장 복사 | 拷贝句子 | 拷貝句子
     saveWord | Save Word | Wort speichern | Enregistrer le mot | Guardar palabra | Woord bewaren | Spara ord | Сохранить слово | Szó mentése | Shrani besedo | Salva parola | Salvar palavra | 단어 저장 | 保存单词 | 儲存單字
     savePhrase | Save Phrase | Satz speichern | Enregistrer la phrase | Guardar frase | Zin bewaren | Spara fras | Сохранить фразу | Kifejezés mentése | Shrani frazo | Salva frase | Salvar frase | 표현 저장 | 保存短句 | 儲存短句

@@ -127,6 +127,8 @@ struct ContinueReadingCard: View {
     /// Apple TV's Play/Pause (`PlaySeriesHost`).
     @Environment(\.playSeries) private var playSeries
     @State private var markError: String?
+    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
+    @State private var confirmsSeriesUnread = false
     /// The text column's height at the default text size (iPhone, iPad):
     /// title, place, bar and the capsule row. Grows with Dynamic Type, and
     /// the card with it once it passes the cover's height.
@@ -151,9 +153,9 @@ struct ContinueReadingCard: View {
     private var route: ReaderRoute? {
         guard let detail, let card else { return nil }
         #if os(iOS)
-        // Offline, only a downloaded chapter opens.
+        // Offline, only a chapter on the device opens.
         if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref),
-           !downloads.isDownloaded(card.chapter) {
+           !downloads.isReadableOffline(card.chapter) {
             return nil
         }
         #endif
@@ -168,6 +170,15 @@ struct ContinueReadingCard: View {
             } message: {
                 Text(markError ?? "")
             }
+            .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
+                Task {
+                    do {
+                        try await model.markSeriesUnread(series.ref)
+                    } catch {
+                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    }
+                }
+            })
             .onAppear(perform: requestLibraryNameIfNeeded)
             // Again after every Home reload: reading moves the page.
             .task(id: CardLoad(key: key, generation: model.home.generation, isLocked: isLocked)) {
@@ -346,13 +357,7 @@ struct ContinueReadingCard: View {
         }
         .accessibilityIdentifier("poster.menu.removeFromContinueReading")
         Button {
-            Task {
-                do {
-                    try await model.markSeriesUnread(series.ref)
-                } catch {
-                    markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                }
-            }
+            confirmsSeriesUnread = true
         } label: {
             Label("Mark Series as Unread", panelImage: "circle")
         }
