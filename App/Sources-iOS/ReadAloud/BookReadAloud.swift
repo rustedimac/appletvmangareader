@@ -65,10 +65,8 @@ final class BookReadAloud: ReadAloudPlaying {
     /// either doesn't start speaking.
     @ObservationIgnored private var run = 0
 
-    /// iPhone/iPad app start: Read Aloud plugs into On Deck, unless the gate
-    /// is locked (`GatedFeature.readAloud`).
+    /// iPhone/iPad app start: Read Aloud plugs into On Deck.
     static func install(model: AppModel) {
-        guard AppFeatureAccess.current.isUnlocked(.readAloud) else { return }
         shared.model = model
         if ReadAloudSlot.shared.player == nil { ReadAloudSlot.shared.player = shared }
     }

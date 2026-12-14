@@ -46,11 +46,6 @@ With the reader closed, Read Aloud saves the place itself: on this device at
 every pause and section, on the server each section (as the reader does),
 and the chapter as read when it ends.
 
-## Gate
-
-`GatedFeature.readAloud`, unlocked in every build. Locked, the reader's
-speaker and On Deck's controls don't show.
-
 ## Tests
 
 `ReadAloudTextTests` (MangaCore); iOS `ReadAloudUITests` reads the demo book

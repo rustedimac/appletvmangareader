@@ -43,13 +43,4 @@ final class ReadAloudUITests: XCTestCase {
         speaker.tap()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card")
     }
-
-    /// Locked, the speaker isn't on the bar.
-    func testLockedHidesTheSpeaker() {
-        app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-featureGate", "locked"]
-        app.launch()
-        XCTAssertTrue(element("book.bar.chapters").waitForExistence(slow: 15), "No book bar")
-        XCTAssertFalse(element("book.bar.readAloud").exists, "Read Aloud shows while locked")
-    }
 }

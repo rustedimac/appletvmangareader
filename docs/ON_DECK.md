@@ -137,8 +137,8 @@ which appears in place without its slide up.
 ## Read Aloud (EPUB)
 
 The bar has a slot for a Read Aloud player: `ReadAloudSlot.shared.player`
-(`ReadAloudPlaying`), set at launch to `BookReadAloud` (docs/READ_ALOUD.md)
-unless its gate is locked. EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
+(`ReadAloudPlaying`), set at launch to `BookReadAloud` (docs/READ_ALOUD.md).
+EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
 was playing. Back re-reads the sentence; pressed again within 2 s of that
 press (`ReadAloudBackRule.window`) it goes to the sentence before and reads on,
 like a music player's Back. The window counts only from a press, never from a

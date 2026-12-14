@@ -11,9 +11,6 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Making and editing smart lists (New Smart List, Edit Rules). Smart
     /// lists already made stay readable either way; plain lists aren't gated.
     case smartLists
-    /// Read Aloud for books: the reader's speaker button, On Deck's
-    /// transport, the Lock Screen and the Live Activity.
-    case readAloud
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

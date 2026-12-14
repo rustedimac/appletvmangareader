@@ -24,7 +24,6 @@ struct BookPageBar: View {
     var options: AnyView? = nil
     /// The slider's value while a finger is on it; the book jumps on release.
     @State private var dragging: Double?
-    @Environment(\.featureAccess) private var featureAccess
 
     /// Slider steps: a tenth of a percent of the book.
     static let steps: Double = 1000
@@ -41,9 +40,7 @@ struct BookPageBar: View {
             HStack(spacing: 0) {
                 panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
                 panelButton(.images, symbol: "photo.on.rectangle", label: "Images", id: "book.bar.images")
-                if featureAccess.isUnlocked(.readAloud) {
-                    readAloudButton
-                }
+                readAloudButton
             }
             .font(.body.weight(.semibold))
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
