@@ -57,6 +57,14 @@ final class UndoCenter {
 }
 
 extension AppModel {
+    /// Offers Undo for a change on iPhone and iPad. Apple TV shows no
+    /// notice (see `UndoCenter`), so there this does nothing.
+    func offerUndo(_ text: String, undo: @escaping @MainActor () -> Void) {
+        #if os(iOS)
+        undoCenter.post(text, undo: undo)
+        #endif
+    }
+
     /// A series' local progress for this profile, kept to put it back.
     struct ProgressSnapshot {
         let ref: SeriesRef

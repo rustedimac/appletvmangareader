@@ -5,7 +5,8 @@ import MangaCore
 /// (`SearchMatch`), in steps (John, 2026-12-05):
 /// - the search field selected and empty: the profile's recent searches
 ///   (`SearchPreferences`), each removable (swipe left or Clear All on
-///   iPhone and iPad; hold Select > Remove, or Clear All, on Apple TV);
+///   iPhone and iPad; hold Select > Remove, or Clear All, on Apple TV).
+///   On iPad the list stays once the field is let go (`recentsStay`);
 /// - while typing: suggestions, titles first, then authors and artists,
 ///   then genres and tags (`SearchSuggestions`); Return searches the text
 ///   (Apple TV, whose keyboard has no Return: a first "Search “…”" row);
@@ -34,6 +35,13 @@ struct SearchView: View {
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
+    /// iPad only: the Recent list stays on the page after the field is let
+    /// go. iPadOS 26 and later end the search on any touch outside a
+    /// selected, empty field and only then hand that touch to what is
+    /// under it, so a list that left with the search would never get the
+    /// tap, swipe or Clear All meant for it. It stays until a search
+    /// runs, the list is cleared or Search is left.
+    @State private var recentsStay = false
     #if os(iOS)
     @State private var voice = VoiceSearch()
     #endif
@@ -41,12 +49,13 @@ struct SearchView: View {
     var body: some View {
         NavigationStack(path: $path) {
             page
-                .background { SearchFieldReader(selected: $fieldSelected) }
+                .background { SearchFieldReader(changed: fieldSelectionChanged) }
                 #if os(iOS)
                 // Always shown under the title: the default drawer stays hidden
                 // until the content is pulled down, and an empty Search page
                 // has nothing to pull (John, 2026-11-28).
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
+                .searchPresentationToolbarBehavior(Self.toolbarBehavior)
                 #else
                 .searchable(text: $query, prompt: Self.prompt)
                 #endif
@@ -61,7 +70,10 @@ struct SearchView: View {
                 .seriesNavigation(path: $path)
         }
         #if os(iOS)
-        .onDisappear { voice.stop() }
+        .onDisappear {
+            voice.stop()
+            recentsStay = false
+        }
         // Words said into the microphone are searched once it stops.
         .onChange(of: voice.isListening) { _, listening in
             if !listening { submit(query) }
@@ -82,10 +94,33 @@ struct SearchView: View {
         guard let q = CrossServerSearch.normalize(query) else {
             // Apple TV's keyboard is always up: its recents are part of
             // Discover (`tvRecents`).
-            return fieldSelected && !Platform.isTV && !model.recentSearches.isEmpty ? .recents : .idle
+            return (fieldSelected || recentsStay) && !Platform.isTV && !model.recentSearches.isEmpty ? .recents : .idle
         }
         return q == submitted ? .results : .suggestions
     }
+
+    /// The search field was selected or let go. On iPad, letting go of it
+    /// over the Recent list keeps the list (`recentsStay`), decided in the
+    /// same update that records the field as let go, so the list is never
+    /// taken away in between.
+    private func fieldSelectionChanged(_ selected: Bool) {
+        if selected {
+            recentsStay = false
+        } else if Platform.isPad, fieldSelected, step == .recents {
+            recentsStay = true
+        }
+        fieldSelected = selected
+    }
+
+    #if os(iOS)
+    /// iPad keeps the title and the microphone in place while the field is
+    /// selected: the bar would otherwise hide them, then bring them back
+    /// when the search ends and move the page under the finger that ended
+    /// it. iPhone keeps the system's behaviour.
+    private static var toolbarBehavior: SearchPresentationToolbarBehavior {
+        Platform.isPad ? .avoidHidingContent : .automatic
+    }
+    #endif
 
     @ViewBuilder
     private var page: some View {
@@ -113,6 +148,7 @@ struct SearchView: View {
                 .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
                                     action: "Clear All", actionID: "search.confirmClearRecents") {
                     model.clearRecentSearches()
+                    recentsStay = false
                 }
         case .suggestions:
             SearchSuggestionsList(query: CrossServerSearch.normalize(query) ?? query, suggestions: suggestions,
@@ -301,6 +337,7 @@ struct SearchView: View {
         guard let q = CrossServerSearch.normalize(text) else { return }
         if query != q { query = q }
         submitted = q
+        recentsStay = false
         model.recordRecentSearch(RecentSearch(kind: .query, text: q))
         // The results behind the suggestions are the same search.
         if let typed, typed.query == q, typed.text == q, loadedContentKey == model.contentKey {
@@ -376,11 +413,11 @@ struct SearchView: View {
 /// only be read below `.searchable`.
 private struct SearchFieldReader: View {
     @Environment(\.isSearching) private var isSearching
-    @Binding var selected: Bool
+    let changed: (Bool) -> Void
 
     var body: some View {
         Color.clear
-            .onChange(of: isSearching, initial: true) { _, value in selected = value }
+            .onChange(of: isSearching, initial: true) { _, value in changed(value) }
     }
 }
 

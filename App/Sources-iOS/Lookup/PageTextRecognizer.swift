@@ -314,7 +314,7 @@ actor PageTextRecognizer {
     }
 
     /// Vision's points have their origin at the bottom-left; page fractions start at the top-left.
-    private static func box(_ points: [NormalizedPoint]) -> TextBox {
+    static func box(_ points: [NormalizedPoint]) -> TextBox {
         let xs = points.map { Double($0.x) }, ys = points.map { 1 - Double($0.y) }
         let x = xs.min() ?? 0, y = ys.min() ?? 0
         return TextBox(x: x, y: y, width: (xs.max() ?? 0) - x, height: (ys.max() ?? 0) - y)
