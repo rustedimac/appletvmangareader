@@ -492,7 +492,8 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     // which `realDate` drops).
                     lastReadAt: realDate(dto.lastReadingProgressUtc),
                     group: dto.releaseGroup,
-                    chapterNumber: releaseNumber(dto)
+                    chapterNumber: releaseNumber(dto),
+                    volume: volumeNumber(dto, volume: volume, volumeRank: rank.0)
                 ))
             }
         }
@@ -504,6 +505,13 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// (volume-only files, at -100000; specials at 100000).
     static func releaseNumber(_ dto: KavitaChapterDTO) -> Double? {
         guard dto.isSpecial != true, let n = dto.minNumber, n >= 0, n < 99_999 else { return nil }
+        return n
+    }
+
+    /// The chapter's volume: the number of the numbered volume it's in.
+    /// Nil for loose chapters and specials (Kavita's sentinel volumes).
+    static func volumeNumber(_ dto: KavitaChapterDTO, volume: KavitaVolumeDTO, volumeRank: Int) -> Double? {
+        guard volumeRank == 0, dto.isSpecial != true, let n = volume.minNumber, n >= 0 else { return nil }
         return n
     }
 
