@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ReaderChapterCardUITests ReaderScreensDarkUITests ReaderTimeLeftTouchUITests/testSeriesFirstThenChapterAndTimeLeft
+Commit: 4462bff8bb025ac168ee48311ca1c36b1e215880
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49404809911
+Tests passed: no (exit 65)
