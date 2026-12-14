@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: AcknowledgementsIOSUITests/testEachCreditIsOneCard
+Commit: f8215efa7bf74ce3d405a92cd777aa0c410bc323
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49268503117
+Tests passed: no (exit 65)
