@@ -56,7 +56,7 @@ final class ReaderScreensDarkUITests: XCTestCase {
     /// beside it while no filter is on.
     func testContentFiltersRowIsOneLine() {
         launch(["-demoServers", "-uiTestingTab", "settings"])
-        let name = app.descendants(matching: .any)["Content Filters"].firstMatch
+        let name = element("settings.content")
         XCTAssertTrue(name.waitForExistence(slow: 15), "No Content Filters row:\n\(app.debugDescription)")
         for _ in 0..<5 where !name.isHittable {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
@@ -68,6 +68,7 @@ final class ReaderScreensDarkUITests: XCTestCase {
         // One line at the default text size: a row with a second line is
         // over 60 pt tall.
         XCTAssertLessThan(name.frame.height, 60, "Content Filters wraps: \(name.frame)")
+        XCTAssertTrue(name.label.hasPrefix("Content Filters"), "got \"\(name.label)\"")
         shot("settings-content-filters-dark")
     }
 
