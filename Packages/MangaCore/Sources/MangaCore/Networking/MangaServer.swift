@@ -141,6 +141,10 @@ public protocol MangaServer: Sendable {
     /// settings. Not limited by `categoryScope`.
     func contentFacets() async throws -> ContentFacets
 
+    /// The writers and artists credited on the server, for Search's Authors
+    /// and Artists list. Empty where the server can't list them.
+    func people() async throws -> [Person]
+
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
@@ -161,6 +165,8 @@ public extension MangaServer {
 
     /// Backends without genre data offer nothing to filter on.
     func contentFacets() async throws -> ContentFacets { ContentFacets() }
+
+    func people() async throws -> [Person] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.

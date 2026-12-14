@@ -139,7 +139,9 @@
         "seriesDirections": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "rightToLeft"
         },
-        "dimsPictures": false
+        "dimsPictures": false,
+        "automaticTheme": true,
+        "lightTheme": "sepia"
       },
       "bookmarks": [
         {
@@ -755,7 +757,7 @@
         }
       },
       "defaultReaderSettings": {
-        "background": "white",
+        "background": "automatic",
         "brightnessSlide": true,
         "cropBorders": false,
         "direction": "leftToRight",

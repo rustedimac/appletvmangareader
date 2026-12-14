@@ -38,6 +38,7 @@ struct ReaderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.appIsDark) private var appIsDark
     @State private var session: ReaderSession?
     /// When this reader was asked for (the tap): "Chapter open" times from here.
     @State private var requestedAt = CACurrentMediaTime()
@@ -52,6 +53,7 @@ struct ReaderView: View {
     @State private var annotations = ReaderAnnotations()
     /// Swipe to close moves this whole reader, bars included.
     @State private var closeDrag = ReaderCloseDrag()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
@@ -63,13 +65,21 @@ struct ReaderView: View {
             // EPUB and plain text reflow, so they get the book reader.
             BookReaderView(series: series, chapters: chapters, start: start, server: server,
                            onPictureBook: { pictureBook = true })
+                // The book reader's bars stay dark over every theme.
+                .readerChrome(light: false)
         } else {
             imageReader
+                // Bars and menus follow the page: light over a white page.
+                .readerChrome(light: pageBackground == .white)
         }
     }
 
-    /// The page background (black, white, grey…).
-    private var backdrop: Color { session?.settings.background.color ?? .black }
+    /// The page background (black, white, grey…); Automatic follows the app.
+    private var backdrop: Color { pageBackground.color(appIsDark: appIsDark) }
+
+    private var pageBackground: ReaderBackground {
+        (session?.settings.background ?? model.readerSettings(for: series).background).resolved(appIsDark: appIsDark)
+    }
 
     private var imageReader: some View {
         ZStack {
@@ -328,6 +338,12 @@ struct ReaderView: View {
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
             session = s
+            #if os(iOS)
+            // A swipe that closes into On Deck skips its slide off the screen.
+            closeDrag.morphsOnClose = { [weak s, model = self.model] in
+                s?.goesOnDeckOnClose == true && OnDeckMorph.shared.canMorph(model: model)
+            }
+            #endif
             if tutorial == nil {
                 // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
                 ShortcutRouter.shared.reader = s
@@ -497,6 +513,11 @@ struct ReaderView: View {
 
     private func closeReader() {
         session?.close()
+        #if os(iOS)
+        // Left On Deck: the reader closes into the bar (docs/ON_DECK.md).
+        if OnDeckMorph.shared.closeReader(series: series.ref, model: model, drag: closeDrag,
+                                          reduceMotion: reduceMotion, dismiss: { dismiss() }) { return }
+        #endif
         dismiss()
     }
 }
@@ -941,7 +962,6 @@ struct ReaderNoticeBanner: View {
             .padding(.horizontal, Space.l)
             .padding(.vertical, Space.s)
             .background(.regularMaterial, in: Capsule())
-            .environment(\.colorScheme, .dark)
             .padding(.horizontal, Space.l)
             .padding(.top, belowTopBar ? ReaderBarMetrics.height + Space.xs + Space.s : Space.xs)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -1147,9 +1167,11 @@ struct ReaderDownloadCard: View {
 }
 
 extension ReaderBackground {
-    var color: Color {
-        switch self {
-        case .black: return .black
+    /// The page color, with Automatic resolved against the app's look, so
+    /// no caller can draw an unresolved Automatic.
+    func color(appIsDark: Bool) -> Color {
+        switch resolved(appIsDark: appIsDark) {
+        case .black, .automatic: return .black
         case .gray: return Color(white: 0.2)
         case .white: return .white
         }
