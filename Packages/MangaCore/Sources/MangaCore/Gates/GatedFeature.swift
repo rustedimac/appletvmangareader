@@ -11,6 +11,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     case statsPatterns
     /// Camera Look Up: Look Up on a photo of a printed page.
     case cameraLookUp
+    /// Making and editing smart lists (New Smart List, Edit Rules). Smart
+    /// lists already made stay readable either way; plain lists aren't gated.
+    case smartLists
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

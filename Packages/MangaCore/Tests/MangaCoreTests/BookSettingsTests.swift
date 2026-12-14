@@ -216,6 +216,38 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertEqual(saved.columnsChoice, 2)
     }
 
+    /// Automatic (the default) draws the light theme pick while the app is
+    /// light and Dark while it's dark; picking a theme fixes it; settings
+    /// saved before Automatic keep their theme.
+    func testThemeAutomaticFollowsTheAppLook() throws {
+        let fresh = BookSettings.default
+        XCTAssertTrue(fresh.automaticTheme)
+        XCTAssertEqual(fresh.theme(appIsDark: true), .dark)
+        XCTAssertEqual(fresh.theme(appIsDark: false), .light)
+        XCTAssertEqual(fresh.resolvingTheme(appIsDark: false).theme, .light)
+
+        var sepia = fresh
+        sepia.lightTheme = .sepia
+        XCTAssertEqual(sepia.resolvingTheme(appIsDark: false).theme, .sepia)
+        XCTAssertEqual(sepia.resolvingTheme(appIsDark: true).theme, .dark)
+        // Dark isn't a light theme: it's ignored.
+        XCTAssertEqual(fresh.withLightTheme(.dark, appIsDark: false).lightTheme, .light)
+
+        let fixed = fresh.withTheme(.sepia)
+        XCTAssertFalse(fixed.automaticTheme)
+        XCTAssertEqual(fixed.theme(appIsDark: true), .sepia)
+        XCTAssertEqual(fixed.withAutomaticTheme(appIsDark: true).theme, .dark)
+
+        let saved = try JSONDecoder().decode(BookSettings.self, from: Data(#"{"theme":"light"}"#.utf8))
+        XCTAssertFalse(saved.automaticTheme)
+        XCTAssertEqual(saved.theme(appIsDark: true), .light)
+        let unknown = try JSONDecoder().decode(BookSettings.self,
+                                               from: Data(#"{"automaticTheme":true,"lightTheme":"dark"}"#.utf8))
+        XCTAssertEqual(unknown.lightTheme, .light)
+        let round = try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(sepia))
+        XCTAssertEqual(round, sepia)
+    }
+
     func testPicturesDimOnlyOnDark() throws {
         var s = BookSettings()
         XCTAssertEqual(s.pictureBrightness, 0.8)

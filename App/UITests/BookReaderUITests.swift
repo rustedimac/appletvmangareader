@@ -128,8 +128,13 @@ final class BookReaderUITests: XCTestCase {
         wait(size, "label != '\(start)'")
 
         let menu = MenuRowDriver(app: app, prefix: "book.menu")
+        // Automatic by default, with its Light Theme row under it; a fixed
+        // theme takes the row away.
+        menu.expectValue("theme", "Automatic")
+        menu.expectValue("lightTheme", "Light")
         menu.pick("theme.sepia")
         menu.expectValue("theme", "Sepia")
+        XCTAssertTrue(element("book.menu.lightTheme").waitForNonExistence(timeout: 5))
 
         XCTAssertEqual(element("book.menu.dimPictures").value as? String, "On")
         // Text color is kept per theme; Sepia offers dark inks only.

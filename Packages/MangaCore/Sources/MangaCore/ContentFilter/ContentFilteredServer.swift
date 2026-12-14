@@ -22,6 +22,8 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     public let base: MangaServer
     public let filter: ContentFilter
     private let cache: HiddenSeriesCache<SeriesGate>
+    /// Names `people()` leaves out (everything they wrote is Hidden).
+    private let peopleCache: HiddenSeriesCache<Set<String>>
 
     /// Most extra pages fetched when a whole library page is hidden.
     static let maxSkippedPages = 10
@@ -39,6 +41,7 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         self.base = base
         self.filter = filter
         self.cache = HiddenSeriesCache(ttl: ttl)
+        self.peopleCache = HiddenSeriesCache(ttl: ttl)
     }
 
     public var config: ServerConfig { base.config }
@@ -241,6 +244,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         try await base.pages(for: chapter)
     }
 
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        await base.chapterCoverURL(for: chapter)
+    }
+
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
         try await base.saveProgress(chapter: chapter, libraryID: libraryID, page: page, completed: completed)
     }
@@ -256,6 +263,56 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     public func authorize(_ request: URLRequest) -> URLRequest { base.authorize(request) }
 
     public func contentFacets() async throws -> ContentFacets { try await base.contentFacets() }
+    /// The base list, less anyone whose every series is Hidden: the
+    /// writers of hidden series are looked up and kept only if a search
+    /// for them finds a series this profile sees. The dropped names are
+    /// cached like the gate.
+    public func people() async throws -> [Person] {
+        let all = try await base.people()
+        let hidden = try await gate().hidden
+        guard !hidden.isEmpty, !all.isEmpty else { return all }
+        let base = self.base, listed = Set(all.map(\.id))
+        let dropped = try await peopleCache.get {
+            await Self.hiddenOnlyPeople(listed: listed, hidden: hidden, on: base)
+        }
+        return all.filter { !dropped.contains($0.id) }
+    }
+
+    /// Hidden series whose writers `people()` looks up, at most.
+    // shortcut: past 200 hidden series, writers of the rest stay listed;
+    // fine while a filter hides a few hundred series at most.
+    static let maxPeopleChecks = 200
+    /// Requests `people()` runs at once.
+    static let peopleWidth = 8
+
+    static func hiddenOnlyPeople(listed: Set<String>, hidden: Set<String>, on base: MangaServer) async -> Set<String> {
+        let ids = Array(hidden.sorted().prefix(maxPeopleChecks))
+        let credits = await inBatches(ids) { id in (try? await base.seriesDetail(id))?.authors ?? [] }
+        let suspects = Set(credits.joined().flatMap(Person.names(inCredit:)).map(LibraryFilter.fold)).intersection(listed)
+        let seen = await inBatches(Array(suspects)) { name -> String? in
+            let found = (try? await base.search(name)) ?? []
+            let visible = found.contains { s in
+                !hidden.contains(s.ref.seriesID) && (s.authors.map { $0.contains { LibraryFilter.fold($0).contains(name) } } ?? true)
+            }
+            return visible ? name : nil
+        }
+        return suspects.subtracting(seen.compactMap { $0 })
+    }
+
+    /// `work` over `items`, `peopleWidth` at a time.
+    static func inBatches<T: Sendable, R: Sendable>(_ items: [T], _ work: @escaping @Sendable (T) async -> R) async -> [R] {
+        var out: [R] = []
+        for start in stride(from: 0, to: items.count, by: peopleWidth) {
+            let batch = items[start..<min(start + peopleWidth, items.count)]
+            out += await withTaskGroup(of: R.self) { group in
+                for item in batch { group.addTask { await work(item) } }
+                var rs: [R] = []
+                for await r in group { rs.append(r) }
+                return rs
+            }
+        }
+        return out
+    }
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         if filter == self.filter.hidingPart { return try await hiddenIDs() }

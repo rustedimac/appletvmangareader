@@ -512,13 +512,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         }
     }
 
-    /// Small controls take a 44 pt tall touch: Collection's Sort menu and
-    /// direction button, and a series' tag chips (34 pt).
+    /// Small controls take a 44 pt tall touch: Collection's Sort menu,
+    /// direction button and Shuffle, and a series' tag chips (34 pt).
     func testSmallControlsAreFullTargets() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoFavorites"])
         tab("Collection").tap()
-        for id in ["favorites.sort.menu", "favorites.sort.direction"] {
+        for id in ["favorites.sort.menu", "favorites.sort.direction", "favorites.shuffle"] {
             let control = app.buttons[id]
             XCTAssertTrue(control.waitForExistence(slow: 10), "No \(id):\n\(app.debugDescription)")
             XCTAssertGreaterThanOrEqual(control.frame.height, 44, "\(id) is a short target: \(control.frame)")
