@@ -84,6 +84,42 @@ final class FavoritesSortTests: XCTestCase {
         XCTAssertEqual(FavoritesSort(key: .lastRead, ascending: false).directionLabel, "Newest First")
     }
 
+    /// Random: the seed fixes the order until Shuffle deals again; every
+    /// favorite stays, and there is no direction to flip.
+    func testRandomKeepsItsOrderUntilShuffled() {
+        var (s, p) = makeState()
+        s.shuffleFavorites(profile: p, seed: 11)
+        let sort = s.favoritesSort(profile: p)
+        XCTAssertEqual(sort, FavoritesSort(key: .random, ascending: true, seed: 11))
+        XCTAssertNil(sort.directionLabel)
+        XCTAssertEqual(sort.reversed(), sort, "Random has no direction")
+        let first = s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID)
+        XCTAssertEqual(first.sorted(), ["a", "b", "c", "d"])
+        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID), first, "same seed, same order")
+        let orders = Set((1...8).map { seed -> [String] in
+            s.shuffleFavorites(profile: p, seed: UInt64(seed) * 7919)
+            return s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID)
+        })
+        XCTAssertGreaterThan(orders.count, 1, "new seeds deal new orders")
+
+        // Picking Random (again) always deals a new order; picking another key leaves it.
+        XCTAssertEqual(FavoritesSort.default.selecting(.random, newSeed: { 5 }), FavoritesSort(key: .random, ascending: true, seed: 5))
+        XCTAssertEqual(sort.selecting(.random, newSeed: { 6 }).seed, 6)
+        XCTAssertEqual(sort.selecting(.title), FavoritesSort(key: .title, ascending: true))
+        XCTAssertNil(FavoritesSort(key: .title, ascending: true, seed: 3).seed, "only Random keeps a seed")
+    }
+
+    /// The seed is saved with the sort, and a sort saved before Random
+    /// (no seed) still reads.
+    func testRandomSortSavesItsSeed() throws {
+        let sort = FavoritesSort(key: .random, ascending: true, seed: 42)
+        XCTAssertEqual(try JSONDecoder().decode(FavoritesSort.self, from: JSONEncoder().encode(sort)), sort)
+        let old = try JSONDecoder().decode(FavoritesSort.self, from: Data(#"{"key":"title","ascending":false}"#.utf8))
+        XCTAssertEqual(old, FavoritesSort(key: .title, ascending: false))
+        let json = String(decoding: try JSONEncoder().encode(old), as: UTF8.self)
+        XCTAssertFalse(json.contains("seed"), "no seed written for other keys")
+    }
+
     func testSortIsPerProfile() {
         var (s, a) = makeState()
         let b = s.addProfile(name: "B").id

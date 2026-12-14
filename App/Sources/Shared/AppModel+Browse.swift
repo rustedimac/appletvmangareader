@@ -149,6 +149,14 @@ extension AppModel {
         }
     }
 
+    // MARK: Pick Up Again
+
+    /// Home's Pick Up Again row: started, not read for 60 days, not
+    /// finished. Local like Favorites, so only what may show on Home.
+    var pickUpAgainSeries: [SeriesSummary] {
+        state.pickUpAgain(profile: activeProfile.id).filter { showsOnHome($0) }
+    }
+
     // MARK: Up to Date
 
     var caughtUpSeries: [SeriesSummary] {

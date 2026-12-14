@@ -171,6 +171,19 @@ extension AppModel {
         update { $0.setFavoritesSort(sort, profile: profile) }
     }
 
+    /// Shuffle: Random order with a new seed. iPhone and iPad offer Undo,
+    /// which brings back the order before it (Apple TV has no Undo bar; a
+    /// shuffle there is put back by picking the sort again).
+    func shuffleFavorites() {
+        let profile = activeProfile.id
+        let before = favoritesSort
+        update { $0.shuffleFavorites(profile: profile) }
+        guard !Platform.isTV else { return }
+        undoCenter.post("Favorites shuffled") { [weak self] in
+            self?.setFavoritesSort(before)
+        }
+    }
+
     /// The Favorites tab's series in the profile's chosen order.
     var sortedFavorites: [Favorite] {
         state.sorted(favorites, profile: activeProfile.id)
