@@ -327,8 +327,6 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "The title didn't open its series")
     }
 
-    /// Settings > Clear History & Stats: the page opens with its range and
-    /// two switches, Clear asks first, and confirming goes back to Settings.
     /// Reading goals (FAV-15): with goals set, today's ring and the year's
     /// bar sit side by side under the first tiles; locked, neither shows.
     func testStatsGoalsShowWhenSet() {
@@ -358,6 +356,8 @@ final class BookmarksUITests: XCTestCase {
         attachScreenshot("reading-goals")
     }
 
+    /// Settings > Clear History & Stats: the page opens with its range and
+    /// two switches, Clear asks first, and confirming goes back to Settings.
     func testClearHistoryAsksFirst() {
         launchLibrary(tab: "settings", extra: ["-demoHistory"])
         // Straight down the form: a sideways press in the tab bar would
