@@ -489,8 +489,9 @@ struct BookPictureViewerLayer: UIViewRepresentable {
         }
         view.onActiveChange = { active in session.isPictureZoomed = active }
         session.closePicture = { [weak view] in view?.putBack() }
-        session.openPicture = { [weak view] picture in
-            guard let view, let web = session.currentWebSection else { return }
+        // Weak session: it stores this closure, so a strong one would keep every book.
+        session.openPicture = { [weak view, weak session] picture in
+            guard let view, let web = session?.currentWebSection else { return }
             view.open(web, picture)
         }
     }
