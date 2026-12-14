@@ -711,13 +711,15 @@ final class LargeScreenLayoutUITests: XCTestCase {
         launch(["-demoServers", "-demoHistory", "-demoAuthors", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
         let authors = any["stats.authors"], weekdays = any["stats.weekdays"]
-        XCTAssertTrue(authors.waitForExistence(timeout: 15), "No Authors on Stats:\n\(app.debugDescription)")
+        XCTAssertTrue(authors.waitForExistence(slow: 15), "No Authors on Stats:\n\(app.debugDescription)")
         XCTAssertEqual(authors.frame.minX, weekdays.frame.minX, accuracy: 1, "Authors off Reading Patterns' leading line")
         XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
-        for _ in 0..<8 where !authors.isHittable { app.swipeUp() }
+        // Up until the list is in the upper half, for the screenshots.
+        for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-what-you-read-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
+        for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-what-you-read-landscape")
         XCUIDevice.shared.orientation = .portrait
     }
