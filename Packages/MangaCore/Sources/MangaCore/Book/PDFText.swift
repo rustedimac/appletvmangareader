@@ -1,0 +1,883 @@
+import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+
+/// The words on a PDF's pages, for search in a PDF chapter. CoreGraphics
+/// has no text API on Apple TV (and PDFKit isn't there at all), so this
+/// reads each page's content stream itself with `CGPDFScanner`: the text
+/// operators (`Tj`, `TJ`, `'`, `"`), the font each run is set in, and where
+/// it lands, then turns character codes into characters through the font's
+/// ToUnicode map or its encoding. Works the same on every platform, and on a
+/// PDF that's still downloading (`LocalPDFRenderer`).
+///
+/// What comes out is for finding words, not for showing: one string per
+/// page, runs joined in drawing order, a space where the gap between two
+/// runs is wider than a letter's kerning or a new line starts (nothing
+/// between two Japanese or Chinese characters, which don't use spaces), and
+/// a word broken with a hyphen at a line's end joined again. Scanned pages
+/// (pictures only) and fonts with no way back to characters give "".
+public enum PDFText {
+    /// The text of every page, in order.
+    public static func pages(ofPDFAt url: URL) -> [String] {
+        guard let doc = CGPDFDocument(url as CFURL) else { return [] }
+        return pages(of: doc)
+    }
+
+    public static func pages(of doc: CGPDFDocument) -> [String] {
+        guard !doc.isEncrypted || doc.unlockWithPassword("") else { return [] }
+        let reader = PDFTextReader(doc)
+        return (0..<doc.numberOfPages).map { reader.text(ofPage: $0) }
+    }
+}
+
+/// Reads page text from one document, keeping the fonts it has worked out
+/// between pages. Not safe across threads: use it from one queue.
+public final class PDFTextReader {
+    let document: CGPDFDocument
+    private var fonts: [CGPDFDictionaryRef: PDFFontMap] = [:]
+
+    public init(_ document: CGPDFDocument) {
+        self.document = document
+    }
+
+    public var pageCount: Int { document.numberOfPages }
+
+    /// The text of the zero-based page `index`, "" when it has none.
+    public func text(ofPage index: Int) -> String {
+        guard index >= 0, index < document.numberOfPages, let page = document.page(at: index + 1) else { return "" }
+        let scanner = PDFTextScanner(fonts: fonts)
+        let text = scanner.read(page)
+        fonts = scanner.fonts
+        return text
+    }
+}
+
+// MARK: - Scanning
+
+/// One page's scan. Keeps the graphics and text state the PDF operators
+/// set and builds the page's text as runs are shown.
+final class PDFTextScanner {
+    struct State {
+        var ctm = CGAffineTransform.identity
+        var font: PDFFontMap?
+        var fontSize: CGFloat = 0
+        var charSpacing: CGFloat = 0
+        var wordSpacing: CGFloat = 0
+        var horizontalScale: CGFloat = 1
+        var leading: CGFloat = 0
+    }
+
+    /// Past this, a page is something else (a font sampler, a data dump):
+    /// stop reading it rather than hold the queue.
+    static let maxCharacters = 400_000
+    static let maxFormDepth = 8
+
+    var fonts: [CGPDFDictionaryRef: PDFFontMap]
+    private var state = State()
+    private var saved: [State] = []
+    private var textMatrix = CGAffineTransform.identity
+    private var lineMatrix = CGAffineTransform.identity
+    private var out = ""
+    private var count = 0
+    private var lastEnd: CGPoint?
+    private var lastSize: CGFloat = 0
+    private var table: CGPDFOperatorTableRef?
+    private var openForms = Set<CGPDFStreamRef>()
+
+    init(fonts: [CGPDFDictionaryRef: PDFFontMap] = [:]) {
+        self.fonts = fonts
+    }
+
+    func read(_ page: CGPDFPage) -> String {
+        guard let table = Self.makeTable() else { return "" }
+        self.table = table
+        defer {
+            CGPDFOperatorTableRelease(table)
+            self.table = nil
+        }
+        let stream = CGPDFContentStreamCreateWithPage(page)
+        scan(stream)
+        CGPDFContentStreamRelease(stream)
+        return Self.tidy(out)
+    }
+
+    private func scan(_ stream: CGPDFContentStreamRef) {
+        guard let table else { return }
+        let scanner = CGPDFScannerCreate(stream, table, Unmanaged.passUnretained(self).toOpaque())
+        _ = CGPDFScannerScan(scanner)
+        CGPDFScannerRelease(scanner)
+    }
+
+    private static func me(_ info: UnsafeMutableRawPointer?) -> PDFTextScanner? {
+        info.map { Unmanaged<PDFTextScanner>.fromOpaque($0).takeUnretainedValue() }
+    }
+
+    private static func makeTable() -> CGPDFOperatorTableRef? {
+        guard let t = CGPDFOperatorTableCreate() else { return nil }
+        CGPDFOperatorTableSetCallback(t, "q") { _, info in PDFTextScanner.me(info)?.saveState() }
+        CGPDFOperatorTableSetCallback(t, "Q") { _, info in PDFTextScanner.me(info)?.restoreState() }
+        CGPDFOperatorTableSetCallback(t, "cm") { s, info in PDFTextScanner.me(info)?.concat(s) }
+        CGPDFOperatorTableSetCallback(t, "BT") { _, info in PDFTextScanner.me(info)?.beginText() }
+        CGPDFOperatorTableSetCallback(t, "ET") { _, _ in }
+        CGPDFOperatorTableSetCallback(t, "Tf") { s, info in PDFTextScanner.me(info)?.setFont(s) }
+        CGPDFOperatorTableSetCallback(t, "Tc") { s, info in PDFTextScanner.me(info)?.setNumber(s, \.charSpacing) }
+        CGPDFOperatorTableSetCallback(t, "Tw") { s, info in PDFTextScanner.me(info)?.setNumber(s, \.wordSpacing) }
+        CGPDFOperatorTableSetCallback(t, "TL") { s, info in PDFTextScanner.me(info)?.setNumber(s, \.leading) }
+        CGPDFOperatorTableSetCallback(t, "Tz") { s, info in PDFTextScanner.me(info)?.setScale(s) }
+        CGPDFOperatorTableSetCallback(t, "Td") { s, info in PDFTextScanner.me(info)?.moveLine(s, setLeading: false) }
+        CGPDFOperatorTableSetCallback(t, "TD") { s, info in PDFTextScanner.me(info)?.moveLine(s, setLeading: true) }
+        CGPDFOperatorTableSetCallback(t, "Tm") { s, info in PDFTextScanner.me(info)?.setTextMatrix(s) }
+        CGPDFOperatorTableSetCallback(t, "T*") { _, info in PDFTextScanner.me(info)?.nextLine() }
+        CGPDFOperatorTableSetCallback(t, "Tj") { s, info in PDFTextScanner.me(info)?.showString(s) }
+        CGPDFOperatorTableSetCallback(t, "TJ") { s, info in PDFTextScanner.me(info)?.showArray(s) }
+        CGPDFOperatorTableSetCallback(t, "'") { s, info in
+            PDFTextScanner.me(info)?.nextLine()
+            PDFTextScanner.me(info)?.showString(s)
+        }
+        CGPDFOperatorTableSetCallback(t, "\"") { s, info in PDFTextScanner.me(info)?.showSpaced(s) }
+        CGPDFOperatorTableSetCallback(t, "Do") { s, info in PDFTextScanner.me(info)?.drawObject(s) }
+        return t
+    }
+
+    // MARK: Operators
+
+    private func saveState() { saved.append(state) }
+
+    private func restoreState() {
+        if let last = saved.popLast() { state = last }
+    }
+
+    private func concat(_ s: CGPDFScannerRef) {
+        guard let m = Self.popMatrix(s) else { return }
+        state.ctm = m.concatenating(state.ctm)
+    }
+
+    private func beginText() {
+        textMatrix = .identity
+        lineMatrix = .identity
+    }
+
+    private func setFont(_ s: CGPDFScannerRef) {
+        var size: CGPDFReal = 0
+        var name: UnsafePointer<CChar>?
+        guard CGPDFScannerPopNumber(s, &size), CGPDFScannerPopName(s, &name), let name else { return }
+        state.fontSize = size
+        let stream = CGPDFScannerGetContentStream(s)
+        var dict: CGPDFDictionaryRef?
+        guard let object = CGPDFContentStreamGetResource(stream, "Font", name),
+              CGPDFObjectGetValue(object, .dictionary, &dict), let dict else {
+            state.font = nil
+            return
+        }
+        if let known = fonts[dict] {
+            state.font = known
+        } else {
+            let font = PDFFontMap(dict)
+            fonts[dict] = font
+            state.font = font
+        }
+    }
+
+    private func setNumber(_ s: CGPDFScannerRef, _ key: WritableKeyPath<State, CGFloat>) {
+        var value: CGPDFReal = 0
+        if CGPDFScannerPopNumber(s, &value) { state[keyPath: key] = value }
+    }
+
+    private func setScale(_ s: CGPDFScannerRef) {
+        var value: CGPDFReal = 0
+        if CGPDFScannerPopNumber(s, &value) { state.horizontalScale = value / 100 }
+    }
+
+    private func moveLine(_ s: CGPDFScannerRef, setLeading: Bool) {
+        var tx: CGPDFReal = 0, ty: CGPDFReal = 0
+        guard CGPDFScannerPopNumber(s, &ty), CGPDFScannerPopNumber(s, &tx) else { return }
+        if setLeading { state.leading = -ty }
+        lineMatrix = CGAffineTransform(translationX: tx, y: ty).concatenating(lineMatrix)
+        textMatrix = lineMatrix
+    }
+
+    private func nextLine() {
+        lineMatrix = CGAffineTransform(translationX: 0, y: -state.leading).concatenating(lineMatrix)
+        textMatrix = lineMatrix
+    }
+
+    private func setTextMatrix(_ s: CGPDFScannerRef) {
+        guard let m = Self.popMatrix(s) else { return }
+        textMatrix = m
+        lineMatrix = m
+    }
+
+    private func showString(_ s: CGPDFScannerRef) {
+        var string: CGPDFStringRef?
+        guard CGPDFScannerPopString(s, &string), let string else { return }
+        show(string)
+    }
+
+    /// `aw ac string "`: word and character spacing, next line, show.
+    private func showSpaced(_ s: CGPDFScannerRef) {
+        var string: CGPDFStringRef?
+        var ac: CGPDFReal = 0, aw: CGPDFReal = 0
+        guard CGPDFScannerPopString(s, &string), let string,
+              CGPDFScannerPopNumber(s, &ac), CGPDFScannerPopNumber(s, &aw) else { return }
+        state.wordSpacing = aw
+        state.charSpacing = ac
+        nextLine()
+        show(string)
+    }
+
+    /// `[(Hel) -20 (lo) -300 (world)] TJ`: strings, and numbers that move
+    /// back (in thousandths of the text size) between them.
+    private func showArray(_ s: CGPDFScannerRef) {
+        var array: CGPDFArrayRef?
+        guard CGPDFScannerPopArray(s, &array), let array else { return }
+        for i in 0..<CGPDFArrayGetCount(array) {
+            var string: CGPDFStringRef?
+            var number: CGPDFReal = 0
+            if CGPDFArrayGetString(array, i, &string), let string {
+                show(string)
+            } else if CGPDFArrayGetNumber(array, i, &number) {
+                let shift = -number / 1000 * state.fontSize
+                if state.font?.vertical == true {
+                    textMatrix = CGAffineTransform(translationX: 0, y: shift).concatenating(textMatrix)
+                } else {
+                    textMatrix = CGAffineTransform(translationX: shift * state.horizontalScale, y: 0)
+                        .concatenating(textMatrix)
+                }
+            }
+        }
+    }
+
+    /// A form XObject is a content stream of its own (headers, footers,
+    /// whole pages placed as a form): its text counts too.
+    private func drawObject(_ s: CGPDFScannerRef) {
+        var name: UnsafePointer<CChar>?
+        guard CGPDFScannerPopName(s, &name), let name, openForms.count < Self.maxFormDepth else { return }
+        let parent = CGPDFScannerGetContentStream(s)
+        var stream: CGPDFStreamRef?
+        var subtype: UnsafePointer<CChar>?
+        guard let object = CGPDFContentStreamGetResource(parent, "XObject", name),
+              CGPDFObjectGetValue(object, .stream, &stream), let stream,
+              let dict = CGPDFStreamGetDictionary(stream),
+              CGPDFDictionaryGetName(dict, "Subtype", &subtype), let subtype, String(cString: subtype) == "Form",
+              !openForms.contains(stream) else { return }
+        let outer = state
+        let outerText = (textMatrix, lineMatrix)
+        if let m = Self.matrix(dict, "Matrix") { state.ctm = m.concatenating(state.ctm) }
+        var resources: CGPDFDictionaryRef?
+        _ = CGPDFDictionaryGetDictionary(dict, "Resources", &resources)
+        let content = CGPDFContentStreamCreateWithStream(stream, resources ?? dict, parent)
+        openForms.insert(stream)
+        scan(content)
+        openForms.remove(stream)
+        CGPDFContentStreamRelease(content)
+        state = outer
+        (textMatrix, lineMatrix) = outerText
+    }
+
+    // MARK: Text
+
+    private func show(_ string: CGPDFStringRef) {
+        guard count < Self.maxCharacters, let font = state.font, let bytes = CGPDFStringGetBytePtr(string) else { return }
+        let glyphs = font.glyphs(UnsafeBufferPointer(start: bytes, count: CGPDFStringGetLength(string)))
+        guard !glyphs.isEmpty else { return }
+        let m = textMatrix.concatenating(state.ctm)
+        let start = CGPoint(x: m.tx, y: m.ty)
+        let size = abs(state.fontSize) * max(hypot(m.c, m.d), 0.0001)
+        let along = font.vertical ? CGVector(dx: -m.c, dy: -m.d) : CGVector(dx: m.a, dy: m.b)
+        let length = max(hypot(along.dx, along.dy), 0.0001)
+        let direction = CGVector(dx: along.dx / length, dy: along.dy / length)
+        if let first = glyphs.first(where: { !$0.text.isEmpty })?.text {
+            separate(from: start, size: size, direction: direction, next: first)
+        }
+        for glyph in glyphs {
+            append(glyph.text)
+            advance(by: glyph.width, isWordSpace: glyph.isWordSpace, vertical: font.vertical)
+        }
+        let end = textMatrix.concatenating(state.ctm)
+        lastEnd = CGPoint(x: end.tx, y: end.ty)
+        lastSize = size
+    }
+
+    /// Moves the text matrix past one glyph (PDF 32000-1, 9.4.4).
+    private func advance(by width: CGFloat, isWordSpace: Bool, vertical: Bool) {
+        let spacing = state.charSpacing + (isWordSpace ? state.wordSpacing : 0)
+        if vertical {
+            // Vertical fonts move down a full em by default (DW2).
+            let ty = -state.fontSize + spacing
+            textMatrix = CGAffineTransform(translationX: 0, y: ty).concatenating(textMatrix)
+        } else {
+            let tx = (width / 1000 * state.fontSize + spacing) * state.horizontalScale
+            textMatrix = CGAffineTransform(translationX: tx, y: 0).concatenating(textMatrix)
+        }
+    }
+
+    /// What goes between the last run and the next: nothing when the next
+    /// one carries straight on, a space for a gap wider than kerning, and a
+    /// line break (a space, or nothing between Japanese or Chinese) when it
+    /// starts somewhere else.
+    private func separate(from start: CGPoint, size: CGFloat, direction: CGVector, next: String) {
+        guard let last = lastEnd, !out.isEmpty else { return }
+        let dx = start.x - last.x, dy = start.y - last.y
+        let forward = dx * direction.dx + dy * direction.dy
+        let across = abs(dx * direction.dy - dy * direction.dx)
+        let unit = max(size, lastSize, 0.01)
+        if across > 0.5 * unit {
+            breakLine(next: next)
+        } else if forward > 0.18 * unit || forward < -1.5 * unit {
+            addSpace()
+        }
+    }
+
+    private func breakLine(next: String) {
+        guard let last = out.last, let first = next.first else { return }
+        // "exam-" + "ple": a word broken at the line's end. Before a
+        // capital the hyphen is the word's own ("Jean-" + "Luc").
+        if last == "-" || last == "\u{AD}" {
+            let before = out.dropLast().last
+            if before?.isLetter == true, first.isLetter {
+                if first.isLowercase || last == "\u{AD}" { out.removeLast() }
+                return
+            }
+        }
+        if Self.runsTogether(last), Self.runsTogether(first) { return }
+        addSpace()
+    }
+
+    private func addSpace() {
+        if let last = out.last, !last.isWhitespace { out.append(" ") }
+    }
+
+    private func append(_ text: String) {
+        for scalar in text.unicodeScalars {
+            guard count < Self.maxCharacters else { return }
+            switch scalar.value {
+            case 0x09, 0x0A, 0x0D, 0x20, 0xA0, 0x3000:
+                addSpace()
+            case 0..<0x20, 0x7F, 0xFFFD:
+                continue
+            case 0xFB00...0xFB06:
+                // ﬁ, ﬂ and the other Latin ligatures, as their letters.
+                out += String(Character(scalar)).precomposedStringWithCompatibilityMapping
+            default:
+                out.unicodeScalars.append(scalar)
+            }
+            count += 1
+        }
+    }
+
+    /// Japanese and Chinese characters, which run on from one line to the
+    /// next with no space. Korean puts spaces between words, so it doesn't.
+    static func runsTogether(_ c: Character) -> Bool {
+        guard let v = c.unicodeScalars.first?.value else { return false }
+        if (0x1100...0x11FF).contains(v) || (0x3130...0x318F).contains(v) || (0xAC00...0xD7AF).contains(v) { return false }
+        return (0x2E80...0x9FFF).contains(v) || (0xF900...0xFAFF).contains(v) || (0xFF00...0xFFEF).contains(v)
+            || (0x20000...0x3FFFF).contains(v)
+    }
+
+    static func tidy(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{AD}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // MARK: Numbers
+
+    private static func popMatrix(_ s: CGPDFScannerRef) -> CGAffineTransform? {
+        var v = [CGPDFReal](repeating: 0, count: 6)
+        for i in (0..<6).reversed() {
+            guard CGPDFScannerPopNumber(s, &v[i]) else { return nil }
+        }
+        return CGAffineTransform(a: v[0], b: v[1], c: v[2], d: v[3], tx: v[4], ty: v[5])
+    }
+
+    static func matrix(_ dict: CGPDFDictionaryRef, _ key: String) -> CGAffineTransform? {
+        var array: CGPDFArrayRef?
+        guard CGPDFDictionaryGetArray(dict, key, &array), let array, CGPDFArrayGetCount(array) == 6 else { return nil }
+        var v = [CGPDFReal](repeating: 0, count: 6)
+        for i in 0..<6 {
+            guard CGPDFArrayGetNumber(array, i, &v[i]) else { return nil }
+        }
+        return CGAffineTransform(a: v[0], b: v[1], c: v[2], d: v[3], tx: v[4], ty: v[5])
+    }
+}
+
+// MARK: - Fonts
+
+/// How one PDF font turns the bytes of a string into characters and
+/// widths: its ToUnicode map first, then its encoding (simple fonts), or
+/// the code itself for fonts whose codes are Unicode.
+final class PDFFontMap {
+    struct Glyph {
+        var text: String
+        /// Advance, in thousandths of the text size.
+        var width: CGFloat
+        /// The single-byte code 32, which word spacing (`Tw`) widens.
+        var isWordSpace: Bool
+    }
+
+    struct Codespace {
+        var length: Int
+        var low: UInt32
+        var high: UInt32
+    }
+
+    /// Type0: codes of one to four bytes, widths by CID.
+    let composite: Bool
+    private(set) var vertical = false
+    private var codespaces: [Codespace] = []
+    private var toUnicode: [UInt64: String] = [:]
+    /// Simple fonts: the character of each byte from the encoding.
+    private var byteMap: [String?] = PDFEncoding.winAnsi
+    private var firstChar = 0
+    private var simpleWidths: [CGFloat] = []
+    private var cidWidths: [UInt32: CGFloat] = [:]
+    private var defaultWidth: CGFloat = 500
+    /// Type3 glyph widths are in its own glyph space (`FontMatrix`).
+    private var widthScale: CGFloat = 1
+    /// Predefined CMaps whose codes are UTF-16 (Uni…-UCS2-…, Uni…-UTF16-…).
+    private var unicodeCodes = false
+    /// Predefined Shift-JIS CMaps (…-RKSJ-…).
+    private var shiftJIS = false
+
+    init(_ font: CGPDFDictionaryRef) {
+        var subtype: UnsafePointer<CChar>?
+        let kind = CGPDFDictionaryGetName(font, "Subtype", &subtype) ? subtype.map { String(cString: $0) } : nil
+        composite = kind == "Type0"
+        if composite {
+            readComposite(font)
+        } else {
+            readSimple(font, type3: kind == "Type3")
+        }
+        var stream: CGPDFStreamRef?
+        if CGPDFDictionaryGetStream(font, "ToUnicode", &stream), let stream {
+            var format = CGPDFDataFormat.raw
+            if let data = CGPDFStreamCopyData(stream, &format) as Data?, format == .raw {
+                let cmap = PDFCMap.parse(data)
+                toUnicode = cmap.map
+                if !cmap.codespaces.isEmpty { codespaces = cmap.codespaces }
+            }
+        }
+    }
+
+    private func readComposite(_ font: CGPDFDictionaryRef) {
+        var encoding: UnsafePointer<CChar>?
+        if CGPDFDictionaryGetName(font, "Encoding", &encoding), let encoding {
+            let name = String(cString: encoding)
+            vertical = name.hasSuffix("-V")
+            unicodeCodes = name.contains("UCS2") || name.contains("UTF16")
+            shiftJIS = name.contains("RKSJ")
+        } else {
+            // An embedded CMap stream: its WMode says vertical.
+            var stream: CGPDFStreamRef?
+            var mode: CGPDFInteger = 0
+            if CGPDFDictionaryGetStream(font, "Encoding", &stream), let stream,
+               let dict = CGPDFStreamGetDictionary(stream), CGPDFDictionaryGetInteger(dict, "WMode", &mode) {
+                vertical = mode == 1
+            }
+        }
+        defaultWidth = 1000
+        var descendants: CGPDFArrayRef?
+        var cidFont: CGPDFDictionaryRef?
+        guard CGPDFDictionaryGetArray(font, "DescendantFonts", &descendants), let descendants,
+              CGPDFArrayGetDictionary(descendants, 0, &cidFont), let cidFont else { return }
+        var dw: CGPDFReal = 0
+        if CGPDFDictionaryGetNumber(cidFont, "DW", &dw) { defaultWidth = dw }
+        var w: CGPDFArrayRef?
+        if CGPDFDictionaryGetArray(cidFont, "W", &w), let w { cidWidths = Self.cidWidths(w) }
+    }
+
+    /// `W`: `c [w1 w2 …]` (widths from CID c on) or `c1 c2 w` (one width
+    /// for c1 through c2).
+    static func cidWidths(_ w: CGPDFArrayRef) -> [UInt32: CGFloat] {
+        var out: [UInt32: CGFloat] = [:]
+        let n = CGPDFArrayGetCount(w)
+        var i = 0
+        while i < n, out.count < 0x20000 {
+            var first: CGPDFInteger = 0
+            guard CGPDFArrayGetInteger(w, i, &first), first >= 0 else { break }
+            var list: CGPDFArrayRef?
+            if i + 1 < n, CGPDFArrayGetArray(w, i + 1, &list), let list {
+                for j in 0..<CGPDFArrayGetCount(list) {
+                    var v: CGPDFReal = 0
+                    if CGPDFArrayGetNumber(list, j, &v) { out[UInt32(first + j)] = v }
+                }
+                i += 2
+            } else {
+                var last: CGPDFInteger = 0
+                var v: CGPDFReal = 0
+                guard i + 2 < n, CGPDFArrayGetInteger(w, i + 1, &last), CGPDFArrayGetNumber(w, i + 2, &v) else { break }
+                if last >= first, last - first < 0x10000 {
+                    for c in first...last { out[UInt32(c)] = v }
+                }
+                i += 3
+            }
+        }
+        return out
+    }
+
+    private func readSimple(_ font: CGPDFDictionaryRef, type3: Bool) {
+        var name: UnsafePointer<CChar>?
+        var encoding: CGPDFDictionaryRef?
+        if CGPDFDictionaryGetName(font, "Encoding", &name), let name {
+            byteMap = PDFEncoding.table(named: String(cString: name))
+        } else if CGPDFDictionaryGetDictionary(font, "Encoding", &encoding), let encoding {
+            var base: UnsafePointer<CChar>?
+            if CGPDFDictionaryGetName(encoding, "BaseEncoding", &base), let base {
+                byteMap = PDFEncoding.table(named: String(cString: base))
+            }
+            var differences: CGPDFArrayRef?
+            if CGPDFDictionaryGetArray(encoding, "Differences", &differences), let differences {
+                PDFEncoding.apply(differences, to: &byteMap)
+            }
+        }
+        var first: CGPDFInteger = 0
+        if CGPDFDictionaryGetInteger(font, "FirstChar", &first) { firstChar = first }
+        var widths: CGPDFArrayRef?
+        if CGPDFDictionaryGetArray(font, "Widths", &widths), let widths {
+            simpleWidths = (0..<CGPDFArrayGetCount(widths)).map { i in
+                var v: CGPDFReal = 0
+                return CGPDFArrayGetNumber(widths, i, &v) ? v : 0
+            }
+            var descriptor: CGPDFDictionaryRef?
+            var missing: CGPDFReal = 0
+            if CGPDFDictionaryGetDictionary(font, "FontDescriptor", &descriptor), let descriptor,
+               CGPDFDictionaryGetNumber(descriptor, "MissingWidth", &missing) {
+                defaultWidth = missing
+            } else {
+                defaultWidth = 0
+            }
+        }
+        if type3, let matrix = PDFTextScanner.matrix(font, "FontMatrix") {
+            widthScale = matrix.a * 1000
+        }
+    }
+
+    func glyphs(_ bytes: UnsafeBufferPointer<UInt8>) -> [Glyph] {
+        if !composite {
+            return bytes.map { byte in
+                let code = Int(byte)
+                let text = toUnicode[Self.key(UInt32(byte), length: 1)] ?? byteMap[code] ?? ""
+                let index = code - firstChar
+                let width = simpleWidths.indices.contains(index) ? simpleWidths[index] : defaultWidth
+                return Glyph(text: text, width: width * widthScale, isWordSpace: byte == 32)
+            }
+        }
+        if shiftJIS, toUnicode.isEmpty {
+            let text = String(data: Data(bytes), encoding: .shiftJIS) ?? ""
+            return text.map { Glyph(text: String($0), width: defaultWidth, isWordSpace: false) }
+        }
+        var out: [Glyph] = []
+        var i = 0
+        while i < bytes.count {
+            let length = codeLength(bytes, at: i)
+            var code: UInt32 = 0
+            for j in i..<min(i + length, bytes.count) { code = code << 8 | UInt32(bytes[j]) }
+            let text: String
+            if let mapped = toUnicode[Self.key(code, length: length)] {
+                text = mapped
+            } else if unicodeCodes, let scalar = Unicode.Scalar(code) {
+                text = String(Character(scalar))
+            } else {
+                text = ""
+            }
+            out.append(Glyph(text: text, width: cidWidths[code] ?? defaultWidth,
+                             isWordSpace: length == 1 && code == 32))
+            i += length
+        }
+        return out
+    }
+
+    /// How many bytes the code at `i` takes: the codespace it falls in,
+    /// two bytes when the font has none (Identity-H and most CJK fonts).
+    private func codeLength(_ bytes: UnsafeBufferPointer<UInt8>, at i: Int) -> Int {
+        guard !codespaces.isEmpty else { return 2 }
+        for length in 1...4 where i + length <= bytes.count {
+            var code: UInt32 = 0
+            for j in i..<(i + length) { code = code << 8 | UInt32(bytes[j]) }
+            if codespaces.contains(where: { $0.length == length && $0.low <= code && code <= $0.high }) { return length }
+        }
+        return codespaces.map(\.length).min() ?? 1
+    }
+
+    static func key(_ code: UInt32, length: Int) -> UInt64 {
+        UInt64(length) << 32 | UInt64(code)
+    }
+}
+
+// MARK: - ToUnicode CMaps
+
+/// The parts of a CMap that matter for text: code space ranges and the
+/// code → characters entries (`bfchar`, `bfrange`).
+struct PDFCMap {
+    var codespaces: [PDFFontMap.Codespace] = []
+    var map: [UInt64: String] = [:]
+
+    private enum Token: Equatable {
+        case hex([UInt8])
+        case word(String)
+        case name(String)
+        case open
+        case close
+    }
+
+    static func parse(_ data: Data) -> PDFCMap {
+        var cmap = PDFCMap()
+        let tokens = tokenize([UInt8](data))
+        var i = 0
+        func hex(_ t: Token) -> [UInt8]? {
+            if case .hex(let b) = t { return b }
+            return nil
+        }
+        while i < tokens.count {
+            guard case .word(let word) = tokens[i] else { i += 1; continue }
+            i += 1
+            switch word {
+            case "begincodespacerange":
+                while i + 1 < tokens.count, let low = hex(tokens[i]), let high = hex(tokens[i + 1]) {
+                    if !low.isEmpty, low.count <= 4 {
+                        cmap.codespaces.append(.init(length: low.count, low: number(low), high: number(high)))
+                    }
+                    i += 2
+                }
+            case "beginbfchar":
+                while i + 1 < tokens.count, let source = hex(tokens[i]) {
+                    if !source.isEmpty, source.count <= 4, let text = characters(tokens[i + 1]) {
+                        cmap.map[PDFFontMap.key(number(source), length: source.count)] = text
+                    }
+                    i += 2
+                }
+            case "beginbfrange":
+                while i + 2 < tokens.count, let low = hex(tokens[i]), let high = hex(tokens[i + 1]) {
+                    let start = number(low), end = number(high)
+                    guard !low.isEmpty, low.count <= 4, end >= start, end - start < 0x10000 else {
+                        i += 3
+                        continue
+                    }
+                    if tokens[i + 2] == .open {
+                        // <lo> <hi> [<d1> <d2> …]: one destination per code.
+                        var j = i + 3
+                        var code = start
+                        while j < tokens.count, tokens[j] != .close {
+                            if code <= end, let text = characters(tokens[j]) {
+                                cmap.map[PDFFontMap.key(code, length: low.count)] = text
+                            }
+                            code += 1
+                            j += 1
+                        }
+                        i = j + 1
+                    } else if let destination = hex(tokens[i + 2]) {
+                        // <lo> <hi> <dst>: dst, dst+1, … (the last code unit counts up).
+                        var units = utf16(destination)
+                        if !units.isEmpty {
+                            for code in start...end {
+                                cmap.map[PDFFontMap.key(code, length: low.count)] = String(decoding: units, as: UTF16.self)
+                                units[units.count - 1] &+= 1
+                            }
+                        }
+                        i += 3
+                    } else {
+                        i += 3
+                    }
+                }
+            default:
+                break
+            }
+        }
+        return cmap
+    }
+
+    private static func number(_ bytes: [UInt8]) -> UInt32 {
+        bytes.prefix(4).reduce(0) { $0 << 8 | UInt32($1) }
+    }
+
+    private static func utf16(_ bytes: [UInt8]) -> [UInt16] {
+        stride(from: 0, to: bytes.count - 1, by: 2).map { UInt16(bytes[$0]) << 8 | UInt16(bytes[$0 + 1]) }
+    }
+
+    private static func characters(_ token: Token) -> String? {
+        switch token {
+        case .hex(let bytes): return bytes.count >= 2 ? String(decoding: utf16(bytes), as: UTF16.self) : nil
+        case .name(let name): return PDFEncoding.character(forGlyph: name)
+        default: return nil
+        }
+    }
+
+    private static func tokenize(_ b: [UInt8]) -> [Token] {
+        var tokens: [Token] = []
+        var i = 0
+        func isSpace(_ c: UInt8) -> Bool { c == 0x20 || c == 0x0A || c == 0x0D || c == 0x09 || c == 0x0C || c == 0 }
+        func isDelimiter(_ c: UInt8) -> Bool { isSpace(c) || "()<>[]{}/%".utf8.contains(c) }
+        while i < b.count {
+            let c = b[i]
+            if isSpace(c) {
+                i += 1
+            } else if c == UInt8(ascii: "%") {
+                while i < b.count, b[i] != 0x0A, b[i] != 0x0D { i += 1 }
+            } else if c == UInt8(ascii: "<") {
+                if i + 1 < b.count, b[i + 1] == UInt8(ascii: "<") {
+                    i += 2
+                    continue
+                }
+                i += 1
+                var digits: [UInt8] = []
+                while i < b.count, b[i] != UInt8(ascii: ">") {
+                    if let v = hexValue(b[i]) { digits.append(v) }
+                    i += 1
+                }
+                i += 1
+                if digits.count % 2 == 1 { digits.append(0) }
+                tokens.append(.hex(stride(from: 0, to: digits.count, by: 2).map { digits[$0] << 4 | digits[$0 + 1] }))
+            } else if c == UInt8(ascii: ">") {
+                i += 1
+            } else if c == UInt8(ascii: "[") {
+                tokens.append(.open)
+                i += 1
+            } else if c == UInt8(ascii: "]") {
+                tokens.append(.close)
+                i += 1
+            } else if c == UInt8(ascii: "(") {
+                // A literal string (CMap names and the like): skipped.
+                var depth = 0
+                while i < b.count {
+                    if b[i] == UInt8(ascii: "\\") {
+                        i += 2
+                        continue
+                    }
+                    if b[i] == UInt8(ascii: "(") { depth += 1 }
+                    if b[i] == UInt8(ascii: ")") {
+                        depth -= 1
+                        if depth == 0 { i += 1; break }
+                    }
+                    i += 1
+                }
+                tokens.append(.word(""))
+            } else if c == UInt8(ascii: "/") {
+                i += 1
+                let start = i
+                while i < b.count, !isDelimiter(b[i]) { i += 1 }
+                tokens.append(.name(String(decoding: b[start..<i], as: UTF8.self)))
+            } else {
+                let start = i
+                while i < b.count, !isDelimiter(b[i]) { i += 1 }
+                if i == start { i += 1 } else { tokens.append(.word(String(decoding: b[start..<i], as: UTF8.self))) }
+            }
+        }
+        return tokens
+    }
+
+    private static func hexValue(_ c: UInt8) -> UInt8? {
+        switch c {
+        case UInt8(ascii: "0")...UInt8(ascii: "9"): return c - UInt8(ascii: "0")
+        case UInt8(ascii: "a")...UInt8(ascii: "f"): return c - UInt8(ascii: "a") + 10
+        case UInt8(ascii: "A")...UInt8(ascii: "F"): return c - UInt8(ascii: "A") + 10
+        default: return nil
+        }
+    }
+}
+
+// MARK: - Simple font encodings
+
+enum PDFEncoding {
+    static let winAnsi: [String?] = table(.windowsCP1252)
+    static let macRoman: [String?] = table(.macOSRoman)
+    /// Adobe StandardEncoding: ASCII but for its curly quotes. Its upper
+    /// half rarely carries words; Windows' is close enough there.
+    static let standard: [String?] = {
+        var t = winAnsi
+        t[0x27] = "\u{2019}"
+        t[0x60] = "\u{2018}"
+        return t
+    }()
+
+    private static func table(_ encoding: String.Encoding) -> [String?] {
+        (0..<256).map { b in
+            guard b >= 0x20, b != 0x7F else { return nil }
+            return String(data: Data([UInt8(b)]), encoding: encoding)
+        }
+    }
+
+    static func table(named name: String) -> [String?] {
+        switch name {
+        case "MacRomanEncoding": return macRoman
+        case "StandardEncoding": return standard
+        default: return winAnsi
+        }
+    }
+
+    /// `Differences`: a code, then the glyph names from that code on.
+    static func apply(_ differences: CGPDFArrayRef, to map: inout [String?]) {
+        var code = 0
+        for i in 0..<CGPDFArrayGetCount(differences) {
+            var number: CGPDFInteger = 0
+            var name: UnsafePointer<CChar>?
+            if CGPDFArrayGetInteger(differences, i, &number) {
+                code = number
+            } else if CGPDFArrayGetName(differences, i, &name), let name {
+                if (0..<256).contains(code) { map[code] = character(forGlyph: String(cString: name)) }
+                code += 1
+            }
+        }
+    }
+
+    /// The character a glyph name stands for: `uniXXXX`, `uXXXX`, single
+    /// letters, and the Latin names the PDF standard lists (ISO 32000-1,
+    /// Annex D), written out here. Nil for names that say nothing (`g123`,
+    /// `cid42`).
+    static func character(forGlyph raw: String) -> String? {
+        // "a.sc", "f_i": variants and ligatures of named glyphs.
+        let name = raw.split(separator: ".").first.map(String.init) ?? raw
+        if name.contains("_") {
+            let parts = name.split(separator: "_").map { character(forGlyph: String($0)) }
+            return parts.contains(where: { $0 == nil }) ? nil : parts.compactMap { $0 }.joined()
+        }
+        if name.count == 1, let c = name.first, c.isASCII, c.isLetter { return name }
+        if name.hasPrefix("uni"), name.count >= 7, (name.count - 3) % 4 == 0 {
+            let hex = Array(name.dropFirst(3))
+            var units: [UInt16] = []
+            for i in stride(from: 0, to: hex.count, by: 4) {
+                guard let v = UInt16(String(hex[i..<(i + 4)]), radix: 16) else { return nil }
+                units.append(v)
+            }
+            return String(decoding: units, as: UTF16.self)
+        }
+        if name.hasPrefix("u"), (5...7).contains(name.count), let v = UInt32(name.dropFirst(), radix: 16),
+           let scalar = Unicode.Scalar(v) {
+            return String(Character(scalar))
+        }
+        if let known = names[name] { return known }
+        // Accented letters: "eacute", "Udieresis", "ccedilla".
+        for (suffix, mark) in accents where name.hasSuffix(suffix) && name.count == suffix.count + 1 {
+            return (String(name.prefix(1)) + mark).precomposedStringWithCanonicalMapping
+        }
+        return nil
+    }
+
+    private static let accents: [(String, String)] = [
+        ("acute", "\u{301}"), ("grave", "\u{300}"), ("circumflex", "\u{302}"), ("dieresis", "\u{308}"),
+        ("tilde", "\u{303}"), ("ring", "\u{30A}"), ("cedilla", "\u{327}"), ("caron", "\u{30C}"),
+        ("macron", "\u{304}"), ("breve", "\u{306}"), ("ogonek", "\u{328}"), ("dotaccent", "\u{307}"),
+        ("hungarumlaut", "\u{30B}"),
+    ]
+
+    private static let names: [String: String] = [
+        "space": " ", "nbspace": " ", "exclam": "!", "quotedbl": "\"", "numbersign": "#", "dollar": "$",
+        "percent": "%", "ampersand": "&", "quotesingle": "'", "quoteright": "\u{2019}", "quoteleft": "\u{2018}",
+        "parenleft": "(", "parenright": ")", "asterisk": "*", "plus": "+", "comma": ",", "hyphen": "-",
+        "sfthyphen": "-", "minus": "\u{2212}", "period": ".", "slash": "/", "zero": "0", "one": "1", "two": "2",
+        "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9", "colon": ":",
+        "semicolon": ";", "less": "<", "equal": "=", "greater": ">", "question": "?", "at": "@",
+        "bracketleft": "[", "backslash": "\\", "bracketright": "]", "asciicircum": "^", "underscore": "_",
+        "grave": "`", "braceleft": "{", "bar": "|", "braceright": "}", "asciitilde": "~",
+        "endash": "\u{2013}", "emdash": "\u{2014}", "bullet": "\u{2022}", "ellipsis": "\u{2026}",
+        "quotedblleft": "\u{201C}", "quotedblright": "\u{201D}", "quotesinglbase": "\u{201A}",
+        "quotedblbase": "\u{201E}", "guillemotleft": "\u{AB}", "guillemotright": "\u{BB}",
+        "guilsinglleft": "\u{2039}", "guilsinglright": "\u{203A}", "dagger": "\u{2020}", "daggerdbl": "\u{2021}",
+        "periodcentered": "\u{B7}", "copyright": "\u{A9}", "registered": "\u{AE}", "trademark": "\u{2122}",
+        "degree": "\u{B0}", "section": "\u{A7}", "paragraph": "\u{B6}", "Euro": "\u{20AC}", "sterling": "\u{A3}",
+        "yen": "\u{A5}", "cent": "\u{A2}", "florin": "\u{192}", "perthousand": "\u{2030}",
+        "exclamdown": "\u{A1}", "questiondown": "\u{BF}", "multiply": "\u{D7}", "divide": "\u{F7}",
+        "fi": "fi", "fl": "fl", "ff": "ff", "ffi": "ffi", "ffl": "ffl", "AE": "\u{C6}", "ae": "\u{E6}",
+        "OE": "\u{152}", "oe": "\u{153}", "Oslash": "\u{D8}", "oslash": "\u{F8}", "germandbls": "\u{DF}",
+        "Eth": "\u{D0}", "eth": "\u{F0}", "Thorn": "\u{DE}", "thorn": "\u{FE}", "dotlessi": "\u{131}",
+        "Lslash": "\u{141}", "lslash": "\u{142}",
+    ]
+}
+#endif

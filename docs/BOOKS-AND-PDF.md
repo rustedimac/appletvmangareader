@@ -359,6 +359,54 @@ that file.
 - Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
   offline they show the outline only if it was read before.
 
+## PDF text search
+
+A PDF with text (an ebook, a paper, a comic with a text layer) can be
+searched in the image readers, on Apple TV too. tvOS has no PDFKit, so the
+words are read with CoreGraphics' content-stream scanner.
+
+- `PDFText` / `PDFTextReader` (MangaCore) read each page's text with
+  `CGPDFScanner`: text operators (`Tj`, `TJ`, `'`, `"`), text and line
+  matrices, `cm` and the graphics-state stack, and form XObjects (`Do`,
+  up to 8 deep). `PDFFontMap` turns a font's codes into text: the
+  `ToUnicode` CMap first (`PDFCMap`: code space, `bfchar`, `bfrange`), then
+  the encoding (WinAnsi, MacRoman, Standard, with `Differences` read by
+  glyph name in `PDFEncoding`), then the `-UCS2`/`-UTF16` Unicode CMaps;
+  widths from `Widths` or a composite font's `W`/`DW`, and vertical CMaps
+  (`-V`, `WMode 1`) advance down the column. Gaps wider than a fifth of the
+  font size become spaces, a new line becomes a space (none between two
+  Chinese or Japanese characters), a hyphen at a line's end joins the word,
+  and ligatures (fi, fl) are spelled out.
+- `PDFTextLoader` finds the file where `PDFOutlineLoader` does: a PDF drawn
+  on the device (Kavita, OPDS, Calibre, folders) is read in place, finished
+  or still downloading; a `PDFFileSource` server (Komga) has its file
+  streamed to a temporary file once, read and deleted (files over
+  `PDFOutlineLoader.maxDownloadBytes` are skipped). Pages are read one at a
+  time on a dispatch queue and handed back as they're done; once the whole
+  file has been read the text is kept in Caches/PDFText by server and
+  chapter, so a second search is instant.
+- `ReaderTextSearch` (the open chapter's search, on `ReaderSession`)
+  matches the way the book reader does (`BookSearch`: case ignored,
+  up to 300 places) over the pages read so far, so places show
+  while the rest is read ("Searching… page 12 of 40"). A PDF with no text
+  at all (scanned pages) says "This PDF has no text to search"; one that
+  can't be opened says so.
+- Where: Apple TV, a Search tab in the drawer for a PDF chapter (other
+  chapters keep three tabs); iPhone and iPad, the magnifier in the Pages
+  panel's header, which turns the panel into Search, as the book reader's
+  Chapters panel does (the Pages button brings the strip back). Both use
+  the book reader's search view (`TextSearchPane`): the field, the status
+  line, then each place under its page ("The Storm · Page 3" when the PDF
+  has chapters of its own), the match in bold. Picking one opens that page
+  and closes the drawer or panel.
+- Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
+  offline they can be searched only if they were searched before.
+- Tests: `PDFTextTests` (simple and composite fonts, `ToUnicode`,
+  `Differences`, kerning gaps, hyphens, vertical columns, forms, a PDF
+  CoreText drew, the cache); UI tests `BookPageBarUITests.testPDFSearchOpensAPage`
+  (iPhone/iPad) and `ReaderMenuUITests.testPDFHasASearchTab` (Apple TV) on
+  the demo PDF (`-readerDemoPDF 1`, "lighthouse" on pages 4 and 6).
+
 ## Downloaded books (OPDS, Calibre, Komga EPUBs)
 
 Servers that only hand out the whole file (OPDS catalogs such as
