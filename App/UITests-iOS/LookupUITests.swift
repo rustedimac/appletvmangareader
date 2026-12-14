@@ -527,6 +527,71 @@ final class LookupUITests: XCTestCase {
         closePanel()
     }
 
+    /// A page raised clear of the sheet keeps its background under it
+    /// (John, 2026-12-14: a zoomed page raised for a scan showed the screen
+    /// behind the reader). Light, so the page background is white and the
+    /// window behind the reader isn't. Read at the screen's bottom corner,
+    /// which the sheet leaves uncovered where it floats (iOS 26 and later).
+    func testRaisedPageKeepsItsBackground() {
+        launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "light"])
+        waitForPage()
+        let page = element("reader.page.0")
+        let restTop = page.frame.minY
+        let frame = window.frame
+        let corner = CGPoint(x: frame.minX + 2, y: frame.maxY - 3)
+        let restShot = app.screenshot().image
+        let atRest = column(in: restShot, window: frame)
+        attachScreenshot("raised-page-at-rest")
+
+        open(spot(.horizontal))
+        let end = Date().addingTimeInterval(5 * ciSlow)
+        while page.frame.minY > restTop - 10, Date() < end { usleep(200_000) }
+        XCTAssertLessThan(page.frame.minY, restTop - 10, "The page wasn't raised (top \(page.frame.minY), was \(restTop))")
+        sleep(1) // The move's 0.25 s animation.
+        let shot = app.screenshot().image
+        attachScreenshot("raised-page-backdrop")
+        let raised = column(in: shot, window: frame)
+        // Down the left edge, bottom 150 pt: colour every 6 pt, at rest and raised.
+        print("Raised page backdrop, page top \(restTop) pt at rest, shift \(restTop - page.frame.minY) pt\n  rest:   \(atRest)\n  raised: \(raised)")
+        if !element("lookup.panel").frame.contains(corner),
+           let rest = pixel(at: corner, in: restShot, window: frame),
+           let now = pixel(at: corner, in: shot, window: frame) {
+            XCTAssertTrue(abs(rest.r - now.r) + abs(rest.g - now.g) + abs(rest.b - now.b) <= 9,
+                          "The corner under a raised page is \(now), at rest \(rest)\n  rest:   \(atRest)\n  raised: \(raised)")
+        }
+        closePanel()
+    }
+
+    private typealias RGB = (r: Int, g: Int, b: Int)
+
+    /// The left edge's colours, bottom 150 pt, every 6 pt, as "y:r,g,b".
+    private func column(in image: UIImage, window: CGRect) -> String {
+        stride(from: 150, through: 3, by: -6).compactMap { up -> String? in
+            let y = window.maxY - CGFloat(up)
+            guard let c = pixel(at: CGPoint(x: window.minX + 2, y: y), in: image, window: window) else { return nil }
+            return "\(Int(y)):\(c.r),\(c.g),\(c.b)"
+        }.joined(separator: " ")
+    }
+
+    /// The colour of a portrait screenshot at a point in window points (as
+    /// SettingsTitleUITests reads one).
+    private func pixel(at point: CGPoint, in image: UIImage, window: CGRect) -> RGB? {
+        guard let cg = image.cgImage, window.width > 0 else { return nil }
+        let scale = CGFloat(cg.width) / window.width
+        let spot = CGRect(x: ((point.x - window.minX) * scale).rounded(.down),
+                          y: ((point.y - window.minY) * scale).rounded(.down), width: 1, height: 1)
+        guard let crop = cg.cropping(to: spot) else { return nil }
+        var pixels = [UInt8](repeating: 0, count: 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8,
+                                          bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
+        }
+        return drawn ? (Int(pixels[0]), Int(pixels[1]), Int(pixels[2])) : nil
+    }
+
     /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
     /// kind, with no colour it says nothing about one, and the legend follows.
     func testWordColorsFollowTheSetting() {
