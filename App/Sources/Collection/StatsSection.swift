@@ -46,6 +46,7 @@ extension AppModel {
 /// reading take focus; days without reading and everything else are plain.
 struct StatsSection: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
     @Binding var path: NavigationPath
     @State private var range: ReadingRange = .month
     @FocusState private var focus: String?
@@ -55,6 +56,10 @@ struct StatsSection: View {
         let summary = model.readingSummary(range)
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
             tileGrid(tiles(stats), prefix: "stats")
+            if featureAccess.isUnlocked(.statsGoals) {
+                StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
+                           yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
+            }
             Text(footnote)
                 .font(.callout)
                 .foregroundStyle(.secondary)

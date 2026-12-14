@@ -183,6 +183,16 @@ never saved, so guests leave no history or stats behind.
     adds up only series the profile can see by name, so a Hidden or
     Blurred series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
+  - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
+    today's minutes against the daily goal as a ring, and this calendar
+    year's chapters against the yearly goal as a bar with a mark where an
+    even pace would be today and how many chapters a week reach it. Each
+    card shows only when its goal is set in Settings > History and Stats >
+    Reading Goals (`ReadingGoalsView`); both are Off until the profile
+    picks one. The goals are saved per profile (`ProfileData.goals`) and
+    stay on the device they were set on. Drawn only when the `statsGoals`
+    gate is open, which it is in every build. Plain: nothing takes focus
+    on Apple TV.
   - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
     its seven days, Month one block of calendar weeks, Year and All one
     block per month, newest month first. Each week is its own focus area
