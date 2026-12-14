@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: MultiSelectUITests/testSelectSeriesThenFavorite MultiSelectUITests/testSelectChaptersThenMarkRead
+Commit: f1eff3e5195483b3346b06d2a86e01f0bc45d6d3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49413752355
+Tests passed: no (exit 65)
