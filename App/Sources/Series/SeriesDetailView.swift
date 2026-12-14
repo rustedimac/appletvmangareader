@@ -879,9 +879,7 @@ private struct SeriesDetailContent: View {
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
-                #if os(iOS)
                 groupByVolumeSection(detail)
-                #endif
             } label: {
                 Label("More", panelImage: "ellipsis")
             }
@@ -1014,7 +1012,6 @@ private struct SeriesDetailContent: View {
                 }
                 #endif
                 let showsGroups = all.showsChapterGroups
-                #if os(iOS)
                 if let sections = volumeSections(chapters) {
                     // Group by Volume: a card per volume under its header.
                     ForEach(sections) { section in
@@ -1033,12 +1030,6 @@ private struct SeriesDetailContent: View {
                                    first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
                     }
                 }
-                #else
-                ForEach(chapters) { chapter in
-                    chapterRow(chapter, detail: detail, showsGroups: showsGroups,
-                               first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
-                }
-                #endif
             }
             .tvFocusSection()
         }
@@ -1059,7 +1050,6 @@ private struct SeriesDetailContent: View {
             .cardRow(first: first, last: last, separatorLeading: Size.icon + Space.m)
     }
 
-    #if os(iOS)
     /// The chapters cut into volumes when Group by Volume is on for the
     /// series and its files carry volumes; nil for one list.
     private func volumeSections(_ chapters: [Chapter]) -> [VolumeSection]? {
@@ -1093,7 +1083,6 @@ private struct SeriesDetailContent: View {
             }
         }
     }
-    #endif
 
     #if os(iOS)
     /// What the row needs for its download control.
