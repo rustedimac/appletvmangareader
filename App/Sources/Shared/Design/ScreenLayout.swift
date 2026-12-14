@@ -492,6 +492,37 @@ struct RowCard<Content: View>: View {
 }
 
 extension View {
+    /// The card color behind content that isn't a list of rows (a stat
+    /// tile, a card of bars), so it matches the row cards on its page:
+    /// `RowCard`'s color on iPhone and iPad. A tint of the text color is
+    /// darker than those cards in Dark and was hard to tell from the page
+    /// on a dimmed screen (John, 2026-12-14, Collection > Stats). Apple TV
+    /// has no card color (its rows are focus platters) and keeps that
+    /// tint, the one the section tabs' track uses.
+    func cardBackground() -> some View {
+        modifier(CardBackground())
+    }
+}
+
+private struct CardBackground: ViewModifier {
+    #if os(iOS)
+    @Environment(\.isGroupedPage) private var isGroupedPage
+    #endif
+
+    func body(content: Content) -> some View {
+        content.background(color, in: RoundedRectangle(cornerRadius: Radius.card))
+    }
+
+    private var color: Color {
+        #if os(tvOS)
+        return Color.primary.opacity(0.08)
+        #else
+        return Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
+        #endif
+    }
+}
+
+extension View {
     /// One row of a card drawn row by row, for long lazy lists (a series'
     /// chapters) where `RowCard` would build every row at once: the card
     /// color behind the row, rounded corners on the first and last row, and

@@ -223,6 +223,50 @@ extension Section where Parent == SettingsHeader, Footer == EmptyView, Content: 
     }
 }
 
+#if os(iOS)
+/// The header of a section whose rows belong to a piece of information: a
+/// credit with its licence page and links, a dictionary source with its
+/// links. The words stay plain text on the page, like `settingsInfoText()`,
+/// and the section's rows are one rounded card right under them.
+///
+/// A cleared text row with real rows after it in the same section doesn't
+/// do this on iPhone and iPad: the grouped form rounds only a section's
+/// first and last rows, so the rows after the text came out as square
+/// strips, a divider under each (Acknowledgements, John 2026-12-14).
+///
+/// `title` is the `SettingsHeader` above the words, when the section starts
+/// a group or has a name of its own. Plain `Text` in `info` is body size in
+/// the label color; set supporting lines in `TextStyle.detail` and
+/// `Color(uiColor: .secondaryLabel)` (a header dims `.secondary` further).
+struct SettingsInfoHeader<Info: View>: View {
+    private let title: String?
+    private let info: Info
+
+    init(_ title: String? = nil, @ViewBuilder info: () -> Info) {
+        self.title = title
+        self.info = info()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                SettingsHeader(title)
+            }
+            info
+                .font(.body)
+                // Concrete, like `SettingsHeader`: a form header is dim
+                // otherwise.
+                .foregroundStyle(Color(uiColor: .label))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                // The same gap to the rows as under a `SettingsHeader`.
+                .padding(.bottom, Space.s)
+        }
+        .textCase(nil)
+    }
+}
+#endif
+
 extension View {
     /// A text field row in a settings form. The row's own platter is
     /// removed so the field's capsule is the only outline, filling the row

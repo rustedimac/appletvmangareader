@@ -297,7 +297,7 @@ private struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)
-        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.card))
+        .cardBackground()
         .accessibilityElement(children: .combine)
     }
 }
