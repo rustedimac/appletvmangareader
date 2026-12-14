@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ScreenMarginsUITests/testBrowseScreensLineUpWithTheTitleInLandscape
+Commit: dd0bbd61d3526a40d7219a97eae43b207481db16
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49400876058
+Tests passed: no (exit 65)
