@@ -122,4 +122,9 @@ public final class OfflineBookServer: OfflineServer, BookProviding, @unchecked S
         guard let online else { throw MangaError.notFound }
         return try await online.bookSection(index, of: chapter)
     }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        if let local = book(chapter) { return try local.document(index) }
+        return try await online?.bookDocument(index, of: chapter)
+    }
 }

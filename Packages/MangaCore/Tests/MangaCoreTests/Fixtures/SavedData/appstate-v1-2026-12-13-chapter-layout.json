@@ -134,7 +134,12 @@
         "textColors": {
           "sepia": "brown"
         },
-        "theme": "sepia"
+        "theme": "sepia",
+        "direction": "automatic",
+        "seriesDirections": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "rightToLeft"
+        },
+        "dimsPictures": false
       },
       "bookmarks": [
         {
@@ -200,7 +205,6 @@
         "dismissedContinueReading": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": 785000800
         },
-        "groupsByVolume": false,
         "home": {
           "continueReadingStyle": "card",
           "hidden": [
@@ -253,12 +257,13 @@
         "seriesChapterLayout": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "list"
         },
-        "seriesGroupsByVolume": {
-          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": true
-        },
         "showsAuthor": false,
         "showsFavoriteMark": false,
-        "showsProgressPercent": false
+        "showsProgressPercent": false,
+        "groupsByVolume": false,
+        "seriesGroupsByVolume": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": true
+        }
       },
       "defaultReaderSettings": {
         "background": "black",
@@ -349,6 +354,22 @@
         },
         {
           "addedAt": 785000500,
+          "facts": {
+            "ageRating": "Teen",
+            "authors": [
+              "Mira Tolland"
+            ],
+            "genres": [
+              "Mystery",
+              "Drama"
+            ],
+            "language": "English",
+            "rating": 4.5,
+            "status": "Ongoing",
+            "tags": [
+              "Slow Burn"
+            ]
+          },
           "latestChapterAt": 785000450,
           "refreshedAt": 785000600,
           "series": {
@@ -469,6 +490,7 @@
           "ascending": true,
           "key": "title"
         },
+        "skipsFinished": false,
         "lists": [
           {
             "createdAt": 786200000,
@@ -503,7 +525,8 @@
               "ascending": true,
               "key": "random",
               "seed": 8675309
-            }
+            },
+            "skipsFinished": true
           },
           {
             "createdAt": 786200400,
@@ -520,6 +543,38 @@
             "modifiedAt": 786200500,
             "name": "Try Next",
             "order": 1
+          },
+          {
+            "createdAt": 786300000,
+            "id": "9C4E7A10-0000-4B6D-8E2F-0000000000E3",
+            "items": [],
+            "modifiedAt": 786300100,
+            "name": "Mysteries",
+            "order": 2,
+            "rules": {
+              "limit": 25,
+              "match": "all",
+              "rules": [
+                {
+                  "comparison": "is",
+                  "field": "genre",
+                  "id": "6B0F3E21-0000-4C2A-9D1E-0000000000F1",
+                  "values": [
+                    "Mystery"
+                  ]
+                },
+                {
+                  "comparison": "atLeast",
+                  "field": "rating",
+                  "id": "6B0F3E21-0000-4C2A-9D1E-0000000000F2",
+                  "number": 4
+                }
+              ]
+            },
+            "sort": {
+              "ascending": false,
+              "key": "serverAdded"
+            }
           }
         ],
         "series": {

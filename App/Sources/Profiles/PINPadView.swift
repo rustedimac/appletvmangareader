@@ -176,7 +176,7 @@ struct PINPadView: View {
 
     private var errorLine: some View {
         Text(error ?? " ")
-            .foregroundStyle(.red)
+            .foregroundStyle(AppColor.errorText)
             .multilineTextAlignment(.center)
             .accessibilityIdentifier("pin.message")
             .opacity(error == nil ? 0 : 1)

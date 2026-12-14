@@ -192,6 +192,10 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         return Paged(items: feed.entries.compactMap { summary($0, category: category.id) }, hasMore: feed.nextURL != nil)
     }
 
+    /// Page n is found by following `next` links, so asking for several at
+    /// once would walk the same links again.
+    public var loadsPagesInParallel: Bool { false }
+
     /// Page `n` of a section, following `next` links from the last known page.
     func pageURL(category: String, page: Int) async throws -> URL? {
         guard let first = URL(string: category) else { throw MangaError.invalidURL(category) }
@@ -537,6 +541,11 @@ extension OPDSClient: DownloadsBookFiles {
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
         return try await download.section(index)
+    }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
+        return try await download.document(index)
     }
 }
 
