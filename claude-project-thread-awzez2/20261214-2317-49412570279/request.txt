@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SeriesLookUITests
+Commit: fefc8ad58da72ad6c1f0005434c3ca073b3a11fd
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49412570279
+Tests passed: yes
