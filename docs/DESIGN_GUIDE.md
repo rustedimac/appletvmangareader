@@ -150,6 +150,14 @@ the system row inset inside the card.
 Small tappable cards in a horizontal strip (a series page's bookmarks) use
 `cardButtonStyle()`: primary label on the card color.
 
+A card that isn't rows (a Stats tile, a card of bars) uses
+`cardBackground()`: the same card color as the row cards on its page, so
+every card on a page is one grey. Never a tint of the text color
+(`Color.primary.opacity(…)`) behind a card on iPhone and iPad: on Dark's
+black page 8 % comes out darker than the card color and is hard to tell
+from the page on a dimmed screen (John, 2026-12-14). Apple TV has no card
+color and keeps that tint.
+
 **Tab bar.** Five tabs everywhere: Home, Library, Collection, Settings and
 Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
 holds Favorites and Bookmarks as sections (section tabs at the content's
@@ -957,6 +965,20 @@ belongs below the last control (credits, licenses) uses
 no platter or highlight, only so Down from the last control scrolls it into
 view (a form scrolls only by moving focus). Settings > Free Library: About
 and the title count at the top, Credits at the very bottom.
+
+On iPhone and iPad, informational text never shares a section with real
+rows that come after it. The grouped form rounds only a section's first and
+last rows and draws a divider under every row but the last, so the rows
+after a cleared text row come out as square strips between loose text
+(Acknowledgements, John 2026-12-14: "scraps of list element as buttons").
+Text with rows of its own (a credit with its licence page and links, a
+dictionary source with its links) is the header of those rows' section,
+`SettingsInfoHeader`: the words stay plain text on the page, the rows are
+one rounded card right under them, and the next block starts a section
+spacing lower. Text with no rows of its own keeps `.settingsInfoText()` in a
+section by itself. Apple TV rows are separate platters, so a group of
+credits stays one section there. Settings > About > Acknowledgements and
+Japanese Look Up > Dictionary Sources.
 
 ### Cut-off text (`Shared/Design/FullText.swift`)
 
