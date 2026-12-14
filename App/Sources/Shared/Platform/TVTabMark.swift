@@ -5,8 +5,8 @@ import MangaCore
 
 /// The ato。 mark at the leading edge of the Apple TV tab bar, on Home only
 /// (look job 11, the mockup's Home: 46 pt tall, on the tab bar's row). It
-/// is the tab bar's own `leadingAccessoryView`, so it moves and hides with
-/// the bar. Not focusable; VoiceOver reads "Ato Reader".
+/// sits in the tab bar's own `leadingAccessoryView` (a container the bar
+/// owns), so it moves and hides with the bar. Not focusable; VoiceOver reads "Ato Reader".
 struct TVTabMark: UIViewControllerRepresentable {
     /// Home is the selected tab.
     var shown: Bool
@@ -48,15 +48,27 @@ struct TVTabMark: UIViewControllerRepresentable {
 
         private func apply() {
             applyNow()
-            // SwiftUI may still be building the tab bar: set it again then.
+            // shortcut: SwiftUI may still be building the tab bar, so set it
+            // again once that has settled (as `TVTabBadge` does).
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.applyNow() }
         }
 
         private func applyNow() {
             guard let root = view.window?.rootViewController,
                   let bar = TVTabBadge.Controller.find(in: root)?.tabBar else { return }
-            let wanted = shown ? mark : nil
-            if bar.leadingAccessoryView !== wanted { bar.leadingAccessoryView = wanted }
+            let container = bar.leadingAccessoryView
+            if mark.superview !== container {
+                mark.removeFromSuperview()
+                mark.translatesAutoresizingMaskIntoConstraints = false
+                // Its own size (46 pt tall), even if the bar gives the
+                // container less room.
+                container.addSubview(mark)
+                NSLayoutConstraint.activate([
+                    mark.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                    mark.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+                ])
+            }
+            mark.isHidden = !shown
         }
     }
 
