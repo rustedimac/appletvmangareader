@@ -36,16 +36,23 @@ final class ChapterHoldState {
         isJumping = true
     }
 
-    /// Jumps end after `ChapterHold.jumpModeIdle` seconds without a press.
-    func armIdle() {
+    /// Jumps end after `ChapterHold.jumpModeIdle` seconds without a press,
+    /// counted from when focus lands: while focus is still walking to a far
+    /// row the timer starts over once, so a long held run keeps its jump
+    /// mode (and a walk that never lands still ends).
+    func armIdle(mayWait: Bool = true) {
         idle?.cancel()
         guard isJumping else { return }
         idle = Task { [weak self] in
             try? await Task.sleep(for: .seconds(ChapterHold.jumpModeIdle))
-            guard !Task.isCancelled else { return }
-            self?.log("idle end")
-            self?.isJumping = false
-            self?.target = nil
+            guard !Task.isCancelled, let self else { return }
+            if mayWait, self.target != nil {
+                self.armIdle(mayWait: false)
+                return
+            }
+            self.log("idle end")
+            self.isJumping = false
+            self.target = nil
         }
     }
 
@@ -110,7 +117,11 @@ struct ChapterHoldCatchers: View {
                 let index = chapters.firstIndex { $0.id == id }
                 state.log("f\(index.map(String.init) ?? "?")")
                 if let index { state.title = chapters[index].title }
-                if id == state.target { state.target = nil }
+                if id == state.target {
+                    state.target = nil
+                    // Landed: the idle time counts from here.
+                    state.armIdle()
+                }
                 // On the way to a far row: the next hop, now that this row
                 // has focus and the list has made the rows past it.
                 if state.target != nil {
