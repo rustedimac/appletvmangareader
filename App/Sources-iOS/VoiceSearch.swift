@@ -59,6 +59,8 @@ final class VoiceSearch {
     }
 
     private func start(text: @escaping @MainActor (String) -> Void) async {
+        // The microphone takes the audio session: Read Aloud pauses first.
+        BookReadAloud.shared.pause()
         guard await Self.authorize() else {
             problem = .permission
             return

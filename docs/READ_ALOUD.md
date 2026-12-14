@@ -19,7 +19,8 @@ outside service.
 - **Lock Screen, Control Center, headphones:** Now Playing shows the chapter,
   the series, the cover and how far through the chapter; play, pause, next
   and previous track (next and previous sentence) work. Taking headphones
-  out or a call pauses it. The `audio` background mode keeps it speaking with
+  out, a call or Voice Search pauses it; pausing hands the audio back, so
+  a podcast it interrupted carries on. The `audio` background mode keeps it speaking with
   the screen locked.
 - It stops at the end of the chapter. With the reader open the end card
   shows, as when turning past the last page.
@@ -39,6 +40,10 @@ parsed text doesn't, and the page holds a little the parsed text leaves out
 the CSS Custom Highlight API (`::highlight(ato-read)`: the brand violet, see
 through, so the text keeps its colour) and the reader turns to the page it
 starts on, in another section too. Readings in `rt` are skipped, as in search.
+While it reads, a page turned by hand is turned back to the sentence at the
+next sentence. Pages are always cut left to right along the strip (the
+writing mode is forced horizontal), right-to-left books included, so finding
+the first character on a page works for both directions.
 The reader's start point works the same way backwards: the first 16
 characters on the page and which time they appear.
 

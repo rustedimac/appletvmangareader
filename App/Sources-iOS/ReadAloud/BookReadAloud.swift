@@ -220,6 +220,7 @@ final class BookReadAloud: ReadAloudPlaying {
             save(completed: section + 1 >= book.sectionCount)
         }
         pausedAt = nil
+        releaseAudio()
         updateNowPlaying()
     }
 
@@ -272,6 +273,7 @@ final class BookReadAloud: ReadAloudPlaying {
             save()
         }
         pausedAt = book.flatMap { savedPosition($0.chapter) }
+        releaseAudio()
         updateNowPlaying()
     }
 
@@ -335,6 +337,8 @@ final class BookReadAloud: ReadAloudPlaying {
         try? session.setActive(true)
         guard !remoteReady else { return }
         remoteReady = true
+        // shortcut: the player lives as long as the app, so these targets
+        // and observers are never removed.
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { _ in
             MainActor.assumeIsolated { BookReadAloud.shared.resume() }
@@ -377,6 +381,13 @@ final class BookReadAloud: ReadAloudPlaying {
             guard type == .began else { return }
             MainActor.assumeIsolated { BookReadAloud.shared.pause() }
         }
+    }
+
+    /// Back to the app's quiet session, so audio Read Aloud interrupted
+    /// (a podcast, Music) carries on.
+    private func releaseAudio() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        AudioSessionSetup.configure()
     }
 
     /// Play from the Lock Screen: the sentence it paused on.
