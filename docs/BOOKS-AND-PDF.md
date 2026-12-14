@@ -146,12 +146,42 @@ Suwayomi goes through the image readers; format labels don't apply.
     screen-sized pages (one or two columns; `BookPageGeometry`). On
     iPhone and iPad text is drawn at half the TV point size (34 → 17 pt),
     margins are 9% of the width, two columns only when each is at least
-    400 pt wide, otherwise one column of at most 600 pt. Left/right turns the page and
+    400 pt wide, otherwise one column of at most 600 pt. Columns is
+    Automatic by default (one upright, two on a wide screen, like the
+    manga reader's Page Layout), or One or Two. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
     is fetched ahead of time.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme Dark /
-    Sepia / Light, Text Color) and Layout (line spacing, columns, Justify).
+    Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
+    brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
+    columns, Justify).
+  - Search in book (`BookSearch`, `BookSearchPane`): iPhone/iPad open it
+    from the Chapters panel's magnifier, Apple TV from the drawer's Search
+    tab. Every section's text is read (cached sections first, others
+    fetched), matches ignore case and don't overlap, up to 300 places.
+    Opening a place finds the same n-th match on the laid-out page: TextKit
+    counts matches page by page, WebKit walks the page's text (skipping
+    `rt` readings) and turns the match's position into a screen page.
+  - Time left: each screen is timed until it is turned forward (skims
+    under 1 s and pauses over 3 min don't count; time behind the options
+    or a panel doesn't either), and the median is the profile's pace for
+    the series, kept on the device with the manga pace but in its own
+    bucket (`ReadingPaceBook.bookBucket`). The position line (and the top
+    bar's subtitle on iPhone/iPad) then adds "6 min left · 3 hr 40 min in
+    book": the rest of this section, and the rest of the book with
+    sections not laid out yet counted as the average of those that are
+    (`TimeLeft.bookScreensLeft`). Reading time for Stats is recorded
+    elsewhere.
+  - Direction: books turn left to right unless Settings > Default Reader
+    Settings > Book Direction says otherwise (`BookSettings.direction`);
+    the reader's Direction row sets it for one series
+    (`seriesDirections`), and Default goes back. Automatic turns right to
+    left only for a Japanese book (series Language, `dc:language`, or its
+    text) whose package declares `page-progression-direction="rtl"`
+    (`BookDirection.resolved`). Kavita serves no package file, so there
+    Automatic reads left to right. Right to left mirrors the tap zones,
+    the remote's and keyboard's left/right, and the iPhone/iPad slider.
   - Fonts per language (2026-12-04, John: "serif, sans serif only works on
     english"). A Latin serif has no CJK characters, so Japanese, Korean and
     Chinese text used to fall back to the system gothic. Now the book's

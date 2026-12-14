@@ -233,7 +233,7 @@ struct StatsSection: View {
 
     /// How the range's sittings went.
     private func tiles(_ p: ReadingPatterns) -> [Tile] {
-        let longest = p.longestSittingDay.map { "Longest Sitting, \($0.formatted(.dateTime.month(.abbreviated).day()))" }
+        let longest = p.longestSittingDay.map { "Longest, \($0.formatted(.dateTime.month(.abbreviated).day()))" }
             ?? "Longest Sitting"
         var tiles = [
             Tile(id: "sittings", value: p.sittings.formatted(), label: "Sittings"),
