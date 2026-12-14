@@ -36,7 +36,8 @@ enum AppFont {
     }()
 
     /// UI text in `style`, scaled with Dynamic Type. `weight` defaults to
-    /// the style's own (semibold for `.headline`, regular otherwise).
+    /// the style's own (semibold for `.headline`, regular otherwise; on
+    /// Apple TV the system's weight for the style).
     static func ui(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font {
         let weight = weight ?? defaultWeight(style)
         return .custom(faceName(uiFamily, weight), size: pointSize(style), relativeTo: style)
