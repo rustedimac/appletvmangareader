@@ -31,6 +31,9 @@ struct SearchView: View {
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
+    /// TEMPORARY (SearchProbe `hold`): the Recent list stays 0.6 s after
+    /// the search ends.
+    @State private var holdsRecents = false
     #if os(iOS)
     @State private var voice = VoiceSearch()
     #endif
@@ -38,12 +41,22 @@ struct SearchView: View {
     var body: some View {
         NavigationStack(path: $path) {
             page
+                // TEMPORARY (SearchProbe): on the page, so the question
+                // can come up whichever way the recents are listed.
+                .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
+                                    action: "Clear All", actionID: "search.confirmClearRecents") {
+                    model.clearRecentSearches()
+                }
                 .background { SearchFieldReader(selected: $fieldSelected) }
                 #if os(iOS)
                 // Always shown under the title: the default drawer stays hidden
                 // until the content is pulled down, and an empty Search page
                 // has nothing to pull (John, 2026-11-28).
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
+                // TEMPORARY (SearchProbe): the placement, the recents as
+                // the field's suggestions and the bar's behaviour vary.
+                .searchable(text: $query, placement: SearchProbe.placement, prompt: Self.prompt)
+                .modifier(SearchProbeSuggestions(rows: probeRecents))
+                .searchPresentationToolbarBehavior(SearchProbe.toolbarBehavior)
                 #else
                 .searchable(text: $query, prompt: Self.prompt)
                 #endif
@@ -64,9 +77,56 @@ struct SearchView: View {
             if !listening { submit(query) }
         }
         #endif
+        #if os(iOS)
+        // TEMPORARY (SearchProbe `hold`).
+        .onChange(of: fieldSelected) { _, selected in
+            guard SearchProbe.holdsRecents, !selected else { return }
+            holdsRecents = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                holdsRecents = false
+            }
+        }
+        #endif
         .resetsNavigationWhenLeft(path: $path)
         .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
     }
+
+    /// TEMPORARY (SearchProbe): a line in the probe's log.
+    private func probe(_ text: String) {
+        #if os(iOS)
+        if SearchProbe.isOn { SearchProbeLog.shared.add(text) }
+        #endif
+    }
+
+    #if os(iOS)
+    /// TEMPORARY (SearchProbe `suggestions`): the recent searches as the
+    /// field's suggestions.
+    @ViewBuilder
+    private var probeRecents: some View {
+        if query.isEmpty && !model.recentSearches.isEmpty {
+            Section {
+                ForEach(model.recentSearches) { entry in
+                    Button { open(entry) } label: { SearchRow(entry: entry) }
+                        .accessibilityIdentifier("search.recent.\(entry.text)")
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                probe("ROW ACTION remove \(entry.text)")
+                                model.removeRecentSearch(entry.id)
+                            } label: { Label("Remove", panelImage: "trash") }
+                        }
+                }
+                Button("Clear All", role: .destructive) {
+                    probe("ROW ACTION clear all")
+                    confirmsClearRecents = true
+                }
+                .accessibilityIdentifier("search.clearRecents")
+            } header: {
+                SettingsHeader("Recent")
+            }
+        }
+    }
+    #endif
 
     // MARK: Steps
 
@@ -78,7 +138,12 @@ struct SearchView: View {
         if model.servers.isEmpty { return .noServers }
         guard let q = CrossServerSearch.normalize(query) else {
             // Apple TV's search keyboard is always on screen above the page.
-            let selected = fieldSelected || Platform.isTV
+            var selected = fieldSelected || holdsRecents || Platform.isTV
+            #if os(iOS)
+            // TEMPORARY (SearchProbe).
+            if SearchProbe.usesSuggestions { selected = false }
+            if SearchProbe.alwaysShowsRecents { selected = true }
+            #endif
             return selected && !model.recentSearches.isEmpty ? .recents : .idle
         }
         return q == submitted ? .results : .suggestions
@@ -96,17 +161,23 @@ struct SearchView: View {
             scrolling { hint }
         case .recents:
             SearchRecentsList(recents: model.recentSearches, open: open,
-                              remove: { model.removeRecentSearch($0) },
-                              clearAll: { confirmsClearRecents = true })
-                .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
-                                    action: "Clear All", actionID: "search.confirmClearRecents") {
-                    model.clearRecentSearches()
-                }
+                              remove: { id in
+                                  probe("ROW ACTION remove")
+                                  model.removeRecentSearch(id)
+                              },
+                              clearAll: {
+                                  probe("ROW ACTION clear all")
+                                  confirmsClearRecents = true
+                              })
         case .suggestions:
             SearchSuggestionsList(query: CrossServerSearch.normalize(query) ?? query, suggestions: suggestions,
                                   isLoading: typed?.query != CrossServerSearch.normalize(query),
                                   operators: operatorSuggestions,
-                                  search: { submit(query) }, open: open, complete: { query = $0 })
+                                  search: { submit(query) }, open: open,
+                                  complete: { text in
+                                      probe("ROW ACTION complete \(text)")
+                                      query = text
+                                  })
         case .results:
             scrolling { resultsContent }
         }
@@ -262,6 +333,7 @@ struct SearchView: View {
 
     /// A suggestion or a recent entry picked.
     private func open(_ entry: RecentSearch) {
+        probe("ROW ACTION open \(entry.text)")
         switch entry.kind {
         case .query:
             submit(entry.text)
@@ -331,9 +403,31 @@ private struct SearchFieldReader: View {
 
     var body: some View {
         Color.clear
-            .onChange(of: isSearching, initial: true) { _, value in selected = value }
+            .onChange(of: isSearching, initial: true) { _, value in
+                selected = value
+                #if os(iOS)
+                // TEMPORARY (SearchProbe).
+                if SearchProbe.isOn { SearchProbeLog.shared.searching(value) }
+                #endif
+            }
     }
 }
+
+#if os(iOS)
+/// TEMPORARY (SearchProbe `suggestions`): `rows` as the field's search
+/// suggestions; nothing otherwise.
+private struct SearchProbeSuggestions<Rows: View>: ViewModifier {
+    let rows: Rows
+
+    func body(content: Content) -> some View {
+        if SearchProbe.usesSuggestions {
+            content.searchSuggestions { rows }
+        } else {
+            content
+        }
+    }
+}
+#endif
 
 /// The recent list, shown while the search field is selected and empty.
 private struct SearchRecentsList: View {
