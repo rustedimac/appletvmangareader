@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LargeScreenLayoutUITests/testStatsYearInDark LargeScreenLayoutUITests/testStatsCalendarOpensADay
+Commit: 748f333038417a44bc3997c3c27e83c6fd76f857
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49224216114
+Tests passed: yes
