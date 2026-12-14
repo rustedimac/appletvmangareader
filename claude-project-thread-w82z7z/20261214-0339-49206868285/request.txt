@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SearchFlowUITests
+Commit: dd8686c9ba509a5be62afd32d97b2a96edf2a0c6
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49206868285
+Tests passed: yes
