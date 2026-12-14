@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: VolumeGroupsUITests/testVolumesInLight
+Commit: 54562b251ea5610edf1c38e21ace91dd78d180e7
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49380796242
+Tests passed: yes
