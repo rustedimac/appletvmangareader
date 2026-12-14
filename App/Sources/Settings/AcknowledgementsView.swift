@@ -7,11 +7,19 @@ import SwiftUI
 /// app bundle. CI fails when the two drift, so edit CREDITS.md, never the
 /// JSON or this file, to change what the screen says.
 ///
-/// Credits are plain text, not rows: on Apple TV each block takes focus with
-/// no platter (`settingsTrailingInfoText`) only so the remote can scroll the
-/// page. Only real actions (a licence page, Dictionary Sources, a web link on
-/// iPhone and iPad) are rows. Apple TV has no browser, so links show as
-/// addresses in the text there.
+/// Credits are plain text, not rows. Only real actions (a licence page,
+/// Dictionary Sources, a web link on iPhone and iPad) are rows.
+///
+/// On iPhone and iPad each credit is a section of its own: its words are the
+/// section's header (`SettingsInfoHeader`), text on the page, and its rows
+/// are one rounded card under them, apart from the next credit. With every
+/// credit of a group in one section, a credit's rows sat as square strips
+/// between loose text (John, 2026-12-14).
+///
+/// On Apple TV each row is a platter of its own, so a group stays one
+/// section. Each block of words takes focus with no platter
+/// (`settingsTrailingInfoText`) only so the remote can scroll the page.
+/// Apple TV has no browser, so links show as addresses in the text there.
 struct AcknowledgementsView: View {
     private let groups = Acknowledgements.bundled.groups(for: Acknowledgements.Item.currentPlatform)
 
@@ -23,37 +31,81 @@ struct AcknowledgementsView: View {
                     .accessibilityIdentifier("acknowledgements.intro")
             }
             ForEach(groups, id: \.name) { group in
+                #if os(tvOS)
                 Section(settingsHeader: group.name) {
                     ForEach(group.items) { item in
-                        AcknowledgementRows(item: item)
+                        AcknowledgementWords(item: item)
+                        AcknowledgementActions(item: item)
                     }
                 }
+                #else
+                ForEach(Array(group.items.enumerated()), id: \.element.id) { i, item in
+                    Section {
+                        AcknowledgementActions(item: item)
+                    } header: {
+                        // The group's name sits above its first credit.
+                        SettingsInfoHeader(i == 0 ? group.name : nil) {
+                            AcknowledgementWords(item: item)
+                        }
+                    }
+                }
+                #endif
             }
         }
         .settingsPage("Acknowledgements", systemImage: "panel.info")
     }
 }
 
-/// One credit: the text block, then its actions.
-private struct AcknowledgementRows: View {
+/// One credit's words: its name, who made it and the licence, what it is.
+private struct AcknowledgementWords: View {
     let item: Acknowledgements.Item
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(item.title)
             Text("\(item.by) · \(item.licence)")
-                .font(TextStyle.detail)
-                .foregroundStyle(.secondary)
+                .creditDetail()
             Text(bodyText)
-                .font(TextStyle.detail)
-                .foregroundStyle(.secondary)
+                .creditDetail()
                 .padding(.top, Space.xxs)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        #if os(tvOS)
         .settingsTrailingInfoText()
+        #endif
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("acknowledgements.item.\(item.id)")
+    }
 
+    /// iPhone and iPad open links as rows; Apple TV shows the addresses.
+    private var bodyText: String {
+        #if os(tvOS)
+        let addresses = item.links.map(\.displayAddress).joined(separator: " · ")
+        return addresses.isEmpty ? item.text : "\(item.text)\n\(addresses)"
+        #else
+        return item.text
+        #endif
+    }
+}
+
+private extension Text {
+    /// A credit's supporting line. iPhone and iPad name the color: the
+    /// words are a section header there, which dims `.secondary` further.
+    func creditDetail() -> some View {
+        #if os(tvOS)
+        font(TextStyle.detail).foregroundStyle(.secondary)
+        #else
+        font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
+        #endif
+    }
+}
+
+/// One credit's rows: its licence page, then Dictionary Sources and its web
+/// links on iPhone and iPad.
+private struct AcknowledgementActions: View {
+    let item: Acknowledgements.Item
+
+    var body: some View {
         if let licenceText = item.licenceText {
             NavigationLink {
                 LicenceTextView(title: item.title, text: licenceText)
@@ -73,22 +125,14 @@ private struct AcknowledgementRows: View {
         }
         ForEach(item.links, id: \.url) { link in
             if let url = URL(string: link.url) {
+                // The title in the label color, like the rows around it: a
+                // form tints a link's whole label otherwise.
                 Link(destination: url) {
-                    Label(link.label, panelImage: "arrow.up.right.square")
+                    RowActionLabel(link.label, systemImage: "arrow.up.right.square")
                 }
                 .accessibilityIdentifier("acknowledgements.link.\(item.id).\(link.label)")
             }
         }
-        #endif
-    }
-
-    /// iPhone and iPad open links as rows; Apple TV shows the addresses.
-    private var bodyText: String {
-        #if os(tvOS)
-        let addresses = item.links.map(\.displayAddress).joined(separator: " · ")
-        return addresses.isEmpty ? item.text : "\(item.text)\n\(addresses)"
-        #else
-        return item.text
         #endif
     }
 }
