@@ -1061,8 +1061,8 @@ private struct SeriesDetailContent: View {
             ChapterTile(chapter: chapter, server: server, blurred: blurred,
                         open: { open(chapter) },
                         menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: earlier.contains { !$0.isRead },
-                                               markRead: { markRead([chapter]) },
-                                               markUnread: { markUnread([chapter]) },
+                                               markRead: { markOne(chapter, read: true) },
+                                               markUnread: { markOne(chapter, read: false) },
                                                markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
                                                prefix: "chapter.menu"))
                 #if os(iOS)
@@ -1112,8 +1112,8 @@ private struct SeriesDetailContent: View {
         return ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
                           hasUnreadBefore: earlier.contains { !$0.isRead },
                           open: { open(chapter) },
-                          markRead: { markRead([chapter]) },
-                          markUnread: { markUnread([chapter]) },
+                          markRead: { markOne(chapter, read: true) },
+                          markUnread: { markOne(chapter, read: false) },
                           markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
             #if os(iOS)
             .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
@@ -1456,6 +1456,21 @@ private struct SeriesDetailContent: View {
         model.undoCenter.post(mark.notice) { [model] in
             Task {
                 await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
+                await load()
+            }
+        }
+    }
+
+    /// One chapter's Mark as Read / Unread: done at once, with Undo on
+    /// iPhone and iPad (Mark as Unread clears a half-read chapter's page,
+    /// which Undo puts back).
+    private func markOne(_ chapter: Chapter, read: Bool) {
+        let snapshot = model.progressSnapshot(series.ref)
+        if read { markRead([chapter]) } else { markUnread([chapter]) }
+        let libraryID = summary.libraryID
+        model.offerUndo(read ? "Marked the chapter read" : "Marked the chapter unread") { [model] in
+            Task {
+                await model.restoreReadState(snapshot, chapters: [chapter], libraryID: libraryID)
                 await load()
             }
         }

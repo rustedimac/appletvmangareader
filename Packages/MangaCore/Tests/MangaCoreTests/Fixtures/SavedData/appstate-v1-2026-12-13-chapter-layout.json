@@ -139,7 +139,9 @@
         "seriesDirections": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "rightToLeft"
         },
-        "dimsPictures": false
+        "dimsPictures": false,
+        "automaticTheme": true,
+        "lightTheme": "sepia"
       },
       "bookmarks": [
         {
@@ -201,7 +203,6 @@
             }
           }
         ],
-        "chapterLayout": "grid",
         "dismissedContinueReading": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": 785000800
         },
@@ -254,15 +255,16 @@
         "seriesBookmarksSection": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "collapsed"
         },
-        "seriesChapterLayout": {
-          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "list"
-        },
         "showsAuthor": false,
         "showsFavoriteMark": false,
         "showsProgressPercent": false,
         "groupsByVolume": false,
         "seriesGroupsByVolume": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": true
+        },
+        "chapterLayout": "grid",
+        "seriesChapterLayout": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "list"
         }
       },
       "defaultReaderSettings": {
@@ -759,7 +761,7 @@
         }
       },
       "defaultReaderSettings": {
-        "background": "white",
+        "background": "automatic",
         "brightnessSlide": true,
         "cropBorders": false,
         "direction": "leftToRight",

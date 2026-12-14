@@ -152,10 +152,16 @@ Suwayomi goes through the image readers; format labels don't apply.
     crosses into the next or previous section seamlessly; the next section
     is fetched ahead of time.
   - Settings apply live and are saved per profile, like a Kindle, not per
-    book, in three groups: Text (size, Language, Font), Color (theme Dark /
-    Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
+    book, in three groups: Text (size, Language, Font), Color (theme
+    Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
     brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
     columns, Justify).
+  - Theme Automatic (the default) follows the app's look: Dark while the
+    app is dark, and the Light Theme row's pick (Light or Sepia, under
+    Theme while Automatic is on) while it's light. The page redraws in
+    place when the app turns, keeping the spot. Picking Dark, Sepia or
+    Light fixes the theme; settings saved before Automatic keep theirs
+    (`BookSettings.automaticTheme`, `lightTheme`).
   - Search in book (`BookSearch`, `BookSearchPane`): iPhone/iPad open it
     from the Chapters panel's magnifier, Apple TV from the drawer's Search
     tab. Every section's text is read (cached sections first, others
