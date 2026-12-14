@@ -171,13 +171,8 @@ final class BookReaderSession {
     /// bars hide and the page's own gestures wait.
     var isPictureZoomed = false
 
-<<<<<<< HEAD
-    @ObservationIgnored private let model: AppModel
-    @ObservationIgnored let pipeline: any ImageLoading
-=======
     @ObservationIgnored let model: AppModel
-    @ObservationIgnored private let pipeline: any ImageLoading
->>>>>>> origin/claude/project-thread-8qbwlg
+    @ObservationIgnored let pipeline: any ImageLoading
     @ObservationIgnored private var viewport: CGSize = .zero
     @ObservationIgnored private var sections: [Int: BookSection] = [:]
     @ObservationIgnored private var images: [URL: UIImage] = [:]
