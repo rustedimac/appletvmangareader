@@ -176,9 +176,18 @@ struct DeepLinkView: View {
             if let detail {
                 content(detail)
             } else if let errorMessage {
-                BrowseMessage(title: "Couldn't open this series", message: errorMessage,
-                              systemImage: "exclamationmark.triangle") { Task { await load() } }
+                let message = BrowseMessage(title: "Couldn't open this series", message: errorMessage,
+                                            systemImage: "exclamationmark.triangle") { Task { await load() } }
                     .modalExit(identifier: "deepLink.close") { dismiss() }
+                if case .read = link {
+                    // The On Deck cover is clear (the reader draws its own
+                    // black), so the error page needs its own ground too.
+                    message
+                        .background { Color.black.ignoresSafeArea() }
+                        .environment(\.colorScheme, .dark)
+                } else {
+                    message
+                }
             } else if case .read = link {
                 // Dark from the first frame, like the reader it opens: on
                 // the system background it flashed white first (and in the
