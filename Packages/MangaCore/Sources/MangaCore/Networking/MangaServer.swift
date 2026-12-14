@@ -112,6 +112,13 @@ public protocol MangaServer: Sendable {
     /// Page URLs (and sizes, when the server knows them) for a chapter.
     func pages(for chapter: Chapter) async throws -> [PageDescriptor]
 
+    /// The picture for the chapter's tile in a series page's chapter grid
+    /// (`BrowsePreferences.chapterLayout`), only where it costs no more
+    /// than a cover: the server's chapter cover, or a first page whose
+    /// address is known without fetching the chapter. Nil otherwise (the
+    /// tile shows its title). Wrapper servers must forward it.
+    func chapterCoverURL(for chapter: Chapter) async -> URL?
+
     /// Saves reading progress. `page` is zero-based.
     func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws
 
@@ -134,6 +141,10 @@ public protocol MangaServer: Sendable {
     /// settings. Not limited by `categoryScope`.
     func contentFacets() async throws -> ContentFacets
 
+    /// The writers and artists credited on the server, for Search's Authors
+    /// and Artists list. Empty where the server can't list them.
+    func people() async throws -> [Person]
+
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
@@ -147,8 +158,15 @@ public protocol MangaServer: Sendable {
 }
 
 public extension MangaServer {
+    /// None: finding a first page through `pages(for:)` opens the chapter
+    /// (Calibre downloads the book, Suwayomi has the server fetch it from
+    /// its source), too much for every tile of a grid.
+    func chapterCoverURL(for chapter: Chapter) async -> URL? { nil }
+
     /// Backends without genre data offer nothing to filter on.
     func contentFacets() async throws -> ContentFacets { ContentFacets() }
+
+    func people() async throws -> [Person] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.

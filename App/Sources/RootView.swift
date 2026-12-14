@@ -77,6 +77,12 @@ struct RootView: View {
             }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    #if os(iOS)
+                    // The tabs' Undo notice sits under this cover: a linked
+                    // series page (a link, Siri) needs its own to undo Mark
+                    // Series or Volume as Unread.
+                    .undoBar()
+                    #endif
                     #if os(tvOS)
                     // tvOS gives a full-screen cover no background of its
                     // own, so the screen that was open (a series page, the

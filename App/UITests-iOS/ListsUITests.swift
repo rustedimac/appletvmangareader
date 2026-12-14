@@ -59,6 +59,115 @@ final class ListsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["poster.menu.removeFromList"].exists)
     }
 
+    /// Deleting a rule (here from the rule's own page) offers Undo, which
+    /// puts it back.
+    func testDeletingARuleOffersUndo() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        row.tap()
+        XCTAssertTrue(element("list.rules").waitForExistence(timeout: 8))
+        app.buttons["list.more"].tap()
+        app.buttons["list.more.rules"].tap()
+        let rule = app.buttons["smartList.rule.unread"]
+        XCTAssertTrue(rule.waitForExistence(timeout: 8), "The rules page didn't open")
+        rule.tap()
+        let delete = app.buttons["smartRule.delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 8))
+        delete.tap()
+        wait(rule, "exists == false")
+        XCTAssertEqual(element("undo.text").label, "Rule deleted")
+        app.buttons["undo.button"].tap()
+        wait(rule, "exists == true")
+        XCTAssertEqual(rule.value as? String, "At Least 5")
+    }
+
+    /// Locked by the feature gate (`-featureGate locked`, a test-only
+    /// switch): no New Smart List and no Edit Rules, but the smart list
+    /// still opens with its rules line and series.
+    func testLockedGateKeepsSmartListsReadable() {
+        app.terminate()
+        app.launchArguments += ["-featureGate", "locked"]
+        app.launch()
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["lists.new"].exists, "New List is gated too")
+        XCTAssertFalse(app.buttons["lists.newSmart"].exists, "New Smart List shows while locked")
+        row.tap()
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
+        XCTAssertEqual(element("list.grid").value as? String, "4,3")
+        XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
+        app.buttons["list.more"].tap()
+        XCTAssertTrue(app.buttons["list.more.rename"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["list.more.rules"].exists, "Edit Rules shows while locked")
+    }
+
+    func testEditRulesAddsARuleFromTheValuePicker() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        row.tap()
+        app.buttons["list.more"].tap()
+        let edit = app.buttons["list.more.rules"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "No Edit Rules in More")
+        edit.tap()
+        let unread = app.buttons["smartList.rule.unread"]
+        XCTAssertTrue(unread.waitForExistence(timeout: 8), "The rules page didn't open")
+        XCTAssertEqual(unread.value as? String, "At Least 5")
+
+        app.buttons["smartList.add"].tap()
+        app.buttons["smartList.add.author"].tap()
+        // The rule opens on its value picker, with the favorites' authors.
+        let author = app.buttons["smartRule.value.Demo Author"]
+        XCTAssertTrue(author.waitForExistence(timeout: 8), "No authors offered:\n\(app.debugDescription)")
+        XCTAssertEqual(author.value as? String, "off")
+        author.tap()
+        wait(author, "value == 'on'")
+        app.backButton().tap()
+        let authorRule = app.buttons["smartList.rule.author"]
+        XCTAssertTrue(authorRule.waitForExistence(timeout: 5))
+        XCTAssertEqual(authorRule.value as? String, "Is Demo Author")
+        app.backButton().tap()
+        // Every demo favorite has that author, so the list keeps both.
+        wait(element("list.rules"), "label == 'From Favorites where Unread Chapters at least 5 and Author is Demo Author'")
+        XCTAssertEqual(element("list.grid").value as? String, "4,3")
+    }
+
+    /// Screenshots of the rules page and a rule's value picker in Light
+    /// and Dark, for the look check (`screenshots.yml`).
+    func testRulePagesInLightAndDark() {
+        for appearance in ["light", "dark"] {
+            app.terminate()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists",
+                                   "-uiTestingAppearance", appearance]
+            app.launch()
+            let row = app.buttons["lists.list.Long Unread"]
+            XCTAssertTrue(row.waitForExistence(timeout: 15))
+            shot("lists-\(appearance)")
+            row.tap()
+            XCTAssertTrue(element("list.rules").waitForExistence(timeout: 8))
+            shot("smart-list-page-\(appearance)")
+            app.buttons["list.more"].tap()
+            app.buttons["list.more.rules"].tap()
+            XCTAssertTrue(app.buttons["smartList.rule.unread"].waitForExistence(timeout: 8))
+            shot("rules-\(appearance)")
+            app.buttons["smartList.add"].tap()
+            app.buttons["smartList.add.genre"].tap()
+            XCTAssertTrue(element("smartRule.search").waitForExistence(timeout: 8))
+            shot("rule-genre-\(appearance)")
+            app.backButton().tap()
+            app.buttons["smartList.rule.unread"].tap()
+            XCTAssertTrue(app.buttons["smartRule.delete"].waitForExistence(timeout: 8))
+            shot("rule-unread-\(appearance)")
+        }
+    }
+
+    private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.6)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testShuffleSwitchesToRandomAndKeepsEverySeries() {
         openWeekendReads()
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "listOrder")

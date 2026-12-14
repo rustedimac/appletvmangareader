@@ -43,14 +43,38 @@ extension AppModel {
         }
     }
 
-    func removeBookmark(_ bookmark: Bookmark) {
+    /// Removes a bookmark (its note goes with it). `undoable` offers Undo,
+    /// for the Remove Bookmark menu items; the reader's bookmark toggle
+    /// doesn't need one.
+    func removeBookmark(_ bookmark: Bookmark, undoable: Bool = false) {
         let profile = activeProfile.id
         update { $0.setBookmark(bookmark, false, profile: profile) }
-        guard !bookmark.needsUpload, let client = bookmarkClient(for: bookmark.series.ref) else { return }
-        let remaining = bookmarks(for: bookmark.series.ref)
-        guard BookmarkSync.shouldSendRemoval(of: bookmark, remaining: remaining,
-                                             granularity: client.bookmarkGranularity) else { return }
-        Task { try? await client.setBookmark(false, bookmark) }
+        var removal: Task<Void, Never>?
+        if !bookmark.needsUpload, let client = bookmarkClient(for: bookmark.series.ref),
+           BookmarkSync.shouldSendRemoval(of: bookmark, remaining: bookmarks(for: bookmark.series.ref),
+                                          granularity: client.bookmarkGranularity) {
+            removal = Task { try? await client.setBookmark(false, bookmark) }
+        }
+        if undoable {
+            offerUndo("Removed the bookmark") { [weak self] in
+                self?.restoreBookmark(bookmark, profile: profile, after: removal)
+            }
+        }
+    }
+
+    /// Undo for Remove Bookmark: it comes back with its note, and goes to
+    /// the server again once the removal sent there has finished (so the
+    /// two can't cross).
+    private func restoreBookmark(_ bookmark: Bookmark, profile: UUID, after removal: Task<Void, Never>?) {
+        var restored = bookmark
+        let client = profile == activeProfile.id ? bookmarkClient(for: bookmark.series.ref) : nil
+        if client != nil { restored.needsUpload = true }
+        update { $0.setBookmark(restored, true, profile: profile) }
+        guard let client else { return }
+        Task {
+            await removal?.value
+            await uploadPending([restored], client: client)
+        }
     }
 
     /// The client to sync a series' bookmarks with, or nil to keep them local.
@@ -145,6 +169,19 @@ extension AppModel {
     func setFavoritesSort(_ sort: FavoritesSort) {
         let profile = activeProfile.id
         update { $0.setFavoritesSort(sort, profile: profile) }
+    }
+
+    /// Shuffle: Random order with a new seed. iPhone and iPad offer Undo,
+    /// which brings back the order before it (Apple TV has no Undo bar; a
+    /// shuffle there is put back by picking the sort again).
+    func shuffleFavorites() {
+        let profile = activeProfile.id
+        let before = favoritesSort
+        update { $0.shuffleFavorites(profile: profile) }
+        guard !Platform.isTV else { return }
+        undoCenter.post("Favorites shuffled") { [weak self] in
+            self?.setFavoritesSort(before)
+        }
     }
 
     /// The Favorites tab's series in the profile's chosen order.
