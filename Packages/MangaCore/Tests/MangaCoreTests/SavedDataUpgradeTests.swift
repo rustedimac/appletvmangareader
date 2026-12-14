@@ -221,6 +221,18 @@ enum SavedFormats {
         // to bookSettings. Built on the background-automatic fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-14-book-theme-automatic",
+        // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
+        // by Volume on series pages). Built on the book-theme-automatic
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-group-by-volume",
+        // Adds `chapterLayout` and `seriesChapterLayout` to browse (Chapter
+        // Layout: chapters as a grid of covers). Built on the group-by-volume
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-chapter-layout",
+        // Adds `showsProgressStrip` to reader settings (iPhone/iPad: the
+        // always-on chapter progress bar). Built on the chapter-layout
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-progress-strip",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -281,6 +293,9 @@ enum SavedFormats {
         // dropped: the series follows the default again (a view choice,
         // not data).
         "profileData.*.browse.seriesBookmarksSection.*",
+        // Likewise a series' chapter layout (Grid or List) this build doesn't
+        // know: the series shows the default layout again.
+        "profileData.*.browse.seriesChapterLayout.*",
         // A recent search of a kind this build doesn't know is skipped: the
         // list is a convenience, and the rest of it stays.
         "profileData.*.search.recents[].kind",
@@ -531,6 +546,19 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (later, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-bookmarks-section"))
         XCTAssertEqual(later.profileData["0E5B8C3A-2222-4A7B-9C3D-000000000002"]?.defaultReaderSettings.brightnessSlide, true)
         XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?["brightnessSlide"], .bool(true))
+    }
+
+    /// The chapter progress bar is on for state saved before it existed
+    /// (its default); a saved off, as a profile default, stays off, and a
+    /// series' own on loads.
+    func testProgressStripLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-09-content-levels"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, true)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-progress-strip"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, false)
+        XCTAssertTrue(new.readerSettings(for: lantern, profile: me).showsProgressStrip)
     }
 
     /// A field added after this build saved its state is simply absent. Each
