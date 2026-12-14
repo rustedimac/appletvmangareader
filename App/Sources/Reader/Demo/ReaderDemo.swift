@@ -107,9 +107,10 @@ enum ReaderDemo {
                     // Menu (Back) behaves there.
                     Button("Open Reader") { coverOpen = true }
                         .accessibilityIdentifier("demo.openReader")
-                        .fullScreenCover(isPresented: $coverOpen) { reader }
+                        .fullScreenCover(isPresented: $coverOpen) { reader.readerKnowsAppLook() }
                 } else if ready {
-                    reader
+                    // Like ReaderHost: Automatic needs the app's look.
+                    reader.readerKnowsAppLook()
                 }
             }
             .onAppear {
