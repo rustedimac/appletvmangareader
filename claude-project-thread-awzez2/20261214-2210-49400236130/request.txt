@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SeriesLookUITests
+Commit: 299b1ae3eb3dafb80ee4fffa368dc86628e76d92
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49400236130
+Tests passed: no (exit 65)
