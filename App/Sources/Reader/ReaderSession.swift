@@ -189,6 +189,19 @@ final class ReaderSession {
     /// Paged reader: pages of this chapter whose image didn't load after
     /// the automatic retries, with a short reason. Turning pages still works.
     private(set) var pageFailures: [Int: String] = [:]
+    /// Paged reader: a page's image has drawn, or failed, since the chapter
+    /// opened.
+    private(set) var pageSettled = false
+    /// Something real is on screen: the page's image (paged reader), the
+    /// chapter (other readers), an end card or why the chapter can't open.
+    /// The On Deck zoom's picture lifts then (`OnDeckZoom`).
+    var showsFirstPage: Bool {
+        switch loadState {
+        case .loading: false
+        case .failed: true
+        case .loaded: settings.mode != .paged || pageSettled || edge != nil
+        }
+    }
     /// Bumped per page by `retryVisibleFailedPages`; page views reload on a change.
     private(set) var pageRetryTokens: [Int: Int] = [:]
     /// The "Page turn" timing marker (docs/MEASURING.md).
@@ -376,10 +389,12 @@ final class ReaderSession {
 
     func reportPageFailure(_ message: String, forPage page: Int) {
         pageFailures[page] = message
+        if !pageSettled { pageSettled = true }
     }
 
     func reportPageLoaded(_ page: Int) {
         if pageFailures[page] != nil { pageFailures[page] = nil }
+        if !pageSettled { pageSettled = true }
         turnTiming.shown(page)
         openTiming.shown(page)
     }

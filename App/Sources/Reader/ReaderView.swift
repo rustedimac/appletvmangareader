@@ -252,8 +252,8 @@ struct ReaderView: View {
         .background {
             ReaderChangeWatcher(value: { annotationsKey }, initial: true) { _ in openAnnotations() }
             // The On Deck zoom's picture over the loading screen lifts once
-            // a page shows (or the chapter can't load).
-            ReaderChangeWatcher(value: { session.map { $0.loadState != .loading } ?? false },
+            // the page's image shows (or the chapter can't load).
+            ReaderChangeWatcher(value: { session?.showsFirstPage ?? false },
                                 initial: true) { shown in
                 if shown { showedPage?() }
             }
