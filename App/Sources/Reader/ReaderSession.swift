@@ -1249,7 +1249,7 @@ final class ReaderSession {
     /// Whether closing now leaves the series On Deck: the chapter loaded and
     /// this isn't the end of the last chapter (`noteOnDeck`). The swipe to
     /// close asks before it moves the reader, so the reader can close into
-    /// the bar instead of sliding off (`OnDeckMorph`).
+    /// the bar instead of sliding off (`OnDeckZoom`).
     var goesOnDeckOnClose: Bool {
         guard !isTutorial, let progress = pendingProgress else { return false }
         return OnDeckRule.keeps(chapterFinished: progress.completed, isLastChapter: nextChapterInList == nil)

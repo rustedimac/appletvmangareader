@@ -56,14 +56,15 @@ struct BookReaderView: View {
         return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
     }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
+    @Environment(\.readerZoomsIntoOnDeck) private var zoomsIntoOnDeck
+    @Environment(\.readerShowedPage) private var showedPage
 
-    /// Close, swipe down or ⌘W. Left On Deck, the book closes into the bar
-    /// (docs/ON_DECK.md).
+    /// Close, swipe down or ⌘W. Opened out of the On Deck bar, the book
+    /// zooms back into it (docs/ON_DECK.md).
     private func closeBook() {
         session?.close()
-        if OnDeckMorph.shared.closeReader(series: series.ref, model: model, drag: closeDrag,
-                                          reduceMotion: reduceMotion, dismiss: { dismiss() }) { return }
+        if zoomsIntoOnDeck, closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
         dismiss()
     }
     #endif
@@ -135,6 +136,11 @@ struct BookReaderView: View {
         }
         #if os(iOS)
         .readerCloseDragEffect(closeDrag)
+        // The On Deck zoom's picture over the loading screen lifts once a
+        // page shows (or the book can't open).
+        .onChange(of: unsupported || (session.map { $0.loadState != .loading } ?? false), initial: true) { _, shown in
+            if shown { showedPage?() }
+        }
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
@@ -192,9 +198,12 @@ struct BookReaderView: View {
                                       appIsDark: appIsDark)
             session = s
             #if os(iOS)
-            // A swipe that closes into On Deck skips its slide off the screen.
-            closeDrag.morphsOnClose = { [weak s, model = self.model] in
-                s?.goesOnDeckOnClose == true && OnDeckMorph.shared.canMorph(model: model)
+            // A swipe that closes into On Deck skips its slide off the
+            // screen: the zoom back into the bar takes it from there.
+            if zoomsIntoOnDeck {
+                closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
+                let ref = series.ref
+                closeDrag.willPull = { OnDeckZoom.keepPicture(of: ref) }
             }
             #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in

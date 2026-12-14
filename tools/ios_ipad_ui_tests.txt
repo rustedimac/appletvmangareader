@@ -9,5 +9,5 @@ SharedDeviceUITests
 CoverTagsUITests
 FavoriteMarkUITests
 SearchFlowUITests
-OnDeckMorphUITests
+OnDeckZoomUITests
 BrowseBarUITests
