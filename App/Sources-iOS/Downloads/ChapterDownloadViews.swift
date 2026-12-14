@@ -79,7 +79,7 @@ struct DownloadStatusGlyph: View {
         switch state {
         case .downloading(nil) where reduceMotion: return .secondary
         case .none, .downloading: return .accentColor
-        case .failed: return .red
+        case .failed: return AppColor.errorText
         case .queued, .paused, .downloaded: return .secondary
         }
     }
@@ -143,6 +143,33 @@ struct ChapterDownloadButton: View {
         case .paused: return "Resume Download of \(chapter.title)"
         case .downloaded: return "Downloaded"
         }
+    }
+}
+
+/// The series page's round download button beside Continue, like Apple
+/// Music's: a circle as tall as the button, with a download arrow, a
+/// spinner while chapters come in, or a check once they're on the device
+/// (John, 2026-12-04).
+struct SeriesDownloadGlyph: View {
+    let state: SeriesDownloadState
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.tint.opacity(0.16))
+            switch state {
+            case .downloading:
+                ProgressView()
+            case .downloaded:
+                Image(panelName: "checkmark")
+            case .ready, .idle:
+                Image(panelName: "arrow.down")
+            }
+        }
+        .font(.body.weight(.semibold))
+        .foregroundStyle(.tint)
+        .frame(width: Size.minTarget, height: Size.minTarget)
+        .contentShape(Circle())
+        .accessibilityHidden(true)
     }
 }
 

@@ -81,9 +81,10 @@ struct RootView: View {
                     // tvOS gives a full-screen cover no background of its
                     // own, so the screen that was open (a series page, the
                     // tab bar) showed through the linked series page
-                    // (John, 2026-12-06). The tvOS app is dark only, and
-                    // iPhone and iPad covers already draw their background.
-                    .background(Color.black.ignoresSafeArea())
+                    // (John, 2026-12-06). It draws the app's own ground, so
+                    // Light keeps dark text on a light page. iPhone and iPad
+                    // covers already draw their background.
+                    .tvCoverGround()
                     #endif
             }
             .onOpenURL { url in

@@ -16,6 +16,8 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
     case unread
     /// Server name, then title.
     case server
+    /// Shuffled by the sort's seed (`RandomOrder`), until the next Shuffle.
+    case random
 
     public var id: String { rawValue }
 
@@ -29,6 +31,7 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
         case .server: return "Server"
+        case .random: return "Random"
         }
     }
 
@@ -36,10 +39,13 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
     /// newest or most first for dates and counts.
     public var defaultAscending: Bool {
         switch self {
-        case .title, .author, .server: return true
+        case .title, .author, .server, .random: return true
         case .dateFavorited, .latestChapter, .serverAdded, .lastRead, .unread: return false
         }
     }
+
+    /// Random has no direction to flip.
+    public var hasDirection: Bool { self != .random }
 
     /// Whether sorting by this key needs data refreshed from the server.
     public var needsServerData: Bool {
@@ -47,19 +53,24 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
     }
 }
 
-/// A profile's Favorites sort: a key and a direction.
+/// A profile's Favorites sort: a key, a direction and, for Random, the
+/// shuffle's seed.
 public struct FavoritesSort: Codable, Hashable, Sendable {
     public var key: FavoritesSortKey
     public var ascending: Bool
+    /// The Random order's seed: the same seed gives the same order, so the
+    /// posters stay put until Shuffle picks a new one. Nil for other keys.
+    public var seed: UInt64?
 
     public static let `default` = FavoritesSort(key: .dateFavorited, ascending: false)
 
-    public init(key: FavoritesSortKey, ascending: Bool) {
+    public init(key: FavoritesSortKey, ascending: Bool, seed: UInt64? = nil) {
         self.key = key
         self.ascending = ascending
+        self.seed = key == .random ? seed : nil
     }
 
-    private enum CodingKeys: String, CodingKey { case key, ascending }
+    private enum CodingKeys: String, CodingKey { case key, ascending, seed }
 
     /// A key this build doesn't know falls back to date favorited; the
     /// direction is kept either way.
@@ -67,23 +78,39 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         key = c.tolerant(.key, default: FavoritesSort.default.key)
         ascending = c.tolerant(.ascending, default: key.defaultAscending)
+        seed = c.tolerant(.seed)
     }
 
-    /// Picking the current key flips the direction; picking another key
-    /// switches to it in its natural direction.
-    public func selecting(_ newKey: FavoritesSortKey) -> FavoritesSort {
-        newKey == key ? reversed() : FavoritesSort(key: newKey, ascending: newKey.defaultAscending)
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(key, forKey: .key)
+        try c.encode(ascending, forKey: .ascending)
+        try c.encodeIfPresent(seed, forKey: .seed)
+    }
+
+    /// Picking the current key flips the direction (Random reshuffles);
+    /// picking another key switches to it in its natural direction.
+    public func selecting(_ newKey: FavoritesSortKey, newSeed: () -> UInt64 = RandomOrder.newSeed) -> FavoritesSort {
+        if newKey == .random { return .shuffled(seed: newSeed()) }
+        return newKey == key ? reversed() : FavoritesSort(key: newKey, ascending: newKey.defaultAscending)
     }
 
     public func reversed() -> FavoritesSort {
-        FavoritesSort(key: key, ascending: !ascending)
+        key.hasDirection ? FavoritesSort(key: key, ascending: !ascending) : self
     }
 
-    public var directionLabel: String {
+    /// Random order with a seed.
+    public static func shuffled(seed: UInt64 = RandomOrder.newSeed()) -> FavoritesSort {
+        FavoritesSort(key: .random, ascending: true, seed: seed)
+    }
+
+    /// Nil for Random, which has no direction.
+    public var directionLabel: String? {
         switch key {
         case .title, .author, .server: return ascending ? "A to Z" : "Z to A"
         case .unread: return ascending ? "Fewest First" : "Most First"
         case .dateFavorited, .latestChapter, .serverAdded, .lastRead: return ascending ? "Oldest First" : "Newest First"
+        case .random: return nil
         }
     }
 
@@ -92,6 +119,9 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
     /// to title A to Z.
     public func sorted(_ favorites: [Favorite], lastRead: (SeriesRef) -> Date?,
                        serverName: (UUID) -> String) -> [Favorite] {
+        if key == .random {
+            return RandomOrder.shuffled(favorites, seed: seed ?? 0) { $0.series.ref.storageKey }
+        }
         func byTitle(_ a: Favorite, _ b: Favorite) -> Bool {
             let r = a.series.title.localizedStandardCompare(b.series.title)
             if r != .orderedSame { return r == .orderedAscending }
@@ -139,6 +169,8 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
                 let x = servers[a.series.ref.serverID] ?? "", y = servers[b.series.ref.serverID] ?? ""
                 let r = x.localizedStandardCompare(y)
                 decided = r == .orderedSame ? nil : ((r == .orderedAscending) == ascending)
+            case .random:
+                decided = nil
             }
             return decided ?? byTitle(a, b)
         }
@@ -168,6 +200,11 @@ public extension AppState {
         mutateData(profile) { $0.favoritesSort = sort }
     }
 
+    /// Shuffle: Favorites go to Random with a new seed.
+    mutating func shuffleFavorites(profile: UUID, seed: UInt64 = RandomOrder.newSeed()) {
+        setFavoritesSort(.shuffled(seed: seed), profile: profile)
+    }
+
     /// `favorites` in the profile's chosen order.
     func sorted(_ favorites: [Favorite], profile: UUID) -> [Favorite] {
         favoritesSort(profile: profile).sorted(
@@ -190,6 +227,7 @@ public extension AppState {
             f.unreadChapters = detail.chapters.isEmpty ? f.unreadChapters : detail.chapters.filter { !$0.isRead }.count
             if let unread = detail.summary.unreadCount { f.series.unreadCount = unread }
             f.series.authors = detail.authors
+            f.facts = detail.facts
             f.refreshedAt = now
             data.favorites[i] = f
         }
