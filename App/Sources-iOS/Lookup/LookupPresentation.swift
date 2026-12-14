@@ -51,6 +51,7 @@ private struct ReaderLookupPresentation: ViewModifier {
     let session: ReaderSession?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.readerScheme) private var readerScheme
     @State private var size: CGSize = .zero
     @State private var detent: PresentationDetent = .fraction(LookupPanelMetrics.sheetFraction)
     /// The shift applied when the bubble was tapped; later taps on the moved page keep it.
@@ -113,10 +114,10 @@ private struct ReaderLookupPresentation: ViewModifier {
                     .presentationBackgroundInteraction(.enabled(upThrough: .fraction(LookupPanelMetrics.sheetFraction))) // sheet-ok: bubbles stay tappable
                     .presentationDragIndicator(.visible)
                     .presentationBackground(Color(.systemGroupedBackground))
-                    // Dark like the reader under it: a sheet doesn't take
-                    // the cover's scheme (ReaderDarkAppearance), so set it
-                    // on the presentation, as Reader Options does.
-                    .preferredColorScheme(.dark)
+                    // In the reader's scheme, the page's (`readerChrome`):
+                    // a sheet doesn't take the cover's scheme, so set it on
+                    // the presentation, as Reader Options does.
+                    .preferredColorScheme(readerScheme)
             }
         }
         .onChange(of: lookup?.selection?.bubble) { old, new in

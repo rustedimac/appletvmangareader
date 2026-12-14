@@ -444,6 +444,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                              supportsAgeRating: kavita)
     }
 
+    /// The writers of the series in `categoryScope`.
+    public func people() async throws -> [Person] {
+        try await wait()
+        let settings = ProfileServerSettings(selectedCategoryIDs: categoryScope)
+        let shown = (1...seriesCount).filter { settings.includes(categories: Self.categoryIDs(for: $0)) }
+        return Person.merged([shown.flatMap(Self.authors(for:)).map { Person(name: $0, roles: [.writer]) }])
+    }
+
     /// Like the real clients: Suwayomi matches genres only.
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         guard filter.isActive else { return [] }
