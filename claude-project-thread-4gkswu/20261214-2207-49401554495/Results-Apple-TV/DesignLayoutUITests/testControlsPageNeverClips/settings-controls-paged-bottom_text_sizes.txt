@@ -1,0 +1,30 @@
+75 pt tall, several lines: Hold left or right, Flip through pages, faster the longer it
+31.0 pt  Hold left or right
+75 pt tall, several lines: Flip through pages, faster the longer it's held
+75 pt tall, several lines: Click up, Bookmark the page, or remove the bookmark
+31.0 pt  Click up
+75 pt tall, several lines: Bookmark the page, or remove the bookmark
+31.0 pt  Click down, Page thumbnails
+31.0 pt  Click down
+31.0 pt  Page thumbnails
+75 pt tall, several lines: Click down / up, Half Page zoom, Next / previous half page; 
+75 pt tall, several lines: Click down / up, Half Page zoom
+75 pt tall, several lines: Next / previous half page; past the last half, the next page
+75 pt tall, several lines: Swipe while zoomed, Move the view the way your finger goes (
+31.0 pt  Swipe while zoomed
+75 pt tall, several lines: Move the view the way your finger goes (Natural Scrolling re
+31.0 pt  Hold Select, Zoom in (no need to let go)
+31.0 pt  Hold Select
+31.0 pt  Zoom in (no need to let go)
+31.0 pt  Click, Zoom out, or retry a page that didn't load
+31.0 pt  Click
+31.0 pt  Zoom out, or retry a page that didn't load
+31.0 pt  Click after jumping pages, Go back to the page you were on
+31.0 pt  Click after jumping pages
+31.0 pt  Go back to the page you were on
+75 pt tall, several lines: Menu (Back), Close what's open, zoom out, then close the rea
+31.0 pt  Menu (Back)
+75 pt tall, several lines: Close what's open, zoom out, then close the reader
+76 pt tall, several lines: Learn the Controls
+104 pt tall, several lines: Try each button on a short sample comic. Sample: “Pepper&Car
+58 pt tall, several lines: Remote and Controller

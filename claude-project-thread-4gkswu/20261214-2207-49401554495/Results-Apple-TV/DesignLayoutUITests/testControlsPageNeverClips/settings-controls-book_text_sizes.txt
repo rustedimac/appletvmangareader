@@ -1,0 +1,14 @@
+29.3 pt  Siri Remote in the EPUB and text reader.
+31.0 pt  Hold Play/Pause, Reader options
+31.0 pt  Hold Play/Pause
+31.0 pt  Reader options
+31.0 pt  Swipe or click left or right, Turn the page
+31.0 pt  Swipe or click left or right
+31.0 pt  Turn the page
+31.0 pt  Click down, Contents: jump to another chapter
+31.0 pt  Click down
+31.0 pt  Contents: jump to another chapter
+31.0 pt  Menu (Back), Close the options, then close the book
+31.0 pt  Menu (Back)
+31.0 pt  Close the options, then close the book
+58 pt tall, several lines: Remote and Controller

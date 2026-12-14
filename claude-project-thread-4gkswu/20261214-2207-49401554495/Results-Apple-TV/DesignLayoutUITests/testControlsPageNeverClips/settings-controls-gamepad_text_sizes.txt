@@ -1,0 +1,29 @@
+70 pt tall, several lines: Works in every reader. A, B and the d-pad also work everywhe
+31.0 pt  ☰ Menu / Options / Start, Reader options
+31.0 pt  ☰ Menu / Options / Start
+31.0 pt  Reader options
+75 pt tall, several lines: D-pad, Navigate: turn pages (page reader; hold to flip fast)
+31.0 pt  D-pad
+75 pt tall, several lines: Navigate: turn pages (page reader; hold to flip fast) or scr
+31.0 pt  A, Same as a click; hold to zoom in
+31.0 pt  A
+31.0 pt  Same as a click; hold to zoom in
+31.0 pt  B, Same as Menu (Back)
+31.0 pt  B
+31.0 pt  Same as Menu (Back)
+31.0 pt  Y, Bookmark the page
+31.0 pt  Y
+31.0 pt  Bookmark the page
+31.0 pt  X, Auto-scroll, or turn pages on a timer
+31.0 pt  X
+31.0 pt  Auto-scroll, or turn pages on a timer
+31.0 pt  L1 / R1 (LB / RB), Previous or next chapter
+31.0 pt  L1 / R1 (LB / RB)
+31.0 pt  Previous or next chapter
+31.0 pt  View / Share / Select, Show the page number
+31.0 pt  View / Share / Select
+31.0 pt  Show the page number
+31.0 pt  Either stick, Scroll smoothly (vertical reader)
+31.0 pt  Either stick
+31.0 pt  Scroll smoothly (vertical reader)
+58 pt tall, several lines: Remote and Controller

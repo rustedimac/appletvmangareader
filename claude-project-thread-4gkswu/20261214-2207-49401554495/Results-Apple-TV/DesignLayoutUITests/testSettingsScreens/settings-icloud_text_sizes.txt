@@ -1,0 +1,13 @@
+29.3 pt  Sync with iCloud
+29.3 pt  Sync with iCloud
+29.3 pt  Status, Not set up in this build
+29.3 pt  Status
+104 pt tall, several lines: This copy of the app isn't signed with iCloud turned on, so 
+31.0 pt  What Syncs
+71 pt tall, several lines: Profiles, server addresses, favorites, reading progress, lib
+29.3 pt  Logins and API keys stay on this Apple TV. Enter them once o
+31.0 pt  Backup
+29.6 pt  Back Up and Restore over Wi‑Fi
+29.6 pt  Back Up and Restore over Wi‑Fi
+70 pt tall, several lines: Works without iCloud. Download a backup file from a phone or
+58 pt tall, several lines: iCloud Sync and Backup

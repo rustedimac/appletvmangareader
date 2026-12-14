@@ -1,0 +1,29 @@
+29.3 pt  Siri Remote in the page reader.
+31.0 pt  Hold Play/Pause, Reader options
+31.0 pt  Hold Play/Pause
+31.0 pt  Reader options
+31.0 pt  Play/Pause, Turn pages on a timer (start or stop)
+31.0 pt  Play/Pause
+31.0 pt  Turn pages on a timer (start or stop)
+31.0 pt  Tap the touch surface, Show the page number
+31.0 pt  Tap the touch surface
+31.0 pt  Show the page number
+75 pt tall, several lines: Swipe or click left or right, Turn the page (follows the rea
+31.0 pt  Swipe or click left or right
+75 pt tall, several lines: Turn the page (follows the reading direction)
+75 pt tall, several lines: Hold left or right, Flip through pages, faster the longer it
+31.0 pt  Hold left or right
+75 pt tall, several lines: Flip through pages, faster the longer it's held
+75 pt tall, several lines: Click up, Bookmark the page, or remove the bookmark
+31.0 pt  Click up
+75 pt tall, several lines: Bookmark the page, or remove the bookmark
+31.0 pt  Click down, Page thumbnails
+31.0 pt  Click down
+31.0 pt  Page thumbnails
+75 pt tall, several lines: Click down / up, Half Page zoom, Next / previous half page; 
+75 pt tall, several lines: Click down / up, Half Page zoom
+75 pt tall, several lines: Next / previous half page; past the last half, the next page
+75 pt tall, several lines: Swipe while zoomed, Move the view the way your finger goes (
+31.0 pt  Swipe while zoomed
+75 pt tall, several lines: Move the view the way your finger goes (Natural Scrolling re
+58 pt tall, several lines: Remote and Controller

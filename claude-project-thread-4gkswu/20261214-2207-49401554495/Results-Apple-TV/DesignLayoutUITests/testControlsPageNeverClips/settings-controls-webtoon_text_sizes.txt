@@ -1,0 +1,29 @@
+29.3 pt  Siri Remote in the vertical (webtoon) reader.
+31.0 pt  Hold Play/Pause, Reader options
+31.0 pt  Hold Play/Pause
+31.0 pt  Reader options
+31.0 pt  Play/Pause, Start or stop auto-scroll
+31.0 pt  Play/Pause
+31.0 pt  Start or stop auto-scroll
+31.0 pt  Tap the touch surface, Show the page number
+31.0 pt  Tap the touch surface
+31.0 pt  Show the page number
+75 pt tall, several lines: Swipe up or down, Scroll, with momentum; while auto-scrollin
+31.0 pt  Swipe up or down
+75 pt tall, several lines: Scroll, with momentum; while auto-scrolling, faster or slowe
+75 pt tall, several lines: Click up or down, Scroll a step (hold to keep scrolling); wh
+31.0 pt  Click up or down
+75 pt tall, several lines: Scroll a step (hold to keep scrolling); while auto-scrolling
+31.0 pt  Click left or right, Previous or next page
+31.0 pt  Click left or right
+31.0 pt  Previous or next page
+31.0 pt  Click, Retry a page that didn't load
+31.0 pt  Click
+31.0 pt  Retry a page that didn't load
+31.0 pt  Click after jumping pages, Go back to the page you were on
+31.0 pt  Click after jumping pages
+31.0 pt  Go back to the page you were on
+75 pt tall, several lines: Menu (Back), Close what's open, stop auto-scroll, then close
+31.0 pt  Menu (Back)
+75 pt tall, several lines: Close what's open, stop auto-scroll, then close the reader
+58 pt tall, several lines: Remote and Controller

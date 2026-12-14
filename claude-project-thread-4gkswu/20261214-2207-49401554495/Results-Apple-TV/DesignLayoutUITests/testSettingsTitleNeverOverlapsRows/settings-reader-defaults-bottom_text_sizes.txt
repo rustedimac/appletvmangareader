@@ -1,0 +1,18 @@
+31.0 pt  Preloading
+29.3 pt  Column Width
+29.3 pt  60%
+29.3 pt  Column Width
+29.3 pt  60%
+29.3 pt  Scroll per Click
+29.3 pt  75% of the screen
+29.3 pt  Scroll per Click
+29.3 pt  75% of the screen
+29.3 pt  Preload Chapters
+29.3 pt  Preload Chapters
+29.3 pt  Preload Chapters
+29.3 pt  Preload Chapters
+29.3 pt  Preload Cache
+29.3 pt  500 MB
+29.3 pt  Preload Cache
+29.3 pt  500 MB
+58 pt tall, several lines: Default Reader Settings

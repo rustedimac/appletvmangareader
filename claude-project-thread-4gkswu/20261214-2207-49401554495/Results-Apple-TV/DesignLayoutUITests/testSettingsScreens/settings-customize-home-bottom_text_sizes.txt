@@ -1,0 +1,9 @@
+174 pt tall, several lines: A series with chapters from more than one release group gets
+29.3 pt  Chapter Layout
+29.3 pt  List
+104 pt tall, several lines: Chapter Layout shows a series' chapters as rows or as a grid
+38.6 pt  Libraries
+29.5 pt  Library Defaults
+29.5 pt  Title A–Z, Everything
+70 pt tall, several lines: The sort, filters and shelf direction for libraries that don
+58 pt tall, several lines: Customize Home

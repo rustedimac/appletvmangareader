@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: AppearanceUITests SeriesFocusUITests/testLightAndDarkScreenshots HomeServerRowsUITests DesignLayoutUITests
+Commit: ea86954fb941ed01e567ce1b37f970f62f8dc305
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49401554495
+Tests passed: no (exit 65)

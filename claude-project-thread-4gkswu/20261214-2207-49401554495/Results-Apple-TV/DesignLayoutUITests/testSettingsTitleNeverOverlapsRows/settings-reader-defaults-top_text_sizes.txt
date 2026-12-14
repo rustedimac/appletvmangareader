@@ -1,0 +1,20 @@
+31.0 pt  Reading
+29.6 pt  Reading Mode
+29.6 pt  Paged
+29.6 pt  Reading Mode
+29.6 pt  Paged
+29.3 pt  Direction
+29.3 pt  Right to Left
+29.3 pt  Book Direction
+29.3 pt  Left to Right
+29.3 pt  Background
+29.3 pt  Automatic
+29.3 pt  Direction Arrow
+29.3 pt  Direction Arrow
+139 pt tall, several lines: Book Direction is for EPUB and text books; Automatic follows
+31.0 pt  Paged
+29.3 pt  Page Layout
+29.3 pt  Two Pages
+29.3 pt  Cover on Its Own Page
+29.3 pt  Cover on Its Own Page
+58 pt tall, several lines: Default Reader Settings

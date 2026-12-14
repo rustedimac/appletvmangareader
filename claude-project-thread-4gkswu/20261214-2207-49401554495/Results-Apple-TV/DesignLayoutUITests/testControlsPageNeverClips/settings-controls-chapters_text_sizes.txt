@@ -1,0 +1,14 @@
+70 pt tall, several lines: On a series' chapter list. In the Simulator, hold Return (or
+31.0 pt  Click, Read the chapter
+31.0 pt  Click
+31.0 pt  Read the chapter
+75 pt tall, several lines: Move right to …, then click, Chapter options: Mark as Read, 
+31.0 pt  Move right to …, then click
+75 pt tall, several lines: Chapter options: Mark as Read, Mark as Unread, Mark Previous
+31.0 pt  Hold Select on a chapter, The same chapter options
+31.0 pt  Hold Select on a chapter
+31.0 pt  The same chapter options
+31.0 pt  More (top of the page), Mark the whole series as read or unr
+31.0 pt  More (top of the page)
+31.0 pt  Mark the whole series as read or unread
+58 pt tall, several lines: Remote and Controller

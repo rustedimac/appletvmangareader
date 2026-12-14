@@ -1,0 +1,316 @@
+Attributes: StaticText, 0x10b931420, {{330.0, 670.0}, {180.0, 58.0}}, identifier: 'settingsPage.title', label: 'Settings'
+Element subtree:
+ →StaticText, 0x10b931420, {{330.0, 670.0}, {180.0, 58.0}}, identifier: 'settingsPage.title', label: 'Settings'
+Path to element:
+ →Application, 0x10b927d30, pid: 24705, label: 'Ato Reader'
+  ↳Window, 0x10b9218c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+   ↳Other, 0x10b929be0, {{0.0, 0.0}, {1920.0, 1080.0}}
+    ↳Other, 0x10b929d10, {{0.0, 0.0}, {1920.0, 1080.0}}
+     ↳Other, 0x10b929e40, {{0.0, 0.0}, {1920.0, 1080.0}}
+      ↳Other, 0x10b929f70, {{0.0, 0.0}, {1920.0, 1080.0}}
+       ↳Other, 0x10b92a0a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        ↳Other, 0x10b930380, {{0.0, 0.0}, {1920.0, 1080.0}}
+         ↳Other, 0x10b9304b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          ↳Other, 0x10b930880, {{0.0, 0.0}, {1920.0, 1080.0}}
+           ↳Other, 0x10b9309b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            ↳Other, 0x10b930ae0, {{0.0, 0.0}, {1920.0, 1080.0}}
+             ↳Other, 0x10b930c10, {{0.0, 0.0}, {1920.0, 1080.0}}
+              ↳Other, 0x10b930d40, {{0.0, 0.0}, {1920.0, 1080.0}}
+               ↳Other, 0x10b930e70, {{0.0, 0.0}, {1920.0, 1080.0}}
+                ↳Other, 0x10b9305e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                 ↳Other, 0x10b930710, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  ↳StaticText, 0x10b931420, {{330.0, 670.0}, {180.0, 58.0}}, identifier: 'settingsPage.title', label: 'Settings'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10b96a750, pid: 24705, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Any
+    Output: {
+      Window (Main), 0x10b9987b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b998b80, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b998cb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b9988e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b999260, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b998de0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b9b3420, {{80.0, 60.0}, {1760.0, 960.0}}
+      Other, 0x10b9b3550, {{80.0, 60.0}, {1760.0, 960.0}}
+      Other, 0x10b9b3680, {{80.0, 60.0}, {1760.0, 960.0}}
+      Other, 0x10b9b37b0, {{80.0, 60.0}, {1760.0, 960.0}}
+      Other, 0x10b998f10, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b9b2250, {{0.0, 46.0}, {1920.0, 68.0}}
+      Other, 0x10b999040, {{0.0, 0.0}, {1920.0, 1080.0}}
+      TabBar, 0x10b9b2380, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+      Other, 0x10b999390, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b9b24b0, {{80.0, 46.0}, {200.0, 68.0}}
+      Other, 0x10b9b2710, {{280.0, 46.0}, {1360.0, 68.0}}
+      Other, 0x10b9b2970, {{554.5, 46.0}, {811.0, 68.0}}
+      Other, 0x10b9b31c0, {{1640.0, 46.0}, {200.0, 68.0}}
+      Other, 0x10b9994c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b9b25e0, {{80.0, 46.0}, {200.0, 68.0}}
+      Other, 0x10b9b2840, {{1194.5, 54.5}, {162.0, 51.0}}
+      ScrollView, 0x10b9b2aa0, {{554.5, 46.0}, {811.0, 68.0}}
+      Other, 0x10b9b32f0, {{1640.0, 46.0}, {200.0, 68.0}}
+      Other, 0x10b9995f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Button, 0x10b9b2bd0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+      Button, 0x10b9b2d00, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+      Button, 0x10b9b2e30, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+      Button, 0x10b9b2f60, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+      Button, 0x10b9b3090, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+      Other, 0x10b999720, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b999850, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b999980, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b999ab0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10b999be0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Table, 0x10b999d10, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+      Image, 0x10b9b1ff0, {{330.0, 450.0}, {180.0, 180.0}}, label: 'Settings'
+      StaticText, 0x10b9b2120, {{330.0, 670.0}, {180.0, 58.0}}, identifier: 'settingsPage.title', label: 'Settings'
+      Other, 0x10b999e40, {{800.0, 157.0}, {1000.0, 89.0}}
+      Cell, 0x10b99a0a0, {{800.0, -320.0}, {1000.0, 86.0}}, label: 'Me, Switch Profile'
+      Cell, 0x10b99adb0, {{800.0, -220.0}, {1000.0, 66.0}}, label: 'Manage Profiles'
+      Cell, 0x10b99bac0, {{800.0, -140.0}, {1000.0, 66.0}}, label: 'Default Reader Settings'
+      Cell, 0x10b99ca30, {{800.0, -60.0}, {1000.0, 66.0}}, label: 'Content & PIN, Everything shown'
+      Cell, 0x10b99dc00, {{800.0, 20.0}, {1000.0, 66.0}}, label: 'Customize Home'
+      Cell, 0x10b99eb70, {{800.0, 100.0}, {1000.0, 66.0}}, label: 'Library Defaults'
+      Cell, 0x10b99fae0, {{800.0, 180.0}, {1000.0, 66.0}}, label: 'Remote and Controller', Focused
+      Other, 0x10b9a0a50, {{800.0, 267.0}, {1000.0, 89.0}}
+      Cell, 0x10b9a0cb0, {{800.0, 356.0}, {1000.0, 86.0}}, label: 'Test Kavita, Kavita · kavita.test, Not signed in'
+      Cell, 0x10b9a20e0, {{800.0, 456.0}, {1000.0, 86.0}}, label: 'Test Suwayomi, Suwayomi · suwayomi.test'
+      Cell, 0x10b9a3510, {{800.0, 556.0}, {1000.0, 66.0}}, label: 'Add Server'
+      Cell, 0x10b9a4480, {{800.0, 636.0}, {1000.0, 66.0}}, label: 'Add the Free Library'
+      Other, 0x10b9a5190, {{800.0, 716.0}, {1000.0, 47.0}}
+      Other, 0x10b9a53f0, {{800.0, 777.0}, {1000.0, 89.0}}
+      Cell, 0x10b9a5650, {{800.0, 866.0}, {1000.0, 66.0}}, label: 'Clear History & Stats'
+      Other, 0x10b9a65c0, {{800.0, 953.0}, {1000.0, 89.0}}
+      Cell, 0x10b9a6820, {{800.0, 1042.0}, {1000.0, 66.0}}, label: 'Results'
+      Cell, 0x10b9a7790, {{800.0, 1122.0}, {1000.0, 66.0}}, label: 'Keep Recent Searches'
+      Other, 0x10b9a84a0, {{800.0, 1042.0}, {1000.0, 116.0}}
+      Other, 0x10b9a8700, {{800.0, 1332.0}, {1000.0, 89.0}}
+      Cell, 0x10b9a8960, {{800.0, 1421.0}, {1000.0, 66.0}}, label: 'Sort'
+      Cell, 0x10b9a98d0, {{800.0, 1501.0}, {1000.0, 66.0}}, label: 'Order'
+      Cell, 0x10b9aa840, {{800.0, 1581.0}, {1000.0, 66.0}}, label: 'Start Reading Skips Finished Series'
+      Other, 0x10b9ab420, {{800.0, 1421.0}, {1000.0, 82.0}}
+      Other, 0x10b9ab680, {{800.0, 1757.0}, {1000.0, 89.0}}
+      Cell, 0x10b9ab8e0, {{800.0, 1846.0}, {1000.0, 66.0}}, label: 'iCloud Sync and Backup'
+      Other, 0x10b9ac740, {{800.0, 1933.0}, {1000.0, 89.0}}
+      Cell, 0x10b9ac9a0, {{800.0, 2022.0}, {1000.0, 66.0}}, label: 'Read as Guest'
+      Other, 0x10b9ad6b0, {{800.0, 2022.0}, {1000.0, 116.0}}
+      Other, 0x10b9ad910, {{800.0, 2232.0}, {1000.0, 89.0}}
+      Cell, 0x10b9adb70, {{800.0, 2321.0}, {1000.0, 66.0}}, label: 'Appearance'
+      Other, 0x10b9aeae0, {{800.0, 2408.0}, {1000.0, 89.0}}
+      Cell, 0x10b9aed40, {{800.0, 2497.0}, {1000.0, 66.0}}, label: 'Home Loading'
+      Cell, 0x10b9afa50, {{800.0, 2577.0}, {1000.0, 66.0}}, label: 'Grid Focus'
+      Other, 0x10b9b0760, {{800.0, 2497.0}, {1000.0, 82.0}}
+      Other, 0x10b9b09c0, {{800.0, 2753.0}, {1000.0, 89.0}}
+      Cell, 0x10b9b0c20, {{800.0, 2842.0}, {1000.0, 66.0}}, label: 'Acknowledgements'
+      Other, 0x10b9b1930, {{800.0, 2936.0}, {1000.0, 47.0}}
+      Other, 0x10b9b1b90, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+      Other, 0x10b999f70, {{800.0, 157.0}, {1000.0, 89.0}}
+      Other, 0x10b99a1d0, {{800.0, -409.0}, {1000.0, 86.0}}
+      Other, 0x10b99a690, {{800.0, -409.0}, {1000.0, 86.0}}
+      Other, 0x10b99aee0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b99b3a0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b99bbf0, {{800.0, -140.0}, {1000.0, 66.0}}
+      Other, 0x10b99c310, {{800.0, -140.0}, {1000.0, 66.0}}
+      Other, 0x10b99cb60, {{800.0, -60.0}, {1000.0, 66.0}}
+      Other, 0x10b99d3b0, {{800.0, -60.0}, {1000.0, 66.0}}
+      Other, 0x10b99dd30, {{800.0, 20.0}, {1000.0, 66.0}}
+      Other, 0x10b99e450, {{800.0, 20.0}, {1000.0, 66.0}}
+      Other, 0x10b99eca0, {{800.0, 100.0}, {1000.0, 66.0}}
+      Other, 0x10b99f3c0, {{800.0, 100.0}, {1000.0, 66.0}}
+      Other, 0x10b99fc10, {{796.0, 179.7}, {1008.0, 66.5}}
+      Other, 0x10b9a0330, {{796.0, 179.7}, {1008.0, 66.5}}
+      Other, 0x10b9a0b80, {{800.0, 267.0}, {1000.0, 89.0}}
+      Other, 0x10b9a0de0, {{800.0, 356.0}, {1000.0, 86.0}}
+      Other, 0x10b9a1760, {{800.0, 356.0}, {1000.0, 86.0}}
+      Other, 0x10b9a2210, {{800.0, 456.0}, {1000.0, 86.0}}
+      Other, 0x10b9a2b90, {{800.0, 456.0}, {1000.0, 86.0}}
+      Other, 0x10b9a3640, {{800.0, 556.0}, {1000.0, 66.0}}
+      Other, 0x10b9a3d60, {{800.0, 556.0}, {1000.0, 66.0}}
+      Other, 0x10b9a45b0, {{800.0, 636.0}, {1000.0, 66.0}}
+      Other, 0x10b9a4ba0, {{800.0, 636.0}, {1000.0, 66.0}}
+      Other, 0x10b9a52c0, {{800.0, 716.0}, {1000.0, 47.0}}
+      Other, 0x10b9a5520, {{800.0, 777.0}, {1000.0, 89.0}}
+      Other, 0x10b9a5780, {{800.0, 866.0}, {1000.0, 66.0}}
+      Other, 0x10b9a5ea0, {{800.0, 866.0}, {1000.0, 66.0}}
+      Other, 0x10b9a66f0, {{800.0, 953.0}, {1000.0, 89.0}}
+      Other, 0x10b9a6950, {{800.0, 1042.0}, {1000.0, 66.0}}
+      Other, 0x10b9a7070, {{800.0, 1042.0}, {1000.0, 66.0}}
+      Other, 0x10b9a78c0, {{800.0, 1122.0}, {1000.0, 66.0}}
+      Other, 0x10b9a7eb0, {{800.0, 1122.0}, {1000.0, 66.0}}
+      Other, 0x10b9a85d0, {{800.0, 1042.0}, {1000.0, 116.0}}
+      Other, 0x10b9a8830, {{800.0, 1332.0}, {1000.0, 89.0}}
+      Other, 0x10b9a8a90, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9a91b0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9a9a00, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9aa120, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9aa970, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9aae30, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9ab550, {{800.0, 1421.0}, {1000.0, 82.0}}
+      Other, 0x10b9ab7b0, {{800.0, 1757.0}, {1000.0, 89.0}}
+      Other, 0x10b9aba10, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9abed0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9ac870, {{800.0, 1933.0}, {1000.0, 89.0}}
+      Other, 0x10b9acad0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9ad0c0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9ad7e0, {{800.0, 2022.0}, {1000.0, 116.0}}
+      Other, 0x10b9ada40, {{800.0, 2232.0}, {1000.0, 89.0}}
+      Other, 0x10b9adca0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9ae3c0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9aec10, {{800.0, 2408.0}, {1000.0, 89.0}}
+      Other, 0x10b9aee70, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9af330, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9afb80, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9b0040, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9b0890, {{800.0, 2497.0}, {1000.0, 82.0}}
+      Other, 0x10b9b0af0, {{800.0, 2753.0}, {1000.0, 89.0}}
+      Other, 0x10b9b0d50, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9b1210, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9b1a60, {{800.0, 2936.0}, {1000.0, 47.0}}
+      Other, 0x10b9b1cc0, {{1794.0, 294.0}, {3.0, 255.0}}
+      Other, 0x10b99a300, {{800.0, -409.0}, {1000.0, 86.0}}
+      Other, 0x10b99a430, {{800.0, -409.0}, {1000.0, 86.0}}
+      Other, 0x10b99a7c0, {{800.0, -409.0}, {1000.0, 86.0}}
+      Other, 0x10b99b010, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b99b140, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b99b4d0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b99bd20, {{800.0, -140.0}, {1000.0, 66.0}}
+      Other, 0x10b99cc90, {{800.0, -60.0}, {1000.0, 66.0}}
+      Other, 0x10b99de60, {{800.0, 20.0}, {1000.0, 66.0}}
+      Other, 0x10b99edd0, {{800.0, 100.0}, {1000.0, 66.0}}
+      Other, 0x10b99fd40, {{796.0, 179.7}, {1008.0, 66.5}}
+      Other, 0x10b9a0f10, {{800.0, 356.0}, {1000.0, 86.0}}
+      Other, 0x10b9a2340, {{800.0, 456.0}, {1000.0, 86.0}}
+      Other, 0x10b9a3770, {{800.0, 556.0}, {1000.0, 66.0}}
+      Other, 0x10b9a46e0, {{800.0, 636.0}, {1000.0, 66.0}}
+      Other, 0x10b9a58b0, {{800.0, 866.0}, {1000.0, 66.0}}
+      Other, 0x10b9a6a80, {{800.0, 1042.0}, {1000.0, 66.0}}
+      Other, 0x10b9a79f0, {{800.0, 1122.0}, {1000.0, 66.0}}
+      Other, 0x10b9a8bc0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9a9b30, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9aaaa0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9aabd0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9aaf60, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9abb40, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9abc70, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9ac000, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9acc00, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9addd0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9aefa0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9af0d0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9af460, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9afcb0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9afde0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9b0170, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9b0e80, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9b0fb0, {{800.0, -409.0}, {1000.0, 66.0}}
+      Other, 0x10b9b1340, {{800.0, -409.0}, {1000.0, 66.0}}
+      Image, 0x10b99a560, {{800.0, -409.0}, {1020.0, 106.0}}
+      Button, 0x10b99a8f0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.switchProfile', label: 'Me, Switch Profile'
+      Image, 0x10b99b270, {{800.0, -409.0}, {1020.0, 86.0}}
+      Button, 0x10b99b600, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.manageProfiles', label: 'Manage Profiles'
+      Button, 0x10b99be50, {{831.0, -124.0}, {948.0, 35.0}}, identifier: 'settings.readerDefaults', label: 'Default Reader Settings'
+      Button, 0x10b99cdc0, {{834.0, -44.0}, {945.0, 35.0}}, identifier: 'settings.content', label: 'Content & PIN, Everything shown'
+      Button, 0x10b99df90, {{831.0, 36.0}, {948.0, 35.0}}, identifier: 'settings.customizeHome', label: 'Customize Home'
+      Button, 0x10b99ef00, {{831.0, 116.0}, {948.0, 35.0}}, identifier: 'settings.libraryDefaults', label: 'Library Defaults'
+      Button, 0x10b99fe70, {{835.3, 195.9}, {947.5, 35.3}}, identifier: 'settings.controls', label: 'Remote and Controller'
+      Button, 0x10b9a1040, {{830.0, 362.0}, {949.0, 74.0}}, identifier: 'settings.server.Test Kavita', label: 'Test Kavita, Kavita · kavita.test, Not signed in'
+      Button, 0x10b9a2470, {{830.0, 462.0}, {949.0, 74.0}}, identifier: 'settings.server.Test Suwayomi', label: 'Test Suwayomi, Suwayomi · suwayomi.test'
+      Button, 0x10b9a38a0, {{834.0, 572.0}, {945.0, 35.0}}, identifier: 'settings.addServer', label: 'Add Server'
+      Button, 0x10b9a4810, {{831.0, 652.0}, {325.0, 35.0}}, identifier: 'settings.addFreeLibrary', label: 'Add the Free Library'
+      Button, 0x10b9a59e0, {{831.0, 882.0}, {948.0, 35.0}}, identifier: 'settings.clearHistory', label: 'Clear History & Stats'
+      Button, 0x10b9a6bb0, {{820.0, 1058.0}, {959.0, 35.0}}, identifier: 'settings.searchResults', label: 'Results', value: By Server
+      Switch, 0x10b9a7b20, {{820.0, 1138.0}, {960.0, 35.0}}, identifier: 'settings.keepRecentSearches', label: 'Keep Recent Searches', value: 1
+      Button, 0x10b9a8cf0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.sort', label: 'Sort', value: Added to List
+      Button, 0x10b9a9c60, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.order', label: 'Order', value: Newest First
+      Image, 0x10b9aad00, {{800.0, -409.0}, {1020.0, 86.0}}
+      Switch, 0x10b9ab090, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.skipsFinished', label: 'Start Reading Skips Finished Series', value: 1
+      Image, 0x10b9abda0, {{800.0, -409.0}, {1020.0, 86.0}}
+      Button, 0x10b9ac130, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.icloud', label: 'iCloud Sync and Backup'
+      Button, 0x10b9acd30, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.startGuest', label: 'Read as Guest'
+      Button, 0x10b9adf00, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.appearance', label: 'Appearance', value: Automatic
+      Image, 0x10b9af200, {{800.0, -409.0}, {1020.0, 86.0}}
+      Button, 0x10b9af590, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.homeLoading', label: 'Home Loading'
+      Image, 0x10b9aff10, {{800.0, -409.0}, {1020.0, 86.0}}
+      Button, 0x10b9b02a0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.gridFocus', label: 'Grid Focus'
+      Image, 0x10b9b10e0, {{800.0, -409.0}, {1020.0, 86.0}}
+      Button, 0x10b9b1470, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.acknowledgements', label: 'Acknowledgements'
+      StaticText, 0x10b99aa20, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Switch Profile'
+      StaticText, 0x10b99ab50, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Me'
+      Image, 0x10b99ac80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'person.fill', label: 'Person Silhouette, Filled'
+      Image, 0x10b99b730, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b99b860, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Manage Profiles'
+      Image, 0x10b99b990, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Profiles'
+      StaticText, 0x10b99bf80, {{831.0, -124.0}, {948.0, 35.0}}, label: 'Default Reader Settings'
+      Image, 0x10b99c0b0, {{831.0, -121.0}, {30.0, 28.0}}, label: 'Reader'
+      Image, 0x10b99c1e0, {{1767.0, -117.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b99cef0, {{834.0, -44.0}, {245.0, 35.0}}, label: 'Content & PIN'
+      Image, 0x10b99d020, {{834.0, -42.0}, {25.0, 30.0}}, label: 'Lock Open'
+      StaticText, 0x10b99d150, {{1466.0, -44.0}, {237.0, 35.0}}, label: 'Everything shown'
+      Image, 0x10b99d280, {{1767.0, -37.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b99e0c0, {{831.0, 36.0}, {948.0, 35.0}}, label: 'Customize Home'
+      Image, 0x10b99e1f0, {{831.0, 38.0}, {30.0, 30.0}}, label: 'Rows'
+      Image, 0x10b99e320, {{1767.0, 43.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b99f030, {{831.0, 116.0}, {948.0, 35.0}}, label: 'Library Defaults'
+      Image, 0x10b99f160, {{831.0, 118.0}, {30.0, 30.0}}, label: 'Grid'
+      Image, 0x10b99f290, {{1767.0, 123.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b99ffa0, {{835.3, 195.9}, {947.5, 35.3}}, label: 'Remote and Controller'
+      Image, 0x10b9a00d0, {{835.3, 196.9}, {15.1, 32.3}}, identifier: 'appletvremote.gen4', label: 'Apple Tv Remote'
+      Image, 0x10b9a0200, {{1770.7, 202.9}, {12.1, 21.2}}, identifier: 'chevron.forward'
+      Image, 0x10b9a1170, {{830.0, 383.0}, {36.0, 32.0}}, label: 'Library'
+      StaticText, 0x10b9a12a0, {{896.0, 362.0}, {140.0, 35.0}}, label: 'Test Kavita'
+      StaticText, 0x10b9a13d0, {{896.0, 401.0}, {242.0, 35.0}}, label: 'Kavita · kavita.test'
+      StaticText, 0x10b9a1500, {{1529.0, 382.0}, {174.0, 35.0}}, identifier: 'settings.serverStatus.Test Kavita', label: 'Not signed in'
+      Image, 0x10b9a1630, {{1767.0, 389.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+      Image, 0x10b9a25a0, {{830.0, 484.0}, {33.0, 30.0}}, label: 'Stack'
+      StaticText, 0x10b9a26d0, {{896.0, 462.0}, {193.0, 35.0}}, label: 'Test Suwayomi'
+      StaticText, 0x10b9a2800, {{896.0, 501.0}, {349.0, 35.0}}, label: 'Suwayomi · suwayomi.test'
+      Image, 0x10b9a2930, {{1767.0, 489.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+      Other, 0x10b9a2a60, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.serverStatus.Test Suwayomi'
+      StaticText, 0x10b9a39d0, {{834.0, 572.0}, {945.0, 35.0}}, label: 'Add Server'
+      Image, 0x10b9a3b00, {{834.0, 577.0}, {25.0, 25.0}}, label: 'Plus'
+      Image, 0x10b9a3c30, {{1767.0, 579.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b9a4940, {{831.0, 652.0}, {325.0, 35.0}}, label: 'Add the Free Library'
+      Image, 0x10b9a4a70, {{831.0, 654.0}, {30.0, 30.0}}, label: 'Free Library'
+      StaticText, 0x10b9a5b10, {{831.0, 882.0}, {948.0, 35.0}}, label: 'Clear History & Stats'
+      Image, 0x10b9a5c40, {{831.0, 884.0}, {30.0, 30.0}}, label: 'History'
+      Image, 0x10b9a5d70, {{1767.0, 889.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b9a6ce0, {{820.0, 1058.0}, {96.0, 35.0}}, label: 'Results'
+      StaticText, 0x10b9a6e10, {{1623.0, 1058.0}, {124.0, 35.0}}, label: 'By Server'
+      Image, 0x10b9a6f40, {{1767.0, 1065.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+      StaticText, 0x10b9a7c50, {{820.0, 1138.0}, {960.0, 35.0}}, label: 'Keep Recent Searches'
+      StaticText, 0x10b9a7d80, {{820.0, 1138.0}, {290.0, 35.0}}, label: 'Keep Recent Searches'
+      Image, 0x10b9a8e20, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+      StaticText, 0x10b9a8f50, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Added to List'
+      StaticText, 0x10b9a9080, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Sort'
+      Image, 0x10b9a9d90, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+      StaticText, 0x10b9a9ec0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Newest First'
+      StaticText, 0x10b9a9ff0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Order'
+      StaticText, 0x10b9ab1c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Start Reading Skips Finished Series'
+      StaticText, 0x10b9ab2f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Start Reading Skips Finished Series'
+      Image, 0x10b9ac260, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b9ac390, {{0.0, 0.0}, {0.0, 0.0}}, label: 'iCloud Sync and Backup'
+      Image, 0x10b9ac4c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Sync'
+      StaticText, 0x10b9ace60, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Read as Guest'
+      Image, 0x10b9acf90, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'person.crop.circle.dashed', label: 'Person Cropped In A Dashed Circle'
+      Image, 0x10b9ae030, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+      StaticText, 0x10b9ae160, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Automatic'
+      StaticText, 0x10b9ae290, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Appearance'
+      Image, 0x10b9af6c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b9af7f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Home Loading'
+      Image, 0x10b9af920, {{0.0, 0.0}, {0.0, 0.0}}, label: 'List'
+      Image, 0x10b9b03d0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b9b0500, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Grid Focus'
+      Image, 0x10b9b0630, {{0.0, 0.0}, {0.0, 0.0}}, label: 'List'
+      Image, 0x10b9b15a0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+      StaticText, 0x10b9b16d0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Acknowledgements'
+      Image, 0x10b9b1800, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Info'
+    }
+    ↪︎Find: Elements matching predicate '"settingsPage.title" IN identifiers'
+      Output: {
+        StaticText, 0x10b7e9620, {{330.0, 670.0}, {180.0, 58.0}}, identifier: 'settingsPage.title', label: 'Settings'
+      }
+      ↪︎Find: First Match
+        Output: {
+          StaticText, 0x10bc199d0, {{330.0, 670.0}, {180.0, 58.0}}, identifier: 'settingsPage.title', label: 'Settings'
+        }
