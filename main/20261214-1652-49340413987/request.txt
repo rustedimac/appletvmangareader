@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: LibraryBrowsingUITests/testProgressBarUpdatesAfterReading
+Commit: 29c5f00da6e2edc80d09fd05d88b5d3404e5c232
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49340413987
+Tests passed: no (exit 65)
