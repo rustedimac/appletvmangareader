@@ -12,14 +12,16 @@ struct ReadingListReorderRoute: Hashable {
 }
 
 /// The name prompt for a list: a new one (optionally with the series that
-/// asked for it, which goes straight in) or a rename.
+/// asked for it, which goes straight in), a new smart list, or a rename.
 enum ListNamePrompt: Identifiable, Equatable {
     case new(adding: SeriesSummary?)
+    case newSmart
     case rename(UUID)
 
     var id: String {
         switch self {
         case .new(let series): "new.\(series?.ref.storageKey ?? "")"
+        case .newSmart: "newSmart"
         case .rename(let id): "rename.\(id.uuidString)"
         }
     }
@@ -187,9 +189,28 @@ extension AppModel {
         return made
     }
 
+    /// The names the rule editor's value picker offers for a field, most
+    /// used first (`AppState.smartListSuggestions`).
+    func smartListSuggestions(_ field: SmartListField) -> [SmartListSuggestion] {
+        state.smartListSuggestions(for: field, profile: activeProfile.id)
+    }
+
     func setSmartListRules(_ rules: SmartListRules, list id: UUID) {
         let profile = activeProfile.id
         update { $0.setSmartListRules(rules, list: id, profile: profile) }
+    }
+
+    /// Deletes rules from a smart list and offers Undo, which puts the
+    /// list's rules back as they were.
+    func deleteSmartListRules(_ ids: Set<UUID>, list id: UUID) {
+        guard var rules = readingList(id)?.rules else { return }
+        let before = rules
+        rules.rules.removeAll { ids.contains($0.id) }
+        guard rules != before else { return }
+        setSmartListRules(rules, list: id)
+        undoCenter.post(ids.count == 1 ? "Rule deleted" : "\(ids.count) rules deleted") { [weak self] in
+            self?.setSmartListRules(before, list: id)
+        }
     }
 
     /// Whether any favorite matches a smart list's rules, hidden ones too
