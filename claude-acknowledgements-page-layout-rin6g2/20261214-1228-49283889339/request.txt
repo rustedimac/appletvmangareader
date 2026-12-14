@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit
+Commit: 35444947a845068442d49b29362ed47ed423a547
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49283889339
+Tests passed: yes
