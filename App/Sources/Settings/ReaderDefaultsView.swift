@@ -191,6 +191,8 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.background")
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
                     .accessibilityIdentifier("readerDefaults.directionCue")
+                Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
+                    .accessibilityIdentifier("readerDefaults.progressStrip")
                 if Platform.canLockOrientation {
                     SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
                                    options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
@@ -200,8 +202,8 @@ struct ReaderDefaultsView: View {
                 SettingsHeader(ReaderMenuSection.display.title)
             } footer: {
                 SettingsFooter(Platform.canLockOrientation
-                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Orientation keeps the reader upright or sideways while it's open."
-                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens.")
+                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the controls are hidden. Orientation keeps the reader upright or sideways while it's open."
+                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the controls are hidden.")
             }
 
             Section {
