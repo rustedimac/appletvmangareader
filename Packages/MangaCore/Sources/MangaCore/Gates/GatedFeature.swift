@@ -23,6 +23,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats, Hidden Stats: tiles that stay locked until the
     /// reading log reaches their milestone.
     case statsHidden
+    /// Read Aloud's Live Activity (Lock Screen and Dynamic Island). Read
+    /// Aloud itself and its Now Playing controls aren't gated.
+    case readAloudLiveActivity
 }
 
 /// Answers whether a gated feature can be used. Views get it from their
