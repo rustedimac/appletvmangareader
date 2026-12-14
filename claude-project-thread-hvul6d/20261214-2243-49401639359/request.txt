@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: OnDeckZoomUITests/testReaderZoomsOutOfTheBarAndBackIn OnDeckZoomUITests/testSwipeDownZoomsBackIntoTheBar
+Commit: 5940829d1cf1be3623f7ec30a7139373a4efd0c9
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49401639359
+Tests passed: yes
