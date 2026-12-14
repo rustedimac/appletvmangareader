@@ -190,6 +190,12 @@ final class BookWebSection: NSObject, BookPages {
                           Int((rgb.2 * 255).rounded()))
         let family = BookWebFonts.family(for: script, settings: settings)
         let quote = BookWebFonts.quoteFamily(for: script).map { "blockquote { font-family: \($0), inherit; }" } ?? ""
+        // Character and Word Spacing on top of the book's own; Normal
+        // leaves the book's spacing alone (a heading set wide stays so).
+        var spacing = ""
+        if settings.characterSpacing != .normal { spacing += "letter-spacing: \(settings.characterSpacing.letterEm)em !important; " }
+        if settings.wordSpacing != .normal { spacing += "word-spacing: \(settings.wordSpacing.wordEm)em !important; " }
+        let spacingRule = spacing.isEmpty ? "" : "body, body * { \(spacing)}"
         // One screen is `origins.count` columns: column width plus gap
         // repeats every (viewport width / columns), so one viewport of
         // scroll lands on a column edge. Pages read across in this
@@ -218,6 +224,7 @@ final class BookWebSection: NSObject, BookPages {
                  writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important;
                  max-width: 100% !important; }
         p, li, blockquote, dd, dt, div { line-height: inherit !important; }
+        \(spacingRule)
         img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
                max-height: \(Int(geometry.columnSize.height * 0.96))px !important; height: auto;
                object-fit: contain; break-inside: avoid; filter: brightness(\(settings.pictureBrightness)); }

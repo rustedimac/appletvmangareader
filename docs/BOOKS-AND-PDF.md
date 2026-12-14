@@ -155,7 +155,15 @@ Suwayomi goes through the image readers; format labels don't apply.
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
     brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
-    columns, Justify).
+    Character Spacing, Word Spacing, columns, Justify).
+  - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
+    or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
+    Word Spacing 0.1 or 0.2 em to every space (Wider is about the WCAG
+    1.4.12 text-spacing level). WebKit sets `letter-spacing` and
+    `word-spacing`; TextKit kerns the letters and the spaces. Word Spacing
+    shows only for scripts that put spaces between words (Western and
+    Korean, `BookScript.spacesWords`). Saved with the other book settings;
+    older settings read as Normal.
   - Theme Automatic (the default) follows the app's look: Dark while the
     app is dark, and the Light Theme row's pick (Light or Sepia, under
     Theme while Automatic is on) while it's light. The page redraws in

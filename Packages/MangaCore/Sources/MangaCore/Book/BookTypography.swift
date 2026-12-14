@@ -39,6 +39,10 @@ public enum BookScript: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var isCJK: Bool { self != .latin }
 
+    /// Words are set apart by spaces (Western languages and Korean), so
+    /// Word Spacing does something. Japanese and Chinese run words together.
+    public var spacesWords: Bool { self == .latin || self == .korean }
+
     /// From a book's declared language (EPUB `dc:language`): "ja",
     /// "ko-KR", "zh-TW", "zh-Hant", "en-US". Nil when empty.
     public init?(languageTag tag: String) {

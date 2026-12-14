@@ -233,6 +233,10 @@ enum SavedFormats {
         // always-on chapter progress bar). Built on the chapter-layout
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-progress-strip",
+        // Adds `characterSpacing` and `wordSpacing` to book settings
+        // (Character and Word Spacing). Built on the progress-strip
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-14-book-text-spacing",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -681,6 +685,21 @@ final class SavedDataUpgradeTests: XCTestCase {
         let saved = try XCTUnwrap(before.profileData[me]?.bookSettings)
         XCTAssertFalse(saved.automaticTheme)
         XCTAssertEqual(saved.theme(appIsDark: true), .sepia)
+    }
+
+    /// Character and Word Spacing come back after a restart; book
+    /// settings saved before them read as Normal.
+    func testBookTextSpacingSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-text-spacing"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertEqual(book.characterSpacing, .wide)
+        XCTAssertEqual(book.wordSpacing, .wider)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-progress-strip"))
+        let saved = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertEqual(saved.characterSpacing, .normal)
+        XCTAssertEqual(saved.wordSpacing, .normal)
+        XCTAssertEqual(saved.lineSpacing, .relaxed)
     }
 
     /// Favorites in Random order keep their shuffle after a restart.

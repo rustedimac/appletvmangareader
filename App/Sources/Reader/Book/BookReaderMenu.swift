@@ -6,7 +6,8 @@ import MangaCore
 ///
 /// Settings, in three groups: text (size, language, font), color (theme,
 /// with Automatic following the app and its Light Theme row, text color)
-/// and layout (line spacing, columns, justification). They
+/// and layout (direction, line, character and word spacing, columns,
+/// justification). They
 /// apply live and are saved for the profile. Fonts are kept per language
 /// (the Font row picks for the book's language), text colors per theme,
 /// and Language and Direction per series (Automatic follows the book;
@@ -175,6 +176,11 @@ struct BookReaderMenu: View {
                 groupDivider
                 pickerRow("direction")
                 pickerRow("spacing")
+                pickerRow("characterSpacing")
+                // Japanese and Chinese have no spaces between words.
+                if session.script.spacesWords {
+                    pickerRow("wordSpacing")
+                }
                 pickerRow("columns")
                 PanelValueRow(title: "Justify", isOn: settings.justified) {
                     var s = settings; s.justified.toggle(); set(s)
@@ -305,6 +311,16 @@ struct BookReaderMenu: View {
             return makeSpec(key, "Line Spacing", BookLineSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
                           selected: settings.lineSpacing) {
                 var s = settings; s.lineSpacing = $0; set(s)
+            }
+        case "characterSpacing":
+            return makeSpec(key, "Character Spacing", BookTextSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.characterSpacing) {
+                var s = settings; s.characterSpacing = $0; set(s)
+            }
+        case "wordSpacing":
+            return makeSpec(key, "Word Spacing", BookTextSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.wordSpacing) {
+                var s = settings; s.wordSpacing = $0; set(s)
             }
         case "theme":
             // Automatic follows the app: the Light Theme pick while it's
