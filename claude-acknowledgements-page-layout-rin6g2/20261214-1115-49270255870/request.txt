@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: AcknowledgementsIOSUITests LookupUITests/testSettingsShowTheDictionaryAndItsSources
+Commit: 5ae0af18544328127ef1bc6d635fc2922964f246
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49270255870
+Tests passed: yes

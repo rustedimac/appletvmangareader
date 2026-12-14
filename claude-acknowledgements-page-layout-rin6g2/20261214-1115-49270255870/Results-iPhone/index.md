@@ -1,0 +1,17 @@
+13 attachments
+
+
+## AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit
+- [Acknowledgements_01.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_01.png)
+- [Acknowledgements_02_Stroke_order.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_02_Stroke_order.png)
+- [Acknowledgements_03.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_03.png)
+- [Acknowledgements_04.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_04.png)
+- [Acknowledgements_05.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_05.png)
+- [Acknowledgements_06.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_06.png)
+- [Acknowledgements_07.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_07.png)
+- [Acknowledgements_08.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_08.png)
+- [Acknowledgements_09.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_09.png)
+- [Acknowledgements_10.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_10.png)
+- [Acknowledgements_11_end.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Acknowledgements_11_end.png)
+- [Dictionary_Sources_1.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Dictionary_Sources_1.png)
+- [Dictionary_Sources_2.png](AcknowledgementsIOSUITests/testCreditRowsSitWithTheirCredit/Dictionary_Sources_2.png)
