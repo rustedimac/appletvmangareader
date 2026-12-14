@@ -265,6 +265,7 @@ struct FacetOptionsBar: View {
     /// The genres offered for Also Has and Without.
     let genres: [String]
     let saveAsSmartList: () -> Void
+    @Environment(\.featureAccess) private var featureAccess
 
     var body: some View {
         HStack(spacing: Space.m) {
@@ -289,8 +290,10 @@ struct FacetOptionsBar: View {
                     genreMenu("Also Has", $also, other: $without)
                     genreMenu("Without", $without, other: $also)
                 }
-                Button { saveAsSmartList() } label: { Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle") }
-                    .accessibilityIdentifier("facet.saveSmartList")
+                if featureAccess.isUnlocked(.smartLists) {
+                    Button { saveAsSmartList() } label: { Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle") }
+                        .accessibilityIdentifier("facet.saveSmartList")
+                }
             } label: {
                 barLabel(filterLabel, icon: "line.3.horizontal.decrease")
             }

@@ -302,9 +302,13 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// Set for a smart list: its series are the profile's Favorites that
     /// match, and `items` stays empty.
     public var rules: SmartListRules?
+    /// Whether Start Reading passes over finished series; nil follows the
+    /// profile's default (`ReadingLists.skipsFinished`).
+    public var skipsFinished: Bool?
 
     public init(id: UUID = UUID(), name: String, items: [ReadingListItem] = [], sort: ReadingListSort? = nil,
-                order: Int = 0, createdAt: Date = Date(), modifiedAt: Date? = nil, rules: SmartListRules? = nil) {
+                order: Int = 0, createdAt: Date = Date(), modifiedAt: Date? = nil, rules: SmartListRules? = nil,
+                skipsFinished: Bool? = nil) {
         self.id = id
         self.name = name
         self.items = rules == nil ? items : []
@@ -313,12 +317,13 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt
         self.rules = rules
+        self.skipsFinished = skipsFinished
     }
 
     /// Whether the list draws its series from Favorites by rules.
     public var isSmart: Bool { rules != nil }
 
-    private enum CodingKeys: String, CodingKey { case id, name, items, sort, order, createdAt, modifiedAt, rules }
+    private enum CodingKeys: String, CodingKey { case id, name, items, sort, order, createdAt, modifiedAt, rules, skipsFinished }
 
     /// Only the id is needed: anything else missing or unreadable costs
     /// that field, and an unreadable item costs that item.
@@ -332,6 +337,7 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         modifiedAt = c.tolerant(.modifiedAt)
         rules = c.tolerant(.rules)
+        skipsFinished = c.tolerant(.skipsFinished)
     }
 
     /// Whether the series was put in this list by hand (always false for a
@@ -360,17 +366,25 @@ public struct ReadingLists: Codable, Hashable, Sendable {
     public var series: [String: SeriesSummary]
     /// The sort of lists without their own; nil is `ReadingListSort.default`.
     public var defaultSort: ReadingListSort?
+    /// Whether Start Reading passes over finished series in lists that
+    /// don't say; nil is on.
+    public var skipsFinished: Bool?
 
-    public init(lists: [ReadingList] = [], series: [String: SeriesSummary] = [:], defaultSort: ReadingListSort? = nil) {
+    public init(lists: [ReadingList] = [], series: [String: SeriesSummary] = [:], defaultSort: ReadingListSort? = nil,
+                skipsFinished: Bool? = nil) {
         self.lists = lists
         self.series = series
         self.defaultSort = defaultSort
+        self.skipsFinished = skipsFinished
         normalize()
     }
 
-    public var isEmpty: Bool { lists.isEmpty && series.isEmpty && defaultSort == nil }
+    /// Start Reading passes over finished series unless the profile says.
+    public static let skipsFinishedByDefault = true
 
-    private enum CodingKeys: String, CodingKey { case lists, series, defaultSort }
+    public var isEmpty: Bool { lists.isEmpty && series.isEmpty && defaultSort == nil && skipsFinished == nil }
+
+    private enum CodingKeys: String, CodingKey { case lists, series, defaultSort, skipsFinished }
 
     /// A list or series this build can't read costs that one, never the rest.
     public init(from decoder: Decoder) throws {
@@ -378,6 +392,7 @@ public struct ReadingLists: Codable, Hashable, Sendable {
         lists = c.tolerantArray(.lists)
         series = c.tolerantDictionary(.series)
         defaultSort = c.tolerant(.defaultSort)
+        skipsFinished = c.tolerant(.skipsFinished)
         lists.sort(by: ReadingLists.inOrder)
     }
 
@@ -386,6 +401,7 @@ public struct ReadingLists: Codable, Hashable, Sendable {
         try c.encode(lists, forKey: .lists)
         if !series.isEmpty { try c.encode(series, forKey: .series) }
         try c.encodeIfPresent(defaultSort, forKey: .defaultSort)
+        try c.encodeIfPresent(skipsFinished, forKey: .skipsFinished)
     }
 
     public func list(_ id: UUID) -> ReadingList? {
@@ -452,6 +468,14 @@ public struct ListedSeries: Hashable, Identifiable, Sendable {
     public var id: SeriesRef { series.ref }
     /// When the series was added to its server.
     public var serverAddedAt: Date? { series.serverAddedAt }
+    /// Every chapter read, as far as the saved counts say: what the listing
+    /// said (`SeriesSummary.isFinished`), or no unread chapters left (not
+    /// for Komga, whose unread count leaves out books in progress, nor when
+    /// the series is known to have no chapters, which may not have loaded).
+    public var isFinished: Bool {
+        series.isFinished
+            || (unreadChapters == 0 && series.countUnit != .book && (series.chapterCount ?? 1) > 0)
+    }
 
     public init(series: SeriesSummary, addedAt: Date, latestChapterAt: Date? = nil, unreadChapters: Int? = nil) {
         self.series = series
@@ -485,6 +509,26 @@ public extension AppState {
     /// The sort of lists that don't set their own.
     func readingListDefaultSort(profile: UUID) -> ReadingListSort {
         profileData[profile.uuidString]?.readingLists?.defaultSort ?? .default
+    }
+
+    /// Whether Start Reading passes over finished series in lists that
+    /// don't say.
+    func readingListDefaultSkipsFinished(profile: UUID) -> Bool {
+        profileData[profile.uuidString]?.readingLists?.skipsFinished ?? ReadingLists.skipsFinishedByDefault
+    }
+
+    /// Whether Start Reading on this list passes over finished series: the
+    /// list's own choice, else the profile's default.
+    func readingListSkipsFinished(_ id: UUID, profile: UUID) -> Bool {
+        readingList(id, profile: profile)?.skipsFinished ?? readingListDefaultSkipsFinished(profile: profile)
+    }
+
+    /// The series Start Reading opens from `sorted` (the list's series in
+    /// its sort): the first one, passing over finished series when the list
+    /// skips them, unless every one is finished.
+    func readingListStart(_ sorted: [ListedSeries], list id: UUID, profile: UUID) -> ListedSeries? {
+        guard readingListSkipsFinished(id, profile: profile) else { return sorted.first }
+        return sorted.first { !$0.isFinished } ?? sorted.first
     }
 
     /// The sort a list uses: its own, else the profile's default. A smart
@@ -557,6 +601,25 @@ public extension AppState {
             return ListedSeries(series: f.series, addedAt: f.addedAt, latestChapterAt: f.latestChapterAt,
                                 unreadChapters: unread)
         }
+    }
+
+    /// The names the rule editor's value picker offers for a field: what
+    /// the profile's favorites have (their saved details), most used first.
+    /// Favorites on servers or libraries the profile doesn't use are left
+    /// out, and so is every favorite with a genre or tag Hidden for the
+    /// profile, so a picker never shows what the profile may not see.
+    func smartListSuggestions(for field: SmartListField, profile: UUID) -> [SmartListSuggestion] {
+        guard let data = profileData[profile.uuidString] else { return [] }
+        let facts: [SeriesFacts] = data.favorites.compactMap { f in
+            let server = f.series.ref.serverID
+            guard !hidesServer(server, from: profile),
+                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+            let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
+            let filter = contentFilter(profile: profile, server: server)
+            guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }
+            return facts
+        }
+        return SmartListSuggestions.values(for: field, in: facts)
     }
 
     /// `entries` (in list order) in the list's sort; a smart list's limit
@@ -736,6 +799,23 @@ public extension AppState {
     /// default) clears it.
     mutating func setReadingListDefaultSort(_ sort: ReadingListSort?, profile: UUID) {
         mutateReadingLists(profile, now: nil) { $0.defaultSort = sort == .default ? nil : sort }
+    }
+
+    // MARK: Start Reading
+
+    /// Sets whether Start Reading on this list passes over finished
+    /// series; nil goes back to the profile's default.
+    mutating func setReadingListSkipsFinished(_ skips: Bool?, list id: UUID, profile: UUID, now: Date = Date()) {
+        guard let list = readingList(id, profile: profile), list.skipsFinished != skips else { return }
+        mutateList(id, profile, now: now) { $0.skipsFinished = skips }
+    }
+
+    /// Sets whether Start Reading passes over finished series in lists that
+    /// don't say; the built-in default clears it.
+    mutating func setReadingListDefaultSkipsFinished(_ skips: Bool, profile: UUID) {
+        mutateReadingLists(profile, now: nil) {
+            $0.skipsFinished = skips == ReadingLists.skipsFinishedByDefault ? nil : skips
+        }
     }
 
     // MARK: Helpers
