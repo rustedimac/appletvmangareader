@@ -8,10 +8,21 @@ viewer to the bottom row right above the menu in a widget form."
 
 - Closing the reader anywhere but the last page of the last chapter leaves
   the series **On Deck**: a glass capsule with the cover, the title, and
-  "Author · where you stopped". Nothing else (no progress bar, no buttons),
-  except Read Aloud's controls for an EPUB when a Read Aloud player is set.
+  "where you stopped · Author" (the place first, so a narrow bar cuts the
+  author, never the chapter; John, 2026-12-13). Nothing else (no progress
+  bar, no buttons), except Read Aloud's controls for an EPUB when a Read
+  Aloud player is set.
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
+- Holding it opens its menu (John, 2026-12-13): the whole title and line
+  with Copy (`FullTextSection`), then **Go to Series** (the series page over
+  the tabs with a ✕, as from Siri or a link; a Blurred and Locked series asks
+  for the PIN), **Favorite**, **Add to List** (`CollectionMenuItems`),
+  **Download** (Next 5 Unread, Next 10 Unread, Unread Chapters, from where the
+  series continues; not for a guest) and **Mark as Read** (the chapter on
+  deck; the bar moves on to the next chapter from its start, or comes off
+  after the last one, `OnDeckRule.next(after:chapters:)`; a spinner shows while the server answers, and the Undo notice puts the read mark and the bar back). An Ask Siri item, if
+  one shows, comes from iOS itself: the app adds no Siri items to its menus.
 - A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
   it keeps moving off the way it was swiped and fades out as it goes, never
   sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.

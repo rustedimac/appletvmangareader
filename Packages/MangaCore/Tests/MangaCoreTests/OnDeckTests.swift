@@ -19,6 +19,70 @@ final class OnDeckTests: XCTestCase {
         XCTAssertFalse(OnDeckRule.keeps(chapterFinished: true, isLastChapter: true))
     }
 
+    /// The bar's hold menu > Mark as Read: on to the next chapter from its
+    /// start, or off after the last one.
+    func testMarkReadMovesOnOrClears() {
+        let chapters = [1.0, 2, 3].map { n in
+            Chapter(id: "c\(Int(n))", seriesRef: ref, title: "Chapter \(Int(n))", number: n, pageCount: 20,
+                    chapterNumber: n)
+        }
+        let entry = OnDeckEntry(series: ref, title: "Series", author: "A", coverURL: nil, chapterID: "c2",
+                                label: "Page 5 of 20", format: nil, closedAt: Date(timeIntervalSince1970: 0))
+        let next = OnDeckRule.next(after: entry, chapters: chapters)
+        XCTAssertEqual(next?.chapterID, "c3")
+        XCTAssertEqual(next?.label, "Chapter 3")
+        XCTAssertEqual(next?.title, "Series")
+        var last = entry
+        last.chapterID = "c3"
+        XCTAssertNil(OnDeckRule.next(after: last, chapters: chapters))
+        last.chapterID = "gone"
+        XCTAssertNil(OnDeckRule.next(after: last, chapters: chapters))
+    }
+
+    /// Mark as Read with sync on queues a finished change: if the server
+    /// call fails, the server's older unread copy doesn't win when the
+    /// series loads again, and the change is pushed later.
+    func testQueuedReadMarkBeatsTheServersOlderCopy() {
+        let profile = UUID()
+        var state = AppState()
+        let now = Date(timeIntervalSince1970: 2_000_000)
+        state.queuePending(PendingProgress(chapterID: "c3", page: 19, completed: true, at: now), for: ref, profile: profile)
+        var serverCopy = Chapter(id: "c3", seriesRef: ref, title: "Chapter 3", number: 3, pageCount: 20, chapterNumber: 3)
+        serverCopy.isRead = false
+        serverCopy.lastPageRead = 4
+        serverCopy.lastReadAt = now.addingTimeInterval(-3600)
+        let detail = SeriesDetail(summary: SeriesSummary(ref: ref, title: "Series", coverURL: nil), synopsis: nil, authors: [], genres: [],
+                                  status: nil, chapters: [serverCopy])
+        let resolved = ProgressSync.reconcile(detail, pending: state.pending(ref, profile: profile))
+        XCTAssertEqual(resolved.detail.chapters.first?.isRead, true)
+        XCTAssertEqual(resolved.push.map(\.chapterID), ["c3"])
+    }
+
+    /// An offline Mark Previous as Read queues many finished marks: none is
+    /// dropped for room, and a page change queued before stays too.
+    func testFinishedMarksDontPushOutQueuedPages() {
+        let profile = UUID()
+        var state = AppState()
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        state.queuePending(PendingProgress(chapterID: "c50", page: 7, completed: false, at: start), for: ref, profile: profile)
+        for n in 1...40 {
+            state.queuePending(PendingProgress(chapterID: "c\(n)", page: 19, completed: true, at: start.addingTimeInterval(1)),
+                               for: ref, profile: profile)
+        }
+        let pending = state.pending(ref, profile: profile)
+        XCTAssertEqual(pending.count, 41)
+        XCTAssertTrue(pending.contains { $0.chapterID == "c50" && $0.page == 7 })
+        // Page changes alone still keep only the newest 30.
+        for n in 51...90 {
+            state.queuePending(PendingProgress(chapterID: "c\(n)", page: 1, completed: false, at: start.addingTimeInterval(2)),
+                               for: ref, profile: profile)
+        }
+        let after = state.pending(ref, profile: profile)
+        XCTAssertEqual(after.filter { !$0.completed }.count, AppState.maxPendingPerSeries)
+        XCTAssertEqual(after.filter(\.completed).count, 40)
+        XCTAssertFalse(after.contains { $0.chapterID == "c50" })
+    }
+
     func testNumberedChapters() {
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Whatever", number: 12), chapterCount: 40, page: 3, pageCount: 30),
                        "Chapter 12")
