@@ -129,8 +129,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let synopsis = app.descendants(matching: .any)["series.synopsis"]
         XCTAssertTrue(synopsis.waitForExistence(slow: 10), "No description:\n\(app.debugDescription)")
         sleep(1)
-        let cover: CGRect = app.buttons["series.cover"].frame
-        let start: CGRect = app.buttons["series.continue"].frame
+        let cover: CGRect = app.buttons.matching(identifier: "series.cover").firstMatch.frame
+        let start: CGRect = app.buttons.matching(identifier: "series.continue").firstMatch.frame
         let text: CGRect = synopsis.frame
         XCTAssertGreaterThan(start.minX, cover.maxX, "Continue should be beside the cover in landscape")
         XCTAssertEqual(start.maxY, cover.maxY, accuracy: 1, "Continue should end on the cover's bottom line")

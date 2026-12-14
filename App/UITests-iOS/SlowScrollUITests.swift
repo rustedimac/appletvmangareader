@@ -72,7 +72,9 @@ final class SlowScrollUITests: XCTestCase {
             if moved < distance * 0.5 {
                 missed.append("round \(round) (\(up ? "up" : "down")): moved \(Int(moved)) of \(Int(distance)) pt")
             }
-            XCTAssertTrue(app.buttons["series.title"].exists, "A slow drag opened a chapter")
+            // The reader isn't up (the title can be scrolled out of the List).
+            let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'"))
+            XCTAssertFalse(page.firstMatch.exists, "A slow drag opened a chapter")
         }
         XCTAssertTrue(missed.isEmpty, "Slow drags that didn't scroll: \(missed.joined(separator: "; "))")
     }

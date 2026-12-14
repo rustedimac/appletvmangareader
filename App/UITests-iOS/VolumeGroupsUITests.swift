@@ -10,6 +10,8 @@ final class VolumeGroupsUITests: XCTestCase {
 
     private func launch(_ extra: [String] = []) {
         continueAfterFailure = false
+        // A landscape test before this one can leave the simulator turned.
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoVolumes",
                                "-uiTestingOpenLink", "series:Demo Kavita:7"] + extra

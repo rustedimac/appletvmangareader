@@ -8,6 +8,7 @@ final class ChapterSwipeUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemo",
                                "-uiTestingOpenLink", "series:Demo Kavita:11"]
