@@ -1,0 +1,210 @@
+Optional(Attributes: Application, 0x1143066c0, pid: 19270, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1143066c0, pid: 19270, label: 'Ato Reader'
+    Window (Main), 0x114306800, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114306940, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114306a80, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114306bc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114306d00, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114306e40, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x114306f80, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x1143070c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x114307200, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x114307340, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x114307480, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x1143075c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                      Other, 0x114307700, {{0.0, 0.0}, {1032.0, 1376.0}}
+                        Other, 0x114307840, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Other, 0x114307980, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            NavigationBar, 0x114307ac0, {{0.0, 32.0}, {1032.0, 54.0}}, identifier: 'Search'
+                              Other, 0x114307c00, {{10.0, 33.5}, {113.0, 41.0}}
+                                Other, 0x114307d40, {{10.0, 33.5}, {113.0, 41.0}}
+                                  Other, 0x114307e80, {{10.0, 33.5}, {113.0, 41.0}}
+                                  StaticText, 0x114350000, {{20.0, 33.5}, {111.5, 41.0}}, identifier: 'browseBar.title', label: 'Search'
+                              Button, 0x114350140, {{690.0, 36.0}, {36.0, 36.0}}, identifier: 'search.voice', label: 'Search by Voice'
+                              SearchField, 0x114350280, {{742.0, 32.0}, {280.0, 44.0}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre', Keyboard Focused
+                                Image, 0x1143503c0, {{754.0, 43.5}, {20.5, 20.0}}, identifier: 'magnifyingglass', label: 'Search'
+                            Other, 0x114350500, {{0.0, 0.0}, {1032.0, 1376.0}}
+                              Other, 0x114350640, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                Other, 0x114350780, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x1143508c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    ScrollView, 0x114350a00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Other, 0x114350b40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                        Other, 0x114350c80, {{0.0, 0.0}, {1032.0, 126.0}}
+                                      Other, 0x114350dc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Other, 0x114350f00, {{0.0, 86.0}, {1012.0, 238.0}}
+                                        Other, 0x114351040, {{281.2, 115.5}, {469.5, 160.5}}
+                                          Image, 0x114351180, {{491.0, 115.5}, {50.5, 64.5}}, identifier: 'search.hint', label: 'Mic'
+                                          StaticText, 0x1143512c0, {{429.0, 197.5}, {174.0, 24.0}}, identifier: 'search.hint', label: 'Search your servers'
+                                          StaticText, 0x114351400, {{281.2, 233.5}, {469.5, 42.5}}, identifier: 'search.hint', label: 'Type a title, author or genre, or tap the microphone at the top and say it.'
+                                    Other, 0x114351540, {{0.0, 0.0}, {0.0, 0.0}}
+                                Other, 0x114351680, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x1143517c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    Other, 0x114351900, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            Toolbar, 0x114351a40, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x114351b80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x114351cc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x114351e00, {{0.0, 1299.0}, {1032.0, 77.0}}
+                    Other, 0x114351f40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x114352080, {{0.0, 1299.0}, {1032.0, 77.0}}
+              Other, 0x1143521c0, {{0.0, 32.0}, {1032.0, 941.0}}
+              Other, 0x114352300, {{8.0, 814.0}, {600.0, 151.0}}, identifier: 'probe.log', label: '  0.32 probe automatic,norole,suggestions on iPadOS 27.2
+  0.60 isSearching false | no navigation controller found
+  1.39 keyboard will hide (UIScreen)
+  1.97 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 0, placement 1, hidesWhenScrolling true, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 10, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)
+  6.19 text field began editing (UISearchBarTextField)
+  6.77 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 0, placement 1, hidesWhenScrolling true, navBarHidden false)
+  7.46 keyboard will show (UIScreen)
+  8.76 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 0, placement 1, hidesWhenScrolling true, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114352440, {{14.0, 820.0}, {346.5, 12.0}}, label: '  0.32 probe automatic,norole,suggestions on iPadOS 27.2'
+                StaticText, 0x114352580, {{14.0, 833.0}, {352.5, 12.0}}, label: '  0.60 isSearching false | no navigation controller found'
+                StaticText, 0x1143526c0, {{14.0, 846.0}, {223.0, 12.0}}, label: '  1.39 keyboard will hide (UIScreen)'
+                StaticText, 0x114352800, {{14.0, 859.0}, {587.5, 24.0}}, label: '  1.97 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 0, placement 1, hidesWhenScrolling true, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 10, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114352940, {{14.0, 884.0}, {334.0, 12.0}}, label: '  6.19 text field began editing (UISearchBarTextField)'
+                StaticText, 0x114352a80, {{14.0, 897.0}, {587.5, 24.0}}, label: '  6.77 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 0, placement 1, hidesWhenScrolling true, navBarHidden false)'
+                StaticText, 0x114352bc0, {{14.0, 922.0}, {223.0, 12.0}}, label: '  7.46 keyboard will show (UIScreen)'
+                StaticText, 0x114352d00, {{14.0, 935.0}, {587.5, 24.0}}, label: '  8.76 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 0, placement 1, hidesWhenScrolling true, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+              Other, 0x114352e40, {{596.0, 1276.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x114352f80, {{596.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x1143530c0, {{627.0, 1285.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x114353200, {{620.5, 1310.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x114353340, {{680.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x114353480, {{711.0, 1284.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x1143535c0, {{701.0, 1310.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x114353700, {{764.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x114353840, {{797.0, 1286.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x114353980, {{776.0, 1310.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x114353ac0, {{848.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings'
+                  Image, 0x114353c00, {{879.5, 1285.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x114353d40, {{865.2, 1310.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x114353e80, {{948.0, 1272.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search', Selected
+      Other, 0x114354000, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114354140, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x114354280, {{769.0, 82.0}, {243.0, 130.0}}
+            Other, 0x1143543c0, {{769.0, 82.0}, {243.0, 130.0}}
+              Other, 0x114354500, {{769.0, 82.0}, {243.0, 130.0}}
+                Other, 0x114354640, {{769.0, 82.0}, {243.0, 130.0}}
+                CollectionView, 0x114354780, {{769.0, 82.0}, {243.0, 1376.0}}
+                  Cell, 0x1143548c0, {{769.0, 90.0}, {243.0, 38.0}}
+                    Button, 0x114354a00, {{769.0, 90.0}, {243.0, 38.0}}, label: 'Lantern'
+                      Image, 0x114354b40, {{793.5, 99.5}, {17.5, 18.5}}, identifier: 'panel.history'
+                  Cell, 0x114354c80, {{769.0, 128.0}, {243.0, 38.0}}
+                    Button, 0x114354dc0, {{769.0, 128.0}, {243.0, 38.0}}, label: 'Romance'
+                      Image, 0x114354f00, {{793.5, 137.5}, {17.5, 19.5}}, identifier: 'panel.server'
+                  Cell, 0x114355040, {{769.0, 166.0}, {243.0, 38.0}}
+                    Button, 0x114355180, {{769.0, 166.0}, {243.0, 38.0}}, label: 'Clear All'
+                  Other, 0x1143552c0, {{979.0, 106.0}, {30.0, 82.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x114355400, {{1006.0, 109.0}, {3.0, 76.0}}
+                  Other, 0x114355540, {{769.0, 155.0}, {233.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x114355680, {{772.0, 182.0}, {227.0, 3.0}}
+                  Other, 0x1143557c0, {{979.0, 106.0}, {30.0, 82.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x114355900, {{1006.0, 109.0}, {3.0, 76.0}}
+                  Other, 0x114355a40, {{769.0, 155.0}, {233.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x114355b80, {{772.0, 182.0}, {227.0, 3.0}}
+              Other, 0x114355cc0, {{769.0, 82.0}, {243.0, 130.0}}
+                Other, 0x114355e00, {{769.0, 82.0}, {243.0, 130.0}}
+                  Other, 0x114355f40, {{769.0, 82.0}, {243.0, 130.0}}
+                    Other, 0x114356080, {{769.0, 82.0}, {243.0, 130.0}}
+                      Other, 0x1143561c0, {{769.0, 82.0}, {243.0, 130.0}}
+                        Other, 0x114356300, {{769.0, 82.0}, {224.0, 44.0}}
+                    Other, 0x114356440, {{769.0, 82.0}, {243.0, 130.0}}
+                      Other, 0x114356580, {{769.0, 82.0}, {224.0, 44.0}}
+    Window, 0x1143566c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114356800, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114356940, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114356a80, {{0.0, 973.0}, {1032.0, 403.0}}
+          Other, 0x114356bc0, {{0.0, 973.0}, {1032.0, 403.0}}, identifier: 'inputView'
+    Window, 0x114356d00, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114356e40, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114356f80, {{0.0, 973.0}, {1032.0, 403.0}}
+          Other, 0x1143570c0, {{0.0, 973.0}, {1032.0, 55.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x114357200, {{0.0, 973.0}, {1032.0, 55.0}}
+              Other, 0x114357340, {{0.0, 973.0}, {283.0, 49.0}}, identifier: 'LeftButtonBar'
+                Other, 0x114357480, {{28.0, 973.0}, {255.0, 49.0}}
+              Other, 0x1143575c0, {{283.0, 979.0}, {466.0, 49.0}}, identifier: 'CenterPageView'
+                Other, 0x114357700, {{283.0, 379.0}, {466.0, 1249.0}}
+                  ScrollView, 0x114357840, {{283.0, 979.0}, {466.0, 49.0}}
+                Other, 0x114357980, {{283.0, 979.0}, {466.0, 49.0}}
+                  Other, 0x114357ac0, {{283.0, 979.0}, {466.0, 49.0}}
+                    Other, 0x114357c00, {{283.0, 979.0}, {466.0, 49.0}}, label: 'Typing Predictions'
+                      Other, 0x114357d40, {{283.0, 979.0}, {466.0, 49.0}}
+                        Other, 0x114357e80, {{283.0, 979.0}, {466.0, 49.0}}
+                          Button, 0x114358000, {{283.0, 979.0}, {155.3, 49.0}}
+                          Button, 0x114358140, {{438.3, 979.0}, {155.3, 49.0}}
+                          Button, 0x114358280, {{593.7, 979.0}, {155.3, 49.0}}
+              Other, 0x1143583c0, {{749.0, 973.0}, {283.0, 49.0}}, identifier: 'RightButtonBar'
+                Other, 0x114358500, {{749.0, 973.0}, {255.0, 49.0}}
+          Other, 0x114358640, {{0.0, 973.0}, {1032.0, 404.0}}
+            Other, 0x114358780, {{0.0, 973.0}, {1032.0, 404.0}}
+              Other, 0x1143588c0, {{0.0, 973.0}, {1032.0, 404.0}}
+          Other, 0x114358a00, {{0.0, 1028.0}, {1032.0, 345.0}}
+            Keyboard, 0x114358b40, {{0.0, 1028.0}, {1032.0, 345.0}}
+              Other, 0x114358c80, {{0.0, 1028.0}, {1032.0, 345.0}}
+                Other, 0x114358dc0, {{0.0, 1028.0}, {1032.0, 345.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Key, 0x114358f00, {{0.5, 1033.0}, {71.0, 52.5}}, label: '`'
+                  Key, 0x114359040, {{71.5, 1033.0}, {71.0, 52.5}}, label: '1'
+                  Key, 0x114359180, {{142.5, 1033.0}, {71.0, 52.5}}, label: '2'
+                  Key, 0x1143592c0, {{213.5, 1033.0}, {71.0, 52.5}}, label: '3'
+                  Key, 0x114359400, {{284.5, 1033.0}, {71.0, 52.5}}, label: '4'
+                  Key, 0x114359540, {{355.5, 1033.0}, {71.0, 52.5}}, label: '5'
+                  Key, 0x114359680, {{426.5, 1033.0}, {71.0, 52.5}}, label: '6'
+                  Key, 0x1143597c0, {{497.5, 1033.0}, {71.0, 52.5}}, label: '7'
+                  Key, 0x114359900, {{568.5, 1033.0}, {71.0, 52.5}}, label: '8'
+                  Key, 0x114359a40, {{639.5, 1033.0}, {71.0, 52.5}}, label: '9'
+                  Key, 0x114359b80, {{710.5, 1033.0}, {70.5, 52.5}}, label: '0'
+                  Key, 0x114359cc0, {{781.0, 1033.0}, {71.0, 52.5}}, label: '-'
+                  Key, 0x114359e00, {{852.0, 1033.0}, {71.0, 52.5}}, label: '='
+                  Key, 0x114359f40, {{923.0, 1033.0}, {109.5, 52.5}}, identifier: 'delete', label: 'delete'
+                  Button, 0x11435a080, {{0.5, 1085.5}, {109.5, 68.0}}, identifier: 'tab', label: 'Tab'
+                  Key, 0x11435a1c0, {{110.0, 1085.5}, {71.0, 68.0}}, label: 'Q'
+                  Key, 0x11435a300, {{181.0, 1085.5}, {71.0, 68.0}}, label: 'W'
+                  Key, 0x11435a440, {{252.0, 1085.5}, {70.5, 68.0}}, label: 'E'
+                  Key, 0x11435a580, {{322.5, 1085.5}, {71.0, 68.0}}, label: 'R'
+                  Key, 0x11435a6c0, {{393.5, 1085.5}, {71.0, 68.0}}, label: 'T'
+                  Key, 0x11435a800, {{464.5, 1085.5}, {71.0, 68.0}}, label: 'Y'
+                  Key, 0x11435a940, {{535.5, 1085.5}, {71.0, 68.0}}, label: 'U'
+                  Key, 0x11435aa80, {{606.5, 1085.5}, {71.0, 68.0}}, label: 'I'
+                  Key, 0x11435abc0, {{677.5, 1085.5}, {71.0, 68.0}}, label: 'O'
+                  Key, 0x11435ad00, {{748.5, 1085.5}, {71.0, 68.0}}, label: 'P'
+                  Key, 0x11435ae40, {{819.5, 1085.5}, {71.0, 68.0}}, label: '['
+                  Key, 0x11435af80, {{890.5, 1085.5}, {71.0, 68.0}}, label: ']'
+                  Key, 0x11435b0c0, {{961.5, 1085.5}, {71.0, 68.0}}, label: '\'
+                  Key, 0x11435b200, {{0.5, 1153.5}, {125.5, 68.0}}, identifier: 'caps-lock', label: 'Caps Lock'
+                  Key, 0x11435b340, {{126.0, 1153.5}, {71.0, 68.0}}, label: 'A'
+                  Key, 0x11435b480, {{197.0, 1153.5}, {71.0, 68.0}}, label: 'S'
+                  Key, 0x11435b5c0, {{268.0, 1153.5}, {71.0, 68.0}}, label: 'D'
+                  Key, 0x11435b700, {{339.0, 1153.5}, {71.0, 68.0}}, label: 'F'
+                  Key, 0x11435b840, {{410.0, 1153.5}, {71.0, 68.0}}, label: 'G'
+                  Key, 0x11435b980, {{481.0, 1153.5}, {71.0, 68.0}}, label: 'H'
+                  Key, 0x11435bac0, {{552.0, 1153.5}, {71.0, 68.0}}, label: 'J'
+                  Key, 0x11435bc00, {{623.0, 1153.5}, {71.0, 68.0}}, label: 'K'
+                  Key, 0x11435bd40, {{694.0, 1153.5}, {71.0, 68.0}}, label: 'L'
+                  Key, 0x11435be80, {{765.0, 1153.5}, {71.0, 68.0}}, label: ';'
+                  Key, 0x11435c000, {{836.0, 1153.5}, {71.0, 68.0}}, label: '''
+                  Button, 0x11435c140, {{907.0, 1153.5}, {125.5, 68.0}}, identifier: 'Search', label: 'search', Disabled
+                  Button, 0x11435c280, {{0.5, 1221.5}, {161.0, 68.5}}, identifier: 'shift', label: 'shift', Selected
+                  Key, 0x11435c3c0, {{161.5, 1221.5}, {71.0, 68.5}}, label: 'Z'
+                  Key, 0x11435c500, {{232.5, 1221.5}, {71.0, 68.5}}, label: 'X'
+                  Key, 0x11435c640, {{303.5, 1221.5}, {71.0, 68.5}}, label: 'C'
+                  Key, 0x11435c780, {{374.5, 1221.5}, {71.0, 68.5}}, label: 'V'
+                  Key, 0x11435c8c0, {{445.5, 1221.5}, {71.0, 68.5}}, label: 'B'
+                  Key, 0x11435ca00, {{516.5, 1221.5}, {71.0, 68.5}}, label: 'N'
+                  Key, 0x11435cb40, {{587.5, 1221.5}, {71.0, 68.5}}, label: 'M'
+                  Key, 0x11435cc80, {{658.5, 1221.5}, {71.0, 68.5}}, label: ','
+                  Key, 0x11435cdc0, {{729.5, 1221.5}, {71.0, 68.5}}, label: '.'
+                  Key, 0x11435cf00, {{800.5, 1221.5}, {71.0, 68.5}}, label: '/'
+                  Key, 0x11435d040, {{871.5, 1221.5}, {161.0, 68.5}}, label: 'shift', Selected
+                  Button, 0x11435d180, {{0.5, 1290.0}, {100.5, 68.0}}, identifier: 'emoji', label: 'Emoji'
+                  Key, 0x11435d2c0, {{101.0, 1290.0}, {100.5, 68.0}}, identifier: 'more', label: 'numbers'
+                  Button, 0x11435d400, {{201.5, 1290.0}, {101.0, 68.0}}, identifier: 'dictation', label: 'Dictate'
+                  Key, 0x11435d540, {{302.5, 1290.0}, {426.5, 68.0}}, label: 'space'
+                  Key, 0x11435d680, {{729.0, 1290.0}, {152.0, 68.0}}, identifier: 'more', label: 'numbers'
+                  Button, 0x11435d7c0, {{881.0, 1290.0}, {151.5, 68.0}}, label: 'Hide keyboard'
+Path to element:
+ →Application, 0x1143066c0, pid: 19270, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11435d900, pid: 19270, label: 'Ato Reader'
+  }
+)

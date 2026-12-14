@@ -1,0 +1,1 @@
+[automatic clear] FAILS: Clear All asked: false; list cleared: false

@@ -1,0 +1,1 @@
+[automatic,always] WORKS: row action ran: true (log: true); field: Lantern; row at 0,167 1032x52

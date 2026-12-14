@@ -1,0 +1,96 @@
+Optional(Attributes: Application, 0x114e9b480, pid: 45578, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x114e9b480, pid: 45578, label: 'Ato Reader'
+    Window (Main), 0x114e9b980, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114e9bc00, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114e9bac0, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114e99040, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x114e9be80, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x114e98c80, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x114e9b700, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x114e99180, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x114e98280, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x114e9b0c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                      Other, 0x114e99540, {{0.0, 0.0}, {1032.0, 1376.0}}
+                        Other, 0x114e9b840, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Other, 0x114eac000, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            NavigationBar, 0x114eac140, {{0.0, 32.0}, {1032.0, 160.0}}, identifier: 'Bare search'
+                              StaticText, 0x114eac640, {{20.0, 89.5}, {187.5, 41.0}}, label: 'Bare search'
+                              SearchField, 0x114eac500, {{20.0, 138.0}, {992.0, 44.0}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre'
+                                Image, 0x114eac280, {{32.0, 149.5}, {20.5, 20.0}}, identifier: 'magnifyingglass', label: 'Search'
+                            Other, 0x114eac3c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                              Other, 0x114eac8c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                Other, 0x114eac780, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x114eacc80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    CollectionView, 0x114eacb40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Other, 0x114eaca00, {{-20.0, -2560.0}, {1072.0, 5668.5}}
+                                      Other, 0x114eaf340, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                        Other, 0x114eaf200, {{0.0, 0.0}, {1032.0, 72.0}}
+                                      Other, 0x114eacf00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Cell, 0x114eacdc0, {{20.0, 192.0}, {992.0, 40.5}}
+                                        Other, 0x114ead180, {{20.0, 192.0}, {992.0, 40.5}}
+                                        Other, 0x114ead040, {{20.0, 192.0}, {992.0, 40.5}}
+                                          Other, 0x114ead2c0, {{20.0, 192.0}, {992.0, 40.5}}
+                                            Other, 0x114eadb80, {{20.0, 192.0}, {992.0, 40.5}}
+                                              StaticText, 0x114ead7c0, {{20.0, 192.0}, {992.0, 40.5}}, label: 'State'
+                                      Cell, 0x114ead680, {{20.0, 232.5}, {992.0, 52.0}}
+                                        Other, 0x114ead540, {{20.0, 232.5}, {992.0, 52.0}}
+                                          Other, 0x114eaf480, {{20.0, 232.5}, {992.0, 52.0}}
+                                        Other, 0x114eada40, {{20.0, 232.5}, {992.0, 52.0}}
+                                          Other, 0x114ead900, {{20.0, 232.5}, {992.0, 52.0}}
+                                            Other, 0x114eae440, {{20.0, 232.5}, {992.0, 52.0}}
+                                              StaticText, 0x114eae080, {{20.0, 232.5}, {992.0, 52.0}}, label: 'picked: '
+                                      Cell, 0x114eadf40, {{20.0, 284.5}, {992.0, 52.0}}
+                                        Other, 0x114eadcc0, {{20.0, 284.5}, {992.0, 52.0}}
+                                          Other, 0x114eae300, {{20.0, 284.5}, {992.0, 52.0}}
+                                        Other, 0x114e048c0, {{20.0, 284.5}, {992.0, 52.0}}
+                                          Other, 0x114e05900, {{20.0, 284.5}, {992.0, 52.0}}
+                                            Other, 0x114e06080, {{20.0, 284.5}, {992.0, 52.0}}
+                                              StaticText, 0x114e061c0, {{20.0, 284.5}, {992.0, 52.0}}, label: 'not searching'
+                                      Other, 0x114e06300, {{40.0, 283.5}, {952.0, 1.0}}
+                                      Other, 0x114e06440, {{999.0, 140.0}, {30.0, 1206.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x114e07ac0, {{1026.0, 1142.5}, {3.0, 200.5}}
+                                      Other, 0x114e07e80, {{999.0, 140.0}, {30.0, 1206.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x114e07c00, {{1026.0, 1142.5}, {3.0, 200.5}}
+                            Toolbar, 0x114e07d40, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x114e07200, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x114e075c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x114e07700, {{0.0, 1299.0}, {1032.0, 77.0}}
+                    Other, 0x114e07840, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x114e07980, {{0.0, 1299.0}, {1032.0, 77.0}}
+              Other, 0x114e05400, {{0.0, 32.0}, {1032.0, 1324.0}}
+              Other, 0x114e04c80, {{8.0, 1121.0}, {600.0, 227.0}}, identifier: 'probe.log', label: '  0.18 probe bare,drawer,tabs on iPadOS 27.2
+  0.37 isSearching false | no navigation controller found
+  0.88 keyboard will hide (UIScreen)
+  1.46 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 10, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)
+  7.06 text field began editing (UISearchBarTextField)
+ 11.65 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 12.68 keyboard will show (UIScreen)
+ 14.25 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)
+ 20.95 isSearching false | search(active false, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 20.95 keyboard will hide (UIScreen)
+ 20.96 text field ended editing (UISearchBarTextField)
+ 21.86 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114e05180, {{14.0, 1127.0}, {272.0, 12.0}}, label: '  0.18 probe bare,drawer,tabs on iPadOS 27.2'
+                StaticText, 0x114e04a00, {{14.0, 1140.0}, {352.5, 12.0}}, label: '  0.37 isSearching false | no navigation controller found'
+                StaticText, 0x114e06f80, {{14.0, 1153.0}, {223.0, 12.0}}, label: '  0.88 keyboard will hide (UIScreen)'
+                StaticText, 0x114e070c0, {{14.0, 1166.0}, {587.5, 24.0}}, label: '  1.46 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 10, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114e06bc0, {{14.0, 1191.0}, {334.0, 12.0}}, label: '  7.06 text field began editing (UISearchBarTextField)'
+                StaticText, 0x114e05040, {{14.0, 1204.0}, {587.5, 24.0}}, label: ' 11.65 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114e04f00, {{14.0, 1229.0}, {223.0, 12.0}}, label: ' 12.68 keyboard will show (UIScreen)'
+                StaticText, 0x114e04dc0, {{14.0, 1242.0}, {587.5, 24.0}}, label: ' 14.25 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114e05a40, {{14.0, 1267.0}, {587.5, 24.0}}, label: ' 20.95 isSearching false | search(active false, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114e04b40, {{14.0, 1292.0}, {223.0, 12.0}}, label: ' 20.95 keyboard will hide (UIScreen)'
+                StaticText, 0x114e05cc0, {{14.0, 1305.0}, {334.0, 12.0}}, label: ' 20.96 text field ended editing (UISearchBarTextField)'
+                StaticText, 0x114e05e00, {{14.0, 1318.0}, {587.5, 24.0}}, label: ' 21.86 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+    Window, 0x114e05b80, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114e07480, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114e06a80, {{0.0, 0.0}, {1032.0, 1376.0}}
+Path to element:
+ →Application, 0x114e9b480, pid: 45578, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x114e06d00, pid: 45578, label: 'Ato Reader'
+  }
+)

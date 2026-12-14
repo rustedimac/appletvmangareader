@@ -1,0 +1,1 @@
+[bare,drawer,always] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,126 992x52; row still shown: true; second tap ran the action: true

@@ -1,0 +1,1 @@
+[toolbar,suggestions clear] FAILS: no Clear All after selecting the field

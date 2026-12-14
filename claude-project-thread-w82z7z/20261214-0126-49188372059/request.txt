@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SearchProbeUITests
+Commit: 742d77ffd38ae9a06ea6117c11ebd18370aff14b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49188372059
+Tests passed: no (exit 65)

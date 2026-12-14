@@ -1,0 +1,37 @@
+[automatic clear] FAILS: Clear All asked: false; list cleared: false
+[automatic,suggestions clear] FAILS: no Clear All after selecting the field
+[drawer clear] FAILS: Clear All asked: false; list cleared: false
+[drawer,always,keepTitle clear] WORKS: Clear All asked: true; list cleared: true
+[drawer,hold,keepTitle clear] FAILS: Clear All asked: false; list cleared: false
+[toolbar,suggestions clear] FAILS: no Clear All after selecting the field
+[automatic] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,167 1032x52; row still shown: false
+[automatic,always] WORKS: row action ran: true (log: true); field: Lantern; row at 0,167 1032x52
+[automatic,hold] WORKS: row action ran: true (log: true); field: Lantern; row at 0,167 1032x52
+[automatic,suggestions] FAILS: no recent row after selecting the field
+[automatic,suggestions,norole] FAILS: no recent row after selecting the field
+[drawer] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,167 1032x52; row still shown: false
+[drawer,always] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,167 1032x52; row still shown: true; second tap ran the action: true
+[drawer,always,keepTitle] WORKS: row action ran: true (log: true); field: Lantern; row at 0,221 1032x52
+[drawer,hold,keepTitle] WORKS: row action ran: true (log: true); field: Lantern; row at 0,221 1032x52
+[drawer,keepTitle] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,221 1032x52; row still shown: false
+[drawer,noobscure] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,167 1032x52; row still shown: false
+[drawer,norole] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,167 1032x52; row still shown: false
+[drawer,suggestions] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,167 1032x52; row still shown: false
+[drawer,touches] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,167 1032x52; row still shown: false
+[toolbar] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,167 1032x52; row still shown: false
+[toolbar,suggestions] FAILS: no recent row after selecting the field
+[bare,automatic] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,178 992x52; row still shown: false
+[bare,automatic,suggestions] FAILS: no recent row after selecting the field
+[bare,drawer] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,126 992x52; row still shown: false
+[bare,drawer,always] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,126 992x52; row still shown: true; second tap ran the action: true
+[bare,drawer,noobscure] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,126 992x52; row still shown: false
+[bare,drawer,suggestions] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 0,86 1032x52; row still shown: false
+[bare,drawer,touches] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,126 992x52; row still shown: false
+[bare,tabs,automatic] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,178 992x52; row still shown: false
+[bare,tabs,automatic,suggestions] FAILS: no recent row after selecting the field
+[bare,tabs,drawer] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,126 992x52; row still shown: false
+[bare,tabs,toolbar,suggestions] FAILS: no recent row after selecting the field
+[bare,toolbar] WORKS: row action ran: true (log: true); field: Lantern; row at 20,178 992x52
+[bare,toolbar,suggestions] FAILS: no recent row after selecting the field
+[drawer,touches typed] WORKS: row action ran: true; field: Chronicles genre:Mystery 
+[bare,drawer,touches typed] WORKS: row action ran: true; field: Lantern

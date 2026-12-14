@@ -1,0 +1,286 @@
+Optional(Attributes: Application, 0x114ed3c00, pid: 50460, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x114ed3c00, pid: 50460, label: 'Ato Reader'
+    Window (Main), 0x114ed2f80, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114ed30c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114ed26c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114ed3e80, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114ed3840, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x114ed2440, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x114ed3ac0, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x114ed35c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x114ed3700, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x114ed3200, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x114ed3980, {{0.0, 0.0}, {1032.0, 1376.0}}
+                      Other, 0x114ed2940, {{0.0, 0.0}, {1032.0, 1376.0}}
+                        Other, 0x114ed2800, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Other, 0x114f61f40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            NavigationBar, 0x114f61e00, {{0.0, 32.0}, {1032.0, 54.0}}, identifier: 'Search'
+                              SearchField, 0x114f62300, {{20.0, 32.0}, {992.0, 44.0}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre', value: Chronicles genre:M..., Keyboard Focused, Focused
+                                Image, 0x114f621c0, {{32.0, 43.5}, {20.5, 20.0}}, identifier: 'magnifyingglass', label: 'Search'
+                                Button, 0x114f62080, {{977.5, 43.5}, {20.5, 20.5}}, label: 'Clear text'
+                            Other, 0x114f62440, {{0.0, 0.0}, {1032.0, 1376.0}}
+                              Other, 0x114f62800, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                Other, 0x114f626c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x114f62940, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    CollectionView, 0x114f62580, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'search.suggestions'
+                                      Other, 0x114f63200, {{0.0, -2666.0}, {1032.0, 6001.5}}
+                                      Other, 0x114f62e40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                        Other, 0x114f62d00, {{0.0, 0.0}, {1032.0, 126.0}}
+                                      Other, 0x114f62bc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Cell, 0x114f62a80, {{0.0, 108.0}, {1032.0, 59.5}}
+                                        Other, 0x114ef6f80, {{0.0, 108.0}, {1032.0, 59.5}}
+                                        Other, 0x114ef70c0, {{0.0, 108.0}, {1032.0, 59.5}}
+                                          Other, 0x114ef7340, {{0.0, 108.0}, {1032.0, 59.5}}
+                                            Other, 0x114ef7480, {{0.0, 108.0}, {1032.0, 59.5}}
+                                              StaticText, 0x114ef7e80, {{0.0, 108.0}, {1032.0, 59.5}}, label: 'Titles'
+                                      Cell, 0x114ef7980, {{0.0, 167.5}, {1032.0, 52.0}}
+                                        Other, 0x114ef7ac0, {{0.0, 167.5}, {1032.0, 52.0}}
+                                          Other, 0x114ef7d40, {{0.0, 167.5}, {1032.0, 52.0}}
+                                        Other, 0x114ef7c00, {{0.0, 167.5}, {1032.0, 52.0}}
+                                          Other, 0x114ef75c0, {{0.0, 167.5}, {1032.0, 52.0}}
+                                            Other, 0x114ef7840, {{0.0, 167.5}, {1032.0, 52.0}}
+                                              Button, 0x114ef7700, {{0.0, 167.5}, {1032.0, 52.0}}, identifier: 'search.suggestion.title.Ember Chronicles 1', label: 'Ember Chronicles 1, Demo Kavita'
+                                                StaticText, 0x114ef7200, {{21.0, 183.2}, {185.5, 20.8}}, label: 'Ember Chronicles 1'
+                                                Image, 0x114e07340, {{21.0, 183.5}, {22.0, 20.5}}, label: 'Reader'
+                                                StaticText, 0x114e052c0, {{927.0, 184.5}, {85.0, 18.0}}, label: 'Demo Kavita'
+                                      Cell, 0x114e066c0, {{0.0, 219.5}, {1032.0, 52.0}}
+                                        Other, 0x114f75cc0, {{0.0, 219.5}, {1032.0, 52.0}}
+                                          Other, 0x114f75e00, {{0.0, 219.5}, {1032.0, 52.0}}
+                                        Other, 0x114f761c0, {{0.0, 219.5}, {1032.0, 52.0}}
+                                          Other, 0x114f76300, {{0.0, 219.5}, {1032.0, 52.0}}
+                                            Other, 0x114f76440, {{0.0, 219.5}, {1032.0, 52.0}}
+                                              Button, 0x114f76580, {{0.0, 219.5}, {1032.0, 52.0}}, identifier: 'search.suggestion.title.Ember Chronicles 1', label: 'Ember Chronicles 1, Demo Suwayomi'
+                                                StaticText, 0x114f766c0, {{21.0, 235.2}, {185.5, 20.8}}, label: 'Ember Chronicles 1'
+                                                Image, 0x114f76bc0, {{21.0, 235.5}, {22.0, 20.5}}, label: 'Reader'
+                                                StaticText, 0x114f76d00, {{899.5, 236.5}, {112.5, 18.0}}, label: 'Demo Suwayomi'
+                                      Other, 0x114f76e40, {{60.0, 218.5}, {952.0, 1.0}}
+                                      Cell, 0x114f76f80, {{0.0, 271.5}, {1032.0, 52.0}}
+                                        Other, 0x114f770c0, {{0.0, 271.5}, {1032.0, 52.0}}
+                                          Other, 0x114f77e80, {{0.0, 271.5}, {1032.0, 52.0}}
+                                        Other, 0x114f77700, {{0.0, 271.5}, {1032.0, 52.0}}
+                                          Other, 0x114f77980, {{0.0, 271.5}, {1032.0, 52.0}}
+                                            Other, 0x114f77ac0, {{0.0, 271.5}, {1032.0, 52.0}}
+                                              Button, 0x114f77c00, {{0.0, 271.5}, {1032.0, 52.0}}, identifier: 'search.suggestion.title.Ember Chronicles 9', label: 'Ember Chronicles 9, Demo Kavita'
+                                                StaticText, 0x114f77d40, {{21.0, 287.2}, {188.5, 20.8}}, label: 'Ember Chronicles 9'
+                                                Image, 0x114f77840, {{21.0, 287.5}, {22.0, 20.5}}, label: 'Reader'
+                                                StaticText, 0x114f775c0, {{927.0, 288.5}, {85.0, 18.0}}, label: 'Demo Kavita'
+                                      Other, 0x114f77340, {{60.0, 270.5}, {952.0, 1.0}}
+                                      Cell, 0x114f77480, {{0.0, 323.5}, {1032.0, 52.0}}
+                                        Other, 0x114f77200, {{0.0, 323.5}, {1032.0, 52.0}}
+                                          Other, 0x114f76800, {{0.0, 323.5}, {1032.0, 52.0}}
+                                        Other, 0x114f76940, {{0.0, 323.5}, {1032.0, 52.0}}
+                                          Other, 0x114f76a80, {{0.0, 323.5}, {1032.0, 52.0}}
+                                            Other, 0x114f76080, {{0.0, 323.5}, {1032.0, 52.0}}
+                                              Button, 0x114f75f40, {{0.0, 323.5}, {1032.0, 52.0}}, identifier: 'search.suggestion.title.Ember Chronicles 9', label: 'Ember Chronicles 9, Demo Suwayomi'
+                                                StaticText, 0x114f54000, {{21.0, 339.2}, {188.5, 20.8}}, label: 'Ember Chronicles 9'
+                                                Image, 0x114f54140, {{21.0, 339.5}, {22.0, 20.5}}, label: 'Reader'
+                                                StaticText, 0x114f54280, {{899.5, 340.5}, {112.5, 18.0}}, label: 'Demo Suwayomi'
+                                      Other, 0x114f543c0, {{60.0, 322.5}, {952.0, 1.0}}
+                                      Cell, 0x114f54500, {{0.0, 375.5}, {1032.0, 52.0}}
+                                        Other, 0x114f54640, {{0.0, 375.5}, {1032.0, 52.0}}
+                                          Other, 0x114f54780, {{0.0, 375.5}, {1032.0, 52.0}}
+                                        Other, 0x114f548c0, {{0.0, 375.5}, {1032.0, 52.0}}
+                                          Other, 0x114f54a00, {{0.0, 375.5}, {1032.0, 52.0}}
+                                            Other, 0x114f54b40, {{0.0, 375.5}, {1032.0, 52.0}}
+                                              Button, 0x114f54c80, {{0.0, 375.5}, {1032.0, 52.0}}, identifier: 'search.suggestion.title.Ember Chronicles 17', label: 'Ember Chronicles 17, Demo Kavita'
+                                                StaticText, 0x114f54dc0, {{21.0, 391.2}, {194.5, 20.8}}, label: 'Ember Chronicles 17'
+                                                Image, 0x114f54f00, {{21.0, 391.5}, {22.0, 20.5}}, label: 'Reader'
+                                                StaticText, 0x114f55040, {{927.0, 392.5}, {85.0, 18.0}}, label: 'Demo Kavita'
+                                      Other, 0x114f55180, {{60.0, 374.5}, {952.0, 1.0}}
+                                      Cell, 0x114f552c0, {{0.0, 427.5}, {1032.0, 52.0}}
+                                        Other, 0x114f55400, {{0.0, 427.5}, {1032.0, 52.0}}
+                                          Other, 0x114f55540, {{0.0, 427.5}, {1032.0, 52.0}}
+                                        Other, 0x114f55680, {{0.0, 427.5}, {1032.0, 52.0}}
+                                          Other, 0x114f557c0, {{0.0, 427.5}, {1032.0, 52.0}}
+                                            Other, 0x114f55900, {{0.0, 427.5}, {1032.0, 52.0}}
+                                              Button, 0x114f55a40, {{0.0, 427.5}, {1032.0, 52.0}}, identifier: 'search.suggestion.title.Ember Chronicles 17', label: 'Ember Chronicles 17, Demo Suwayomi'
+                                                StaticText, 0x114f55b80, {{21.0, 443.2}, {194.5, 20.8}}, label: 'Ember Chronicles 17'
+                                                Image, 0x114f55cc0, {{21.0, 443.5}, {22.0, 20.5}}, label: 'Reader'
+                                                StaticText, 0x114f55e00, {{899.5, 444.5}, {112.5, 18.0}}, label: 'Demo Suwayomi'
+                                      Other, 0x114f55f40, {{60.0, 426.5}, {952.0, 1.0}}
+                                      Cell, 0x114f56080, {{0.0, 479.5}, {1032.0, 52.0}}
+                                        Other, 0x114f561c0, {{0.0, 479.5}, {1032.0, 52.0}}
+                                          Other, 0x114f56300, {{0.0, 479.5}, {1032.0, 52.0}}
+                                        Other, 0x114f56440, {{0.0, 479.5}, {1032.0, 52.0}}
+                                          Other, 0x114f56580, {{0.0, 479.5}, {1032.0, 52.0}}
+                                            Other, 0x114f566c0, {{0.0, 479.5}, {1032.0, 52.0}}
+                                              Button, 0x114f56800, {{0.0, 479.5}, {1032.0, 52.0}}, identifier: 'search.suggestion.title.Ember Chronicles 25', label: 'Ember Chronicles 25, Demo Kavita'
+                                                StaticText, 0x114f56940, {{21.0, 495.2}, {198.0, 20.8}}, label: 'Ember Chronicles 25'
+                                                Image, 0x114f56a80, {{21.0, 495.5}, {22.0, 20.5}}, label: 'Reader'
+                                                StaticText, 0x114f56bc0, {{927.0, 496.5}, {85.0, 18.0}}, label: 'Demo Kavita'
+                                      Other, 0x114f56d00, {{60.0, 478.5}, {952.0, 1.0}}
+                                      Cell, 0x114f56e40, {{0.0, 531.5}, {1032.0, 52.0}}
+                                        Other, 0x114f56f80, {{0.0, 531.5}, {1032.0, 52.0}}
+                                          Other, 0x114f570c0, {{0.0, 531.5}, {1032.0, 52.0}}
+                                        Other, 0x114f57200, {{0.0, 531.5}, {1032.0, 52.0}}
+                                          Other, 0x114f57340, {{0.0, 531.5}, {1032.0, 52.0}}
+                                            Other, 0x114f57480, {{0.0, 531.5}, {1032.0, 52.0}}
+                                              Button, 0x114f575c0, {{0.0, 531.5}, {1032.0, 52.0}}, identifier: 'search.suggestion.title.Ember Chronicles 25', label: 'Ember Chronicles 25, Demo Suwayomi'
+                                                StaticText, 0x114f57700, {{21.0, 547.2}, {198.0, 20.8}}, label: 'Ember Chronicles 25'
+                                                Image, 0x114f57840, {{21.0, 547.5}, {22.0, 20.5}}, label: 'Reader'
+                                                StaticText, 0x114f57980, {{899.5, 548.5}, {112.5, 18.0}}, label: 'Demo Suwayomi'
+                                      Other, 0x114f57ac0, {{60.0, 530.5}, {952.0, 1.0}}
+                                      Other, 0x114f57c00, {{60.0, 582.5}, {952.0, 1.0}}
+                                      Other, 0x114f57d40, {{999.0, 86.0}, {30.0, 887.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x114f57e80, {{1026.0, 345.0}, {3.0, 625.0}}
+                                      Other, 0x114f5c000, {{999.0, 86.0}, {30.0, 887.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x114f5c140, {{1026.0, 345.0}, {3.0, 625.0}}
+                                Other, 0x114f5c280, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x114f5c3c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    Other, 0x114f5c500, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            Toolbar, 0x114f5c640, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x114f5c780, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x114f5c8c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x114f5ca00, {{0.0, 1299.0}, {1032.0, 77.0}}
+                    Other, 0x114f5cb40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x114f5cc80, {{0.0, 1299.0}, {1032.0, 77.0}}
+              Other, 0x114f5cdc0, {{0.0, 32.0}, {1032.0, 941.0}}
+              Other, 0x114f5cf00, {{8.0, 640.0}, {600.0, 325.0}}, identifier: 'probe.log', label: '  0.49 probe drawer,touches on iPadOS 27.2
+  0.50 touch logger on UIWindow
+  0.79 isSearching false | no navigation controller found
+  1.51 touch logger on UITextEffectsWindow
+  1.51 keyboard will hide (UIScreen)
+  2.10 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 10, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger)
+ 12.19 TOUCH DOWN at 516,108 in UIWindow (key) | hit UISearchBarTextField < _UISearchBarSearchContainerView < UIView < UIKitSearchBar < UIKitNavigationBar < UILayoutContainerView < UIKitPlatformViewHost<PlatformViewControllerRepresentableAdaptor<NavigationStackRepresentable>> < _UIHostingView<RootView> < UIViewControllerWrapperView < UITransitionView
+ 12.19   touch recognizers: UITextMultiTapRecognizer@UISearchBarTextField, UITapAndAHalfRecognizer@UISearchBarTextField, UIVariableDelayLoupeGesture@UISearchBarTextField, _UIPanOrFlickGestureRecognizer@UISearchBarTextField, UITextTapRecognizer@UISearchBarTextField, UITapGestureRecognizer@UISearchBarTextField, UITapGestureRecognizer@UISearchBarTextField, _UIDragLiftGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UITouchDurationObservingGestureRecognizer@UISearchBarTextField, _UISecondaryClickDriverGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, UITapGestureRecognizer@UISearchBarTextField, UITapGestureRecognizer@UIKitSearchBar, UIPanGestureRecognizer@UIKitNavigationBar, _UIRelationshipGestureRecognizer@UIKitNavigationBar, _UISystemGestureGateGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow
+ 12.19   at touch down: search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 12.24 TOUCH UP | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 12.38 text field began editing (UISearchBarTextField)
+ 14.38 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 15.82 keyboard will show (UIScreen)
+ 16.78 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger)
+ 18.70 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 19.60 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger)
+ 71.60 TOUCH DOWN at 516,193 in UIWindow (key) | hit CellHostingView<ModifiedContent<_ViewList_View, CollectionViewCellModifier>> < _UICollectionViewListCellContentView < ListCollectionViewCell < UpdateCoalescingCollectionView < UIKitPlatformViewHost<ListRepresentable<CollectionViewListDataSource<Never>, SelectionManagerBox<Never>>> < HostingView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < UIKitPlatformViewHost<PlatformViewControllerRepresentableAdaptor<NavigationStackRepresentable>>
+ 71.60   touch recognizers: UILongPressGestureRecognizer@_UICollectionViewListCellContentView, UIScrollViewDelayedTouchesBeganGestureRecognizer@UpdateCoalescingCollectionView, UIScrollViewPanGestureRecognizer@UpdateCoalescingCollectionView, _UITouchDurationObservingGestureRecognizer@UpdateCoalescingCollectionView, _UISecondaryClickDriverGestureRecognizer@UpdateCoalescingCollectionView, _UIRelationshipGestureRecognizer@UpdateCoalescingCollectionView, _UIRelationshipGestureRecognizer@UpdateCoalescingCollectionView, _UIDragLiftGestureRecognizer@UpdateCoalescingCollectionView, _UIRelationshipGestureRecognizer@UpdateCoalescingCollectionView, _UIRelationshipGestureRecognizer@UpdateCoalescingCollectionView, _UISwipeActionPanGestureRecognizer@UpdateCoalescingCollectionView, _UISystemGestureGateGestureRecognizer@UIWindow, _UISystemGestureGateGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow
+ 71.60   at touch down: search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 71.68 TOUCH UP | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 71.69 ROW ACTION complete Chronicles genre:Mystery '
+                StaticText, 0x114f5d040, {{14.0, 646.0}, {587.5, 24.0}}, label: ' 12.19   touch recognizers: UITextMultiTapRecognizer@UISearchBarTextField, UITapAndAHalfRecognizer@UISearchBarTextField, UIVariableDelayLoupeGesture@UISearchBarTextField, _UIPanOrFlickGestureRecognizer@UISearchBarTextField, UITextTapRecognizer@UISearchBarTextField, UITapGestureRecognizer@UISearchBarTextField, UITapGestureRecognizer@UISearchBarTextField, _UIDragLiftGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UITouchDurationObservingGestureRecognizer@UISearchBarTextField, _UISecondaryClickDriverGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, _UIRelationshipGestureRecognizer@UISearchBarTextField, UITapGestureRecognizer@UISearchBarTextField, UITapGestureRecognizer@UIKitSearchBar, UIPanGestureRecognizer@UIKitNavigationBar, _UIRelationshipGestureRecognizer@UIKitNavigationBar, _UISystemGestureGateGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow'
+                StaticText, 0x114f5d180, {{14.0, 671.0}, {587.5, 24.0}}, label: ' 12.19   at touch down: search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114f5d2c0, {{14.0, 696.0}, {587.5, 24.0}}, label: ' 12.24 TOUCH UP | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114f5d400, {{14.0, 721.0}, {334.0, 12.0}}, label: ' 12.38 text field began editing (UISearchBarTextField)'
+                StaticText, 0x114f5d540, {{14.0, 734.0}, {587.5, 24.0}}, label: ' 14.38 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114f5d680, {{14.0, 759.0}, {223.0, 12.0}}, label: ' 15.82 keyboard will show (UIScreen)'
+                StaticText, 0x114f5d7c0, {{14.0, 772.0}, {587.5, 24.0}}, label: ' 16.78 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger)'
+                StaticText, 0x114f5d900, {{14.0, 797.0}, {587.5, 24.0}}, label: ' 18.70 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114f5da40, {{14.0, 822.0}, {587.5, 24.0}}, label: ' 19.60 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer+SearchProbeTouchLogger)'
+                StaticText, 0x114f5db80, {{14.0, 847.0}, {587.5, 24.0}}, label: ' 71.60 TOUCH DOWN at 516,193 in UIWindow (key) | hit CellHostingView<ModifiedContent<_ViewList_View, CollectionViewCellModifier>> < _UICollectionViewListCellContentView < ListCollectionViewCell < UpdateCoalescingCollectionView < UIKitPlatformViewHost<ListRepresentable<CollectionViewListDataSource<Never>, SelectionManagerBox<Never>>> < HostingView < UIViewControllerWrapperView < UINavigationTransitionView < UILayoutContainerView < UIKitPlatformViewHost<PlatformViewControllerRepresentableAdaptor<NavigationStackRepresentable>>'
+                StaticText, 0x114f5dcc0, {{14.0, 872.0}, {587.5, 24.0}}, label: ' 71.60   touch recognizers: UILongPressGestureRecognizer@_UICollectionViewListCellContentView, UIScrollViewDelayedTouchesBeganGestureRecognizer@UpdateCoalescingCollectionView, UIScrollViewPanGestureRecognizer@UpdateCoalescingCollectionView, _UITouchDurationObservingGestureRecognizer@UpdateCoalescingCollectionView, _UISecondaryClickDriverGestureRecognizer@UpdateCoalescingCollectionView, _UIRelationshipGestureRecognizer@UpdateCoalescingCollectionView, _UIRelationshipGestureRecognizer@UpdateCoalescingCollectionView, _UIDragLiftGestureRecognizer@UpdateCoalescingCollectionView, _UIRelationshipGestureRecognizer@UpdateCoalescingCollectionView, _UIRelationshipGestureRecognizer@UpdateCoalescingCollectionView, _UISwipeActionPanGestureRecognizer@UpdateCoalescingCollectionView, _UISystemGestureGateGestureRecognizer@UIWindow, _UISystemGestureGateGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow, _UIFlexInteractionPanGestureRecognizer@UIWindow'
+                StaticText, 0x114f5de00, {{14.0, 897.0}, {587.5, 24.0}}, label: ' 71.60   at touch down: search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114f5df40, {{14.0, 922.0}, {587.5, 24.0}}, label: ' 71.68 TOUCH UP | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114f5e080, {{14.0, 947.0}, {321.5, 12.0}}, label: ' 71.69 ROW ACTION complete Chronicles genre:Mystery '
+              Other, 0x114f5e1c0, {{596.0, 1276.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x114f5e300, {{596.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x114f5e440, {{627.0, 1285.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x114f5e580, {{620.5, 1310.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x114f5e6c0, {{680.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x114f5e800, {{711.0, 1284.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x114f5e940, {{701.0, 1310.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x114f5ea80, {{764.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x114f5ebc0, {{797.0, 1286.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x114f5ed00, {{776.0, 1310.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x114f5ee40, {{848.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings'
+                  Image, 0x114f5ef80, {{879.5, 1285.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x114f5f0c0, {{865.2, 1310.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x114f5f200, {{948.0, 1272.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search', Selected
+    Window, 0x114f5f340, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114f5f480, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114f5f5c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114f5f700, {{0.0, 973.0}, {1032.0, 403.0}}
+          Other, 0x114f5f840, {{0.0, 973.0}, {1032.0, 403.0}}, identifier: 'inputView'
+    Window, 0x114f5f980, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114f5fac0, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114f5fc00, {{0.0, 973.0}, {1032.0, 403.0}}
+          Other, 0x114f5fd40, {{0.0, 973.0}, {1032.0, 55.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x114f5fe80, {{0.0, 973.0}, {1032.0, 55.0}}
+              Other, 0x114f8c000, {{0.0, 973.0}, {283.0, 49.0}}, identifier: 'LeftButtonBar'
+                Other, 0x114f8c140, {{28.0, 973.0}, {255.0, 49.0}}
+              Other, 0x114f8c280, {{283.0, 979.0}, {466.0, 49.0}}, identifier: 'CenterPageView'
+                Other, 0x114f8c3c0, {{283.0, 379.0}, {466.0, 1249.0}}
+                  ScrollView, 0x114f8c500, {{283.0, 979.0}, {466.0, 49.0}}
+                Other, 0x114f8c640, {{283.0, 979.0}, {466.0, 49.0}}
+                  Other, 0x114f8c780, {{283.0, 979.0}, {466.0, 49.0}}
+                    Other, 0x114f8c8c0, {{283.0, 979.0}, {466.0, 49.0}}, label: 'Typing Predictions'
+                      Other, 0x114f8ca00, {{283.0, 979.0}, {466.0, 49.0}}
+                        Other, 0x114f8cb40, {{283.0, 979.0}, {466.0, 49.0}}
+                          Button, 0x114f8cc80, {{283.0, 979.0}, {155.3, 49.0}}
+                          Button, 0x114f8cdc0, {{438.3, 979.0}, {155.3, 49.0}}
+                          Button, 0x114f8cf00, {{593.7, 979.0}, {155.3, 49.0}}
+              Other, 0x114f8d040, {{749.0, 973.0}, {283.0, 49.0}}, identifier: 'RightButtonBar'
+                Other, 0x114f8d180, {{749.0, 973.0}, {255.0, 49.0}}
+          Other, 0x114f8d2c0, {{0.0, 973.0}, {1032.0, 404.0}}
+            Other, 0x114f8d400, {{0.0, 973.0}, {1032.0, 404.0}}
+              Other, 0x114f8d540, {{0.0, 973.0}, {1032.0, 404.0}}
+          Other, 0x114f8d680, {{0.0, 1028.0}, {1032.0, 345.0}}
+            Keyboard, 0x114f8d7c0, {{0.0, 1028.0}, {1032.0, 345.0}}
+              Other, 0x114f8d900, {{0.0, 1028.0}, {1032.0, 345.0}}
+                Other, 0x114f8da40, {{0.0, 1028.0}, {1032.0, 345.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Key, 0x114f8db80, {{0.5, 1033.0}, {71.0, 52.5}}, label: '`'
+                  Key, 0x114f8dcc0, {{71.5, 1033.0}, {71.0, 52.5}}, label: '1'
+                  Key, 0x114f8de00, {{142.5, 1033.0}, {71.0, 52.5}}, label: '2'
+                  Key, 0x114f8df40, {{213.5, 1033.0}, {71.0, 52.5}}, label: '3'
+                  Key, 0x114f8e080, {{284.5, 1033.0}, {71.0, 52.5}}, label: '4'
+                  Key, 0x114f8e1c0, {{355.5, 1033.0}, {71.0, 52.5}}, label: '5'
+                  Key, 0x114f8e300, {{426.5, 1033.0}, {71.0, 52.5}}, label: '6'
+                  Key, 0x114f8e440, {{497.5, 1033.0}, {71.0, 52.5}}, label: '7'
+                  Key, 0x114f8e580, {{568.5, 1033.0}, {71.0, 52.5}}, label: '8'
+                  Key, 0x114f8e6c0, {{639.5, 1033.0}, {71.0, 52.5}}, label: '9'
+                  Key, 0x114f8e800, {{710.5, 1033.0}, {70.5, 52.5}}, label: '0'
+                  Key, 0x114f8e940, {{781.0, 1033.0}, {71.0, 52.5}}, label: '-'
+                  Key, 0x114f8ea80, {{852.0, 1033.0}, {71.0, 52.5}}, label: '='
+                  Key, 0x114f8ebc0, {{923.0, 1033.0}, {109.5, 52.5}}, identifier: 'delete', label: 'delete'
+                  Button, 0x114f8ed00, {{0.5, 1085.5}, {109.5, 68.0}}, identifier: 'tab', label: 'Tab'
+                  Key, 0x114f8ee40, {{110.0, 1085.5}, {71.0, 68.0}}, label: 'q'
+                  Key, 0x114f8ef80, {{181.0, 1085.5}, {71.0, 68.0}}, label: 'w'
+                  Key, 0x114f8f0c0, {{252.0, 1085.5}, {70.5, 68.0}}, label: 'e'
+                  Key, 0x114f8f200, {{322.5, 1085.5}, {71.0, 68.0}}, label: 'r'
+                  Key, 0x114f8f340, {{393.5, 1085.5}, {71.0, 68.0}}, label: 't'
+                  Key, 0x114f8f480, {{464.5, 1085.5}, {71.0, 68.0}}, label: 'y'
+                  Key, 0x114f8f5c0, {{535.5, 1085.5}, {71.0, 68.0}}, label: 'u'
+                  Key, 0x114f8f700, {{606.5, 1085.5}, {71.0, 68.0}}, label: 'i'
+                  Key, 0x114f8f840, {{677.5, 1085.5}, {71.0, 68.0}}, label: 'o'
+                  Key, 0x114f8f980, {{748.5, 1085.5}, {71.0, 68.0}}, label: 'p'
+                  Key, 0x114f8fac0, {{819.5, 1085.5}, {71.0, 68.0}}, label: '['
+                  Key, 0x114f8fc00, {{890.5, 1085.5}, {71.0, 68.0}}, label: ']'
+                  Key, 0x114f8fd40, {{961.5, 1085.5}, {71.0, 68.0}}, label: '\'
+                  Key, 0x114f8fe80, {{0.5, 1153.5}, {125.5, 68.0}}, identifier: 'caps-lock', label: 'Caps Lock'
+                  Key, 0x114f90000, {{126.0, 1153.5}, {71.0, 68.0}}, label: 'a'
+                  Key, 0x114f90140, {{197.0, 1153.5}, {71.0, 68.0}}, label: 's'
+                  Key, 0x114f90280, {{268.0, 1153.5}, {71.0, 68.0}}, label: 'd'
+                  Key, 0x114f903c0, {{339.0, 1153.5}, {71.0, 68.0}}, label: 'f'
+                  Key, 0x114f90500, {{410.0, 1153.5}, {71.0, 68.0}}, label: 'g'
+                  Key, 0x114f90640, {{481.0, 1153.5}, {71.0, 68.0}}, label: 'h'
+                  Key, 0x114f90780, {{552.0, 1153.5}, {71.0, 68.0}}, label: 'j'
+                  Key, 0x114f908c0, {{623.0, 1153.5}, {71.0, 68.0}}, label: 'k'
+                  Key, 0x114f90a00, {{694.0, 1153.5}, {71.0, 68.0}}, label: 'l'
+                  Key, 0x114f90b40, {{765.0, 1153.5}, {71.0, 68.0}}, label: ';'
+                  Key, 0x114f90c80, {{836.0, 1153.5}, {71.0, 68.0}}, label: '''
+                  Button, 0x114f90dc0, {{907.0, 1153.5}, {125.5, 68.0}}, identifier: 'Search', label: 'search'
+                  Button, 0x114f90f00, {{0.5, 1221.5}, {161.0, 68.5}}, identifier: 'shift', label: 'shift'
+                  Key, 0x114f91040, {{161.5, 1221.5}, {71.0, 68.5}}, label: 'z'
+                  Key, 0x114f91180, {{232.5, 1221.5}, {71.0, 68.5}}, label: 'x'
+                  Key, 0x114f912c0, {{303.5, 1221.5}, {71.0, 68.5}}, label: 'c'
+                  Key, 0x114f91400, {{374.5, 1221.5}, {71.0, 68.5}}, label: 'v'
+                  Key, 0x114f91540, {{445.5, 1221.5}, {71.0, 68.5}}, label: 'b'
+                  Key, 0x114f91680, {{516.5, 1221.5}, {71.0, 68.5}}, label: 'n'
+                  Key, 0x114f917c0, {{587.5, 1221.5}, {71.0, 68.5}}, label: 'm'
+                  Key, 0x114f91900, {{658.5, 1221.5}, {71.0, 68.5}}, label: ','
+                  Key, 0x114f91a40, {{729.5, 1221.5}, {71.0, 68.5}}, label: '.'
+                  Key, 0x114f91b80, {{800.5, 1221.5}, {71.0, 68.5}}, label: '/'
+                  Key, 0x114f91cc0, {{871.5, 1221.5}, {161.0, 68.5}}, label: 'shift'
+                  Button, 0x114f91e00, {{0.5, 1290.0}, {100.5, 68.0}}, identifier: 'emoji', label: 'Emoji'
+                  Key, 0x114f91f40, {{101.0, 1290.0}, {100.5, 68.0}}, identifier: 'more', label: 'numbers'
+                  Button, 0x114f92080, {{201.5, 1290.0}, {101.0, 68.0}}, identifier: 'dictation', label: 'Dictate'
+                  Key, 0x114f921c0, {{302.5, 1290.0}, {426.5, 68.0}}, label: 'space'
+                  Key, 0x114f92300, {{729.0, 1290.0}, {152.0, 68.0}}, identifier: 'more', label: 'numbers'
+                  Button, 0x114f92440, {{881.0, 1290.0}, {151.5, 68.0}}, label: 'Hide keyboard'
+Path to element:
+ →Application, 0x114ed3c00, pid: 50460, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x114f92580, pid: 50460, label: 'Ato Reader'
+  }
+)

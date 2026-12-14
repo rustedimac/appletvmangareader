@@ -1,0 +1,1 @@
+[bare,tabs,automatic] FAILS: row action ran: false (log: false); field: Title, author or genre; row at 20,178 992x52; row still shown: false

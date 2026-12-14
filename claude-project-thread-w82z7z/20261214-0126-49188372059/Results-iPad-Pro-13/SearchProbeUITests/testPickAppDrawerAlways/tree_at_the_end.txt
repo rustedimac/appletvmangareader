@@ -1,0 +1,195 @@
+Optional(Attributes: Application, 0x114305b80, pid: 21992, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x114305b80, pid: 21992, label: 'Ato Reader'
+    Window (Main), 0x114305680, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1143057c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114306300, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114306080, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x114306440, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x11435ed00, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x11435e300, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x11435f480, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x11435f5c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x11435f340, {{0.0, 0.0}, {1032.0, 1376.0}}
+                      Other, 0x11435ee40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                        Other, 0x11435ef80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Other, 0x11435f200, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            NavigationBar, 0x11435de00, {{0.0, 32.0}, {1032.0, 108.0}}, identifier: 'Search'
+                              Other, 0x11435dcc0, {{10.0, 33.5}, {113.0, 41.0}}
+                                Other, 0x11435db80, {{10.0, 33.5}, {113.0, 41.0}}
+                                  Other, 0x11435f0c0, {{10.0, 33.5}, {113.0, 41.0}}
+                                  StaticText, 0x11435da40, {{20.0, 33.5}, {111.5, 41.0}}, identifier: 'browseBar.title', label: 'Search'
+                              Button, 0x11435e080, {{982.0, 36.0}, {36.0, 36.0}}, identifier: 'search.voice', label: 'Search by Voice'
+                              SearchField, 0x11435df40, {{20.0, 86.0}, {992.0, 44.0}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre', value: Lantern
+                                Image, 0x11435d900, {{32.0, 97.5}, {20.5, 20.0}}, identifier: 'magnifyingglass', label: 'Search'
+                                Button, 0x11435ea80, {{977.5, 97.5}, {20.5, 20.5}}, label: 'Clear text'
+                            Other, 0x1142db700, {{0.0, 0.0}, {1032.0, 1376.0}}
+                              Other, 0x1142db980, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                Other, 0x1142dad00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x1142dbac0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    ScrollView, 0x1142daa80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Other, 0x1142da800, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                        Other, 0x1142d9cc0, {{0.0, 0.0}, {1032.0, 180.0}}
+                                      Other, 0x1142da440, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Other, 0x1142db340, {{0.0, 140.0}, {1012.0, 733.0}}
+                                        Other, 0x1142dae40, {{0.0, 140.0}, {1032.0, 709.0}}
+                                          Other, 0x1142da300, {{0.0, 140.0}, {1032.0, 342.5}}, identifier: 'shelfRow.search.Demo Kavita'
+                                            StaticText, 0x1142dbe80, {{20.0, 140.0}, {133.5, 20.5}}, identifier: 'shelf.search.Demo Kavita', label: 'Demo Kavita (11)'
+                                            ScrollView, 0x1142db5c0, {{0.0, 168.5}, {1032.0, 314.0}}
+                                              Other, 0x1142da1c0, {{20.0, 168.5}, {2045.0, 314.0}}
+                                                Other, 0x1142da940, {{20.0, 176.5}, {2045.0, 298.0}}
+                                                  Button, 0x1142db0c0, {{20.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3', value: 6 unread
+                                                    StaticText, 0x114322d00, {{174.2, 186.8}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x114322e40, {{47.2, 299.8}, {120.5, 16.0}}, label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x1143230c0, {{20.0, 443.0}, {120.5, 31.5}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                                  Button, 0x114323980, {{207.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.11', label: 'Lantern Chronicles 11', value: 14 unread
+                                                    StaticText, 0x114323840, {{355.0, 186.8}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x114323c00, {{232.5, 299.8}, {124.0, 16.0}}, label: 'Lantern Chronicles 11'
+                                                    StaticText, 0x114323ac0, {{207.0, 443.0}, {124.0, 31.5}}, identifier: 'poster.title.11', label: 'Lantern Chronicles 11'
+                                                  Button, 0x114323e80, {{394.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.19', label: 'Lantern Chronicles 19', value: 10 unread
+                                                    StaticText, 0x114322a80, {{542.0, 186.8}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x114323d40, {{418.2, 299.8}, {126.5, 16.0}}, label: 'Lantern Chronicles 19'
+                                                    StaticText, 0x114322800, {{394.0, 443.0}, {126.5, 31.5}}, identifier: 'poster.title.19', label: 'Lantern Chronicles 19'
+                                                  Button, 0x114322940, {{581.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.27', label: 'Lantern Chronicles 27', value: 6 unread
+                                                    StaticText, 0x114323700, {{735.2, 186.8}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x114322f80, {{604.8, 299.8}, {127.5, 16.0}}, label: 'Lantern Chronicles 27'
+                                                    StaticText, 0x1143226c0, {{581.0, 443.0}, {127.5, 31.5}}, identifier: 'poster.title.27', label: 'Lantern Chronicles 27'
+                                                  Button, 0x114322bc0, {{768.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.35', label: 'Lantern Chronicles 35', value: 14 unread
+                                                    StaticText, 0x114323340, {{916.0, 186.8}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x114323480, {{791.2, 299.8}, {128.5, 16.0}}, label: 'Lantern Chronicles 35'
+                                                    StaticText, 0x1143235c0, {{768.0, 443.0}, {128.5, 31.5}}, identifier: 'poster.title.35', label: 'Lantern Chronicles 35'
+                                                  Button, 0x114322580, {{955.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.43', label: 'Lantern Chronicles 43', value: 10 unread
+                                                    StaticText, 0x114323200, {{1103.0, 186.8}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x11430a580, {{978.0, 299.8}, {129.0, 16.0}}, label: 'Lantern Chronicles 43'
+                                                    StaticText, 0x11430a080, {{955.0, 443.0}, {129.0, 31.5}}, identifier: 'poster.title.43', label: 'Lantern Chronicles 43'
+                                                  Button, 0x11430a6c0, {{1142.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.51', label: 'Lantern Chronicles 51', value: 6 unread
+                                                    StaticText, 0x11430b0c0, {{1296.2, 186.8}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x11430af80, {{1166.5, 299.8}, {126.0, 16.0}}, label: 'Lantern Chronicles 51'
+                                                    StaticText, 0x114309900, {{1142.0, 443.0}, {126.0, 31.5}}, identifier: 'poster.title.51', label: 'Lantern Chronicles 51'
+                                                  Button, 0x11430a940, {{1329.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.59', label: 'Lantern Chronicles 59', value: 14 unread
+                                                    StaticText, 0x114309b80, {{1477.0, 186.8}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x114309a40, {{1352.2, 299.8}, {128.5, 16.0}}, label: 'Lantern Chronicles 59'
+                                                    StaticText, 0x11430ad00, {{1329.0, 443.0}, {128.5, 31.5}}, identifier: 'poster.title.59', label: 'Lantern Chronicles 59'
+                                                  Button, 0x11430abc0, {{1516.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.67', label: 'Lantern Chronicles 67', value: 10 unread
+                                                    StaticText, 0x11430ae40, {{1664.0, 186.8}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x114300000, {{1539.5, 299.8}, {128.0, 16.0}}, label: 'Lantern Chronicles 67'
+                                                    StaticText, 0x114300140, {{1516.0, 443.0}, {128.0, 31.5}}, identifier: 'poster.title.67', label: 'Lantern Chronicles 67'
+                                                  Button, 0x114300280, {{1703.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.75', label: 'Lantern Chronicles 75', value: 6 unread
+                                                    StaticText, 0x1143003c0, {{1857.2, 186.8}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x114300500, {{1726.8, 299.8}, {127.5, 16.0}}, label: 'Lantern Chronicles 75'
+                                                    StaticText, 0x114300640, {{1703.0, 443.0}, {127.5, 31.5}}, identifier: 'poster.title.75', label: 'Lantern Chronicles 75'
+                                                  Button, 0x114300780, {{1890.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.83', label: 'Lantern Chronicles 83', value: 14 unread
+                                                    StaticText, 0x1143008c0, {{2038.0, 186.8}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x114300a00, {{1913.2, 299.8}, {128.5, 16.0}}, label: 'Lantern Chronicles 83'
+                                                    StaticText, 0x114300b40, {{1890.0, 443.0}, {128.5, 31.5}}, identifier: 'poster.title.83', label: 'Lantern Chronicles 83'
+                                          Other, 0x114300c80, {{0.0, 506.5}, {1032.0, 342.5}}, identifier: 'shelfRow.search.Demo Suwayomi'
+                                            StaticText, 0x114300dc0, {{20.0, 506.5}, {165.5, 20.5}}, identifier: 'shelf.search.Demo Suwayomi', label: 'Demo Suwayomi (11)'
+                                            ScrollView, 0x114300f00, {{0.0, 535.0}, {1032.0, 314.0}}
+                                              Other, 0x114301040, {{20.0, 535.0}, {2045.0, 314.0}}
+                                                Other, 0x114301180, {{20.0, 543.0}, {2045.0, 298.0}}
+                                                  Button, 0x1143012c0, {{20.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3', value: 6 unread
+                                                    StaticText, 0x114301400, {{174.2, 553.2}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x114301540, {{47.2, 666.2}, {120.5, 16.0}}, label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x114301680, {{20.0, 809.5}, {120.5, 31.5}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                                  Button, 0x1143017c0, {{207.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.11', label: 'Lantern Chronicles 11', value: 14 unread
+                                                    StaticText, 0x114301900, {{355.0, 553.2}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x114301a40, {{232.5, 666.2}, {124.0, 16.0}}, label: 'Lantern Chronicles 11'
+                                                    StaticText, 0x114301b80, {{207.0, 809.5}, {124.0, 31.5}}, identifier: 'poster.title.11', label: 'Lantern Chronicles 11'
+                                                  Button, 0x114301cc0, {{394.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.19', label: 'Lantern Chronicles 19', value: 10 unread
+                                                    StaticText, 0x114301e00, {{542.0, 553.2}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x114301f40, {{418.2, 666.2}, {126.5, 16.0}}, label: 'Lantern Chronicles 19'
+                                                    StaticText, 0x114302080, {{394.0, 809.5}, {126.5, 31.5}}, identifier: 'poster.title.19', label: 'Lantern Chronicles 19'
+                                                  Button, 0x1143021c0, {{581.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.27', label: 'Lantern Chronicles 27', value: 6 unread
+                                                    StaticText, 0x114302300, {{735.2, 553.2}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x114302440, {{604.8, 666.2}, {127.5, 16.0}}, label: 'Lantern Chronicles 27'
+                                                    StaticText, 0x114302580, {{581.0, 809.5}, {127.5, 31.5}}, identifier: 'poster.title.27', label: 'Lantern Chronicles 27'
+                                                  Button, 0x1143026c0, {{768.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.35', label: 'Lantern Chronicles 35', value: 14 unread
+                                                    StaticText, 0x114302800, {{916.0, 553.2}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x114302940, {{791.2, 666.2}, {128.5, 16.0}}, label: 'Lantern Chronicles 35'
+                                                    StaticText, 0x114302a80, {{768.0, 809.5}, {128.5, 31.5}}, identifier: 'poster.title.35', label: 'Lantern Chronicles 35'
+                                                  Button, 0x114302bc0, {{955.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.43', label: 'Lantern Chronicles 43', value: 10 unread
+                                                    StaticText, 0x114302d00, {{1103.0, 553.2}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x114302e40, {{978.0, 666.2}, {129.0, 16.0}}, label: 'Lantern Chronicles 43'
+                                                    StaticText, 0x114302f80, {{955.0, 809.5}, {129.0, 31.5}}, identifier: 'poster.title.43', label: 'Lantern Chronicles 43'
+                                                  Button, 0x1143030c0, {{1142.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.51', label: 'Lantern Chronicles 51', value: 6 unread
+                                                    StaticText, 0x114303200, {{1296.2, 553.2}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x114303340, {{1166.5, 666.2}, {126.0, 16.0}}, label: 'Lantern Chronicles 51'
+                                                    StaticText, 0x114303480, {{1142.0, 809.5}, {126.0, 31.5}}, identifier: 'poster.title.51', label: 'Lantern Chronicles 51'
+                                                  Button, 0x1143035c0, {{1329.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.59', label: 'Lantern Chronicles 59', value: 14 unread
+                                                    StaticText, 0x114303700, {{1477.0, 553.2}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x114303840, {{1352.2, 666.2}, {128.5, 16.0}}, label: 'Lantern Chronicles 59'
+                                                    StaticText, 0x114303980, {{1329.0, 809.5}, {128.5, 31.5}}, identifier: 'poster.title.59', label: 'Lantern Chronicles 59'
+                                                  Button, 0x114303ac0, {{1516.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.67', label: 'Lantern Chronicles 67', value: 10 unread
+                                                    StaticText, 0x114303c00, {{1664.0, 553.2}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x114303d40, {{1539.5, 666.2}, {128.0, 16.0}}, label: 'Lantern Chronicles 67'
+                                                    StaticText, 0x114303e80, {{1516.0, 809.5}, {128.0, 31.5}}, identifier: 'poster.title.67', label: 'Lantern Chronicles 67'
+                                                  Button, 0x114380000, {{1703.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.75', label: 'Lantern Chronicles 75', value: 6 unread
+                                                    StaticText, 0x114380140, {{1857.2, 553.2}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x114380280, {{1726.8, 666.2}, {127.5, 16.0}}, label: 'Lantern Chronicles 75'
+                                                    StaticText, 0x1143803c0, {{1703.0, 809.5}, {127.5, 31.5}}, identifier: 'poster.title.75', label: 'Lantern Chronicles 75'
+                                                  Button, 0x114380500, {{1890.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.83', label: 'Lantern Chronicles 83', value: 14 unread
+                                                    StaticText, 0x114380640, {{2038.0, 553.2}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x114380780, {{1913.2, 666.2}, {128.5, 16.0}}, label: 'Lantern Chronicles 83'
+                                                    StaticText, 0x1143808c0, {{1890.0, 809.5}, {128.5, 31.5}}, identifier: 'poster.title.83', label: 'Lantern Chronicles 83'
+                                    Other, 0x114380a00, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x114380b40, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x114380c80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x114380dc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x114380f00, {{0.0, 1299.0}, {1032.0, 77.0}}
+                    Other, 0x114381040, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x114381180, {{0.0, 1299.0}, {1032.0, 77.0}}
+              Other, 0x1143812c0, {{0.0, 32.0}, {1032.0, 1324.0}}
+              Other, 0x114381400, {{8.0, 1071.0}, {600.0, 277.0}}, identifier: 'probe.log', label: '  0.31 probe always,drawer on iPadOS 27.2
+  0.57 isSearching false | no navigation controller found
+  1.32 keyboard will hide (UIScreen)
+  1.91 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 10, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)
+ 10.13 text field began editing (UISearchBarTextField)
+ 10.81 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 11.56 keyboard will show (UIScreen)
+ 12.29 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)
+ 19.30 isSearching false | search(active false, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 19.31 keyboard will hide (UIScreen)
+ 19.33 text field ended editing (UISearchBarTextField)
+ 20.21 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)
+ 28.56 ROW ACTION open Lantern
+ 28.70 isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)
+ 29.60 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114381540, {{14.0, 1077.0}, {352.5, 12.0}}, label: '  0.57 isSearching false | no navigation controller found'
+                StaticText, 0x114381680, {{14.0, 1090.0}, {223.0, 12.0}}, label: '  1.32 keyboard will hide (UIScreen)'
+                StaticText, 0x1143817c0, {{14.0, 1103.0}, {587.5, 24.0}}, label: '  1.91 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 10, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114381900, {{14.0, 1128.0}, {334.0, 12.0}}, label: ' 10.13 text field began editing (UISearchBarTextField)'
+                StaticText, 0x114381a40, {{14.0, 1141.0}, {587.5, 24.0}}, label: ' 10.81 isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114381b80, {{14.0, 1166.0}, {223.0, 12.0}}, label: ' 11.56 keyboard will show (UIScreen)'
+                StaticText, 0x114381cc0, {{14.0, 1179.0}, {587.5, 24.0}}, label: ' 12.29 settled after isSearching true | search(active true, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114381e00, {{14.0, 1204.0}, {587.5, 24.0}}, label: ' 19.30 isSearching false | search(active false, fieldFirstResponder true, obscures false, hidesNavBar true, autoCancelButton true, cancelButton true, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114381f40, {{14.0, 1229.0}, {223.0, 12.0}}, label: ' 19.31 keyboard will hide (UIScreen)'
+                StaticText, 0x114382080, {{14.0, 1242.0}, {334.0, 12.0}}, label: ' 19.33 text field ended editing (UISearchBarTextField)'
+                StaticText, 0x1143821c0, {{14.0, 1255.0}, {587.5, 24.0}}, label: ' 20.21 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+                StaticText, 0x114382300, {{14.0, 1280.0}, {185.5, 12.0}}, label: ' 28.56 ROW ACTION open Lantern'
+                StaticText, 0x114382440, {{14.0, 1293.0}, {587.5, 24.0}}, label: ' 28.70 isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false)'
+                StaticText, 0x114382580, {{14.0, 1318.0}, {587.5, 24.0}}, label: ' 29.60 settled after isSearching false | search(active false, fieldFirstResponder false, obscures false, hidesNavBar true, autoCancelButton true, cancelButton false, preferredPlacement 2, placement 2, hidesWhenScrolling false, navBarHidden false) | windows: UIWindow(level 0, key, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+_UISystemGestureGateGestureRecognizer+_UISystemGestureGateGestureRecognizer+UITapGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIFlexInteractionPanGestureRecognizer+_UIFlexInteractionPanGestureRecognizer), UITextEffectsWindow(level 1, recognizers _UIFocusEngineJoystickGestureRecognizer+_UIFocusMovementShoulderButtonPressGestureRecognizer+_UIFocusMovementTabulatorPressGestureRecognizer+_UIFocusMovementDirectionalPressGestureRecognizer+_UIPassthroughScrollGestureRecognizer+_UIPassthroughGateGestureRecognizer+_UIDoubleTapInteractionGestureRecognizer+UITapGestureRecognizer)'
+              Other, 0x1143826c0, {{596.0, 1276.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x114382800, {{596.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x114382940, {{627.0, 1285.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x114382a80, {{620.5, 1310.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x114382bc0, {{680.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x114382d00, {{711.0, 1284.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x114382e40, {{701.0, 1310.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x114382f80, {{764.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x1143830c0, {{797.0, 1286.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x114383200, {{776.0, 1310.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x114383340, {{848.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings'
+                  Image, 0x114383480, {{879.5, 1285.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x1143835c0, {{865.2, 1310.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x114383700, {{948.0, 1272.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search', Selected
+    Window, 0x114383840, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114383980, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114383ac0, {{0.0, 0.0}, {1032.0, 1376.0}}
+Path to element:
+ →Application, 0x114305b80, pid: 21992, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x114383c00, pid: 21992, label: 'Ato Reader'
+  }
+)
