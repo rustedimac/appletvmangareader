@@ -85,6 +85,6 @@ final class OnDeckCardTests: XCTestCase {
         let peak = stride(from: 0.0, through: OnDeckCard.springLength, by: 0.005).map { OnDeckCard.spring($0) }.max()!
         XCTAssertGreaterThan(peak, 1)
         XCTAssertLessThan(peak, 1.03)
-        XCTAssertEqual(OnDeckCard.spring(0.5, damping: 1), 1, accuracy: 0.01)
+        XCTAssertEqual(OnDeckCard.spring(0.8, damping: 1), 1, accuracy: 0.01)
     }
 }

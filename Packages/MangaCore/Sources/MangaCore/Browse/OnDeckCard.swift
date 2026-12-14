@@ -90,10 +90,10 @@ public struct OnDeckCard: Sendable, Equatable {
         return 1 - exp(-decay * t) * (cos(swing * t) + decay / swing * sin(swing * t))
     }
 
-    public static let springResponse = 0.42
-    public static let springDamping = 0.86
+    public static let springResponse = 0.6
+    public static let springDamping = 0.88
     /// When the spring has settled (within a hair of 1).
-    public static let springLength = 0.75
+    public static let springLength = 1.0
 
     public static let barFadeEnd = 0.35
 

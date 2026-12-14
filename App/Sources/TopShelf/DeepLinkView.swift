@@ -11,6 +11,9 @@ struct DeepLinkRoute: Identifiable {
     /// Another profile than the one on screen: the link asks before
     /// switching to it (`DeepLinkGate`).
     var confirming: UUID? = nil
+    /// iPhone/iPad: the reader grows out of the On Deck bar instead of
+    /// sliding up (`OnDeckMorph`).
+    var growsFromOnDeck = false
 }
 
 extension AppModel {
@@ -176,16 +179,27 @@ struct DeepLinkView: View {
                 BrowseMessage(title: "Couldn't open this series", message: errorMessage,
                               systemImage: "exclamationmark.triangle") { Task { await load() } }
                     .modalExit(identifier: "deepLink.close") { dismiss() }
+            } else if case .read = link {
+                // Dark from the first frame, like the reader it opens: on
+                // the system background it flashed white first (and in the
+                // On Deck card it read as a white card).
+                loading
+                    .background { Color.black.ignoresSafeArea() }
+                    .readerDarkAppearance()
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityIdentifier("deepLink.loading")
-                    .modalExit(identifier: "deepLink.close") { dismiss() }
+                loading
             }
         }
         // No accessibilityIdentifier on this Group: it would land on each
         // child and replace theirs (the reader's "reader.paged").
         .task { await load() }
+    }
+
+    private var loading: some View {
+        ProgressView()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("deepLink.loading")
+            .modalExit(identifier: "deepLink.close") { dismiss() }
     }
 
     @ViewBuilder

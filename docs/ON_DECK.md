@@ -46,11 +46,13 @@ is one rounded card, shaped by MangaCore `OnDeckCard` at each `progress`
   to its top, so a short card shows the reader's top.
 - The bar fades out over the first third (and in over the last third on the
   way back) while the reader in the card fades the other way.
-- The motion is a spring (`OnDeckCard.spring`, 0.42 s response, 0.86
-  damping, settled by 0.75 s), stepped once a screen frame.
+- The motion is a spring (`OnDeckCard.spring`, 0.6 s response, 0.88
+  damping: most of the way in about 0.35 s, settled by 1 s), stepped once a
+  screen frame.
 
-**Opening** (a tap on the bar): the reader's cover comes up with no slide
-and a clear background; its view is drawn as the card (a transform and a
+**Opening** (a tap on the bar; a series that asks for the PIN opens as
+before): the reader's cover comes up with no slide and a clear background; the reader's loading screen is black from the first
+frame (on the system background it read as a white card); its view is drawn as the card (a transform and a
 rounded mask on the cover's view, removed at the end), live, growing out of
 the bar.
 

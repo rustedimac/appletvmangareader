@@ -97,12 +97,16 @@ struct IOSMainTabs: View {
             .fullScreenCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
-                DeepLinkView(link: route.link)
-                    // Its own ground: the cover's is clear, so the app shows
-                    // around the card while the reader grows out of the bar.
-                    .background { Color(uiColor: .systemBackground).ignoresSafeArea() }
-                    .presentationBackground(.clear)
-                    .onAppear { OnDeckMorph.shared.coverAppeared() }
+                if route.growsFromOnDeck {
+                    // Grows out of the bar (`OnDeckMorph`): the cover is
+                    // clear so the app shows around the card; the reader and
+                    // its loading screen draw their own black.
+                    DeepLinkView(link: route.link)
+                        .presentationBackground(.clear)
+                        .onAppear { OnDeckMorph.shared.coverAppeared() }
+                } else {
+                    DeepLinkView(link: route.link)
+                }
             }
     }
 
@@ -118,11 +122,15 @@ struct IOSMainTabs: View {
     /// Music's player does (`OnDeckMorph`), so the cover comes up with no
     /// slide of its own.
     private func openOnDeck(_ entry: OnDeckEntry) {
-        let route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
-        guard OnDeckMorph.shared.prepareOpen(reduceMotion: reduceMotion) else {
+        var route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
+        // A series that asks for the PIN opens as before: the PIN screen
+        // has no ground of its own for the card.
+        guard !model.asksPIN(toOpen: model.onDeckSummary(entry)),
+              OnDeckMorph.shared.prepareOpen(reduceMotion: reduceMotion) else {
             onDeckRoute = route
             return
         }
+        route.growsFromOnDeck = true
         var instant = Transaction()
         instant.disablesAnimations = true
         withTransaction(instant) { onDeckRoute = route }
