@@ -518,8 +518,10 @@ private struct BarTitleLabel: View {
         let width = Self.markHeight * AtoMark.aspect
         return Text(title).font(.largeTitle.bold()).fixedSize().hidden()
             .frame(width: width)
-            .overlay(AtoMark(palette: colorScheme == .dark ? .dark : .light)
-                .frame(width: width, height: Self.markHeight))
+            // The mark fills the title's slot (so VoiceOver and the bar
+            // see a title-sized element); its width keeps it 26 pt tall,
+            // centred on the row.
+            .overlay(AtoMark(palette: colorScheme == .dark ? .dark : .light))
             .accessibilityElement()
             .accessibilityLabel(AppName.spoken)
             .accessibilityValue(title)
