@@ -8,7 +8,9 @@ import MangaCore
 /// text color) and layout (line spacing, columns, justification). They
 /// apply live and are saved for the profile. Fonts are kept per language
 /// (the Font row picks for the book's language), text colors per theme,
-/// and Language per series (Automatic follows the book). Contents (Apple
+/// and Language and Direction per series (Automatic follows the book;
+/// Direction's Default is Settings > Default Reader Settings > Book
+/// Direction). Contents (Apple
 /// TV): the book's table of contents (or its sections when it has none);
 /// picking one jumps there and closes the drawer. On iPhone and iPad the
 /// chapter list is the bottom bar's Chapters panel instead (`BookPageBar`;
@@ -116,6 +118,7 @@ struct BookReaderMenu: View {
             switch tab {
             case .settings: settingsPane
             case .contents: BookContentsPane(session: session)
+            case .search: BookSearchPane(session: session) { session.isMenuPresented = false }
             }
             #else
             settingsPane
@@ -158,7 +161,13 @@ struct BookReaderMenu: View {
                 groupDivider
                 pickerRow("theme")
                 pickerRow("color")
+                PanelValueRow(title: "Dim Pictures on Dark", isOn: settings.dimsPictures) {
+                    var s = settings; s.dimsPictures.toggle(); set(s)
+                }
+                .focused($focus, equals: "dimPictures")
+                .accessibilityIdentifier("book.menu.dimPictures")
                 groupDivider
+                pickerRow("direction")
                 pickerRow("spacing")
                 pickerRow("columns")
                 PanelValueRow(title: "Justify", isOn: settings.justified) {
@@ -261,6 +270,15 @@ struct BookReaderMenu: View {
             return makeSpec(key, "Language", options, selected: settings.language(for: session.series.ref)?.rawValue ?? "auto") {
                 session.setLanguage(BookScript(rawValue: $0))
             }
+        case "direction":
+            // This series; Default follows Settings > Default Reader
+            // Settings > Book Direction.
+            let options: [(String, String, String)] = [("default", "default", "Default: \(settings.direction.title)")]
+                + BookDirection.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
+            return makeSpec(key, "Direction", options,
+                            selected: settings.seriesDirection(for: session.series.ref)?.rawValue ?? "default") {
+                session.setDirection(BookDirection(rawValue: $0))
+            }
         case "font":
             let library = BookFontLibrary.shared
             let script = session.script
@@ -287,7 +305,8 @@ struct BookReaderMenu: View {
                 var s = settings; s.theme = $0; set(s)
             }
         default:
-            return makeSpec(key, "Columns", [(1, "1", "One"), (2, "2", "Two")], selected: settings.clampedColumns) {
+            return makeSpec(key, "Columns", [(BookSettings.automaticColumns, "auto", "Automatic"), (1, "1", "One"), (2, "2", "Two")],
+                            selected: settings.columnsChoice) {
                 var s = settings; s.columns = $0; set(s)
             }
         }

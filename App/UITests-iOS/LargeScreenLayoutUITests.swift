@@ -469,6 +469,23 @@ final class LargeScreenLayoutUITests: XCTestCase {
         }
     }
 
+    /// Home's Pick Up Again row: series left 70 and 100 days ago, on the
+    /// other rows' leading line, and Customize Home can hide it.
+    func testPickUpAgainRowOnHome() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoPickUpAgain"])
+        let shelf = app.staticTexts["shelf.pickUpAgain"], updated = app.staticTexts["shelf.recentlyUpdated"]
+        XCTAssertTrue(updated.waitForExistence(slow: 15), "Home never loaded")
+        XCTAssertTrue(shelf.exists, "No Pick Up Again row:\n\(app.debugDescription)")
+        XCTAssertLessThan(shelf.frame.minY, updated.frame.minY, "Pick Up Again should come before Recently Updated")
+        XCTAssertEqual(shelf.frame.minX, updated.frame.minX, accuracy: 0.5, "Pick Up Again is off the rows' leading line")
+        keep("home-pick-up-again-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("home-pick-up-again-landscape")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     private func keep(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
@@ -520,6 +537,60 @@ final class LargeScreenLayoutUITests: XCTestCase {
         keep("stats-day-portrait")
         first.tap()
         XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "The title didn't open its series")
+    }
+
+    /// Settings > Clear History & Stats: opens with only History List on
+    /// over All Time; Clear asks with Cancel, then History is empty and the
+    /// reading time is still there.
+    func testClearHistoryKeepsReadingTimeByDefault() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "settings"])
+        let any = app.descendants(matching: .any)
+        let row = any["settings.clearHistory"]
+        _ = row.waitForExistence(timeout: 15)
+        for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.exists, "No Clear History & Stats row in Settings:\n\(app.debugDescription)")
+        row.tap()
+
+        let history = app.switches["clearHistory.history"], time = app.switches["clearHistory.readingTime"]
+        XCTAssertTrue(history.waitForExistence(timeout: 8), "Clear History & Stats didn't open:\n\(app.debugDescription)")
+        XCTAssertEqual(history.value as? String, "1", "History List should start on")
+        XCTAssertEqual(time.value as? String, "0", "Reading Time should start off")
+        XCTAssertTrue(app.staticTexts["All Time"].exists, "Time Range should start on All Time")
+        keep("clear-history-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("clear-history-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+
+        any["clearHistory.clear"].tap()
+        let confirm = app.alerts.firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Clear didn't ask first")
+        XCTAssertTrue(confirm.buttons["Cancel"].exists, "No Cancel in the confirmation")
+        keep("clear-history-confirm")
+        confirm.buttons.matching(NSPredicate(format: "label == %@", "Clear")).firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on Settings after clearing")
+
+        tab("Collection").tap()
+        let section = any["collection.section.history"]
+        XCTAssertTrue(section.waitForExistence(timeout: 10), "No History tab in Collection:\n\(app.debugDescription)")
+        // On an iPhone the section pills scroll sideways, and History
+        // can start past the trailing edge: drag the row until it is in.
+        // (Its frame says so; asking isHittable out there fails the test.)
+        for _ in 0..<4 where section.frame.maxX > app.frame.width || section.frame.minX < 0 {
+            let y = section.frame.midY / app.frame.height
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y)))
+        }
+        section.tap()
+        sleep(1)
+        XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
+        keep("clear-history-after")
+        any["collection.section.stats"].tap()
+        let read = any["stats.range.time"]
+        XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
+        XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
     }
 
     /// The same screens in Dark, for the screenshots; the year's months

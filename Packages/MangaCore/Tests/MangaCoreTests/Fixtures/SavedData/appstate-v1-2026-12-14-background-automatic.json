@@ -134,7 +134,12 @@
         "textColors": {
           "sepia": "brown"
         },
-        "theme": "sepia"
+        "theme": "sepia",
+        "direction": "automatic",
+        "seriesDirections": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "rightToLeft"
+        },
+        "dimsPictures": false
       },
       "bookmarks": [
         {
@@ -477,6 +482,7 @@
           "ascending": true,
           "key": "title"
         },
+        "skipsFinished": false,
         "lists": [
           {
             "createdAt": 786200000,
@@ -511,7 +517,8 @@
               "ascending": true,
               "key": "random",
               "seed": 8675309
-            }
+            },
+            "skipsFinished": true
           },
           {
             "createdAt": 786200400,

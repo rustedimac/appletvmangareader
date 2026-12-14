@@ -126,8 +126,10 @@ TV.** WebKit opens and re-lays out long chapters 4 to 6 times faster than
 TextKit 2 and 15 to 20 times faster than today's drawn page, and already
 does vertical Japanese and furigana. Apple TV has no WebKit; there TextKit 2
 is 6 to 8 times faster than today on long chapters and uses less memory.
-Open items for the engine PRs: WebKit page counts (likely line height),
-paging vertical books along the right axis, and an energy check.
+iPhone and iPad read with WebKit (BOOKS-AND-PDF.md, "Book engine");
+Apple TV still draws with the TextKit 1 page. WebKit counts fewer pages
+than the drawn page for the same text (likely line height), vertical
+books page across, and energy use isn't measured.
 
 ## Results: simulators, 2026-12-05
 

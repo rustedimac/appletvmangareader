@@ -200,9 +200,19 @@ enum SavedFormats {
         // Adds a favorite's saved `facts` and a smart list (`rules`).
         // Built on the server-dates fixture.
         "appstate-v1-2026-12-13-smart-lists",
+        // Adds Start Reading's skipsFinished, the profile's default (Settings >
+        // Lists) and one list's own. Built on the smart-lists fixture.
+        "appstate-v1-2026-12-13-start-reading",
+        // Adds `direction` and `seriesDirections` to book settings (Book
+        // Direction default and each series' own). Built on the
+        // start-reading fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-book-direction",
+        // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
+        // on the book-direction fixture.
+        "appstate-v1-2026-12-13-book-dim-pictures",
         // Adds the reader background `automatic` (white or black with the
         // app's look) as the Kid profile's default. Built on the
-        // smart-lists fixture, so the newest covers everything.
+        // book-dim-pictures fixture, so the newest covers everything.
         "appstate-v1-2026-12-14-background-automatic",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -620,6 +630,20 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
         XCTAssertEqual(before.profileData[kid]?.defaultReaderSettings.background, .white)
         XCTAssertEqual(before.profileData[me]?.defaultReaderSettings.background, .black)
+    }
+
+    /// Start Reading's choices (Settings > Lists and a list's own) come back
+    /// after a restart.
+    func testStartReadingChoicesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-start-reading"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertFalse(state.readingListDefaultSkipsFinished(profile: me))
+        let lists = state.readingLists(profile: me)
+        let rainy = try XCTUnwrap(lists.first { $0.name == "Rainy Day Rereads" })
+        XCTAssertEqual(rainy.skipsFinished, true)
+        XCTAssertTrue(state.readingListSkipsFinished(rainy.id, profile: me))
+        let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
+        XCTAssertFalse(state.readingListSkipsFinished(other.id, profile: me), "follows the profile's default")
     }
 
     /// Fails when the code saves a field the newest fixture doesn't have:
