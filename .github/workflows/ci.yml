@@ -159,12 +159,9 @@ jobs:
     # plain swift test, no simulator. Forks, and any run with MAC_RUNNER
     # off, use GitHub.
     runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.core_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
-    # On GitHub the limit also counts the wait for one of its runners: the
-    # router lets GitHub's line run past its 5 runners when that finishes
-    # sooner (#503), and on 2026-12-14 MangaCore jobs on #544, #508, #459
-    # and #519 were cancelled at 15 minutes without ever getting one. So a
-    # GitHub job gets room for the wait; hangs still stop after 15 silent
-    # minutes (tools/hang_guard.py).
+    # On GitHub the limit leaves room for a slow VM and for jobs queued past
+    # its 5 runners (#503); hangs still stop after 15 silent minutes
+    # (tools/hang_guard.py).
     timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.core_where == 'mac') && 15 || 90 }}
     steps:
       - uses: actions/checkout@v7
@@ -217,12 +214,9 @@ jobs:
     # only the smoke set (the full suite is the daily run's), so it stops at
     # 60 minutes (2026-12-09): a smoke job takes about 30 minutes with its
     # build on GitHub, so a longer one is stuck, not slow. See docs/CI.md.
-    # On GitHub the limit also counts the wait for one of its runners: the
-    # router lets GitHub's line run past its 5 runners when that finishes
-    # sooner (#503), and on 2026-12-14 MangaCore jobs (15-minute limit) on #544, #508, #459
-    # and #519 were cancelled at 15 minutes without ever getting one. So a
-    # GitHub job gets room for the wait; hangs still stop after 15 silent
-    # minutes (tools/hang_guard.py).
+    # On GitHub the limit leaves room for a slow VM and for jobs queued past
+    # its 5 runners (#503); hangs still stop after 15 silent minutes
+    # (tools/hang_guard.py).
     timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.tvos_where == 'mac') && 60 || 150 }}
     steps:
       - uses: actions/checkout@v7
@@ -414,7 +408,7 @@ jobs:
     # plus an iPad layout class pass ran past 60 there with no failure
     # (PR #421, 2026-12-13), so GitHub gets 120. Hangs still stop after
     # 15 silent minutes (tools/hang_guard.py).
-    # GitHub's line wait counts too (see the MangaCore job), so 180 there.
+    # 180 on GitHub: room for a slow VM and a wait past its 5 runners.
     timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && 60 || 180 }}
     # Merges: only the newest merge's iOS job waits (John 2026-12-06,
     # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
