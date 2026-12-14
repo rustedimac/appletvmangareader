@@ -25,6 +25,8 @@ protocol WebtoonInputTarget: AnyObject {
     func stickMoved(y: Double)
     /// Scrolls one step (`webtoonScrollStep` of a screen), like a remote click.
     func scrollStep(forward: Bool)
+    /// Stops auto-scroll at once (Annotate turning on), with no debounce.
+    func stopAutoScroll()
     #if os(iOS)
     /// The page point under a point in window coordinates, for a hold on
     /// text, which reads the page there (docs/LOOKUP.md).
@@ -123,7 +125,13 @@ final class ReaderSession {
     /// from `ReaderAnnotations.isAnnotating`. A page picked by hand (Pages)
     /// still opens.
     var pageTurnsLocked = false {
-        didSet { if pageTurnsLocked { stopAutoTurn() } }
+        didSet {
+            guard pageTurnsLocked else { return }
+            stopAutoTurn()
+            // The vertical reader holds still too (docs/ANNOTATIONS.md).
+            webtoonInput?.stopAutoScroll()
+            webtoonInput?.stickMoved(y: 0)
+        }
     }
     var isAutoScrolling = false {
         didSet {
@@ -785,6 +793,8 @@ final class ReaderSession {
         guard now - lastPlayToggle > 0.3 else { return }
         lastPlayToggle = now
         if settings.mode == .webtoon {
+            // While annotating the strip holds still (`pageTurnsLocked`).
+            guard !pageTurnsLocked else { return }
             webtoonInput?.toggleAutoScroll()
         } else if isAutoTurning {
             stopAutoTurn()
@@ -985,14 +995,14 @@ final class ReaderSession {
     /// Vertical reader: one step down or up (touch tap zones).
     func scrollStep(forward: Bool) {
         hideDirectionCue()
-        guard loadState == .loaded else { return }
+        guard loadState == .loaded, !pageTurnsLocked else { return }
         webtoonInput?.scrollStep(forward: forward)
     }
 
     /// Vertical reader: the next or previous page's top to the top (keyboard).
     func jumpWebtoonPage(forward: Bool) {
         hideDirectionCue()
-        guard loadState == .loaded else { return }
+        guard loadState == .loaded, !pageTurnsLocked else { return }
         webtoonInput?.jumpPage(forward: forward)
     }
 
@@ -1051,7 +1061,7 @@ final class ReaderSession {
     /// A game controller stick moved (GameController axes, -1...1).
     func handleControllerStick(x: Double, y: Double) {
         if abs(x) > 0.3 || abs(y) > 0.3 { hideDirectionCue() }
-        let active = settings.mode == .webtoon && !isMenuPresented
+        let active = settings.mode == .webtoon && !isMenuPresented && !pageTurnsLocked
         webtoonInput?.stickMoved(y: active ? y : 0)
     }
 

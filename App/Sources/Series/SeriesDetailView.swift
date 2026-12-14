@@ -781,8 +781,8 @@ private struct SeriesDetailContent: View {
             #endif
             .onPlayButton { open(action.chapter) }
             #if os(iOS)
-            // Offline, Continue opens only a downloaded chapter.
-            .disabled(model.downloads.map { $0.isShowingSavedCopy(series.ref) && !$0.isDownloaded(action.chapter) } ?? false)
+            // Offline, Continue opens only a chapter on the device.
+            .disabled(model.downloads.map { $0.isShowingSavedCopy(series.ref) && !$0.isReadableOffline(action.chapter) } ?? false)
             #endif
             .accessibilityIdentifier("series.continue")
         }
@@ -1032,8 +1032,9 @@ private struct SeriesDetailContent: View {
         return ChapterDownloadContext(
             state: downloads.rowState(for: chapter),
             canDownload: canDownload && !offline,
-            // Offline only downloaded chapters open.
-            isAvailable: !offline || downloads.isDownloaded(chapter),
+            // Offline only chapters on the device (downloaded or in the
+            // Look-Ahead Cache) open.
+            isAvailable: !offline || downloads.isReadableOffline(chapter),
             download: { downloads.download([chapter], of: detail) },
             delete: { downloads.delete([chapter]) },
             retry: { downloads.retry(chapter) })
@@ -1280,7 +1281,7 @@ private struct SeriesDetailContent: View {
     private func open(_ chapter: Chapter, page: Int? = nil) {
         guard let detail else { return }
         #if os(iOS)
-        if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref), !downloads.isDownloaded(chapter) {
+        if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref), !downloads.isReadableOffline(chapter) {
             return
         }
         #endif

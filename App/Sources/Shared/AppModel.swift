@@ -34,6 +34,10 @@ final class AppModel {
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
     /// Series whose genres Stats already asked a server for since launch.
     @ObservationIgnored var facetsAsked: Set<SeriesRef> = []
+    /// When this session last reloaded a listed series (not a favorite)
+    /// for a list's Newly Updated or Newly Added order
+    /// (`refreshListDates`). Favorites keep their own time.
+    @ObservationIgnored var listedSeriesRefreshedAt: [SeriesRef: Date] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when
     /// there's more than one profile, and by "Switch Profile" in Settings.
     var isPickingProfile = false
@@ -641,7 +645,10 @@ final class AppModel {
         let saved = state.keepsFinished(ref, chapterID: chapter.id, completed: completed,
                                         serverSaysRead: chapter.isRead, profile: profile)
         #if os(iOS)
-        if completed { downloads?.chapterFinished(chapter) }
+        if completed {
+            downloads?.chapterFinished(chapter)
+            lookAheadCacheAfterFinishing(ref)
+        }
         #endif
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
@@ -874,6 +881,8 @@ final class AppModel {
             keepNextUnread(in: detail)
             // And favorites download chapters added since the last check.
             autoDownloadNew(in: detail)
+            // And the Look-Ahead Cache holds the next chapters of what's being read.
+            lookAheadCache(in: detail)
         }
         #endif
         return detail

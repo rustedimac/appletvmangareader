@@ -146,6 +146,29 @@ final class ReadingListTests: XCTestCase {
         XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.defaultSort)
     }
 
+    func testNewlyAddedAndNewlyUpdatedUseTheServersDates() {
+        var (s, me, _, series) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        var dated = series
+        dated[1].serverAddedAt = at(300); dated[1].latestChapterAt = at(10)
+        dated[2].serverAddedAt = at(100); dated[2].latestChapterAt = at(900)
+        for (i, one) in dated.enumerated() { s.setSeries(one, inReadingList: list, true, profile: me, now: at(Double(i))) }
+        s.setReadingListSort(ReadingListSort(key: .serverAdded, ascending: false), list: list, profile: me)
+        XCTAssertEqual(Array(titles(s, list, me).prefix(2)), ["Paper Comet", "Quiet Orchard"], "unknown dates go last")
+        s.setReadingListSort(ReadingListSort(key: .latestChapter, ascending: false), list: list, profile: me)
+        XCTAssertEqual(Array(titles(s, list, me).prefix(2)), ["Quiet Orchard", "Paper Comet"])
+
+        // Series detail refreshes the dates saved with a listed series.
+        var summary = series[3]
+        summary.serverAddedAt = at(999)
+        let detail = SeriesDetail(summary: summary, synopsis: nil, authors: [], genres: [], status: nil, chapters: [])
+        s.updateFavorite(from: detail, profile: me)
+        s.setReadingListSort(ReadingListSort(key: .serverAdded, ascending: false), list: list, profile: me)
+        XCTAssertEqual(titles(s, list, me).first, "Amber Tide")
+        XCTAssertEqual(ReadingListSortKey.serverAdded.title, "Newly Added")
+        XCTAssertEqual(ReadingListSortKey.latestChapter.title, "Newly Updated")
+    }
+
     func testShuffleKeepsItsOrderUntilReshuffled() {
         var (s, me, server, _) = fixture()
         let list = s.createReadingList(named: "Big", profile: me, now: t0)!.id

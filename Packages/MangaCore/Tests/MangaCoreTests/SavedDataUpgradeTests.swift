@@ -182,13 +182,21 @@ enum SavedFormats {
         "appstate-v1-2026-12-09-content-levels",
         // Adds the Home layout's `seeAllLayout` (See All as a list, John
         // 2026-12-08), and Server Name Off where "On Cover" was (removed
-        // that day). Built on the content-levels fixture, so the newest
-        // covers everything.
+        // that day). Built on the content-levels fixture.
         "appstate-v1-2026-12-12-see-all-list",
         // Adds the shared `contentRules`' `adultCategories` (a library
         // marked Adult in Content & PIN). Built on the see-all-list
-        // fixture, so the newest covers everything.
+        // fixture.
         "appstate-v1-2026-12-12-adult",
+        // Adds browse's `showsFavoriteMark` (Show Favorite Mark: a heart on
+        // favorites' posters, saved only when off). Built on the adult
+        // fixture.
+        "appstate-v1-2026-12-13-favorite-mark",
+        // Adds `serverAddedAt` and `latestChapterAt` to series summaries
+        // (the Newly Added and Newly Updated sorts of Favorites and Lists)
+        // on a favorite and a listed series. Built on the favorite-mark
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-12-server-dates",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -563,6 +571,19 @@ final class SavedDataUpgradeTests: XCTestCase {
                                "\(name): an unknown value at \(path) lost entries")
             }
         }
+    }
+
+    /// The server dates on a saved series (Newly Added, Newly Updated)
+    /// come back after a restart: the summary's own decoder reads them.
+    func testSeriesServerDatesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-server-dates"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let favorite = try XCTUnwrap(data.favorites.first { $0.series.ref.seriesID == "12" })
+        XCTAssertEqual(favorite.series.serverAddedAt, Date(timeIntervalSinceReferenceDate: 780_000_000))
+        XCTAssertEqual(favorite.series.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_000_000))
+        let listed = try XCTUnwrap(data.readingLists?.series["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|31"])
+        XCTAssertEqual(listed.serverAddedAt, Date(timeIntervalSinceReferenceDate: 781_000_000))
+        XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
     }
 
     /// Fails when the code saves a field the newest fixture doesn't have:
