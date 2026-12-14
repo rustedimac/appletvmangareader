@@ -198,8 +198,7 @@ enum SavedFormats {
         // fixture.
         "appstate-v1-2026-12-12-server-dates",
         // Adds a favorite's saved `facts` and a smart list (`rules`).
-        // Built on the server-dates fixture, so the newest covers
-        // everything.
+        // Built on the server-dates fixture.
         "appstate-v1-2026-12-13-smart-lists",
         // Adds Start Reading's skipsFinished, the profile's default (Settings >
         // Lists) and one list's own. Built on the smart-lists fixture.
@@ -209,11 +208,19 @@ enum SavedFormats {
         // start-reading fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-book-direction",
         // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
-        // on the book-direction fixture, so the newest covers everything.
+        // on the book-direction fixture.
         "appstate-v1-2026-12-13-book-dim-pictures",
         // Adds Random to the Favorites sort, with its shuffle `seed`. Built
-        // on the book-dim-pictures fixture, so the newest covers everything.
+        // on the book-dim-pictures fixture.
         "appstate-v1-2026-12-13-favorites-random",
+        // Adds the reader background `automatic` (white or black with the
+        // app's look) as the Kid profile's default. Built on the
+        // favorites-random fixture.
+        "appstate-v1-2026-12-14-background-automatic",
+        // Adds the book theme's `automaticTheme` and its `lightTheme` (Sepia)
+        // to bookSettings. Built on the background-automatic fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-14-book-theme-automatic",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -617,6 +624,35 @@ final class SavedDataUpgradeTests: XCTestCase {
         let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
         XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
                                           language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
+    /// Automatic, the reader background new installs start on, comes back
+    /// after a restart, and the Black and White saved before it stay as
+    /// saved (only a missing value starts on Automatic).
+    func testReaderBackgroundAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001", kid = "0E5B8C3A-2222-4A7B-9C3D-000000000002"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        XCTAssertEqual(state.profileData[kid]?.defaultReaderSettings.background, .automatic)
+        XCTAssertEqual(state.profileData[me]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        XCTAssertEqual(before.profileData[kid]?.defaultReaderSettings.background, .white)
+        XCTAssertEqual(before.profileData[me]?.defaultReaderSettings.background, .black)
+    }
+
+    /// A book theme set to Automatic (Sepia while light) comes back after a
+    /// restart; book settings saved before it keep their fixed theme.
+    func testBookThemeAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-theme-automatic"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertTrue(book.automaticTheme)
+        XCTAssertEqual(book.lightTheme, .sepia)
+        XCTAssertEqual(book.theme(appIsDark: true), .dark)
+        XCTAssertEqual(book.theme(appIsDark: false), .sepia)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        let saved = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertFalse(saved.automaticTheme)
+        XCTAssertEqual(saved.theme(appIsDark: true), .sepia)
     }
 
     /// Favorites in Random order keep their shuffle after a restart.
