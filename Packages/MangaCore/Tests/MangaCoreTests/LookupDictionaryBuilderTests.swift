@@ -18,11 +18,12 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["python3", tool.appendingPathComponent("build.py").path,
                              "--jmdict", data.appendingPathComponent("jmdict-eng.json").path,
-                             "--kanjidic", data.appendingPathComponent("kanjidic2-en.json").path,
+                             "--kanjidic", data.appendingPathComponent("kanjidic2-all.json").path,
                              "--pitch", data.appendingPathComponent("accents.txt").path,
                              "--jlpt", data.appendingPathComponent("jlpt").path,
                              "--out", out.path, "--version", "20261129",
-                             "--jmdict-all", data.appendingPathComponent("jmdict-all.json").path]
+                             "--jmdict-all", data.appendingPathComponent("jmdict-all.json").path,
+                             "--krdict", data.appendingPathComponent("krdict.json").path]
         let pipe = Pipe()
         process.standardOutput = pipe; process.standardError = pipe
         do { try process.run() } catch { throw XCTSkip("python3 isn't available: \(error)") }
@@ -53,6 +54,13 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertEqual(card.kanji.first?.strokes, 12)
         XCTAssertTrue(card.senses[0].partsOfSpeech.contains("ichidan verb"))
         XCTAssertEqual(dictionary.kanji("猫")?.meanings, ["cat"])
+        // KANJIDIC2's French, Spanish and Portuguese meanings ride along; other languages fall back to English.
+        XCTAssertEqual(dictionary.kanji("猫")?.meanings(in: "fr-FR"), ["chat"])
+        XCTAssertEqual(dictionary.kanji("食")?.meanings(in: "es"), ["alimento", "comida", "eclipse", "comer"])
+        XCTAssertEqual(dictionary.kanji("日")?.meanings(in: "pt-BR"), ["dia", "sol", "Japão"])
+        XCTAssertEqual(dictionary.kanji("猫")?.meanings(in: "de"), ["cat"])
+        XCTAssertEqual(dictionary.kanji("猫")?.hasMeanings(in: "fr"), true)
+        XCTAssertEqual(dictionary.kanji("猫")?.hasMeanings(in: "de"), false)
         let ashita = try XCTUnwrap(finder.lookup("明日").first)
         XCTAssertEqual(ashita.entry.readings.map(\.text).prefix(2), ["あした", "あす"])
 
@@ -69,6 +77,27 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertEqual(germanCard.senses.first?.glosses, ["sammeln", "versammeln"])
         // No sense of its own carries parts of speech: the English ones all agree, so they're borrowed.
         XCTAssertTrue(germanCard.senses[0].partsOfSpeech.contains("ichidan verb"))
+        // Korean meanings from KRDict (testdata/krdict.json): its Korean words name these entries as their
+        // Japanese equivalents; one sense per Korean word, KRDict's Korean explanations as its notes.
+        let koreanManifest = try LookupDictionaryFiles.decodeManifest(
+            Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("kor"))), schema: LookupGlossSchema.version)
+        XCTAssertEqual(koreanManifest.file, "learner-gloss-kor.sqlite.gz")
+        XCTAssertEqual(koreanManifest.entries, 4)
+        let koreanFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .glosses("kor"))
+        try koreanFiles.install(compressed: out.appendingPathComponent(koreanManifest.file), manifest: koreanManifest)
+        let korean = try LookupGlossDictionary(path: koreanFiles.database.path)
+        XCTAssertEqual(korean.language, "kor")
+        let koreanCard = LookupCard(match: match, dictionary: dictionary, meaningLanguage: LookupLanguage.jmdictCode(for: "ko") ?? "",
+                                    glosses: korean)
+        XCTAssertEqual(koreanCard.meaningSource, .target)
+        XCTAssertEqual(koreanCard.senses.map(\.glosses), [["모으다"]])
+        XCTAssertEqual(koreanCard.senses.first?.notes, ["따로 있는 것을 한데 합치다.", "특별한 물건을 구하여 갖추어 가지다."])
+        // 明日 is named with three readings: one sense, the explanations of all three KRDict senses.
+        XCTAssertEqual(korean.senses(ashita.entry.id)?.first?.info?.count, 3)
+        // A reading alone that fits two entries is left out, not guessed: 猫 (ねこ) is matched by its kanji
+        // and reading, so the other 猫 entry (ねこま) gets nothing.
+        XCTAssertNil(korean.senses(2698030))
+
         // Languages with no meanings in the input get no file.
         XCTAssertFalse(FileManager.default.fileExists(atPath: out.appendingPathComponent(LookupGlossRelease.manifestName("swe")).path))
 

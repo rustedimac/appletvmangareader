@@ -70,7 +70,7 @@ struct BlindPINPadView: View {
             .accessibilityValue("\(entry.count)")
 
             Text(error ?? " ")
-                .foregroundStyle(.red)
+                .foregroundStyle(AppColor.errorText)
                 .accessibilityIdentifier("pin.message")
                 .opacity(error == nil ? 0 : 1)
 
