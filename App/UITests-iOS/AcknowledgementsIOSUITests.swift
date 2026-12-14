@@ -130,7 +130,9 @@ final class AcknowledgementsIOSUITests: XCTestCase {
     }
 
     private func attachScreenshot(_ name: String) {
-        let picture = XCTAttachment(screenshot: app.screenshot())
+        // The whole screen: on its side, `app.screenshot()` cuts the
+        // picture off (it crops the upright screen to the turned frame).
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
