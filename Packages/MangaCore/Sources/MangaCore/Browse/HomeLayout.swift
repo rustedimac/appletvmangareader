@@ -323,6 +323,14 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// (the header was tapped there), keyed by `SeriesRef.storageKey`.
     /// Only differences are kept, at most `seriesSectionLimit`.
     public var seriesBookmarksSection: [String: SectionDisclosure]
+    /// Group by Volume (`VolumeSections`) for series without their own
+    /// choice: on, so series whose files carry volumes list them by volume
+    /// (John, 2026-12-08).
+    public var groupsByVolume: Bool
+    /// Series with their own Group by Volume, keyed by
+    /// `SeriesRef.storageKey`, kept until reset; at most
+    /// `seriesSectionLimit`.
+    public var seriesGroupsByVolume: [String: Bool]
 
     /// Keeps AppState small (tvOS UserDefaults is about 1 MB).
     public static let caughtUpLimit = 30
@@ -333,8 +341,11 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
                 posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, showsFavoriteMark: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
                 caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default,
                 bookmarksSection: SectionDisclosure = .collapsed,
-                seriesBookmarksSection: [String: SectionDisclosure] = [:]) {
+                seriesBookmarksSection: [String: SectionDisclosure] = [:],
+                groupsByVolume: Bool = true, seriesGroupsByVolume: [String: Bool] = [:]) {
         self.home = home
+        self.groupsByVolume = groupsByVolume
+        self.seriesGroupsByVolume = seriesGroupsByVolume
         self.bookmarksSection = bookmarksSection
         self.seriesBookmarksSection = seriesBookmarksSection
         self.libraryDefaults = libraryDefaults
@@ -350,7 +361,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection, groupsByVolume, seriesGroupsByVolume }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -379,6 +390,8 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         libraryDefaults = (try? c.decodeIfPresent(LibraryDefaults.self, forKey: .libraryDefaults)) ?? .default
         bookmarksSection = (try? c.decodeIfPresent(SectionDisclosure.self, forKey: .bookmarksSection)) ?? .collapsed
         seriesBookmarksSection = c.tolerantDictionary(.seriesBookmarksSection)
+        groupsByVolume = (try? c.decodeIfPresent(Bool.self, forKey: .groupsByVolume)) ?? true
+        seriesGroupsByVolume = c.tolerantDictionary(.seriesGroupsByVolume)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -397,6 +410,8 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if !libraryDefaults.isDefault { try c.encode(libraryDefaults, forKey: .libraryDefaults) }
         if bookmarksSection != .collapsed { try c.encode(bookmarksSection, forKey: .bookmarksSection) }
         if !seriesBookmarksSection.isEmpty { try c.encode(seriesBookmarksSection, forKey: .seriesBookmarksSection) }
+        if !groupsByVolume { try c.encode(groupsByVolume, forKey: .groupsByVolume) }
+        if !seriesGroupsByVolume.isEmpty { try c.encode(seriesGroupsByVolume, forKey: .seriesGroupsByVolume) }
     }
 
     /// The series page's Bookmarks section for `series`: its own choice,

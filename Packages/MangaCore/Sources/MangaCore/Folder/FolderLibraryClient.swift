@@ -425,7 +425,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         return ordered.enumerated().map { index, entry in
             Chapter(id: entry.item.id.rawValue, seriesRef: ref, title: entry.title, number: Double(index + 1),
                     pageCount: 0, updatedAt: entry.item.modified, format: entry.item.format,
-                    group: entry.group, chapterNumber: entry.parsed.releaseNumber)
+                    group: entry.group, chapterNumber: entry.parsed.releaseNumber,
+                    volume: entry.parsed.isSpecial ? nil : entry.parsed.volume)
         }
     }
 

@@ -543,7 +543,9 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 lastReadAt: (c.lastReadAt?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil },
                 group: c.scanlator,
                 // Suwayomi sends -1 for "no number".
-                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil }
+                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil },
+                // Sources write it in the name ("Vol.2 Ch.11").
+                volume: c.name.flatMap { FolderChapterName($0).volume }
             )
         }
     }
