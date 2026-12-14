@@ -1024,36 +1024,31 @@ private struct SeriesDetailContent: View {
                         VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
                                      markRead: { bulk(.volume(section, read: true)) },
                                      markUnread: { bulk(.volume(section, read: false)) })
-                        if showsGrid {
-                            chapterGrid(section.chapters, detail: detail)
-                        } else {
-                            ForEach(section.chapters) { chapter in
-                                chapterRow(chapter, detail: detail, showsGroups: showsGroups,
-                                           first: chapter.id == section.chapters.first?.id,
-                                           last: chapter.id == section.chapters.last?.id)
-                            }
-                        }
+                        chapterBlock(section.chapters, grid: showsGrid, detail: detail, showsGroups: showsGroups)
                     }
-                } else if showsGrid {
-                    chapterGrid(chapters, detail: detail)
                 } else {
-                    ForEach(chapters) { chapter in
-                        chapterRow(chapter, detail: detail, showsGroups: showsGroups,
-                                   first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
-                    }
+                    chapterBlock(chapters, grid: showsGrid, detail: detail, showsGroups: showsGroups)
                 }
                 #else
-                if showsGrid {
-                    chapterGrid(chapters, detail: detail)
-                } else {
-                    ForEach(chapters) { chapter in
-                        chapterRow(chapter, detail: detail, showsGroups: showsGroups,
-                                   first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
-                    }
-                }
+                chapterBlock(chapters, grid: showsGrid, detail: detail, showsGroups: showsGroups)
                 #endif
             }
             .tvFocusSection()
+        }
+    }
+
+    /// A run of chapters in the series' Chapter Layout: a grid of covers or
+    /// rows on one card.
+    @ViewBuilder
+    private func chapterBlock(_ chapters: [Chapter], grid: Bool, detail: SeriesDetail,
+                              showsGroups: Bool) -> some View {
+        if grid {
+            chapterGrid(chapters, detail: detail)
+        } else {
+            ForEach(chapters) { chapter in
+                chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                           first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id)
+            }
         }
     }
 
