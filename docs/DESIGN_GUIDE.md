@@ -88,7 +88,7 @@ literal number to line them up; both come from this rule.
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
-| The series page's bookmarks strip and chapter card | `seriesColumn()`: on a large canvas (`LargeCanvas`, 1,000 pt or wider) at most the 700 pt form column, leading on the content margin, so they line up with Settings' forms (888 pt rows read stretched on a 13-inch iPad); full width elsewhere |
+| The series page (iPhone and iPad) | An inset-grouped `List` on `iPadReadingScrollColumn()`, its side content margins the List's whole side safe area, so the chapter cards sit on the page margin with the list's own corners and separators (on iPad the reading column keeps them at most 700 pt); header, bookmarks and Chapters line are clear rows |
 
 The A–Z index is an overlay in the trailing margin, like the system section
 index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
@@ -149,6 +149,14 @@ the system row inset inside the card.
 
 Small tappable cards in a horizontal strip (a series page's bookmarks) use
 `cardButtonStyle()`: primary label on the card color.
+
+A card that isn't rows (a Stats tile, a card of bars) uses
+`cardBackground()`: the same card color as the row cards on its page, so
+every card on a page is one grey. Never a tint of the text color
+(`Color.primary.opacity(…)`) behind a card on iPhone and iPad: on Dark's
+black page 8 % comes out darker than the card color and is hard to tell
+from the page on a dimmed screen (John, 2026-12-14). Apple TV has no card
+color and keeps that tint.
 
 **Tab bar.** Five tabs everywhere: Home, Library, Collection, Settings and
 Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
@@ -957,6 +965,20 @@ belongs below the last control (credits, licenses) uses
 no platter or highlight, only so Down from the last control scrolls it into
 view (a form scrolls only by moving focus). Settings > Free Library: About
 and the title count at the top, Credits at the very bottom.
+
+On iPhone and iPad, informational text never shares a section with real
+rows that come after it. The grouped form rounds only a section's first and
+last rows and draws a divider under every row but the last, so the rows
+after a cleared text row come out as square strips between loose text
+(Acknowledgements, John 2026-12-14: "scraps of list element as buttons").
+Text with rows of its own (a credit with its licence page and links, a
+dictionary source with its links) is the header of those rows' section,
+`SettingsInfoHeader`: the words stay plain text on the page, the rows are
+one rounded card right under them, and the next block starts a section
+spacing lower. Text with no rows of its own keeps `.settingsInfoText()` in a
+section by itself. Apple TV rows are separate platters, so a group of
+credits stays one section there. Settings > About > Acknowledgements and
+Japanese Look Up > Dictionary Sources.
 
 ### Cut-off text (`Shared/Design/FullText.swift`)
 
