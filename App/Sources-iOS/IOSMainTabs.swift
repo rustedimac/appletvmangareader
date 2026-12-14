@@ -146,7 +146,10 @@ struct IOSMainTabs: View {
                       listPrompt: $onDeckListPrompt)
                 .frame(width: bottom.padWidth)
                 // Where the reader zooms out of and back into.
-                .matchedTransitionSource(id: OnDeckZoom.padSource, in: onDeckZoom) { $0.clipShape(Capsule()) }
+                .matchedTransitionSource(id: OnDeckZoom.padSource, in: onDeckZoom) {
+                    // The bar's capsule (the zoom takes rounded rectangles only).
+                    $0.clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.padHeight / 2, style: .continuous))
+                }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -362,7 +365,10 @@ private struct TabScreen<Content: View>: View {
                          onOpenSeries: { onOpenSeries(entry) }, onDismiss: onDismiss, listPrompt: $listPrompt)
             .frame(width: max(width, 0))
             // Where the reader zooms out of and back into.
-            .matchedTransitionSource(id: zoomSource, in: zoom) { $0.clipShape(Capsule()) }
+            .matchedTransitionSource(id: zoomSource, in: zoom) {
+                // The bar's capsule (the zoom takes rounded rectangles only).
+                $0.clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.phoneHeight / 2, style: .continuous))
+            }
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .offset(x: dx)
             // Each tab draws its own bar: hidden for the moment before its

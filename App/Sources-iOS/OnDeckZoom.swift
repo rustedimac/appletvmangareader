@@ -8,7 +8,8 @@ import MangaCore
 /// for their Apple Music?"). See docs/ON_DECK.md.
 ///
 /// Apple's own zoom transition (iOS 18) does the motion: the bar is the
-/// source (`matchedTransitionSource`, clipped to its capsule) and the
+/// source (`matchedTransitionSource`, clipped to its capsule
+/// as a rounded rectangle) and the
 /// reader's full-screen cover zooms out of it (`navigationTransition(.zoom)`);
 /// dismissing the cover zooms it back into the bar, however it closes.
 /// What the system doesn't do is here:
