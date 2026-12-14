@@ -226,6 +226,7 @@ final class BookWebSection: NSObject, BookPages {
         table { border-collapse: collapse; }
         td, th { border-color: \(text)55 !important; }
         hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
+        ::highlight(ato-read) { background-color: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
         """
     }
 
@@ -335,6 +336,108 @@ final class BookWebSection: NSObject, BookPages {
     range.setStart(a.startContainer, a.startOffset);
     range.setEnd(b.endContainer, b.endOffset);
     return range.collapsed ? '' : range.toString();
+    """
+}
+
+// MARK: - Read Aloud
+
+extension BookWebSection {
+    /// The first words on a screen page (16 characters, spaces left out)
+    /// and which time they appear in the page's text, so Read Aloud can
+    /// find the sentence they're in (`ReadAloudText`).
+    func readAloudFirstWords(page: Int) async -> (words: String, ordinal: Int)? {
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.firstWordsScript, arguments: [
+            "x": Double(max(0, page)) * Double(viewport.width),
+        ], in: nil, contentWorld: .defaultClient)
+        guard let found = result as? [String: Any], let words = found["words"] as? String,
+              let ordinal = (found["ordinal"] as? NSNumber)?.intValue else { return nil }
+        return (words, ordinal)
+    }
+
+    /// Marks the sentence Read Aloud is reading (the `ordinal`-th time its
+    /// spaceless text appears) and returns the screen page it starts on.
+    func markReadAloud(_ words: String, ordinal: Int) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.markScript, arguments: [
+                  "words": words, "ordinal": ordinal,
+              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
+    }
+
+    func clearReadAloud() {
+        webView.callAsyncJavaScript("if (window.CSS && CSS.highlights) CSS.highlights.delete('ato-read');",
+                                    in: nil, in: .defaultClient, completionHandler: nil)
+    }
+
+    /// The page's text with spaces left out, each character's text node and
+    /// offset beside it; readings (`rt`) skipped, as in search. Kept on the
+    /// page: its text doesn't change when the style does.
+    private static let readAloudIndex = """
+    const atoIndex = () => {
+        if (window.atoRead) return window.atoRead;
+        const nodes = [], offsets = [];
+        let text = '';
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+            const parent = node.parentElement;
+            if (parent && parent.closest('rt, rp, script, style')) continue;
+            const data = node.data;
+            for (let k = 0; k < data.length; k++) {
+                if (/\\s/.test(data[k])) continue;
+                text += data[k];
+                nodes.push(node);
+                offsets.push(k);
+            }
+        }
+        window.atoRead = { text: text, nodes: nodes, offsets: offsets };
+        return window.atoRead;
+    };
+    const atoRange = (R, start, end) => {
+        const r = document.createRange();
+        r.setStart(R.nodes[start], R.offsets[start]);
+        r.setEnd(R.nodes[end - 1], R.offsets[end - 1] + 1);
+        return r;
+    };
+
+    """
+
+    /// The first character on or after the page's left edge (characters
+    /// run along the page strip in order), then the words from there.
+    private static let firstWordsScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return null;
+    const left = (i) => {
+        const rect = atoRange(R, i, i + 1).getClientRects()[0];
+        return rect ? rect.left + window.scrollX : -1;
+    };
+    let lo = 0, hi = n;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (left(mid) + 1 < x) lo = mid + 1; else hi = mid;
+    }
+    if (lo >= n) return null;
+    const words = R.text.substr(lo, 16);
+    let ordinal = 0;
+    for (let at = R.text.indexOf(words); at >= 0 && at < lo; at = R.text.indexOf(words, at + words.length)) ordinal++;
+    return { words: words, ordinal: ordinal };
+    """
+
+    /// Marks the n-th match (the last one if the page has fewer) and
+    /// returns where it starts along the page strip.
+    private static let markScript = """
+    const R = atoIndex();
+    let found = -1, seen = 0;
+    for (let at = R.text.indexOf(words); at >= 0; at = R.text.indexOf(words, at + words.length)) {
+        found = at;
+        if (seen++ === ordinal) break;
+    }
+    if (found < 0 || !words.length) { CSS.highlights.delete('ato-read'); return -1; }
+    const range = atoRange(R, found, found + words.length);
+    CSS.highlights.set('ato-read', new Highlight(range));
+    const rect = range.getClientRects()[0] || range.getBoundingClientRect();
+    return rect.left + window.scrollX;
     """
 }
 

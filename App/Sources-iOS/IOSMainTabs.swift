@@ -89,7 +89,10 @@ struct IOSMainTabs: View {
                 bottom.keyboardShown = false
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.35), value: onDeckShown?.series)
-            .task { DemoReadAloudPlayer.installIfAsked() }
+            .task {
+                DemoReadAloudPlayer.installIfAsked()
+                BookReadAloud.install(model: model)
+            }
             .listNamePrompt($onDeckListPrompt)
             // A reader closing while these tabs are up morphs into the bar.
             .onAppear { OnDeckMorph.shared.hostAppeared() }

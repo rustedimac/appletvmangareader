@@ -10,6 +10,8 @@ import MangaCore
 ///   with the current chapter in the middle, and Previous / Next Chapter.
 /// - **Images** slides up a strip of the book's illustrations, like the
 ///   Pages strip; a tap opens the page a picture is on.
+/// - **Read Aloud** (a speaker) reads the book from the page in view and
+///   becomes Pause while it reads (`BookReadAloud`).
 /// - The **slider** runs over the whole book (`BookScrubber`). While a
 ///   finger is on it a label shows the chapter and percent it would open;
 ///   the book jumps on release.
@@ -22,6 +24,7 @@ struct BookPageBar: View {
     var options: AnyView? = nil
     /// The slider's value while a finger is on it; the book jumps on release.
     @State private var dragging: Double?
+    @Environment(\.featureAccess) private var featureAccess
 
     /// Slider steps: a tenth of a percent of the book.
     static let steps: Double = 1000
@@ -38,6 +41,9 @@ struct BookPageBar: View {
             HStack(spacing: 0) {
                 panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
                 panelButton(.images, symbol: "photo.on.rectangle", label: "Images", id: "book.bar.images")
+                if featureAccess.isUnlocked(.readAloud) {
+                    readAloudButton
+                }
             }
             .font(.body.weight(.semibold))
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
@@ -81,6 +87,23 @@ struct BookPageBar: View {
         .opacity(Self.shows(session) ? 1 : 0)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.bar")
+    }
+
+    private var readAloud: BookReadAloud { .shared }
+
+    /// Read Aloud from the page in view; Pause while it reads this book
+    /// (docs/READ_ALOUD.md).
+    private var readAloudButton: some View {
+        let playing = readAloud.isPlaying(chapter: session.chapter, series: session.series.ref)
+        return Button {
+            if playing { readAloud.pause() } else { readAloud.play(from: session) }
+        } label: {
+            Image(panelName: playing ? "pause.fill" : "speaker.wave.2")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(playing ? "Pause Read Aloud" : "Read Aloud")
+        .accessibilityIdentifier("book.bar.readAloud")
     }
 
     /// Tapping a panel's button again slides it back down, as Pages does.
