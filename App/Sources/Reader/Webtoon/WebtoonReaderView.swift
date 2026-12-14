@@ -32,12 +32,29 @@ import MangaCore
 struct WebtoonReaderView: View {
     let session: ReaderSession
     @Environment(\.imagePipeline) private var pipeline
+    #if os(iOS)
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
+    @State private var ink = WebtoonInk()
+    #endif
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            WebtoonStripRepresentable(session: session, state: StripState(session: session), pipeline: pipeline)
+            stripView
                 .pictureAdjustments(session.settings.picture)
                 .ignoresSafeArea()
+            #if os(iOS)
+            // After the picture controls, so only Night (Invert) touches
+            // the ink (docs/ANNOTATIONS.md).
+            if let annotations, annotations.session != nil {
+                WebtoonInkLayer(ink: ink, annotations: annotations, revision: annotations.revision,
+                                isAnnotating: annotations.isAnnotating, takesInput: annotations.takesInput,
+                                menuPresented: session.isMenuPresented)
+                    .inkFollowsNight(session.settings.picture)
+                    .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+            }
+            #endif
             if session.loadState == .loaded, session.pageCount > 0 {
                 VStack(spacing: 12) {
                     if session.isAutoScrolling {
@@ -57,6 +74,15 @@ struct WebtoonReaderView: View {
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.webtoon")
+    }
+
+    @ViewBuilder
+    private var stripView: some View {
+        #if os(iOS)
+        WebtoonStripRepresentable(session: session, state: StripState(session: session), pipeline: pipeline, ink: ink)
+        #else
+        WebtoonStripRepresentable(session: session, state: StripState(session: session), pipeline: pipeline)
+        #endif
     }
 }
 
@@ -89,9 +115,16 @@ private struct WebtoonStripRepresentable: UIViewRepresentable {
     let session: ReaderSession
     let state: StripState
     let pipeline: any ImageLoading
+    #if os(iOS)
+    var ink: WebtoonInk?
+    #endif
 
     func makeCoordinator() -> WebtoonStripController {
-        WebtoonStripController(session: session, pipeline: pipeline)
+        let controller = WebtoonStripController(session: session, pipeline: pipeline)
+        #if os(iOS)
+        controller.ink = ink
+        #endif
+        return controller
     }
 
     func makeUIView(context: Context) -> WebtoonContainerView {

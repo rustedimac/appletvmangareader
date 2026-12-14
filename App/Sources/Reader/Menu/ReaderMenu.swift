@@ -1381,7 +1381,7 @@ private struct BookmarkListPane: View {
                     noteTarget = BookmarkNoteTarget(bookmark: bookmark)
                 }
             }
-            Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark) }
+            Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark, undoable: true) }
         }
     }
 }

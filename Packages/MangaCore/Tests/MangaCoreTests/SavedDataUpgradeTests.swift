@@ -180,10 +180,59 @@ enum SavedFormats {
         // to `categoryLevels`. Built on the untracked fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-09-content-levels",
-        // Adds `showsProgressStrip` to reader settings (iPhone/iPad: the
-        // always-on chapter progress bar). Built on the content-levels
+        // Adds the Home layout's `seeAllLayout` (See All as a list, John
+        // 2026-12-08), and Server Name Off where "On Cover" was (removed
+        // that day). Built on the content-levels fixture.
+        "appstate-v1-2026-12-12-see-all-list",
+        // Adds the shared `contentRules`' `adultCategories` (a library
+        // marked Adult in Content & PIN). Built on the see-all-list
+        // fixture.
+        "appstate-v1-2026-12-12-adult",
+        // Adds browse's `showsFavoriteMark` (Show Favorite Mark: a heart on
+        // favorites' posters, saved only when off). Built on the adult
+        // fixture.
+        "appstate-v1-2026-12-13-favorite-mark",
+        // Adds `serverAddedAt` and `latestChapterAt` to series summaries
+        // (the Newly Added and Newly Updated sorts of Favorites and Lists)
+        // on a favorite and a listed series. Built on the favorite-mark
+        // fixture.
+        "appstate-v1-2026-12-12-server-dates",
+        // Adds a favorite's saved `facts` and a smart list (`rules`).
+        // Built on the server-dates fixture.
+        "appstate-v1-2026-12-13-smart-lists",
+        // Adds Start Reading's skipsFinished, the profile's default (Settings >
+        // Lists) and one list's own. Built on the smart-lists fixture.
+        "appstate-v1-2026-12-13-start-reading",
+        // Adds `direction` and `seriesDirections` to book settings (Book
+        // Direction default and each series' own). Built on the
+        // start-reading fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-book-direction",
+        // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
+        // on the book-direction fixture.
+        "appstate-v1-2026-12-13-book-dim-pictures",
+        // Adds Random to the Favorites sort, with its shuffle `seed`. Built
+        // on the book-dim-pictures fixture.
+        "appstate-v1-2026-12-13-favorites-random",
+        // Adds the reader background `automatic` (white or black with the
+        // app's look) as the Kid profile's default. Built on the
+        // favorites-random fixture.
+        "appstate-v1-2026-12-14-background-automatic",
+        // Adds the book theme's `automaticTheme` and its `lightTheme` (Sepia)
+        // to bookSettings. Built on the background-automatic fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-14-book-theme-automatic",
+        // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
+        // by Volume on series pages). Built on the book-theme-automatic
         // fixture, so the newest covers everything.
-        "appstate-v1-2026-12-12-progress-strip",
+        "appstate-v1-2026-12-13-group-by-volume",
+        // Adds `chapterLayout` and `seriesChapterLayout` to browse (Chapter
+        // Layout: chapters as a grid of covers). Built on the group-by-volume
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-chapter-layout",
+        // Adds `showsProgressStrip` to reader settings (iPhone/iPad: the
+        // always-on chapter progress bar). Built on the chapter-layout
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-progress-strip",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -216,6 +265,8 @@ enum SavedFormats {
         "profileData.*.readingLists.lists[].items[].ref",
         "profileData.*.readingLists.lists[].items[].ref.serverID",
         "profileData.*.readingLists.lists[].items[].ref.seriesID",
+        // A smart list rule is known by the field it looks at.
+        "profileData.*.readingLists.lists[].rules.rules[].field",
         "profileData.*.readingLists.series.*.ref", "profileData.*.readingLists.series.*.ref.serverID",
         "profileData.*.readingLists.series.*.ref.seriesID",
         // Where the profile is: without these there is no position.
@@ -242,6 +293,9 @@ enum SavedFormats {
         // dropped: the series follows the default again (a view choice,
         // not data).
         "profileData.*.browse.seriesBookmarksSection.*",
+        // Likewise a series' chapter layout (Grid or List) this build doesn't
+        // know: the series shows the default layout again.
+        "profileData.*.browse.seriesChapterLayout.*",
         // A recent search of a kind this build doesn't know is skipped: the
         // list is a convenience, and the rest of it stays.
         "profileData.*.search.recents[].kind",
@@ -289,6 +343,21 @@ final class SavedDataUpgradeTests: XCTestCase {
         }
     }
 
+    /// A profile that fails to load is read field by field. One broken
+    /// field must cost only that field: every other field of the newest
+    /// snapshot comes back (reading lists, release and search choices too).
+    func testDamagedProfileKeepsEveryOtherField() throws {
+        let json = try XCTUnwrap(SavedJSON.parse(SavedJSON.load(SavedFormats.newestAppState)) as? [String: Any])
+        let profiles = try XCTUnwrap(json["profileData"] as? [String: Any])
+        var profile = try XCTUnwrap(profiles.values.compactMap { $0 as? [String: Any] }.max { $0.count < $1.count })
+        profile["favorites"] = "not a list"
+        let salvaged = try JSONDecoder().decode(SalvagedProfileData.self, from: SavedJSON.data(profile)).data
+        let back = try XCTUnwrap(SavedJSON.parse(JSONEncoder().encode(salvaged)) as? [String: Any])
+        for key in profile.keys where key != "favorites" {
+            XCTAssertFalse(back[key] == nil || back[key] is NSNull, "\(key) is dropped when another field is damaged")
+        }
+    }
+
     /// The newest snapshot names everything stored today, field by field.
     func testNewestAppStateKeepsEverything() throws {
         let (s, outcome) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
@@ -332,7 +401,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
-        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .random, ascending: true, seed: 8675310))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
         XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
         XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
@@ -356,6 +425,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(browse.home.serverRows, .perServer)
         XCTAssertEqual(browse.home.hidden, [.newlyAdded])
         XCTAssertEqual(browse.home.order.first, .favorites)
+        XCTAssertEqual(browse.home.seeAllLayout, .list)
+        XCTAssertEqual(browse.home.serverLabel, .off)
         XCTAssertEqual(browse.gridDensity, .large)
         XCTAssertEqual(browse.posterCaption, .progress)
         XCTAssertFalse(browse.showsProgressPercent)
@@ -485,7 +556,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
         let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-09-content-levels"))
         XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, true)
-        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-progress-strip"))
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-progress-strip"))
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, false)
         XCTAssertTrue(new.readerSettings(for: lantern, profile: me).showsProgressStrip)
     }
@@ -556,6 +627,83 @@ final class SavedDataUpgradeTests: XCTestCase {
         }
     }
 
+    /// The server dates on a saved series (Newly Added, Newly Updated)
+    /// come back after a restart: the summary's own decoder reads them.
+    func testSeriesServerDatesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-server-dates"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let favorite = try XCTUnwrap(data.favorites.first { $0.series.ref.seriesID == "12" })
+        XCTAssertEqual(favorite.series.serverAddedAt, Date(timeIntervalSinceReferenceDate: 780_000_000))
+        XCTAssertEqual(favorite.series.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_000_000))
+        let listed = try XCTUnwrap(data.readingLists?.series["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|31"])
+        XCTAssertEqual(listed.serverAddedAt, Date(timeIntervalSinceReferenceDate: 781_000_000))
+        XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
+    }
+
+    /// A smart list's rules and the details saved with a favorite come
+    /// back after a restart.
+    func testSmartListsSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let list = try XCTUnwrap(data.readingLists?.lists.first { $0.name == "Mysteries" })
+        XCTAssertTrue(list.isSmart)
+        XCTAssertEqual(list.rules?.limit, 25)
+        XCTAssertEqual(list.rules?.rules.map(\.summary), ["Genre is Mystery", "Rating at least 4"])
+        let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
+        XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
+                                          language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
+    /// Automatic, the reader background new installs start on, comes back
+    /// after a restart, and the Black and White saved before it stay as
+    /// saved (only a missing value starts on Automatic).
+    func testReaderBackgroundAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001", kid = "0E5B8C3A-2222-4A7B-9C3D-000000000002"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        XCTAssertEqual(state.profileData[kid]?.defaultReaderSettings.background, .automatic)
+        XCTAssertEqual(state.profileData[me]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        XCTAssertEqual(before.profileData[kid]?.defaultReaderSettings.background, .white)
+        XCTAssertEqual(before.profileData[me]?.defaultReaderSettings.background, .black)
+    }
+
+    /// A book theme set to Automatic (Sepia while light) comes back after a
+    /// restart; book settings saved before it keep their fixed theme.
+    func testBookThemeAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-theme-automatic"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertTrue(book.automaticTheme)
+        XCTAssertEqual(book.lightTheme, .sepia)
+        XCTAssertEqual(book.theme(appIsDark: true), .dark)
+        XCTAssertEqual(book.theme(appIsDark: false), .sepia)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        let saved = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertFalse(saved.automaticTheme)
+        XCTAssertEqual(saved.theme(appIsDark: true), .sepia)
+    }
+
+    /// Favorites in Random order keep their shuffle after a restart.
+    func testFavoritesRandomSurvivesARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-favorites-random"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .random, ascending: true, seed: 8675310))
+    }
+
+    /// Start Reading's choices (Settings > Lists and a list's own) come back
+    /// after a restart.
+    func testStartReadingChoicesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-start-reading"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertFalse(state.readingListDefaultSkipsFinished(profile: me))
+        let lists = state.readingLists(profile: me)
+        let rainy = try XCTUnwrap(lists.first { $0.name == "Rainy Day Rereads" })
+        XCTAssertEqual(rainy.skipsFinished, true)
+        XCTAssertTrue(state.readingListSkipsFinished(rainy.id, profile: me))
+        let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
+        XCTAssertFalse(state.readingListSkipsFinished(other.id, profile: me), "follows the profile's default")
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -563,9 +711,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (state, _) = try decodeState(data)
         // A library's level reaches a filter from `ContentRules` for one
         // server at a time; it's never saved in the filter itself.
+        // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
+        // only in memory (not in its `CodingKeys`); the check below shows
+        // nothing new is written.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
-                          "ContentFilter.mildCategoryLevels"])
+                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
@@ -583,12 +734,14 @@ final class SavedDataUpgradeTests: XCTestCase {
         // v2 adds a server's `alternateURLs` (#34), v3 the levels every
         // profile shares (`contentRules`), v4 the libraries set to Not
         // Tracked (`contentRules.untrackedCategories`), v5 the Not on Home
-        // and Blurred levels (`genreLevels`, `tagLevels`, #284). Only the
+        // and Blurred levels (`genreLevels`, `tagLevels`, #284), v6 the
+        // libraries marked Adult (`contentRules.adultCategories`). Only the
         // newest has to cover every field.
-        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3", "shared-servers-v4", "shared-servers-v5"] {
+        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3", "shared-servers-v4", "shared-servers-v5",
+                     "shared-servers-v6"] {
             try checkFormat(name, as: SharedServerDirectory.self,
                             required: ["servers[].id", "servers[].kind", "servers[].baseURL"],
-                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v5",
+                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v6",
                             // Servers for one profile only never join the directory.
                             neverWritten: ["ServerConfig.onlyForProfileID",
                                            "ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
@@ -609,6 +762,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(v5.contentRules?.filter.level(ofTag: "Spoilers"), .offHome)
         XCTAssertEqual(v5.contentRules?.level(ofCategory: "4", server: UUID(uuidString: F.kavitaID)!), .coverBlurred)
         XCTAssertEqual(v5.contentRules?.untrackedCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["4"])
+        XCTAssertEqual(v5.contentRules?.adultCategoryIDs(server: UUID(uuidString: F.kavitaID)!), [], "none marked before Adult existed")
+        let v6 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v6"))
+        XCTAssertEqual(v6.contentRules?.adultCategoryIDs(server: UUID(uuidString: F.kavitaID)!), ["5"])
         let v2 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v2"))
         XCTAssertNil(v2.contentRules)
         XCTAssertEqual(v2.servers.first?.alternateURLs, [URL(string: "https://manga.example.com/kavita")!])
@@ -710,7 +866,8 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// version (`backup-v3`) brings back everything, and older ones
     /// (`backup-v1`, from before Home's Continue Reading style, with
     /// Continue Reading as posters; `backup-v2`, from before sparse series
-    /// reader settings) everything they hold.
+    /// reader settings) everything they hold. All three predate See All's
+    /// list and the removal of "On Cover", which the newest state has.
     func testBackupRestoresIntoAFreshInstall() throws {
         // v1 and v2 predate sparse series reader settings and lack the
         // newest fixture's second series override; v3 was exported from it.
@@ -743,6 +900,10 @@ final class SavedDataUpgradeTests: XCTestCase {
                     XCTAssertEqual(override, before.readerOverrides[key], "\(name) \(key)")
                 }
                 var expected = before.browse?.home
+                // Every backup predates See All's list (2026-12-08), and
+                // their "On Cover" server name reads as Under Title.
+                expected?.seeAllLayout = .grid
+                expected?.serverLabel = .underTitle
                 if name == "backup-v1", let restoredHome = after.browse?.home {
                     // Not in a v1 backup: the restored layout keeps the default.
                     XCTAssertEqual(restoredHome.continueReadingStyle, .posters, profile.name)
