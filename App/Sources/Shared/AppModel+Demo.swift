@@ -96,6 +96,9 @@ extension AppModel {
         // `-demoManyTags`: every series has a dozen genres, so the series
         // page's tags wrap to more than one row.
         if args.contains("-demoManyTags") { SampleLibraryServer.manyTags = true }
+        // `-demoChapterGrid`: series pages start with their chapters as a
+        // grid of covers (Chapter Layout: Grid).
+        if args.contains("-demoChapterGrid") { updateBrowse { $0.chapterLayout = .grid } }
     }
 
     private func seedDemoOnDeck(server: ServerConfig, asBook: Bool) async {
