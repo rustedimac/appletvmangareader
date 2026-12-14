@@ -2,9 +2,9 @@ import XCTest
 
 /// Settings > About > Acknowledgements on iPhone and iPad: the credits for
 /// iOS (the dictionary's own credits sit under Dictionary Sources), each
-/// credit one card, and a licence page shows its full text. The words come
-/// from Acknowledgements.json, which tools/check_credits.py makes from
-/// docs/CREDITS.md.
+/// credit's rows in a card of their own under its words, and a licence page
+/// shows its full text. The words come from Acknowledgements.json, which
+/// tools/check_credits.py makes from docs/CREDITS.md.
 final class AcknowledgementsIOSUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -29,15 +29,15 @@ final class AcknowledgementsIOSUITests: XCTestCase {
                       "The libarchive licence didn't open:\n\(app.debugDescription)")
     }
 
-    /// Each credit is one card: its words first, then its own rows (a
-    /// licence page, Dictionary Sources, web links), and a gap before the
-    /// next credit. When every credit of a group shared one section, a
-    /// credit's rows sat as square strips between loose text, as close to
-    /// the next credit as to their own (John, 2026-12-14). Measured on
-    /// Stroke order, which has two links and Korean meanings after it.
-    /// Keeps pictures of Dictionary Sources and of the whole page, top to
-    /// bottom, for Screenshots on request (docs/CI.md).
-    func testEachCreditIsOneCard() {
+    /// A credit's rows (a licence page, Dictionary Sources, web links) sit
+    /// right under its words, as one card, with a wider gap before the next
+    /// credit. When every credit of a group shared one section, a credit's
+    /// rows sat as square strips between loose text, as close to the next
+    /// credit as to their own (John, 2026-12-14). Measured on Stroke order,
+    /// which has two links and Korean meanings after it. Keeps pictures of
+    /// Dictionary Sources and of the whole page, top to bottom, for
+    /// Screenshots on request (docs/CI.md).
+    func testCreditRowsSitWithTheirCredit() {
         openAcknowledgements()
         attachScreenshot("Acknowledgements 01")
 
@@ -78,7 +78,7 @@ final class AcknowledgementsIOSUITests: XCTestCase {
         attachScreenshot(String(format: "Acknowledgements %02d end", shot + 1))
 
         XCTAssertGreaterThan(between, inside + 8,
-                             "Stroke order's links are as close to the next credit (\(between) pt) as to their own words (\(inside) pt): a credit should be one card, apart from the next")
+                             "Stroke order's links are as close to the next credit (\(between) pt) as to their own words (\(inside) pt): a credit's rows should sit with it, apart from the next")
     }
 
     private func openAcknowledgements() {
