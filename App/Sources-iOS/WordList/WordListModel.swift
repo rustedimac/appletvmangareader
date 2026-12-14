@@ -46,6 +46,12 @@ final class WordListModel {
         persist()
     }
 
+    /// Undo for Remove.
+    func restore(_ entry: WordListEntry) {
+        list.restore(entry)
+        persist()
+    }
+
     private func persist() {
         guard let owner else { return }
         store?.save(list, profile: owner.profile)

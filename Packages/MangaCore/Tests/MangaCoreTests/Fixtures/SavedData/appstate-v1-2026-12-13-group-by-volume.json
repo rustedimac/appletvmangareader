@@ -755,7 +755,7 @@
         }
       },
       "defaultReaderSettings": {
-        "background": "white",
+        "background": "automatic",
         "brightnessSlide": true,
         "cropBorders": false,
         "direction": "leftToRight",

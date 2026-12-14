@@ -226,9 +226,8 @@ struct DeepLinkView: View {
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
                    startPage: chapter.id == chapterID ? page : nil)
-            // Always dark, like ReaderHost, without flipping the screen
-            // behind the cover.
-            .readerDarkAppearance()
+            // Like ReaderHost: the reader's bars follow the page.
+            .readerKnowsAppLook()
     }
 
     /// The server's summary, with the library id and cover the profile

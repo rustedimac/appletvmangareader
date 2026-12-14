@@ -85,6 +85,20 @@ public struct SmartListField: RawRepresentable, Codable, Hashable, Sendable, Ide
 
     public var isKnown: Bool { Self.known.contains(self) }
 
+    /// Names with a fixed small set (status, age rating): the value picker
+    /// lists them without a search field.
+    public var isPickList: Bool { self == .status || self == .ageRating }
+
+    /// The numbers the rule editor offers for a number field: ratings in
+    /// halves up to 5, and a spread of unread chapter counts.
+    public var numberChoices: [Double] {
+        switch self {
+        case .rating: return stride(from: 0.5, through: 5, by: 0.5).map { $0 }
+        case .unread: return [1, 2, 3, 5, 10, 20, 50, 100]
+        default: return []
+        }
+    }
+
     /// Rating and unread compare numbers; the rest pick from names.
     public var isNumeric: Bool { self == .rating || self == .unread }
 
@@ -100,6 +114,24 @@ public struct SmartListField: RawRepresentable, Codable, Hashable, Sendable, Ide
         case .unread: "Unread Chapters"
         default: rawValue
         }
+    }
+
+    /// What the value picker's search field searches: "Search Genres".
+    public var searchPrompt: String {
+        switch self {
+        case .author: "Search Authors"
+        case .genre: "Search Genres"
+        case .tag: "Search Tags"
+        case .language: "Search Languages"
+        default: "Search"
+        }
+    }
+
+    /// The numbers the rule editor offers, with `current` among them when
+    /// it is a number saved elsewhere (4.2 stays pickable).
+    public func numberChoices(keeping current: Double?) -> [Double] {
+        guard let current, !numberChoices.contains(current) else { return numberChoices }
+        return (numberChoices + [current]).sorted()
     }
 
     /// The comparisons a rule on this field may use, the default first.
@@ -150,13 +182,15 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
     /// The number for Rating or Unread Chapters.
     public var number: Double?
 
+    /// A new number rule starts at the field's first choice, so what its
+    /// picker shows is what the rule says.
     public init(id: UUID = UUID(), field: SmartListField, comparison: SmartListComparison? = nil,
                 values: [String] = [], number: Double? = nil) {
         self.id = id
         self.field = field
         self.comparison = comparison ?? field.comparisons[0]
         self.values = values
-        self.number = number
+        self.number = number ?? field.numberChoices.first
     }
 
     private enum CodingKeys: String, CodingKey { case id, field, comparison, values, number }
@@ -213,6 +247,23 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
         case .ageRating: [facts.ageRating].compactMap { $0 }
         default: []
         }
+    }
+
+    /// The rule switched to another field: its comparison goes back to
+    /// that field's first and what was picked is cleared, since names and
+    /// numbers don't carry over (a number field starts at its first choice).
+    public func switching(to newField: SmartListField) -> SmartListRule {
+        guard newField != field else { return self }
+        return SmartListRule(id: id, field: newField)
+    }
+
+    /// The value part alone, for a rule's row: "Mystery or Thriller", "4",
+    /// or "None" while nothing is picked.
+    public var valueSummary: String {
+        if field.isNumeric {
+            return number.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? "None"
+        }
+        return values.isEmpty ? "None" : values.joined(separator: " or ")
     }
 
     /// "Genre is Mystery or Thriller", for the list's summary line.
@@ -294,6 +345,9 @@ public struct SmartListRules: Codable, Hashable, Sendable {
         if !excluding.isEmpty { rules.append(SmartListRule(field: .genre, comparison: .isNone, values: excluding)) }
         return SmartListRules(match: .all, rules: rules, limit: limit)
     }
+
+    /// The limits the rule editor offers (nil is no limit).
+    public static let limitChoices: [Int?] = [nil, 10, 25, 50, 100, 200]
 
     /// The limit applied to an already sorted list.
     public func limited<T>(_ sorted: [T]) -> [T] {
