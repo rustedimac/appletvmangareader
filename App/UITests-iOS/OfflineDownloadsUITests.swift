@@ -138,13 +138,37 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertFalse(element("series.downloads").exists, "The downloaded line stayed after deleting")
     }
 
-    /// The toolbar's Download menu: Next 5 Unread queues five chapters;
+    /// A tap on the round download button downloads the next unread
+    /// chapters; it then shows the check and a tap opens the choices
+    /// (John, 2026-12-04).
+    func testDownloadButtonTapDownloadsNextUnread() {
+        launch()
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
+        let total = downloadControls.count
+        let button = app.buttons["series.download"]
+        XCTAssertTrue(button.waitForExistence(slow: 10), "No download button beside Continue")
+        XCTAssertEqual(button.value as? String, "Next 5 Unread")
+        button.tap()
+        let wanted = min(5, total)
+        let downloaded = NSPredicate(format: "value == 'downloaded'")
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            self.downloadControls.matching(downloaded).count == wanted
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 60), .completed,
+                       "Expected \(wanted) downloaded, got \(downloadControls.matching(downloaded).count)")
+        expectValue(button, "downloaded")
+        button.tap()
+        XCTAssertTrue(menuItem("series.download.delete", "Delete Downloads").waitForExistence(slow: 5),
+                      "A tap on the check didn't open the choices")
+    }
+
+    /// The series page's download button: Next 5 Unread queues five chapters;
     /// Delete Downloads (confirmed) removes them all.
     func testDownloadMenuNextFiveThenDeleteAll() {
         launch()
         XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
         let total = downloadControls.count
-        app.buttons["series.download"].tap()
+        app.openDownloadMenu()
         let next5 = menuItem("series.download.next5", "Next 5 Unread")
         XCTAssertTrue(next5.waitForExistence(slow: 5), "No Next 5 Unread in the Download menu")
         next5.tap()
@@ -161,7 +185,7 @@ final class OfflineDownloadsUITests: XCTestCase {
                        "Expected \(wanted) downloaded: \(summary.exists ? summary.label : "no downloaded line")")
         expectLabel(containing: "\(wanted) chapters downloaded", summary)
 
-        app.buttons["series.download"].tap()
+        app.openDownloadMenu()
         menuItem("series.download.delete", "Delete Downloads").tap()
         let confirm = app.buttons.matching(identifier: "series.download.deleteConfirm").firstMatch
         XCTAssertTrue(confirm.waitForExistence(slow: 5))

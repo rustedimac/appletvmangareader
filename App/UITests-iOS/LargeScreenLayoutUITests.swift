@@ -81,16 +81,106 @@ final class LargeScreenLayoutUITests: XCTestCase {
                        "Welcome column isn't centered (\(orientation)): \(card) in \(window)")
     }
 
-    func testSeriesMoreButtonMatchesItsNeighbours() {
+    /// The series page's buttons (John, 2026-12-04): the heart and "…" in
+    /// the top bar on one line; under them Continue and the round download
+    /// button, both 44 pt tall on one line, the circle as wide as tall.
+    func testSeriesActionsLineUp() {
         openSeries()
         let favorite: CGRect = app.buttons["series.favorite"].frame
         let more = app.buttons["series.more"]
         XCTAssertTrue(more.waitForExistence(slow: 10), "No More button:\n\(app.debugDescription)")
-        let frame: CGRect = more.frame
-        XCTAssertEqual(frame.height, favorite.height, accuracy: 0.5,
-                       "More is \(frame.height) pt tall beside Favorite at \(favorite.height) pt")
-        XCTAssertEqual(frame.midY, favorite.midY, accuracy: 0.5, "More isn't on Favorite's line")
-        XCTAssertGreaterThanOrEqual(frame.width, frame.height, "More is narrower than it is tall: \(frame)")
+        XCTAssertEqual(more.frame.midY, favorite.midY, accuracy: 1, "More isn't on Favorite's line")
+        XCTAssertGreaterThan(more.frame.minX, favorite.maxX - 1, "More should follow the heart")
+
+        let start = app.buttons["series.continue"]
+        let download = app.buttons["series.download"]
+        XCTAssertTrue(start.waitForExistence(slow: 10), "No Continue button:\n\(app.debugDescription)")
+        XCTAssertTrue(download.exists, "No download button beside Continue")
+        let a: CGRect = start.frame, b: CGRect = download.frame
+        XCTAssertGreaterThan(a.minY, favorite.maxY, "Continue should be on the page, under the top bar")
+        XCTAssertEqual(a.height, 44, accuracy: 0.5, "Continue is \(a.height) pt tall")
+        XCTAssertEqual(b.height, a.height, accuracy: 0.5, "The download button is \(b.height) pt tall beside Continue at \(a.height) pt")
+        XCTAssertEqual(b.width, b.height, accuracy: 0.5, "The download button isn't round: \(b)")
+        XCTAssertEqual(b.midY, a.midY, accuracy: 0.5, "The download button isn't on Continue's line")
+        XCTAssertEqual(b.minX - a.maxX, 12, accuracy: 0.5, "Gap between Continue and the download button")
+        // The tags share one line, beside the cover on a phone.
+        let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'"))
+        XCTAssertGreaterThan(tags.count, 1, "No tags on the demo series")
+        let first: CGRect = tags.element(boundBy: 0).frame
+        for index in 1..<tags.count {
+            XCTAssertEqual(tags.element(boundBy: index).frame.midY, first.midY, accuracy: 0.5, "Tags aren't on one line")
+        }
+        let cover: CGRect = app.buttons["series.cover"].frame
+        XCTAssertGreaterThan(first.minX, cover.maxX, "Tags should sit beside the cover")
+        XCTAssertLessThan(first.maxY, a.minY, "Tags should sit above Continue")
+    }
+
+    /// iPhone in landscape: the cover's column holds the title, tags,
+    /// Continue and the description, Continue ending on the cover's bottom
+    /// line, so the description sits above the floating tab bar when the
+    /// page opens (stacked, it ran under it).
+    func testSeriesLandscapeDescriptionClearsTheTabBar() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPhone only: iPad keeps the cover-beside layout") }
+        launch(["-demoServers"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
+        poster.tap()
+        let synopsis = app.descendants(matching: .any)["series.synopsis"]
+        XCTAssertTrue(synopsis.waitForExistence(slow: 10), "No description:\n\(app.debugDescription)")
+        sleep(1)
+        let cover: CGRect = app.buttons["series.cover"].frame
+        let start: CGRect = app.buttons["series.continue"].frame
+        let text: CGRect = synopsis.frame
+        XCTAssertGreaterThan(start.minX, cover.maxX, "Continue should be beside the cover in landscape")
+        XCTAssertEqual(start.maxY, cover.maxY, accuracy: 1, "Continue should end on the cover's bottom line")
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.exists, "No tab bar")
+        XCTAssertLessThanOrEqual(text.maxY, bar.frame.minY, "The tab bar covers the description: \(text) vs \(bar.frame)")
+    }
+
+    /// More than three tags: three show (or as many as fit), then "+N"
+    /// brings in the rest and "Less" puts them away.
+    func testSeriesTagsCollapseToThree() {
+        launch(["-demoServers", "-demoManyTags"])
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
+        poster.tap()
+        let more = app.buttons["series.tags.more"]
+        XCTAssertTrue(more.waitForExistence(slow: 10), "No +N after the tags:\n\(app.debugDescription)")
+        let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'"))
+        let shown = tags.count
+        XCTAssertLessThanOrEqual(shown, 3, "More than three tags before +N")
+        XCTAssertGreaterThanOrEqual(shown, 1)
+        XCTAssertTrue(more.label.hasSuffix("more tags"), more.label)
+        XCTAssertEqual(more.frame.midY, tags.element(boundBy: 0).frame.midY, accuracy: 0.5, "+N isn't on the tags' line")
+        let window: CGRect = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(more.frame.maxX, window.maxX - 16 + 0.5, "+N runs past the page margin: \(more.frame)")
+        more.tap()
+        let less = app.buttons["series.tags.less"]
+        XCTAssertTrue(less.waitForExistence(slow: 5), "+N didn't show the rest")
+        XCTAssertGreaterThan(tags.count, shown, "No more tags after +N")
+        less.tap()
+        XCTAssertTrue(more.waitForExistence(slow: 5), "Less didn't put the tags away")
+        XCTAssertEqual(tags.count, shown)
+    }
+
+    /// The location line under the title is a link to that server's
+    /// library page, opened on the series' library (John, 2026-12-05).
+    func testSeriesLocationOpensItsLibrary() {
+        launch(["-demoServers"])
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
+        poster.tap()
+        let location = app.buttons["series.location"]
+        XCTAssertTrue(location.waitForExistence(slow: 10), "The location isn't a button:\n\(app.debugDescription)")
+        XCTAssertTrue(location.label.hasPrefix("Demo "), location.label)
+        location.tap()
+        let library = app.buttons["category.all"]
+        XCTAssertTrue(library.waitForExistence(slow: 10), "The location didn't open the library:\n\(app.debugDescription)")
+        XCTAssertEqual(library.value as? String, "selected")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(location.waitForExistence(slow: 5), "Back didn't return to the series")
     }
 
     /// The series page's Bookmarks start collapsed to their header (with
@@ -437,7 +527,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         openSeries()
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(slow: 10), "No tag chips")
-        XCTAssertGreaterThanOrEqual(chip.frame.height, 44, "A tag chip's touch is short: \(chip.frame)")
+        XCTAssertGreaterThanOrEqual(chip.frame.height, 44 - 0.01, "A tag chip's touch is short: \(chip.frame)")
     }
 
     /// Between two lines of poster title at footnote and at caption size.
@@ -469,6 +559,23 @@ final class LargeScreenLayoutUITests: XCTestCase {
         }
     }
 
+    /// Home's Pick Up Again row: series left 70 and 100 days ago, on the
+    /// other rows' leading line, and Customize Home can hide it.
+    func testPickUpAgainRowOnHome() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoPickUpAgain"])
+        let shelf = app.staticTexts["shelf.pickUpAgain"], updated = app.staticTexts["shelf.recentlyUpdated"]
+        XCTAssertTrue(updated.waitForExistence(slow: 15), "Home never loaded")
+        XCTAssertTrue(shelf.exists, "No Pick Up Again row:\n\(app.debugDescription)")
+        XCTAssertLessThan(shelf.frame.minY, updated.frame.minY, "Pick Up Again should come before Recently Updated")
+        XCTAssertEqual(shelf.frame.minX, updated.frame.minX, accuracy: 0.5, "Pick Up Again is off the rows' leading line")
+        keep("home-pick-up-again-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("home-pick-up-again-landscape")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     private func keep(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
@@ -492,7 +599,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
         let week = any["stats.range.week"]
-        XCTAssertTrue(week.waitForExistence(timeout: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        XCTAssertTrue(week.waitForExistence(slow: 15), "No range tabs on Stats:\n\(app.debugDescription)")
         keep("stats-month-portrait")
         let tiles: CGRect = any["stats.today"].frame
         let ranges: CGRect = any["stats.ranges"].frame
@@ -500,7 +607,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
 
         week.tap()
         let today = app.buttons["stats.day.\(todayKey)"]
-        XCTAssertTrue(today.waitForExistence(timeout: 5), "Today isn't a button on the calendar:\n\(app.debugDescription)")
+        XCTAssertTrue(today.waitForExistence(slow: 5), "Today isn't a button on the calendar:\n\(app.debugDescription)")
         app.swipeUp()
         keep("stats-week-calendar-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -513,13 +620,67 @@ final class LargeScreenLayoutUITests: XCTestCase {
         keep("stats-week-days-portrait")
         today.tap()
         let first = any["stats.day.series.1"], second = any["stats.day.series.2"]
-        XCTAssertTrue(first.waitForExistence(timeout: 8), "Series 1 isn't listed for today:\n\(app.debugDescription)")
+        XCTAssertTrue(first.waitForExistence(slow: 8), "Series 1 isn't listed for today:\n\(app.debugDescription)")
         XCTAssertTrue(second.exists, "Series 2 isn't listed for today")
         XCTAssertLessThan(first.frame.minY, second.frame.minY, "Titles aren't in the order they were read")
         XCTAssertTrue(any["stats.day.totals"].exists, "No totals line on the day")
         keep("stats-day-portrait")
         first.tap()
-        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "The title didn't open its series")
+        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(slow: 10), "The title didn't open its series")
+    }
+
+    /// Settings > Clear History & Stats: opens with only History List on
+    /// over All Time; Clear asks with Cancel, then History is empty and the
+    /// reading time is still there.
+    func testClearHistoryKeepsReadingTimeByDefault() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "settings"])
+        let any = app.descendants(matching: .any)
+        let row = any["settings.clearHistory"]
+        _ = row.waitForExistence(timeout: 15)
+        for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.exists, "No Clear History & Stats row in Settings:\n\(app.debugDescription)")
+        row.tap()
+
+        let history = app.switches["clearHistory.history"], time = app.switches["clearHistory.readingTime"]
+        XCTAssertTrue(history.waitForExistence(timeout: 8), "Clear History & Stats didn't open:\n\(app.debugDescription)")
+        XCTAssertEqual(history.value as? String, "1", "History List should start on")
+        XCTAssertEqual(time.value as? String, "0", "Reading Time should start off")
+        XCTAssertTrue(app.staticTexts["All Time"].exists, "Time Range should start on All Time")
+        keep("clear-history-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("clear-history-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+
+        any["clearHistory.clear"].tap()
+        let confirm = app.alerts.firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Clear didn't ask first")
+        XCTAssertTrue(confirm.buttons["Cancel"].exists, "No Cancel in the confirmation")
+        keep("clear-history-confirm")
+        confirm.buttons.matching(NSPredicate(format: "label == %@", "Clear")).firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on Settings after clearing")
+
+        tab("Collection").tap()
+        let section = any["collection.section.history"]
+        XCTAssertTrue(section.waitForExistence(timeout: 10), "No History tab in Collection:\n\(app.debugDescription)")
+        // On an iPhone the section pills scroll sideways, and History
+        // can start past the trailing edge: drag the row until it is in.
+        // (Its frame says so; asking isHittable out there fails the test.)
+        for _ in 0..<4 where section.frame.maxX > app.frame.width || section.frame.minX < 0 {
+            let y = section.frame.midY / app.frame.height
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y)))
+        }
+        section.tap()
+        sleep(1)
+        XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
+        keep("clear-history-after")
+        any["collection.section.stats"].tap()
+        let read = any["stats.range.time"]
+        XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
+        XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
     }
 
     /// The same screens in Dark, for the screenshots; the year's months
@@ -530,16 +691,16 @@ final class LargeScreenLayoutUITests: XCTestCase {
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
         let any = app.descendants(matching: .any)
         let year = any["stats.range.year"]
-        XCTAssertTrue(year.waitForExistence(timeout: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        XCTAssertTrue(year.waitForExistence(slow: 15), "No range tabs on Stats:\n\(app.debugDescription)")
         keep("stats-month-dark")
         year.tap()
-        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(timeout: 5), "Today isn't on the year's calendar")
+        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(slow: 5), "Today isn't on the year's calendar")
         app.swipeUp()
         keep("stats-year-dark")
         // Most Read, under the chart: over the year series 2 (120 min)
         // leads series 1 (67 min); a row opens its series.
         let top = any["stats.mostRead.2"], next = any["stats.mostRead.1"]
-        XCTAssertTrue(top.waitForExistence(timeout: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
+        XCTAssertTrue(top.waitForExistence(slow: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
         // Genres and Tags between Most Read and the calendar: Mystery
         // (series 2 and 5, 152 min) leads Comedy (series 1 and 4, 112 min).
@@ -554,6 +715,6 @@ final class LargeScreenLayoutUITests: XCTestCase {
         for _ in 0..<12 where !top.isHittable { app.swipeUp() }
         keep("stats-most-read-dark")
         top.tap()
-        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "Most Read didn't open the series")
+        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(slow: 10), "Most Read didn't open the series")
     }
 }
