@@ -76,6 +76,7 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
     }
     public func authorize(_ request: URLRequest) -> URLRequest { base.authorize(request) }
     public func contentFacets() async throws -> ContentFacets { try await base.contentFacets() }
+    public func people() async throws -> [Person] { try await base.people() }
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         try await base.hiddenSeriesIDs(for: filter)
     }

@@ -554,6 +554,15 @@ public struct AppState: Codable, Hashable, Sendable {
         }
     }
 
+    /// Undo for removing a favorite: it comes back exactly as it was
+    /// (date favorited and sort details included).
+    public mutating func restoreFavorite(_ favorite: Favorite, profile: UUID) {
+        mutateData(profile) { data in
+            data.favorites.removeAll { $0.series.ref == favorite.series.ref }
+            data.favorites.append(favorite)
+        }
+    }
+
     // MARK: Progress
 
     public func progress(_ ref: SeriesRef, profile: UUID) -> SeriesProgress? {
