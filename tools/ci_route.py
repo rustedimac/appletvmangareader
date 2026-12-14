@@ -89,6 +89,14 @@ OFFLINE_AFTER_MIN = 10
 # 2026-12-14 GitHub dropped jobs that had waited 22 to 32 minutes past its
 # 5 ("cancelled" with no runner: MangaCore on #544, #508, #459, #519, #548).
 HOSTED_STALL_MIN = 20
+# A GitHub job dropped this recently (it waited and ended "The job was not
+# acquired by Runner of type hosted"): new tvOS/iOS jobs go to the Mac's
+# line while it's online. On 2026-12-14 GitHub dropped jobs after 15-30
+# minutes with only 1-2 of its 5 runners busy (MangaCore, then tvOS on
+# #462), and the HOSTED_STALL_MIN brake lets go as soon as the dropped job
+# is gone.
+DROP_BRAKE_MIN = 60
+DROPPED = "was not acquired by Runner"
 # The daily run sends its tvOS pieces to the Mac only if they'd start within
 # this many minutes; a longer line would hold the run past the afternoon.
 DAILY_MAC_WAIT_MIN = 45
@@ -174,6 +182,28 @@ def hosted_stalled(hosted_jobs, now):
                for st, c in hosted_jobs)
 
 
+def recently_dropped(drops, now):
+    """drops: completed_at of GitHub jobs that ended with no runner (see
+    load()). True when one ended within DROP_BRAKE_MIN minutes."""
+    return any(_minutes_since(c, now) <= DROP_BRAKE_MIN for c in drops)
+
+
+def _dropped(j, now):
+    """True when j is a GitHub macOS job that ended in the last
+    DROP_BRAKE_MIN minutes because no runner took it. Its annotation says
+    so; a job cancelled by a newer push has none."""
+    labels = j.get("labels") or []
+    if j.get("conclusion") != "cancelled" or j.get("runner_name") or \
+            not any(l.startswith(("macos", "xcode")) for l in labels) or \
+            _minutes_since(j.get("completed_at"), now) > DROP_BRAKE_MIN:
+        return False
+    try:
+        notes = _get(f"check-runs/{j['id']}/annotations?per_page=20")
+    except Exception:
+        return False
+    return any(DROPPED in (a.get("message") or "") for a in notes)
+
+
 def runners_online(token):
     """True/False from GitHub's runner list (needs Administration: read)."""
     runners = _get("actions/runners?per_page=100", token)["runners"]
@@ -182,21 +212,31 @@ def runners_online(token):
 
 
 def load():
-    """({"mac": minutes, "hosted": minutes}, counts, mac_jobs, hosted_jobs):
-    the typical minutes of other runs' macOS jobs still waiting, plus half
-    for those running, and (status, created_at) of each Mac and GitHub job."""
+    """({"mac": minutes, "hosted": minutes}, counts, mac_jobs, hosted_jobs,
+    drops): the typical minutes of other runs' macOS jobs still waiting,
+    plus half for those running, (status, created_at) of each Mac and
+    GitHub job, and completed_at of GitHub jobs dropped with no runner in
+    the last DROP_BRAKE_MIN minutes."""
     me = os.environ.get("GITHUB_RUN_ID", "")
+    now = datetime.datetime.now(datetime.timezone.utc)
     runs = set()
     for status in ("in_progress", "queued", "waiting"):
         for r in _get(f"actions/runs?status={status}&per_page=100")["workflow_runs"]:
             if str(r["id"]) != me:
                 runs.add(r["id"])
+    # Finished runs that may hold a dropped job (it makes the run fail).
+    for r in _get("actions/runs?status=failure&per_page=30")["workflow_runs"]:
+        if _minutes_since(r.get("updated_at"), now) <= DROP_BRAKE_MIN:
+            runs.add(r["id"])
     backlog = {"mac": 0.0, "hosted": 0.0}
     counts = {"mac": 0, "hosted": 0}
     mac_jobs = []
     hosted_jobs = []
+    drops = []
     for rid in runs:
         for j in _get(f"actions/runs/{rid}/jobs?per_page=100")["jobs"]:
+            if j["status"] == "completed" and _dropped(j, now):
+                drops.append(j.get("completed_at"))
             if j["status"] not in ("queued", "in_progress", "waiting"):
                 continue
             labels = j.get("labels") or []
@@ -212,7 +252,7 @@ def load():
             share = 0.5 if j["status"] == "in_progress" else 1.0
             backlog[side] += MINUTES[side][kind] * share
             counts[side] += 1
-    return backlog, counts, mac_jobs, hosted_jobs
+    return backlog, counts, mac_jobs, hosted_jobs, drops
 
 
 def self_test():
@@ -272,6 +312,23 @@ def self_test():
         ([("in_progress", "2026-12-09T11:00:00Z")] * 5, False),             # all 5 taken: jobs queue
         ([("in_progress", "2026-12-09T11:00:00Z"), ("queued", "2026-12-09T11:10:00Z")], True),  # 50 min: short
     ]
+    drop_now = datetime.datetime(2026, 12, 14, 21, 0, tzinfo=datetime.timezone.utc)
+    drop_cases = [
+        ([], False),
+        (["2026-12-14T20:32:52Z"], True),    # #462's tvOS, 27 min ago
+        (["2026-12-14T19:30:00Z"], False),   # 90 min ago: GitHub again
+    ]
+    for drops, want in drop_cases:
+        if recently_dropped(drops, drop_now) != want:
+            bad += 1
+            print(f"FAIL recently_dropped({drops}): want {want}", file=sys.stderr)
+    j = {"conclusion": "cancelled", "runner_name": "x", "labels": ["xcode-27"], "completed_at": "2026-12-14T20:32:52Z"}
+    if _dropped(j, drop_now):  # had a runner: not a drop (no API call made)
+        bad += 1
+        print("FAIL a job that had a runner counted as dropped", file=sys.stderr)
+    if _dropped(dict(j, runner_name="", labels=["self-hosted", MAC_LABEL]), drop_now):
+        bad += 1
+        print("FAIL a Mac job counted as a GitHub drop", file=sys.stderr)
     for jobs, want in stall_cases:
         if hosted_stalled(jobs, stall_now) != want:
             bad += 1
@@ -325,7 +382,7 @@ def self_test():
             or kind_of("iOS app build and smoke tests") != "ios":
         bad += 1
         print("FAIL job names in ci.yml no longer match JOB_NAMES", file=sys.stderr)
-    total = len(cases) + len(online_cases) + len(daily_cases) + len(full_cases) + len(stall_cases) + 4
+    total = len(cases) + len(online_cases) + len(daily_cases) + len(full_cases) + len(stall_cases) + len(drop_cases) + 6
     print(f"{total - bad}/{total} cases pass", file=sys.stderr)
     return 1 if bad else 0
 
@@ -335,10 +392,10 @@ def mac_state():
     whether the Mac is online and whether GitHub is full, as main() and
     --daily need them."""
     try:
-        backlog, counts, mac_jobs, hosted_jobs = load()
+        backlog, counts, mac_jobs, hosted_jobs, drops = load()
     except Exception as e:  # API trouble: GitHub, which is always there
         print(f"Couldn't count running jobs ({e}); everything on GitHub", file=sys.stderr)
-        backlog, counts, mac_jobs, hosted_jobs = {"mac": 10 ** 6, "hosted": 0}, {"mac": 0, "hosted": 0}, [], []
+        backlog, counts, mac_jobs, hosted_jobs, drops = {"mac": 10 ** 6, "hosted": 0}, {"mac": 0, "hosted": 0}, [], [], []
     online, how = None, ""
     token = os.environ.get("CI_RUNNERS_TOKEN", "")
     if token:
@@ -352,8 +409,13 @@ def mac_state():
     print(f"Mac {'online' if online else 'OFF, everything on GitHub'} ({how})", file=sys.stderr)
     print(f"Waiting or running: Mac {counts['mac']} jobs (~{backlog['mac'] / MAC_CAP:.0f} min line), "
           f"GitHub {counts['hosted']} jobs (~{backlog['hosted'] / HOSTED_CAP:.0f} min line)", file=sys.stderr)
-    stalled = hosted_stalled(hosted_jobs, datetime.datetime.now(datetime.timezone.utc))
-    if stalled:
+    now = datetime.datetime.now(datetime.timezone.utc)
+    stalled = hosted_stalled(hosted_jobs, now)
+    if recently_dropped(drops, now):
+        stalled = True
+        print(f"GitHub dropped a job with no runner in the last {DROP_BRAKE_MIN} min: "
+              f"{'new jobs join the Mac line' if online else 'Mac off, GitHub anyway'}", file=sys.stderr)
+    elif stalled:
         print(f"GitHub short of runners (a job waiting {HOSTED_STALL_MIN}+ min): "
               f"{'new jobs join the Mac line' if online else 'Mac off, GitHub anyway'}", file=sys.stderr)
     return backlog, counts, online, how, stalled

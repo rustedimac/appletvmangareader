@@ -11,3 +11,4 @@ FavoriteMarkUITests
 SearchFlowUITests
 OnDeckMorphUITests
 BrowseBarUITests
+BookPictureZoomUITests
