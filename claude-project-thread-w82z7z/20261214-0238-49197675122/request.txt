@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SearchFlowUITests ReportedIssuesUITests/testSearchFieldShowsRightAway IPadTabMenuUITests BrowseBarUITests
+Commit: dd8686c9ba509a5be62afd32d97b2a96edf2a0c6
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49197675122
+Tests passed: no (exit 65)
