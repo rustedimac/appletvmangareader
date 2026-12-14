@@ -159,6 +159,33 @@ private extension View {
     }
 }
 
+/// The ground of a reading link's loading and error pages: the page color
+/// and bar scheme the reader will open with (the series' Background, with
+/// Automatic resolved against the app's look), so the reader takes over
+/// with no change of color.
+private struct ReadLinkGround: ViewModifier {
+    let ref: SeriesRef
+
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        Ground(background: model.readerSettings(for: ref).background, content: content)
+            .readerKnowsAppLook()
+    }
+
+    private struct Ground: View {
+        let background: ReaderBackground
+        let content: Content
+        @Environment(\.appIsDark) private var appIsDark
+
+        var body: some View {
+            content
+                .background { background.color(appIsDark: appIsDark).ignoresSafeArea() }
+                .readerChrome(light: background.resolved(appIsDark: appIsDark) == .white)
+        }
+    }
+}
+
 /// Loads the series behind a link, then shows its detail page or opens the
 /// reader on the linked chapter. Menu goes back to where the app was.
 struct DeepLinkView: View {
@@ -181,20 +208,16 @@ struct DeepLinkView: View {
                     .modalExit(identifier: "deepLink.close") { dismiss() }
                 if case .read = link {
                     // The On Deck cover is clear (the reader draws its own
-                    // black), so the error page needs its own ground too.
-                    message
-                        .background { Color.black.ignoresSafeArea() }
-                        .environment(\.colorScheme, .dark)
+                    // page), so the error page needs its own ground too.
+                    message.modifier(ReadLinkGround(ref: link.ref))
                 } else {
                     message
                 }
             } else if case .read = link {
-                // Dark from the first frame, like the reader it opens: on
-                // the system background it flashed white first (and in the
-                // On Deck card it read as a white card).
-                loading
-                    .background { Color.black.ignoresSafeArea() }
-                    .environment(\.colorScheme, .dark)
+                // The reader's own page color and bars from the first
+                // frame: on the system background it flashed white first
+                // (and in the On Deck card it read as a white card).
+                loading.modifier(ReadLinkGround(ref: link.ref))
             } else {
                 loading
             }

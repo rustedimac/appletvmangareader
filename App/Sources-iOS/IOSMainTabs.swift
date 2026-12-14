@@ -100,7 +100,7 @@ struct IOSMainTabs: View {
                 if route.growsFromOnDeck {
                     // Grows out of the bar (`OnDeckMorph`): the cover is
                     // clear so the app shows around the card; the reader and
-                    // its loading screen draw their own black.
+                    // its loading screen draw their own page color.
                     DeepLinkView(link: route.link)
                         .presentationBackground(.clear)
                         .onAppear { OnDeckMorph.shared.coverAppeared() }

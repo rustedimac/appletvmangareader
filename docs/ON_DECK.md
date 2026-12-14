@@ -56,7 +56,7 @@ is one rounded card, shaped by MangaCore `OnDeckCard` at each `progress`
   open pauses the card instead of making it jump to its end.
 
 **Opening** (a tap on the bar; a series that asks for the PIN opens as
-before): the reader's cover comes up with no slide and a clear background; the reader's loading screen is black from the first
+before): the reader's cover comes up with no slide and a clear background; the reader's loading screen has the page color the reader opens with (its Background, Automatic resolved against the app) from the first
 frame (on the system background it read as a white card); its view is drawn as the card (a transform and a
 rounded mask on the cover's view, removed at the end), live, growing out of
 the bar.
