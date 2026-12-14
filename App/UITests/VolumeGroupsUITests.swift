@@ -43,6 +43,12 @@ final class VolumeGroupsUITests: XCTestCase {
         snapshot("tv-volumes-light-end")
     }
 
+    func testVolumesInLight() {
+        launch(["-uiTestingAppearance", "light"])
+        focus(app.buttons["chapter.7-2"])
+        snapshot("tv-volumes-light-pinned")
+    }
+
     func testVolumesInDark() {
         launch(["-uiTestingAppearance", "dark"])
         focus(app.buttons["chapter.7-2"])
