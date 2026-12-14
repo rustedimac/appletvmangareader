@@ -136,8 +136,11 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         }
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
-        // On glass the system picks the label's vibrancy over the page.
-        .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+        // The page's scheme's label (`readerChrome`): on glass the system
+        // picks its vibrancy over the page; without glass (iOS 18) the
+        // material follows the same scheme, so dark text sits on a light
+        // material over a white page, never white on white.
+        .foregroundStyle(.primary)
         .transition(.opacity)
     }
 
@@ -733,6 +736,8 @@ struct ReaderPageSlider: View {
                 Capsule().fill(AppColor.progress)
                     .frame(width: rtl ? geo.size.width - inset - x : x - inset, height: Self.track)
                     .offset(x: rtl ? x : inset)
+                // White in both schemes, like the system slider's thumb;
+                // the shadow keeps its edge over a light bar.
                 Circle().fill(.white)
                     .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                     .frame(width: size, height: size)
