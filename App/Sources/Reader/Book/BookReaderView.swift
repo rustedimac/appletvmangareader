@@ -54,6 +54,17 @@ struct BookReaderView: View {
         let page = "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
         return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
     }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Close, swipe down or ⌘W. Left On Deck, the book closes into the bar
+    /// (docs/ON_DECK.md).
+    private func closeBook() {
+        session?.close()
+        if OnDeckMorph.shared.closeReader(series: series.ref, model: model, drag: closeDrag,
+                                          reduceMotion: reduceMotion, dismiss: { dismiss() }) { return }
+        dismiss()
+    }
     #endif
 
     var body: some View {
@@ -79,7 +90,7 @@ struct BookReaderView: View {
                     }
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
-                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil) { session.close(); dismiss() }
+                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil) { closeBook() }
                     .ignoresSafeArea()
                     #endif
             } else if unsupported {
@@ -98,7 +109,7 @@ struct BookReaderView: View {
                 ReaderTouchChrome(title: session.currentTOCEntry?.title ?? session.chapter.title,
                                   subtitle: series.title,
                                   subtitleDetail: pageLabel(session),
-                                  onClose: { session.close(); dismiss() },
+                                  onClose: { closeBook() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: {
                                                                 if $0 { session.panel = nil }
@@ -126,7 +137,7 @@ struct BookReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
-                                     onClose: { session?.close(); dismiss() })
+                                     onClose: { closeBook() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
@@ -178,6 +189,12 @@ struct BookReaderView: View {
             }
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start)
             session = s
+            #if os(iOS)
+            // A swipe that closes into On Deck skips its slide off the screen.
+            closeDrag.morphsOnClose = { [weak s, model = self.model] in
+                s?.goesOnDeckOnClose == true && OnDeckMorph.shared.canMorph(model: model)
+            }
+            #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
             }, onStick: { _, _ in })

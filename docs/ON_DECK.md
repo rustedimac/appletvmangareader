@@ -31,6 +31,52 @@ viewer to the bottom row right above the menu in a widget form."
   closed, Continue Reading is the list of everything started.
 - Apple TV: not for now (John, 2026-12-05). Its readers don't record entries.
 
+## Opening from and closing into the bar (`OnDeckMorph`)
+
+Like Music's mini player and its full player (John, 2026-12-13, with a
+recording of Music as the reference; it replaced a genie close). The reader
+is one rounded card, shaped by MangaCore `OnDeckCard` at each `progress`
+(0 the bar, 1 the whole reader):
+
+- The card's top moves between the bar's and the screen's; its sides lag
+  behind (`sideLag`), so it rises out of the bar before it widens, and
+  narrows onto the bar as it lands. Corners go from the bar's capsule to
+  the screen's.
+- The reader inside keeps its shape: scaled to the card's width and pinned
+  to its top, so a short card shows the reader's top.
+- The bar fades out between a tenth and half of the way (and back in over
+  the same stretch on the way back, so it is whole before the card lands and
+  the page behind doesn't show through its text for long). The reader in the card shows only from a quarter of the way
+  and fully from just past half (`readerOpacity`): on the way back it is
+  gone while the card is still well above the bar's size, so no squeezed
+  ghost of the reader's top bar sits over the bar as it lands.
+- The motion is a spring (`OnDeckCard.spring`, 0.7 s response, 0.88
+  damping: most of the way in about 0.4 s, settled by 1.2 s), stepped once a
+  screen frame. A frame counts at most a 30th of a second, so a busy first
+  open pauses the card instead of making it jump to its end.
+
+**Opening** (a tap on the bar; a series that asks for the PIN opens as
+before): the reader's cover comes up with no slide and a clear background; the reader's loading screen has the page color the reader opens with (its Background, Automatic resolved against the app) from the first
+frame (on the system background it read as a white card); its view is drawn as the card (a transform and a
+rounded mask on the cover's view, removed at the end), live, growing out of
+the bar.
+
+**Closing** into On Deck (Close, swipe down or right, ⌘W, in the image
+readers and the book reader): the reader, bars and all, is pictured as it
+is on screen and dismissed at once with no slide; the picture is drawn as
+the card in a pass-through window over the app and shrinks onto the bar,
+which appears in place without its slide up.
+
+- After a swipe to close it starts from where the finger left the reader
+  (`ReaderCloseDrag.visualFrame`), with no slide off the screen first
+  (`ReaderCloseDrag.morphsOnClose`).
+- **Reduce Motion:** nothing moves: the reader opens with the system's
+  presentation, and on close the picture fades out while the bar fades in
+  (0.25 s).
+- A close that doesn't leave it On Deck (end of the last chapter, On Deck
+  off, a Hidden series) closes as before. With no bar to aim at, a
+  cross-fade.
+
 ## Where it sits
 
 - **iPhone** (and iPad in Split View, which has the system tab bar): as wide
@@ -104,4 +150,4 @@ alone, so the title stays readable. `-demoReadAloud` installs a stand-in for tes
 
 - `-demoOnDeck` puts Demo Kavita's series 1, chapter 3 On Deck; `-demoOnDeck epub`
   marks it an EPUB. UI tests start with nothing On Deck (in-memory store).
-- MangaCore `OnDeckTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-67.
+- MangaCore `OnDeckTests` and `OnDeckCardTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-67 and IOS-72.
