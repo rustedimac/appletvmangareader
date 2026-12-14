@@ -44,10 +44,11 @@ is one rounded card, shaped by MangaCore `OnDeckCard` at each `progress`
   the screen's.
 - The reader inside keeps its shape: scaled to the card's width and pinned
   to its top, so a short card shows the reader's top.
-- The bar fades out over the first third (and in over the last third on the
-  way back). The reader in the card is all there from about half way and
-  gone by an eighth (`readerOpacity`), before the card is down to the bar's
-  size, so no squeezed ghost of the reader's bars sits over the bar.
+- The bar fades out over the first half (and in over the last half on the
+  way back). The reader in the card shows only from a quarter of the way
+  and fully from just past half (`readerOpacity`): on the way back it is
+  gone while the card is still well above the bar's size, so no squeezed
+  ghost of the reader's top bar sits over the bar as it lands.
 - The motion is a spring (`OnDeckCard.spring`, 0.7 s response, 0.88
   damping: most of the way in about 0.4 s, settled by 1.2 s), stepped once a
   screen frame. A frame counts at most a 30th of a second, so a busy first
