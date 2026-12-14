@@ -538,6 +538,7 @@ final class AppModel {
         let favorite = !state.isFavorite(series.ref, profile: profile)
         let old = state.favorites(profile: profile).first { $0.series.ref == series.ref }
         update { $0.setFavorite(series, favorite, profile: profile) }
+        Haptics.stateChanged()
         if let old, !favorite {
             offerUndo("Removed from Favorites") { [weak self] in
                 self?.update { $0.restoreFavorite(old, profile: profile) }
