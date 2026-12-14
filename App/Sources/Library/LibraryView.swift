@@ -48,7 +48,11 @@ private struct LibraryRootBar: ViewModifier {
         content
             .browseBar("Library", showsActions: !model.isGuest) {
                 NavigationLink {
+                    #if os(iOS)
+                    IOSServersPage()
+                    #else
                     ServersPage()
+                    #endif
                 } label: {
                     Label("Add or Remove Servers", panelImage: "server.rack")
                 }

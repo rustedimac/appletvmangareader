@@ -34,13 +34,18 @@ final class SettingsSwitchStabilityUITests: XCTestCase {
     }
 
     func testSettingsSubpageSwitchesKeepRowsAboveInPlace() {
-        for page in ["settings.readerDefaults", "settings.customizeHome", "settings.downloads", "settings.addServer"] {
+        // Add Server is on the Servers page (Settings > Servers > Add Server).
+        for path in [["settings.readerDefaults"], ["settings.customizeHome"], ["settings.downloads"],
+                     ["settings.servers", "settings.addServer"]] {
             openSettings()
-            guard open(page) else { continue }
+            guard path.allSatisfy({ open($0) }) else { continue }
+            let page = path.last ?? ""
             let flipped = checkSwitches(page: page)
             XCTAssertFalse(flipped.isEmpty, "\(page): no switches found:\n\(app.debugDescription)")
-            app.backButton().tap()
-            sleep(1)
+            for _ in path {
+                app.backButton().tap()
+                sleep(1)
+            }
         }
     }
 

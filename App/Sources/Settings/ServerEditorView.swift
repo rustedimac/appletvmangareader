@@ -19,6 +19,9 @@ struct ServerEditorView: View {
     #endif
 
     let editing: ServerConfig?
+    /// The type a new server starts on (Settings > Folders' Add Folder
+    /// starts on a folder).
+    var kind: ServerKind? = nil
     @State private var draft = ServerDraft(kavitaMethod: .password)
     @State private var loaded = false
     @State private var test: TestState = .idle
@@ -531,6 +534,7 @@ struct ServerEditorView: View {
     private func load() {
         guard !loaded else { return }
         loaded = true
+        if editing == nil, let kind { draft.switchKind(to: kind) }
         if editing == nil, let prefill = UITestingSeed.serverEditorPrefill {
             // Stands in for a paste, which the simulator can't do.
             draft.kind = prefill.kind

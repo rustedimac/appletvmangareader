@@ -47,14 +47,14 @@ struct BrowseSettingsView: View {
                 SettingsFooter("Turn a row off to hide it. Tap Edit to change the order.")
             }
 
+            // No footers that restate the rows (John 2026-12-06, "no repeats";
+            // the Look update's Customize Home frame).
             Section {
                 SettingsPicker("Continue Reading", selection: binding(\.home.continueReadingStyle),
                                options: ContinueReadingStyle.allCases, systemImage: "book") { $0.title }
                     .accessibilityIdentifier("homeLayout.continueStyle")
             } header: {
                 SettingsHeader("Row Style")
-            } footer: {
-                SettingsFooter(Self.continueStyleFootnote)
             }
 
             Section {
@@ -160,10 +160,11 @@ struct BrowseSettingsView: View {
         .formStyle(.grouped)
         .formRowTrailingLine()
         .iPadReadingFormColumn()
-        // Small, like every page pushed from Settings (`SettingsTitleMode`):
-        // a large title here opened small and jumped on scroll.
+        // The small bar title, like every page pushed from Settings
+        // (`SettingsTitleMode`, John 2026-12-08), and the same end fade.
         .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
         .navigationBarTitleDisplayMode(.inline)
+        .pushedPageEndFade()
         .toolbar { EditButton() }
         .accessibilityIdentifier("settingsPage.form")
     }

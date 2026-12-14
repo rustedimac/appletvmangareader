@@ -22,6 +22,9 @@ enum ProfileColors {
 
 /// A rounded-square avatar with the profile's symbol on its color.
 struct ProfileAvatarView: View {
+    /// The corner radius as a share of the side.
+    static let cornerFraction: CGFloat = 0.18
+
     let symbol: String
     let colorIndex: Int
     var size: CGFloat = 200
@@ -39,7 +42,7 @@ struct ProfileAvatarView: View {
     }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
+        RoundedRectangle(cornerRadius: size * Self.cornerFraction, style: .continuous)
             .fill(ProfileColors.color(colorIndex).gradient)
             .frame(width: size, height: size)
             .overlay {
