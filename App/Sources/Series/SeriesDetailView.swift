@@ -41,7 +41,9 @@ private struct SeriesDetailContent: View {
 
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
-    @State private var newestFirst = false
+    /// The chapter order for this visit once the sort arrow flipped it;
+    /// until then the profile's Chapter Order (`newestFirst`).
+    @State private var newestFirstOverride: Bool?
     @State private var reader: ReaderRoute?
     @State private var markError: MarkError?
     /// Apple TV: a change to many chapters' read marks waiting for OK.
@@ -875,12 +877,20 @@ private struct SeriesDetailContent: View {
         .accessibilityValue(favorite ? "on" : "off")
     }
 
+    /// Chapters newest first unless the profile's Chapter Order says oldest
+    /// first (Customize Home > Series Pages; John, 2026-12-14), or the sort
+    /// arrow flipped it on this page.
+    private var newestFirst: Bool {
+        newestFirstOverride
+            ?? !(model.browsePreferences.chaptersOldestFirst || UITestingSeed.chaptersStartOldestFirst)
+    }
+
     #if os(tvOS)
     @ViewBuilder
     private var sortButton: some View {
         if let detail, detail.chapters.count > 1 {
             Button {
-                newestFirst.toggle()
+                newestFirstOverride = !newestFirst
             } label: {
                 Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
             }
@@ -891,25 +901,25 @@ private struct SeriesDetailContent: View {
         }
     }
     #else
-    /// The chapter order, at the trailing end of the Chapters line: its
-    /// glyph sits over the rows' download marks.
+    /// The chapter order, at the trailing end of the Chapters line, its
+    /// glyph over the rows' download marks: one tap flips it, no menu
+    /// (John, 2026-12-14). It looks and sits like the Chapter Layout switch
+    /// beside it.
     @ViewBuilder
-    private var sortMenu: some View {
+    private var sortArrow: some View {
         if let detail, detail.chapters.count > 1 {
-            Menu {
-                Picker("Chapter Order", selection: $newestFirst) {
-                    Text("Oldest First").tag(false)
-                    Text("Newest First").tag(true)
-                }
-                .pickerStyle(.inline)
+            Button {
+                newestFirstOverride = !newestFirst
             } label: {
                 Image(panelName: "arrow.up.arrow.down")
                     .font(.callout.weight(.semibold))
                     .frame(width: Size.icon, height: Size.minTarget)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
             .accessibilityLabel("Chapter Order")
             .accessibilityValue(newestFirst ? "Newest First" : "Oldest First")
+            .accessibilityHint(newestFirst ? "Lists the oldest chapters first" : "Lists the newest chapters first")
             .accessibilityIdentifier("series.sort")
         }
     }
@@ -1069,7 +1079,7 @@ private struct SeriesDetailContent: View {
                         HStack(spacing: Space.m) {
                             releaseMenu(all)
                             chapterLayoutSwitch
-                            sortMenu
+                            sortArrow
                         }
                         .padding(.trailing, RowCardMetrics.inset)
                     }
@@ -1297,11 +1307,9 @@ private struct SeriesDetailContent: View {
         return n == 1 ? "Delete 1 downloaded chapter?" : "Delete \(n) downloaded chapters?"
     }
 
-    /// The round download button beside Continue. A tap downloads the next
-    /// unread chapters (`SeriesDownloadState.tapChoice`); touch and hold
-    /// for the choices, the series' download settings and Delete
-    /// Downloads. With nothing for a tap to fetch (all on the device, or
-    /// offline) a tap opens the choices instead.
+    /// The round download button beside Continue. A tap always opens the
+    /// choices: nothing downloads until one is picked (John, 2026-12-14).
+    /// The glyph shows the state: an arrow, progress, or a check.
     @ViewBuilder
     private func downloadButton(_ detail: SeriesDetail, downloads: DownloadManager) -> some View {
         let offline = downloads.isShowingSavedCopy(series.ref)
@@ -1309,35 +1317,22 @@ private struct SeriesDetailContent: View {
         let state = SeriesDownloadState(detail: detail, offline: offline,
                                         downloadable: { !($0.format?.isText ?? false) || offersBooks },
                                         rowState: downloads.rowState(for:))
-        Group {
-            if state == .ready {
-                Menu {
-                    downloadMenuItems(detail, downloads: downloads, offline: offline)
-                } label: {
-                    SeriesDownloadGlyph(state: state)
-                } primaryAction: {
-                    downloads.download(SeriesDownloadState.tapChoice, of: detail)
-                }
-            } else {
-                Menu {
-                    downloadMenuItems(detail, downloads: downloads, offline: offline)
-                } label: {
-                    SeriesDownloadGlyph(state: state)
-                }
-            }
+        Menu {
+            downloadMenuItems(detail, downloads: downloads, offline: offline)
+        } label: {
+            SeriesDownloadGlyph(state: state)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel("Download")
         .accessibilityValue(state.accessibilityValue)
-        .accessibilityHint(state == .ready
-                           ? "Downloads the next unread chapters. Touch and hold for more choices."
-                           : "Shows the download choices")
+        .accessibilityHint("Shows the download choices")
         .accessibilityIdentifier("series.download")
     }
 
-    /// Next 5 / Next 10 Unread, Unread, All, the series' download settings,
-    /// and Delete Downloads.
+    /// Next 5 / Next 10 Unread, Unread, All, Download Settings (the series'
+    /// own settings, one submenu so the menu fits on a phone without
+    /// scrolling; John, 2026-12-14), and Delete Downloads.
     @ViewBuilder
     private func downloadMenuItems(_ detail: SeriesDetail, downloads: DownloadManager, offline: Bool) -> some View {
         Section {
@@ -1353,9 +1348,14 @@ private struct SeriesDetailContent: View {
             }
         }
         Section {
-            removeAfterReadingMenu
-            keepNextUnreadMenu(detail)
-            autoDownloadNewMenu(detail)
+            Menu {
+                removeAfterReadingMenu
+                keepNextUnreadMenu(detail)
+                autoDownloadNewMenu(detail)
+            } label: {
+                Label("Download Settings", panelImage: "gearshape")
+            }
+            .accessibilityIdentifier("series.download.settings")
         }
         Section {
             Button(role: .destructive) {

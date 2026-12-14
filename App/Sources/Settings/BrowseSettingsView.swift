@@ -276,7 +276,8 @@ struct BrowseSettingsView: View {
     /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
     static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Release Gaps reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
 
-    /// Chapter Layout and its reset (`ChapterGrid`), in Series Pages.
+    /// Chapter Layout and its reset (`ChapterGrid`), then Chapter Order,
+    /// in Series Pages.
     @ViewBuilder private var chapterLayoutRows: some View {
         SettingsPicker("Chapter Layout", selection: Binding(
             get: { model.browsePreferences.chapterLayout },
@@ -290,10 +291,16 @@ struct BrowseSettingsView: View {
         .disabled(layouts == 0)
         .accessibilityIdentifier("browse.chapterLayout.reset")
         .accessibilityValue(layouts == 0 ? "" : "\(layouts) series")
+        // Newest first unless set to Oldest First (John, 2026-12-14).
+        SettingsPicker("Chapter Order", selection: Binding(
+            get: { model.browsePreferences.chaptersOldestFirst },
+            set: { value in model.updateBrowse { $0.chaptersOldestFirst = value } }),
+                       options: [false, true], systemImage: "arrow.up.arrow.down") { $0 ? "Oldest First" : "Newest First" }
+            .accessibilityIdentifier("browse.chapterOrder")
     }
 
-    /// Under Chapter Layout.
-    static let chapterLayoutFootnote = "Chapter Layout shows a series' chapters as rows or as a grid of their covers. Switch it for one series with the button on its Chapters line; Reset Series Chapter Layouts puts every series back on this setting."
+    /// Under Chapter Layout and Chapter Order.
+    static let chapterLayoutFootnote = "Chapter Layout shows a series' chapters as rows or as a grid of their covers. Switch it for one series with the button on its Chapters line; Reset Series Chapter Layouts puts every series back on this setting. Chapter Order is the order series pages open in; the arrow on a Chapters line flips it while you're on that page."
 
     /// Under the Series Pages settings (`VolumeSections`).
     static let volumesFootnote = "Group by Volume lists a series' chapters under their volumes when its files say which volume each chapter is in. Change it for one series in its \u{2026} menu; Reset Series Grouping puts every series back on this setting."

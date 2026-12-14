@@ -906,9 +906,11 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 - **Series page actions (iPhone and iPad; John, 2026-12-04)**: Favorite (a
   heart) and the "…" menu (Mark Series as Read / Unread, Tracking) sit in
   the top bar, not on the page. Under the cover: Continue, taking the line
-  on a phone, and the round download button. The chapter order is a menu at
-  the trailing end of the Chapters line, its glyph over the rows' download
-  marks. Shapes drawn by hand follow the one radius rule: buttons and tags
+  on a phone, and the round download button, whose tap always opens its
+  choices. The chapter order is an up/down arrow at the trailing end of the
+  Chapters line, its glyph over the rows' download marks, that flips the
+  order at a tap like the Chapter Layout switch beside it (John,
+  2026-12-14). Shapes drawn by hand follow the one radius rule: buttons and tags
   are capsules or circles, cover art keeps `Radius.poster`.
 - **Series page backdrop** (`SeriesBackdrop`; John, 2026-12-04): the cover,
   zoomed in and blurred past recognition, sits behind the top of the page
@@ -1000,6 +1002,10 @@ per platform:
   cut to n lines on iPhone and iPad (with a long-press menu), never cut on
   Apple TV.
 - **Long passages** (a synopsis, a collection summary): `ExpandableText`.
+  On iPhone and iPad the last line shown is half cut and fades under a
+  down arrow at its centre, which turns up once the text is open; the
+  whole text is laid out either way, so opening it never moves a word
+  (John, 2026-12-14).
 - **Something that opens the whole text** needs nothing more: a poster or a
   Continue Reading card opens the series page, a value row opens its
   choices, a tag opens results headed with the whole tag.
