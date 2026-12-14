@@ -109,9 +109,23 @@ when the word was saved from another page.
   Drag a corner to resize it (never below 0.12 of the page width) or drag
   inside it to move it (`SharePanelCrop` in MangaCore). The crop is taken
   from the page picture itself at full resolution, not from the screen, so
-  zoom and split pages don't matter. On a vertical-reader page taller than
-  two widths the crop screen shows a window 1.5 page widths tall around the
-  bubble. The frame doesn't look for the panel's drawn border yet.
+  zoom and split pages don't matter.
+- **Panel borders.** When the crop screen opens, Vision's rectangle
+  detection (on the device) looks for drawn panel borders in the picture
+  (`SharePanelBorders`). If one holds the bubble (at least 0.8 of it, since
+  bubbles often break the border), is at least 4 times the area of the
+  bubble's text (so not the drawn balloon around it) and less than 0.9 of
+  what the screen shows, the smallest such panel becomes the frame (the
+  outer edge where Vision finds both edges of a thick line), 0.01 of the
+  width outside its border so the drawn line stays in, unless the frame was
+  already moved. A dragged corner within
+  0.03 of the width of any found border lands on it. With no border found
+  the padded box stays.
+- **Vertical reader.** The held page is joined to the chapter's pages above
+  and below it that are still kept, each at the widest one's width
+  (`SharePanelStack`), so a crop can run across the seams between a strip's
+  images. When the picture (joined or not) is taller than two widths, the
+  crop screen shows a window 1.5 widths tall around the bubble.
 - **Sentence** and **Word** under the picture choose what the card carries
   besides the crop: the bubble's sentence (on by default) and the selected
   word with its reading and first meanings (off by default).
