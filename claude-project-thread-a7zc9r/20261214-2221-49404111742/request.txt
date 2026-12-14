@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testWordColorsFollowTheSetting LookupUITests/testStrokeOrderDrawsAndReplays LookupUITests/testFuriganaMendsAWordAndUnknownWordsAreChips
+Commit: 7cd0b2138465472d41b5b6d63c02d8bdcedd6390
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49404111742
+Tests passed: yes
