@@ -127,7 +127,7 @@ struct IOSMainTabs: View {
         }
         onDeckOpening = entry
         OnDeckZoom.slowDownIfAsked()
-        onDeckRoute = route
+        OnDeckZoom.afterTestPause { onDeckRoute = route }
     }
 
     /// The hold menu's Go to Series: the series page over the tabs, with

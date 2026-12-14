@@ -142,5 +142,7 @@ alone, so the title stays readable. `-demoReadAloud` installs a stand-in for tes
 - `-demoOnDeck` puts Demo Kavita's series 1, chapter 3 On Deck; `-demoOnDeck epub`
   marks it an EPUB. UI tests start with nothing On Deck (in-memory store).
 - `-slowOnDeckZoom`: from the first tap on the bar, the window's animations
-  run ten times slower, for screenshots of the zoom (`OnDeckZoomUITests`).
+  run ten times slower and the zoom in and out starts a second and a half
+  after the tap (a UI test's tap waits for animations to end), for
+  screenshots of the zoom (`OnDeckZoomUITests`).
 - MangaCore `OnDeckTests`, iOS `OnDeckUITests` and `OnDeckZoomUITests`, TESTING_GUIDE IOS-67 and IOS-72.

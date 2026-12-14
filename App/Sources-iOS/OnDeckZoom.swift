@@ -42,10 +42,23 @@ enum OnDeckZoom {
     /// window's animations run ten times slower, so screenshots catch the
     /// zoom's frames (`OnDeckZoomUITests`).
     static func slowDownIfAsked() {
-        guard UITestingSeed.isUITesting, UITestingSeed.arguments.contains("-slowOnDeckZoom") else { return }
+        guard isSlowedForTests else { return }
         for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows) {
             window.layer.speed = 0.1
         }
+    }
+
+    private static var isSlowedForTests: Bool {
+        UITestingSeed.isUITesting && UITestingSeed.arguments.contains("-slowOnDeckZoom")
+    }
+
+    /// Opens or closes now, or, under `-slowOnDeckZoom`, a second and a half
+    /// after the tap: a UI test's tap waits for the app's animations to
+    /// end, so the zoom starts after the tap returns and its frames can be
+    /// kept as screenshots.
+    static func afterTestPause(_ action: @escaping () -> Void) {
+        guard isSlowedForTests else { return action() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: action)
     }
 
     // MARK: The reader's last picture

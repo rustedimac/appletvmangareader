@@ -528,7 +528,11 @@ struct ReaderView: View {
         // Opened out of the On Deck bar: the dismissal zooms back into it
         // (docs/ON_DECK.md). Kept for the next open, unless a swipe already
         // took it at rest.
-        if zoomsIntoOnDeck, closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
+        if zoomsIntoOnDeck {
+            if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
+            OnDeckZoom.afterTestPause { dismiss() }
+            return
+        }
         #endif
         dismiss()
     }

@@ -4,7 +4,8 @@ import XCTest
 /// player does with its mini player, with Apple's zoom transition
 /// (docs/ON_DECK.md, "Opening from and closing into the bar"; TESTING_GUIDE
 /// IOS-72). From the first tap on the bar the app's animations run ten
-/// times slower (`-slowOnDeckZoom`) and the frames are kept as screenshots
+/// times slower and start a second and a half after each tap, once the tap
+/// has returned (`-slowOnDeckZoom`), and the frames are kept as screenshots
 /// for a look by eye beside Music's (Screenshots on request, docs/CI.md);
 /// the tests check that the reader opens, closes and the bar takes a tap
 /// after.
@@ -50,8 +51,7 @@ final class OnDeckZoomUITests: XCTestCase {
         XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader didn't open")
         tapClose()
         XCTAssertTrue(bar.waitForExistence(slow: 10), "No On Deck bar:\n\(app.debugDescription)")
-        // The series page under the reader: back to Home, so the bar sits
-        // over a page as in Music.
+        // The bar now sits over the series page, as Music's sits over a page.
         sleep(2)
     }
 
@@ -64,9 +64,9 @@ final class OnDeckZoomUITests: XCTestCase {
         close.tap()
     }
 
-    /// Screenshots every 0.3 s through the slowed zoom (about 5 s at a
-    /// tenth of the speed).
-    private func keepFrames(_ name: String, count: Int = 20) {
+    /// Screenshots every 0.3 s through the pause and the slowed zoom
+    /// (about 4 s at a tenth of the speed).
+    private func keepFrames(_ name: String, count: Int = 24) {
         for frame in 1...count {
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             shot.name = String(format: "%@ %02d", name, frame)

@@ -64,7 +64,11 @@ struct BookReaderView: View {
     /// zooms back into it (docs/ON_DECK.md).
     private func closeBook() {
         session?.close()
-        if zoomsIntoOnDeck, closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
+        if zoomsIntoOnDeck {
+            if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
+            OnDeckZoom.afterTestPause { dismiss() }
+            return
+        }
         dismiss()
     }
     #endif
