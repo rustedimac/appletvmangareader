@@ -34,6 +34,34 @@ public enum BookLineSpacing: String, Codable, CaseIterable, Sendable, Identifiab
     }
 }
 
+/// Which way a book's pages turn. Left to Right is the default (PR #247);
+/// Automatic follows the book's own `page-progression-direction` only when
+/// the book reads as Japanese (John, 2026-12-04, plan decision 3).
+public enum BookDirection: String, Codable, CaseIterable, Sendable, Identifiable {
+    case leftToRight
+    case rightToLeft
+    case automatic
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .leftToRight: return "Left to Right"
+        case .rightToLeft: return "Right to Left"
+        case .automatic: return "Automatic"
+        }
+    }
+
+    /// The direction pages turn for a book that declares `progression`
+    /// (nil when it says nothing, as on Kavita) in `script`.
+    public func resolved(progression: ReadingDirection?, script: BookScript) -> ReadingDirection {
+        switch self {
+        case .leftToRight: return .leftToRight
+        case .rightToLeft: return .rightToLeft
+        case .automatic: return script == .japanese && progression == .rightToLeft ? .rightToLeft : .leftToRight
+        }
+    }
+}
+
 /// Book reader settings. Saved per profile, not per book, the way Kindle
 /// and Apple Books work: people pick a comfortable size and theme once.
 public struct BookSettings: Codable, Hashable, Sendable {
@@ -42,7 +70,9 @@ public struct BookSettings: Codable, Hashable, Sendable {
     public var font: BookFont
     public var lineSpacing: BookLineSpacing
     public var theme: BookTheme
-    /// One column, or two side by side like an open book.
+    /// One column, two side by side like an open book, or 0 for Automatic:
+    /// one on an upright screen, two on a wide one (the manga reader's
+    /// Page Layout rule; an Apple TV is always wide).
     public var columns: Int
     public var justified: Bool
     /// The font picked for each script (`BookScript.rawValue` →
@@ -57,15 +87,24 @@ public struct BookSettings: Codable, Hashable, Sendable {
     /// (`BookSettings.seriesKey` → `BookScript.rawValue`). Without one the
     /// book's declared language, or its text, decides.
     public var seriesLanguages: [String: String]
+    /// Pictures a little darker on the Dark theme, so a bright
+    /// illustration doesn't glare out of a dark page (on by default).
+    public var dimsPictures: Bool
+    /// The profile's default direction for books.
+    public var direction: BookDirection
+    /// A series' own direction (`seriesKey` → `BookDirection.rawValue`);
+    /// none means the default above.
+    public var seriesDirections: [String: String]
 
     /// Sizes the menu steps through. TV text is read from across a room,
     /// so the smallest is still large.
     public static let fontSizes: [Double] = [26, 30, 34, 38, 44, 50, 58]
 
     public init(fontSize: Double = 34, font: BookFont = .serif, lineSpacing: BookLineSpacing = .normal,
-                theme: BookTheme = .dark, columns: Int = 2, justified: Bool = true,
+                theme: BookTheme = .dark, columns: Int = BookSettings.automaticColumns, justified: Bool = true,
                 fonts: [String: String] = [:], textColors: [String: String] = [:],
-                seriesLanguages: [String: String] = [:]) {
+                seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
+                seriesDirections: [String: String] = [:], dimsPictures: Bool = true) {
         self.fontSize = fontSize
         self.font = font
         self.lineSpacing = lineSpacing
@@ -75,11 +114,27 @@ public struct BookSettings: Codable, Hashable, Sendable {
         self.fonts = fonts
         self.textColors = textColors
         self.seriesLanguages = seriesLanguages
+        self.direction = direction
+        self.seriesDirections = seriesDirections
+        self.dimsPictures = dimsPictures
     }
+
+    /// How bright pictures are drawn: 0.8 on Dark with Dim Pictures on.
+    public var pictureBrightness: Double { dimsPictures && theme == .dark ? 0.8 : 1 }
 
     public static let `default` = BookSettings()
 
-    public var clampedColumns: Int { columns >= 2 ? 2 : 1 }
+    public static let automaticColumns = 0
+
+    /// The Columns choice: 0 (Automatic), 1 or 2.
+    public var columnsChoice: Int { columns == Self.automaticColumns ? columns : (columns >= 2 ? 2 : 1) }
+
+    /// Columns for a screen this shape: Automatic is two when it's wider
+    /// than tall. `BookPageGeometry` still drops to one when two would be
+    /// too narrow.
+    public func columns(width: Double, height: Double) -> Int {
+        columnsChoice == Self.automaticColumns ? (width > height ? 2 : 1) : columnsChoice
+    }
 
     /// Index of the current size in `fontSizes` (nearest).
     public var fontSizeIndex: Int {
@@ -158,8 +213,27 @@ public struct BookSettings: Codable, Hashable, Sendable {
         return s
     }
 
+    // MARK: Direction per series
+
+    /// The series' own direction, nil when it follows the default.
+    public func seriesDirection(for series: SeriesRef) -> BookDirection? {
+        seriesDirections[Self.seriesKey(series)].flatMap(BookDirection.init(rawValue:))
+    }
+
+    public func direction(for series: SeriesRef) -> BookDirection {
+        seriesDirection(for: series) ?? direction
+    }
+
+    /// nil resets the series to the default.
+    public func withDirection(_ direction: BookDirection?, for series: SeriesRef) -> BookSettings {
+        var s = self
+        s.seriesDirections[Self.seriesKey(series)] = direction?.rawValue
+        return s
+    }
+
     enum CodingKeys: String, CodingKey {
         case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
+        case direction, seriesDirections, dimsPictures
     }
 
     /// Missing or unknown values fall back to defaults, so adding a setting
@@ -176,5 +250,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
         fonts = (try? c.decodeIfPresent([String: String].self, forKey: .fonts)) ?? d.fonts
         textColors = (try? c.decodeIfPresent([String: String].self, forKey: .textColors)) ?? d.textColors
         seriesLanguages = (try? c.decodeIfPresent([String: String].self, forKey: .seriesLanguages)) ?? d.seriesLanguages
+        direction = (try? c.decodeIfPresent(BookDirection.self, forKey: .direction)) ?? d.direction
+        seriesDirections = (try? c.decodeIfPresent([String: String].self, forKey: .seriesDirections)) ?? d.seriesDirections
+        dimsPictures = (try? c.decodeIfPresent(Bool.self, forKey: .dimsPictures)) ?? d.dimsPictures
     }
 }

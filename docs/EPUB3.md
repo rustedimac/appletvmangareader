@@ -40,7 +40,7 @@ Parts not listed are not handled.
 | Contents: EPUB 3 nav, EPUB 2 NCX | Shown | `NavDocument`, `NCXDocument` |
 | Reflowable text: headings, paragraphs, lists, quotes, pre, rules, images, inline styles | Shown | `HTMLBookParser` |
 | Picture-only EPUBs open in the image readers | Shown | `EPUBPackage.imagePages` |
-| Page direction (`page-progression-direction`, older `primary-writing-mode`) | Read | `EPUBDetails.pageProgression`, `.writingMode` |
+| Page direction (`page-progression-direction`, older `primary-writing-mode`) | Shown for Japanese books | Book Direction Automatic turns right to left when a Japanese book declares it (`BookDirection`, `BookManifest.pageProgression`). Writing mode: read (`EPUBDetails.writingMode`) |
 | Fixed layout (`rendition:layout`, per-page overrides, `rendition:spread`, `rendition:orientation`, page sides, page size; older Apple and Kindle switches) | Read | `EPUBDetails.layout`, `SpineItem`, `EPUBPackage.pageSize(ofSection:)` |
 | Pages outside the reading order (`linear="no"`) | Read | `EPUBDetails.readingOrder` |
 | Foreign spine items with a manifest fallback | Shown | `OPFDetails.readableID` |
