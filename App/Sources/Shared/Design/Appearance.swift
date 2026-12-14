@@ -120,6 +120,31 @@ private extension Color {
     static let pinnedLightGround = Color(white: 0.90)
 }
 
+extension View {
+    /// An opaque page ground for a full-screen cover, which tvOS draws with
+    /// no background of its own: the pinned Light or Dark ground, or under
+    /// Automatic the system's (black in Dark, the light ground in Light).
+    /// A hard-coded black left Light's dark text on black (2026-12-13).
+    func tvCoverGround() -> some View {
+        modifier(TVCoverGround())
+    }
+}
+
+private struct TVCoverGround: ViewModifier {
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content.background {
+            if appearance == .automatic {
+                (scheme == .dark ? Color.black : Color.pinnedLightGround).ignoresSafeArea()
+            } else {
+                PinnedPageGround(appearance: appearance)
+            }
+        }
+    }
+}
+
 private struct PinnedPageGround: View {
     let appearance: AppAppearance
 

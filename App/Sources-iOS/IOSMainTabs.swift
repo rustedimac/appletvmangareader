@@ -242,11 +242,7 @@ struct IOSMainTabs: View {
         TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
                   onOpen: openOnDeck, onOpenSeries: openOnDeckSeries, onDismiss: dismissOnDeck,
                   listPrompt: $onDeckListPrompt, content: content()
-                    .navigationResetTab(value)
-                    // Inside the tab's safe area, so on iPhone it sits above
-                    // the On Deck bar (John, 2026-12-07: Undo on top for its
-                    // 6 s), and above the menu's room on iPad.
-                    .undoBar())
+                    .navigationResetTab(value))
     }
 }
 
@@ -333,6 +329,21 @@ private struct TabScreen<Content: View>: View {
             // Lists and pushed pages, whose last rows ended under the bar
             // (Settings by its whole height; John, 2026-12-13).
             .overlay(alignment: .bottom) { if !usesMenu, let entry { phoneBar(entry) } }
+            // Over the On Deck bar and stacked above it (John, 2026-12-07:
+            // Undo on top for its 6 s): drawn after it, so it takes the
+            // taps, never the bar under it. On iPad the menu row (and On
+            // Deck beside it) floats over the safe area, so the notice
+            // stacks above it with the menu's own gap, like the
+            // slow-servers note.
+            .undoBar(clearance: undoClearance)
+    }
+
+    /// How far above the safe area's bottom the Undo notice sits: over the
+    /// iPad menu row, or over the iPhone On Deck bar while it shows.
+    private var undoClearance: CGFloat {
+        if usesMenu { return IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.groupGap }
+        guard entry != nil else { return 0 }
+        return max(0, OnDeckMetrics.phoneHeight + OnDeckMetrics.phoneGapAboveTabBar - lift)
     }
 
     /// iPhone (and iPad in a compact window): as wide as the tab bar and

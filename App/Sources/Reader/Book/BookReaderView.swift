@@ -51,7 +51,8 @@ struct BookReaderView: View {
     private func pageLabel(_ session: BookReaderSession) -> String? {
         let count = session.pageCount
         guard session.loadState == .loaded, session.edge == nil, count > 0 else { return nil }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        let page = "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,14 +76,14 @@ struct BookReaderView: View {
                     #if os(iOS)
                     .readerTapRegions { location in
                         guard !session.isMenuPresented, session.panel == nil else { return }
-                        // Books read left to right; the profile's reader
-                        // Tap Zones apply.
+                        // The profile's reader Tap Zones apply, mirrored
+                        // for a right-to-left book.
                         let reader = model.defaultReaderSettings
                         switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
-                                               mode: .paged, direction: .leftToRight) {
-                        case .turn(let direction):
+                                               mode: .paged, direction: session.readingDirection) {
+                        case .turn(let side):
                             // The bars stay as they are (docs/CONTROLS.md).
-                            Task { await session.turn(forward: direction == .right) }
+                            Task { await session.turn(toward: side) }
                         case .toggleChrome: chromeVisible.toggle()
                         case .scroll, .none: break
                         }
@@ -167,6 +168,7 @@ struct BookReaderView: View {
         }
         .task {
             guard session == nil, !unsupported else { return }
+            BookOpenTiming.begin()
             var client = server ?? model.client(for: series.ref)
             #if os(iOS)
             // A downloaded or Look-Ahead Cache book reads from the device
@@ -200,11 +202,14 @@ struct BookReaderView: View {
         }
         .onDisappear {
             session?.close()
+            #if os(iOS)
+            session?.releaseWebPages()
+            #endif
             if let session { GameControllerHub.shared.remove(owner: session) }
         }
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { session?.flushProgress() }
+            if phase != .active { session?.flushProgress(); session?.savePace() }
         }
     }
 }
@@ -248,8 +253,8 @@ private struct BookReaderContent: View {
 
     private func handleMove(_ direction: RemoteMoveDirection) {
         switch direction {
-        case .left: Task { await session.turn(forward: false) }
-        case .right: Task { await session.turn(forward: true) }
+        case .left: Task { await session.turn(toward: .left) }
+        case .right: Task { await session.turn(toward: .right) }
         case .down:
             #if os(tvOS)
             // Contents, like page thumbnails in the page reader: a press of
@@ -279,9 +284,21 @@ private struct BookReaderSurface: View {
         GeometryReader { geo in
             ZStack {
                 Color(uiColor: session.settings.theme.backgroundColor)
+                #if os(iOS)
+                // WebKit pages: always here so pages load behind, shown
+                // only when the page in view is one of them.
+                let web = session.edge == nil && session.loadState == .loaded
+                    && session.currentLayout is BookWebSection
+                BookWebStageView(stage: session.webStage, visible: web)
+                    .accessibilityElement()
+                    .accessibilityIdentifier(web ? "book.page" : "book.webStage")
+                    .accessibilityLabel(session.webPageText)
+                    .accessibilityValue(pageValue)
+                    .accessibilityHidden(!web)
+                #endif
                 if let edge = session.edge {
                     BookEdgeCard(session: session, edge: edge)
-                } else if let layout = session.currentLayout, session.loadState == .loaded {
+                } else if let layout = session.currentLayout as? BookSectionLayout, session.loadState == .loaded {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
                     BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor)
                         .accessibilityElement()
@@ -306,6 +323,12 @@ private struct BookReaderSurface: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.reader")
+    }
+
+    /// "section.page", one-based, as UI tests read it.
+    private var pageValue: String {
+        guard let layout = session.currentLayout else { return "" }
+        return "\(layout.section + 1).\(min(session.cursor.page, max(0, layout.pageCount - 1)) + 1)"
     }
 }
 
@@ -362,7 +385,8 @@ private struct BookPositionLine: View {
     private var label: String {
         let count = session.pageCount
         guard count > 0 else { return "\(session.percent)%" }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        let line = "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }
 

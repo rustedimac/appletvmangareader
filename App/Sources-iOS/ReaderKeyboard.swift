@@ -87,11 +87,11 @@ enum ReaderKeyboard {
     static func perform(_ key: ReaderKey, shift: Bool, book session: BookReaderSession,
                         chromeVisible: Binding<Bool>, onClose: () -> Void) -> ReaderKeyAction? {
         guard let action = ReaderKeyMapping.action(for: key, shift: shift, mode: .paged,
-                                                   direction: .leftToRight,
+                                                   direction: session.readingDirection,
                                                    menuOpen: session.isMenuPresented || session.panel != nil) else { return nil }
         switch action {
-        case .turn(let direction):
-            Task { await session.turn(forward: direction == .right) }
+        case .turn(let side):
+            Task { await session.turn(toward: side) }
         case .back:
             // One layer at a time: the Chapters or Images panel, then the
             // options, then the book.

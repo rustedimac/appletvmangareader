@@ -24,6 +24,8 @@ import MangaCore
 /// - `-posterServerLabel off`: posters don't name their server (Under
 ///   Title is the default; the old `onCover` reads as Under Title).
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-demoPickUpAgain`: two demo series left 70 and 100 days ago, for
+///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
 ///   (series open in the vertical reader).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
