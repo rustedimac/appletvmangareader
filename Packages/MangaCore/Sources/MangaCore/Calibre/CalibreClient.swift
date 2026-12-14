@@ -162,6 +162,12 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         try await download(chapter).pages()
     }
 
+    /// The book's own cover from the library index, as for posters.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard let id = CalibreChapterID(chapter.id), let index = try? await index(id.library) else { return nil }
+        return coverURL(index.books[id.book])
+    }
+
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
         // Calibre's read positions are its viewer's; the app keeps progress.
     }
@@ -270,6 +276,9 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
                               format: formats.count == 1 ? formats.first! : nil)
         var people = Set<String>()
         s.authors = group.books.flatMap(\.authors).filter { people.insert($0).inserted }
+        // A group is "added" with its first book and "updated" with its newest.
+        s.serverAddedAt = group.books.compactMap(\.added).min()
+        s.latestChapterAt = group.added
         return s
     }
 
@@ -361,6 +370,10 @@ extension CalibreClient: DownloadsBookFiles {
 
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         try await download(chapter).section(index)
+    }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        try await download(chapter).document(index)
     }
 }
 

@@ -55,8 +55,9 @@ private struct FavoritesGrid: View {
 /// picking the current one again flips the direction. iPhone and iPad: one
 /// "Sort: Title" menu, like a library's Sort & View, because the row of
 /// seven options ran off the side of an iPhone with nothing to show there
-/// were more. The direction button flips the order on both. The choice is
-/// saved for the profile.
+/// were more. The direction button flips the order on both (not for
+/// Random); Shuffle switches to Random and deals a new order each press,
+/// as on a list's page. The choice is saved for the profile.
 struct FavoritesSortBar: View {
     @Environment(AppModel.self) private var model
 
@@ -75,6 +76,7 @@ struct FavoritesSortBar: View {
                     .accessibilityIdentifier("favorites.sort.\(key.rawValue)")
                 }
                 directionButton(sort)
+                shuffleButton(sort)
             }
             .padding(.vertical, 20)
         }
@@ -100,6 +102,7 @@ struct FavoritesSortBar: View {
             .accessibilityIdentifier("favorites.sort.menu")
             .accessibilityValue(sort.key.rawValue)
             directionButton(sort)
+            shuffleButton(sort)
             Spacer(minLength: 0)
         }
         .frame(minHeight: 44)
@@ -107,11 +110,33 @@ struct FavoritesSortBar: View {
         #endif
     }
 
-    private func directionButton(_ sort: FavoritesSort) -> some View {
+    /// Flips the order; not shown for Random, which has none.
+    @ViewBuilder private func directionButton(_ sort: FavoritesSort) -> some View {
+        if let direction = sort.directionLabel {
+            Button {
+                changeSort { $0.reversed() }
+            } label: {
+                Label(direction, panelImage: sort.ascending ? "arrow.up" : "arrow.down")
+                    .font(.callout)
+                    .lineLimit(1) // full-text: fixed label
+                    #if os(iOS)
+                    .frame(minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
+                    #endif
+            }
+            .accessibilityIdentifier("favorites.sort.direction")
+            .accessibilityValue(sort.ascending ? "ascending" : "descending")
+        }
+    }
+
+    /// Shuffle, as on a list's page: switches to Random and deals a new
+    /// order each press, which stays until the next press.
+    private func shuffleButton(_ sort: FavoritesSort) -> some View {
         Button {
-            changeSort { $0.reversed() }
+            let model = self.model
+            Task { @MainActor in model.shuffleFavorites() }
         } label: {
-            Label(sort.directionLabel, panelImage: sort.ascending ? "arrow.up" : "arrow.down")
+            Label("Shuffle", panelImage: "shuffle")
                 .font(.callout)
                 .lineLimit(1) // full-text: fixed label
                 #if os(iOS)
@@ -119,8 +144,8 @@ struct FavoritesSortBar: View {
                 .contentShape(Rectangle())
                 #endif
         }
-        .accessibilityIdentifier("favorites.sort.direction")
-        .accessibilityValue(sort.ascending ? "ascending" : "descending")
+        .accessibilityIdentifier("favorites.shuffle")
+        .accessibilityValue(sort.seed.map(String.init) ?? "")
     }
 
     /// Writes the new sort after the press's own update pass. Written during

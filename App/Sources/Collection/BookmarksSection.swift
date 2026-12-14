@@ -159,7 +159,7 @@ struct BookmarksSection: View {
                 }
             }
             Button("Go to Series") { path.append(bookmark.series) }
-            Button("Remove Bookmark", role: .destructive) { model.removeBookmark(bookmark) }
+            Button("Remove Bookmark", role: .destructive) { model.removeBookmark(bookmark, undoable: true) }
         }
     }
 

@@ -311,11 +311,13 @@
               "Mira Tolland"
             ],
             "coverURL": "http://kavita.local:5000/api/image/series-cover?seriesId=12",
+            "latestChapterAt": 786000000,
             "libraryID": "1",
             "ref": {
               "seriesID": "12",
               "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
             },
+            "serverAddedAt": 780000000,
             "title": "Lantern Harbor",
             "unreadCount": 3
           }
@@ -339,6 +341,22 @@
         },
         {
           "addedAt": 785000500,
+          "facts": {
+            "ageRating": "Teen",
+            "authors": [
+              "Mira Tolland"
+            ],
+            "genres": [
+              "Mystery",
+              "Drama"
+            ],
+            "language": "English",
+            "rating": 4.5,
+            "status": "Ongoing",
+            "tags": [
+              "Slow Burn"
+            ]
+          },
           "latestChapterAt": 785000450,
           "refreshedAt": 785000600,
           "series": {
@@ -459,6 +477,7 @@
           "ascending": true,
           "key": "title"
         },
+        "skipsFinished": false,
         "lists": [
           {
             "createdAt": 786200000,
@@ -493,7 +512,8 @@
               "ascending": true,
               "key": "random",
               "seed": 8675309
-            }
+            },
+            "skipsFinished": true
           },
           {
             "createdAt": 786200400,
@@ -510,6 +530,38 @@
             "modifiedAt": 786200500,
             "name": "Try Next",
             "order": 1
+          },
+          {
+            "createdAt": 786300000,
+            "id": "9C4E7A10-0000-4B6D-8E2F-0000000000E3",
+            "items": [],
+            "modifiedAt": 786300100,
+            "name": "Mysteries",
+            "order": 2,
+            "rules": {
+              "limit": 25,
+              "match": "all",
+              "rules": [
+                {
+                  "comparison": "is",
+                  "field": "genre",
+                  "id": "6B0F3E21-0000-4C2A-9D1E-0000000000F1",
+                  "values": [
+                    "Mystery"
+                  ]
+                },
+                {
+                  "comparison": "atLeast",
+                  "field": "rating",
+                  "id": "6B0F3E21-0000-4C2A-9D1E-0000000000F2",
+                  "number": 4
+                }
+              ]
+            },
+            "sort": {
+              "ascending": false,
+              "key": "serverAdded"
+            }
           }
         ],
         "series": {
@@ -531,6 +583,7 @@
               "Mira Tolland"
             ],
             "coverURL": "http://kavita.local:5000/api/image/series-cover?seriesId=31",
+            "latestChapterAt": 786500000,
             "libraryID": "1",
             "pageCount": 180,
             "pagesRead": 0,
@@ -538,6 +591,7 @@
               "seriesID": "31",
               "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
             },
+            "serverAddedAt": 781000000,
             "title": "Quiet Orchard",
             "unreadCount": 180
           },
@@ -656,11 +710,7 @@
         }
       },
       "webtoonAutoScrollLevel": 7,
-      "welcomeCompleted": true,
-      "goals": {
-        "dailyMinutes": 30,
-        "yearlyChapters": 500
-      }
+      "welcomeCompleted": true
     },
     "0E5B8C3A-2222-4A7B-9C3D-000000000002": {
       "contentFilter": {

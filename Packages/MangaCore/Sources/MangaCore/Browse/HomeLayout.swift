@@ -1,10 +1,13 @@
 import Foundation
 
-/// A kind of row on the Home screen. Favorites and Up to Date are one row
-/// each; the server feeds get one row per server.
+/// A kind of row on the Home screen. Favorites, Pick Up Again and Up to
+/// Date are one row each; the server feeds get one row per server.
 public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case continueReading
     case favorites
+    /// Series and books started but not read for `PickUpAgain.days`
+    /// (`AppState.pickUpAgain`).
+    case pickUpAgain
     case recentlyUpdated
     case newlyAdded
     case caughtUp
@@ -15,6 +18,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .continueReading: return HomeFeed.continueReading.title
         case .favorites: return "Favorites"
+        case .pickUpAgain: return "Pick Up Again"
         case .recentlyUpdated: return HomeFeed.recentlyUpdated.title
         case .newlyAdded: return HomeFeed.newlyAdded.title
         case .caughtUp: return "Up to Date"
@@ -27,7 +31,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .continueReading: return .continueReading
         case .recentlyUpdated: return .recentlyUpdated
         case .newlyAdded: return .newlyAdded
-        case .favorites, .caughtUp: return nil
+        case .favorites, .pickUpAgain, .caughtUp: return nil
         }
     }
 }
@@ -124,7 +128,7 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     /// Grid (default) or list for a row opened with See All.
     public var seeAllLayout: HomeGridLayout
 
-    public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .recentlyUpdated, .newlyAdded, .caughtUp]
+    public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .pickUpAgain, .recentlyUpdated, .newlyAdded, .caughtUp]
     public static let `default` = HomeLayout()
 
     public init(order: [HomeRowKind] = HomeLayout.defaultOrder, hidden: Set<HomeRowKind> = [],
@@ -319,6 +323,21 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// (the header was tapped there), keyed by `SeriesRef.storageKey`.
     /// Only differences are kept, at most `seriesSectionLimit`.
     public var seriesBookmarksSection: [String: SectionDisclosure]
+    /// Group by Volume (`VolumeSections`) for series without their own
+    /// choice: on, so series whose files carry volumes list them by volume
+    /// (John, 2026-12-08).
+    public var groupsByVolume: Bool
+    /// Series with their own Group by Volume, keyed by
+    /// `SeriesRef.storageKey`, kept until reset; at most
+    /// `seriesSectionLimit`.
+    public var seriesGroupsByVolume: [String: Bool]
+    /// How series pages show chapters (grid or list) unless a series
+    /// has its own: rows.
+    public var chapterLayout: HomeGridLayout
+    /// Series whose chapter layout differs from `chapterLayout`, keyed by
+    /// `SeriesRef.storageKey`. Only differences are kept, at most
+    /// `seriesSectionLimit`.
+    public var seriesChapterLayout: [String: HomeGridLayout]
 
     /// Keeps AppState small (tvOS UserDefaults is about 1 MB).
     public static let caughtUpLimit = 30
@@ -329,8 +348,14 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
                 posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, showsFavoriteMark: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
                 caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default,
                 bookmarksSection: SectionDisclosure = .collapsed,
-                seriesBookmarksSection: [String: SectionDisclosure] = [:]) {
+                seriesBookmarksSection: [String: SectionDisclosure] = [:],
+                groupsByVolume: Bool = true, seriesGroupsByVolume: [String: Bool] = [:],
+                chapterLayout: HomeGridLayout = .list, seriesChapterLayout: [String: HomeGridLayout] = [:]) {
         self.home = home
+        self.chapterLayout = chapterLayout
+        self.seriesChapterLayout = seriesChapterLayout
+        self.groupsByVolume = groupsByVolume
+        self.seriesGroupsByVolume = seriesGroupsByVolume
         self.bookmarksSection = bookmarksSection
         self.seriesBookmarksSection = seriesBookmarksSection
         self.libraryDefaults = libraryDefaults
@@ -346,7 +371,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection, groupsByVolume, seriesGroupsByVolume, chapterLayout, seriesChapterLayout }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -375,6 +400,10 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         libraryDefaults = (try? c.decodeIfPresent(LibraryDefaults.self, forKey: .libraryDefaults)) ?? .default
         bookmarksSection = (try? c.decodeIfPresent(SectionDisclosure.self, forKey: .bookmarksSection)) ?? .collapsed
         seriesBookmarksSection = c.tolerantDictionary(.seriesBookmarksSection)
+        groupsByVolume = (try? c.decodeIfPresent(Bool.self, forKey: .groupsByVolume)) ?? true
+        seriesGroupsByVolume = c.tolerantDictionary(.seriesGroupsByVolume)
+        chapterLayout = (try? c.decodeIfPresent(HomeGridLayout.self, forKey: .chapterLayout)) ?? .list
+        seriesChapterLayout = c.tolerantDictionary(.seriesChapterLayout)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -393,6 +422,10 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if !libraryDefaults.isDefault { try c.encode(libraryDefaults, forKey: .libraryDefaults) }
         if bookmarksSection != .collapsed { try c.encode(bookmarksSection, forKey: .bookmarksSection) }
         if !seriesBookmarksSection.isEmpty { try c.encode(seriesBookmarksSection, forKey: .seriesBookmarksSection) }
+        if !groupsByVolume { try c.encode(groupsByVolume, forKey: .groupsByVolume) }
+        if !seriesGroupsByVolume.isEmpty { try c.encode(seriesGroupsByVolume, forKey: .seriesGroupsByVolume) }
+        if chapterLayout != .list { try c.encode(chapterLayout, forKey: .chapterLayout) }
+        if !seriesChapterLayout.isEmpty { try c.encode(seriesChapterLayout, forKey: .seriesChapterLayout) }
     }
 
     /// The series page's Bookmarks section for `series`: its own choice,
@@ -416,6 +449,29 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public mutating func setBookmarksSectionDefault(_ value: SectionDisclosure) {
         bookmarksSection = value
         seriesBookmarksSection = seriesBookmarksSection.filter { $0.value != value }
+    }
+
+    /// How `series`' page shows its chapters: its own choice, else
+    /// `chapterLayout`.
+    public func chapterLayout(for series: SeriesRef) -> HomeGridLayout {
+        seriesChapterLayout[series.storageKey] ?? chapterLayout
+    }
+
+    /// Remembers `series`' layout; one that matches the default is not an
+    /// override and is dropped.
+    public mutating func setChapterLayout(_ value: HomeGridLayout, for series: SeriesRef) {
+        let key = series.storageKey
+        seriesChapterLayout[key] = value == chapterLayout ? nil : value
+        while seriesChapterLayout.count > Self.seriesSectionLimit,
+              let drop = seriesChapterLayout.keys.filter({ $0 != key }).min() {
+            seriesChapterLayout[drop] = nil
+        }
+    }
+
+    /// Changes the default; series layouts that now match it are dropped.
+    public mutating func setChapterLayoutDefault(_ value: HomeGridLayout) {
+        chapterLayout = value
+        seriesChapterLayout = seriesChapterLayout.filter { $0.value != value }
     }
 
     public func options(for key: LibraryKey) -> LibraryOptions {

@@ -98,6 +98,66 @@ final class SharePanelCropTests: XCTestCase {
         XCTAssertEqual(px.width, 100)
         XCTAssertEqual(px.height, 100)
     }
+
+    func testThePanelIsTheSmallestBorderAroundTheBubble() {
+        let page = TextBox(x: 0, y: 0, width: 1, height: 1)
+        let panel = TextBox(x: 0.5, y: 0.1, width: 0.45, height: 0.4)
+        let rects = [
+            page,                                                        // the page's edge
+            TextBox(x: 0.6, y: 0.2, width: 0.1, height: 0.15),           // the bubble itself
+            TextBox(x: 0.57, y: 0.17, width: 0.16, height: 0.23),        // its drawn balloon (2.5x)
+            TextBox(x: 0.05, y: 0.1, width: 0.4, height: 0.4),           // another panel
+            TextBox(x: 0.45, y: 0.05, width: 0.52, height: 0.6),         // a bigger box around it
+            panel,
+        ]
+        XCTAssertEqual(SharePanelCrop.panel(around: bubble, among: rects, region: page), panel)
+        // A bubble breaking the border a little still belongs to the panel.
+        let breaking = TextBox(x: 0.6, y: 0.08, width: 0.1, height: 0.15)
+        XCTAssertEqual(SharePanelCrop.panel(around: breaking, among: [panel], region: page), panel)
+        XCTAssertNil(SharePanelCrop.panel(around: bubble, among: [rects[2]], region: page))
+        // Both edges of a thick border line: the outer one.
+        let outer = TextBox(x: 0.49, y: 0.09, width: 0.47, height: 0.42)
+        XCTAssertEqual(SharePanelCrop.panel(around: bubble, among: [panel, outer], region: page), outer)
+    }
+
+    func testAFramedPanelKeepsItsBorderLine() {
+        let page = TextBox(x: 0, y: 0, width: 1, height: 1)
+        let framed = SharePanelCrop.framed(TextBox(x: 0.5, y: 0.1, width: 0.45, height: 0.4), region: page,
+                                           pixelWidth: 1000, pixelHeight: 2000)
+        XCTAssertEqual(framed.x, 0.49, accuracy: 1e-9)       // 10 px
+        XCTAssertEqual(framed.y, 0.095, accuracy: 1e-9)      // 10 px of 2000
+        // Never off the page.
+        let edge = SharePanelCrop.framed(TextBox(x: 0, y: 0, width: 0.5, height: 0.5), region: page,
+                                         pixelWidth: 1000, pixelHeight: 1000)
+        XCTAssertEqual(edge.x, 0)
+        XCTAssertEqual(edge.y, 0)
+    }
+
+    func testADraggedCornerSnapsToANearBorder() {
+        let page = TextBox(x: 0, y: 0, width: 1, height: 1)
+        let crop = TextBox(x: 0.2, y: 0.2, width: 0.4, height: 0.4)
+        let border = TextBox(x: 0.1, y: 0.1, width: 0.6, height: 0.6)
+        let near = SharePanelCrop.moving(crop, corner: .bottomTrailing, to: 0.72, y: 0.68, region: page,
+                                         pixelWidth: 1000, pixelHeight: 1000, borders: [border])
+        XCTAssertEqual(near.maxX, 0.7, accuracy: 1e-9)
+        XCTAssertEqual(near.maxY, 0.7, accuracy: 1e-9)
+        let far = SharePanelCrop.moving(crop, corner: .bottomTrailing, to: 0.8, y: 0.8, region: page,
+                                        pixelWidth: 1000, pixelHeight: 1000, borders: [border])
+        XCTAssertEqual(far.maxX, 0.8, accuracy: 1e-9)
+    }
+
+    func testStripPagesJoinAtTheColumnWidth() {
+        // A 1000 x 1600 page, a 500 x 400 one (shown 1000 x 800), a 1000 x 1600 one.
+        let stack = SharePanelStack(sizes: [(1000, 1600), (500, 400), (1000, 1600)])
+        XCTAssertEqual(stack.width, 1000)
+        XCTAssertEqual(stack.height, 4000)
+        XCTAssertEqual(stack.parts[1].top, 1600, accuracy: 1e-9)
+        XCTAssertEqual(stack.parts[1].height, 800, accuracy: 1e-9)
+        let box = stack.box(TextBox(x: 0.2, y: 0.5, width: 0.3, height: 0.25), onPage: 1)
+        XCTAssertEqual(box.x, 0.2)
+        XCTAssertEqual(box.y, 2000.0 / 4000, accuracy: 1e-9)
+        XCTAssertEqual(box.height, 200.0 / 4000, accuracy: 1e-9)
+    }
 }
 
 /// The feature gate: every build answers "unlocked".

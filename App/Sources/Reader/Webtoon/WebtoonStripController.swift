@@ -133,6 +133,15 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         sv.backgroundColor = .clear
         sv.decelerationRate = .normal
         sv.accessibilityIdentifier = "reader.webtoon.strip"
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            // No iOS 26 scroll edge shade under the status bar: it darkened
+            // only the page column, so sideways on iPad it stopped in a hard
+            // line at the column's edges (the page reader has none either).
+            sv.topEdgeEffect.isHidden = true
+            sv.bottomEdgeEffect.isHidden = true
+        }
+        #endif
         // The system's own scrolling is off: on tvOS a focused, scrollable
         // scroll view also moves half a screen on every arrow click, which
         // fights our click step. Swipes go through our own pan recognizer
@@ -167,6 +176,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             window?.addGestureRecognizer(self.pinchRecognizer)
         }
         if let window = container.window { window.addGestureRecognizer(pinchRecognizer) }
+        session.lookup.stripNeighbours = { [weak self] page in self?.lookupNeighbours(of: page) ?? (nil, nil) }
         sv.zoomReport = { [weak self] in
             guard let self, self.isZoomed else { return nil }
             return String(format: "zoom=%.2f", self.zoom)
@@ -1079,6 +1089,16 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     }
 
     // MARK: Look Up (docs/LOOKUP.md)
+
+    /// The pages above and below a page in its chapter, by image address
+    /// (Share Panel joins them so a crop can cross the seams).
+    func lookupNeighbours(of page: String) -> (above: String?, below: String?) {
+        for segment in strip.segments {
+            guard let i = segment.pages.firstIndex(where: { $0.url.absoluteString == page }) else { continue }
+            return (segment.pages[safe: i - 1]?.url.absoluteString, segment.pages[safe: i + 1]?.url.absoluteString)
+        }
+        return (nil, nil)
+    }
 
     /// The page point under a point in window coordinates, when Look Up is
     /// on (a hold on text, `ReaderPageMenu`, reads the page around it).

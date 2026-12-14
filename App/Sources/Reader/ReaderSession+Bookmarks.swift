@@ -55,6 +55,7 @@ extension ReaderSession {
             for bookmark in existing { model.removeBookmark(bookmark) }
             show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash"))
         }
+        Haptics.stateChanged()
     }
 
     /// Opens a bookmark: turns to its page, loading its chapter if needed.

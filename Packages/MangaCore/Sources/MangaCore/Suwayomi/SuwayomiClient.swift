@@ -345,6 +345,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 var unreadCount: Int?
                 var categories: Nodes<SuwayomiMangaDTO.CategoryRef>?
                 var source: Source?
+                var inLibraryAt: FlexibleNumber?
                 var chapters: Nodes<SuwayomiChapterDTO>
             }
             struct Source: Decodable { var displayName: String?; var name: String? }
@@ -352,7 +353,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         }
         guard let id = Int(seriesID) else { throw MangaError.notFound }
         let r: Response = try await graphQL(
-            "query($id: Int!) { manga(id: $id) { id title description author artist genre status thumbnailUrl unreadCount categories { nodes { id name } } source { displayName name } chapters { nodes { \(SuwayomiChapterDTO.fields) } } } }",
+            "query($id: Int!) { manga(id: $id) { id title description author artist genre status thumbnailUrl unreadCount inLibraryAt categories { nodes { id name } } source { displayName name } chapters { nodes { \(SuwayomiChapterDTO.fields) } } } }",
             variables: ["id": .int(id)]
         )
         let m = r.manga
@@ -371,6 +372,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         )
         let placement = Self.placement(categories: m.categories, source: m.source?.displayName ?? m.source?.name)
         detail.placement = placement.isEmpty ? nil : placement
+        detail.serverAddedAt = Self.date(m.inLibraryAt)
         return detail
     }
 
@@ -508,6 +510,8 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     func summary(_ m: SuwayomiGridManga) -> SeriesSummary {
         var s = summary(m.manga)
         s.chapterCount = m.chapterCount
+        s.serverAddedAt = m.date(for: .recentlyAdded)
+        s.latestChapterAt = m.date(for: .recentlyUpdated)
         return s
     }
 
@@ -539,7 +543,9 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 lastReadAt: (c.lastReadAt?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil },
                 group: c.scanlator,
                 // Suwayomi sends -1 for "no number".
-                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil }
+                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil },
+                // Sources write it in the name ("Vol.2 Ch.11").
+                volume: c.name.flatMap { FolderChapterName($0).volume }
             )
         }
     }

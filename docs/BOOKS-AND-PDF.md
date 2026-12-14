@@ -146,12 +146,48 @@ Suwayomi goes through the image readers; format labels don't apply.
     screen-sized pages (one or two columns; `BookPageGeometry`). On
     iPhone and iPad text is drawn at half the TV point size (34 → 17 pt),
     margins are 9% of the width, two columns only when each is at least
-    400 pt wide, otherwise one column of at most 600 pt. Left/right turns the page and
+    400 pt wide, otherwise one column of at most 600 pt. Columns is
+    Automatic by default (one upright, two on a wide screen, like the
+    manga reader's Page Layout), or One or Two. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
     is fetched ahead of time.
   - Settings apply live and are saved per profile, like a Kindle, not per
-    book, in three groups: Text (size, Language, Font), Color (theme Dark /
-    Sepia / Light, Text Color) and Layout (line spacing, columns, Justify).
+    book, in three groups: Text (size, Language, Font), Color (theme
+    Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
+    brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
+    columns, Justify).
+  - Theme Automatic (the default) follows the app's look: Dark while the
+    app is dark, and the Light Theme row's pick (Light or Sepia, under
+    Theme while Automatic is on) while it's light. The page redraws in
+    place when the app turns, keeping the spot. Picking Dark, Sepia or
+    Light fixes the theme; settings saved before Automatic keep theirs
+    (`BookSettings.automaticTheme`, `lightTheme`).
+  - Search in book (`BookSearch`, `BookSearchPane`): iPhone/iPad open it
+    from the Chapters panel's magnifier, Apple TV from the drawer's Search
+    tab. Every section's text is read (cached sections first, others
+    fetched), matches ignore case and don't overlap, up to 300 places.
+    Opening a place finds the same n-th match on the laid-out page: TextKit
+    counts matches page by page, WebKit walks the page's text (skipping
+    `rt` readings) and turns the match's position into a screen page.
+  - Time left: each screen is timed until it is turned forward (skims
+    under 1 s and pauses over 3 min don't count; time behind the options
+    or a panel doesn't either), and the median is the profile's pace for
+    the series, kept on the device with the manga pace but in its own
+    bucket (`ReadingPaceBook.bookBucket`). The position line (and the top
+    bar's subtitle on iPhone/iPad) then adds "6 min left · 3 hr 40 min in
+    book": the rest of this section, and the rest of the book with
+    sections not laid out yet counted as the average of those that are
+    (`TimeLeft.bookScreensLeft`). Reading time for Stats is recorded
+    elsewhere.
+  - Direction: books turn left to right unless Settings > Default Reader
+    Settings > Book Direction says otherwise (`BookSettings.direction`);
+    the reader's Direction row sets it for one series
+    (`seriesDirections`), and Default goes back. Automatic turns right to
+    left only for a Japanese book (series Language, `dc:language`, or its
+    text) whose package declares `page-progression-direction="rtl"`
+    (`BookDirection.resolved`). Kavita serves no package file, so there
+    Automatic reads left to right. Right to left mirrors the tap zones,
+    the remote's and keyboard's left/right, and the iPhone/iPad slider.
   - Fonts per language (2026-12-04, John: "serif, sans serif only works on
     english"). A Latin serif has no CJK characters, so Japanese, Korean and
     Chinese text used to fall back to the system gothic. Now the book's
@@ -231,6 +267,54 @@ Suwayomi goes through the image readers; format labels don't apply.
     Kavita clients pick up the right chapter; the position inside the
     section is kept locally (as a fraction of the section), so reopening a
     book lands on the same screen page even after the font size changes.
+
+## Book engine
+
+iPhone and iPad draw EPUB and text books with WebKit; Apple TV, which has
+no WebKit, with the TextKit renderer above (John, 2026-12-05: "whichever's
+the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
+
+- **The page.** `BookProviding.bookDocument(_:of:)` hands over a section
+  as the web engine loads it (`BookDocument`): an unpacked EPUB's own
+  XHTML file, Kavita's HTML page, or a small page made from plain text or
+  a picture. A server that returns `nil` is read with the TextKit
+  renderer instead, for the whole chapter.
+- **One web view per section** (`BookWebSection`, `App/Sources-iOS/BookWeb/`).
+  The current section and its neighbours stay loaded in `BookWebStage`, so
+  turning into the next section is instant. A turn sets the scroll
+  position; nothing is drawn again. Web views are reused (`BookWebPool`): one is made
+  shortly after launch and pages go back to the pool when they're done,
+  because starting a new web content process for each page took seconds.
+- **Pages.** The app's own script sets a style on the page: CSS columns as
+  wide as `BookPageGeometry`'s, the reader's text size, line spacing,
+  theme colours and margins (`!important`, so they win over the book's),
+  horizontal writing. It waits for the book's fonts, then measures the
+  page count (content width over screen width), the page of every `id`
+  (Contents entries) and of every picture (Images).
+- **Fonts.** The page's font is the one picked for the book's script
+  (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
+  block quotes use the quote face. WebKit can't see fonts the app
+  registers for itself, so the fonts it ships load into the page as
+  `@font-face` rules from `atobook://appfont/` (`BookWebFonts`). The
+  book's own fonts still win where its CSS names them. Text colour is
+  the picked one or the theme's. A page with no `lang` gets the book's
+  script, and the first page's text tells the script when the book
+  doesn't say.
+- **Loading safely.** Pages load under the app's `atobook:` scheme
+  (`BookWebResources`): a book on the device reads only files inside its
+  own folder; a Kavita page fetches from the server address the app was
+  given, signed in. Web addresses never load (`BookWebRules`; if those
+  rules can't be compiled, the book opens in the native renderer instead),
+  `dns-prefetch` and `preconnect` links are removed and DNS prefetching is
+  off, links don't navigate, and the book's scripts are off. If iOS ends
+  WebKit's page process in the background, the page loads again at the
+  same place. The page takes no touches:
+  taps, swipes and holds go to the reader's own controls.
+- **VoiceOver.** `book.page` reads the text on the screen page.
+- **Open time** is measured from the reader appearing to the first page on
+  screen (`BookOpenTiming`, `-turnTimingLog`). `BookOpenSpeedUITests` opens
+  a long chapter (about 200,000 characters) three times and fails if the
+  first open takes 1.5 s or more, or the faster reopen 0.8 s or more. It first waits for the web view the app makes a second after launch (`book-web-warm` in the log), as a person opens a book later than that.
 
 ## PDF chapters (the outline)
 

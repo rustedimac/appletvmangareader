@@ -64,14 +64,14 @@ extension Color {
     }
 }
 
-/// What stands in for a cover that is missing or still loading: a soft
-/// grey card, lighter than the page in Dark and clearly darker than it in
-/// Light (Apple TV's light page is about 0.90 white),
-/// with the title in the middle. Symbols drawn on it use `text` too.
+/// What stands in for a cover that is missing or still loading: a flat
+/// soft grey card (no gradient, per the Ato look), lighter than the page
+/// in Dark and clearly darker than it in Light (Apple TV's light page is
+/// 0.90 white), with the title in the middle. Symbols drawn on it use
+/// `text` too.
 enum PosterPlaceholder {
-    static let top = Color(light: UIColor(white: 0.84, alpha: 1), dark: UIColor(white: 0.28, alpha: 1))
-    static let bottom = Color(light: UIColor(white: 0.78, alpha: 1), dark: UIColor(white: 0.16, alpha: 1))
-    /// At least 6.5:1 on the light card and 5.5:1 on the dark one.
+    static let fill = Color(light: UIColor(white: 0.81, alpha: 1), dark: UIColor(white: 0.22, alpha: 1))
+    /// 6.8:1 on the light card and 6.7:1 on the dark one.
     static let text = Color(light: UIColor(white: 0.0, alpha: 0.7), dark: UIColor(white: 1.0, alpha: 0.7))
 }
 
@@ -118,6 +118,31 @@ private struct AppAppearanceModifier: ViewModifier {
 /// own cards (0.85), so both keep an edge; the launch color matches it.
 private extension Color {
     static let pinnedLightGround = Color(white: 0.90)
+}
+
+extension View {
+    /// An opaque page ground for a full-screen cover, which tvOS draws with
+    /// no background of its own: the pinned Light or Dark ground, or under
+    /// Automatic the system's (black in Dark, the light ground in Light).
+    /// A hard-coded black left Light's dark text on black (2026-12-13).
+    func tvCoverGround() -> some View {
+        modifier(TVCoverGround())
+    }
+}
+
+private struct TVCoverGround: ViewModifier {
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content.background {
+            if appearance == .automatic {
+                (scheme == .dark ? Color.black : Color.pinnedLightGround).ignoresSafeArea()
+            } else {
+                PinnedPageGround(appearance: appearance)
+            }
+        }
+    }
 }
 
 private struct PinnedPageGround: View {
