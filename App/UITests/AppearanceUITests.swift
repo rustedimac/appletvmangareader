@@ -50,7 +50,9 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15), "No Appearance row in Settings:\n\(app.debugDescription)")
         XCTAssertLessThan(pageBrightness(app, "Before"), 0.25)
 
-        select(row)
+        // Display sits low on the Settings root (18 focus stops down with
+        // the "servers" seed, past focus()'s default 16), so allow more.
+        select(row, maxPresses: 32)
         let light = app.element("settingsPicker.option.Light")
         XCTAssertTrue(light.waitForExistence(timeout: 5), "No Light choice on the panel:\n\(app.debugDescription)")
         XCTAssertTrue(app.element("settingsPicker.option.Automatic").exists)

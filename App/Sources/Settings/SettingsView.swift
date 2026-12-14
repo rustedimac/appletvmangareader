@@ -185,6 +185,8 @@ struct SettingsView: View {
 
         SearchSettingsSection()
 
+        ListsSettingsSection()
+
         Section(settingsHeader: "Sync and Backup") {
             NavigationLink {
                 // Restoring a backup rewrites library choices and settings.
@@ -483,27 +485,18 @@ private struct ServerRow: View {
     }
 }
 
-/// Settings > History and Stats: empties Collection's History and the
-/// reading log for this profile, after asking. Progress, read chapters,
-/// favorites and bookmarks stay. Not offered to a guest (whose reading is
-/// never kept anyway).
+/// Settings > History and Stats: opens Clear History & Stats
+/// (`ClearHistoryView`) for this profile. Not offered to a guest (whose
+/// reading is never kept anyway).
 private struct HistorySettingsSection: View {
-    @Environment(AppModel.self) private var model
-    @State private var confirming = false
-
     var body: some View {
         Section(settingsHeader: "History and Stats") {
-            Button(role: .destructive) {
-                confirming = true
+            NavigationLink {
+                ClearHistoryView()
             } label: {
-                RowActionLabel("Clear History & Stats", systemImage: "clock.arrow.circlepath")
+                Label("Clear History & Stats", panelImage: "clock.arrow.circlepath")
             }
             .accessibilityIdentifier("settings.clearHistory")
-            .confirmDestructive("Clear History & Stats?", isPresented: $confirming,
-                                action: "Clear", actionID: "settings.confirmClearHistory",
-                                message: "\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.") {
-                model.clearHistoryAndStats()
-            }
         }
     }
 }
@@ -528,6 +521,44 @@ private struct SearchSettingsSection: View {
             SettingsHeader("Search")
         } footer: {
             SettingsFooter("Merged lists every server's results together, best match first. Search shows your last \(SearchPreferences.recentLimit) searches when you select the search field; turning them off clears them.")
+        }
+    }
+}
+
+/// Settings > Lists, for this profile: the sort of lists that don't pick
+/// their own (Sort, then Order for a sort with a direction) and whether
+/// Start Reading passes over finished series. A list's page overrides
+/// each (its Sort menu and More > Start Reading, both with Use Default).
+private struct ListsSettingsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let sort = model.listDefaultSort
+        Section {
+            SettingsPicker("Sort", selection: Binding(get: { sort.key }, set: { key in
+                guard key != model.listDefaultSort.key else { return }
+                model.setListDefaultSort(key == .random ? .shuffled()
+                                         : ReadingListSort(key: key, ascending: key.defaultAscending))
+            }), options: ReadingListSortKey.offered(smart: false), systemImage: "arrow.up.arrow.down") {
+                $0.title(smart: false)
+            }
+            .accessibilityIdentifier("settings.lists.sort")
+            if sort.key.hasDirection {
+                SettingsPicker("Order", selection: Binding(get: { sort.ascending }, set: { ascending in
+                    let current = model.listDefaultSort
+                    model.setListDefaultSort(ReadingListSort(key: current.key, ascending: ascending))
+                }), options: [true, false], systemImage: "list.number") {
+                    ReadingListSort(key: sort.key, ascending: $0).directionLabel ?? ""
+                }
+                .accessibilityIdentifier("settings.lists.order")
+            }
+            Toggle("Start Reading Skips Finished Series",
+                   isOn: Binding(get: { model.listDefaultSkipsFinished }, set: { model.setListDefaultSkipsFinished($0) }))
+                .accessibilityIdentifier("settings.lists.skipsFinished")
+        } header: {
+            SettingsHeader("Lists")
+        } footer: {
+            SettingsFooter("Lists use these unless you pick something else on the list's page. Smart lists have no List Order and use Favorited, newest first, instead.")
         }
     }
 }

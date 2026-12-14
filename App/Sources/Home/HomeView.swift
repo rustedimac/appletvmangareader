@@ -192,6 +192,13 @@ struct HomeView: View {
                     // Every poster here is a favorite: no heart.
                     .environment(\.hidesFavoriteMark, true)
             }
+        case .pickUpAgain:
+            let waiting = model.pickUpAgainSeries
+            if !waiting.isEmpty {
+                let row = HomeRowCap.shelf(waiting, hasMore: false, limit: rowLimit)
+                SeriesShelf(title: kind.title, series: row.shown, identifier: "pickUpAgain", showsServer: isMultiServer,
+                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+            }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
             if !caughtUp.isEmpty {
@@ -289,6 +296,7 @@ struct HomeView: View {
         model.homeLayout.visibleRows.contains { kind in
             switch kind {
             case .favorites: return !model.favorites.isEmpty
+            case .pickUpAgain: return !model.pickUpAgainSeries.isEmpty
             case .caughtUp: return !model.caughtUpSeries.isEmpty
             case .continueReading, .recentlyUpdated, .newlyAdded:
                 guard let feed = kind.feed else { return false }
