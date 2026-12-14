@@ -29,12 +29,12 @@ final class SeriesLookUITests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         for appearance in ["light", "dark"] {
             launch(appearance)
-            let here = app.buttons["chapter.1-3"]
-            XCTAssertTrue(here.waitForExistence(slow: 10), "No chapter 3 row")
-            XCTAssertEqual(here.value as? String, "in progress")
-            XCTAssertEqual(app.buttons["chapter.1-1"].value as? String, "read")
             snapshot("series-\(name)-\(appearance)")
+            // A List builds only the rows on screen: scroll to it first.
+            let here = app.buttons["chapter.1-3"]
             XCTAssertTrue(here.scrolledIntoView(in: app), "Chapter 3 never came on screen")
+            XCTAssertEqual(here.value as? String, "in progress")
+            XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
             snapshot("series-\(name)-\(appearance)-chapters")
         }
     }

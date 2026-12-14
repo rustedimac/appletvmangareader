@@ -506,9 +506,11 @@ private struct SeriesDetailContent: View {
         // choices hang at the finger's x, like authors.
         Button { DispatchQueue.main.async { lookup = Lookup(text: summary.title, source: .title) } } label: {
             // DM Serif Display (the UI font, semibold, for a title it
-            // can't draw), as the Look mockup's series page.
+            // can't draw), as the Look mockup's series page. title2, not
+            // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
+            // larger size cut "Ember Chronicles 1" to one line.
             Text(summary.title)
-                .font(AppFont.title(.title, for: summary.title))
+                .font(AppFont.title(.title2, for: summary.title))
                 .lineLimit(2) // full-text: long-press menu; tap opens choices headed with the whole title
                 .multilineTextAlignment(.leading)
         }
