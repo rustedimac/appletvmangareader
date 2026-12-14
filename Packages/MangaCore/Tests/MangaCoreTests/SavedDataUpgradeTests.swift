@@ -198,9 +198,12 @@ enum SavedFormats {
         // fixture.
         "appstate-v1-2026-12-12-server-dates",
         // Adds a favorite's saved `facts` and a smart list (`rules`).
-        // Built on the server-dates fixture, so the newest covers
-        // everything.
+        // Built on the server-dates fixture.
         "appstate-v1-2026-12-13-smart-lists",
+        // Adds the reader background `automatic` (white or black with the
+        // app's look) as the Kid profile's default. Built on the
+        // smart-lists fixture, so the newest covers everything.
+        "appstate-v1-2026-12-14-background-automatic",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -604,6 +607,19 @@ final class SavedDataUpgradeTests: XCTestCase {
         let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
         XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
                                           language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
+    /// Automatic, the reader background new installs start on, comes back
+    /// after a restart, and the Black and White saved before it stay as
+    /// saved (only a missing value starts on Automatic).
+    func testReaderBackgroundAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001", kid = "0E5B8C3A-2222-4A7B-9C3D-000000000002"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        XCTAssertEqual(state.profileData[kid]?.defaultReaderSettings.background, .automatic)
+        XCTAssertEqual(state.profileData[me]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        XCTAssertEqual(before.profileData[kid]?.defaultReaderSettings.background, .white)
+        XCTAssertEqual(before.profileData[me]?.defaultReaderSettings.background, .black)
     }
 
     /// Fails when the code saves a field the newest fixture doesn't have:

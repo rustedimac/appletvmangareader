@@ -74,7 +74,7 @@ struct ReaderView: View {
     }
 
     /// The page background (black, white, grey…); Automatic follows the app.
-    private var backdrop: Color { pageBackground.color }
+    private var backdrop: Color { pageBackground.color(appIsDark: appIsDark) }
 
     private var pageBackground: ReaderBackground {
         (session?.settings.background ?? model.readerSettings(for: series).background).resolved(appIsDark: appIsDark)
@@ -1134,8 +1134,10 @@ struct ReaderDownloadCard: View {
 }
 
 extension ReaderBackground {
-    var color: Color {
-        switch self {
+    /// The page color, with Automatic resolved against the app's look, so
+    /// no caller can draw an unresolved Automatic.
+    func color(appIsDark: Bool) -> Color {
+        switch resolved(appIsDark: appIsDark) {
         case .black, .automatic: return .black
         case .gray: return Color(white: 0.2)
         case .white: return .white
