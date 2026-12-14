@@ -68,10 +68,16 @@ extension AppModel {
         update { $0.setReadingListSort(sort, list: id, profile: profile) }
     }
 
-    /// Shuffle: Random order with a new seed.
+    /// Shuffle: Random order with a new seed. iPhone and iPad offer Undo,
+    /// which brings back the list's sort before it (its own, or the default).
     func shuffleList(_ id: UUID) {
         let profile = activeProfile.id
+        let before = readingList(id)?.sort
         update { $0.shuffleReadingList(id, profile: profile) }
+        guard !Platform.isTV else { return }
+        undoCenter.post("List shuffled") { [weak self] in
+            self?.setListSort(before, list: id)
+        }
     }
 
     /// The series Start Reading opens: the first one in the list's sort,
