@@ -48,6 +48,20 @@ final class LookupLanguageTests: XCTestCase {
         }
     }
 
+    /// The ⓘ legend's title names the colouring in use, in every panel
+    /// language (it once said JLPT level over part-of-speech rows).
+    func testWordColorTitlesNameTheirColouring() {
+        for language in LookupText.languages {
+            let text = LookupText(language)
+            let jlpt = text(.wordColorsJLPT), kinds = text(.wordColorsPartOfSpeech), plain = text(.wordColors)
+            XCTAssertTrue(jlpt.contains("JLPT"), "\(language): \(jlpt)")
+            XCTAssertFalse(kinds.contains("JLPT"), "\(language): \(kinds)")
+            XCTAssertNotEqual(kinds, plain, language)
+            XCTAssertTrue(jlpt.hasPrefix(plain) && kinds.hasPrefix(plain), "\(language): \(plain) / \(jlpt) / \(kinds)")
+        }
+        XCTAssertEqual(LookupText("ko")(.wordColorsPartOfSpeech), "단어 색: 품사")
+    }
+
     func testEveryPartOfSpeechAndNoteIsTranslated() {
         let text = LookupText("de")
         let english = Set(PartOfSpeechNames.names.values).union(PartOfSpeechNames.miscNotes.values).union(PartOfSpeechNames.fieldNotes.values)

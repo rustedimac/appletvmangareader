@@ -5,14 +5,16 @@ extension View {
     /// Shows the Look Up panel for a reader (docs/LOOKUP.md): a side panel
     /// when the window is wide (a sideways iPhone or iPad); otherwise a
     /// bottom sheet on iPhone and a bottom panel across an upright iPad.
-    func readerLookup(session: ReaderSession?) -> some View {
-        modifier(ReaderLookupPresentation(lookup: session?.lookup, session: session))
+    /// `backdrop` is the reader's page background: it fills the strip a
+    /// page raised clear of the panel leaves at the bottom of the screen.
+    func readerLookup(session: ReaderSession?, backdrop: Color? = nil) -> some View {
+        modifier(ReaderLookupPresentation(lookup: session?.lookup, session: session, backdrop: backdrop))
     }
 
     /// The same panel for Look Up outside the reader (Camera Look Up): no
     /// pages to follow, no series setting.
     func lookupPanel(_ lookup: LookupSession?) -> some View {
-        modifier(ReaderLookupPresentation(lookup: lookup, session: nil))
+        modifier(ReaderLookupPresentation(lookup: lookup, session: nil, backdrop: nil))
     }
 }
 
@@ -23,6 +25,10 @@ enum LookupPanelMetrics {
     static let sheetFraction: CGFloat = 0.45
     /// Clear space kept between the tapped bubble and the sheet.
     static let bubbleGap: CGFloat = 16
+    /// How far the backdrop under a raised page reaches past the page's
+    /// bottom edge: well past the home indicator's safe area, so the
+    /// strip stays covered while the page moves too (it's off screen).
+    static let backdropOverhang: CGFloat = 1000
 
     /// A sideways window at least this wide gets the side panel.
     static let sideMinWindowWidth: CGFloat = 700
@@ -49,6 +55,8 @@ private struct ReaderLookupPresentation: ViewModifier {
     /// The reader, when Look Up is a reader's: the panel follows its pages,
     /// chapter and language setting.
     let session: ReaderSession?
+    /// The reader's page background, for the strip under a raised page.
+    let backdrop: Color?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.readerScheme) private var readerScheme
@@ -72,6 +80,22 @@ private struct ReaderLookupPresentation: ViewModifier {
     func body(content: Content) -> some View {
         HStack(spacing: 0) {
             content
+                // A page raised clear of the panel takes its backdrop up
+                // with it (the reader draws it under the close drag), and
+                // the reader's cover is see-through for that drag's fade:
+                // without this the app behind showed in the strip left at
+                // the bottom (John, 2026-12-14). The backdrop carries on
+                // below the page as far as it moved, and is gone at rest,
+                // so the close drag still fades to the app behind.
+                .background(alignment: .bottom) {
+                    if let backdrop {
+                        backdrop
+                            .frame(height: raisedBackdropHeight)
+                            .alignmentGuide(.bottom) { $0[.top] }
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .offset(y: side ? 0 : -shift)
             // The side panel's room beside the page. The panel itself is
             // drawn over this space (below), so it stays put when the room
@@ -141,6 +165,13 @@ private struct ReaderLookupPresentation: ViewModifier {
             lookup?.languageSetting = language
         }
         .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
+    }
+
+    /// The backdrop below a raised page: as far as the page moved, plus
+    /// the safe area under it; nothing while the page sits where it was.
+    private var raisedBackdropHeight: CGFloat {
+        guard !side, shift > 0 else { return 0 }
+        return shift + LookupPanelMetrics.backdropOverhang
     }
 
     /// The iPad's bottom panel: as tall as the iPhone sheet's resting

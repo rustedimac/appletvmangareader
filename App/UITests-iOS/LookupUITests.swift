@@ -479,6 +479,51 @@ final class LookupUITests: XCTestCase {
         closePanel()
     }
 
+    /// Stroke order draws one stroke after another, and Replay starts it over
+    /// at any point (John, 2026-12-14: it showed the whole character at once,
+    /// even after Replay). Slowed to 2 s a stroke so the test can watch it.
+    func testStrokeOrderDrawsAndReplays() {
+        launchReader(["-readerLookUp", "1", "-lookupStrokesFixture", Self.strokesFixture, "-lookupStrokeTime", "2"])
+        waitForPage()
+        open(spot(.horizontal))
+        let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(cat.waitForExistence(slow: 3), "No 猫 word")
+        cat.tap()
+        let kanji = app.buttons["lookup.kanji.猫"]
+        XCTAssertTrue(kanji.waitForExistence(slow: 3), "No 猫 kanji row:\n\(app.debugDescription)")
+        for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
+        kanji.tap()
+        // "drawn/total": how many strokes are in so far.
+        let probe = element("lookup.kanjiDetail.strokesDrawn")
+        XCTAssertTrue(probe.waitForExistence(slow: 5), "No stroke order:\n\(app.debugDescription)")
+        func drawn() -> Int { Int(probe.label.split(separator: "/").first ?? "") ?? -1 }
+        func waitFor(_ count: Int, timeout: TimeInterval) -> Bool {
+            let end = Date().addingTimeInterval(timeout * ciSlow)
+            while Date() < end {
+                if drawn() >= count { return true }
+                usleep(200_000)
+            }
+            return false
+        }
+        XCTAssertTrue(probe.label.hasSuffix("/10"), "Strokes: \(probe.label)")
+        let first = drawn()
+        XCTAssertLessThan(first, 10, "The character was whole as soon as the page opened")
+        XCTAssertTrue(waitFor(min(first + 2, 10), timeout: 12), "The drawing didn't move: \(probe.label)")
+
+        // Midway: Replay starts again from the first stroke.
+        XCTAssertTrue(waitFor(4, timeout: 12), "Didn't get to stroke 4: \(probe.label)")
+        app.buttons["lookup.kanjiDetail.replay"].tap()
+        XCTAssertLessThan(drawn(), 4, "Replay didn't start over: \(probe.label)")
+
+        // Finished: Replay draws it again.
+        XCTAssertTrue(waitFor(10, timeout: 30), "The drawing never finished: \(probe.label)")
+        app.buttons["lookup.kanjiDetail.replay"].tap()
+        XCTAssertLessThan(drawn(), 10, "Replay after the end didn't start over: \(probe.label)")
+        XCTAssertTrue(waitFor(10, timeout: 30), "The replay never finished: \(probe.label)")
+        app.buttons["lookup.kanjiDetail.close"].tap()
+        closePanel()
+    }
+
     /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
     /// kind, with no colour it says nothing about one, and the legend follows.
     func testWordColorsFollowTheSetting() {
@@ -491,6 +536,9 @@ final class LookupUITests: XCTestCase {
         app.buttons["lookup.words.legend"].tap()
         let legend = element("lookup.words.legendText")
         XCTAssertTrue(legend.waitForExistence(timeout: 3), "No legend")
+        // Its title names the colouring in use (John, 2026-12-14: it said JLPT level here).
+        XCTAssertTrue(app.staticTexts["Word colors: part of speech"].exists, "Legend title:\n\(app.debugDescription)")
+        XCTAssertFalse(app.staticTexts["Word colors: JLPT level"].exists, "Legend still says JLPT level")
         XCTAssertTrue(app.staticTexts["Verb"].exists, "Legend lacks the parts of speech:\n\(app.debugDescription)")
         XCTAssertFalse(app.staticTexts["JLPT N5"].exists, "Legend still lists JLPT levels")
         closePanel()
@@ -599,6 +647,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(legend.exists, "No ⓘ for the word colours")
         legend.tap()
         XCTAssertTrue(element("lookup.words.legendText").waitForExistence(slow: 3), "No word colour legend")
+        XCTAssertTrue(app.staticTexts["Word colors: JLPT level"].exists, "Legend title:\n\(app.debugDescription)")
         let outside = app.otherElements["PopoverDismissRegion"]
         if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap() }
         XCTAssertTrue(element("lookup.words.legendText").waitForNonExistence(timeout: 3), "The legend stayed")
