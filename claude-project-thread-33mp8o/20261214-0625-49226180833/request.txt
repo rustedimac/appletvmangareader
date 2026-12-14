@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LargeScreenLayoutUITests/testStatsYearInDark
+Commit: 748f333038417a44bc3997c3c27e83c6fd76f857
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49226180833
+Tests passed: yes
