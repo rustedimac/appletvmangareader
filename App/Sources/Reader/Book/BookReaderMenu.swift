@@ -5,7 +5,8 @@ import MangaCore
 /// the page stays in view and changes show behind it as they're made.
 ///
 /// Settings, in three groups: text (size, language, font), color (theme,
-/// text color) and layout (line spacing, columns, justification). They
+/// with Automatic following the app and its Light Theme row, text color)
+/// and layout (line spacing, columns, justification). They
 /// apply live and are saved for the profile. Fonts are kept per language
 /// (the Font row picks for the book's language), text colors per theme,
 /// and Language and Direction per series (Automatic follows the book;
@@ -160,6 +161,11 @@ struct BookReaderMenu: View {
                 fontFootnote
                 groupDivider
                 pickerRow("theme")
+                // Automatic's theme while the app is light; only shown
+                // under Automatic, below its switch (DESIGN_GUIDE).
+                if settings.automaticTheme {
+                    pickerRow("lightTheme")
+                }
                 pickerRow("color")
                 PanelValueRow(title: "Dim Pictures on Dark", isOn: settings.dimsPictures) {
                     var s = settings; s.dimsPictures.toggle(); set(s)
@@ -301,8 +307,23 @@ struct BookReaderMenu: View {
                 var s = settings; s.lineSpacing = $0; set(s)
             }
         case "theme":
-            return makeSpec(key, "Theme", BookTheme.allCases.map { ($0, $0.rawValue, $0.title) }, selected: settings.theme) {
-                var s = settings; s.theme = $0; set(s)
+            // Automatic follows the app: the Light Theme pick while it's
+            // light, Dark while it's dark.
+            let automatic = "automatic"
+            let options = [(automatic, automatic, "Automatic")]
+                + BookTheme.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
+            return makeSpec(key, "Theme", options,
+                            selected: settings.automaticTheme ? automatic : settings.theme.rawValue) {
+                if $0 == automatic {
+                    var s = settings; s.automaticTheme = true; set(s)
+                } else if let theme = BookTheme(rawValue: $0) {
+                    set(settings.withTheme(theme))
+                }
+            }
+        case "lightTheme":
+            return makeSpec(key, "Light Theme", BookTheme.lightThemes.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.lightTheme) {
+                var s = settings; s.lightTheme = $0; set(s)
             }
         default:
             return makeSpec(key, "Columns", [(BookSettings.automaticColumns, "auto", "Automatic"), (1, "1", "One"), (2, "2", "Two")],
