@@ -33,12 +33,6 @@ extension AppModel {
         return ServerConnectionStatus.summary(remote.map { connectionStatus(for: $0) })
     }
 
-    /// A server's connection failure is confirmed: the Servers page points
-    /// at Reading Away from Home.
-    var hasUnreachableServer: Bool {
-        settingsServers.contains { connectionStatus(for: $0).cantConnect }
-    }
-
     /// Servers with a problem, for the "!" badge on the Library tab.
     var serversWithIssues: [ServerConfig] {
         servers.filter { serverIssue(for: $0) != nil }

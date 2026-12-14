@@ -55,7 +55,11 @@ struct IOSSettingsRoot: View {
 
                 // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
                 Section {
-                    Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
+                    // An icon like the row under it, so both labels start
+                    // on one line.
+                    Toggle(isOn: $showsFrameMeter) {
+                        Label("Frame Rate Meter", panelImage: "gauge.with.dots.needle.50percent")
+                    }
                         .accessibilityIdentifier("settings.frameMeter")
                     // Each step of loading Home, timed (`HomeLoadLogView`).
                     NavigationLink {
