@@ -74,14 +74,10 @@ extension AppModel {
         set { onDeck.setEnabled(newValue, profile: activeProfile.id, guest: isGuest) }
     }
 
-    /// The bar was swiped away.
+    /// The bar was swiped away. No Undo (John 2026-12-14): reading the
+    /// series again brings it back.
     func dismissOnDeck() {
-        let profile = activeProfile.id, guest = isGuest
-        guard let old = onDeck.entry(profile: profile, guest: guest) else { return }
-        onDeck.setEntry(nil, profile: profile, guest: guest)
-        offerUndo("Removed from On Deck") { [weak self] in
-            self?.onDeck.setEntry(old, profile: profile, guest: guest)
-        }
+        onDeck.setEntry(nil, profile: activeProfile.id, guest: isGuest)
     }
 
     /// The reader closed. Before the last page of the last chapter the
