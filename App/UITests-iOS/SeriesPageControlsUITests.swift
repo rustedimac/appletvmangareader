@@ -141,6 +141,27 @@ final class SeriesPageControlsUITests: XCTestCase {
         XCTAssertEqual(sort.value as? String, "Oldest First", "The setting didn't open the series oldest first")
     }
 
+    /// Sideways: the arrow stays centred under the description, and the
+    /// chapter order arrow sits on the Chapters line.
+    func testSidewaysDescriptionAndSortArrow() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch(["-chaptersNewestFirst"])
+        // Turn after launch: a launch resets the window to portrait.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(1)
+        let synopsis = app.staticTexts["series.synopsis"]
+        let arrow = app.buttons["series.synopsis.more"]
+        XCTAssertTrue(synopsis.waitForExistence(slow: 10), "No description")
+        if arrow.exists {
+            XCTAssertEqual(arrow.frame.midX, synopsis.frame.midX, accuracy: 2, "The arrow isn't centred under the text")
+        }
+        snapshot("series-sideways-dark")
+        let sort = app.buttons["series.sort"]
+        XCTAssertTrue(sort.scrolledIntoView(in: app), "No chapter order arrow")
+        XCTAssertEqual(sort.value as? String, "Newest First")
+        snapshot("series-sideways-chapters-dark")
+    }
+
     /// The download menu shows whole, Delete Downloads in view, with the
     /// series' settings one level down.
     func testDownloadMenuFitsTheScreen() {
