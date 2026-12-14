@@ -560,11 +560,7 @@ struct AnnotationGesturesRow: View {
                 Spacer(minLength: Space.m)
                 // A button tints its label: the chevron keeps the
                 // disclosure grey of every other row.
-                Image(panelName: "chevron.right")
-                    .font(.body.weight(.semibold))
-                    .imageScale(.small)
-                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
-                    .accessibilityHidden(true)
+                SettingsChevron(inButton: true)
             }
         }
         .accessibilityIdentifier("settings.annotationGestures")
