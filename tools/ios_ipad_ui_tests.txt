@@ -8,3 +8,6 @@ ScrollIndicatorUITests
 SharedDeviceUITests
 CoverTagsUITests
 FavoriteMarkUITests
+SearchFlowUITests
+OnDeckMorphUITests
+BrowseBarUITests

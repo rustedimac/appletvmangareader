@@ -73,7 +73,15 @@ final class LookupSession {
     /// part of the page under the finger (`read(at:)`).
     private(set) var texts: [String: PageText] = [:]
     private(set) var selection: Selection?
-    private(set) var card: LookupCard?
+    private(set) var card: LookupCard? {
+        didSet {
+            // A language picked before its meanings file existed (Korean, say):
+            // the first card that needs them starts the download, once a launch.
+            if card?.meaningSource == .englishNotDownloaded, !isGuest, let code = LookupLanguage.jmdictCode(for: target) {
+                model.downloadGlossesOnce(code)
+            }
+        }
+    }
     /// The tapped bubble's frame on screen, so the page can move clear of the sheet.
     var selectionFrame: CGRect?
     /// The bubble a finger is holding, before the hold opens Look Up: the
@@ -139,6 +147,11 @@ final class LookupSession {
     /// place: the word is still saved, without a page to open.
     @ObservationIgnored var wordSource: ((String) -> LookupPageSource?)?
 
+    /// The pages above and below a vertical-reader page in its chapter, by
+    /// image address (set by the strip): Share Panel joins them to the held
+    /// page so a crop can cross the seams.
+    @ObservationIgnored var stripNeighbours: ((String) -> (above: String?, below: String?))?
+
     /// The page a Word List entry was last saved from, while the panel
     /// shows it (`show(_:)`): saving again keeps that page.
     @ObservationIgnored var savedAppearance: WordAppearance?
@@ -189,7 +202,8 @@ final class LookupSession {
     var text: LookupText { LookupText(target) }
 
     @ObservationIgnored private let model: LookupModel
-    @ObservationIgnored private let isGuest: Bool
+    /// Guests never download, so their cards translate on the device instead.
+    @ObservationIgnored let isGuest: Bool
     @ObservationIgnored private var speech: AVSpeechSynthesizer?
     /// Where each page overlay sits on screen, for hit-testing a hold.
     @ObservationIgnored private var placements: [String: Placement] = [:]
@@ -221,11 +235,15 @@ final class LookupSession {
         case image(CGImage)
         /// A vertical-reader page, kept as tiles (`WebtoonPageImage`).
         case strip(WebtoonPageImage)
+        /// Vertical-reader pages joined top to bottom, so Share Panel can
+        /// crop across the seam between them.
+        indirect case stack([Source], SharePanelStack)
 
         var pixelSize: (width: Int, height: Int)? {
             switch self {
             case .image(let image): return (image.width, image.height)
             case .strip(let image): return WebtoonLookup.pixelSize(of: image)
+            case .stack(_, let stack): return (stack.width, stack.height)
             }
         }
 
@@ -234,7 +252,34 @@ final class LookupSession {
             case .image(let image):
                 return rect == CGRect(x: 0, y: 0, width: image.width, height: image.height) ? image : image.cropping(to: rect)
             case .strip(let image): return WebtoonLookup.render(image, rect: rect)
+            case .stack(let pages, let stack): return Self.render(pages, stack, rect: rect)
             }
+        }
+
+        /// The part of joined pages in `rect` (pixels of the joined picture,
+        /// top-left origin), each page drawn at the joined width.
+        private static func render(_ pages: [Source], _ stack: SharePanelStack, rect: CGRect) -> CGImage? {
+            let width = Int(rect.width.rounded(.up)), height = Int(rect.height.rounded(.up))
+            guard width > 0, height > 0, stack.width > 0,
+                  let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                          space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+            context.setFillColor(CGColor(gray: 1, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            context.interpolationQuality = .high
+            for (page, part) in zip(pages, stack.parts) {
+                let top = CGFloat(part.top), bottom = top + CGFloat(part.height)
+                let y0 = max(top, rect.minY), y1 = min(bottom, rect.maxY)
+                guard y1 > y0, let size = page.pixelSize, size.width > 0 else { continue }
+                // The page's own pixels for that band.
+                let scale = CGFloat(size.width) / CGFloat(stack.width)
+                let band = CGRect(x: rect.minX * scale, y: (y0 - top) * scale, width: rect.width * scale, height: (y1 - y0) * scale)
+                    .integral.intersection(CGRect(x: 0, y: 0, width: size.width, height: size.height))
+                guard !band.isEmpty, let image = page.render(band) else { continue }
+                // Core Graphics puts the origin at the bottom-left.
+                context.draw(image, in: CGRect(x: 0, y: CGFloat(height) - (y1 - rect.minY), width: rect.width, height: y1 - y0))
+            }
+            return context.makeImage()
         }
     }
 

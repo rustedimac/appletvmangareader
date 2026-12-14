@@ -22,11 +22,14 @@ final class ListsUITests: XCTestCase {
         let grid = app.element("list.grid")
         XCTAssertTrue(grid.waitForExistence(timeout: 8), "The list's page didn't open")
         XCTAssertEqual(grid.value as? String, "2,5,1", "Not in list order")
+        XCTAssertEqual(app.buttons["list.start"].value as? String, "2", "Start Reading opens the first series")
 
         // Shuffle switches the list to Random and keeps every series.
         let menu = app.buttons["list.sort.menu"]
         XCTAssertEqual(menu.value as? String, "listOrder")
-        select(app.buttons["list.shuffle"], .up)
+        // The page opens on Start Reading; the sort row is below it.
+        focus(app.buttons["list.sort.direction"], .down)
+        select(app.buttons["list.shuffle"], .right)
         let random = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'random'"), object: menu)
         XCTAssertEqual(XCTWaiter().wait(for: [random], timeout: 8), .completed, "Shuffle didn't switch to Random")
         XCTAssertEqual((grid.value as? String ?? "").split(separator: ",").sorted(), ["1", "2", "5"])

@@ -93,6 +93,24 @@ final class ReadingListTests: XCTestCase {
         XCTAssertTrue(s.isFavorite(series[0].ref, profile: me), "lists never touch Favorites")
     }
 
+    /// Undo for Remove from List: the series goes back in its old place,
+    /// with its saved title even when no other list held it.
+    /// (Undo re-inserts the one item, so other edits to the list stay.)
+    func testRestoringAListPutsTheSeriesBackInItsPlace() throws {
+        var (s, me, _, series) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for (i, one) in series.enumerated() { s.setSeries(one, inReadingList: list, true, profile: me, now: at(Double(i))) }
+        s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: list, profile: me)
+        let before = try XCTUnwrap(s.readingList(list, profile: me))
+
+        s.setSeries(series[1], inReadingList: list, false, profile: me, now: at(10))
+        XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.series[series[1].ref.storageKey])
+        s.restoreSeries(series[1], inReadingList: before, profile: me)
+
+        XCTAssertEqual(s.readingList(list, profile: me)?.items, before.items, "same place, same date added")
+        XCTAssertEqual(titles(s, list, me), ["Star Harbor", "Paper Comet", "Quiet Orchard", "Amber Tide"])
+    }
+
     func testMoveToTheSamePlaceDoesNotStampTheList() {
         var (s, me, _, series) = fixture()
         let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
@@ -100,6 +118,58 @@ final class ReadingListTests: XCTestCase {
         s.setSeries(series[1], inReadingList: list, true, profile: me, now: at(2))
         s.moveSeries(series[0].ref, before: series[1].ref, inReadingList: list, profile: me, now: at(9))
         XCTAssertEqual(s.readingList(list, profile: me)?.modifiedAt, at(2))
+    }
+
+    func testMovesFromTheHoldMenu() {
+        let r = (1...4).map { SeriesRef(serverID: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, seriesID: "\($0)") }
+        // First to Last: Up is earlier in the list.
+        XCTAssertEqual(ReadingListMove.available(for: r[0], in: r, ascending: true), [.down, .bottom])
+        XCTAssertEqual(ReadingListMove.available(for: r[3], in: r, ascending: true), [.top, .up])
+        XCTAssertEqual(ReadingListMove.available(for: r[1], in: r, ascending: true), ReadingListMove.allCases)
+        XCTAssertEqual(ReadingListMove.up.target(of: r[2], in: r, ascending: true), .before(r[1]))
+        XCTAssertEqual(ReadingListMove.down.target(of: r[1], in: r, ascending: true), .before(r[3]))
+        XCTAssertEqual(ReadingListMove.down.target(of: r[2], in: r, ascending: true), .end)
+        XCTAssertEqual(ReadingListMove.top.target(of: r[2], in: r, ascending: true), .before(r[0]))
+        XCTAssertNil(ReadingListMove.top.target(of: r[0], in: r, ascending: true))
+        // Last to First: the page shows 4 3 2 1, so Up on the page is later in the list.
+        XCTAssertEqual(ReadingListMove.available(for: r[3], in: r, ascending: false), [.down, .bottom])
+        XCTAssertEqual(ReadingListMove.up.target(of: r[1], in: r, ascending: false), .before(r[3]))
+        XCTAssertEqual(ReadingListMove.top.target(of: r[1], in: r, ascending: false), .end)
+        XCTAssertNil(ReadingListMove.up.target(of: SeriesRef(serverID: UUID(), seriesID: "x"), in: r, ascending: true))
+    }
+
+    func testDragsOnTheReorderPage() {
+        let r = (1...4).map { SeriesRef(serverID: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, seriesID: "\($0)") }
+        XCTAssertNil(ReadingListMoveTarget.drag(from: 1, to: 1, in: r, ascending: true))
+        XCTAssertNil(ReadingListMoveTarget.drag(from: 1, to: 2, in: r, ascending: true), "dropped right below itself")
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 3, to: 0, in: r, ascending: true), .before(r[0]))
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 0, to: 4, in: r, ascending: true), .end)
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 0, to: 3, in: r, ascending: true), .before(r[3]))
+        // Shown Last to First (4 3 2 1): dragging 1 (row 3) to the top puts it after 4 in the list.
+        let shown = Array(r.reversed())
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 3, to: 0, in: shown, ascending: false), .end)
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 0, to: 4, in: shown, ascending: false), .before(r[0]))
+        XCTAssertEqual(ReadingListMoveTarget.drag(from: 0, to: 2, in: shown, ascending: false), .before(r[2]))
+    }
+
+    func testMovingByHandSwitchesToListOrderAndKeepsHiddenPlaces() {
+        var (s, me, _, series) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for (i, one) in series.enumerated() { s.setSeries(one, inReadingList: list, true, profile: me, now: at(Double(i))) }
+        s.shuffleReadingList(list, profile: me, seed: 3)
+        // Series 2 isn't shown (say it's Hidden): moving 4 up past 3 keeps 2 where it was.
+        let shown = [series[0], series[2], series[3]].map(\.ref)
+        let target = ReadingListMove.up.target(of: series[3].ref, in: shown, ascending: true)!
+        s.moveSeries(series[3].ref, to: target, inReadingList: list, profile: me, now: at(10))
+        XCTAssertEqual(s.readingListSort(list, profile: me), ReadingListSort(key: .listOrder, ascending: true))
+        XCTAssertEqual(s.readingList(list, profile: me)?.items.map(\.ref.seriesID), ["1", "2", "4", "3"])
+        XCTAssertEqual(s.readingList(list, profile: me)?.modifiedAt, at(10))
+
+        // Already in List Order, Last to First: the direction stays.
+        s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: false), list: list, profile: me)
+        s.moveSeries(series[0].ref, to: .end, inReadingList: list, profile: me, now: at(11))
+        XCTAssertEqual(s.readingListSort(list, profile: me).ascending, false)
+        XCTAssertEqual(s.readingList(list, profile: me)?.items.map(\.ref.seriesID), ["2", "4", "3", "1"])
     }
 
     func testFreshTitlesComeFromFavoritesAndRefreshes() {
@@ -167,6 +237,53 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(titles(s, list, me).first, "Amber Tide")
         XCTAssertEqual(ReadingListSortKey.serverAdded.title, "Newly Added")
         XCTAssertEqual(ReadingListSortKey.latestChapter.title, "Newly Updated")
+    }
+
+    /// Start Reading passes over finished series unless the list (or
+    /// Settings > Lists) says otherwise, and opens the first one when every
+    /// series is finished.
+    func testStartReadingSkipsFinishedSeries() {
+        var (s, me, _, series) = fixture()
+        var done = series
+        // Star Harbor is the fixture's favorite, with no counts: not finished.
+        done[1].unreadChapters = 0
+        done[1].chapterCount = 3
+        done[2].unreadChapters = 4
+        done[3].unreadChapters = 0
+        done[3].chapterCount = 12
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for one in done { s.setSeries(one, inReadingList: list, true, profile: me, now: t0) }
+        s.setReadingListSort(ReadingListSort(key: .title, ascending: true), list: list, profile: me)
+        func start() -> String? {
+            s.readingListStart(s.sorted(s.visibleReadingListEntries(list, profile: me), list: list, profile: me),
+                               list: list, profile: me)?.series.title
+        }
+        // A to Z: Amber Tide (finished), Paper Comet (finished), Quiet Orchard, Star Harbor.
+        XCTAssertTrue(s.readingListSkipsFinished(list, profile: me), "on by default")
+        XCTAssertEqual(start(), "Quiet Orchard")
+
+        s.setReadingListDefaultSkipsFinished(false, profile: me)
+        XCTAssertEqual(start(), "Amber Tide")
+        s.setReadingListSkipsFinished(true, list: list, profile: me, now: at(1))
+        XCTAssertEqual(start(), "Quiet Orchard", "the list's own choice wins")
+        XCTAssertEqual(s.readingList(list, profile: me)?.modifiedAt, at(1))
+        s.setReadingListSkipsFinished(nil, list: list, profile: me, now: at(2))
+        XCTAssertEqual(start(), "Amber Tide", "back to the default")
+
+        s.setReadingListDefaultSkipsFinished(true, profile: me)
+        XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.skipsFinished, "the built-in default isn't saved")
+
+        // No unread chapters but none known at all: not finished.
+        var empty = series[2]
+        empty.unreadChapters = 0
+        empty.chapterCount = 0
+        XCTAssertFalse(ListedSeries(series: empty, addedAt: t0, unreadChapters: 0).isFinished)
+
+        // Every series finished: Start Reading still opens the first.
+        let all = s.createReadingList(named: "Done", profile: me, now: t0)!.id
+        s.setSeries(done[1], inReadingList: all, true, profile: me, now: t0)
+        XCTAssertEqual(s.readingListStart(s.sorted(s.visibleReadingListEntries(all, profile: me), list: all, profile: me),
+                                          list: all, profile: me)?.series.title, "Paper Comet")
     }
 
     func testShuffleKeepsItsOrderUntilReshuffled() {
@@ -275,6 +392,8 @@ final class ReadingListTests: XCTestCase {
         source.setSeries(series[1], inReadingList: c, true, profile: me, now: at(5))
         source.shuffleReadingList(a, profile: me, seed: 3, now: at(6))
         source.setReadingListDefaultSort(ReadingListSort(key: .title, ascending: true), profile: me)
+        source.setReadingListDefaultSkipsFinished(false, profile: me)
+        source.setReadingListSkipsFinished(true, list: c, profile: me, now: at(7))
 
         func records(_ state: AppState) -> [SyncRecord] {
             SyncMapper.payloads(from: state).map { key, item in

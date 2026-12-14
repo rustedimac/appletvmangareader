@@ -1169,8 +1169,10 @@ Menu simply goes back.
   showing "Can't connect" on iPhone), move the status under the subtitle
   (`ViewThatFits`) instead of truncating the title.
 - Status words ("No API key") use `TextStyle.value` on the trailing line
-  (`detail` under a label) and a semantic color (`.orange` for attention,
-  `.red` only for errors).
+  (`detail` under a label) and `AppColor.errorText` for attention and
+  errors, `AppColor.successText` for a check that passed. Never the system
+  `.red` or `.green` for text or a status symbol: they are too light on a
+  light page.
 
 ### Empty, loading and error states
 
@@ -1410,8 +1412,8 @@ Transparency, Increase Contrast and Reduce Motion.
   `AppColor.focus`); system buttons keep the system's focused platter.
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
-  "Light and dark" below. The reader is always dark-backed, with its own
-  page colors (`ReaderHost` and Top Shelf read links set it).
+  "Light and dark" below. The reader's bars follow its page (white or
+  black, Automatic by default), not the app.
 - **Shapes:** one shape family per layer (§5): chrome is capsules and
   circles, cards and panels `Radius.group`, covers `Radius.cover`.
 
@@ -1472,8 +1474,16 @@ of the device, not of a profile. The Apple TV app was locked to Dark from
   shape with white text.
 - **Never `preferredColorScheme` or `\.colorScheme` to set the app's
   look**; `followsAppAppearance()` on the scene's root sets the window, so
-  sheets, popovers, alerts and the keyboard agree. The readers keep
-  `.preferredColorScheme(.dark)` on their own presentation.
+  sheets, popovers, alerts and the keyboard agree.
+- **The reader follows its page, not the app** (`Series/ReaderLook.swift`).
+  Background Automatic (the default) is white while the app is light and
+  black while it's dark; `readerChrome(light:)` then draws the bars and
+  menus light over a white page and dark over a black or grey one, and
+  every sheet or popover the reader opens sets
+  `.preferredColorScheme(readerScheme)`. Pages and covers stay as printed.
+  Book theme Automatic (the default) follows the app the same way: Dark
+  while it's dark, its Light Theme pick (Light or Sepia) while it's light.
+  The book reader keeps dark bars over every theme.
 - **Check both**: every screen in Light and in Dark, on Apple TV, iPhone,
   iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance
   light|dark`; unpinned tests follow the simulator (an Apple TV simulator

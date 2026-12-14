@@ -28,6 +28,10 @@ public protocol MangaServer: Sendable {
     /// only these. Default: none.
     var libraryFilterSupport: LibraryFilterSupport { get }
 
+    /// Whether several pages of `series(in:)` may be asked for at once
+    /// (`WholeCategory`). Default: yes.
+    var loadsPagesInParallel: Bool { get }
+
     /// Series in a category in `sort` order, narrowed by `filter`. Parts
     /// of `filter` outside `libraryFilterSupport` are ignored. The default
     /// ignores the filter, which is right for servers that support none.
@@ -137,6 +141,10 @@ public protocol MangaServer: Sendable {
     /// settings. Not limited by `categoryScope`.
     func contentFacets() async throws -> ContentFacets
 
+    /// The writers and artists credited on the server, for Search's Authors
+    /// and Artists list. Empty where the server can't list them.
+    func people() async throws -> [Person]
+
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
@@ -157,6 +165,8 @@ public extension MangaServer {
 
     /// Backends without genre data offer nothing to filter on.
     func contentFacets() async throws -> ContentFacets { ContentFacets() }
+
+    func people() async throws -> [Person] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.
@@ -199,6 +209,8 @@ public extension MangaServer {
     func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] { series }
 
     var libraryFilterSupport: LibraryFilterSupport { [] }
+
+    var loadsPagesInParallel: Bool { true }
 
     func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                 filter: LibraryFilter) async throws -> Paged<SeriesSummary> {

@@ -195,16 +195,44 @@ enum SavedFormats {
         // Adds `serverAddedAt` and `latestChapterAt` to series summaries
         // (the Newly Added and Newly Updated sorts of Favorites and Lists)
         // on a favorite and a listed series. Built on the favorite-mark
-        // fixture, so the newest covers everything.
+        // fixture.
         "appstate-v1-2026-12-12-server-dates",
+        // Adds a favorite's saved `facts` and a smart list (`rules`).
+        // Built on the server-dates fixture.
+        "appstate-v1-2026-12-13-smart-lists",
+        // Adds Start Reading's skipsFinished, the profile's default (Settings >
+        // Lists) and one list's own. Built on the smart-lists fixture.
+        "appstate-v1-2026-12-13-start-reading",
+        // Adds `direction` and `seriesDirections` to book settings (Book
+        // Direction default and each series' own). Built on the
+        // start-reading fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-book-direction",
+        // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
+        // on the book-direction fixture.
+        "appstate-v1-2026-12-13-book-dim-pictures",
+        // Adds Random to the Favorites sort, with its shuffle `seed`. Built
+        // on the book-dim-pictures fixture.
+        "appstate-v1-2026-12-13-favorites-random",
+        // Adds the reader background `automatic` (white or black with the
+        // app's look) as the Kid profile's default. Built on the
+        // favorites-random fixture.
+        "appstate-v1-2026-12-14-background-automatic",
+        // Adds the book theme's `automaticTheme` and its `lightTheme` (Sepia)
+        // to bookSettings. Built on the background-automatic fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-14-book-theme-automatic",
         // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
-        // by Volume on series pages). Built on the server-dates fixture,
-        // so the newest covers everything.
+        // by Volume on series pages). Built on the book-theme-automatic
+        // fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-group-by-volume",
         // Adds `chapterLayout` and `seriesChapterLayout` to browse (Chapter
         // Layout: chapters as a grid of covers). Built on the group-by-volume
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-chapter-layout",
+        // Adds `showsProgressStrip` to reader settings (iPhone/iPad: the
+        // always-on chapter progress bar). Built on the chapter-layout
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-progress-strip",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -237,6 +265,8 @@ enum SavedFormats {
         "profileData.*.readingLists.lists[].items[].ref",
         "profileData.*.readingLists.lists[].items[].ref.serverID",
         "profileData.*.readingLists.lists[].items[].ref.seriesID",
+        // A smart list rule is known by the field it looks at.
+        "profileData.*.readingLists.lists[].rules.rules[].field",
         "profileData.*.readingLists.series.*.ref", "profileData.*.readingLists.series.*.ref.serverID",
         "profileData.*.readingLists.series.*.ref.seriesID",
         // Where the profile is: without these there is no position.
@@ -371,7 +401,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
-        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .random, ascending: true, seed: 8675310))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
         XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
         XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
@@ -518,6 +548,19 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?["brightnessSlide"], .bool(true))
     }
 
+    /// The chapter progress bar is on for state saved before it existed
+    /// (its default); a saved off, as a profile default, stays off, and a
+    /// series' own on loads.
+    func testProgressStripLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-09-content-levels"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, true)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-progress-strip"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, false)
+        XCTAssertTrue(new.readerSettings(for: lantern, profile: me).showsProgressStrip)
+    }
+
     /// A field added after this build saved its state is simply absent. Each
     /// field, dropped on its own, must fall back to its default without
     /// changing anything else.
@@ -597,6 +640,70 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
     }
 
+    /// A smart list's rules and the details saved with a favorite come
+    /// back after a restart.
+    func testSmartListsSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let list = try XCTUnwrap(data.readingLists?.lists.first { $0.name == "Mysteries" })
+        XCTAssertTrue(list.isSmart)
+        XCTAssertEqual(list.rules?.limit, 25)
+        XCTAssertEqual(list.rules?.rules.map(\.summary), ["Genre is Mystery", "Rating at least 4"])
+        let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
+        XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
+                                          language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
+    /// Automatic, the reader background new installs start on, comes back
+    /// after a restart, and the Black and White saved before it stay as
+    /// saved (only a missing value starts on Automatic).
+    func testReaderBackgroundAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001", kid = "0E5B8C3A-2222-4A7B-9C3D-000000000002"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        XCTAssertEqual(state.profileData[kid]?.defaultReaderSettings.background, .automatic)
+        XCTAssertEqual(state.profileData[me]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        XCTAssertEqual(before.profileData[kid]?.defaultReaderSettings.background, .white)
+        XCTAssertEqual(before.profileData[me]?.defaultReaderSettings.background, .black)
+    }
+
+    /// A book theme set to Automatic (Sepia while light) comes back after a
+    /// restart; book settings saved before it keep their fixed theme.
+    func testBookThemeAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-theme-automatic"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertTrue(book.automaticTheme)
+        XCTAssertEqual(book.lightTheme, .sepia)
+        XCTAssertEqual(book.theme(appIsDark: true), .dark)
+        XCTAssertEqual(book.theme(appIsDark: false), .sepia)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        let saved = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertFalse(saved.automaticTheme)
+        XCTAssertEqual(saved.theme(appIsDark: true), .sepia)
+    }
+
+    /// Favorites in Random order keep their shuffle after a restart.
+    func testFavoritesRandomSurvivesARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-favorites-random"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .random, ascending: true, seed: 8675310))
+    }
+
+    /// Start Reading's choices (Settings > Lists and a list's own) come back
+    /// after a restart.
+    func testStartReadingChoicesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-start-reading"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertFalse(state.readingListDefaultSkipsFinished(profile: me))
+        let lists = state.readingLists(profile: me)
+        let rainy = try XCTUnwrap(lists.first { $0.name == "Rainy Day Rereads" })
+        XCTAssertEqual(rainy.skipsFinished, true)
+        XCTAssertTrue(state.readingListSkipsFinished(rainy.id, profile: me))
+        let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
+        XCTAssertFalse(state.readingListSkipsFinished(other.id, profile: me), "follows the profile's default")
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -604,9 +711,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (state, _) = try decodeState(data)
         // A library's level reaches a filter from `ContentRules` for one
         // server at a time; it's never saved in the filter itself.
+        // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
+        // only in memory (not in its `CodingKeys`); the check below shows
+        // nothing new is written.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
-                          "ContentFilter.mildCategoryLevels"])
+                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
