@@ -5,13 +5,17 @@ import MangaCore
 /// closed before the end, shrunk to a glass capsule just above the tab bar
 /// (iPhone) or on the floating menu's row (iPad). Cover, title, then the
 /// author and where the reader stopped; nothing else. A tap opens the reader
-/// there again; a sideways swipe puts it away. An EPUB adds Read Aloud's
-/// controls when a Read Aloud player is set (`ReadAloudSlot`). See docs/ON_DECK.md.
+/// there again; a sideways swipe puts it away; holding it opens a menu (Go
+/// to Series, Favorite, Add to List, Download, Mark as Read). An EPUB adds
+/// Read Aloud's controls when a Read Aloud player is set (`ReadAloudSlot`).
+/// See docs/ON_DECK.md.
 struct OnDeckBar: View {
     let entry: OnDeckEntry
     /// The bar's height: `OnDeckMetrics.phoneHeight` or `.padHeight`.
     let height: CGFloat
     let onOpen: () -> Void
+    /// The hold menu's Go to Series.
+    let onOpenSeries: () -> Void
     let onDismiss: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -21,11 +25,24 @@ struct OnDeckBar: View {
     /// removed after the swipe and a new one starts fresh.
     @State private var leaving = false
     @State private var width: CGFloat = 0
+    /// Add to List > New List…'s name prompt. Hosted by `IOSMainTabs`, not
+    /// here: the prompt's keyboard hides the bar, which would take the
+    /// prompt with it.
+    @Binding var listPrompt: ListNamePrompt?
+    /// A hold-menu action that failed (Download, Mark as Read).
+    @State private var failure: OnDeckFailure?
+    /// Hold-menu actions waiting on the server: a spinner shows while any is.
+    @State private var busy = 0
     private var readAloud: ReadAloudSlot { .shared }
 
     var body: some View {
         HStack(spacing: OnDeckMetrics.gap) {
             details
+            if busy > 0 {
+                ProgressView()
+                    .accessibilityLabel("Working")
+                    .accessibilityIdentifier("onDeck.busy")
+            }
             if let player = readAloud.player, entry.isEPUB, player.canReadAloud(entry) {
                 OnDeckTransport(entry: entry, player: player,
                                 skips: width == 0 || width >= OnDeckMetrics.skipsMinimumWidth)
@@ -45,6 +62,12 @@ struct OnDeckBar: View {
         .simultaneousGesture(swipe)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("onDeck")
+        .alert(failure?.title ?? "", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
+               presenting: failure) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { failure in
+            Text(failure.message)
+        }
     }
 
     /// The cover's corners sit as far in from the capsule's curved end as
@@ -59,7 +82,7 @@ struct OnDeckBar: View {
     }
     private var coverHeight: CGFloat { height - 2 * OnDeckMetrics.coverMargin }
 
-    /// Cover, title and the author · place line: one button.
+    /// Cover, title and the place · author line: one button.
     private var details: some View {
         HStack(spacing: OnDeckMetrics.gap) {
             PosterImage(url: entry.coverURL, server: model.client(for: entry.series), title: "",
@@ -93,12 +116,72 @@ struct OnDeckBar: View {
         .accessibilityAction { onOpen() }
         .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
         .accessibilityIdentifier("onDeck.open")
-        .fullTextMenu(entry.title, detailLine)
+        .contextMenu { menu }
     }
 
-    /// "Author · Chapter 12", or the place alone.
+    /// "Chapter 12 · Author": where the reader stopped comes first, so a
+    /// narrow bar cuts the author, never the chapter (John, 2026-12-13).
     private var detailLine: String {
-        [entry.author, entry.label].compactMap { $0 }.joined(separator: " · ")
+        [entry.label, entry.author].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// The hold menu (John, 2026-12-13): the whole title and line first
+    /// (`FullTextSection`), then Go to Series, Favorite, Add to List,
+    /// Download and Mark as Read.
+    @ViewBuilder
+    private var menu: some View {
+        FullTextSection(entry.title, detailLine)
+        Button(action: onOpenSeries) {
+            Label("Go to Series", panelImage: "book")
+        }
+        .accessibilityIdentifier("onDeck.menu.openSeries")
+        CollectionMenuItems(series: model.onDeckSummary(entry), prompt: $listPrompt)
+        if let downloads = model.downloads, downloads.canDownload {
+            Menu {
+                ForEach(Self.downloadChoices, id: \.self) { choice in
+                    Button {
+                        run("Couldn't download") { try await model.downloadOnDeck(entry, choice) }
+                    } label: {
+                        Text(choice.title)
+                    }
+                    .accessibilityIdentifier("onDeck.menu.download.\(Self.identifier(choice))")
+                }
+            } label: {
+                Label("Download", panelImage: "arrow.down.circle")
+            }
+            .accessibilityIdentifier("onDeck.menu.download")
+        }
+        Button {
+            run("Couldn't mark as read") { try await model.markOnDeckRead(entry) }
+        } label: {
+            Label("Mark as Read", panelImage: "checkmark.circle")
+        }
+        .accessibilityIdentifier("onDeck.menu.markRead")
+    }
+
+    /// From where the series continues; All Chapters stays on the series
+    /// page, where the whole list shows.
+    private static let downloadChoices: [DownloadChoice] = [.nextUnread(5), .nextUnread(10), .unread]
+
+    private static func identifier(_ choice: DownloadChoice) -> String {
+        switch choice {
+        case .all: return "all"
+        case .unread: return "unread"
+        case .nextUnread(let n): return "next\(n)"
+        }
+    }
+
+    private func run(_ title: String, _ action: @escaping () async throws -> Void) {
+        Task {
+            busy += 1
+            defer { busy -= 1 }
+            do {
+                try await action()
+            } catch {
+                failure = OnDeckFailure(title: (error as? OnDeckError)?.title ?? title, message: (error as? LocalizedError)?.errorDescription
+                                        ?? error.localizedDescription)
+            }
+        }
     }
 
     private var swipe: some Gesture {
@@ -130,6 +213,11 @@ struct OnDeckBar: View {
                 }
             }
     }
+}
+
+private struct OnDeckFailure {
+    let title: String
+    let message: String
 }
 
 /// Read Aloud's back, play or pause, and forward, for an EPUB on deck. Play

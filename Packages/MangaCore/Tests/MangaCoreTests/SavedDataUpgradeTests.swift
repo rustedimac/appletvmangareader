@@ -210,9 +210,12 @@ enum SavedFormats {
         // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
         // on the book-direction fixture.
         "appstate-v1-2026-12-13-book-dim-pictures",
+        // Adds Random to the Favorites sort, with its shuffle `seed`. Built
+        // on the book-dim-pictures fixture.
+        "appstate-v1-2026-12-13-favorites-random",
         // Adds the reader background `automatic` (white or black with the
         // app's look) as the Kid profile's default. Built on the
-        // book-dim-pictures fixture, so the newest covers everything.
+        // favorites-random fixture, so the newest covers everything.
         "appstate-v1-2026-12-14-background-automatic",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -379,7 +382,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
-        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .random, ascending: true, seed: 8675310))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
         XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
         XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
@@ -630,6 +633,13 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
         XCTAssertEqual(before.profileData[kid]?.defaultReaderSettings.background, .white)
         XCTAssertEqual(before.profileData[me]?.defaultReaderSettings.background, .black)
+    }
+
+    /// Favorites in Random order keep their shuffle after a restart.
+    func testFavoritesRandomSurvivesARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-favorites-random"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .random, ascending: true, seed: 8675310))
     }
 
     /// Start Reading's choices (Settings > Lists and a list's own) come back

@@ -12,14 +12,16 @@ struct ReadingListReorderRoute: Hashable {
 }
 
 /// The name prompt for a list: a new one (optionally with the series that
-/// asked for it, which goes straight in) or a rename.
+/// asked for it, which goes straight in), a new smart list, or a rename.
 enum ListNamePrompt: Identifiable, Equatable {
     case new(adding: SeriesSummary?)
+    case newSmart
     case rename(UUID)
 
     var id: String {
         switch self {
         case .new(let series): "new.\(series?.ref.storageKey ?? "")"
+        case .newSmart: "newSmart"
         case .rename(let id): "rename.\(id.uuidString)"
         }
     }
@@ -68,10 +70,16 @@ extension AppModel {
         update { $0.setReadingListSort(sort, list: id, profile: profile) }
     }
 
-    /// Shuffle: Random order with a new seed.
+    /// Shuffle: Random order with a new seed. iPhone and iPad offer Undo,
+    /// which brings back the list's sort before it (its own, or the default).
     func shuffleList(_ id: UUID) {
         let profile = activeProfile.id
+        let before = readingList(id)?.sort
         update { $0.shuffleReadingList(id, profile: profile) }
+        guard !Platform.isTV else { return }
+        undoCenter.post("List shuffled") { [weak self] in
+            self?.setListSort(before, list: id)
+        }
     }
 
     /// The series Start Reading opens: the first one in the list's sort,
@@ -181,9 +189,28 @@ extension AppModel {
         return made
     }
 
+    /// The names the rule editor's value picker offers for a field, most
+    /// used first (`AppState.smartListSuggestions`).
+    func smartListSuggestions(_ field: SmartListField) -> [SmartListSuggestion] {
+        state.smartListSuggestions(for: field, profile: activeProfile.id)
+    }
+
     func setSmartListRules(_ rules: SmartListRules, list id: UUID) {
         let profile = activeProfile.id
         update { $0.setSmartListRules(rules, list: id, profile: profile) }
+    }
+
+    /// Deletes rules from a smart list and offers Undo, which puts the
+    /// list's rules back as they were.
+    func deleteSmartListRules(_ ids: Set<UUID>, list id: UUID) {
+        guard var rules = readingList(id)?.rules else { return }
+        let before = rules
+        rules.rules.removeAll { ids.contains($0.id) }
+        guard rules != before else { return }
+        setSmartListRules(rules, list: id)
+        undoCenter.post(ids.count == 1 ? "Rule deleted" : "\(ids.count) rules deleted") { [weak self] in
+            self?.setSmartListRules(before, list: id)
+        }
     }
 
     /// Whether any favorite matches a smart list's rules, hidden ones too
@@ -211,7 +238,13 @@ extension AppModel {
     /// Puts a series in a list or takes it out. Never touches Favorites.
     func setSeries(_ series: SeriesSummary, inList id: UUID, _ member: Bool) {
         let profile = activeProfile.id
+        let old = state.readingList(id, profile: profile)
         update { $0.setSeries(series, inReadingList: id, member, profile: profile) }
+        if let old, !member, old.contains(series.ref) {
+            offerUndo("Removed from \u{201C}\(old.name)\u{201D}") { [weak self] in
+                self?.update { $0.restoreSeries(series, inReadingList: old, profile: profile) }
+            }
+        }
     }
 
     /// The cleaned name, numbered when another list (not `id`) has it.

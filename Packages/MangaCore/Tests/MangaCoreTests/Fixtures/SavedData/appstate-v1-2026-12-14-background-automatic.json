@@ -389,7 +389,8 @@
       ],
       "favoritesSort": {
         "ascending": true,
-        "key": "latestChapter"
+        "key": "random",
+        "seed": 8675310
       },
       "progress": {
         "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": {

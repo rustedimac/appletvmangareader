@@ -46,6 +46,13 @@ public struct WordList: Codable, Hashable, Sendable {
         entries.removeAll { $0.id == id }
     }
 
+    /// Undo for Remove: the entry comes back exactly as it was.
+    public mutating func restore(_ entry: WordListEntry) {
+        entries.removeAll { $0.id == entry.id }
+        entries.append(entry)
+        entries.sort(by: WordListEntry.newestFirst)
+    }
+
     /// Entries on a server that was removed go with it, like bookmarks.
     /// An entry with no page left on another server stays.
     public mutating func removeServer(_ server: UUID) {

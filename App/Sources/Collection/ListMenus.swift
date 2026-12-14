@@ -106,14 +106,17 @@ extension EnvironmentValues {
 extension View {
     /// Hosts the name prompt for a new list or a rename: one text field,
     /// the action and Cancel. A name another list has gets a number.
-    func listNamePrompt(_ prompt: Binding<ListNamePrompt?>) -> some View {
-        modifier(ListNamePromptHost(prompt: prompt))
+    /// `created` gets a list the prompt made (Lists uses it to open a new
+    /// smart list's rules).
+    func listNamePrompt(_ prompt: Binding<ListNamePrompt?>, created: ((ReadingList) -> Void)? = nil) -> some View {
+        modifier(ListNamePromptHost(prompt: prompt, created: created))
     }
 }
 
 private struct ListNamePromptHost: ViewModifier {
     @Environment(AppModel.self) private var model
     @Binding var prompt: ListNamePrompt?
+    let created: ((ReadingList) -> Void)?
     @State private var name = ""
 
     private var isRename: Bool {
@@ -121,16 +124,27 @@ private struct ListNamePromptHost: ViewModifier {
         return false
     }
 
+    private var title: String {
+        switch prompt {
+        case .rename: "Rename List"
+        case .newSmart: "New Smart List"
+        default: "New List"
+        }
+    }
+
     func body(content: Content) -> some View {
         content
-            .alert(isRename ? "Rename List" : "New List",
+            .alert(title,
                    isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }),
                    presenting: prompt) { prompt in
                 TextField("Name", text: $name) // design-ok: a system alert's own field
                     .accessibilityIdentifier("listName.field")
                 Button(isRename ? "Rename" : "Create") {
                     switch prompt {
-                    case .new(let series): model.createList(named: name, adding: series)
+                    case .new(let series):
+                        if let list = model.createList(named: name, adding: series) { created?(list) }
+                    case .newSmart:
+                        if let list = model.createSmartList(named: name, rules: SmartListRules()) { created?(list) }
                     case .rename(let id): model.renameList(id, to: name)
                     }
                 }
