@@ -11,6 +11,8 @@ final class ChapterGridUITests: XCTestCase {
 
     private func launch(_ extra: [String] = []) {
         continueAfterFailure = false
+        // A landscape test before this one can leave the simulator turned.
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers",
                                "-uiTestingOpenLink", "series:Demo Kavita:7"] + extra
@@ -30,8 +32,7 @@ final class ChapterGridUITests: XCTestCase {
     /// Scrolls until chapter 1 is on screen, a little below the Chapters line.
     private func scrollToChapters() {
         let first = app.buttons["chapter.7-1"]
-        XCTAssertTrue(first.waitForExistence(slow: 10), "No chapter 1")
-        for _ in 0..<6 where !first.isHittable { app.swipeUp() }
+        XCTAssertTrue(first.scrolledIntoView(in: app), "No chapter 1")
     }
 
     /// Tiles sit side by side: chapter 2 starts to the right of chapter 1,

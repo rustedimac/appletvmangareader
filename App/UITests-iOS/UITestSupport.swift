@@ -17,6 +17,28 @@ extension XCUIElement {
     func waitForExistence(slow timeout: TimeInterval) -> Bool {
         waitForExistence(timeout: timeout * ciSlow)
     }
+
+    /// Waits for this element, swiping `app` up between waits: the series
+    /// page is a List, which builds only the rows on screen, so a row below
+    /// the fold (landscape) doesn't exist until it's scrolled to. Then
+    /// scrolls it fully on screen.
+    @discardableResult
+    func scrolledIntoView(in app: XCUIApplication, swipes: Int = 6) -> Bool {
+        // A drag in window coordinates: after a rotation `app.swipeUp()`
+        // can go the wrong way and not scroll at all.
+        let window = app.windows.firstMatch
+        func scroll() {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        }
+        var found = waitForExistence(slow: 5)
+        for _ in 0..<swipes where !found {
+            scroll()
+            found = waitForExistence(slow: 2)
+        }
+        for _ in 0..<swipes where found && !isHittable { scroll() }
+        return found
+    }
 }
 
 /// Lookups that differ between the iOS versions the UI tests run on: the
