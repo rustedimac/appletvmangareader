@@ -126,7 +126,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
-        let synopsis = app.descendants(matching: .any)["series.synopsis"]
+        let synopsis = app.staticTexts["series.synopsis"]
         XCTAssertTrue(synopsis.waitForExistence(slow: 10), "No description:\n\(app.debugDescription)")
         sleep(1)
         let cover: CGRect = app.buttons.matching(identifier: "series.cover").firstMatch.frame
