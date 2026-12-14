@@ -102,58 +102,18 @@ private struct AppAppearanceModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             #if os(tvOS)
-            .background { PinnedPageGround(appearance: appearance) }
+            .background { AppColor.background.ignoresSafeArea() }
             #endif
             .background(WindowStyleSetter(style: appearance.interfaceStyle))
     }
 }
 
 #if os(tvOS)
-/// Apple TV draws the ground behind every app itself, light or dark with
-/// the Apple TV's own setting, and a window's style doesn't change it: with
-/// Light picked on a Dark Apple TV the page stayed dark under black text
-/// (seen 2026-12-04). So a pinned Light or Dark draws its own ground behind
-/// the whole app; Automatic keeps the system's. Light is a little darker
-/// than the system's row plates (0.94 white) and lighter than the app's
-/// own cards (0.85), so both keep an edge; the launch color matches it.
-private extension Color {
-    static let pinnedLightGround = Color(white: 0.90)
-}
-
 extension View {
     /// An opaque page ground for a full-screen cover, which tvOS draws with
-    /// no background of its own: the pinned Light or Dark ground, or under
-    /// Automatic the system's (black in Dark, the light ground in Light).
-    /// A hard-coded black left Light's dark text on black (2026-12-13).
+    /// no background of its own: the same brand ground as the app's root.
     func tvCoverGround() -> some View {
-        modifier(TVCoverGround())
-    }
-}
-
-private struct TVCoverGround: ViewModifier {
-    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        content.background {
-            if appearance == .automatic {
-                (scheme == .dark ? Color.black : Color.pinnedLightGround).ignoresSafeArea()
-            } else {
-                PinnedPageGround(appearance: appearance)
-            }
-        }
-    }
-}
-
-private struct PinnedPageGround: View {
-    let appearance: AppAppearance
-
-    var body: some View {
-        switch appearance {
-        case .automatic: EmptyView()
-        case .light: Color.pinnedLightGround.ignoresSafeArea()
-        case .dark: Color(white: 0.11).ignoresSafeArea()
-        }
+        background { AppColor.background.ignoresSafeArea() }
     }
 }
 #endif

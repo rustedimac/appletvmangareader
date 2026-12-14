@@ -386,12 +386,15 @@ still scales with a text style: `.custom(name, size:, relativeTo: .headline)`. t
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
 
-### Typefaces (iPhone and iPad)
+### Typefaces
 
 The app bundles three fonts (`App/Fonts/`, registered by `UIAppFonts` in
 `project.yml`) and reaches them through `AppFont` in
 `Shared/Design/AppType.swift`. Each is `Font.custom(_:size:relativeTo:)`
 at the system size for its text style, so Dynamic Type still scales it.
+On Apple TV each style takes the system's own size and weight (body 29 pt
+Medium, caption2 23 pt and so on), read from UIKit; a large title there is
+title 1.
 
 | Font | Used for | Call |
 | --- | --- | --- |
@@ -412,13 +415,11 @@ at the system size for its text style, so Dynamic Type still scales it.
   jitter; Zen Kaku has no tabular figures. The A-Z index stays SF caption2
   (11 pt, never smaller).
 - Every `TextStyle` token and `.textStyle(_:)` role is Pretendard on
-  iPhone and iPad. There is no app-wide default font: a root `.font()`
+  every platform. There is no app-wide default font: a root `.font()`
   also reached bare `Text` section footers and drew them at body size, so
   text without a font of its own stays SF until its screen sets one.
   Screens move their system styles (`.font(.headline)`, plain row labels
   and the like) to `AppFont` as each look job reworks them.
-- Apple TV keeps the system font for now; every `AppFont` call returns the
-  system style there.
 - Debug builds stop at launch if a bundled face fails to register
   (`AppFont.assertRegistered()`).
 
@@ -1429,9 +1430,13 @@ Transparency, Increase Contrast and Reduce Motion.
   - Rule 9 (colour) in `tools/check_design_tokens.py` rejects literal
     colours, system blue and orange, a bare `.borderedProminent` and a
     literal hue as a tint.
-- **Focus.** The system focus engine (lift, scale) stays. On Apple TV a
-  focused cover also gets a violet ring (`focusRing(_:in:)`,
-  `AppColor.focus`); system buttons keep the system's focused platter.
+- **Focus.** The system focus engine (lift, scale) stays. On Apple TV
+  focused artwork (a poster, the series cover, a Continue Reading card, a
+  See All tile) also gets a violet ring (`focusRing(_:in:)` or, inside a
+  card button's label, `focusRing(in:)`; `AppColor.focus`); system
+  buttons keep the system's focused platter.
+- **The mark.** Apple TV Home shows the ato。 mark at the leading edge of
+  the tab bar (`TVTabMark`); the other tabs don't.
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
   "Light and dark" below. The reader's bars follow its page (white or
@@ -1510,9 +1515,11 @@ of the device, not of a profile. The Apple TV app was locked to Dark from
   iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance
   light|dark`; unpinned tests follow the simulator (an Apple TV simulator
   is Dark and can't be switched).
-- **Apple TV draws the page ground itself**, from the Apple TV's own
-  setting. A pinned Light or Dark draws its own flat ground behind the app
-  (`PinnedPageGround`); don't assume the system's gradient is there.
+- **Apple TV page ground is the brand's** (Brand surfaces): midnight
+  #191023 in Dark, #FFFBF7 in Light (`AppColor.background`), drawn flat
+  behind the whole app by `followsAppAppearance()` and behind full-screen
+  covers by `tvCoverGround()`, whatever the Appearance setting. Pages stay
+  transparent so it shows through; don't draw another page ground.
 
 ### Glass and transparency (`Shared/Design/Glass.swift`)
 
