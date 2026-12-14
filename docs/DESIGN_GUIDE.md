@@ -1481,6 +1481,8 @@ of the device, not of a profile. The Apple TV app was locked to Dark from
   menus light over a white page and dark over a black or grey one, and
   every sheet or popover the reader opens sets
   `.preferredColorScheme(readerScheme)`. Pages and covers stay as printed.
+  Book theme Automatic (the default) follows the app the same way: Dark
+  while it's dark, its Light Theme pick (Light or Sepia) while it's light.
   The book reader keeps dark bars over every theme.
 - **Check both**: every screen in Light and in Dark, on Apple TV, iPhone,
   iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance

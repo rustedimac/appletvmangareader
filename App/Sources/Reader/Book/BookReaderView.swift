@@ -30,6 +30,7 @@ struct BookReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appIsDark) private var appIsDark
     @State private var session: BookReaderSession?
     @State private var unsupported = false
     #if os(iOS)
@@ -58,7 +59,7 @@ struct BookReaderView: View {
 
     var body: some View {
         ZStack {
-            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme).backgroundColor)
+            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme(appIsDark: appIsDark)).backgroundColor)
                 .ignoresSafeArea()
             if let session {
                 BookReaderContent(session: session)
@@ -176,7 +177,8 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
-            let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start)
+            let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
+                                      appIsDark: appIsDark)
             session = s
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
@@ -190,6 +192,8 @@ struct BookReaderView: View {
             #endif
             if let session { GameControllerHub.shared.remove(owner: session) }
         }
+        // An Automatic theme follows the app turning light or dark.
+        .onChange(of: appIsDark) { _, dark in session?.setAppIsDark(dark) }
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress(); session?.savePace() }
