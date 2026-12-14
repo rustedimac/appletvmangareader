@@ -238,11 +238,6 @@ struct ReaderView: View {
         // The page's swipe down (or the vertical reader's swipe right)
         // moves and fades everything here together.
         .readerCloseDragEffect(closeDrag, backdrop: backdrop)
-        // The On Deck zoom's picture over the loading screen lifts once a
-        // page shows (or the chapter can't load).
-        .onChange(of: session.map { $0.loadState != .loading } ?? false, initial: true) { _, shown in
-            if shown { showedPage?() }
-        }
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         // The bars coming back bring Return to page back for its few
         // seconds, when there is a page to go back to.
@@ -256,6 +251,12 @@ struct ReaderView: View {
         // page of a scroll, and the whole reader mustn't redraw for it.
         .background {
             ReaderChangeWatcher(value: { annotationsKey }, initial: true) { _ in openAnnotations() }
+            // The On Deck zoom's picture over the loading screen lifts once
+            // a page shows (or the chapter can't load).
+            ReaderChangeWatcher(value: { session.map { $0.loadState != .loading } ?? false },
+                                initial: true) { shown in
+                if shown { showedPage?() }
+            }
             ReaderChangeWatcher(value: { session?.currentSpread }, initial: false) { _ in
                 annotations.flush()
                 // A hidden page comes back with the next page (layers don't).

@@ -69,6 +69,11 @@ struct BookReaderView: View {
     }
     #endif
 
+    /// A page or the can't-open screen is up (the On Deck zoom's picture lifts).
+    private var showsSomething: Bool {
+        unsupported || (session.map { $0.loadState != .loading } ?? false)
+    }
+
     var body: some View {
         ZStack {
             Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme(appIsDark: appIsDark)).backgroundColor)
@@ -138,7 +143,7 @@ struct BookReaderView: View {
         .readerCloseDragEffect(closeDrag)
         // The On Deck zoom's picture over the loading screen lifts once a
         // page shows (or the book can't open).
-        .onChange(of: unsupported || (session.map { $0.loadState != .loading } ?? false), initial: true) { _, shown in
+        .onChange(of: showsSomething, initial: true) { _, shown in
             if shown { showedPage?() }
         }
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
