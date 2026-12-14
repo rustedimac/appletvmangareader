@@ -31,6 +31,32 @@ public struct CropInsets: Codable, Hashable, Sendable {
     }
 }
 
+/// Which side edges of a page are plain paper rather than art.
+public struct PageSides: Hashable, Sendable {
+    public var left: Bool
+    public var right: Bool
+
+    public init(left: Bool, right: Bool) {
+        self.left = left
+        self.right = right
+    }
+
+    public static let none = PageSides(left: false, right: false)
+
+    public func isBlank(_ side: ScreenDirection) -> Bool { side == .left ? left : right }
+}
+
+/// What the detector finds on a page: its crop and its blank sides.
+public struct PageMargins: Hashable, Sendable {
+    public var crop: CropInsets
+    public var blank: PageSides
+
+    public init(crop: CropInsets, blank: PageSides) {
+        self.crop = crop
+        self.blank = blank
+    }
+}
+
 /// Finds plain white or black margins around a scanned page, the way
 /// Mihon's and Kavita's "crop borders" do, so the art can use the screen.
 ///
@@ -152,6 +178,44 @@ public enum BorderCropDetector {
         guard let (luma, w, h) = grayscaleThumbnail(image) else { return .zero }
         return detect(luma: luma, width: w, height: h, options: options)
     }
+
+    /// The crop and the blank sides from one thumbnail.
+    public static func margins(in image: CGImage) -> PageMargins {
+        guard let (luma, w, h) = grayscaleThumbnail(image) else { return PageMargins(crop: .zero, blank: .none) }
+        return PageMargins(crop: detect(luma: luma, width: w, height: h),
+                           blank: blankSides(luma: luma, width: w, height: h))
+    }
+
+    /// Which side edges are plain paper (white or black) rather than art:
+    /// every column of the outer `blankEdge` of the width is one paper
+    /// color, allowing a little dust. A blank page is blank on both sides.
+    public static func blankSides(luma: [UInt8], width: Int, height: Int) -> PageSides {
+        guard width >= 8, height >= 8, luma.count >= width * height else { return .none }
+        // Stricter than the crop's 40: light art (pale skies, 220) isn't
+        // paper, scanned off-white paper (236 and up) is.
+        let tol = 24
+        let depth = max(1, Int((Double(width) * blankEdge).rounded()))
+        func isBlank(_ columns: [Int]) -> Bool {
+            for paperWhite in [true, false] {
+                let allowed = Int(Double(height * columns.count) * 0.03)
+                var bad = 0
+                for x in columns {
+                    for y in 0..<height {
+                        let v = Int(luma[y * width + x])
+                        if paperWhite ? v < 255 - tol : v > tol { bad += 1 }
+                    }
+                }
+                if bad <= allowed { return true }
+            }
+            return false
+        }
+        return PageSides(left: isBlank(Array(0..<depth)),
+                         right: isBlank(Array((width - depth)..<width)))
+    }
+
+    /// How deep (share of the width) a side's paper must run to count as a
+    /// margin. Thinner slivers, like a scanner's edge, count as art.
+    public static let blankEdge = 0.015
 
     static func grayscaleThumbnail(_ image: CGImage) -> ([UInt8], Int, Int)? {
         guard image.width > 0, image.height > 0 else { return nil }

@@ -25,9 +25,10 @@ import WebKit
 enum BookMenuTab: String, CaseIterable, Identifiable {
     case settings
     case contents
+    case search
 
     var id: String { rawValue }
-    var title: String { self == .settings ? "Settings" : "Contents" }
+    var title: String { rawValue.capitalized }
 }
 
 @MainActor
@@ -62,6 +63,7 @@ final class BookReaderSession {
     private(set) var edge: ChapterEdge?
     var isMenuPresented = false {
         didSet {
+            if isMenuPresented != oldValue { paceCovered(isMenuPresented) }
             // The drawer opens on Settings next time (holding Play/Pause
             // means "reader options"); only Contents opens on Contents.
             if !isMenuPresented { menuPicker = nil; menuTab = .settings }
@@ -74,10 +76,19 @@ final class BookReaderSession {
     var positionLineCovered = false
 
     /// iPhone/iPad: the panel open above the bottom bar (`BookPageBar`).
-    enum Panel: Equatable { case chapters, images }
+    enum Panel: Equatable { case chapters, images, search }
     var panel: Panel? {
-        didSet { if panel == .images { loadGallery() } }
+        didSet {
+            if panel == .images { loadGallery() }
+            if (panel == nil) != (oldValue == nil) { paceCovered(panel != nil) }
+        }
     }
+
+    /// Reading pace (time left): each screen is timed until it's turned
+    /// forward (`BookReaderSession+Pace.swift`).
+    @ObservationIgnored var dwell = PageDwell()
+    @ObservationIgnored var paceBook = ReadingPaceBook()
+    @ObservationIgnored var paceNeedsSave = false
 
     enum GalleryState: Equatable { case idle, loading, loaded }
     /// The book's pictures in reading order, found section by section the
@@ -88,6 +99,14 @@ final class BookReaderSession {
     /// known once their thumbnail has loaded.
     private(set) var galleryOrnaments: Set<String> = []
     @ObservationIgnored private var galleryTask: Task<Void, Never>?
+    /// Search in the book (`search(_:)`): the query as searched, the
+    /// places found so far, and whether it's still reading sections.
+    private(set) var searchQuery = ""
+    private(set) var searchHits: [BookSearchHit] = []
+    private(set) var searchState: SearchState = .idle
+    @ObservationIgnored private var searchTask: Task<Void, Never>?
+    /// Each section's searchable text, once read (`BookSearch.text`).
+    @ObservationIgnored private var searchTexts: [Int: String] = [:]
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
     /// The script the book's text turned out to be in, from the first
@@ -152,8 +171,13 @@ final class BookReaderSession {
     /// bars hide and the page's own gestures wait.
     var isPictureZoomed = false
 
+<<<<<<< HEAD
     @ObservationIgnored private let model: AppModel
     @ObservationIgnored let pipeline: any ImageLoading
+=======
+    @ObservationIgnored let model: AppModel
+    @ObservationIgnored private let pipeline: any ImageLoading
+>>>>>>> origin/claude/project-thread-8qbwlg
     @ObservationIgnored private var viewport: CGSize = .zero
     @ObservationIgnored private var sections: [Int: BookSection] = [:]
     @ObservationIgnored private var images: [URL: UIImage] = [:]
@@ -178,14 +202,16 @@ final class BookReaderSession {
     }
 
     init(model: AppModel, server: BookProviding, series: SeriesSummary, chapters: [Chapter], start: Chapter,
-         pipeline: any ImageLoading = ImagePipeline.shared) {
+         appIsDark: Bool = true, pipeline: any ImageLoading = ImagePipeline.shared) {
         self.model = model
         self.server = server
         self.series = series
         self.chapters = chapters.isEmpty ? [start] : chapters
         self.chapter = start
         self.pipeline = pipeline
-        self.settings = model.bookSettings
+        self.appIsDark = appIsDark
+        self.settings = model.bookSettings.resolvingTheme(appIsDark: appIsDark)
+        self.paceBook = ReaderPace.book(for: model, tutorial: false)
         BookFontLibrary.shared.activate(settings)
         #if os(iOS)
         // Compiled once and stored by WebKit; ready before the first page.
@@ -209,6 +235,30 @@ final class BookReaderSession {
     /// nil goes back to Automatic.
     func setLanguage(_ script: BookScript?) {
         updateSettings(settings.withLanguage(script, for: series.ref))
+    }
+
+    // MARK: Direction
+
+    /// The series' direction setting, or the profile's default.
+    var bookDirection: BookDirection { settings.direction(for: series.ref) }
+
+    /// Which way pages turn here: Automatic follows the book only when it
+    /// reads as Japanese.
+    var readingDirection: ReadingDirection {
+        bookDirection.resolved(progression: manifest?.pageProgression, script: script)
+    }
+
+    /// nil goes back to the default. Nothing moves on the page, so no
+    /// new layout.
+    func setDirection(_ direction: BookDirection?) {
+        settings = settings.withDirection(direction, for: series.ref)
+        model.setBookSettings(settings)
+    }
+
+    /// A turn toward one side of the screen (tap, remote, page turner):
+    /// forward is to the left in a right-to-left book.
+    func turn(toward side: ScreenDirection) async {
+        await turn(forward: side == ReaderTouch.forwardScreenDirection(readingDirection))
     }
 
     /// Picks the font for the book's script; a font iOS downloads starts
@@ -314,7 +364,7 @@ final class BookReaderSession {
         switch action {
         case .toggleMenu: isMenuPresented.toggle()
         case .jumpChapter(let forward): Task { await goToChapter(forward: forward) }
-        case .turnPage(let direction): Task { await turn(forward: direction == .right) }
+        case .turnPage(let side): Task { await turn(toward: side) }
         case .togglePlay, .toggleBookmark, .toggleHUD: break
         }
     }
@@ -370,6 +420,7 @@ final class BookReaderSession {
     enum Start: Equatable { case beginning, end }
 
     func load(chapter: Chapter, at start: Start?) async {
+        dwell.reset()
         flushProgress()
         for task in fetches.values { task.cancel() }
         fetches = [:]
@@ -384,6 +435,11 @@ final class BookReaderSession {
         gallery = []
         galleryOrnaments = []
         galleryState = .idle
+        searchTask?.cancel()
+        searchTexts = [:]
+        searchQuery = ""
+        searchHits = []
+        searchState = .idle
         panel = nil
         #if os(iOS)
         resetWeb()
@@ -553,7 +609,21 @@ final class BookReaderSession {
         }
     }
 
+    /// The app's look, which an Automatic theme follows.
+    private(set) var appIsDark: Bool
+
+    /// The app turned light or dark: an Automatic theme redraws the page
+    /// in place (nothing is saved; the setting is still Automatic).
+    func setAppIsDark(_ dark: Bool) {
+        appIsDark = dark
+        let resolved = settings.resolvingTheme(appIsDark: dark)
+        guard resolved != settings else { return }
+        settings = resolved
+        relayout()
+    }
+
     func updateSettings(_ newSettings: BookSettings) {
+        let newSettings = newSettings.resolvingTheme(appIsDark: appIsDark)
         guard newSettings != settings else { return }
         settings = newSettings
         model.setBookSettings(newSettings)
@@ -614,6 +684,7 @@ final class BookReaderSession {
             switch move {
             case .moved:
                 cursor = moved
+                notePaceTurn(forward: forward)
                 scheduleSave()
                 prefetchNeighbors()
                 return
@@ -634,6 +705,7 @@ final class BookReaderSession {
 
     /// Opens a table-of-contents entry.
     func jump(to entry: BookTOCEntry) async {
+        dwell.reset()
         guard await ensureLayout(entry.section), let layout = layouts[entry.section] else { return }
         pendingStart = nil
         let page = entry.anchor.flatMap { self.page(forAnchor: $0, inSection: entry.section) } ?? 0
@@ -661,6 +733,7 @@ final class BookReaderSession {
 
     /// Opens the place a slider position stands for.
     func jump(toPosition position: Double) async {
+        dwell.reset()
         guard loadState == .loaded, sectionCount > 0 else { return }
         let target = BookScrubber.target(position: position, sectionCount: sectionCount)
         guard await ensureLayout(target.section), let layout = layouts[target.section] else { return }
@@ -718,11 +791,66 @@ final class BookReaderSession {
 
     /// Opens the page a picture is on.
     func jump(to image: BookImageRef) async {
+        dwell.reset()
         guard loadState == .loaded, await ensureLayout(image.section), let layout = layouts[image.section] else { return }
         pendingStart = nil
         edge = nil
         cursor = BookCursor(section: image.section,
                             page: min(self.page(for: image) ?? 0, max(0, layout.pageCount - 1)))
+        scheduleSave()
+        prefetchNeighbors()
+    }
+
+    // MARK: Search
+
+    enum SearchState: Equatable { case idle, searching, done }
+
+    /// Searches the open book (every section, `BookSearch`), filling
+    /// `searchHits` as each section is read. A new query cancels the old.
+    func search(_ query: String) {
+        searchTask?.cancel()
+        searchHits = []
+        guard let q = BookSearch.normalized(query), loadState == .loaded, sectionCount > 0 else {
+            searchQuery = ""
+            searchState = .idle
+            return
+        }
+        searchQuery = q
+        searchState = .searching
+        let chapter = self.chapter
+        let server = self.server
+        let count = sectionCount
+        searchTask = Task { [weak self] in
+            for index in 0..<count {
+                guard let self, !Task.isCancelled else { return }
+                var text = self.searchTexts[index] ?? self.sections[index].map(BookSearch.text(of:))
+                if text == nil, let section = try? await server.bookSection(index, of: chapter) {
+                    text = BookSearch.text(of: section)
+                }
+                guard !Task.isCancelled, self.chapter.id == chapter.id, self.searchQuery == q else { return }
+                if let text {
+                    // Kept for the next search, so it doesn't fetch again.
+                    self.searchTexts[index] = text
+                    let room = BookSearch.maxHits - self.searchHits.count
+                    self.searchHits += BookSearch.hits(section: index, text: text, query: q, limit: room)
+                    if self.searchHits.count >= BookSearch.maxHits { break }
+                }
+            }
+            guard let self, !Task.isCancelled, self.searchQuery == q else { return }
+            self.searchState = .done
+        }
+    }
+
+    /// Opens the page a search hit is on.
+    func jump(to hit: BookSearchHit) async {
+        dwell.reset()
+        guard loadState == .loaded, await ensureLayout(hit.section), let layout = layouts[hit.section] else { return }
+        // Not found on the laid-out page (the book's own text differs):
+        // stay where we are rather than guess.
+        guard let page = await layout.page(ofMatch: searchQuery, ordinal: hit.ordinal) else { return }
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: hit.section, page: min(page, max(0, layout.pageCount - 1)))
         scheduleSave()
         prefetchNeighbors()
     }
@@ -775,6 +903,7 @@ final class BookReaderSession {
 
     func close() {
         flushProgress()
+        savePace()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose {
             refreshedOnClose = true
@@ -783,6 +912,7 @@ final class BookReaderSession {
         }
         for task in fetches.values { task.cancel() }
         galleryTask?.cancel()
+        searchTask?.cancel()
         #if os(iOS)
         // The pages stay on screen while the reader slides away.
         for task in webLoads.values { task.cancel() }
@@ -790,14 +920,23 @@ final class BookReaderSession {
         #endif
     }
 
+    private var isLastChapter: Bool { chapterIndex.map { $0 + 1 >= chapters.count } ?? true }
+
+    /// Whether closing now leaves the book On Deck (`noteOnDeck`). The swipe
+    /// to close asks before it moves the reader, so the book can close into
+    /// the bar instead of sliding off (`OnDeckMorph`).
+    var goesOnDeckOnClose: Bool {
+        loadState == .loaded && sectionCount > 0
+            && OnDeckRule.keeps(chapterFinished: isAtEnd || edge == .end, isLastChapter: isLastChapter)
+    }
+
     /// Leaves the book On Deck (iPhone and iPad) unless it closed at the end
     /// of its last chapter. The label is the book's section title when it
     /// has one, else how far in it is.
     private func noteOnDeck() {
         guard loadState == .loaded, sectionCount > 0 else { return }
-        let isLast = chapterIndex.map { $0 + 1 >= chapters.count } ?? true
         model.noteReaderClosed(series: series, chapter: chapter, chapterCount: chapters.count,
-                               isLastChapter: isLast, chapterFinished: isAtEnd || edge == .end,
+                               isLastChapter: isLastChapter, chapterFinished: isAtEnd || edge == .end,
                                page: cursor.section, pageCount: sectionCount, percent: percent,
                                sectionTitle: currentTOCEntry?.title)
     }
@@ -841,6 +980,9 @@ extension BookReaderSession {
                     return .failed
                 }
                 guard let document else { return .noDocument }
+                // Without the rules that block the web, a book could call
+                // out: it opens in the native renderer instead.
+                guard !BookWebRules.forceMissing, await BookWebRules.list() != nil else { return .noDocument }
                 guard let self, await self.waitForViewport(), self.chapter.id == chapter.id,
                       !Task.isCancelled else { return .failed }
                 let entry = await BookWebPool.shared.take()

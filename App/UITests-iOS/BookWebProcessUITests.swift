@@ -1,10 +1,12 @@
 import XCTest
 
-/// iOS may end WebKit's page process while the app is in the background.
-/// The book page then loads again at the same place instead of staying
-/// blank (`BookWebSection.onProcessEnded`). `-bookWebKillInBackground`
-/// (debug builds) ends the page's process whenever the app goes to the
-/// background.
+/// The web book page when things go wrong. iOS may end WebKit's page
+/// process while the app is in the background: the page then loads again
+/// at the same place instead of staying blank
+/// (`BookWebSection.onProcessEnded`; `-bookWebKillInBackground`, debug
+/// builds, ends it whenever the app goes to the background). Without the
+/// rules that block the web (`BookWebRules`), a book opens in the native
+/// renderer instead of WebKit (`-bookWebRulesMissing`).
 final class BookWebProcessUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -42,8 +44,28 @@ final class BookWebProcessUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         app.activate()
 
+        // A new page process starts first: seconds on a busy test Mac.
+        XCTAssertTrue(page.waitForExistence(slow: 30), "The page didn't come back:\n\(app.debugDescription)")
         wait(page, "label != ''", timeout: 15)
         XCTAssertEqual(page.value as? String, value, "The page moved after its process ended")
         XCTAssertEqual(page.label, text, "A different page came back after its process ended")
+    }
+
+    func testBookOpensNativelyWithoutWebRules() {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("build/turn-timing")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let log = dir.appendingPathComponent("iOS-book-rules-missing.log").path
+        try? FileManager.default.removeItem(atPath: log)
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-bookWebRulesMissing", "-turnTimingLog", log]
+        app.launch()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
+        wait(page, "label != ''")
+        let text = (try? String(contentsOfFile: log, encoding: .utf8)) ?? ""
+        XCTAssertTrue(text.contains("book-open engine=native"), "The book didn't open natively:\n\(text)")
+        XCTAssertFalse(text.contains("engine=webkit"), "The book opened in WebKit without the rules:\n\(text)")
     }
 }

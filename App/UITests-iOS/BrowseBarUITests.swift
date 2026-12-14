@@ -50,8 +50,18 @@ final class BrowseBarUITests: XCTestCase {
         for name in ["Library", "Collection", "Search"] {
             open(name)
             sleep(1)
-            // iPad: Search's field takes the bar row instead of a title.
-            if name == "Search" && UIDevice.current.userInterfaceIdiom == .pad { continue }
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                // iPad: Search's field takes the bar row instead of a title.
+                if name == "Search" { continue }
+                // iPad: Collection has no title; its section tabs sit in the bar row.
+                if name == "Collection", let home {
+                    let tab = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'collection.section.'")).firstMatch
+                    XCTAssertTrue(tab.waitForExistence(timeout: 5), "No Collection section tabs on iPad")
+                    XCTAssertEqual(tab.frame.midY, home.title.midY, accuracy: 12,
+                                   "Collection's section tabs aren't in the bar row: \(tab.frame)")
+                    continue
+                }
+            }
             rows[name] = titleRow(name)
         }
         guard let reference = rows["Home"] else { return }

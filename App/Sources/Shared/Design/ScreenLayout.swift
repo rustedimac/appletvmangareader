@@ -133,9 +133,10 @@ extension EnvironmentValues {
     /// bottom trailing corner (`IPadTabMenu`), so the top of the screen is
     /// the screen's own (Collection puts its sections there).
     @Entry var usesIPadTabMenu = false
-    /// How much of the bottom the iPad tab menu takes (0 without it).
-    /// Scroll views get it as a safe-area inset already; overlays pinned to
-    /// a screen edge (the library's A–Z index) stop above it themselves.
+    /// How much of the bottom the iPad tab menu takes, or on iPhone the On
+    /// Deck bar while it shows (0 without either). Each page's margin rule
+    /// leaves it as room at the end; overlays pinned to a screen edge (the
+    /// library's A–Z index) stop above it themselves.
     @Entry var ipadTabMenuClearance: CGFloat = 0
     /// The page is laid out on the iPad reading column
     /// (`iPadReadingFormColumn()` / `iPadReadingScrollColumn()`): its bar
@@ -196,7 +197,7 @@ private struct MarginRule: ViewModifier {
             // page itself ends above it. A safe-area inset on the tab, outside
             // its NavigationStack, didn't reach the scroll views (Settings
             // ended at the window's bottom, under the menu).
-            .safeAreaPadding(.bottom, menuClearance)
+            .modifier(BottomClearance(height: menuClearance))
             // Strips and rows inside line up with the column's edge.
             .environment(\.contentMargin, leadingLine(margin: margin))
             .onGeometryChange(for: Room.self) { proxy in
@@ -290,6 +291,37 @@ private struct MarginRule: ViewModifier {
             .pageScrollIndicatorHidden()
             .safeAreaPadding(.leading, margin)
             .safeAreaPadding(.trailing, trailing)
+    }
+}
+#endif
+
+#if os(iOS)
+/// A page's room at its end for the floating bottom chrome (the iPad menu,
+/// the iPhone On Deck bar). On iOS 26 and later it's an empty safe-area bar
+/// with the soft scroll edge, so what scrolls under the floating glass is
+/// softened as under the tab bar (On Deck text had poster captions showing
+/// through it in landscape); before, plain safe-area padding.
+/// Branches on the OS only, never on the height: the room goes to 0 and
+/// back when On Deck's entry comes or goes and while the keyboard shows,
+/// and a different view there would rebuild the page (scroll position,
+/// state and a field's focus lost).
+private struct BottomClearance: ViewModifier {
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content
+                .scrollEdgeEffectStyle(height > 0 ? .soft : .automatic, for: .bottom)
+                .safeAreaBar(edge: .bottom, spacing: 0) {
+                    Color.clear.frame(height: height).allowsHitTesting(false)
+                }
+        } else {
+            content.safeAreaPadding(.bottom, height)
+        }
+        #else
+        content.safeAreaPadding(.bottom, height)
+        #endif
     }
 }
 #endif
@@ -457,6 +489,37 @@ struct RowCard<Content: View>: View {
         Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
     }
     #endif
+}
+
+extension View {
+    /// The card color behind content that isn't a list of rows (a stat
+    /// tile, a card of bars), so it matches the row cards on its page:
+    /// `RowCard`'s color on iPhone and iPad. A tint of the text color is
+    /// darker than those cards in Dark and was hard to tell from the page
+    /// on a dimmed screen (John, 2026-12-14, Collection > Stats). Apple TV
+    /// has no card color (its rows are focus platters) and keeps that
+    /// tint, the one the section tabs' track uses.
+    func cardBackground() -> some View {
+        modifier(CardBackground())
+    }
+}
+
+private struct CardBackground: ViewModifier {
+    #if os(iOS)
+    @Environment(\.isGroupedPage) private var isGroupedPage
+    #endif
+
+    func body(content: Content) -> some View {
+        content.background(color, in: RoundedRectangle(cornerRadius: Radius.card))
+    }
+
+    private var color: Color {
+        #if os(tvOS)
+        return Color.primary.opacity(0.08)
+        #else
+        return Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
+        #endif
+    }
 }
 
 extension View {

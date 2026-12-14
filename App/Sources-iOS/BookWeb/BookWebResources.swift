@@ -1,6 +1,7 @@
 import Foundation
 import UniformTypeIdentifiers
 import WebKit
+import os
 import MangaCore
 
 /// Where a book page's pictures, stylesheets and fonts come from, as the
@@ -31,8 +32,11 @@ final class BookWebResources: NSObject {
         didSet {
             for task in running.values { task.cancel() }
             running = [:]
+            htmlPage = nil
         }
     }
+    /// A page that isn't well-formed XHTML, served as HTML instead.
+    var htmlPage: URL?
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
 
     init(origin: Origin) {
@@ -112,7 +116,12 @@ final class BookWebResources: NSObject {
     }
 
     private func respond(_ task: WKURLSchemeTask, data: Data, url: URL, mimeType: String?) {
-        let type = mimeType ?? Self.mimeType(for: url)
+        let asHTML = htmlPage != nil && task.request.url.map(Self.withoutFragment) == htmlPage.map(Self.withoutFragment)
+        let type = asHTML ? "text/html" : mimeType ?? Self.mimeType(for: url)
+        var data = data
+        if type == "text/html" || type == "application/xhtml+xml", let text = String(data: data, encoding: .utf8) {
+            data = Data(Self.withoutLookAheads(text).utf8)
+        }
         let address = task.request.url ?? url
         let response: URLResponse = HTTPURLResponse(url: address, statusCode: 200, httpVersion: "HTTP/1.1",
                                                     headerFields: ["Content-Type": type, "Content-Length": "\(data.count)",
@@ -121,6 +130,24 @@ final class BookWebResources: NSObject {
         task.didReceive(response)
         task.didReceive(data)
         task.didFinish()
+    }
+
+    /// Content rules block loads but not DNS look-ups, so a book's
+    /// `<link rel="dns-prefetch">` or `preconnect` could still make the
+    /// device look up a tracking host. Those links come out, and WebKit's
+    /// own DNS prefetching for links is turned off for the page.
+    static func withoutLookAheads(_ html: String) -> String {
+        let link = #"<link\b[^>]*\brel\s*=\s*["'][^"']*\b(?:dns-prefetch|preconnect)\b[^"']*["'][^>]*>(?:\s*</link\s*>)?"#
+        var text = html.replacingOccurrences(of: link, with: "", options: [.regularExpression, .caseInsensitive])
+        let off = #"<meta http-equiv="x-dns-prefetch-control" content="off"/>"#
+        if let head = text.range(of: #"<head\b[^>]*>"#, options: [.regularExpression, .caseInsensitive]) {
+            text.insert(contentsOf: off, at: head.upperBound)
+        }
+        return text
+    }
+
+    private static func withoutFragment(_ url: URL) -> String {
+        String(url.absoluteString.prefix { $0 != "#" })
     }
 
     static func mimeType(for url: URL) -> String {
@@ -193,24 +220,43 @@ extension BookWebResources: @preconcurrency WKURLSchemeHandler {
 /// call out (pictures from a tracking address, fonts from a font service).
 @MainActor
 enum BookWebRules {
-    private static let identifier = "atobook.blockWeb.1"
+    private static let identifier = "atobook.blockWeb.2"
+    /// One rule per scheme: WebKit's url-filter has no `|` alternatives
+    /// (a filter with one doesn't compile).
     private static let source = """
-    [{"trigger":{"url-filter":"^(https?|wss?|ftp)://"},"action":{"type":"block"}}]
+    [{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},
+     {"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}},
+     {"trigger":{"url-filter":"^ftp://"},"action":{"type":"block"}}]
     """
     private static var loading: Task<WKContentRuleList?, Never>?
+    /// `BookWebProcessUITests`: acts as if the rules couldn't be had.
+    static var forceMissing: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-bookWebRulesMissing")
+        #else
+        false
+        #endif
+    }
+    private static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "BookWeb")
 
     /// The compiled rules, from WebKit's store after the first launch.
+    /// `nil` when they can't be had: books then don't open in WebKit at
+    /// all (the reader draws them natively), so nothing loads unblocked.
     static func list() async -> WKContentRuleList? {
         if let loading { return await loading.value }
         let task = Task { @MainActor () -> WKContentRuleList? in
             let store: WKContentRuleListStore? = WKContentRuleListStore.default()
-            guard let store else { return nil }
+            guard let store else {
+                Self.log.error("Book web rules: no content rule store")
+                return nil
+            }
             let stored: WKContentRuleList? = await withCheckedContinuation { continuation in
                 store.lookUpContentRuleList(forIdentifier: identifier) { list, _ in continuation.resume(returning: list) }
             }
             if let stored { return stored }
             return await withCheckedContinuation { continuation in
-                store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: source) { list, _ in
+                store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: source) { list, error in
+                    if let error { Self.log.error("Book web rules didn't compile: \(error.localizedDescription, privacy: .public)") }
                     continuation.resume(returning: list)
                 }
             }

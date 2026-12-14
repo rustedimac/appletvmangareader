@@ -97,7 +97,7 @@ struct StatsFacets: View {
                 }
                 .padding(StatsMetrics.tilePadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.card))
+                .cardBackground()
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .contain)
