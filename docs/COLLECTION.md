@@ -268,6 +268,10 @@ Library.
   (`AppState.smartListSuggestions`). Code can also make one with
   `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`
   for a genre filter).
+- Gated: `GatedFeature.smartLists`, unlocked in every build. With
+  `-featureGate locked`, New Smart List and Edit Rules aren't shown; smart
+  lists already made still open with their rules line and series. Plain
+  lists aren't gated.
 - Hidden series are never shown or counted; Blurred ones show blurred on the
   list's page and never stand as a list's cover.
 - UI tests seed lists with `-demoLists` (after `-demoFavorites`).

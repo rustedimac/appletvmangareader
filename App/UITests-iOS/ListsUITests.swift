@@ -81,6 +81,26 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(rule.value as? String, "At Least 5")
     }
 
+    /// Locked by the feature gate (`-featureGate locked`, a test-only
+    /// switch): no New Smart List and no Edit Rules, but the smart list
+    /// still opens with its rules line and series.
+    func testLockedGateKeepsSmartListsReadable() {
+        app.terminate()
+        app.launchArguments += ["-featureGate", "locked"]
+        app.launch()
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["lists.new"].exists, "New List is gated too")
+        XCTAssertFalse(app.buttons["lists.newSmart"].exists, "New Smart List shows while locked")
+        row.tap()
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
+        XCTAssertEqual(element("list.grid").value as? String, "4,3")
+        XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
+        app.buttons["list.more"].tap()
+        XCTAssertTrue(app.buttons["list.more.rename"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["list.more.rules"].exists, "Edit Rules shows while locked")
+    }
+
     func testEditRulesAddsARuleFromTheValuePicker() {
         let row = app.buttons["lists.list.Long Unread"]
         XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")

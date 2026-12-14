@@ -9,6 +9,7 @@ import MangaCore
 /// stack, whose path the rows push onto.
 struct ListsSection: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
     @Binding var path: NavigationPath
     @State private var prompt: ListNamePrompt?
     @State private var deleting: ReadingList?
@@ -64,14 +65,19 @@ struct ListsSection: View {
                     .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("lists.new")
-            Button {
-                prompt = .newSmart
-            } label: {
-                Label("New Smart List", panelImage: "line.3.horizontal.decrease")
-                    .font(.callout)
-                    .lineLimit(1) // full-text: fixed label
+            // Behind the smartLists gate: when locked, smart lists already
+            // made still open and show their series, but none can be made
+            // or edited.
+            if featureAccess.isUnlocked(.smartLists) {
+                Button {
+                    prompt = .newSmart
+                } label: {
+                    Label("New Smart List", panelImage: "line.3.horizontal.decrease")
+                        .font(.callout)
+                        .lineLimit(1) // full-text: fixed label
+                }
+                .accessibilityIdentifier("lists.newSmart")
             }
-            .accessibilityIdentifier("lists.newSmart")
             Spacer(minLength: 0)
         }
         .frame(minHeight: platformValue(tv: 0, touch: Size.minTarget))
@@ -179,6 +185,7 @@ private struct ListCover: View {
 /// Favorites that match, so it has none of those.
 struct ListPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
     @Environment(\.dismiss) private var dismiss
     let id: UUID
     @State private var prompt: ListNamePrompt?
@@ -309,7 +316,7 @@ struct ListPage: View {
                     Label("Duplicate", panelImage: "plus.square.on.square")
                 }
                 .accessibilityIdentifier("list.more.duplicate")
-                if list.isSmart {
+                if list.isSmart && featureAccess.isUnlocked(.smartLists) {
                     Button {
                         editingRules = true
                     } label: {
