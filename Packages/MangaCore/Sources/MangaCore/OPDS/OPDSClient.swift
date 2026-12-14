@@ -333,6 +333,16 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
                             chapters: chapters)
     }
 
+    /// A streamed book's first page (OPDS-PSE), built from its template.
+    /// The entry's cover isn't kept in the chapter id; a book read from its
+    /// file gets no picture rather than a download.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard let book = OPDSBook(chapterID: chapter.id), !book.isBookFile,
+              let template = book.stream, (book.count ?? 0) > 0 else { return nil }
+        return URL(string: template.replacingOccurrences(of: "{pageNumber}", with: "0")
+            .replacingOccurrences(of: "{maxWidth}", with: String(Self.pseMaxWidth)))
+    }
+
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let book = OPDSBook(chapterID: chapter.id) else { throw MangaError.notFound }
         // EPUB and text: never the server's page stream (see `format`).
