@@ -6,6 +6,8 @@ import Foundation
 public enum GatedFeature: String, CaseIterable, Sendable {
     /// Look Up's Share Panel: a crop of the page around a bubble, on a card.
     case sharePanel
+    /// Camera Look Up: Look Up on a photo of a printed page.
+    case cameraLookUp
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

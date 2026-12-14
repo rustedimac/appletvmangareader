@@ -28,6 +28,10 @@ public protocol MangaServer: Sendable {
     /// only these. Default: none.
     var libraryFilterSupport: LibraryFilterSupport { get }
 
+    /// Whether several pages of `series(in:)` may be asked for at once
+    /// (`WholeCategory`). Default: yes.
+    var loadsPagesInParallel: Bool { get }
+
     /// Series in a category in `sort` order, narrowed by `filter`. Parts
     /// of `filter` outside `libraryFilterSupport` are ignored. The default
     /// ignores the filter, which is right for servers that support none.
@@ -199,6 +203,8 @@ public extension MangaServer {
     func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] { series }
 
     var libraryFilterSupport: LibraryFilterSupport { [] }
+
+    var loadsPagesInParallel: Bool { true }
 
     func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                 filter: LibraryFilter) async throws -> Paged<SeriesSummary> {

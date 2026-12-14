@@ -1174,8 +1174,10 @@ Menu simply goes back.
   showing "Can't connect" on iPhone), move the status under the subtitle
   (`ViewThatFits`) instead of truncating the title.
 - Status words ("No API key") use `TextStyle.value` on the trailing line
-  (`detail` under a label) and a semantic color (`.orange` for attention,
-  `.red` only for errors).
+  (`detail` under a label) and `AppColor.errorText` for attention and
+  errors, `AppColor.successText` for a check that passed. Never the system
+  `.red` or `.green` for text or a status symbol: they are too light on a
+  light page.
 
 ### Empty, loading and error states
 
