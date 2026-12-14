@@ -716,6 +716,11 @@ extension FolderLibraryClient {
         guard let id = FolderItemID(chapter.id), id.isFile else { throw MangaError.notFound }
         return try await downloadedBook(id).section(index)
     }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        guard let id = FolderItemID(chapter.id), id.isFile else { throw MangaError.notFound }
+        return try await downloadedBook(id).document(index)
+    }
 }
 
 /// A series: a folder in a library, or a book file lying in one.

@@ -2,8 +2,9 @@ import Foundation
 
 /// The paged reader's swipe to turn on touch screens (John, 2026-12-05,
 /// "like Photos"): the spread follows the finger with the next one right
-/// beside it, picture edge to picture edge with no gap (John, 2026-12-06:
-/// "complete seamless"), a swipe can start as soon as the finger moves,
+/// beside it, picture edge to picture edge with no gap when the art runs
+/// across the edge (John, 2026-12-06: "complete seamless"; 2026-12-13: not
+/// across a blank margin, `joins`), a swipe can start as soon as the finger moves,
 /// and a page still sliding in can be caught by the next touch, so pages
 /// flip as fast as the finger swipes. The app drives the slide with
 /// `SwipeSpring`; these are the rules it follows.
@@ -33,6 +34,17 @@ public enum PageSwipe {
         let pitch = side == .right ? current.upperBound - neighbor.lowerBound
                                    : neighbor.upperBound - current.lowerBound
         return pitch.isFinite ? max(1, pitch) : 1
+    }
+
+    /// Whether the neighbor joins the current spread picture to picture
+    /// (`pitch(toward:current:neighbor:)`) or screen to screen
+    /// (`pitch(width:)`), keeping the space beside each page (John,
+    /// 2026-12-13: "keep the seamlessness only when two pages side by side
+    /// are connected on the edge"). They join only when both facing edges
+    /// are art; a blank margin on either, or one not measured yet (nil),
+    /// keeps the space.
+    public static func joins(currentEdgeBlank: Bool?, neighborEdgeBlank: Bool?) -> Bool {
+        currentEdgeBlank == false && neighborEdgeBlank == false
     }
 
     /// Where the neighbor brought in by a swipe is drawn: to the right of
