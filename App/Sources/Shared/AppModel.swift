@@ -537,6 +537,7 @@ final class AppModel {
         let profile = activeProfile.id
         let favorite = !state.isFavorite(series.ref, profile: profile)
         update { $0.setFavorite(series, favorite, profile: profile) }
+        Haptics.stateChanged()
         #if os(iOS)
         // A new favorite records its chapters now (when it auto-downloads),
         // so the next ones download; an old one forgets them.
