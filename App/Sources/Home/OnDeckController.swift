@@ -76,7 +76,12 @@ extension AppModel {
 
     /// The bar was swiped away.
     func dismissOnDeck() {
-        onDeck.setEntry(nil, profile: activeProfile.id, guest: isGuest)
+        let profile = activeProfile.id, guest = isGuest
+        guard let old = onDeck.entry(profile: profile, guest: guest) else { return }
+        onDeck.setEntry(nil, profile: profile, guest: guest)
+        offerUndo("Removed from On Deck") { [weak self] in
+            self?.onDeck.setEntry(old, profile: profile, guest: guest)
+        }
     }
 
     /// The reader closed. Before the last page of the last chapter the

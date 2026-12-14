@@ -8,7 +8,11 @@ extension AppModel {
     /// Removes a series from History until it's read again.
     func hideFromHistory(_ ref: SeriesRef) {
         let profile = activeProfile.id
+        let old = state.hiddenFromHistory(ref, profile: profile)
         update { $0.hideFromHistory(ref, profile: profile) }
+        offerUndo("Removed from History") { [weak self] in
+            self?.update { $0.setHiddenFromHistory(ref, at: old, profile: profile) }
+        }
     }
 
     /// Settings > Clear History & Stats: clears what `choices` picks.
@@ -31,8 +35,23 @@ extension AppModel {
 struct HistorySection: View {
     @Environment(AppModel.self) private var model
     @Binding var path: NavigationPath
+    /// Apple TV asks before Remove from History (John 2026-12-13); iPhone
+    /// and iPad remove at once and offer Undo.
+    @State private var confirmsRemove: HistoryEntry?
 
     var body: some View {
+        list
+            .confirmDestructive("Remove \u{201C}\(confirmsRemove?.series.title ?? "")\u{201D} from History?",
+                                isPresented: Binding(get: { confirmsRemove != nil },
+                                                     set: { if !$0 { confirmsRemove = nil } }),
+                                action: "Remove", actionID: "history.confirmRemove",
+                                message: "Its progress stays. It comes back when you read it again.") {
+                if let entry = confirmsRemove { model.hideFromHistory(entry.series.ref) }
+            }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         let groups = HistoryGroup.make(model.history)
         if groups.isEmpty {
             BrowseMessage(title: "Nothing read yet",
@@ -94,7 +113,9 @@ struct HistorySection: View {
         .contextMenu {
             FullTextSection(entry.series.title, detail(entry))
             Button("Go to Series") { path.append(entry.series) }
-            Button("Remove from History", role: .destructive) { model.hideFromHistory(entry.series.ref) }
+            Button("Remove from History", role: .destructive) {
+                if Platform.isTV { confirmsRemove = entry } else { model.hideFromHistory(entry.series.ref) }
+            }
         }
     }
 

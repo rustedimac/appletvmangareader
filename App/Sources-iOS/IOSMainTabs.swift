@@ -142,6 +142,12 @@ struct IOSMainTabs: View {
         onDeckRoute = DeepLinkRoute(link: .series(entry.series, profile: nil))
     }
 
+    /// The hold menu's Go to Series: the series page over the tabs, with
+    /// a ✕, as from Siri or a link.
+    private func openOnDeckSeries(_ entry: OnDeckEntry) {
+        onDeckRoute = DeepLinkRoute(link: .series(entry.series, profile: nil))
+    }
+
     /// iPad: on the menu's row at the leading edge, as tall as the menu,
     /// as wide as the room up to the menu allows (never over it).
     @ViewBuilder
