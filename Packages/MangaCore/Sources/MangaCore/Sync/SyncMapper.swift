@@ -420,6 +420,16 @@ public enum SyncMapper {
                        d.readingLists = lists.isEmpty ? nil : lists
                    }
                }),
+        domain(.readingListSkipsFinished, order: 20, Bool.self,
+               values: { state in state.profileData.compactMapValues { $0.readingLists?.skipsFinished } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { d in
+                       var lists = d.readingLists ?? ReadingLists()
+                       lists.skipsFinished = value
+                       d.readingLists = lists.isEmpty ? nil : lists
+                   }
+               }),
     ]
 
     static let byKind: [SyncKind: Domain] = Dictionary(uniqueKeysWithValues: domains.map { ($0.kind, $0) })
@@ -490,6 +500,8 @@ struct SyncedReadingList: Codable, Equatable {
     var modifiedAt: Date?
     /// A smart list's rules (it has no items).
     var rules: SmartListRules?
+    /// Start Reading passes over finished series (nil: the default).
+    var skipsFinished: Bool?
 
     init(_ list: ReadingList, series: [String: SeriesSummary]) {
         name = list.name
@@ -503,6 +515,7 @@ struct SyncedReadingList: Codable, Equatable {
         createdAt = list.createdAt
         modifiedAt = list.modifiedAt
         rules = list.rules
+        skipsFinished = list.skipsFinished
     }
 
     func list(id: UUID) -> ReadingList {
@@ -510,7 +523,8 @@ struct SyncedReadingList: Codable, Equatable {
         let unique = items.filter { seen.insert($0.series.ref).inserted }
         return ReadingList(id: id, name: ReadingList.cleanName(name) ?? ReadingList.untitledName,
                            items: unique.map { ReadingListItem(ref: $0.series.ref, addedAt: $0.addedAt) },
-                           sort: sort, order: order, createdAt: createdAt, modifiedAt: modifiedAt, rules: rules)
+                           sort: sort, order: order, createdAt: createdAt, modifiedAt: modifiedAt, rules: rules,
+                           skipsFinished: skipsFinished)
     }
 }
 

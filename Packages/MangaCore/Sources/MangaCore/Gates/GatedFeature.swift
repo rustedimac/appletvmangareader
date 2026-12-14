@@ -9,6 +9,8 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats, Reading Patterns: weekdays, time of day,
     /// sittings and pace.
     case statsPatterns
+    /// Camera Look Up: Look Up on a photo of a printed page.
+    case cameraLookUp
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

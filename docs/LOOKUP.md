@@ -132,6 +132,41 @@ button is gone and the sentence's menu says so in one line. UI tests pass
 `-sharePanelCardPreview` to show the finished card on screen in place of the
 share sheet, which runs outside the app and doesn't show in screenshots.
 
+## Camera Look Up
+
+Look Up on a printed page: **Look Up a Photo**, the camera button in
+Collection > Word List's bar, opens a full screen where the person takes a
+photo of a page (**Take Photo**, on devices with a camera) or picks one
+(**Choose Photo**, the system photo picker, which needs no permission). A
+tap on Japanese text in the photo opens the same Look Up panel as in the
+reader, on the bubble under the finger: words, readings, meanings, Speak,
+Translate Sentence, the language button, Save Word and Save Phrase (saved
+without a page to open) and Share Panel (no "Series · Chapter" line).
+`CameraLookupView` uses its own `LookupSession` and the reader's panel
+(`View.lookupPanel`) and page marks (`LookupPageOverlay`).
+
+- **Private and offline.** The photo is kept in memory while the screen is
+  open, never saved to the library or the app, and never sent anywhere;
+  the text is read on the device as on a page. With the dictionary on the
+  device it works in Airplane Mode. The camera prompt says so
+  (`NSCameraUsageDescription`).
+- **The photo** is drawn upright and at most 2,400 px on its long side
+  (`CameraPhoto`), so a 48 MP photo reads like a manga page. It fits the
+  screen between the close and New Photo buttons.
+- **A tap, not a hold.** Taps don't turn pages here, so a tap reads the
+  area under it (`LookupSession.read(at:)`, as a hold does in the reader)
+  with a spinner meanwhile. A tap off text closes an open panel, or else
+  the line under the photo says no Japanese text was found there.
+- **Errors:** camera refused (a line and Open Settings), a photo that can't
+  be opened, the dictionary not downloaded yet (the panel's usual prompt).
+- **New Photo** (top right) takes or picks another photo; the panel closes.
+- The language picked in the panel becomes the default, as in the Word List.
+- Gated: `GatedFeature.cameraLookUp`, unlocked in every build. With
+  `-featureGate locked` the button isn't shown. UI tests pass
+  `-cameraLookUpSample` to open on the demo's code-drawn Japanese page, since
+  the simulator has no camera.
+- Not on Apple TV (no camera).
+
 ## Target language
 
 Everything in the panel can be in another language than English (John,
