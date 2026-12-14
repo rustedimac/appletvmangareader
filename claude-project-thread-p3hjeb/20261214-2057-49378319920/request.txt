@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: HomeMarkUITests
+Commit: 0b7787391551e32d49210a265c4d2a0ccc10c2a2
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49378319920
+Tests passed: yes
