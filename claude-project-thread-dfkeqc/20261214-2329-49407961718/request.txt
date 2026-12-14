@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookPageBarUITests/testPDFSearchOpensAPage BookPageBarUITests/testSearchOpensAPlace BookTypographyUITests/testTextSpacing
+Commit: 325a40fe58f3691c8936eae4ce735a56411b8e16
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49407961718
+Tests passed: yes
