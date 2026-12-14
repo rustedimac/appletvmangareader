@@ -88,6 +88,10 @@ struct SeriesListRow: View {
     #endif
     /// Asks for a new list's name (Add to List > New List).
     @State private var listPrompt: ListNamePrompt?
+    #if os(iOS)
+    /// The Library list's selection; nil where the page offers no Select.
+    @Environment(\.seriesSelection) private var selection
+    #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
     /// height (the two text lines need 72), so every row is the same.
@@ -195,6 +199,11 @@ struct SeriesListRow: View {
         let blurred = model.isBlurred(series)
         return NavigationLink(value: series) {
             HStack(spacing: Space.m) {
+                // While selecting, the checkbox leads the row (John,
+                // 2026-12-14).
+                if let selection, selection.isActive {
+                    SelectionCheckbox(isSelected: selection.isSelected(series.id), onCover: false)
+                }
                 // No title card on a cover this small (it showed "…"); the
                 // title is right beside it.
                 PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
@@ -234,8 +243,14 @@ struct SeriesListRow: View {
         // on a list's page, Remove from List.
         .contextMenu {
             FullTextSection(series.title, detail(badges))
+            if let selection, !selection.isActive {
+                SelectMenuItem(identifier: "poster.menu.select") { selection.begin(with: series.id) }
+            }
             CollectionMenuItems(series: series, prompt: $listPrompt)
         }
+        // While selecting, a tap picks the series (`selectable`).
+        .selectable(in: selection, item: series, label: serverName.map { "\(series.title), \($0)" } ?? series.title,
+                    identifier: "poster.\(series.ref.seriesID)")
         .listNamePrompt($listPrompt)
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }

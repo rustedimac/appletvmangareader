@@ -43,6 +43,8 @@ struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
     @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
+    /// The Library grid's selection; nil where the page offers no Select.
+    @Environment(\.seriesSelection) private var selection
     let series: SeriesSummary
     var showsServer = false
     /// Home: a line under the title says where the series lives, the
@@ -72,6 +74,9 @@ struct SeriesPoster: View {
         let badges = PosterBadges(series: badgeSeries, caption: .off)
         let showsPercent = model.browsePreferences.showsProgressPercent
         cell(badges, showsPercent: showsPercent)
+            // While selecting, a tap picks the series (`selectable`).
+            .selectable(in: selection, item: series, label: accessibilityTitle,
+                        identifier: "poster.\(series.ref.seriesID)")
             .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -274,11 +279,17 @@ struct SeriesPoster: View {
                 // Favorites carry a heart in the top-left corner, opposite
                 // the unread count (John, 2026-12-13). Drawn over the cover,
                 // blurred or not, so it shows nothing of a blurred one.
-                if showsFavoriteMark {
+                // While selecting, the checkbox takes the corner instead
+                // (John, 2026-12-14).
+                if let selection, selection.isActive {
+                    SelectionCheckbox(isSelected: selection.isSelected(series.id))
+                        .padding(PosterTagStyle.inset)
+                } else if showsFavoriteMark {
                     CornerIcon(name: "heart.fill")
                         .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
                 }
             }
+            .selectionRing(selection?.isSelected(series.id) == true)
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
@@ -350,6 +361,10 @@ struct SeriesPoster: View {
             .contextMenu {
                 // The whole title and lines, which the poster can cut.
                 FullTextSection(lines: fullTextLines)
+                // Select: this series, then more (Library grids).
+                if let selection, !selection.isActive {
+                    SelectMenuItem(identifier: "poster.menu.select") { selection.begin(with: series.id) }
+                }
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
                         Label("Remove from Continue Reading", panelImage: "minus.circle")
