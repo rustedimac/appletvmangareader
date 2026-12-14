@@ -66,7 +66,7 @@ struct HomeView: View {
                 .backScrollsToTop()
             }
             .screenMargins()
-            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
                     Label("Customize Home", panelImage: "rectangle.grid.1x2")
@@ -189,6 +189,15 @@ struct HomeView: View {
                 let row = HomeRowCap.shelf(favorites, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "favorites", showsServer: isMultiServer,
                             showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                    // Every poster here is a favorite: no heart.
+                    .environment(\.hidesFavoriteMark, true)
+            }
+        case .pickUpAgain:
+            let waiting = model.pickUpAgainSeries
+            if !waiting.isEmpty {
+                let row = HomeRowCap.shelf(waiting, hasMore: false, limit: rowLimit)
+                SeriesShelf(title: kind.title, series: row.shown, identifier: "pickUpAgain", showsServer: isMultiServer,
+                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
@@ -287,6 +296,7 @@ struct HomeView: View {
         model.homeLayout.visibleRows.contains { kind in
             switch kind {
             case .favorites: return !model.favorites.isEmpty
+            case .pickUpAgain: return !model.pickUpAgainSeries.isEmpty
             case .caughtUp: return !model.caughtUpSeries.isEmpty
             case .continueReading, .recentlyUpdated, .newlyAdded:
                 guard let feed = kind.feed else { return false }

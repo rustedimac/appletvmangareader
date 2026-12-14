@@ -88,7 +88,7 @@ literal number to line them up; both come from this rule.
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
-| The series page's bookmarks strip and chapter card | `seriesColumn()`: on a large canvas (`LargeCanvas`, 1,000 pt or wider) at most the 700 pt form column, leading on the content margin, so they line up with Settings' forms (888 pt rows read stretched on a 13-inch iPad); full width elsewhere |
+| The series page (iPhone and iPad) | An inset-grouped `List` on `iPadReadingScrollColumn()`, its side content margins the List's whole side safe area, so the chapter cards sit on the page margin with the list's own corners and separators (on iPad the reading column keeps them at most 700 pt); header, bookmarks and Chapters line are clear rows |
 
 The A–Z index is an overlay in the trailing margin, like the system section
 index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
@@ -149,6 +149,14 @@ the system row inset inside the card.
 
 Small tappable cards in a horizontal strip (a series page's bookmarks) use
 `cardButtonStyle()`: primary label on the card color.
+
+A card that isn't rows (a Stats tile, a card of bars) uses
+`cardBackground()`: the same card color as the row cards on its page, so
+every card on a page is one grey. Never a tint of the text color
+(`Color.primary.opacity(…)`) behind a card on iPhone and iPad: on Dark's
+black page 8 % comes out darker than the card color and is hard to tell
+from the page on a dimmed screen (John, 2026-12-14). Apple TV has no card
+color and keeps that tint.
 
 **Tab bar.** Five tabs everywhere: Home, Library, Collection, Settings and
 Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
@@ -560,6 +568,11 @@ that for shelves and library grids: `Grid.posterWidth` 217, height 1.5×,
 `Grid.columnSpacing` 40, `Grid.rowSpacing` 100 (poster bottom to next poster
 top, caption included).
 
+Every poster grid fills from the top left, and a short last row starts in
+the first column (John, 2026-12-13). Library Shelf Direction defaults to Left
+to Right even when the profile reads right to left; Right to Left and Match
+Reading are the profile's own choice.
+
 Apple TV library grids: a Down press moves the focused row to the middle of
 the screen (the last two rows: the bottom row to the bottom edge), the way
 Fast Scroll keeps it, so the row below is on screen and built before the
@@ -635,6 +648,14 @@ Posters (`SeriesPoster`):
   The unread tag is as wide as its digits, with phone-sized type and padding
   on iPhone/iPad (`PosterTagStyle`), never the TV sizes.
   `PosterLayoutUITests` checks the title rules.
+- A favorite (this profile's) carries a white heart on the same square tag
+  in the top-left corner, `PosterTagStyle.inset` from the edges, opposite
+  the unread count or check (John, 2026-12-13). It sits over a blurred
+  cover too, and VoiceOver reads "Favorite" first in the poster's value.
+  The Favorites grid, Home's Favorites row and its See All leave it out
+  (`hidesFavoriteMark`): every poster there is one.
+  Settings › Posters → Show Favorite Mark (on by default) turns it off.
+  `FavoriteMarkUITests` checks it.
 
 With Show Percentage Read on, a started poster carries its percentage
 ("40%", from `PosterBadges.percentText`, never "0%" once something is read or
@@ -884,10 +905,29 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   inside its platter, on top of the system button padding.
 - Buttons side by side are the **same height**. An icon-only button beside a
   text button uses `.lineHeightLabel()`, which gives the icon one text line's
-  height plus the inset. On iPhone and iPad, where the neighbours have no
-  extra inset (the series page's Favorite, Oldest First and "…"), the icon's
-  label holds hidden, zero-width copies of the neighbours' labels, so the
-  capsules match to the point (`LargeScreenLayoutUITests`).
+  height plus the inset. On the iPhone and iPad series page Continue
+  (`SeriesPrimaryButtonStyle`, a capsule) and the round download button
+  beside it are both the 44 pt target height (`LargeScreenLayoutUITests`).
+- **Series page actions (iPhone and iPad; John, 2026-12-04)**: Favorite (a
+  heart) and the "…" menu (Mark Series as Read / Unread, Tracking) sit in
+  the top bar, not on the page. Under the cover: Continue, taking the line
+  on a phone, and the round download button. The chapter order is a menu at
+  the trailing end of the Chapters line, its glyph over the rows' download
+  marks. Shapes drawn by hand follow the one radius rule: buttons and tags
+  are capsules or circles, cover art keeps `Radius.poster`.
+- **Series page backdrop** (`SeriesBackdrop`; John, 2026-12-04): the cover,
+  zoomed in and blurred past recognition, sits behind the top of the page
+  (560 pt from the top of the screen on iPhone and iPad, the whole screen on
+  Apple TV) under a tint of the page color (77 % in Dark, 72 % in Light, blur 60 pt, zoom 1.5x; John, 2026-12-05;
+  the grey lines under the title go 50 % toward the title color, so text keeps its
+  contrast on a bright cover) and fades out before the
+  chapter list. It scrolls away with the page. Reduce Transparency, or no
+  cover, shows the plain page.
+- **Tags on the series page**: one line, as many as fit and three at most,
+  then "+N" (tint text on iPhone and iPad, a chip on Apple TV) that brings
+  in the rest with "Less" after them. On iPhone the line sits beside the
+  cover, under the title block. Apple TV always shows the authors (link text
+  at the start of the detail line), whatever the tag count.
 - **Small trailing controls in a row** (a chapter's download control, a
   reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
@@ -930,6 +970,20 @@ belongs below the last control (credits, licenses) uses
 no platter or highlight, only so Down from the last control scrolls it into
 view (a form scrolls only by moving focus). Settings > Free Library: About
 and the title count at the top, Credits at the very bottom.
+
+On iPhone and iPad, informational text never shares a section with real
+rows that come after it. The grouped form rounds only a section's first and
+last rows and draws a divider under every row but the last, so the rows
+after a cleared text row come out as square strips between loose text
+(Acknowledgements, John 2026-12-14: "scraps of list element as buttons").
+Text with rows of its own (a credit with its licence page and links, a
+dictionary source with its links) is the header of those rows' section,
+`SettingsInfoHeader`: the words stay plain text on the page, the rows are
+one rounded card right under them, and the next block starts a section
+spacing lower. Text with no rows of its own keeps `.settingsInfoText()` in a
+section by itself. Apple TV rows are separate platters, so a group of
+credits stays one section there. Settings > About > Acknowledgements and
+Japanese Look Up > Dictionary Sources.
 
 ### Cut-off text (`Shared/Design/FullText.swift`)
 
@@ -1010,8 +1064,10 @@ app only, no choices panel and no web search (John, 2026-12-04): the
 results, a shelf per server headed "Results for “…”", open on top of the
 series page, so Back returns to it with focus where it was (iPhone and
 iPad open results the same way from their choices). A tag opens
-every series with it on that server, and Back returns the same way. A description
-longer than two lines fades its second line and shows More; a click opens
+every series with it on that server, and Back returns the same way. Past
+three tags a "+N" chip brings in the rest (focus moves to the first of
+them) and turns into "Less". A description
+longer than three lines fades its third line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
 
@@ -1140,8 +1196,10 @@ Menu simply goes back.
   showing "Can't connect" on iPhone), move the status under the subtitle
   (`ViewThatFits`) instead of truncating the title.
 - Status words ("No API key") use `TextStyle.value` on the trailing line
-  (`detail` under a label) and a semantic color (`.orange` for attention,
-  `.red` only for errors).
+  (`detail` under a label) and `AppColor.errorText` for attention and
+  errors, `AppColor.successText` for a check that passed. Never the system
+  `.red` or `.green` for text or a status symbol: they are too light on a
+  light page.
 
 ### Empty, loading and error states
 
@@ -1381,8 +1439,8 @@ Transparency, Increase Contrast and Reduce Motion.
   `AppColor.focus`); system buttons keep the system's focused platter.
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
-  "Light and dark" below. The reader is always dark-backed, with its own
-  page colors (`ReaderHost` and Top Shelf read links set it).
+  "Light and dark" below. The reader's bars follow its page (white or
+  black, Automatic by default), not the app.
 - **Shapes:** one shape family per layer (§5): chrome is capsules and
   circles, cards and panels `Radius.group`, covers `Radius.cover`.
 
@@ -1443,8 +1501,16 @@ of the device, not of a profile. The Apple TV app was locked to Dark from
   shape with white text.
 - **Never `preferredColorScheme` or `\.colorScheme` to set the app's
   look**; `followsAppAppearance()` on the scene's root sets the window, so
-  sheets, popovers, alerts and the keyboard agree. The readers keep
-  `.preferredColorScheme(.dark)` on their own presentation.
+  sheets, popovers, alerts and the keyboard agree.
+- **The reader follows its page, not the app** (`Series/ReaderLook.swift`).
+  Background Automatic (the default) is white while the app is light and
+  black while it's dark; `readerChrome(light:)` then draws the bars and
+  menus light over a white page and dark over a black or grey one, and
+  every sheet or popover the reader opens sets
+  `.preferredColorScheme(readerScheme)`. Pages and covers stay as printed.
+  Book theme Automatic (the default) follows the app the same way: Dark
+  while it's dark, its Light Theme pick (Light or Sepia) while it's light.
+  The book reader keeps dark bars over every theme.
 - **Check both**: every screen in Light and in Dark, on Apple TV, iPhone,
   iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance
   light|dark`; unpinned tests follow the simulator (an Apple TV simulator

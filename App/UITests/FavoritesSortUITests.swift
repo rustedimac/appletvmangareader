@@ -69,10 +69,14 @@ final class FavoritesSortUITests: XCTestCase {
 
     /// The selected sort key and direction, as the sort bar shows them.
     private var sortState: String {
-        let keys = ["dateFavorited", "title", "latestChapter", "lastRead", "unread", "server"]
+        let keys = ["dateFavorited", "title", "author", "latestChapter", "serverAdded", "lastRead", "unread", "server",
+                    "random"]
         let selected = keys.first { app.buttons["favorites.sort.\($0)"].isSelected } ?? "?"
-        let direction = (app.buttons["favorites.sort.direction"].value as? String) ?? "?"
-        return "\(selected) \(direction)"
+        let direction = app.buttons["favorites.sort.direction"].exists
+            ? (app.buttons["favorites.sort.direction"].value as? String) ?? "?" : "none"
+        // A new shuffle changes only the seed.
+        let seed = (app.buttons["favorites.shuffle"].value as? String) ?? ""
+        return "\(selected) \(direction) \(seed)"
     }
 
     func testDefaultIsNewestFavoritedFirst() {
@@ -116,5 +120,22 @@ final class FavoritesSortUITests: XCTestCase {
         XCTAssertTrue(app.buttons["favorites.sort.title"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["favorites.sort.title"].isSelected)
         expectOrder("4321")
+    }
+
+    /// Shuffle switches to Random (no direction) and keeps every favorite;
+    /// a second press deals again. Screenshot for the look check.
+    func testShuffleSwitchesToRandom() {
+        choose("favorites.shuffle")
+        XCTAssertTrue(app.buttons["favorites.sort.random"].isSelected)
+        XCTAssertFalse(app.buttons["favorites.sort.direction"].exists, "Random has no direction")
+        let shown = (app.descendants(matching: .any)["favorites.grid"].value as? String ?? "").split(separator: ",").sorted()
+        XCTAssertEqual(shown, ["1", "2", "3", "4"])
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "favorites-random"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let seed = app.buttons["favorites.shuffle"].value as? String
+        choose("favorites.shuffle")
+        XCTAssertNotEqual(app.buttons["favorites.shuffle"].value as? String, seed, "a new shuffle")
     }
 }

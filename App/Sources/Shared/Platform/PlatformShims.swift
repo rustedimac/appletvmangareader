@@ -211,14 +211,18 @@ extension View {
     /// empty glass circle for an item with nothing in it (Library and
     /// Search, 2026-12-01), so a screen whose actions can all be hidden
     /// says when.
+    /// `showsMark` draws the ato。 mark in the title's place (Home: the
+    /// mockup's tab rule, the top row never repeats the tab's name); tab
+    /// roots only, it ignores `titled`'s small-title style.
     @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
-                                               showsActions: Bool = true,
+                                               showsActions: Bool = true, showsMark: Bool = false,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
         modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
-                           showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none))
+                           showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none,
+                           showsMark: showsMark))
         #endif
     }
 
@@ -262,6 +266,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     let actions: Actions
     /// In the middle of the bar's row, or nil.
     let center: Center?
+    var showsMark = false
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
@@ -304,7 +309,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
                     if center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
-                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
+                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil, showsMark: showsMark)
                     }
                     if let center {
                         ToolbarItem(placement: .principal) { center }
@@ -446,6 +451,7 @@ private struct BarTitle: ToolbarContent {
     /// The bar has its own principal item, which hides the system title
     /// on iOS 18 already.
     var hasCenter = false
+    var showsMark = false
 
     var body: some ToolbarContent {
         #if compiler(>=6.2)
@@ -467,7 +473,7 @@ private struct BarTitle: ToolbarContent {
     }
 
     private var label: some View {
-        BarTitleLabel(title: title, isLarge: isLarge, room: room)
+        BarTitleLabel(title: title, isLarge: isLarge, room: room, showsMark: showsMark)
     }
 }
 
@@ -491,12 +497,41 @@ private struct BarTitleLabel: View {
     let title: String
     let isLarge: Bool
     let room: CGFloat
+    var showsMark = false
     @State private var shift: CGFloat = 0
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// The mark's height: the mockup's 26 pt mark in its 34 pt bar row.
+    private static let markHeight: CGFloat = 26
 
     var body: some View {
+        if showsMark { placed(mark) } else { placed(text) }
+    }
+
+    /// The ato。 mark where the title would be, its "a" on the content
+    /// line. The hidden title sets the row's height, so the bar row and
+    /// the other tabs' titles line up exactly as before. VoiceOver says
+    /// "Ato Reader, Home" (the app-name rule, then the screen). The mark
+    /// stays 26 pt at every text size, like the logo elsewhere.
+    private var mark: some View {
+        let width = Self.markHeight * AtoMark.aspect
+        return Text(title).font(.largeTitle.bold()).fixedSize().hidden()
+            .frame(width: width)
+            // The mark fills the title's slot (so VoiceOver and the bar
+            // see a title-sized element); its width keeps it 26 pt tall,
+            // centred on the row.
+            .overlay(AtoMark(palette: colorScheme == .dark ? .dark : .light))
+            .accessibilityElement()
+            .accessibilityLabel(AppName.spoken)
+            .accessibilityValue(title)
+            .accessibilityAddTraits([.isHeader, .isStaticText])
+            .accessibilityIdentifier("browseBar.title")
+    }
+
+    private var text: some View {
         let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
-        let text = Text(title)
+        return Text(title)
             .font(isLarge ? .largeTitle.bold() : .title3.bold())
             .lineLimit(1) // full-text: long-press menu
             .truncationMode(.tail) // full-text: long-press menu
@@ -505,11 +540,14 @@ private struct BarTitleLabel: View {
             .fullTextMenu(title)
             .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), cap),
                    alignment: .leading)
+    }
+
+    private func placed(_ label: some View) -> some View {
         // The probe is the background of the offset text, so it stays at
         // the slot itself: what it measures never depends on the shift
         // (measuring the moved text fed the shift back into itself until it
         // ran off the screen).
-        text
+        label
             .offset(x: shift)
             .background(BarSlotProbe(onReadingColumn: onReadingColumn) { needed in
                 let target = Self.shift(needed: needed, isLarge: isLarge)

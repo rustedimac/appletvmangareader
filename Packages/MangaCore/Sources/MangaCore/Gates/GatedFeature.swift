@@ -9,6 +9,11 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats, Reading Patterns: weekdays, time of day,
     /// sittings and pace.
     case statsPatterns
+    /// Camera Look Up: Look Up on a photo of a printed page.
+    case cameraLookUp
+    /// Making and editing smart lists (New Smart List, Edit Rules). Smart
+    /// lists already made stay readable either way; plain lists aren't gated.
+    case smartLists
     /// Collection > Stats, What You Read: Reading, Paused and Finished
     /// tiles and the time by format, server and author.
     case statsBreakdowns

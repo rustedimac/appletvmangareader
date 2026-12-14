@@ -615,8 +615,9 @@ hold the accessors.
   libraries/categories' styles applied. The reader menu's "Reset to Default"
   goes back to that.
 - **Right-to-left grids.** `SeriesGrid(rightToLeft:)` flips the grid's layout
-  direction (posters keep left-to-right text). `GridOrder.automatic` is right
-  to left only when the library's style is Right to Left.
+  direction (posters keep left-to-right text). Shelf Direction defaults to
+  Left to Right (`LibraryDefaults.gridOrder`); `GridOrder.automatic` (Match
+  Reading) is right to left when the library reads right to left.
 - **Poster badges.** `PosterBadges(series:)`: Kavita gets a page progress
   bar and "N pages" (its `unreadCount` is pages, too big for a badge);
   Suwayomi grids get unread chapters, a progress bar and "N chapters"; a
@@ -639,7 +640,17 @@ hold the accessors.
   `HomeMerge` interleaves each server's list without reordering it, newest
   `SeriesSummary.feedDate` first (last read / added / new chapter, set by
   the Kavita, Suwayomi, Komga and Free Library feeds), else by rank on its
-  server. "Row per Server" brings back "Recently Updated · Server" rows;
+  server. In Continue Reading a series' date is the later of the server's
+  and this profile's own last read here (`HomeSource.localReadDates`,
+  re-sorted in `HomeSource.tracked`), and the local list for a server the
+  profile doesn't sync to is dated by its reads, so the row follows when
+  you read whatever a server's clock says. Kavita's `latestReadDate` comes
+  in the server's clock time with no zone; it is read in the server's
+  own time zone, worked out from the `lastChapterAdded` /
+  `lastChapterAddedUtc` pairs in the same response (each is the server's
+  offset on its date; the first zone matching all of them, this device's
+  tried first, `KavitaClient.serverZone`), so it is right wherever the
+  device is, across daylight-saving changes too. "Row per Server" brings back "Recently Updated · Server" rows;
   Continue Reading stays one merged row whatever it says
   (`HomeLayout.mergesServers`, John 2026-12-08).
   Home appears whole (John 2026-12-01): `HomeLoader.each` loads every
@@ -649,7 +660,7 @@ hold the accessors.
   `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
-  spinner (Favorites and Up to Date wait too); a background reload keeps
+  spinner (Favorites, Pick Up Again and Up to Date wait too); a background reload keeps
   the old rows until the new set is in. A key's last rows are kept between
   launches (`HomeRowsStore`, `AppModel.homeRows`: `Caches/HomeRows/rows.json`,
   `HomeRowsCache`, a disposable cache, not `AppState`; up to 12 entries,
@@ -714,6 +725,12 @@ hold the accessors.
   or the series is in Up to Date and wasn't read after it got there. A new
   chapter brings it back. Suwayomi's Continue Reading feed skips them
   itself so they don't take the row's places.
+- **Pick Up Again.** `AppState.pickUpAgain`: series and books with saved
+  progress last read `PickUpAgain.days` (60) or more ago, most recently
+  read first, at most 30. Finished ones (the saved listing, or Up to Date),
+  ones removed from Continue Reading and not read since, and servers or
+  libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
+  keeps what is Visible on Home. Reading one again takes it out of the row.
 - **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with
@@ -920,17 +937,25 @@ server comes back on the next merge.
 ## Favorites sorting
 
 `FavoritesSort` (key + direction) is saved per profile in
-`ProfileData.favoritesSort`. Keys: date favorited, title, latest chapter
-("Updated"), last read (local progress time), unread chapters, server.
+`ProfileData.favoritesSort`. Keys: date favorited, title, author, latest
+chapter ("Newly Updated"), added to the server ("Newly Added"), last read
+(local progress time), unread chapters, server.
 Picking the selected key again, or the direction button, flips the order.
 Missing values sort last either way; ties go by title.
 
-"Updated" and "Unread" need server data, kept on `Favorite`
-(`latestChapterAt`, `unreadChapters`, `refreshedAt`). They refresh whenever
+Newly Updated, Newly Added and Unread need server data, kept on `Favorite`
+(`latestChapterAt`, `unreadChapters`, `refreshedAt`) and its series
+(`SeriesSummary.serverAddedAt` and `latestChapterAt`, which Kavita, Suwayomi,
+Komga and Calibre listings fill in). They refresh whenever
 series detail loads (`AppModel.didLoadSeriesDetail`) and, when the Favorites
 tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
-else the newest chapter date.
+else the newest chapter date; `serverAddedDate` is Kavita's `created` or
+Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
+listed series, so Lists sort by Newly Updated and Newly Added too; a list
+sorted by either reloads its series that aren't favorites when its page
+opens, at most once an hour each (`AppModel.refreshListDates`). The
+Library sort menu uses the same two names for the server's own sorts.
 
 UI tests: `-uiTesting -demoServers -demoFavorites` seeds four favorites with
 distinct sort values and two bookmarks (`AppModel+DemoBookmarks.swift`), used

@@ -34,6 +34,10 @@ final class AppModel {
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
     /// Series whose genres Stats already asked a server for since launch.
     @ObservationIgnored var facetsAsked: Set<SeriesRef> = []
+    /// When this session last reloaded a listed series (not a favorite)
+    /// for a list's Newly Updated or Newly Added order
+    /// (`refreshListDates`). Favorites keep their own time.
+    @ObservationIgnored var listedSeriesRefreshedAt: [SeriesRef: Date] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when
     /// there's more than one profile, and by "Switch Profile" in Settings.
     var isPickingProfile = false
@@ -148,6 +152,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
             if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
+            if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
@@ -254,6 +259,9 @@ final class AppModel {
     var shuffleSeeds: [String: UInt64] = [:]
     /// The seed libraries use until they're reshuffled.
     @ObservationIgnored let launchShuffleSeed = RandomOrder.newSeed()
+    /// Whole categories loaded for the Random and Author sorts, kept an
+    /// hour (`AppModel.wholeCategory`).
+    @ObservationIgnored var wholeCategories: [String: WholeCategoryList] = [:]
 
     /// Changes whenever what the browse screens load from servers could:
     /// the active profile, a server added, removed or edited, the
@@ -528,7 +536,17 @@ final class AppModel {
     func toggleFavorite(_ series: SeriesSummary) {
         let profile = activeProfile.id
         let favorite = !state.isFavorite(series.ref, profile: profile)
+        let old = state.favorites(profile: profile).first { $0.series.ref == series.ref }
         update { $0.setFavorite(series, favorite, profile: profile) }
+        Haptics.stateChanged()
+        if let old, !favorite {
+            offerUndo("Removed from Favorites") { [weak self] in
+                self?.update { $0.restoreFavorite(old, profile: profile) }
+                #if os(iOS)
+                if let self { Task { await self.checkFavoritesForNewChapters() } }
+                #endif
+            }
+        }
         #if os(iOS)
         // A new favorite records its chapters now (when it auto-downloads),
         // so the next ones download; an old one forgets them.
@@ -641,7 +659,10 @@ final class AppModel {
         let saved = state.keepsFinished(ref, chapterID: chapter.id, completed: completed,
                                         serverSaysRead: chapter.isRead, profile: profile)
         #if os(iOS)
-        if completed { downloads?.chapterFinished(chapter) }
+        if completed {
+            downloads?.chapterFinished(chapter)
+            lookAheadCacheAfterFinishing(ref)
+        }
         #endif
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
@@ -816,14 +837,35 @@ final class AppModel {
         for chapter in chapters { downloads?.chapterFinished(chapter) }
         downloads?.removeFinished()
         #endif
+        let syncs = syncsProgress(to: ref.serverID)
         update {
             $0.markRead(ref, chapterIDs: ids, profile: profile)
             // A queued partial-page push would undo the read mark.
             $0.clearPending(ref, chapterIDs: ids, through: .distantFuture, profile: profile)
         }
         trackFinished(chapters, in: ref)
-        if syncsProgress(to: ref.serverID), let client = client(for: ref) {
-            try await client.markRead(chapters: chapters, libraryID: libraryID)
+        if syncs, let client = client(for: ref) {
+            do {
+                try await client.markRead(chapters: chapters, libraryID: libraryID)
+            } catch {
+                // The server didn't get it (offline): queue the marks like a
+                // chapter finished in the reader, so the server's older copy
+                // doesn't bring them back unread and the retry pushes them.
+                // Finished marks don't count toward the queue's cap. Only
+                // chapters still read here: an Undo tapped while the server
+                // call waited has put the others back, and queuing them
+                // would push them read anyway.
+                let now = Date()
+                update {
+                    for chapter in chapters where $0.hasRead(ref, chapterID: chapter.id, profile: profile) {
+                        $0.queuePending(PendingProgress(chapterID: chapter.id, page: max(chapter.pageCount - 1, 0),
+                                                        completed: true, at: now), for: ref, profile: profile)
+                    }
+                }
+                schedulePendingRetry()
+                await refreshUnreadCount(ref)
+                throw error
+            }
         }
         await refreshUnreadCount(ref)
     }
@@ -874,6 +916,8 @@ final class AppModel {
             keepNextUnread(in: detail)
             // And favorites download chapters added since the last check.
             autoDownloadNew(in: detail)
+            // And the Look-Ahead Cache holds the next chapters of what's being read.
+            lookAheadCache(in: detail)
         }
         #endif
         return detail

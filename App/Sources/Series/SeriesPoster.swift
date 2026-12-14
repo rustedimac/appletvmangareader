@@ -23,6 +23,10 @@ private struct PosterWidthKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    /// The Favorites grid, where every poster is a favorite, leaves out the
+    /// favorite heart (2026-12-13).
+    @Entry var hidesFavoriteMark = false
+
     /// Poster width for `SeriesPoster`. Grids set it from the profile's
     /// poster size (`GridDensity`), and so do shelves.
     var posterWidth: CGFloat {
@@ -38,6 +42,7 @@ extension EnvironmentValues {
 struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
+    @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
     let series: SeriesSummary
     var showsServer = false
     /// Home: a line under the title says where the series lives, the
@@ -265,6 +270,15 @@ struct SeriesPoster: View {
             .frame(width: width, height: width * 1.5)
             .clipped()
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
+            .overlay(alignment: .topLeading) {
+                // Favorites carry a heart in the top-left corner, opposite
+                // the unread count (John, 2026-12-13). Drawn over the cover,
+                // blurred or not, so it shows nothing of a blurred one.
+                if showsFavoriteMark {
+                    CornerIcon(name: "heart.fill")
+                        .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
+                }
+            }
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
@@ -281,6 +295,13 @@ struct SeriesPoster: View {
             #if os(tvOS)
             .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
             #endif
+    }
+
+    /// Settings > Posters > Show Favorite Mark, the series is one of this
+    /// profile's favorites (a guest has none), and this isn't the
+    /// Favorites grid.
+    private var showsFavoriteMark: Bool {
+        !hidesFavoriteMark && model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
     }
 
     /// What VoiceOver reads for the poster: the title, then the line under
@@ -321,7 +342,7 @@ struct SeriesPoster: View {
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue([blurNote, badges.accessibilityValue]
+            .accessibilityValue([showsFavoriteMark ? "Favorite" : "", blurNote, badges.accessibilityValue]
                 .filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
             // Apple TV: Play/Pause opens the reader, Select the series page.
@@ -356,17 +377,25 @@ struct SeriesPoster: View {
         case .unread(let n):
             UnreadBadge(count: n)
         case .finished:
-            // Same flat dark tag as the unread count, with a white check:
-            // about 6:1 even on a white cover (white on green was ~2.3:1,
-            // and green on the plate only ~2.7:1 there).
-            Image(panelName: "checkmark")
-                .font(PosterTagStyle.font)
-                .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
-                .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
-                .padding(PosterTagStyle.inset)
+            FinishedTag()
         case .none:
             EmptyView()
         }
+    }
+}
+
+/// A white symbol on the flat dark corner tag (the finished check, the
+/// favorite heart): the unread count's height, square, `PosterTagStyle.inset`
+/// from the cover's edges.
+private struct CornerIcon: View {
+    let name: String
+
+    var body: some View {
+        Image(panelName: name)
+            .font(PosterTagStyle.font)
+            .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
+            .padding(PosterTagStyle.inset)
     }
 }
 
@@ -440,8 +469,16 @@ enum ProgressBarStyle {
     static let trackOnPage = AppColor.progressTrack
 }
 
+/// The check in the top right corner of a finished series' or chapter's
+/// cover: the same flat dark tag as the unread count, with a white check,
+/// about 6:1 even on a white cover (white on green was ~2.3:1, and green
+/// on the plate only ~2.7:1 there).
+struct FinishedTag: View {
+    var body: some View { CornerIcon(name: "checkmark") }
+}
+
 /// A thin read-progress bar along the bottom of a cover.
-private struct ProgressBadge: View {
+struct ProgressBadge: View {
     static let height: CGFloat = 8
     let fraction: Double
 
@@ -698,7 +735,7 @@ struct SeeAllPosterTile: View {
                 .foregroundStyle(PosterPlaceholder.text)
                 .multilineTextAlignment(.center)
                 .frame(width: width, height: height)
-                .background(PosterPlaceholder.bottom)
+                .background(PosterPlaceholder.fill)
         }
         .buttonStyle(.card)
         .accessibilityLabel("See All \(title)")

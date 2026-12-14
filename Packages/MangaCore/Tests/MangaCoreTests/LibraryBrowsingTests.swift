@@ -236,13 +236,28 @@ final class LibrarySortTests: XCTestCase {
         XCTAssertEqual(LibraryReadingStyle.vertical.apply(to: .default).mode, .webtoon)
         XCTAssertEqual(LibraryReadingStyle.leftToRight.apply(to: .default).direction, .leftToRight)
 
-        XCTAssertFalse(LibraryOptions().gridIsRightToLeft(defaultDirection: .leftToRight))
-        XCTAssertTrue(LibraryOptions().gridIsRightToLeft(defaultDirection: .rightToLeft),
-                      "My Default matches the profile's direction")
-        XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
-        XCTAssertFalse(LibraryOptions(readingStyle: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
+        XCTAssertFalse(LibraryOptions().gridIsRightToLeft(defaultDirection: .rightToLeft),
+                       "unset grids fill from the top left, even for manga (John, 2026-12-13)")
+        let match = LibraryOptions(gridOrder: .automatic)
+        XCTAssertFalse(match.gridIsRightToLeft(defaultDirection: .leftToRight))
+        XCTAssertTrue(match.gridIsRightToLeft(defaultDirection: .rightToLeft),
+                      "Match Reading on My Default follows the profile's direction")
+        XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight),
+                       "a right-to-left library still starts at the left unless asked")
+        XCTAssertTrue(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .automatic).gridIsRightToLeft(defaultDirection: .leftToRight))
+        XCTAssertFalse(LibraryOptions(readingStyle: .leftToRight, gridOrder: .automatic).gridIsRightToLeft(defaultDirection: .rightToLeft))
         XCTAssertFalse(LibraryOptions(readingStyle: .rightToLeft, gridOrder: .leftToRight).gridIsRightToLeft(defaultDirection: .rightToLeft))
         XCTAssertTrue(LibraryOptions(readingStyle: .leftToRight, gridOrder: .rightToLeft).gridIsRightToLeft(defaultDirection: .leftToRight))
+    }
+
+    /// Older builds saved nothing for Match Reading; it now loads as Left to
+    /// Right, and a picked Match Reading is saved so it stays.
+    func testShelfDirectionDefaultsToLeftToRight() throws {
+        XCTAssertEqual(LibraryDefaults.default.gridOrder, .leftToRight)
+        let old = try JSONDecoder().decode(LibraryDefaults.self, from: Data("{}".utf8))
+        XCTAssertEqual(old.gridOrder, .leftToRight)
+        let match = LibraryDefaults(gridOrder: .automatic)
+        XCTAssertEqual(try JSONDecoder().decode(LibraryDefaults.self, from: JSONEncoder().encode(match)), match)
     }
 
     func testDictatedSearchLosesPunctuation() {
@@ -377,20 +392,21 @@ final class HomeLayoutTests: XCTestCase {
         layout.move(.caughtUp, by: -10)
         XCTAssertEqual(layout.rows.first, .caughtUp)
         layout.move(.favorites, by: 1)
-        XCTAssertEqual(layout.rows, [.caughtUp, .continueReading, .recentlyUpdated, .favorites, .newlyAdded])
+        XCTAssertEqual(layout.rows, [.caughtUp, .continueReading, .pickUpAgain, .favorites, .recentlyUpdated, .newlyAdded])
         layout.move(.favorites, by: 99)
         XCTAssertEqual(layout.rows.last, .favorites)
         XCTAssertFalse(layout.canMove(.favorites, by: 1))
     }
 
     func testDecodingKeepsKnownKindsAndRestoresMissingOnes() throws {
-        // Saved by a version without Up to Date, plus a kind from the future.
+        // Saved by a version without Up to Date or Pick Up Again, plus a
+        // kind from the future.
         let json = #"{"order":["newlyAdded","futureRow","continueReading","favorites","recentlyUpdated"],"hidden":["favorites","futureRow"]}"#
         let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(json.utf8))
-        XCTAssertEqual(layout.rows, [.newlyAdded, .caughtUp, .continueReading, .favorites, .recentlyUpdated],
-                       "Up to Date goes back after New, which precedes it by default")
+        XCTAssertEqual(layout.rows, [.newlyAdded, .caughtUp, .continueReading, .favorites, .pickUpAgain, .recentlyUpdated],
+                       "Up to Date goes back after New, Pick Up Again after Favorites, which precede them by default")
         XCTAssertEqual(layout.hidden, [.favorites])
-        XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .recentlyUpdated])
+        XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .pickUpAgain, .recentlyUpdated])
     }
 }
 
@@ -747,5 +763,30 @@ final class DemoFinishedSeriesTests: XCTestCase {
             prefs.setBookmarksSection(.collapsed, for: SeriesRef(serverID: UUID(), seriesID: "\(i)"))
         }
         XCTAssertEqual(prefs.seriesBookmarksSection.count, BrowsePreferences.seriesSectionLimit)
+    }
+
+    /// Chapter Layout: rows by default; a series keeps only a layout that
+    /// differs from the default, and switching it back forgets it.
+    func testChapterLayoutDefaultAndSeriesChoice() throws {
+        let one = SeriesRef(serverID: UUID(), seriesID: "1")
+        let two = SeriesRef(serverID: UUID(), seriesID: "2")
+        var prefs = BrowsePreferences()
+        XCTAssertEqual(prefs.chapterLayout(for: one), .list)
+
+        prefs.setChapterLayout(.grid, for: one)
+        XCTAssertEqual(prefs.chapterLayout(for: one), .grid)
+        XCTAssertEqual(prefs.chapterLayout(for: two), .list)
+        prefs.setChapterLayout(.list, for: one)
+        XCTAssertTrue(prefs.seriesChapterLayout.isEmpty, "switching back to the default forgets the series")
+
+        prefs.setChapterLayout(.grid, for: one)
+        prefs.setChapterLayoutDefault(.grid)
+        XCTAssertTrue(prefs.seriesChapterLayout.isEmpty, "layouts matching the new default are dropped")
+        prefs.setChapterLayout(.list, for: two)
+
+        let back = try JSONDecoder().decode(BrowsePreferences.self, from: try JSONEncoder().encode(prefs))
+        XCTAssertEqual(back.chapterLayout(for: one), .grid)
+        XCTAssertEqual(back.chapterLayout(for: two), .list)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(BrowsePreferences()), as: UTF8.self), "{}")
     }
 }
