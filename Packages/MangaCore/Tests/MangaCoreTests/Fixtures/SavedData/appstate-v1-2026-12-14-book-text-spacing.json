@@ -249,7 +249,7 @@
               "completed"
             ]
           },
-          "gridOrder": "leftToRight",
+          "gridOrder": "automatic",
           "sort": "titleDescending"
         },
         "posterCaption": "progress",

@@ -234,13 +234,17 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
 /// `LibraryOptions` overrides each of these; nil there means "use this".
 public struct LibraryDefaults: Codable, Hashable, Sendable {
     public var sort: LibrarySort
+    /// Left to Right unless the profile picks another (John, 2026-12-13:
+    /// grids fill from the top left, a short last row from the left). Older
+    /// builds saved nothing for Match Reading, so those profiles load as
+    /// Left to Right too.
     public var gridOrder: GridOrder
     /// Status and read progress only (see `LibraryFilter.forDefault`).
     public var filter: LibraryFilter
 
     public static let `default` = LibraryDefaults()
 
-    public init(sort: LibrarySort = .default, gridOrder: GridOrder = .automatic, filter: LibraryFilter = .empty) {
+    public init(sort: LibrarySort = .default, gridOrder: GridOrder = .leftToRight, filter: LibraryFilter = .empty) {
         self.sort = sort
         self.gridOrder = gridOrder
         self.filter = filter.forDefault
@@ -251,7 +255,7 @@ public struct LibraryDefaults: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         sort = (try? c.decodeIfPresent(LibrarySort.self, forKey: .sort)) ?? .default
-        gridOrder = (try? c.decodeIfPresent(GridOrder.self, forKey: .gridOrder)) ?? .automatic
+        gridOrder = (try? c.decodeIfPresent(GridOrder.self, forKey: .gridOrder)) ?? .leftToRight
         let decoded: LibraryFilter? = (try? c.decodeIfPresent(LibraryFilter.self, forKey: .filter)) ?? nil
         filter = (decoded ?? LibraryFilter.empty).forDefault
     }
@@ -259,7 +263,8 @@ public struct LibraryDefaults: Codable, Hashable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         if sort != .default { try c.encode(sort, forKey: .sort) }
-        if gridOrder != .automatic { try c.encode(gridOrder, forKey: .gridOrder) }
+        // Always written: older builds read a missing value as Match Reading.
+        try c.encode(gridOrder, forKey: .gridOrder)
         if !filter.isEmpty { try c.encode(filter, forKey: .filter) }
     }
 
