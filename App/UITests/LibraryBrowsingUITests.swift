@@ -657,9 +657,19 @@ final class LibraryBrowsingUITests: XCTestCase {
         let chapter3 = app.buttons["chapter.1-3"]
         XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
         wait(chapter3, "value == 'read'", timeout: 10)
-        XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
         wait(meta, "label ENDSWITH '(75%)'")
-        remote.press(.menu) // back to the grid
+        // Chapter 4 can sit just below the screen, where the lazy list
+        // hasn't made its row yet: move focus down to it first.
+        let chapter4 = app.buttons["chapter.1-4"]
+        moveFocus(to: chapter3)
+        remote.press(.down)
+        XCTAssertTrue(chapter4.waitForExistence(timeout: 5))
+        XCTAssertEqual(chapter4.value as? String, "unread")
+        // Back from the chapters goes to Continue first, then to the grid.
+        for _ in 0..<3 where app.element("series.title").exists {
+            remote.press(.menu)
+            Thread.sleep(forTimeInterval: 1)
+        }
         XCTAssertTrue(poster.waitForExistence(timeout: 10))
         wait(coverPercent, "label == '75%'", timeout: 15)
     }
