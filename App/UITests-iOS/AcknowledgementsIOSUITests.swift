@@ -1,9 +1,9 @@
 import XCTest
 
 /// Settings > About > Acknowledgements on iPhone and iPad: the credits for
-/// iOS (the dictionary's own credits sit under Dictionary Sources), and a
-/// licence page shows its full text. The words come from
-/// Acknowledgements.json, which tools/check_credits.py makes from
+/// iOS (the dictionary's own credits sit under Dictionary Sources), each
+/// credit one card, and a licence page shows its full text. The words come
+/// from Acknowledgements.json, which tools/check_credits.py makes from
 /// docs/CREDITS.md.
 final class AcknowledgementsIOSUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -17,23 +17,99 @@ final class AcknowledgementsIOSUITests: XCTestCase {
     }
 
     func testAcknowledgementsShowsCreditsAndLicence() {
+        openAcknowledgements()
+        // Two credits link Dictionary Sources, so two rows carry the name.
+        XCTAssertTrue(scrollTo(element("acknowledgements.dictionarySources")),
+                      "No acknowledgements.dictionarySources row:\n\(app.debugDescription)")
+
+        let licence = element("acknowledgements.licence.libarchive")
+        XCTAssertTrue(scrollTo(licence), "No acknowledgements.licence.libarchive row:\n\(app.debugDescription)")
+        licence.tap()
+        XCTAssertTrue(element("licence.paragraph.0").waitForExistence(slow: 5),
+                      "The libarchive licence didn't open:\n\(app.debugDescription)")
+    }
+
+    /// Each credit is one card: its words first, then its own rows (a
+    /// licence page, Dictionary Sources, web links), and a gap before the
+    /// next credit. When every credit of a group shared one section, a
+    /// credit's rows sat as square strips between loose text, as close to
+    /// the next credit as to their own (John, 2026-12-14). Measured on
+    /// Stroke order, which has two links and Korean meanings after it.
+    /// Keeps pictures of Dictionary Sources and of the whole page, top to
+    /// bottom, for Screenshots on request (docs/CI.md).
+    func testEachCreditIsOneCard() {
+        openAcknowledgements()
+        attachScreenshot("Acknowledgements 01")
+
+        let sources = element("acknowledgements.dictionarySources")
+        XCTAssertTrue(scrollTo(sources), "No acknowledgements.dictionarySources row:\n\(app.debugDescription)")
+        sources.tap()
+        XCTAssertTrue(element("lookupSources.edrdg").waitForExistence(slow: 5),
+                      "Dictionary Sources didn't open:\n\(app.debugDescription)")
+        attachScreenshot("Dictionary Sources 1")
+        scrollUp(0.6)
+        attachScreenshot("Dictionary Sources 2")
+        app.backButton().tap()
+
+        let words = element("acknowledgements.item.kanjivg")
+        let firstLink = element("acknowledgements.link.kanjivg.KanjiVG")
+        let lastLink = element("acknowledgements.link.kanjivg.CC BY-SA 3.0")
+        let next = element("acknowledgements.item.basic-korean-dictionary")
+        XCTAssertTrue(words.waitForExistence(slow: 5), "Back from Dictionary Sources, no Stroke order credit")
+        for _ in 0..<8 where !(next.exists && next.isHittable) { scrollUp(0.2) }
+        for (name, part) in [("words", words), ("first link", firstLink), ("last link", lastLink),
+                             ("next credit", next)] {
+            XCTAssertTrue(part.exists, "Stroke order's \(name) isn't on screen:\n\(app.debugDescription)")
+        }
+        let inside = firstLink.frame.minY - words.frame.maxY
+        let between = next.frame.minY - lastLink.frame.maxY
+        attachScreenshot("Acknowledgements 02 Stroke order")
+
+        // The rest of the page, a little over half a screen at a time.
+        let last = element("acknowledgements.item.server-names")
+        var shot = 2
+        for _ in 0..<24 where !(last.exists && last.isHittable) {
+            scrollUp(0.6)
+            shot += 1
+            attachScreenshot(String(format: "Acknowledgements %02d", shot))
+        }
+        XCTAssertTrue(last.exists, "The last credit (Servers) never came on screen")
+        scrollUp(0.6)
+        attachScreenshot(String(format: "Acknowledgements %02d end", shot + 1))
+
+        XCTAssertGreaterThan(between, inside + 8,
+                             "Stroke order's links are as close to the next credit (\(between) pt) as to their own words (\(inside) pt): a credit should be one card, apart from the next")
+    }
+
+    private func openAcknowledgements() {
         open("Settings")
         // Swipes go to the form, as in SettingsTitleUITests.
         for _ in 0..<6 { formElement().swipeDown() }
-        let row = app.descendants(matching: .any)["settings.acknowledgements"]
+        let row = element("settings.acknowledgements")
         XCTAssertTrue(scrollTo(row), "No settings.acknowledgements row:\n\(app.debugDescription)")
         row.tap()
+        XCTAssertTrue(element("acknowledgements.item.jmdict-and-kanjidic2").waitForExistence(slow: 5),
+                      "Acknowledgements didn't open:\n\(app.debugDescription)")
+    }
 
-        XCTAssertTrue(app.descendants(matching: .any)["acknowledgements.item.jmdict-and-kanjidic2"]
-            .waitForExistence(timeout: 5), "Acknowledgements didn't open:\n\(app.debugDescription)")
-        XCTAssertTrue(scrollTo(app.descendants(matching: .any)["acknowledgements.dictionarySources"]),
-                      "No acknowledgements.dictionarySources row:\n\(app.debugDescription)")
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
 
-        let licence = app.descendants(matching: .any)["acknowledgements.licence.libarchive"]
-        XCTAssertTrue(scrollTo(licence), "No acknowledgements.licence.libarchive row:\n\(app.debugDescription)")
-        licence.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["licence.paragraph.0"].waitForExistence(timeout: 5),
-                      "The libarchive licence didn't open:\n\(app.debugDescription)")
+    /// Moves the page up by `part` of the form's height, with no fling, so
+    /// pictures taken between moves overlap.
+    private func scrollUp(_ part: CGFloat) {
+        let form = formElement()
+        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 + part / 2))
+        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 - part / 2))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
     }
 
     private func formElement() -> XCUIElement {
