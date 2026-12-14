@@ -70,10 +70,20 @@ public struct OnDeckCard: Sendable, Equatable {
     }
 
     /// The bar over the card: all of it at the bar, gone by a third of the
-    /// way (the reader in the card fades in as it goes).
+    /// way.
     public static func barOpacity(_ progress: Double) -> Double {
         1 - smooth(clamped(progress) / barFadeEnd)
     }
+
+    /// The reader in the card: none at the bar, all of it from about half
+    /// way. It is gone before the card has shrunk to the bar's size, so no
+    /// squeezed ghost of the reader's bars sits over the bar as it lands.
+    public static func readerOpacity(_ progress: Double) -> Double {
+        smooth((clamped(progress) - readerFadeStart) / (readerFadeEnd - readerFadeStart))
+    }
+
+    public static let readerFadeStart = 0.12
+    public static let readerFadeEnd = 0.45
 
     /// The motion's curve: a spring from 0 to 1 that settles with a hint of
     /// overshoot, as Music's player does (`response` seconds a swing,
@@ -90,10 +100,10 @@ public struct OnDeckCard: Sendable, Equatable {
         return 1 - exp(-decay * t) * (cos(swing * t) + decay / swing * sin(swing * t))
     }
 
-    public static let springResponse = 0.6
+    public static let springResponse = 0.7
     public static let springDamping = 0.88
     /// When the spring has settled (within a hair of 1).
-    public static let springLength = 1.0
+    public static let springLength = 1.2
 
     public static let barFadeEnd = 0.35
 

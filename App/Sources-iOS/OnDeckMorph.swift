@@ -143,7 +143,7 @@ final class OnDeckMorph {
         // The mask is in the view's own (unscaled) points.
         mask.path = UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: size.width, height: frame.height / scale),
                                  cornerRadius: card.radius(p) / scale).cgPath
-        view.alpha = 1 - OnDeckCard.barOpacity(p)
+        view.alpha = OnDeckCard.readerOpacity(p)
         CATransaction.commit()
     }
 
@@ -246,8 +246,9 @@ final class OnDeckMorph {
             return true
         }
         // In case frames stop coming (the app went to the background
-        // mid-way): never leave the card over the app.
-        DispatchQueue.main.asyncAfter(deadline: .now() + length + 0.5) { finishOnce() }
+        // mid-way): never leave the card over the app. Well past a slow
+        // first frame, which only pauses it (`OnDeckTicker`).
+        DispatchQueue.main.asyncAfter(deadline: .now() + length + 4) { finishOnce() }
     }
 
     /// A window over the app that only draws: touches go through to the
@@ -342,7 +343,7 @@ private struct OnDeckMorphView: View {
                     .frame(width: shape.width, height: shape.height)
                     .offset(x: shape.minX, y: shape.minY)
             }
-            .opacity(1 - OnDeckCard.barOpacity(p))
+            .opacity(stage.reduced ? 1 - OnDeckCard.barOpacity(p) : OnDeckCard.readerOpacity(p))
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -351,10 +352,14 @@ private struct OnDeckMorphView: View {
 
 /// Calls `tick` with the seconds since it started, once a screen frame,
 /// until it returns false.
+/// Time counts at most a 30th of a second a frame, so a busy main thread
+/// (the reader setting up on a first open) pauses the card instead of
+/// making it jump to its end.
 @MainActor
 private final class OnDeckTicker: NSObject {
     private var link: CADisplayLink?
-    private let start = CACurrentMediaTime()
+    private var last = CACurrentMediaTime()
+    private var elapsed = 0.0
     private let tick: (Double) -> Bool
 
     init(tick: @escaping (Double) -> Bool) {
@@ -367,7 +372,10 @@ private final class OnDeckTicker: NSObject {
     }
 
     @objc private func step() {
-        if !tick(CACurrentMediaTime() - start) { stop() }
+        let now = CACurrentMediaTime()
+        elapsed += min(now - last, 1.0 / 30)
+        last = now
+        if !tick(elapsed) { stop() }
     }
 
     func stop() {

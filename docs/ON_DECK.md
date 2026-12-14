@@ -45,10 +45,13 @@ is one rounded card, shaped by MangaCore `OnDeckCard` at each `progress`
 - The reader inside keeps its shape: scaled to the card's width and pinned
   to its top, so a short card shows the reader's top.
 - The bar fades out over the first third (and in over the last third on the
-  way back) while the reader in the card fades the other way.
-- The motion is a spring (`OnDeckCard.spring`, 0.6 s response, 0.88
-  damping: most of the way in about 0.35 s, settled by 1 s), stepped once a
-  screen frame.
+  way back). The reader in the card is all there from about half way and
+  gone by an eighth (`readerOpacity`), before the card is down to the bar's
+  size, so no squeezed ghost of the reader's bars sits over the bar.
+- The motion is a spring (`OnDeckCard.spring`, 0.7 s response, 0.88
+  damping: most of the way in about 0.4 s, settled by 1.2 s), stepped once a
+  screen frame. A frame counts at most a 30th of a second, so a busy first
+  open pauses the card instead of making it jump to its end.
 
 **Opening** (a tap on the bar; a series that asks for the PIN opens as
 before): the reader's cover comes up with no slide and a clear background; the reader's loading screen is black from the first

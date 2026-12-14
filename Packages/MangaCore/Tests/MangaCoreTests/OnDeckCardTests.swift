@@ -77,6 +77,16 @@ final class OnDeckCardTests: XCTestCase {
         XCTAssertEqual(OnDeckCard.barOpacity(1), 0, accuracy: 0.001)
     }
 
+    /// The reader in the card is gone before the card is down to the bar's
+    /// size, and all there from about half way.
+    func testReaderFadesBeforeTheCardLands() {
+        XCTAssertEqual(OnDeckCard.readerOpacity(0), 0, accuracy: 0.001)
+        XCTAssertEqual(OnDeckCard.readerOpacity(OnDeckCard.readerFadeStart), 0, accuracy: 0.001)
+        XCTAssertEqual(OnDeckCard.readerOpacity(OnDeckCard.readerFadeEnd), 1, accuracy: 0.001)
+        XCTAssertEqual(OnDeckCard.readerOpacity(1), 1, accuracy: 0.001)
+        XCTAssertGreaterThan(phone.frame(OnDeckCard.readerFadeStart).height, phone.bar.height)
+    }
+
     /// The spring starts at 0, overshoots a little, and has settled by
     /// `springLength`.
     func testSpringSettles() {
