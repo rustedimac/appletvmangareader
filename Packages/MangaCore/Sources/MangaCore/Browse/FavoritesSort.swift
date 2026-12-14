@@ -190,6 +190,7 @@ public extension AppState {
             f.unreadChapters = detail.chapters.isEmpty ? f.unreadChapters : detail.chapters.filter { !$0.isRead }.count
             if let unread = detail.summary.unreadCount { f.series.unreadCount = unread }
             f.series.authors = detail.authors
+            f.facts = detail.facts
             f.refreshedAt = now
             data.favorites[i] = f
         }

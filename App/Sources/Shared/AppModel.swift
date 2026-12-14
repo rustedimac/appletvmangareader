@@ -152,6 +152,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
             if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
+            if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
@@ -258,6 +259,9 @@ final class AppModel {
     var shuffleSeeds: [String: UInt64] = [:]
     /// The seed libraries use until they're reshuffled.
     @ObservationIgnored let launchShuffleSeed = RandomOrder.newSeed()
+    /// Whole categories loaded for the Random and Author sorts, kept an
+    /// hour (`AppModel.wholeCategory`).
+    @ObservationIgnored var wholeCategories: [String: WholeCategoryList] = [:]
 
     /// Changes whenever what the browse screens load from servers could:
     /// the active profile, a server added, removed or edited, the
