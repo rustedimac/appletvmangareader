@@ -204,8 +204,15 @@ enum SavedFormats {
         // Adds Start Reading's skipsFinished, the profile's default (Settings >
         // Lists) and one list's own. Built on the smart-lists fixture.
         "appstate-v1-2026-12-13-start-reading",
+        // Adds `direction` and `seriesDirections` to book settings (Book
+        // Direction default and each series' own). Built on the
+        // start-reading fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-book-direction",
+        // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
+        // on the book-direction fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-book-dim-pictures",
         // Adds Random to the Favorites sort, with its shuffle `seed`. Built
-        // on the start-reading fixture.
+        // on the book-dim-pictures fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-favorites-random",
     ]
     static var newestAppState: String { appStateFixtures.last! }
