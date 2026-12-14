@@ -129,4 +129,19 @@ final class SearchFlowUITests: XCTestCase {
         app.buttons["Title Z–A"].firstMatch.tap()
         XCTAssertTrue(element("facet.reset").waitForExistence(slow: 5), "a changed sort offers no Reset")
     }
+
+    /// Discover under the field: genre chips open their series, Surprise Me
+    /// opens a series page (plan step 4).
+    func testDiscoverChipsAndSurpriseMe() {
+        launch()
+        let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'discover.chip.'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(slow: 15), "Discover shows no genre chips:\n\(app.debugDescription)")
+        chip.tap()
+        XCTAssertTrue(element("facet.sort").waitForExistence(slow: 15), "a chip didn't open its genre page")
+        app.navigationBars.buttons.firstMatch.tap()
+        let surprise = element("discover.surprise")
+        XCTAssertTrue(surprise.waitForExistence(slow: 10))
+        surprise.tap()
+        XCTAssertTrue(element("series.title").waitForExistence(slow: 20), "Surprise Me opened no series")
+    }
 }
