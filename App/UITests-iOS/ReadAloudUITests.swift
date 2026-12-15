@@ -28,8 +28,13 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
         element("book.bar.chapters").tap()
         XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
-        element("book.chapter.next").tap()
-        element("book.chapter.next").tap()
+        // Each move lands before the next tap (a busy Mac drops a quick second one).
+        for section in ["2.", "3."] {
+            element("book.chapter.next").tap()
+            let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", section),
+                                                  object: element("book.page"))
+            XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 10 * ciSlow), .completed, "Didn't reach section \(section)")
+        }
         element("book.bar.chapters").tap()
         let speaker = element("book.bar.readAloud")
         XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
