@@ -1128,7 +1128,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// The page point under a point in window coordinates, when Look Up is
     /// on (a hold on text, `ReaderPageMenu`, reads the page around it).
     func lookupSpot(atWindowPoint point: CGPoint) -> LookupSession.Spot? {
-        guard !session.isTutorial, session.settings.lookUp else { return nil }
+        // PDFs select text with Look Up off too (`PDFTextSelection`).
+        guard !session.isTutorial, session.settings.lookUp || session.chapter.format == .pdf else { return nil }
         for view in pageViews.values where !view.isHidden {
             guard let page = view.url?.absoluteString else { continue }
             let local = view.convert(point, from: nil)
