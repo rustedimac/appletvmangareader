@@ -1,0 +1,24 @@
+Attributes: Button, 0x113a33840, {{16.0, 571.3}, {370.0, 62.0}}, identifier: 'chapter.7-2', label: 'Chapter 2', value: Not Selected
+Element subtree:
+ →Button, 0x113a33840, {{16.0, 571.3}, {370.0, 62.0}}, identifier: 'chapter.7-2', label: 'Chapter 2', value: Not Selected
+Path to element:
+ →Application, 0x113a27700, pid: 20418, label: 'Ato Reader'
+  ↳Window (Main), 0x113a27840, {{inf, inf}, {0.0, 0.0}}
+   ↳Other, 0x113a27980, {{inf, inf}, {0.0, 0.0}}
+    ↳Other, 0x113a27ac0, {{inf, inf}, {0.0, 0.0}}
+     ↳Other, 0x113a27c00, {{inf, inf}, {0.0, 0.0}}
+      ↳Other, 0x113a27d40, {{inf, inf}, {0.0, 0.0}}
+       ↳Other, 0x113a27e80, {{inf, inf}, {0.0, 0.0}}
+        ↳Other, 0x113a2f700, {{inf, inf}, {0.0, 0.0}}
+         ↳Other, 0x113a2f840, {{inf, inf}, {0.0, 0.0}}
+          ↳Other, 0x113a2f980, {{inf, inf}, {0.0, 0.0}}
+           ↳CollectionView, 0x113a2fac0, {{inf, inf}, {0.0, 0.0}}
+            ↳Cell, 0x113a2fc00, {{inf, inf}, {0.0, 0.0}}
+             ↳Other, 0x113a2fd40, {{inf, inf}, {0.0, 0.0}}
+              ↳Other, 0x113a2fe80, {{inf, inf}, {0.0, 0.0}}
+               ↳Other, 0x113a33700, {{inf, inf}, {0.0, 0.0}}
+                ↳Button, 0x113a33840, {{16.0, 571.3}, {370.0, 62.0}}, identifier: 'chapter.7-2', label: 'Chapter 2', value: Not Selected
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"chapter.7-2" IN identifiers'

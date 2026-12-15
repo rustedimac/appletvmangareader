@@ -1,0 +1,108 @@
+Attributes: Button, 0x113947ac0, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: Not Selected
+Element subtree:
+ →Button, 0x113947ac0, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: Not Selected
+Path to element:
+ →Application, 0x1139461c0, pid: 19055, label: 'Ato Reader'
+  ↳Window (Main), 0x113946300, {{0.0, 0.0}, {402.0, 874.0}}
+   ↳Other, 0x113946440, {{0.0, 0.0}, {402.0, 874.0}}
+    ↳Other, 0x113946580, {{0.0, 0.0}, {402.0, 874.0}}
+     ↳Other, 0x1139466c0, {{0.0, 0.0}, {402.0, 874.0}}
+      ↳Other, 0x113946800, {{0.0, 0.0}, {402.0, 874.0}}
+       ↳Other, 0x113946940, {{0.0, 0.0}, {402.0, 874.0}}
+        ↳Other, 0x113946a80, {{0.0, 0.0}, {402.0, 874.0}}
+         ↳Other, 0x113946bc0, {{0.0, 0.0}, {402.0, 874.0}}
+          ↳Other, 0x113946d00, {{0.0, 0.0}, {402.0, 874.0}}
+           ↳Other, 0x113946e40, {{0.0, 0.0}, {402.0, 874.0}}
+            ↳Other, 0x113946f80, {{0.0, 0.0}, {402.0, 874.0}}
+             ↳Other, 0x1139470c0, {{0.0, 0.0}, {402.0, 874.0}}
+              ↳Other, 0x113947200, {{0.0, 0.0}, {402.0, 874.0}}
+               ↳Other, 0x113947340, {{0.0, 0.0}, {402.0, 874.0}}
+                ↳Other, 0x113947480, {{0.0, 0.0}, {402.0, 874.0}}
+                 ↳Other, 0x1139475c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  ↳ScrollView, 0x113947700, {{0.0, 0.0}, {402.0, 874.0}}
+                   ↳Other, 0x113947840, {{0.0, 116.0}, {386.0, 3924.0}}
+                    ↳Other, 0x113947980, {{16.0, 180.0}, {370.0, 1423.3}}
+                     ↳Button, 0x113947ac0, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: Not Selected
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11392e1c0, pid: 19055, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Button
+    Output: {
+      Button, 0x108a54f00, {{265.3, 74.0}, {71.0, 20.3}}, identifier: 'select.all', label: 'Select All'
+      Button, 0x108a56080, {{340.3, 74.0}, {41.7, 20.3}}, identifier: 'select.done', label: 'Done'
+      Button, 0x113923200, {{390.3, 259.3}, {7.3, 13.3}}, identifier: 'library.jump.#', label: 'Numbers and symbols'
+      Button, 0x113923480, {{390.0, 275.3}, {8.0, 13.3}}, identifier: 'library.jump.A', label: 'A'
+      Button, 0x113923700, {{390.3, 291.3}, {7.7, 13.3}}, identifier: 'library.jump.B', label: 'B'
+      Button, 0x113923980, {{390.0, 307.3}, {8.3, 13.3}}, identifier: 'library.jump.C', label: 'C'
+      Button, 0x113923c00, {{390.0, 323.3}, {8.3, 13.3}}, identifier: 'library.jump.D', label: 'D'
+      Button, 0x113923e80, {{390.7, 339.3}, {7.0, 13.3}}, identifier: 'library.jump.E', label: 'E'
+      Button, 0x113924140, {{390.7, 355.3}, {6.7, 13.3}}, identifier: 'library.jump.F', label: 'F'
+      Button, 0x1139243c0, {{389.7, 371.3}, {8.7, 13.3}}, identifier: 'library.jump.G', label: 'G'
+      Button, 0x113924640, {{389.7, 387.3}, {8.7, 13.3}}, identifier: 'library.jump.H', label: 'H'
+      Button, 0x1139248c0, {{392.3, 403.3}, {3.7, 13.3}}, identifier: 'library.jump.I', label: 'I'
+      Button, 0x113924b40, {{390.7, 419.3}, {6.7, 13.3}}, identifier: 'library.jump.J', label: 'J'
+      Button, 0x113924dc0, {{390.3, 435.3}, {7.7, 13.3}}, identifier: 'library.jump.K', label: 'K'
+      Button, 0x113925040, {{390.7, 451.3}, {6.7, 13.3}}, identifier: 'library.jump.L', label: 'L'
+      Button, 0x1139252c0, {{389.0, 467.3}, {10.0, 13.3}}, identifier: 'library.jump.M', label: 'M'
+      Button, 0x113925540, {{389.7, 483.3}, {8.7, 13.3}}, identifier: 'library.jump.N', label: 'N'
+      Button, 0x1139257c0, {{389.7, 499.3}, {8.7, 13.3}}, identifier: 'library.jump.O', label: 'O'
+      Button, 0x113925a40, {{390.3, 515.3}, {7.3, 13.3}}, identifier: 'library.jump.P', label: 'P'
+      Button, 0x113925cc0, {{389.7, 531.3}, {8.7, 13.3}}, identifier: 'library.jump.Q', label: 'Q'
+      Button, 0x113925f40, {{390.3, 547.3}, {7.7, 13.3}}, identifier: 'library.jump.R', label: 'R'
+      Button, 0x1139261c0, {{390.3, 563.3}, {7.7, 13.3}}, identifier: 'library.jump.S', label: 'S'
+      Button, 0x113926440, {{390.3, 579.3}, {7.3, 13.3}}, identifier: 'library.jump.T', label: 'T'
+      Button, 0x1139266c0, {{389.7, 595.3}, {8.7, 13.3}}, identifier: 'library.jump.U', label: 'U'
+      Button, 0x113926940, {{390.0, 611.3}, {8.0, 13.3}}, identifier: 'library.jump.V', label: 'V'
+      Button, 0x113926bc0, {{388.7, 627.3}, {11.0, 13.3}}, identifier: 'library.jump.W', label: 'W'
+      Button, 0x113926e40, {{390.0, 643.3}, {8.0, 13.3}}, identifier: 'library.jump.X', label: 'X'
+      Button, 0x1139270c0, {{390.3, 659.3}, {7.7, 13.3}}, identifier: 'library.jump.Y', label: 'Y'
+      Button, 0x113927340, {{390.3, 675.3}, {7.7, 13.3}}, identifier: 'library.jump.Z', label: 'Z'
+      Button, 0x1139303c0, {{16.0, 180.0}, {115.0, 220.7}}, identifier: 'poster.1.item', label: 'Ember Chronicles 1, Demo Author', value: 4 unread
+      Button, 0x11394f200, {{16.0, 180.0}, {115.0, 220.7}}, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Author', value: Selected
+      Button, 0x11394f980, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9.item', label: 'Ember Chronicles 9, Demo Author', value: 12 unread
+      Button, 0x11394f0c0, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: Not Selected
+      Button, 0x11394ef80, {{271.0, 180.0}, {115.0, 220.7}}, identifier: 'poster.17.item', label: 'Ember Chronicles 17, Demo Author', value: 8 unread
+      Button, 0x11394e6c0, {{271.0, 180.0}, {115.0, 220.7}}, identifier: 'poster.17', label: 'Ember Chronicles 17, Demo Author', value: Not Selected
+      Button, 0x11394e580, {{16.0, 420.7}, {115.0, 220.3}}, identifier: 'poster.25', label: 'Ember Chronicles 25, Demo Author', value: Not Selected
+      Button, 0x11394e440, {{16.0, 420.7}, {115.0, 220.7}}, identifier: 'poster.25.item', label: 'Ember Chronicles 25, Demo Author', value: 4 unread
+      Button, 0x113938140, {{143.7, 420.7}, {115.0, 220.3}}, identifier: 'poster.33', label: 'Ember Chronicles 33, Demo Author', value: Not Selected
+      Button, 0x113938000, {{143.7, 420.7}, {115.0, 220.7}}, identifier: 'poster.33.item', label: 'Ember Chronicles 33, Demo Author', value: 12 unread
+      Button, 0x113934640, {{271.0, 420.7}, {115.0, 220.3}}, identifier: 'poster.41', label: 'Ember Chronicles 41, Demo Author', value: Not Selected
+      Button, 0x113934780, {{271.0, 420.7}, {115.0, 220.7}}, identifier: 'poster.41.item', label: 'Ember Chronicles 41, Demo Author', value: 8 unread
+      Button, 0x113934f00, {{16.0, 661.0}, {115.0, 220.7}}, identifier: 'poster.49.item', label: 'Ember Chronicles 49, Demo Author', value: 4 unread
+      Button, 0x1139352c0, {{16.0, 661.0}, {115.0, 220.7}}, identifier: 'poster.49', label: 'Ember Chronicles 49, Demo Author', value: Not Selected
+      Button, 0x113935a40, {{143.7, 661.0}, {115.0, 220.7}}, identifier: 'poster.57.item', label: 'Ember Chronicles 57, Demo Author', value: 12 unread
+      Button, 0x10883f840, {{143.7, 661.0}, {115.0, 220.7}}, identifier: 'poster.57', label: 'Ember Chronicles 57, Demo Author', value: Not Selected
+      Button, 0x10883e800, {{271.0, 661.0}, {115.0, 220.7}}, identifier: 'poster.65.item', label: 'Ember Chronicles 65, Demo Author', value: 8 unread
+      Button, 0x10883fd40, {{271.0, 661.0}, {115.0, 220.7}}, identifier: 'poster.65', label: 'Ember Chronicles 65, Demo Author', value: Not Selected
+      Button, 0x10883f700, {{16.0, 901.7}, {115.0, 220.3}}, identifier: 'poster.73', label: 'Ember Chronicles 73, Demo Author', value: Not Selected
+      Button, 0x10883f200, {{16.0, 901.7}, {115.0, 220.7}}, identifier: 'poster.73.item', label: 'Ember Chronicles 73, Demo Author', value: 4 unread
+      Button, 0x10883ed00, {{143.7, 901.7}, {115.0, 220.3}}, identifier: 'poster.81', label: 'Ember Chronicles 81, Demo Author', value: Not Selected
+      Button, 0x10883fe80, {{143.7, 901.7}, {115.0, 220.7}}, identifier: 'poster.81.item', label: 'Ember Chronicles 81, Demo Author', value: 12 unread
+      Button, 0x11394a440, {{271.0, 901.7}, {115.0, 220.3}}, identifier: 'poster.89', label: 'Ember Chronicles 89, Demo Author', value: Not Selected
+      Button, 0x11394a580, {{271.0, 901.7}, {115.0, 220.7}}, identifier: 'poster.89.item', label: 'Ember Chronicles 89, Demo Author', value: 8 unread
+      Button, 0x11394ae40, {{16.0, 1142.0}, {115.0, 220.7}}, identifier: 'poster.2.item', label: 'Harbor Chronicles 2, Demo Author', value: 5 unread
+      Button, 0x11394b700, {{16.0, 1142.0}, {115.0, 220.7}}, identifier: 'poster.2', label: 'Harbor Chronicles 2, Demo Author', value: Not Selected
+      Button, 0x11394b840, {{143.7, 1142.0}, {115.0, 220.7}}, identifier: 'poster.10.item', label: 'Harbor Chronicles 10, Demo Author', value: 13 unread
+      Button, 0x113920640, {{143.7, 1142.0}, {115.0, 220.7}}, identifier: 'poster.10', label: 'Harbor Chronicles 10, Demo Author', value: Not Selected
+      Button, 0x113920780, {{271.0, 1142.0}, {115.0, 220.7}}, identifier: 'poster.18.item', label: 'Harbor Chronicles 18, Demo Author', value: 9 unread
+      Button, 0x113921040, {{271.0, 1142.0}, {115.0, 220.7}}, identifier: 'poster.18', label: 'Harbor Chronicles 18, Demo Author', value: Not Selected
+      Button, 0x113921180, {{16.0, 1382.7}, {115.0, 220.3}}, identifier: 'poster.26', label: 'Harbor Chronicles 26, Demo Author', value: Not Selected
+      Button, 0x1139212c0, {{16.0, 1382.7}, {115.0, 220.7}}, identifier: 'poster.26.item', label: 'Harbor Chronicles 26, Demo Author', value: 5 unread
+      Button, 0x113921b80, {{143.7, 1382.7}, {115.0, 220.3}}, identifier: 'poster.34', label: 'Harbor Chronicles 34, Demo Author', value: Not Selected
+      Button, 0x113921cc0, {{143.7, 1382.7}, {115.0, 220.7}}, identifier: 'poster.34.item', label: 'Harbor Chronicles 34, Demo Author', value: 13 unread
+      Button, 0x113922580, {{271.0, 1382.7}, {115.0, 220.3}}, identifier: 'poster.42', label: 'Harbor Chronicles 42, Demo Author', value: Not Selected
+      Button, 0x1139226c0, {{271.0, 1382.7}, {115.0, 220.7}}, identifier: 'poster.42.item', label: 'Harbor Chronicles 42, Demo Author', value: 9 unread
+      Button, 0x113931400, {{16.0, 116.0}, {120.0, 44.0}}, identifier: 'category.all', label: 'All Series, 90 series', value: selected
+      Button, 0x113930b40, {{144.0, 116.0}, {129.3, 44.0}}, identifier: 'category.short', label: 'Every Third, 30 series'
+      Button, 0x11392c280, {{33.0, 803.0}, {38.0, 38.0}}, identifier: 'select.download', label: 'Download'
+      Button, 0x11392c8c0, {{132.3, 803.0}, {38.0, 38.0}}, identifier: 'select.favorite', label: 'Favorite'
+      Button, 0x11392cf00, {{231.7, 803.0}, {38.0, 38.0}}, identifier: 'select.addToList', label: 'Add to List'
+      Button, 0x11392d540, {{331.0, 803.0}, {38.0, 38.0}}, identifier: 'select.more', label: 'More'
+    }
+    ↪︎Find: Elements matching predicate '"poster.9" IN identifiers'
+      Output: {
+        Button, 0x108a47840, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: Not Selected
+      }
