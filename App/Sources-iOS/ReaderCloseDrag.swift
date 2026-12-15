@@ -233,42 +233,72 @@ extension View {
     /// `ReaderCloseDrag` (which moves the whole reader) and closes it when
     /// let go far enough down, or quickly, with the page reader's
     /// thresholds (MangaCore `ReaderTouch.swipeDownCloses`). A slanted or
-    /// sideways swipe is left alone; taps still go through.
-    func readerSwipeDownToClose(isEnabled: Bool = true, perform action: @escaping () -> Void) -> some View {
-        modifier(ReaderSwipeDownToClose(isEnabled: isEnabled, action: action))
+    /// sideways swipe is left alone; taps still go through. With
+    /// `brightness` (Slide for Brightness), a drag that starts up or down
+    /// on a side edge sets the screen's brightness instead, as in the
+    /// page reader (`ReaderTouch.pagedDrag`).
+    func readerSwipeDownToClose(isEnabled: Bool = true, brightness: Bool = false,
+                                perform action: @escaping () -> Void) -> some View {
+        modifier(ReaderSwipeDownToClose(isEnabled: isEnabled, brightness: brightness, action: action))
     }
 }
 
 private struct ReaderSwipeDownToClose: ViewModifier {
     let isEnabled: Bool
+    let brightness: Bool
     let action: () -> Void
     @Environment(\.readerCloseDrag) private var closeDrag
-    @State private var height: CGFloat = 0
+    @State private var size: CGSize = .zero
+    /// The drag sets the brightness, decided at its first move. Gesture
+    /// state, so a drag the system cancels ends the slide too.
+    @GestureState private var slidingBrightness: Bool?
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
             .simultaneousGesture(drag, including: isEnabled ? .all : .subviews)
             .onChange(of: isEnabled) { _, enabled in if !enabled { closeDrag?.cancel() } }
+            .onChange(of: slidingBrightness) { old, new in
+                if old == true, new == nil { ReaderScreenBrightness.shared.slideEnded() }
+            }
     }
 
     private var drag: some Gesture {
         // In the window: this view moves with the drag (see PagedReaderView).
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .updating($slidingBrightness) { value, state, _ in
+                if state == nil { state = kind(value) == .brightness }
+                if state == true {
+                    ReaderScreenBrightness.shared.slide(dy: Double(value.translation.height), height: Double(size.height))
+                }
+            }
             .onChanged { value in
+                guard slidingBrightness != true else { return }
                 let dx = Double(value.translation.width), dy = Double(value.translation.height)
                 closeDrag?.pull(CGSize(width: 0, height: ReaderTouch.isCloseDrag(dx: dx, dy: dy)
                                            ? value.translation.height : 0))
             }
             .onEnded { value in
+                // A brightness slide never closes (`slidingBrightness` is
+                // already reset here, so the same rule decides again).
+                if kind(value) == .brightness {
+                    closeDrag?.cancel()
+                    return
+                }
                 if ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
                                                dy: Double(value.translation.height),
                                                velocity: Double(value.velocity.height),
-                                               height: Double(height)) {
+                                               height: Double(size.height)) {
                     if let closeDrag { closeDrag.finish(close: action) } else { action() }
                 } else {
                     closeDrag?.cancel()
                 }
             }
+    }
+
+    private func kind(_ value: DragGesture.Value) -> ReaderTouch.PagedDrag {
+        ReaderTouch.pagedDrag(dx: Double(value.translation.width), dy: Double(value.translation.height),
+                              canPan: false, startX: Double(value.startLocation.x),
+                              width: Double(size.width), brightness: brightness)
     }
 }

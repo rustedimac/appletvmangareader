@@ -181,6 +181,13 @@ finger on a picture, or a double tap on it, opens it full screen too. In
 full screen: pinch, pan, double tap to zoom in or back; a tap, a swipe
 down or Esc puts it back in the page (BOOKS-AND-PDF.md, "Picture zoom").
 
+**Slide for Brightness** (iPhone and iPad, off by default). With it on in the
+book's options (the page reader's setting: per series, default in Default
+Reader Settings), sliding up or down on the left or right quarter of the page
+sets the screen's brightness, with the level pill, as in the page reader; it
+never turns the page or closes the book. In the middle half a swipe down still
+closes, and sideways swipes, taps, a hold on text and pictures work as before.
+
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
 iPhone and iPad the Pages panel shows the chapter you're in (tap it for

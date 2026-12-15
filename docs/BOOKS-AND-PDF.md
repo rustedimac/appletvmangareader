@@ -162,7 +162,10 @@ Suwayomi goes through the image readers; format labels don't apply.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
-    brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
+    brightness on the Dark theme, on by default; and on iPhone and iPad Slide for
+    Brightness, the page reader's setting, per series with its default in
+    Default Reader Settings: up or down on the left or right quarter sets the
+    screen's brightness and never turns or closes) and Layout (Direction, line spacing,
     Character Spacing, Word Spacing, columns, Justify).
   - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
     or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
