@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LookupUITests/testRaisedPageKeepsItsBackground LookupUITests/testWordColorsFollowTheSetting LookupUITests/testStrokeOrderDrawsAndReplays
+Commit: bfec64352a5013fab6ed05d7a1746a6e36e9fc5b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49422472496
+Tests passed: no (exit 65)
