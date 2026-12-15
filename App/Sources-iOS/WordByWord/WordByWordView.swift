@@ -55,7 +55,7 @@ struct WordByWordView: View {
                     ProgressView()
                 }
                 Text("Picture · Play to go on")
-                    .font(.subheadline)
+                    .font(AppFont.ui(.subheadline))
                     .foregroundStyle(Color(uiColor: settings.pageTextColor).opacity(0.7))
             }
             .padding(.horizontal, Space.l)
@@ -116,7 +116,7 @@ struct WordByWordView: View {
             ProgressView(value: player.progress)
                 .tint(Color(uiColor: settings.pageTextColor).opacity(0.6))
             Text(verbatim: "\(Int((player.progress * 100).rounded()))%")
-                .font(.footnote.monospacedDigit())
+                .font(AppFont.numbers(.footnote))
                 .foregroundStyle(Color(uiColor: settings.pageTextColor).opacity(0.7))
         }
         .accessibilityElement(children: .ignore)
@@ -145,7 +145,7 @@ struct WordByWordView: View {
                 }
             } label: {
                 Text(verbatim: "\(speed) wpm")
-                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .font(AppFont.numbers(.subheadline, weight: .semibold))
                     // iPhone: the text ends the bar, as the page bar's
                     // percent does (`textTrailing`).
                     .frame(minWidth: 76, minHeight: Size.minTarget,
@@ -158,7 +158,7 @@ struct WordByWordView: View {
                 button("plus", label: "Faster", id: "wordByWord.faster") { step(1) }
             }
         }
-        .font(.body.weight(.semibold))
+        .font(AppFont.ui(.body, weight: .semibold))
         .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
         .readerBarSurface(leading: ReaderBarMetrics.inset,
                           trailing: sizeClass == .regular ? ReaderBarMetrics.inset : ReaderBarMetrics.textTrailing)
@@ -170,7 +170,7 @@ struct WordByWordView: View {
                 button(player.playing ? "pause.fill" : "play.fill", label: player.playing ? "Pause" : "Play",
                        id: "wordByWord.play") { player.togglePlay() }
             }
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
         }
     }
