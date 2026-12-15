@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: DesignLayoutUITests/testBrowseTabs BookmarksUITests FavoritesSortUITests
+Commit: cf5dff3b1a785634ec7b8a9ccbdbfaef84d0bfe5
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49503919153
+Tests passed: yes

@@ -1,0 +1,7 @@
+31.0 pt  Browse
+98 pt tall, several lines: Genres
+100 pt tall, several lines: Tags
+100 pt tall, several lines: People
+66 pt tall, several lines: Surprise Me
+58 pt tall, several lines: Search your servers
+70 pt tall, several lines: Type a title, author or genre, or hold the microphone button
