@@ -85,8 +85,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// the book reader's Light and Sepia pages showed through the glass and
     /// washed out its white titles and blue values (John, 2026-12-04).
     var opaqueOptions: Bool = false
-    // Internal, not private (see below).
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
     @Environment(\.horizontalSizeClass) var sizeClass
@@ -112,29 +110,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
-            if let panel {
-                panel
-                    // Its own glass group: in the bars' group the glass
-                    // ignored the fade and cut out in one frame.
-                    .glassGroup()
-                    .padding(.bottom, Space.s)
-                    // Its glass fades in and out with it. In the bars' glass
-                    // group the default morph merged it into the page bar on
-                    // closing, so it vanished at once (John, 2026-12-04),
-                    // and the glass ignored an animated opacity.
-                    .glassMaterializes()
-                    // A short slide, so it has faded before reaching the
-                    // page bar rather than passing over it; under the bar
-                    // either way.
-                    .zIndex(-1)
-                    // The animation rides on the transition only: an
-                    // .animation on the bars also animated the strip's
-                    // first layout, so it opened a few pages off and
-                    // jumped to the current one (2026-12-05).
-                    .transition((reduceMotion ? AnyTransition.opacity
-                                              : .offset(y: Self.panelTravel).combined(with: .opacity))
-                                    .animation(panelAnimation))
-            }
+            ReaderPanelSlot(panel: panel)
+                // Under the bar, so it slides away behind it.
+                .zIndex(-1)
             bottom(AnyView(optionsButton))
         }
         .modifier(ReaderBottomBarPlacement())
@@ -317,14 +295,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             }
             .textStyle(.readerSubtitle)
         }
-    }
-
-    /// How far the panel slides as it comes and goes: about the gap and
-    /// half the page bar under it.
-    private static var panelTravel: CGFloat { Space.s + Size.minTarget / 2 }
-
-    private var panelAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
     }
 
     private var endsInButton: Bool {
@@ -772,5 +742,71 @@ private struct PageThumbnail: View {
             guard !Task.isCancelled, let loaded = try? await images.load(url), !Task.isCancelled else { return }
             image = UIImage(cgImage: loaded.cgImage)
         }
+    }
+}
+
+/// The panel over the bottom bar (`ReaderTouchChrome.panel`). It rises a
+/// little and fades in; when it closes it slides down behind the bar from
+/// wherever it is, a drag included, and fades as it goes, like a sheet.
+/// As a removal transition its glass skipped the slide: the panel jumped
+/// down in one frame and faded in place over the page (John, 2026-12-15),
+/// so the slot keeps the closed panel on screen and animates it away.
+private struct ReaderPanelSlot: View {
+    let panel: AnyView?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The panel last shown, kept while it slides away. A box, not state:
+    /// it's written as the body reads `panel`, and nothing redraws on it.
+    @State private var last = Box()
+    @State private var closing = false
+    @State private var height: CGFloat = 0
+
+    private final class Box { var panel: AnyView? }
+
+    /// How far the panel rises as it opens: about the gap and half the
+    /// page bar under it.
+    private static var openTravel: CGFloat { Space.s + Size.minTarget / 2 }
+
+    var body: some View {
+        if let panel { last.panel = panel }
+        return Group {
+            if let shown = panel ?? last.panel {
+                shown
+                    // Its own glass group: in the bars' group the glass
+                    // ignored the fade and cut out in one frame.
+                    .glassGroup()
+                    .padding(.bottom, Space.s)
+                    // Its glass fades in with it. In the bars' glass group
+                    // the default morph merged it into the page bar.
+                    .glassMaterializes()
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+                    .offset(y: closing && !reduceMotion ? height : 0)
+                    .opacity(closing ? 0 : 1)
+                    .allowsHitTesting(panel != nil)
+                    // The animation rides on the transition only: an
+                    // .animation on the bars also animated the strip's
+                    // first layout, so it opened a few pages off and
+                    // jumped to the current one (2026-12-05).
+                    .transition(.asymmetric(insertion: (reduceMotion ? AnyTransition.opacity
+                                                                     : .offset(y: Self.openTravel).combined(with: .opacity))
+                                                            .animation(animation),
+                                            removal: .identity))
+            }
+        }
+        .onChange(of: panel == nil) { _, isClosed in
+            if isClosed {
+                withAnimation(animation) { closing = true } completion: {
+                    // Reopened meanwhile: the new panel shows either way.
+                    last.panel = nil
+                    closing = false
+                }
+            } else {
+                // Reopened while sliding away: it rises back.
+                withAnimation(animation) { closing = false }
+            }
+        }
+    }
+
+    private var animation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
     }
 }
