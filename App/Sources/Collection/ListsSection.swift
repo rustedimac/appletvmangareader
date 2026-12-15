@@ -72,7 +72,7 @@ struct ListsSection: View {
                 Button {
                     prompt = .newSmart
                 } label: {
-                    Label("New Smart List", panelImage: "sparkles")
+                    Label("New Smart List", panelImage: "line.3.horizontal.decrease.circle")
                         .font(AppFont.ui(.callout))
                         .lineLimit(1) // full-text: fixed label
                 }
@@ -161,7 +161,7 @@ struct SmartListName: View {
 
     var body: some View {
         if smart {
-            Text("\(name) \(Text(Image(panelName: "sparkles")).foregroundStyle(.secondary))")
+            Text("\(name) \(Text(Image(panelName: "line.3.horizontal.decrease.circle")).foregroundStyle(.secondary))")
                 .accessibilityLabel(name)
                 .accessibilityValue("Smart list")
         } else {
@@ -184,7 +184,7 @@ private struct ListCover: View {
             } else {
                 ZStack {
                     Color.secondary.opacity(0.18)
-                    Image(panelName: smart ? "sparkles" : "list.bullet")
+                    Image(panelName: smart ? "line.3.horizontal.decrease.circle" : "list.bullet")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -278,7 +278,7 @@ struct ListPage: View {
         if let rules = list.rules, !rules.rules.contains(where: \.isComplete) {
             BrowseMessage(title: "No rules yet",
                           message: "Choose Edit Rules in the More menu to pick which favorites this list shows.",
-                          systemImage: "sparkles")
+                          systemImage: "line.3.horizontal.decrease.circle")
         } else if list.isSmart && !model.smartListHasMatches(id) {
             BrowseMessage(title: "No favorites match",
                           message: "This smart list shows your favorites that match its rules. A new favorite joins once its series page has loaded.",
@@ -373,7 +373,7 @@ struct ListPage: View {
                 Button {
                     editingRules = true
                 } label: {
-                    Label("Edit Rules", panelImage: "sparkles")
+                    Label("Edit Rules", panelImage: "line.3.horizontal.decrease.circle")
                 }
                 .accessibilityIdentifier("list.more.rules")
             }
@@ -405,6 +405,14 @@ struct ListPage: View {
         let count = model.listCount(id)
         return HStack(alignment: .center, spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xs) {
+                if list.isSmart {
+                    // The bar's title is plain text: the mark goes here.
+                    Label("Smart List", panelImage: "line.3.horizontal.decrease.circle")
+                        .font(TextStyle.detail(weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                        .accessibilityIdentifier("list.smart")
+                }
                 Text(count == 1 ? "1 series" : "\(count) series")
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)

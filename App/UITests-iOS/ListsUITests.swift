@@ -39,8 +39,8 @@ final class ListsUITests: XCTestCase {
         openWeekendReads()
         // Like a library: the name in the bar with Shuffle, Sort and More;
         // Read (the Home card's play capsule) beside the count.
-        XCTAssertTrue(app.navigationBars.staticTexts["Weekend Reads"].firstMatch.exists
-                      || app.staticTexts["Weekend Reads"].firstMatch.exists, "No name in the bar")
+        XCTAssertTrue(app.navigationBars.staticTexts["Weekend Reads"].firstMatch.exists, "No name in the bar")
+        XCTAssertFalse(element("list.smart").exists, "A plain list isn't smart")
         let shuffle = app.buttons["list.shuffle"], sort = app.buttons["list.sort.menu"], more = app.buttons["list.more"]
         XCTAssertTrue(shuffle.exists && sort.exists && more.exists, "Not in the bar:\n\(app.debugDescription)")
         XCTAssertEqual(shuffle.frame.midY, more.frame.midY, accuracy: 1, "Shuffle and More aren't on one row")
@@ -59,6 +59,7 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["lists.list.Weekend Reads"].label, "Weekend Reads")
         row.tap()
         XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
+        XCTAssertEqual(element("list.smart").label, "Smart List", "The page doesn't say it's a smart list")
         XCTAssertEqual(element("list.grid").value as? String, "4,3", "Not newest favorite first")
         XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "dateAdded")
@@ -250,6 +251,28 @@ final class ListsUITests: XCTestCase {
         let page = element("list.reorder")
         XCTAssertTrue(page.waitForExistence(timeout: 8), "The Reorder page didn't open")
         XCTAssertEqual(page.value as? String, "2,5,1")
+    }
+
+    /// Start Reading, then Close on the first page without turning: the
+    /// series goes On Deck, as it does from a series page (John,
+    /// 2026-12-15: it didn't from a list).
+    func testClosingOnTheFirstPageLeavesTheSeriesOnDeck() {
+        openWeekendReads()
+        let start = app.buttons["list.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8), "No Start Reading")
+        start.tap()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 30), "The reader didn't open:\n\(app.debugDescription)")
+        let close = element("reader.chrome.close")
+        if !close.waitForExistence(timeout: 3) {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "No Close button")
+        close.tap()
+        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 8), "Reader didn't close")
+        let bars = app.descendants(matching: .any).matching(identifier: "onDeck.open")
+        let shown = NSPredicate { _, _ in bars.allElementsBoundByIndex.contains { $0.exists && $0.isHittable } }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 8),
+                       .completed, "No On Deck bar after closing on the first page:\n\(app.debugDescription)")
     }
 
     func testStartReadingOpensTheFirstSeries() {

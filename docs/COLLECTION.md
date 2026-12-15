@@ -339,9 +339,10 @@ Library.
   button. After the list's last series the card says "No more chapters".
   More > Start Reading picks Skip or Include Finished Series for one list,
   or Use Default.
-- A smart list's name carries the smart list symbol (sparkles, as on New
-  Smart List) after it on its row, and on its page on Apple TV
-  (`SmartListName`).
+- A smart list's name carries the smart filter symbol (as on New Smart
+  List) after it on its row and on its Apple TV page (`SmartListName`); on
+  iPhone and iPad its page says "Smart List" with the symbol above the
+  count.
 - **Settings > Lists** (`ListsSettingsSection`, per profile): the default
   Sort and Order of lists that don't pick their own, and Start Reading Skips
   Finished Series (on unless turned off). Both sync (`readingListSort`,
