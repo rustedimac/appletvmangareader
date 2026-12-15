@@ -50,7 +50,7 @@ final class BookReadAloud: ReadAloudPlaying {
     @ObservationIgnored private var sentences: [ReadAloudSentence] = []
     /// The section's text without spaces (`ReadAloudText`).
     @ObservationIgnored private var text = ""
-    @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
+    @ObservationIgnored private var synthesizer = AVSpeechSynthesizer()
     @ObservationIgnored private var utterance: AVSpeechUtterance?
     @ObservationIgnored private lazy var events = ReadAloudSpeechEvents { [weak self] utterance in
         guard let self, utterance === self.utterance else { return }
@@ -224,9 +224,13 @@ final class BookReadAloud: ReadAloudPlaying {
         updateNowPlaying()
     }
 
+    /// Stops the sentence and swaps in a fresh synthesizer: one stopped
+    /// mid-sentence can drop the next utterance it's given.
     private func stopSpeaking() {
+        guard utterance != nil else { return }
         utterance = nil
-        if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer = AVSpeechSynthesizer()
     }
 
     // MARK: ReadAloudPlaying (On Deck)

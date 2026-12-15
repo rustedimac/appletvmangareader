@@ -20,9 +20,8 @@ final class ReadAloudUITests: XCTestCase {
                        "\(element) never read \(label)", file: file, line: line)
     }
 
-    /// Chapter III is one sentence: play, pause, play again, then the end
-    /// card once it's read.
-    func testReadsToTheEndOfTheChapter() {
+    /// Opens the demo book at chapter III, which is one sentence.
+    private func openLastChapter() -> XCUIElement {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
         app.launch()
@@ -32,15 +31,27 @@ final class ReadAloudUITests: XCTestCase {
         element("book.chapter.next").tap()
         element("book.chapter.next").tap()
         element("book.bar.chapters").tap()
-
         let speaker = element("book.bar.readAloud")
         XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
         XCTAssertEqual(speaker.label, "Read Aloud")
+        return speaker
+    }
+
+    func testReadsToTheEndOfTheChapter() {
+        let speaker = openLastChapter()
+        speaker.tap()
+        wait(speaker, label: "Pause Read Aloud")
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card")
+    }
+
+    /// Pause, then play again: reading still gets to the end card.
+    func testPauseThenPlayAgain() {
+        let speaker = openLastChapter()
         speaker.tap()
         wait(speaker, label: "Pause Read Aloud")
         speaker.tap()
         wait(speaker, label: "Read Aloud")
         speaker.tap()
-        XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card")
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card after a pause")
     }
 }
