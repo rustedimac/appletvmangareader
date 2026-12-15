@@ -347,6 +347,13 @@ struct ReaderView: View {
             #else
             let client = base
             #endif
+            // A saved series, or one listed before its server said how it
+            // reads, asks once (Kavita: the library's type), so it opens
+            // the same way from everywhere (docs/TESTING_GUIDE.md LIB-04c).
+            var series = series
+            if tutorial == nil, series.serverReadingStyle == nil {
+                series.serverReadingStyle = await base.readingStyle(for: series)
+            }
             let clientAt = CACurrentMediaTime()
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,

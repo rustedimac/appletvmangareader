@@ -14,7 +14,7 @@ public enum LookupLanguage {
     /// languages. The app adds whatever `LanguageAvailability` reports.
     public static let knownTargets: [String] = [
         "en", "ar", "zh-Hans", "zh-Hant", "nl", "fr", "de", "hi", "hu", "id", "it", "ko",
-        "pl", "pt", "ru", "sl", "es", "sv", "th", "tr", "uk", "vi",
+        "mn", "pl", "pt", "ru", "sl", "es", "sv", "th", "tr", "uk", "vi",
     ]
 
     /// The languages with dictionary meanings (each its own download,
@@ -24,6 +24,8 @@ public enum LookupLanguage {
     public static let jmdictCodes: [String: String] = [
         "en": "eng", "nl": "dut", "fr": "fre", "de": "ger", "hu": "hun",
         "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe", "ko": "kor",
+        // Through Korean (KRDict): each meaning names the Korean word it came through.
+        "vi": "vie", "th": "tha", "id": "ind", "mn": "mon", "ar": "ara",
     ]
 
     /// "de-AT" → "de", "zh-TW" → "zh-Hant", "zh-Hans-CN" → "zh-Hans": the
@@ -100,7 +102,7 @@ public struct LookupText: Sendable, Equatable {
         case kanjiOnReadings, kanjiKunReadings, kanjiWords, kanjiStrokeOrder, replay
         case saveWord, savePhrase, saved, addThisPage
         case inThisSentence, otherMeanings, pickedByGrammar, pickedByTranslation, pickedByModel, anyOfThese
-        case notInDictionary, misreadMended, englishMeanings, noDictionaryInLanguage
+        case notInDictionary, misreadMended, englishMeanings, noDictionaryInLanguage, viaKorean
         case wordColors, wordColorsJLPT, wordColorsPartOfSpeech, notInDictionaryShort, posNoun, posVerb, posAdjective, posAdverb
         case share, sharePanel, shareText, cancel, shareSentence, shareWord
     }
@@ -222,6 +224,7 @@ public struct LookupText: Sendable, Equatable {
     misreadMended | The page was read as %@; its furigana %@ shows this word. | Die Seite wurde als %@ gelesen; die Furigana %@ zeigen dieses Wort. | La page a été lue comme %@ ; ses furigana %@ indiquent ce mot. | La página se leyó como %@; su furigana %@ indica esta palabra. | De pagina werd gelezen als %@; de furigana %@ wijst op dit woord. | Sidan lästes som %@; dess furigana %@ visar det här ordet. | На странице распознано %@; фуригана %@ указывает на это слово. | Az oldalt %@ alakban olvastuk; a furigana (%@) ezt a szót mutatja. | Stran je bila prebrana kot %@; furigana %@ kaže to besedo. | La pagina è stata letta come %@; il furigana %@ indica questa parola. | A página foi lida como %@; o furigana %@ indica esta palavra. | 페이지에서 %@(으)로 읽혔지만, 후리가나 %@에 따라 이 단어로 고쳤습니다. | 页面识别为 %@；注音假名 %@ 表明是这个词。 | 頁面辨識為 %@；注音假名 %@ 表明是這個詞。
     englishMeanings | English meanings | Englische Bedeutungen | Définitions en anglais | Significados en inglés | Engelse betekenissen | Engelska betydelser | Значения на английском | Angol jelentések | Angleški pomeni | Significati in inglese | Significados em inglês | 영어 뜻 | 英文释义 | 英文釋義
     noDictionaryInLanguage | There is no %@ dictionary for Japanese yet, so these meanings are translated on this device from English. | Es gibt noch kein Japanisch-Wörterbuch auf %@, daher werden diese Bedeutungen auf diesem Gerät aus dem Englischen übersetzt. | Il n'existe pas encore de dictionnaire japonais en %@ : ces définitions sont traduites de l'anglais sur cet appareil. | Aún no hay un diccionario japonés en %@, así que estos significados se traducen del inglés en este dispositivo. | Er is nog geen Japans woordenboek in het %@, dus deze betekenissen worden op dit apparaat uit het Engels vertaald. | Det finns ännu ingen japansk ordbok på %@, så betydelserna översätts från engelska på den här enheten. | Японского словаря на языке «%@» пока нет, поэтому значения переведены с английского на этом устройстве. | Még nincs japán szótár %@ nyelven, ezért ezek a jelentések angolból fordítódnak ezen az eszközön. | Japonskega slovarja v jeziku %@ še ni, zato so pomeni prevedeni iz angleščine na tej napravi. | Non esiste ancora un dizionario giapponese in %@, quindi questi significati sono tradotti dall'inglese su questo dispositivo. | Ainda não há um dicionário japonês em %@, então estes significados são traduzidos do inglês neste aparelho. | 아직 일본어-%@ 사전이 없어, 이 뜻은 이 기기에서 영어를 번역한 것입니다. | 目前还没有日语-%@词典，这些释义是在本设备上从英文翻译的。 | 目前還沒有日語-%@字典，這些釋義是在本裝置上從英文翻譯的。
+    viaKorean | via Korean %@ | über Koreanisch %@ | via le coréen %@ | a través del coreano %@ | via het Koreaans %@ | via koreanska %@ | через корейский %@ | koreain keresztül: %@ | prek korejščine %@ | tramite il coreano %@ | via coreano %@ | 한국어 %@ 경유 | 经由韩语 %@ | 經由韓語 %@
     wordColors | Word colors | Wortfarben | Couleurs des mots | Colores de palabras | Woordkleuren | Ordfärger | Цвета слов | Szószínek | Barve besed | Colori delle parole | Cores das palavras | 단어 색 | 词语颜色 | 詞語顏色
     wordColorsJLPT | Word colors: JLPT level | Wortfarben: JLPT-Stufe | Couleurs des mots : niveau JLPT | Colores de palabras: nivel JLPT | Woordkleuren: JLPT-niveau | Ordfärger: JLPT-nivå | Цвета слов: уровень JLPT | Szószínek: JLPT-szint | Barve besed: raven JLPT | Colori delle parole: livello JLPT | Cores das palavras: nível JLPT | 단어 색: JLPT 급수 | 词语颜色：JLPT 级别 | 詞語顏色：JLPT 級別
     wordColorsPartOfSpeech | Word colors: part of speech | Wortfarben: Wortart | Couleurs des mots : classe grammaticale | Colores de palabras: categoría gramatical | Woordkleuren: woordsoort | Ordfärger: ordklass | Цвета слов: часть речи | Szószínek: szófaj | Barve besed: besedna vrsta | Colori delle parole: parte del discorso | Cores das palavras: classe gramatical | 단어 색: 품사 | 词语颜色：词性 | 詞語顏色：詞性

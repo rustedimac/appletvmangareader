@@ -155,9 +155,16 @@ public protocol MangaServer: Sendable {
     /// `hiddenSeriesIDs(for:)` once for each level the filter uses
     /// (`ContentFilter.part(_:)`); `ContentFilteredServer` caches it.
     func seriesGate(for filter: ContentFilter) async throws -> SeriesGate
+
+    /// How the server says a series reads, for a summary that doesn't say
+    /// (one saved before the app kept it, or listed before the server's
+    /// libraries were). Default: what the summary says.
+    func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle?
 }
 
 public extension MangaServer {
+    func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? { series.serverReadingStyle }
+
     /// None: finding a first page through `pages(for:)` opens the chapter
     /// (Calibre downloads the book, Suwayomi has the server fetch it from
     /// its source), too much for every tile of a grid.
