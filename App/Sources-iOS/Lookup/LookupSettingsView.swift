@@ -101,7 +101,7 @@ struct LookupSourcesView: View {
                links: [("KanjiVG", "https://kanjivg.tagaini.net"),
                        ("CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/")]),
         Source(id: "krdict", title: "Korean meanings",
-               text: "Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. Its Korean words list their Japanese equivalents, which are matched to JMdict's words here. They are a separate download that keeps that licence.",
+               text: "Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. Its Korean words list their Japanese equivalents, which are matched to JMdict's words here. The same Korean words' human translations give the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings, each marked \"via Korean\" with the Korean word it came through. They are separate downloads that keep that licence.",
                links: [("한국어기초사전", "https://krdict.korean.go.kr"),
                        ("CC BY-SA 2.0 KR", "https://creativecommons.org/licenses/by-sa/2.0/kr/")]),
         Source(id: "database", title: "The dictionary file",

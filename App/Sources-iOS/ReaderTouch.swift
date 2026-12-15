@@ -413,8 +413,8 @@ extension View {
     }
 
     /// The options popover / sheet: the system's glass with the reader's
-    /// dark plate inside it, or a solid dark ground when `opaque`. Values there are white,
-    /// not tinted (`menuValueStyle`): on glass over a white page the tinted
+    /// dark plate inside it, or a solid dark ground when `opaque`. Values there are white
+    /// on both, not tinted (`menuValueStyle`): on glass over a white page the tinted
     /// values nearly vanished (critique batch 2).
     @ViewBuilder
     func readerOptionsBackground(opaque: Bool = false) -> some View {
@@ -422,6 +422,7 @@ extension View {
             // The sheet/popover ground, in the page's scheme (the panel
             // sets `.preferredColorScheme(readerScheme)`).
             presentationBackground(Color(uiColor: .secondarySystemBackground))
+                .environment(\.menuValueStyle, .plain)
         } else {
             background(ReaderBarMetrics.plate.ignoresSafeArea())
                 .environment(\.menuValueStyle, .plain)
