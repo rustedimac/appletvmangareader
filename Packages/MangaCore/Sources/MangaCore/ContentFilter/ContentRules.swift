@@ -151,7 +151,9 @@ public struct ContentRules: Codable, Hashable, Sendable {
     // MARK: Not Tracked
 
     /// Stands for "everything on this server" in `untrackedCategories`.
-    /// Not an id any server gives a library or category.
+    /// Assumes no server ever gives a library or category the id "*".
+    /// A build from before this value reads it as an unknown library, so
+    /// that server is tracked again there, nothing else changes.
     public static let wholeServerID = "*"
 
     /// One server's libraries or categories set to Not Tracked (with
