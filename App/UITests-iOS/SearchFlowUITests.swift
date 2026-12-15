@@ -98,6 +98,21 @@ final class SearchFlowUITests: XCTestCase {
         }
     }
 
+    /// A genre suggestion picked mid-query joins the query as `genre:`
+    /// instead of opening the genre's page (John, 2026-12-15).
+    func testGenrePickedMidQueryJoinsTheQuery() {
+        launch()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Chronicles myst")
+        let mystery = element("search.suggestion.tag.Mystery")
+        XCTAssertTrue(mystery.waitForExistence(timeout: 15), "no genre suggested for the last word:\n\(app.debugDescription)")
+        mystery.tap()
+        XCTAssertEqual(field.value as? String, "Chronicles genre:Mystery ")
+        XCTAssertFalse(app.navigationBars["Mystery"].exists, "the genre's page opened")
+    }
+
     /// A recent search picked runs it again (iPad too, where the pick's
     /// own touch ends the search first).
     func testPickingARecentSearchShowsItsResults() {

@@ -42,6 +42,8 @@ import sqlite3
 import sys
 import zipfile
 
+import korean  # the Korean dictionary (korean.py, next to this script)
+
 # Must equal LookupDictionarySchema.version in MangaCore. Bump both when the
 # tables or the JSON rows change shape.
 SCHEMA = "1"
@@ -318,6 +320,72 @@ def krdict_entries(path):
             yield from from_text(f.read())
 
 
+# KRDict's equivalent languages (as it names them) → the codes its packs use.
+KRDICT_LANGS = {
+    "영어": "eng", "일본어": "jpn", "중국어": "zho", "프랑스어": "fre", "스페인어": "spa", "러시아어": "rus",
+    "몽골어": "mon", "베트남어": "vie", "타이어": "tha", "인도네시아어": "ind", "아랍어": "ara",
+}
+# Languages JMdict has no meanings in that Japanese words get through
+# KRDict: the Korean word's own equivalent in that language ("via Korean").
+PIVOT_LANGS = ("vie", "tha", "ind", "mon", "ara")
+KRDICT_PIVOT_LICENCE = ("CC BY-SA 2.0 KR. 한국어기초사전 (Basic Korean Dictionary) © National Institute of "
+                        "Korean Language (https://krdict.korean.go.kr): the equivalents of the Korean word "
+                        "matched to each JMdict entry (via Korean).")
+
+
+KRDICT_TAG_RE = re.compile(r"<[^<>]{0,20}>")
+
+
+def krdict_text(value):
+    """KRDict text without its stray markup: "&apos;" → "'", "<BR/>" → " "."""
+    return " ".join(html.unescape(KRDICT_TAG_RE.sub(" ", value or "")).split())
+
+
+def parse_krdict(path):
+    """KRDict's words (lexicalUnit 단어) as plain dicts: id, word, homonym,
+    part of speech, level, origin, pronunciation, forms, and senses with
+    their definition, examples and {language code: (lemma, definition)}."""
+    out = []
+    for raw in krdict_entries(path):
+        info = feats(raw)
+        word = feats(raw.get("Lemma")).get("writtenForm", "")
+        if not word or info.get("lexicalUnit") not in (None, "", "단어"):
+            continue
+        pronunciation, forms = "", []
+        for item in nodes(raw.get("WordForm")):
+            form = feats(item)
+            if form.get("type") == "발음" and not pronunciation:
+                pronunciation = form.get("pronunciation", "")
+            elif form.get("type") == "활용" and form.get("writtenForm"):
+                forms.append(form["writtenForm"])
+        senses = []
+        for sense in nodes(raw.get("Sense")):
+            equivalents = {}
+            for equivalent in nodes(sense.get("Equivalent")):
+                item = feats(equivalent)
+                code = KRDICT_LANGS.get(item.get("language", ""))
+                if code and code not in equivalents:
+                    equivalents[code] = (krdict_text(item.get("lemma")), krdict_text(item.get("definition")))
+            examples = []
+            for example in nodes(sense.get("SenseExample")):
+                item = feats(example)
+                if item.get("type") in ("구", "문장") and item.get("example"):
+                    examples.append(krdict_text(item["example"]))
+            senses.append({"d": krdict_text(feats(sense).get("definition")), "x": examples, "eq": equivalents})
+        try:
+            homonym = int(info.get("homonym_number") or 0)
+        except ValueError:
+            homonym = 0
+        key = str(raw.get("val", ""))
+        out.append({
+            "id": int(key) if key.isdigit() else len(out) + 1,
+            "word": word, "homonym": homonym, "pos": info.get("partOfSpeech", ""),
+            "level": KRDICT_LEVELS.get(info.get("vocabularyLevel", "")), "origin": info.get("origin", ""),
+            "pronunciation": pronunciation, "forms": forms, "senses": senses,
+        })
+    return out
+
+
 JA_ITEM_RE = re.compile(r"^(?P<kana>[^【】]*?)\s*(?:【(?P<kanji>[^】]*)】)?$")
 
 
@@ -384,29 +452,28 @@ class JMdictForms:
         return set()
 
 
-def build_krdict(args, version):
-    """Korean meanings for JMdict entries, from KRDict's Japanese equivalents."""
+def krdict_matches(args, words):
+    """JMdict entry → [(level, order, word index, sense index)]: each KRDict
+    sense whose Japanese equivalent names that entry, easiest level first."""
     forms = JMdictForms(args.jmdict)
-    found = {}  # entry -> [(level, order, word, definition)]
+    found = {}
     order = 0
-    headwords = 0
-    for raw in krdict_entries(args.krdict):
-        word = feats(raw.get("Lemma")).get("writtenForm", "")
-        info = feats(raw)
-        if not word or info.get("lexicalUnit") not in (None, "", "단어"):
-            continue
-        headwords += 1
-        level = KRDICT_LEVELS.get(info.get("vocabularyLevel", ""), 3)
-        for sense in nodes(raw.get("Sense")):
-            definition = feats(sense).get("definition", "")
-            for equivalent in nodes(sense.get("Equivalent")):
-                item = feats(equivalent)
-                if item.get("language") != "일본어":
-                    continue
-                for readings, kanji in japanese_equivalents(item.get("lemma", "")):
-                    for entry in forms.entries(readings, kanji):
-                        order += 1
-                        found.setdefault(entry, []).append((level, order, word, definition))
+    for index, word in enumerate(words):
+        level = 3 if word["level"] is None else word["level"]
+        for sense_index, sense in enumerate(word["senses"]):
+            lemma = sense["eq"].get("jpn", ("", ""))[0]
+            for readings, kanji in japanese_equivalents(lemma):
+                for entry in forms.entries(readings, kanji):
+                    order += 1
+                    found.setdefault(entry, []).append((level, order, index, sense_index))
+    return found
+
+
+def build_krdict(args, version, words, matches):
+    """Korean meanings for JMdict entries, from KRDict's Japanese equivalents."""
+    headwords = len(words)
+    found = {entry: [(level, order, words[w]["word"], words[w]["senses"][s]["d"]) for level, order, w, s in rows]
+             for entry, rows in matches.items()}
     name = "learner-gloss-kor.sqlite"
     database = os.path.join(args.out, name)
     if os.path.exists(database):
@@ -423,12 +490,12 @@ def build_krdict(args, version):
                     continue
                 by_word[word] = {"p": [], "g": [word]}
                 senses.append(by_word[word])
-            notes = by_word[word].setdefault("i", [])
+            notes = by_word[word].setdefault("e", [])
             if definition and definition not in notes:
                 notes.append(definition)
         for item in senses:
-            if not item.get("i"):
-                item.pop("i", None)
+            if not item.get("e"):
+                item.pop("e", None)
         db.execute("INSERT INTO gloss VALUES (?,?)", (entry, dumps(senses)))
     count = len(found)
     db.executemany("INSERT INTO meta VALUES (?,?)", {
@@ -507,6 +574,92 @@ def build_strokes(args, version):
     return manifest
 
 
+def build_pivot(args, version, words, matches):
+    """Meanings in languages JMdict lacks, through Korean: for each KRDict
+    sense matched to a JMdict entry, that sense's own equivalent in the
+    language. Each sense keeps the Korean word ("v") so the card can say so."""
+    manifests = []
+    for lang in PIVOT_LANGS:
+        name = "learner-gloss-%s.sqlite" % lang
+        database = os.path.join(args.out, name)
+        if os.path.exists(database):
+            os.remove(database)
+        db = sqlite3.connect(database)
+        db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + GLOSS_CREATE)
+        count = 0
+        for entry, rows in matches.items():
+            senses, seen = [], set()
+            for _, _, w, s in sorted(rows):
+                lemma, definition = words[w]["senses"][s]["eq"].get(lang, ("", ""))
+                glosses = [g for g in korean.lemmas(lemma) if g not in seen]
+                if not glosses:
+                    continue
+                seen.update(glosses)
+                item = {"p": [], "g": glosses, "v": words[w]["word"]}
+                if definition:
+                    item["e"] = [definition]
+                senses.append(item)
+                if len(senses) == KRDICT_MAX_SENSES:
+                    break
+            if senses:
+                db.execute("INSERT INTO gloss VALUES (?,?)", (entry, dumps(senses)))
+                count += 1
+        db.executemany("INSERT INTO meta VALUES (?,?)", {
+            "schema": GLOSS_SCHEMA, "lang": lang, "built": version, "entries": str(count),
+            "source": "krdict", "via": "kor", "licence": KRDICT_PIVOT_LICENCE,
+        }.items())
+        db.commit()
+        db.execute("VACUUM")
+        db.close()
+        if count < args.min_krdict_entries:
+            os.remove(database)
+            print("::warning::only %d JMdict entries got %s meanings via Korean (expected at least %d); "
+                  "not built this run" % (count, lang, args.min_krdict_entries))
+            continue
+        manifest = compress(database, version, GLOSS_SCHEMA, count)
+        with open(os.path.join(args.out, "learner-gloss-%s.json" % lang), "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
+            f.write("\n")
+        print("built %s meanings via Korean: %d entries, %.1f MB (%.1f MB gzip)" % (
+            lang, count, manifest["bytes"] / 1e6, manifest["compressedBytes"] / 1e6))
+        manifests.append(manifest)
+    return manifests
+
+
+def remove_outputs(out, stems):
+    """Deletes a step's half-written files, so nothing partial is published."""
+    for stem in stems:
+        for suffix in (".sqlite", ".sqlite.gz", ".json"):
+            path = os.path.join(out, stem + suffix)
+            if os.path.exists(path):
+                os.remove(path)
+
+
+def build_krdict_files(args, version):
+    """Everything from KRDict: Korean meanings for Japanese words, the
+    via-Korean languages and the Korean dictionary. KRDict is read once; a
+    surprise in it, or in one step, skips that step's files, never the
+    Japanese build."""
+    try:
+        words = parse_krdict(args.krdict)
+        matches = krdict_matches(args, words)
+    except Exception as error:
+        print("::warning::KRDict could not be read (%s); Korean files not built this run" % error)
+        return
+    steps = (
+        (["learner-gloss-kor"], lambda: build_krdict(args, version, words, matches)),
+        (["learner-gloss-%s" % lang for lang in PIVOT_LANGS], lambda: build_pivot(args, version, words, matches)),
+        ([korean.BASE_STEM] + [korean.pack_stem(lang) for lang in korean.LANGS],
+         lambda: korean.build_korean(args.out, version, words, args.min_korean_entries, compress)),
+    )
+    for stems, step in steps:
+        try:
+            step()
+        except Exception as error:
+            remove_outputs(args.out, stems)
+            print("::warning::%s not built this run (%s)" % (stems[0], error))
+
+
 def compress(database, version, schema, entries):
     """Gzips a database next to itself and returns its manifest."""
     compressed = database + ".gz"
@@ -573,13 +726,7 @@ def build(args):
     if args.jmdict_all:
         build_glosses(args, version)
     if args.krdict:
-        try:
-            build_krdict(args, version)
-        except Exception as error:  # any KRDict surprise skips Korean, never the Japanese build
-            partial = os.path.join(args.out, "learner-gloss-kor.sqlite")
-            if os.path.exists(partial):
-                os.remove(partial)
-            print("::warning::KRDict could not be read (%s); Korean meanings not built this run" % error)
+        build_krdict_files(args, version)
     if args.kanjivg is None:
         nearby = os.path.join(os.path.dirname(os.path.abspath(args.jmdict)), "kanjivg.xml")
         args.kanjivg = nearby if os.path.exists(nearby) else ""
@@ -641,7 +788,8 @@ def main():
     parser.add_argument("--kanjivg", help="KanjiVG's combined kanjivg-*.xml (or .xml.gz); default: kanjivg.xml next to --jmdict, if any")
     parser.add_argument("--min-stroke-entries", type=int, default=0, help="fail below this many KanjiVG characters")
     parser.add_argument("--krdict", help="KRDict's JSON download (the zip, a folder of its .json files, or one file), for Korean meanings")
-    parser.add_argument("--min-krdict-entries", type=int, default=0, help="fail below this many JMdict entries with Korean meanings")
+    parser.add_argument("--min-krdict-entries", type=int, default=0, help="skip a Korean-meanings or via-Korean file with fewer JMdict entries")
+    parser.add_argument("--min-korean-entries", type=int, default=0, help="skip the Korean dictionary with fewer Korean words")
     build(parser.parse_args())
 
 

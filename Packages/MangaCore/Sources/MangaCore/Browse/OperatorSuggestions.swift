@@ -65,6 +65,31 @@ public enum OperatorSuggestions {
         return (Array(out.prefix(limit)), false)
     }
 
+    /// The word to match genre and tag names against when other words come
+    /// before it (`lantern myst` gives "myst"), or nil when the query is one
+    /// word, ends in a space, or its last word is already a field
+    /// (`genre:myst` gets the field's own values).
+    public static func facetWord(of text: String) -> String? {
+        let (head, word) = lastWord(of: text)
+        let token = word.hasPrefix("-") ? String(word.dropFirst()) : word
+        guard !head.trimmingCharacters(in: .whitespaces).isEmpty, !token.isEmpty,
+              !token.contains(":"), !token.contains("\"") else { return nil }
+        return token
+    }
+
+    /// The query with a picked genre or tag in place of its last word:
+    /// `lantern myst` and Mystery give `lantern genre:Mystery `. A leading
+    /// minus stays. A genre picked mid-query adds to the query rather than
+    /// opening the genre's page (John, 2026-12-15). Nil when `facetWord`
+    /// is nil.
+    public static func facetCompletion(text: String, name: String, kind: GenreVocabulary.Kind) -> String? {
+        guard facetWord(of: text) != nil else { return nil }
+        let (head, word) = lastWord(of: text)
+        let sign = word.hasPrefix("-") ? "-" : ""
+        let field = kind == .tag ? "tag:" : "genre:"
+        return head + sign + field + quoted(name) + " "
+    }
+
     /// The query before its last word, and the last word. A word with an
     /// open quote (`author:"le gu`) runs to the end.
     static func lastWord(of text: String) -> (String, String) {

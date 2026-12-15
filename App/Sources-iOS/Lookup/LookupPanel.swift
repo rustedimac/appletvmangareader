@@ -609,6 +609,18 @@ struct LookupCardView: View {
                         .font(.body)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
+                    ForEach(sense.explanations, id: \.self) { explanation in
+                        Text(explanation)
+                            .font(AppFont.ui(.callout))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let via = sense.via {
+                        Text(text(.viaKorean, via))
+                            .font(AppFont.ui(.caption))
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
         }
