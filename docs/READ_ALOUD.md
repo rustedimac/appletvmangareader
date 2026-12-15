@@ -30,8 +30,9 @@ voice per language and one speaking rate and highlight for the whole app.
 
 - **Reader:** Play on the bottom bar (`book.bar.readAloud`), next to
   Chapters, reads from the first sentence on the page in view and
-  turns into Pause while it reads this book. Pause, then Read Aloud again,
-  starts the paused sentence over.
+  turns into Pause while it reads this book. Pause, then Play again,
+  carries on from the word it paused on (the synthesizer is paused, not
+  stopped); when the saved place moved meanwhile it starts from there.
 - **On Deck:** an EPUB on deck shows back / play / forward
   (docs/ON_DECK.md). Play reads from the book's saved place; after a pause it
   picks up at the same sentence, unless the place moved since (the reader
