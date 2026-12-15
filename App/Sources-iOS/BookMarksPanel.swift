@@ -27,7 +27,7 @@ struct BookMarksList: View {
         var place: BookTextPlace {
             switch self {
             case .bookmark(let b): return BookTextPlace(section: b.page, offset: b.bookOffset ?? 0)
-            case .highlight(let h): return BookTextPlace(section: h.section, offset: h.start)
+            case .highlight(let h): return BookTextPlace(section: h.section, offset: max(0, h.start))
             }
         }
     }

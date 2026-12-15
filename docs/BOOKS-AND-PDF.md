@@ -389,8 +389,22 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   a bookmark's place, plus the words as they read, so it stays on the
   same words at any text size, orientation or theme. The page draws the
   marks with CSS Custom Highlights (`::highlight(ato-hl-<colour>)`), so
-  they follow the text through every new layout. Highlights stay in the
-  app (no server sync yet) and Apple TV doesn't show them yet.
+  they follow the text through every new layout. Apple TV doesn't show
+  them yet.
+- **Kavita highlights** (`BookHighlightSync.swift`,
+  `KavitaClient+Annotations.swift`; Kavita 0.8.8 and later). Opening a
+  Kavita book fetches the chapter's annotations (`api/Annotation/all`) and
+  merges them (`AppState.mergeServerHighlights`): the server decides for
+  every highlight with a `serverID`; new ones arrive unplaced (`start`
+  -1). Kavita's page wraps each of the user's highlights in
+  `<app-epub-highlight data-annotation-id>`, so when a section opens the
+  wrapped text gives its range (`serverHighlightPlaces`). A highlight made
+  in the app is sent (`api/Annotation/create`) once its section is open,
+  with XPaths to its first and last blocks counted from Kavita's wrapping
+  `div` (`serverPaths`); colour (Kavita's five slots: blue, green, yellow,
+  pink, purple for its cyan, green, yellow, orange, magenta) and note
+  (`update`, the note as a Quill delta and HTML) and Remove (`DELETE`)
+  follow. Downloaded books and guests don't sync.
 - **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
   button opens Bookmarks and Highlights above the bar: the book's
   bookmarks and highlights in reading order with their notes; a row opens
