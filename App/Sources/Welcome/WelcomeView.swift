@@ -14,6 +14,7 @@ struct WelcomeView: View {
     @State private var picked: Set<String>?
     /// Apple TV: Start Reading takes the first focus.
     @FocusState private var startFocused: Bool
+    @State private var askedStartFocus = false
 
     enum Route: Hashable {
         case addServer, addFolder, backup
@@ -64,6 +65,14 @@ struct WelcomeView: View {
                     }
                     .disabled(selection.isEmpty)
                     .focused($startFocused)
+                    // A Form on tvOS doesn't consult `defaultFocus` for its
+                    // first focus, so ask once when the page first shows.
+                    // Coming back from Add Server keeps the row that opened it.
+                    .onAppear {
+                        guard !askedStartFocus else { return }
+                        askedStartFocus = true
+                        DispatchQueue.main.async { startFocused = true }
+                    }
                     .accessibilityIdentifier("welcome.start")
                 }
 
