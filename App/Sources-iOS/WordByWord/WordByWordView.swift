@@ -146,7 +146,10 @@ struct WordByWordView: View {
             } label: {
                 Text(verbatim: "\(speed) wpm")
                     .font(.subheadline.monospacedDigit().weight(.semibold))
-                    .frame(minWidth: 76, minHeight: Size.minTarget)
+                    // iPhone: the text ends the bar, as the page bar's
+                    // percent does (`textTrailing`).
+                    .frame(minWidth: 76, minHeight: Size.minTarget,
+                           alignment: sizeClass == .regular ? .center : .trailing)
             }
             .accessibilityLabel("Speed")
             .accessibilityValue("\(speed) words a minute")
@@ -165,7 +168,8 @@ struct WordByWordView: View {
         }
         .font(.body.weight(.semibold))
         .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-        .readerBarSurface(leading: ReaderBarMetrics.inset, trailing: ReaderBarMetrics.inset)
+        .readerBarSurface(leading: ReaderBarMetrics.inset,
+                          trailing: sizeClass == .regular ? ReaderBarMetrics.inset : ReaderBarMetrics.textTrailing)
     }
 
     /// Steps of 25 words a minute, kept for this series.
