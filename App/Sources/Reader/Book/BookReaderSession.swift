@@ -1306,7 +1306,20 @@ extension BookReaderSession {
 
     /// Bookmarks the page in view, or removes its bookmarks.
     func toggleBookmark() {
-        guard canBookmark, let range = webPageRange else { return }
+        guard canBookmark else { return }
+        guard let range = webPageRange else {
+            // Tapped before the turned page was measured: measure it now.
+            guard let web = layouts[cursor.section] as? BookWebSection else { return }
+            let token = webShowToken
+            let page = min(cursor.page, max(0, web.pageCount - 1))
+            Task { [weak self] in
+                let range = await web.textRange(page: page)
+                guard let self, token == self.webShowToken, let range else { return }
+                self.webPageRange = range
+                self.toggleBookmark()
+            }
+            return
+        }
         let existing = visibleBookmarks
         if existing.isEmpty {
             model.addBookBookmark(series: series, chapter: chapter, section: cursor.section, offset: range.lowerBound,

@@ -170,6 +170,11 @@ final class BookWebSection: NSObject, BookPages {
             "x": Double(x), "width": Double(viewport.width), "height": Double(viewport.height),
             "minimum": BookPictureZoom.minimumSide,
         ], in: nil, contentWorld: .defaultClient)
+        // A relayout's scroll to the start (`layoutScript`) can reach the
+        // scroll view after the offset above: put the page back.
+        if abs(webView.scrollView.contentOffset.x - x) > 1 {
+            webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
+        }
         let info = result as? [String: Any] ?? [:]
         pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
         links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
