@@ -51,6 +51,15 @@ enum LookupChipColors: String, CaseIterable, Identifiable {
         case .none: "None"
         }
     }
+
+    /// The line under each choice on Settings > Word Chip Colors.
+    var subtitle: String {
+        switch self {
+        case .partOfSpeech: "Default: nouns, verbs, adjectives and adverbs; the rest stay grey"
+        case .jlpt: "Each word takes its level's color"
+        case .none: "All words look the same"
+        }
+    }
 }
 
 /// The part of speech a word chip is coloured by (`LookupChipColors.partOfSpeech`),

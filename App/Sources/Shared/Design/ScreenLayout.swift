@@ -727,6 +727,22 @@ struct ChipButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .chipFace(selected: isSelected, tentative: isTentative, tint: tint)
+            .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+enum ChipMetrics {
+    static let height: CGFloat = 36
+}
+
+extension View {
+    /// The chip's look without the button: `ChipButtonStyle`'s face, and the
+    /// sample chips on Settings > Word Chip Colors.
+    func chipFace(selected isSelected: Bool = false, tentative isTentative: Bool = false, tint: Color? = nil) -> some View {
+        self
             .font(.callout.weight(isSelected ? .semibold : .regular))
             // full-text: a chip is one short word or filter name; a Look Up chip opens its word whole in the panel
             .lineLimit(1)
@@ -737,25 +753,18 @@ struct ChipButtonStyle: ButtonStyle {
                                                   : tint.map { AnyShapeStyle($0.opacity(0.2)) }
                                                     ?? AnyShapeStyle(Color(uiColor: .secondarySystemFill))))
             .overlay {
-                if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) }
+                if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) } // chrome-ok: ChipButtonStyle's face; its only other use is a sample chip inside a tappable row
             }
             .overlay {
                 if isTentative {
                     // The open one keeps its dashes too, in white just inside
                     // the accent fill, so a lone unknown word still reads as one.
-                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary,
+                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary, // chrome-ok: ChipButtonStyle's face
                                            style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                         .padding(isSelected ? 2 : 0)
                 }
             }
-            .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
-            .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.6 : 1)
     }
-}
-
-enum ChipMetrics {
-    static let height: CGFloat = 36
 }
 #endif
 

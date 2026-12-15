@@ -222,7 +222,8 @@ Words without a level stay grey. Colour is never the only cue: VoiceOver
 reads the level as the chip's value, and the ⓘ at the end of the row
 explains the colours, the dashed outline, and where the levels come from.
 
-**Word Colors** (Settings > Default Reader Settings > Japanese Look Up, one
+**Word Chip Colors** (Settings > Default Reader Settings > Japanese Look Up >
+Word Chip Colors, a page that shows sample chips under each choice; one
 setting for the whole app; John, 2026-12-07) picks what the tint means: Part of
 Speech (the default since 2026-12-07; `LookupWordKind`, from the
 entry's first meaning: noun blue, verb green, adjective purple, adverb teal;

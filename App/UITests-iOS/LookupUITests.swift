@@ -591,10 +591,10 @@ final class LookupUITests: XCTestCase {
         return drawn ? (Int(pixels[0]), Int(pixels[1]), Int(pixels[2])) : nil
     }
 
-    /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
+    /// Word Chip Colors (John, 2026-12-07): by part of speech (the default) the chip says its
     /// kind, with no colour it says nothing about one, and the legend follows.
     func testWordColorsFollowTheSetting() {
-        launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "dark"])
+        launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "dark", "-lookup.chipColors", "partOfSpeech"])
         waitForPage()
         open(spot(.horizontal))
         let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
@@ -870,6 +870,52 @@ final class LookupUITests: XCTestCase {
             XCTAssertTrue(credit.exists, "No \(id) credit:\n\(app.debugDescription)")
             XCTAssertTrue(credit.label.contains(text), "\(id) reads: \(credit.label)")
         }
+    }
+
+    /// Settings > Default Reader Settings > Japanese Look Up > Word Chip
+    /// Colors (Look mockup): three choices with sample chips; a tap picks one
+    /// at once and the row behind says it. Shot in both orientations, Light
+    /// and Dark.
+    func testWordChipColorsPage() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            defer { XCUIDevice.shared.orientation = .portrait }
+            for appearance in ["light", "dark"] {
+                // No -lookup.chipColors argument here: an argument beats what the
+                // page saves, so a tap would never show.
+                app = XCUIApplication()
+                app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance]
+                app.launch()
+                let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
+                XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
+                tab.tap()
+                let readerDefaults = element("settings.readerDefaults")
+                XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
+                readerDefaults.tap()
+                let row = element("readerDefaults.lookUpChipColors")
+                XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 10), "No Word Chip Colors row")
+                row.tap()
+                let partOfSpeech = element("chipColors.partOfSpeech"), jlpt = element("chipColors.jlpt")
+                XCTAssertTrue(jlpt.waitForExistence(slow: 5), "No JLPT Level choice")
+                pick(partOfSpeech)
+                attachScreenshot("word-chip-colors-\(orientation == .portrait ? "portrait" : "landscape")-\(appearance)")
+                pick(jlpt)
+                XCTAssertFalse(partOfSpeech.isSelected)
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(row.waitForExistence(slow: 5))
+                XCTAssertTrue(row.label.contains("JLPT Level"), "Row reads: \(row.label)")
+                // Put the default back: the setting outlives the app.
+                row.tap()
+                pick(partOfSpeech)
+                app.terminate()
+            }
+        }
+    }
+
+    private func pick(_ choice: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        choice.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: choice)],
+                                        timeout: 3 * ciSlow), .completed, "\(choice.identifier) didn't take", file: file, line: line)
     }
 
     // MARK: Helpers
