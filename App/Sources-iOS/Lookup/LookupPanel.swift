@@ -18,6 +18,11 @@ struct LookupPanel: View {
     @State private var showsVoiceSetup = false
     @State private var savedWords = WordListModel.shared
     @AppStorage(LookupChipColors.key) private var chipColors = LookupChipColors.standard
+    @Environment(\.featureAccess) private var featureAccess
+    /// Share Panel's crop screen, while it's open.
+    @State private var panelDraft: SharePanelDraft?
+    /// The sentence going to the share sheet (Share Text).
+    @State private var sharedText: SharedLookupText?
 
     private var text: LookupText { lookup.text }
 
@@ -68,6 +73,13 @@ struct LookupPanel: View {
             NavigationStack { LookupVoiceSettingsView() }
                 .slideUpSheet()
         }
+        .fullScreenCover(item: $panelDraft) { draft in
+            SharePanelEditor(draft: draft, text: text) { panelDraft = nil }
+        }
+        .sheet(item: $sharedText) { shared in
+            ActivitySheet(items: [shared.text]) // sheet-ok: the system share sheet
+                .ignoresSafeArea()
+        }
         .modifier(LookupTranslationTask(lookup: lookup, kind: .sentence))
         .modifier(LookupTranslationTask(lookup: lookup, kind: .meanings))
         .task(id: lookup.target) {
@@ -112,6 +124,16 @@ struct LookupPanel: View {
                     } label: {
                         Label(text(.copySentence), panelImage: "doc.on.doc")
                     }
+                    Button {
+                        sharedText = SharedLookupText(text: selection.bubble.text)
+                    } label: {
+                        Label(text(.shareText), panelImage: "square.and.arrow.up")
+                    }
+                    .accessibilityIdentifier("lookup.share.text")
+                    if !featureAccess.isUnlocked(.sharePanel) {
+                        Text("\(text(.sharePanel)): \(FeatureAccessChoice.lockedLabel)")
+                            .accessibilityIdentifier("lookup.share.locked")
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(selection.bubble.text)
@@ -139,6 +161,7 @@ struct LookupPanel: View {
                     .accessibilityIdentifier("lookup.translate")
                 }
                 saveButton(lookup.phraseEntry, kind: .phrase, id: "lookup.savePhrase")
+                sharePanelButton()
                 LookupLanguageMenu(lookup: lookup, systemTargets: systemTargets)
             }
             .buttonStyle(.bordered)
@@ -151,6 +174,23 @@ struct LookupPanel: View {
                     .accessibilityIdentifier("lookup.translate.unsupported")
             }
             translation
+        }
+    }
+
+    /// Share Panel (docs/LOOKUP.md, "Share Panel"): the panel around the
+    /// bubble on a card. It asks the feature gate; where it's locked the
+    /// button isn't shown and the sentence's menu says so in one line.
+    @ViewBuilder
+    private func sharePanelButton() -> some View {
+        if featureAccess.isUnlocked(.sharePanel) {
+            Button {
+                panelDraft = lookup.sharePanelDraft()
+            } label: {
+                // The crop glyph: as tall as the row's other glyphs, where
+                // the share arrow made the button 2 pt taller.
+                Label(text(.sharePanel), panelImage: "crop")
+            }
+            .accessibilityIdentifier("lookup.share.panel")
         }
     }
 
@@ -225,6 +265,11 @@ struct LookupPanel: View {
     }
 }
 
+private struct SharedLookupText: Identifiable {
+    let id = UUID()
+    let text: String
+}
+
 /// Text with small hiragana over the kanji, wrapping like a paragraph.
 ///
 /// A reading wider than its kanji (ざいりょう over 材料) may hang over the
@@ -245,11 +290,11 @@ struct FuriganaText: View {
                     Text(piece.ruby ?? " ")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixedSize, never cut
                         .fixedSize()
                     Text(piece.text)
                         .font(.title3)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixedSize, never cut
                         .fixedSize()
                 }
                 // Narrower than the reading when it hangs over its neighbours.
@@ -657,12 +702,12 @@ struct PitchAccentView: View {
                         .font(.subheadline)
                         .padding(.vertical, Space.xxs)
                         .overlay(alignment: pitch.pattern[index] ? .top : .bottom) {
-                            Rectangle().fill(Color.orange).frame(height: 1.5)
+                            Rectangle().fill(Color.secondary).frame(height: 1.5) // grey: not tappable, orange is reading progress (John 2026-12-06)
                         }
                         .overlay(alignment: .trailing) {
                             // The step between a high and a low mora.
                             if index + 1 < pitch.pattern.count, pitch.pattern[index] != pitch.pattern[index + 1] {
-                                Rectangle().fill(Color.orange).frame(width: 1.5)
+                                Rectangle().fill(Color.secondary).frame(width: 1.5)
                             }
                         }
                 }
@@ -708,7 +753,7 @@ struct LookupDictionaryStatus: View {
             switch model.state {
             case .notInstalled, .failed:
                 Button(downloadTitle) { model.download() }
-                    .buttonStyle(.borderedProminent)
+                    .filledButtonStyle()
                     .accessibilityIdentifier("lookup.dictionary.download")
                 if case .failed(let error) = model.state {
                     Text(LookupDictionaryState.message(for: error))
@@ -822,7 +867,8 @@ struct LookupKanjiList: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("lookup.kanji.\(info.literal)")
             }
-            if text.language != "en" {
+            // KANJIDIC2 has meanings in French, Spanish and Portuguese for school kanji; others stay English.
+            if text.language != "en", kanji.contains(where: { !$0.hasMeanings(in: lookup.target) }) {
                 Text(text(.kanjiInEnglish))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -841,7 +887,7 @@ struct LookupKanjiList: View {
             Text(info.literal)
                 .font(.title2)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(info.meanings.prefix(4).joined(separator: ", "))
+                Text(info.meanings(in: lookup.target).prefix(4).joined(separator: ", "))
                     .font(.subheadline)
                 Text(LookupCardView.readings(info))
                     .font(.caption)
@@ -894,7 +940,7 @@ struct LookupKanjiDetail: View {
                         Text(info.literal)
                             .font(.system(size: glyphSize)) // design-ok: the kanji itself, scaled with Dynamic Type
                         VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(info.meanings.joined(separator: ", "))
+                            Text(info.meanings(in: lookup.target).joined(separator: ", "))
                                 .font(.title3)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let detail = LookupCardView.detail(info, text) {
@@ -907,7 +953,7 @@ struct LookupKanjiDetail: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lookup.kanjiDetail.literal")
                 } footer: {
-                    if text.language != "en" { Text(text(.kanjiInEnglish)) }
+                    if text.language != "en", !info.hasMeanings(in: lookup.target) { Text(text(.kanjiInEnglish)) }
                 }
                 if let strokes, !strokes.isEmpty {
                     Section(text(.kanjiStrokeOrder)) {
@@ -994,7 +1040,7 @@ enum LookupWordColors {
         switch level {
         case 5: return .green
         case 4: return .teal
-        case 3: return .blue
+        case 3: return .blue // color-ok: JLPT level hue, a data category, not a control
         case 2: return .purple
         default: return .pink
         }
@@ -1004,7 +1050,7 @@ enum LookupWordColors {
     /// progress and red problems.
     static func color(_ kind: LookupWordKind) -> Color {
         switch kind {
-        case .noun: return .blue
+        case .noun: return .blue // color-ok: part-of-speech hue (John, PR 391), a data category
         case .verb: return .green
         case .adjective: return .purple
         case .adverb: return .teal

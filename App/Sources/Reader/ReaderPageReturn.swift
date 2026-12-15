@@ -9,7 +9,7 @@ import MangaCore
 ///   the jump, and again with the page number (a tap). A click goes back
 ///   while it shows; otherwise a click keeps its usual job.
 /// - iPhone and iPad: a small "↩ 12" button sits above the page bar while
-///   the controls are up.
+///   the controls are up, for the same few seconds.
 ///
 /// Going back swaps the two pages, so the same press returns to where you
 /// looked. Reading on for a few pages, or a new chapter, forgets it.
@@ -119,43 +119,61 @@ struct ReaderReturnOffer: View {
 }
 
 #if os(iOS)
-/// iPhone and iPad: "↩ 12" above the page bar's leading end while there is
-/// a way back. A 44 pt glass capsule like the bars' own buttons.
+/// iPhone and iPad: "↩ 12" above the page bar's leading end, 10 pt over
+/// it, for about 8 seconds after a jump (`returnOfferDuration`) and again
+/// when the bars come back; it hides with the bars.
 struct ReaderPageReturnRow: View {
     let session: ReaderSession
 
     var body: some View {
-        if let page = session.pageReturn.origin, session.loadState == .loaded, session.edge == nil {
-            HStack(spacing: 0) {
-                Button {
-                    session.goBackToReturnPage()
-                } label: {
-                    HStack(spacing: Space.xs) {
-                        Image(panelName: "arrow.uturn.backward")
-                            .font(.footnote.weight(.semibold))
-                        Text(verbatim: "\(page + 1)")
-                            .font(.footnote.monospacedDigit().weight(.semibold))
-                    }
-                    .padding(.horizontal, Space.m)
-                    .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .glassChrome(in: Capsule(), fallback: .ultraThinMaterial)
-                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-                .accessibilityShowsLargeContentViewer()
-                .accessibilityLabel(PageReturn.label(page: page))
-                .accessibilityIdentifier("reader.chrome.pageReturn")
-                Spacer(minLength: 0)
+        if let page = session.pageReturn.origin, session.isReturnOffered,
+           session.loadState == .loaded, session.edge == nil {
+            ReaderReturnCapsule(text: "\(page + 1)", label: PageReturn.label(page: page),
+                                identifier: "reader.chrome.pageReturn") {
+                session.goBackToReturnPage()
             }
-            // The same side margins as the bars, so the button's leading
-            // edge sits on the page bar's.
-            .modifier(ReaderBarSideInset())
-            // Clear of the page bar: glass shapes closer than the chrome's
-            // 20 pt group spacing melt into one blob.
-            .padding(.bottom, Space.xl)
-            .transition(.opacity)
         }
+    }
+}
+
+/// The way back above the page bar's leading end: a 44 pt glass capsule
+/// with ↩ and where it goes, like the bars' own shapes (the Look mockup,
+/// "Return to page"). The image readers' page and the book's link return.
+struct ReaderReturnCapsule: View {
+    let text: String
+    let label: String
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: action) {
+                HStack(spacing: Space.xs + Space.xxs) {
+                    Image(panelName: "arrow.uturn.backward")
+                        .font(TextStyle.detail(weight: .semibold))
+                    Text(verbatim: text)
+                        .font(TextStyle.detail.monospacedDigit().weight(.semibold))
+                }
+                .padding(.horizontal, Space.m + Space.xxs)
+                .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .glassChrome(in: Capsule())
+            // Its own glass group: in the bars' group, glass 10 pt from
+            // the page bar melted into it.
+            .glassGroup(spacing: 0)
+            .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+            .accessibilityShowsLargeContentViewer()
+            .accessibilityLabel(label)
+            .accessibilityIdentifier(identifier)
+            Spacer(minLength: 0)
+        }
+        // The same side margins as the bars, so the button's leading
+        // edge sits on the page bar's.
+        .modifier(ReaderBarSideInset())
+        .padding(.bottom, ReaderBarMetrics.shapeGap)
+        .transition(.opacity)
     }
 }
 #endif

@@ -58,6 +58,10 @@ struct PagedReaderView: View {
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
     @State private var swipeOffset: CGFloat = 0
+    /// Each pair's join decision (`swipePitch`), fixed from a slide's first
+    /// frame until it rests, so a page measured mid-slide doesn't jump. A
+    /// plain box: writing it doesn't redraw.
+    @State private var swipeJoins = SwipeJoins()
     /// The pinch under way (MangaCore `PinchZoom`): zooms around the
     /// fingers and pans with them, like Photos.
     @State private var pinchZoom: PinchZoom?
@@ -306,11 +310,12 @@ struct PagedReaderView: View {
         #if os(iOS)
         var result = [Slot(item: current, viewport: viewport, transform: pinchDrawn, x: swipeOffset)]
         // Dragging left brings in what's on the right, like pressing right,
-        // its picture against the current one's with no gap (John,
-        // 2026-12-06), `swipePitch` away. Both slots sit on whole device
-        // pixels, so no hairline of background shows between them.
+        // `swipePitch` away: its picture against the current one's where
+        // art meets art (John, 2026-12-06, 2026-12-13), else a screen away.
+        // Both slots sit on whole device pixels, so no hairline shows.
         let x = (swipeOffset * displayScale).rounded() / displayScale
         result[0].x = x
+        if swipeOffset == 0 { swipeJoins.decided.removeAll() }
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
             if let neighbor = swipeNeighbor(toward: toward), let pitch = swipePitch(toward: toward) {
@@ -334,13 +339,41 @@ struct PagedReaderView: View {
         return (neighbor, forward ? .start(settings.direction) : .end(settings.direction))
     }
 
-    /// How far the neighbor toward `side` sits from the current spread so
-    /// their pictures touch (MangaCore `PageSwipe.pitch(toward:current:neighbor:)`).
+    /// How far the neighbor toward `side` sits from the current spread:
+    /// pictures touching where art meets art on the facing edges, else a
+    /// screen apart, keeping the space beside each (`PageSwipe.joins`).
     private func swipePitch(toward side: ScreenDirection) -> Double? {
         guard let current = currentItem, let neighbor = swipeNeighbor(toward: side),
               container.width > 0 else { return nil }
+        let back: ScreenDirection = side == .right ? .left : .right
+        let key = SwipeJoins.Key(current: current, neighbor: neighbor.item)
+        let measured = PageSwipe.joins(currentEdgeBlank: edgeIsBlank(current, side: side),
+                                       neighborEdgeBlank: edgeIsBlank(neighbor.item, side: back))
+        // A test's held swipe has no slide to keep steady: it shows the
+        // decision once the pages are measured.
+        let joins = UITestingSeed.swipeHold == nil ? swipeJoins.decided[key, default: measured] : measured
+        swipeJoins.decided[key] = joins
+        guard joins else {
+            return PageSwipe.pitch(width: Double(container.width))
+        }
         return PageSwipe.pitch(toward: side, current: drawnSpan(current, viewport: viewport),
                                neighbor: drawnSpan(neighbor.item, viewport: neighbor.viewport))
+    }
+
+    final class SwipeJoins {
+        struct Key: Hashable { var current: PageNeighbor; var neighbor: PageNeighbor }
+        var decided: [Key: Bool] = [:]
+    }
+
+    /// Whether a spread's `side` edge is a blank margin, nil until known.
+    /// The fold of a split wide page and the chapter card (it fills its
+    /// screen) are never blank.
+    private func edgeIsBlank(_ item: PageNeighbor, side: ScreenDirection) -> Bool? {
+        guard case .spread(let spread) = item else { return false }
+        let order = spread.screenOrder(settings.direction)
+        guard let page = side == .right ? order.last : order.first else { return nil }
+        if let half = spread.half, half != (side == .right ? .right : .left) { return false }
+        return session.blankSides(ofPage: page)?.isBlank(side)
     }
 
     /// Where a spread's picture is drawn across the screen, in points from
@@ -361,8 +394,20 @@ struct PagedReaderView: View {
                           size: CGSize) -> some View {
         switch item {
         case .transition(let edge):
+            #if os(iOS)
+            if edge == .end {
+                // The chapter-finished card; its ring plays once the card is
+                // the page on screen, not while it waits beside it.
+                ReaderFinishedCard(session: session, isOnScreen: session.edge == .end)
+                    .frame(width: size.width, height: size.height)
+            } else {
+                ChapterTransitionCard(session: session, edge: edge)
+                    .frame(width: size.width, height: size.height)
+            }
+            #else
             ChapterTransitionCard(session: session, edge: edge)
                 .frame(width: size.width, height: size.height)
+            #endif
         case .spread(let spread):
             SpreadView(session: session, layout: spreadLayout(spread, in: size), images: images(for: size),
                        viewport: viewport, transform: transform, container: size, scale: displayScale,
@@ -1122,20 +1167,20 @@ struct PagedReaderView: View {
             pipeline.prefetch(Array(halfURLs), server: reader.server, targetSize: halves.targetSize,
                               onPixelSize: onSize)
         }
-        guard settings.cropBorders else { return }
+        guard reader.detectsMargins else { return }
         for url in urls where cropTasks[url] == nil {
-            guard let index = byURL[url], reader.crop(ofPage: index) == nil else { continue }
+            guard let index = byURL[url], reader.blankSides(ofPage: index) == nil else { continue }
             if let hit = PageCropCache.shared.cached(url) {
-                reader.reportCrop(hit, forPage: index)
+                reader.reportMargins(hit, forPage: index)
                 continue
             }
             let images = halfURLs.contains(url) ? halves : whole
             cropTasks[url] = Task {
                 defer { cropTasks[url] = nil }
                 guard let page = try? await images.load(url), !Task.isCancelled else { return }
-                let crop = await PageCropCache.shared.crop(for: url, image: page.cgImage)
+                let margins = await PageCropCache.shared.margins(for: url, image: page.cgImage)
                 guard reader.chapter.id == chapterID else { return }
-                reader.reportCrop(crop, forPage: index)
+                reader.reportMargins(margins, forPage: index)
             }
         }
     }
@@ -1493,10 +1538,15 @@ private struct PageImageView: View {
         }
     }
 
+    /// Finds the page's margins. With Crop Borders on the page waits for
+    /// them; otherwise (only the swipe's blank sides need them) it doesn't.
     private func detectCrop(_ url: URL, _ page: LoadedImage) async {
-        guard session.settings.cropBorders, session.crop(ofPage: index) == nil else { return }
-        let crop = await PageCropCache.shared.crop(for: url, image: page.cgImage)
-        session.reportCrop(crop, forPage: index)
+        guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
+        let session = session, index = index
+        let find = Task {
+            session.reportMargins(await PageCropCache.shared.margins(for: url, image: page.cgImage), forPage: index)
+        }
+        if session.settings.cropBorders { await find.value }
     }
 }
 
@@ -1521,7 +1571,8 @@ struct PageFailureCard: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
+                .fullTextWraps(3)
+                .fullTextMenu(message)
             #if os(tvOS)
             pill
                 // Select presses it, so VoiceOver calls it a button.
@@ -1679,6 +1730,9 @@ struct ChapterTransitionCard: View {
     #if os(tvOS)
     private static let inset: CGFloat = 80
     private static let margin: CGFloat = 120
+    /// The 。 ring at TV distance: the iPhone's 40 pt, scaled as the TV's
+    /// type is (about 1.6 times).
+    private static let ringDiameter: CGFloat = 64
     #else
     private static let inset: CGFloat = Space.xxl
     private static let margin: CGFloat = Space.xl
@@ -1689,12 +1743,23 @@ struct ChapterTransitionCard: View {
         let forwardKey = session.settings.direction == .rightToLeft ? "left" : "right"
         let backKey = session.settings.direction == .rightToLeft ? "right" : "left"
         VStack(spacing: 28) {
+            #if os(tvOS)
+            // Apple TV: the same 。 ring and motion as the iPhone and iPad
+            // card at the end of a chapter (dots), or ticks after the last
+            // one (John, 2026-12-13). No haptic on a TV.
+            if edge == .end {
+                CompletionRing(kind: other == nil ? .series : .chapter,
+                               diameter: Self.ringDiameter,
+                               isActive: session.edge == .end)
+            }
+            #endif
             Text(edge == .end ? "Finished" : "Current")
                 .font(.headline)
                 .foregroundStyle(.secondary)
             Text(session.chapter.title)
                 .font(.title2)
-                .lineLimit(2)
+                .fullTextWraps(2)
+                .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
             if let other {
                 Text(edge == .end ? "Next" : "Previous")
@@ -1702,7 +1767,8 @@ struct ChapterTransitionCard: View {
                     .foregroundStyle(.secondary)
                 Text(other.title)
                     .font(.title2)
-                    .lineLimit(2)
+                    .fullTextWraps(2)
+                    .fullTextMenu(other.title)
                     .accessibilityIdentifier("reader.transition.target")
                 // Leaving (or coming back to) the picked release.
                 if edge == .end, let note = session.releaseNote {

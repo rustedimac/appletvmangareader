@@ -32,6 +32,12 @@ final class BookmarksUITests: XCTestCase {
 
     /// Moves focus by geometry until `target` has it, then clicks.
     private func choose(_ target: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        moveFocus(to: target, file: file, line: line)
+        remote.press(.select)
+    }
+
+    /// Moves focus by geometry until `target` has it, without clicking.
+    private func moveFocus(to target: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(target.waitForExistence(timeout: 8), "\(target) missing", file: file, line: line)
         var stuck = false
         for _ in 0..<25 {
@@ -53,7 +59,6 @@ final class BookmarksUITests: XCTestCase {
             stuck = vertical && !stuck && focused.frame == a
         }
         XCTAssertTrue(isFocused(target), "Couldn't focus \(target). Focus: \(focusedDescription())", file: file, line: line)
-        remote.press(.select)
     }
 
     private func launchReader() {
@@ -125,21 +130,18 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").exists)
     }
 
-    /// A note from the reader menu header: Menu closes the editor (and
-    /// its keyboard) without closing the options behind it.
-    func testReaderMenuNoteKeepsTheOptionsOpen() {
+    /// Apple TV doesn't add or edit notes (John, 2026-12-08): the reader
+    /// menu has no note button in its header or beside its bookmarks.
+    func testReaderMenuHasNoNoteButtons() {
         launchReader()
         openMenu()
         let bookmark = element("reader.menu.bookmark")
         choose(bookmark)
         wait(bookmark, "value == 'on'")
-        choose(element("reader.menu.bookmarkNote"))
-        let field = element("bookmarkNote.field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "No note editor")
-        XCTAssertGreaterThan(field.frame.width, 400, "Note field is \(field.frame.width) pt wide")
-        remote.press(.menu)
-        wait(field, "exists == false")
-        XCTAssertTrue(element("reader.menu").exists, "Menu closed the options too")
+        XCTAssertFalse(element("reader.menu.bookmarkNote").exists, "Header still has a note button")
+        choose(element("reader.menu.tab.bookmarks"))
+        XCTAssertTrue(element("reader.menu.bookmark.demo-1.0").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("reader.menu.bookmarkNote.demo-1.0").exists, "Bookmark row still has a note button")
     }
 
     func testBookmarkInAnotherChapterOpensThatChapter() {
@@ -195,19 +197,31 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").waitForExistence(timeout: 5))
     }
 
-    /// The note button opens an editor with a full-width field that takes
-    /// focus (in a tvOS sheet the settings page's form column was 0 pt
-    /// wide and couldn't be typed in).
-    func testBookmarkNoteEditorOpensWithAWideField() {
-        launchLibrary(tab: "bookmarks")
-        let note = element("bookmark.note.1-2.4")
-        XCTAssertTrue(note.waitForExistence(timeout: 15))
-        choose(note)
-        let field = element("bookmarkNote.field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "No note editor")
-        XCTAssertGreaterThan(field.frame.width, 400, "Note field is \(field.frame.width) pt wide")
-        // The field is the only control, so it holds focus.
-        wait(field, "hasFocus == true")
+    /// Apple TV shows notes read-only (John, 2026-12-08): no note button,
+    /// so Down from the search box lands on the bookmark itself, and the
+    /// focused row grows to show the whole note.
+    func testBookmarkNotesAreReadOnlyAndWholeWhenFocused() {
+        launchLibrary(tab: "bookmarks", extra: ["-demoBookmarkNote"])
+        let row = element("bookmark.1-2.4")
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        XCTAssertFalse(element("bookmark.note.1-2.4").exists, "Bookmark row still has a note button")
+        XCTAssertTrue(row.label.contains("ending here"), "Row label doesn't carry the note: \(row.label)")
+        // Series 2 has the newest bookmark, so its group comes first.
+        let first = element("bookmark.2-1.0")
+        moveFocus(to: element("bookmarks.search"))
+        remote.press(.down)
+        wait(first, "hasFocus == true")
+        remote.press(.down)
+        wait(row, "hasFocus == true")
+        Thread.sleep(forTimeInterval: 0.6)
+        let focusedHeight = row.frame.height
+        remote.press(.up)
+        wait(first, "hasFocus == true")
+        // Unfocused, the note is two lines again; focused it was taller.
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertGreaterThan(focusedHeight, row.frame.height + 40,
+                             "Focused row (\(focusedHeight) pt) isn't taller than unfocused (\(row.frame.height) pt)")
+        XCTAssertGreaterThan(row.frame.minY, first.frame.maxY, "Rows overlap")
     }
 
     /// Collection opens on Favorites; its Bookmarks section tab switches
@@ -260,6 +274,16 @@ final class BookmarksUITests: XCTestCase {
     /// Most Read to the calendar's days, past Genres and Tags; a day opens
     /// what was read on it, each title opening its series. -demoHistory
     /// reads series 1 and then 2 today.
+    /// With the feature gate locked (only a test can lock it), Reading
+    /// Patterns isn't drawn and the rest of Stats is.
+    func testStatsPatternsHideWhenLocked() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-featureGate", "locked"])
+        XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 15), "Stats didn't load")
+        XCTAssertFalse(element("stats.weekdays").exists, "Reading Patterns shows while locked")
+        XCTAssertFalse(element("stats.authors").exists, "Authors shows while locked")
+        XCTAssertFalse(element("stats.reading").exists, "The Reading tile shows while locked")
+    }
+
     func testStatsRangeAndDayOpen() {
         launchLibrary(tab: "stats", extra: ["-demoHistory"])
         let week = element("stats.range.week")
@@ -275,6 +299,18 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("stats.facet.tag.demo").exists, "Demo isn't under Tags")
         XCTAssertLessThan(element("stats.mostRead").frame.maxY, element("stats.genres").frame.minY,
                           "Genres should be under Most Read")
+        // Reading Patterns under them: the demo reading is at 9 and 12.
+        let weekdays = element("stats.weekdays"), dayParts = element("stats.dayParts")
+        XCTAssertTrue(weekdays.exists, "No Days of the Week under Genres")
+        XCTAssertLessThan(element("stats.genres").frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
+        XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
+        // What You Read under them: one server and one format, so only Authors.
+        let authors = element("stats.authors")
+        XCTAssertTrue(authors.exists, "No Authors under Reading Patterns")
+        XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
+        XCTAssertFalse(element("stats.formats").exists, "Formats shows with one format")
+        XCTAssertFalse(element("stats.servers").exists, "Servers shows with one server")
+        XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         choose(week)
         wait(week, "isSelected == true")
 
@@ -311,6 +347,68 @@ final class BookmarksUITests: XCTestCase {
         attachScreenshot("stats-day")
         choose(first)
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "The title didn't open its series")
+    }
+
+    /// Reading goals (FAV-15): with goals set, today's ring and the year's
+    /// bar sit side by side under the first tiles; locked, neither shows.
+    func testStatsGoalsShowWhenSet() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoGoals"])
+        let daily = element("stats.goals.daily"), yearly = element("stats.goals.yearly")
+        XCTAssertTrue(daily.waitForExistence(timeout: 15), "No daily goal card on Stats")
+        XCTAssertTrue(yearly.exists, "No yearly goal card on Stats")
+        XCTAssertEqual(daily.frame.minY, yearly.frame.minY, accuracy: 1, "The goal cards should sit side by side")
+        XCTAssertLessThan(daily.frame.maxY, element("stats.range.week").frame.minY, "Goals should be above the range tabs")
+        attachScreenshot("stats-goals")
+    }
+
+    func testStatsGoalsHideWhenLocked() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoGoals", "-featureGate", "locked"])
+        XCTAssertTrue(element("stats.range.week").waitForExistence(timeout: 15), "Stats didn't load")
+        XCTAssertFalse(element("stats.goals.daily").exists, "The daily goal shows while locked")
+        XCTAssertFalse(element("stats.goals.yearly").exists, "The yearly goal shows while locked")
+    }
+
+    func testReadingGoalsPageOpensFromSettings() {
+        launchLibrary(tab: "settings")
+        let row = element("settings.readingGoals")
+        focus(row, .down, maxPresses: 40)
+        remote.press(.select)
+        XCTAssertTrue(element("goals.daily").waitForExistence(timeout: 10), "Reading Goals didn't open")
+        XCTAssertTrue(element("goals.yearly").exists, "No Yearly Goal row")
+        attachScreenshot("reading-goals")
+    }
+
+    /// Settings > Clear History & Stats: the page opens with its range and
+    /// two switches, Clear asks first, and confirming goes back to Settings.
+    func testClearHistoryAsksFirst() {
+        launchLibrary(tab: "settings", extra: ["-demoHistory"])
+        // Straight down the form: a sideways press in the tab bar would
+        // change tabs.
+        let row = element("settings.clearHistory")
+        focus(row, .down, maxPresses: 40)
+        remote.press(.select)
+        let clear = element("clearHistory.clear")
+        XCTAssertTrue(clear.waitForExistence(timeout: 10), "Clear History & Stats didn't open")
+        XCTAssertTrue(element("clearHistory.range").exists, "No Time Range row")
+        XCTAssertTrue(element("clearHistory.history").exists, "No History List switch")
+        XCTAssertTrue(element("clearHistory.readingTime").exists, "No Reading Time switch")
+        attachScreenshot("clear-history")
+        focus(clear, .down)
+        remote.press(.select)
+        let confirm = element("clearHistory.confirm")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 8), "Clear didn't ask first")
+        attachScreenshot("clear-history-confirm")
+        // The dialog opens on Cancel; where Clear sits beside it is the
+        // system's choice, so try every side.
+        let sides: [XCUIRemote.Button] = [.right, .left, .up, .down]
+        for step in 0..<8 where !isFocused(confirm) {
+            remote.press(sides[step % sides.count])
+            Thread.sleep(forTimeInterval: 0.35)
+        }
+        XCTAssertTrue(isFocused(confirm), "Couldn't focus Clear in the dialog. Focus: \(focusedDescription())")
+        remote.press(.select)
+        wait(clear, "exists == false")
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on Settings after clearing")
     }
 
     /// With History open, coming down from the tab bar lands on the open

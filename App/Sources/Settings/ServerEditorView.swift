@@ -22,6 +22,9 @@ struct ServerEditorView: View {
     @State private var draft = ServerDraft(kavitaMethod: .password)
     @State private var loaded = false
     @State private var test: TestState = .idle
+    /// The newest connection test: an older one finishing late doesn't
+    /// overwrite its result.
+    @State private var testRun = UUID()
     @State private var saving = false
     @State private var saveError: String?
     @State private var confirmingRemove = false
@@ -276,10 +279,10 @@ struct ServerEditorView: View {
                 if let message = draft.validationMessage, !draft.address.isEmpty {
                     SettingsFooter(message)
                 } else if let saveError {
-                    SettingsFooter(saveError).foregroundStyle(.red)
+                    SettingsFooter(saveError).foregroundStyle(AppColor.errorText)
                         .accessibilityIdentifier("serverEditor.error")
                 } else if case .failure(let message) = test {
-                    SettingsFooter(message).foregroundStyle(.red)
+                    SettingsFooter(message).foregroundStyle(AppColor.errorText)
                 } else if case .success(let message) = test {
                     SettingsFooter(message)
                 }
@@ -318,8 +321,8 @@ struct ServerEditorView: View {
         switch test {
         case .idle: EmptyView()
         case .running: ProgressView()
-        case .success: Image(panelName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failure: Image(panelName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .success: Image(panelName: "checkmark.circle.fill").foregroundStyle(AppColor.successText)
+        case .failure: Image(panelName: "xmark.octagon.fill").foregroundStyle(AppColor.errorText)
         }
     }
 
@@ -451,14 +454,15 @@ struct ServerEditorView: View {
     @ViewBuilder private var folderPickerSection: some View {
         Section {
             if let url = draft.resolvedURL, draft.isLocalFolder {
-                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader Folder" : url.lastPathComponent
+                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "\(AppName.written) Folder" : url.lastPathComponent
                 // One element read as the name: the folder symbol's own
                 // label ("Move") isn't read.
                 Label(folderName, panelImage: "folder")
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(folderName)
+                    .accessibilityLabel(AppName.spoken(folderName))
                     .accessibilityIdentifier("serverEditor.folderName")
+                    .fullTextMenu(folderName)
             }
             Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
                 .accessibilityIdentifier("serverEditor.chooseFolder")
@@ -498,7 +502,7 @@ struct ServerEditorView: View {
     private var folderFooter: String {
         if let folderPickError { return folderPickError }
         if draft.resolvedURL == LocalFolderAccess.onThisDeviceURL {
-            return "Put books in Files → On My \(Platform.deviceName) → Manga Reader, or drag them there from a computer in Finder. Each folder becomes a library or a series."
+            return "Put books in Files → On My \(Platform.deviceName) → \(AppName.written), or drag them there from a computer in Finder. Each folder becomes a library or a series."
         }
         if draft.isLocalFolder {
             return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."
@@ -631,6 +635,8 @@ struct ServerEditorView: View {
         }
         guard let config = draft.config(id: serverID) else { return }
         let draft = self.draft
+        let run = UUID()
+        testRun = run
         test = .running
         Task {
             do {
@@ -639,11 +645,12 @@ struct ServerEditorView: View {
                 if let user = await model.suwayomiUser(config, credential: credential) {
                     message += ". Signed in as \(user), with progress of your own."
                 }
-                guard draft == self.draft else { return } // Edited meanwhile.
+                guard draft == self.draft, run == testRun else { return } // Edited or tested again meanwhile.
                 resolvedCredential = credential
                 test = .success(message)
                 loadCategories()
             } catch {
+                guard run == testRun else { return }
                 test = .failure(ConnectionErrorMessage.describe(error, kind: config.kind, url: config.baseURL,
                                                                 password: draft.needsKavitaSignIn))
             }

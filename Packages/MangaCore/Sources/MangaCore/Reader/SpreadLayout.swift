@@ -144,16 +144,3 @@ public struct SpreadLayout: Hashable, Sendable {
         return page < 0 ? 0 : spreads.count - 1
     }
 }
-
-/// Decides when a run of pages probably has the wrong parity, so the reader
-/// can fix it without the user noticing. Used for pages whose sizes we only
-/// learn while reading (Suwayomi).
-public enum SpreadHeuristics {
-    /// If the chapter's first page is wide (a color spread as the opener),
-    /// it is not a cover, so the first page should not stand alone by itself
-    /// beyond being wide. Returns the recommended `firstPageAlone` value.
-    public static func recommendedFirstPageAlone(sizes: [PageSize?], userDefault: Bool) -> Bool {
-        if let first = sizes.first, let size = first, size.isWide { return false }
-        return userDefault
-    }
-}

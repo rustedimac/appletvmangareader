@@ -45,6 +45,9 @@ final class ShortcutRouter {
     /// built from local data hide a server whose gate hasn't loaded).
     func readyModel() async throws -> AppModel {
         guard let model else { throw ShortcutError.notReady }
+        // After the app went to the background a PIN profile waits behind
+        // "Who's reading?": Siri says nothing about its series until then.
+        guard !model.shortcutsLocked else { throw ShortcutError.locked }
         await model.refreshHiddenSeries()
         return model
     }
@@ -66,15 +69,24 @@ struct ShortcutCommand: Equatable {
 
 enum ShortcutError: Error, CustomLocalizedStringResourceConvertible {
     case notReady
+    case locked
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .notReady: "Manga Reader is still starting. Try again in a moment."
+        case .notReady: "\(AppName.spoken) is still starting. Try again in a moment."
+        case .locked: "Pick who's reading in \(AppName.spoken) first."
         }
     }
 }
 
 extension AppModel {
+    /// The active profile asks for the parental PIN before it opens, so
+    /// Siri lists and says none of its series.
+    var shortcutsLocked: Bool { needsPINToOpen(activeProfile.id) }
+
+    /// Favorites Siri may name: never a Blurred one (it asks for the PIN).
+    var speakableFavorites: [Favorite] { favorites.filter { !isBlurred($0.series) } }
+
     /// What "Continue reading" opens for the active profile.
     var continueTarget: ContinueTarget? {
         let profile = activeProfile.id

@@ -15,6 +15,10 @@ struct IPadTabItem: Identifiable {
 /// buttons with the symbol over the name; Search is its own circle, as on
 /// iPhone. The selected tab gets a tinted platter.
 ///
+/// Tapping the tab that's already selected does what the iPhone's tab bar
+/// does: back to the tab's first screen, then to the top (`onReselect`,
+/// John 2026-12-04).
+///
 /// It floats over the content: every tab gets a bottom safe-area inset of
 /// `IPadTabMenuMetrics.clearance`, so the end of every page scrolls
 /// clear of it.
@@ -22,6 +26,8 @@ struct IPadTabMenu: View {
     let items: [IPadTabItem]
     let search: IPadTabItem
     @Binding var selection: String
+    /// The selected tab's button tapped again.
+    var onReselect: (String) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: IPadTabMenuMetrics.groupGap) {
@@ -35,15 +41,18 @@ struct IPadTabMenu: View {
         HStack(spacing: 0) { ForEach(items) { item in button(item) } }
         .padding(IPadTabMenuMetrics.inset)
         .glassChrome(in: RoundedRectangle(cornerRadius: IPadTabMenuMetrics.groupRadius, style: .continuous))
-        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ipadMenu.tabs")
+    }
+
+    private func open(_ value: String) {
+        if value == selection { onReselect(value) } else { selection = value }
     }
 
     private func button(_ item: IPadTabItem) -> some View {
         let selected = item.value == selection
         return Button {
-            selection = item.value
+            open(item.value)
         } label: {
             VStack(spacing: IPadTabMenuMetrics.iconGap) {
                 Image(panelName: item.systemImage)
@@ -54,7 +63,7 @@ struct IPadTabMenu: View {
                     }
                 Text(item.title)
                     .font(.caption.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: fixed label
             }
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .frame(width: IPadTabMenuMetrics.itemWidth, height: IPadTabMenuMetrics.itemHeight)
@@ -76,7 +85,7 @@ struct IPadTabMenu: View {
     private var searchButton: some View {
         let selected = search.value == selection
         return Button {
-            selection = search.value
+            open(search.value)
         } label: {
             Image(panelName: search.systemImage)
                 .font(.system(size: IPadTabMenuMetrics.iconSize, weight: .medium))
@@ -86,7 +95,6 @@ struct IPadTabMenu: View {
         }
         .buttonStyle(.plain)
         .glassChrome(in: Circle())
-        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityLabel(search.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("ipadMenu.tab.\(search.value)")

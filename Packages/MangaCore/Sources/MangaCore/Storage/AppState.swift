@@ -12,10 +12,13 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
     public var unreadChapters: Int?
     /// When `latestChapterAt` and `unreadChapters` were last refreshed.
     public var refreshedAt: Date?
+    /// Authors, genres, tags, language, status and ratings as of the last
+    /// refresh, for smart lists. Nil until the series detail first loads.
+    public var facts: SeriesFacts?
 
     public var id: SeriesRef { series.ref }
 
-    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt }
+    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts }
 
     /// A favorite saved without a date (or with one this build can't read)
     /// is kept and sorts as the oldest.
@@ -26,15 +29,17 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
         latestChapterAt = c.tolerant(.latestChapterAt)
         unreadChapters = c.tolerant(.unreadChapters)
         refreshedAt = c.tolerant(.refreshedAt)
+        facts = c.tolerant(.facts)
     }
 
     public init(series: SeriesSummary, addedAt: Date = Date(), latestChapterAt: Date? = nil,
-                unreadChapters: Int? = nil, refreshedAt: Date? = nil) {
+                unreadChapters: Int? = nil, refreshedAt: Date? = nil, facts: SeriesFacts? = nil) {
         self.series = series
         self.addedAt = addedAt
         self.latestChapterAt = latestChapterAt
         self.unreadChapters = unreadChapters
         self.refreshedAt = refreshedAt
+        self.facts = facts
     }
 }
 
@@ -151,6 +156,11 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Search's recent list, its off switch and By Server or Merged
     /// results (`SearchPreferences`). Nil until changed.
     public var search: SearchPreferences? = nil
+    /// The profile's own lists of series (Collection > Lists, see
+    /// `ReadingLists`). Nil until the first list is made.
+    public var readingLists: ReadingLists? = nil
+    /// Reading goals the profile set (Collection > Stats); nil = none.
+    public var goals: ReadingGoals? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -180,7 +190,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity, releases, search
+             contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals
     }
 
     // State saved by older versions lacks the newer fields.
@@ -211,6 +221,10 @@ public struct ProfileData: Codable, Hashable, Sendable {
         releases = c.tolerant(.releases)
         // A shape this build can't read costs the recent list, never the profile.
         search = c.tolerant(.search)
+        // A list this build can't read costs that list, never the profile.
+        readingLists = c.tolerant(.readingLists)
+        // Goals this build can't read are off, never the profile.
+        goals = c.tolerant(.goals)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -233,6 +247,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(activity, forKey: .activity)
         try c.encodeIfPresent(releases, forKey: .releases)
         try c.encodeIfPresent(search, forKey: .search)
+        try c.encodeIfPresent(readingLists, forKey: .readingLists)
+        try c.encodeIfPresent(goals, forKey: .goals)
     }
 }
 
@@ -430,6 +446,10 @@ public struct AppState: Codable, Hashable, Sendable {
                 releases.fillsGapsOverrides = releases.fillsGapsOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.releases = releases.isEmpty ? nil : releases
             }
+            if var lists = data.readingLists {
+                lists.removeServer(id)
+                data.readingLists = lists.isEmpty ? nil : lists
+            }
             // Time already read stays in the stats; only its History choices go.
             if var activity = data.activity {
                 activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
@@ -536,6 +556,15 @@ public struct AppState: Codable, Hashable, Sendable {
         mutateData(profile) { data in
             data.favorites.removeAll { $0.series.ref == series.ref }
             if favorite { data.favorites.append(Favorite(series: series, addedAt: now)) }
+        }
+    }
+
+    /// Undo for removing a favorite: it comes back exactly as it was
+    /// (date favorited and sort details included).
+    public mutating func restoreFavorite(_ favorite: Favorite, profile: UUID) {
+        mutateData(profile) { data in
+            data.favorites.removeAll { $0.series.ref == favorite.series.ref }
+            data.favorites.append(favorite)
         }
     }
 
@@ -765,7 +794,14 @@ public struct AppState: Codable, Hashable, Sendable {
     /// profile's own), plus that server's library and category levels.
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
         let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
-        return base.withCategories(rules.levels(server: server))
+        return base.withCategories(rules.levels(server: server, under: base))
+    }
+
+    /// The Top Shelf's filter for one server: the profile's, made Top Shelf
+    /// safe, with every Adult library or category hidden whoever is active.
+    public func topShelfFilter(profile: UUID, server: UUID) -> ContentFilter {
+        TopShelfSafety.filter(contentFilter(profile: profile, server: server),
+                              adultCategoryIDs: rules.adultCategoryIDs(server: server))
     }
 
     public func requiresPINToOpen(profile: UUID) -> Bool {

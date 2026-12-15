@@ -47,8 +47,9 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(element("search.recent.Lantern").waitForExistence(timeout: 5), "the search wasn't kept as recent")
     }
 
-    /// Recents show only while the field is selected and empty; swipe left
-    /// removes one, Clear All the rest.
+    /// Recents show once the field is selected and empty, not before; swipe
+    /// left removes one, Clear All the rest. iPad lets go of the field on
+    /// the first touch below it: the list stays and the touch still lands.
     func testRecentsRemoveBySwipeAndClearAll() {
         launch(seed: "searchRecents")
         let field = app.searchFields.firstMatch
@@ -65,11 +66,40 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(lantern.waitForNonExistence(timeout: 5), "swipe left didn't remove the entry")
 
         element("search.clearRecents").tap()
+        // An alert's button is listed twice: take the first.
+        let confirm = app.alerts.buttons["search.confirmClearRecents"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(slow: 5), "Clear All didn't ask first")
+        confirm.tap()
         XCTAssertTrue(element("search.recent.Romance").waitForNonExistence(timeout: 5), "Clear All left an entry")
         XCTAssertTrue(element("search.hint").waitForExistence(timeout: 5), "the hint didn't come back")
     }
 
-    /// A recent search picked runs it again.
+    /// Operators (SRC-03): typing a field's value offers it as a filter,
+    /// picking it writes it into the box, and Return runs the query.
+    func testOperatorSuggestionWritesTheFilter() {
+        launch()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Chronicles genre:myst")
+        let mystery = element("search.operator.genre:Mystery")
+        XCTAssertTrue(mystery.waitForExistence(timeout: 15), "no genre value offered:\n\(app.debugDescription)")
+        mystery.tap()
+        XCTAssertEqual(field.value as? String, "Chronicles genre:Mystery ")
+        app.typeText("\n")
+        let kavita = app.staticTexts["shelf.search.Demo Kavita"]
+        XCTAssertTrue(kavita.waitForExistence(timeout: 20), "the filtered search showed no results")
+        // Mystery is every third demo series (2, 5, 8 …): every poster shown is one.
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 5))
+        for poster in posters.allElementsBoundByIndex.prefix(8) {
+            let id = Int(poster.identifier.dropFirst("poster.".count)) ?? 0
+            XCTAssertEqual(id % 3, 2, "\(poster.identifier) isn't a Mystery series")
+        }
+    }
+
+    /// A recent search picked runs it again (iPad too, where the pick's
+    /// own touch ends the search first).
     func testPickingARecentSearchShowsItsResults() {
         launch(seed: "searchRecents")
         let field = app.searchFields.firstMatch
@@ -80,5 +110,38 @@ final class SearchFlowUITests: XCTestCase {
         lantern.tap()
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15))
         XCTAssertEqual(field.value as? String, "Lantern")
+    }
+
+    /// Browse > Genres lists the demo servers' genres; one opens its series
+    /// with Sort and Filter, and a sort change keeps the page (plan step 3).
+    func testBrowseGenresOpensAGenreWithSortAndFilter() {
+        launch()
+        let tile = element("browse.tile.genres")
+        XCTAssertTrue(tile.waitForExistence(slow: 10), "no Browse tiles under the search field")
+        tile.tap()
+        let mystery = element("browse.genre.Mystery")
+        XCTAssertTrue(mystery.waitForExistence(slow: 15), "Genres lists no Mystery:\n\(app.debugDescription)")
+        mystery.tap()
+        let sort = element("facet.sort")
+        XCTAssertTrue(sort.waitForExistence(slow: 15), "the genre page has no Sort")
+        XCTAssertTrue(element("facet.filter").exists)
+        sort.tap()
+        app.buttons["Title Z–A"].firstMatch.tap()
+        XCTAssertTrue(element("facet.reset").waitForExistence(slow: 5), "a changed sort offers no Reset")
+    }
+
+    /// Discover under the field: genre chips open their series, Surprise Me
+    /// opens a series page (plan step 4).
+    func testDiscoverChipsAndSurpriseMe() {
+        launch()
+        let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'discover.chip.'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(slow: 15), "Discover shows no genre chips:\n\(app.debugDescription)")
+        chip.tap()
+        XCTAssertTrue(element("facet.sort").waitForExistence(slow: 15), "a chip didn't open its genre page")
+        app.navigationBars.buttons.firstMatch.tap()
+        let surprise = element("discover.surprise")
+        XCTAssertTrue(surprise.waitForExistence(slow: 10))
+        surprise.tap()
+        XCTAssertTrue(element("series.title").waitForExistence(slow: 20), "Surprise Me opened no series")
     }
 }

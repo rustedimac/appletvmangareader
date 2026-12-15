@@ -1,6 +1,7 @@
 import XCTest
 
-/// See All on a Home row's header (John, 2026-12-06): it sits on the
+/// See All on a Home row's header (John, 2026-12-06), only on rows the
+/// servers have more of (2026-12-08): it sits on the
 /// title's line at the trailing screen margin, opens the row as a
 /// full-screen grid that holds more than the row (each demo server has
 /// about 40 Newly Added series, a Home row asks for 20), and Back returns
@@ -18,9 +19,9 @@ final class HomeSeeAllUITests: XCTestCase {
         super.tearDown()
     }
 
-    private func launch() {
+    private func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers"]
+        app.launchArguments = ["-uiTesting", "-demoServers"] + extra
         app.launch()
     }
 
@@ -36,12 +37,51 @@ final class HomeSeeAllUITests: XCTestCase {
         checkSeeAll("landscape")
     }
 
-    func testEveryRowHasSeeAll() {
-        launch()
+    /// Rows the servers have more of get See All; a row that already shows
+    /// every series doesn't (John, 2026-12-08): demo Continue Reading has
+    /// six series per server, all in the row.
+    func testSeeAllOnlyWhenTheRowHasMore() {
+        launch(["-demoContinueReading"])
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(slow: 15))
         for row in ["recentlyUpdated", "newlyAdded"] {
             XCTAssertTrue(app.buttons["shelf.seeAll.\(row)"].exists, "no See All on \(row)")
         }
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].exists, "no Continue Reading row")
+        XCTAssertFalse(app.buttons["shelf.seeAll.continueReading"].exists, "See All on a row that shows everything")
+    }
+
+    /// The switch in See All's top right corner shows the row as a list
+    /// and back, and every See All remembers it (John, 2026-12-08). Home's
+    /// rows stay posters either way.
+    func testLayoutSwitchShowsListAndIsRemembered() {
+        launch()
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 15))
+        app.buttons["shelf.seeAll.newlyAdded"].tap()
+        let layout = app.buttons["homeGrid.layout"]
+        XCTAssertTrue(layout.waitForExistence(slow: 10), "no grid/list switch")
+        // A bar button reads its label, not its value: it names the
+        // layout a tap switches to.
+        XCTAssertEqual(layout.label, "Show as List")
+        let list = app.descendants(matching: .any)["series.list"]
+        XCTAssertFalse(list.exists)
+        // In the top bar, right of the middle.
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(layout.frame.midX, window.midX, "the switch isn't on the right")
+        XCTAssertLessThan(layout.frame.maxY, posters.firstMatch.frame.minY, "the switch isn't above the grid")
+
+        layout.tap()
+        XCTAssertTrue(list.waitForExistence(slow: 10), "List didn't show")
+        XCTAssertEqual(layout.label, "Show as Grid")
+
+        app.backButton().tap()
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 10))
+        XCTAssertFalse(list.exists, "Home's rows turned into a list")
+        app.buttons["shelf.seeAll.recentlyUpdated"].tap()
+        XCTAssertTrue(list.waitForExistence(slow: 10), "another See All didn't remember List")
+        layout.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: list)
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10 * ciSlow), .completed, "Grid didn't come back")
+        XCTAssertEqual(layout.label, "Show as List")
     }
 
     // MARK: Helpers

@@ -1,0 +1,454 @@
+import Foundation
+
+/// A search box query with operators (iPhone and iPad Search, John
+/// 2026-12-07): plain words (all must match), `"phrases"`, `OR`, `NOT` or a
+/// leading `-`, parentheses, `field:value` filters and `is:` states.
+///
+/// Parsing never fails: anything it can't read stays plain words. `AND`,
+/// `OR` and `NOT` count only in capitals, so "Pride and Prejudice" is three
+/// words. A `field:` the app doesn't know stays a word (`Re:Zero`). `-`
+/// negates only at the start of a word (`sci-fi` is one word). NOT binds
+/// tightest, then AND (also the default between words), then OR.
+public struct SearchQuery: Equatable, Sendable {
+    public indirect enum Node: Equatable, Sendable {
+        /// A word or a quoted phrase, looked for in titles and people.
+        case term(String, quoted: Bool)
+        case filter(Field, String, quoted: Bool)
+        case format(ContentFormat)
+        case state(State)
+        case not(Node)
+        case and([Node])
+        case or([Node])
+    }
+
+    public enum Field: String, CaseIterable, Sendable {
+        case title, author, series, genre, tag, server
+
+        /// Other names typed for a field.
+        static let aliases: [String: Field] = [
+            "by": .author, "writer": .author, "artist": .author, "label": .tag,
+        ]
+    }
+
+    /// `is:` values: the profile's own data, and a series' publication status.
+    public enum State: String, CaseIterable, Sendable {
+        case favorite, downloaded, unread, reading, finished, ongoing, completed
+
+        static let aliases: [String: State] = [
+            "favourite": .favorite, "fav": .favorite, "offline": .downloaded,
+            "started": .reading, "inprogress": .reading, "read": .finished, "done": .finished,
+            "complete": .completed, "ended": .completed,
+        ]
+    }
+
+    /// `format:` values (`ext:` and `type:` too).
+    static let formats: [String: ContentFormat] = [
+        "cbz": .images, "cbr": .images, "zip": .images, "images": .images, "image": .images,
+        "folder": .images, "comic": .images, "pdf": .pdf, "epub": .epub, "txt": .text, "text": .text,
+    ]
+
+    /// Field names offered by autocomplete, in order.
+    public static let fieldNames: [String] = ["title:", "author:", "series:", "genre:", "tag:", "format:", "server:", "is:"]
+
+    public let text: String
+    /// Nil when nothing is left to search.
+    public let root: Node?
+
+    public init(_ text: String) {
+        self.text = text
+        var parser = Parser(tokens: Self.tokens(text))
+        root = parser.parse()
+    }
+
+    /// Whether the query uses anything beyond plain words: without
+    /// operators Search sends the text to the servers as it always has.
+    public var usesOperators: Bool {
+        guard let root else { return false }
+        return !Self.isPlain(root)
+    }
+
+    private static func isPlain(_ node: Node) -> Bool {
+        switch node {
+        case .term(_, let quoted): return !quoted
+        case .and(let nodes): return nodes.allSatisfy(isPlain)
+        default: return false
+        }
+    }
+
+    // MARK: What to ask the servers
+
+    /// Text to send to each server's search: the words of each run of
+    /// plain words, each phrase, and each title, author or series value,
+    /// outside NOT. At most `searchLimit`.
+    public var textSearches: [String] {
+        guard let root else { return [] }
+        var out: [String] = []
+        Self.collectText(root, into: &out)
+        var seen = Set<String>()
+        return Array(out.filter { seen.insert(SearchMatch.fold($0)).inserted }.prefix(Self.searchLimit))
+    }
+
+    public static let searchLimit = 4
+
+    private static func collectText(_ node: Node, into out: inout [String]) {
+        switch node {
+        case .term(let text, _): out.append(text)
+        case .filter(let field, let value, _) where [.title, .author, .series].contains(field): out.append(value)
+        case .and(let nodes):
+            var run: [String] = []
+            for child in nodes {
+                if case .term(let text, false) = child {
+                    run.append(text)
+                } else {
+                    if !run.isEmpty { out.append(run.joined(separator: " ")); run = [] }
+                    collectText(child, into: &out)
+                }
+            }
+            if !run.isEmpty { out.append(run.joined(separator: " ")) }
+        case .or(let nodes): nodes.forEach { collectText($0, into: &out) }
+        default: break
+        }
+    }
+
+    /// A server library filter a series has to be checked against: the
+    /// servers' search results don't carry genres, tags or status.
+    public enum Facet: Hashable, Sendable {
+        case genre(String)
+        case status(PublicationStatus)
+
+        public var filter: LibraryFilter {
+            switch self {
+            case .genre(let name): return LibraryFilter(genres: [name])
+            case .status(let status): return LibraryFilter(statuses: [status])
+            }
+        }
+    }
+
+    /// Every genre, tag and status filter in the query (negated ones too:
+    /// they need the same lists). At most `facetLimit`.
+    public var facets: [Facet] {
+        guard let root else { return [] }
+        var out: [Facet] = []
+        Self.collectFacets(root, into: &out)
+        var seen = Set<Facet>()
+        return Array(out.filter { seen.insert($0).inserted }.prefix(Self.facetLimit))
+    }
+
+    public static let facetLimit = 3
+
+    private static func collectFacets(_ node: Node, into out: inout [Facet]) {
+        switch node {
+        case .filter(.genre, let value, _), .filter(.tag, let value, _): out.append(.genre(value))
+        case .state(.ongoing): out.append(.status(.ongoing))
+        case .state(.completed): out.append(.status(.completed))
+        case .not(let child): collectFacets(child, into: &out)
+        case .and(let nodes), .or(let nodes): nodes.forEach { collectFacets($0, into: &out) }
+        default: break
+        }
+    }
+
+    /// Whether some branch can only be answered from the app's own data
+    /// (no text or facet in it): then favorites, series being read and
+    /// downloads are searched too.
+    public var needsLocalSeries: Bool {
+        guard let root else { return false }
+        return !Self.hasSource(root)
+    }
+
+    /// Whether every way to match `node` names text or a facet to fetch.
+    private static func hasSource(_ node: Node) -> Bool {
+        switch node {
+        case .term: return true
+        case .filter(let field, _, _): return field != .server
+        case .state(let state): return state == .ongoing || state == .completed
+        case .format, .not: return false
+        case .and(let nodes): return nodes.contains(where: hasSource)
+        case .or(let nodes): return nodes.allSatisfy(hasSource)
+        }
+    }
+
+    // MARK: Matching
+
+    /// What the app knows about a series beyond its summary. A nil answer
+    /// means it can't tell (a server that can't filter by genre): that
+    /// part is skipped, never counted against the series.
+    public struct Context {
+        /// Whether a server's own search for some text returned the series
+        /// (servers also match genres and alternative titles).
+        public var serverFound: (String, SeriesSummary) -> Bool
+        public var facet: (Facet, SeriesSummary) -> Bool?
+        public var state: (State, SeriesSummary) -> Bool?
+        public var serverName: (SeriesSummary) -> String?
+
+        public init(serverFound: @escaping (String, SeriesSummary) -> Bool = { _, _ in false },
+                    facet: @escaping (Facet, SeriesSummary) -> Bool? = { _, _ in nil },
+                    state: @escaping (State, SeriesSummary) -> Bool? = { _, _ in nil },
+                    serverName: @escaping (SeriesSummary) -> String? = { _ in nil }) {
+            self.serverFound = serverFound
+            self.facet = facet
+            self.state = state
+            self.serverName = serverName
+        }
+    }
+
+    public func matches(_ series: SeriesSummary, context: Context) -> Bool {
+        guard let root else { return false }
+        return Self.evaluate(root, series, context) ?? true
+    }
+
+    /// True, false, or nil when the app can't tell.
+    private static func evaluate(_ node: Node, _ s: SeriesSummary, _ c: Context) -> Bool? {
+        switch node {
+        case .term(let text, let quoted):
+            if quoted { return containsPhrase(s.title, text) || (s.authors ?? []).contains { containsPhrase($0, text) } }
+            return SearchMatch.titleRank(s.title, query: text) != nil
+                || (s.authors ?? []).contains { SearchMatch.nameMatches($0, query: text) }
+                || c.serverFound(text, s)
+        case .filter(let field, let value, let quoted):
+            switch field {
+            case .title, .series:
+                return quoted ? containsPhrase(s.title, value) : SearchMatch.titleRank(s.title, query: value) != nil
+            case .author:
+                return (s.authors ?? []).contains { personMatches($0, value, whole: quoted) }
+            case .genre, .tag:
+                return c.facet(.genre(value), s)
+            case .server:
+                return c.serverName(s).map { SearchMatch.fold($0).contains(SearchMatch.fold(value)) }
+            }
+        case .format(let format):
+            return s.format.map { $0 == format }
+        case .state(let state):
+            switch state {
+            case .ongoing: return c.facet(.status(.ongoing), s)
+            case .completed: return c.facet(.status(.completed), s)
+            default: return c.state(state, s)
+            }
+        case .not(let child):
+            return evaluate(child, s, c).map { !$0 }
+        case .and(let nodes):
+            var result: Bool? = nil
+            for child in nodes {
+                guard let value = evaluate(child, s, c) else { continue }
+                if !value { return false }
+                result = true
+            }
+            return result
+        case .or(let nodes):
+            var known = false
+            for child in nodes {
+                guard let value = evaluate(child, s, c) else { continue }
+                if value { return true }
+                known = true
+            }
+            return known ? false : nil
+        }
+    }
+
+    private static func containsPhrase(_ text: String, _ phrase: String) -> Bool {
+        let p = SearchMatch.fold(phrase)
+        return !p.isEmpty && SearchMatch.fold(text).contains(p)
+    }
+
+    /// "Le Guin, Ursula" and "Ursula Le Guin" are the same person.
+    static func personMatches(_ name: String, _ query: String, whole: Bool) -> Bool {
+        let forms = [name] + reordered(name)
+        return forms.contains { form in
+            whole ? SearchMatch.fold(form) == SearchMatch.fold(query) : SearchMatch.nameMatches(form, query: query)
+        }
+    }
+
+    private static func reordered(_ name: String) -> [String] {
+        let parts = name.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return [] }
+        return ["\(parts[1]) \(parts[0])"]
+    }
+
+    // MARK: Tokens
+
+    enum Token: Equatable {
+        case word(String)
+        case quoted(String)
+        case field(String, String, quoted: Bool)
+        case and, or, not, open, close
+    }
+
+    static func tokens(_ input: String) -> [Token] {
+        let text = input
+            .replacingOccurrences(of: "“", with: "\"").replacingOccurrences(of: "”", with: "\"")
+            .replacingOccurrences(of: "„", with: "\"").replacingOccurrences(of: "‟", with: "\"")
+            .replacingOccurrences(of: "＂", with: "\"")
+        var out: [Token] = []
+        var i = text.startIndex
+
+        func readQuoted() -> String {
+            // `i` is just past the opening quote; an unclosed quote takes
+            // the rest of the text.
+            var value = ""
+            while i < text.endIndex, text[i] != "\"" {
+                value.append(text[i])
+                i = text.index(after: i)
+            }
+            if i < text.endIndex { i = text.index(after: i) }
+            return value
+        }
+
+        while i < text.endIndex {
+            let ch = text[i]
+            if ch.isWhitespace { i = text.index(after: i); continue }
+            if ch == "(" { out.append(.open); i = text.index(after: i); continue }
+            if ch == ")" { out.append(.close); i = text.index(after: i); continue }
+            if ch == "\"" {
+                i = text.index(after: i)
+                let value = readQuoted().trimmingCharacters(in: .whitespaces)
+                if !value.isEmpty { out.append(.quoted(value)) }
+                continue
+            }
+            // A minus starting a word negates it (not in "sci-fi").
+            if ch == "-", text.index(after: i) < text.endIndex {
+                let next = text[text.index(after: i)]
+                if !next.isWhitespace, next != "-" {
+                    out.append(.not)
+                    i = text.index(after: i)
+                    continue
+                }
+            }
+            var word = ""
+            var fieldValue: String?
+            while i < text.endIndex {
+                let c = text[i]
+                if c.isWhitespace || c == "(" || c == ")" { break }
+                if c == "\"" {
+                    // `author:"le guin"`: a quoted value right after a field.
+                    if word.hasSuffix(":"), fieldTarget(String(word.dropLast())) != nil {
+                        i = text.index(after: i)
+                        fieldValue = readQuoted().trimmingCharacters(in: .whitespaces)
+                    }
+                    break
+                }
+                word.append(c)
+                i = text.index(after: i)
+            }
+            if let fieldValue {
+                let name = String(word.dropLast())
+                if fieldValue.isEmpty { continue }
+                out.append(.field(name.lowercased(), fieldValue, quoted: true))
+                continue
+            }
+            switch word {
+            case "AND", "&&": out.append(.and)
+            case "OR", "||": out.append(.or)
+            case "NOT": out.append(.not)
+            default:
+                if let colon = word.firstIndex(of: ":"), colon != word.startIndex {
+                    let name = String(word[..<colon]).lowercased()
+                    let value = String(word[word.index(after: colon)...])
+                    if !value.isEmpty, fieldTarget(name) != nil {
+                        out.append(.field(name, value, quoted: false))
+                        continue
+                    }
+                }
+                // A lone minus or other mark on its own matches nothing useful.
+                if word.contains(where: { $0.isLetter || $0.isNumber }) { out.append(.word(word)) }
+            }
+        }
+        return out
+    }
+
+    /// Whether `name` is a field the parser knows.
+    static func fieldTarget(_ name: String) -> String? {
+        let n = name.lowercased()
+        if n == "is" || n == "format" || n == "ext" || n == "type" { return n }
+        if Field(rawValue: n) != nil || Field.aliases[n] != nil { return n }
+        return nil
+    }
+
+    /// The node for `name:value`, or nil when the value isn't one the
+    /// field takes (then the whole thing is a word).
+    static func leaf(field name: String, value: String, quoted: Bool) -> Node? {
+        switch name {
+        case "is":
+            let v = value.lowercased()
+            return (State(rawValue: v) ?? State.aliases[v]).map(Node.state)
+        case "format", "ext", "type":
+            return formats[value.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))].map(Node.format)
+        default:
+            guard let field = Field(rawValue: name) ?? Field.aliases[name] else { return nil }
+            return .filter(field, value, quoted: quoted)
+        }
+    }
+
+    // MARK: Parser
+
+    struct Parser {
+        let tokens: [Token]
+        var index = 0
+
+        init(tokens: [Token]) { self.tokens = tokens }
+
+        mutating func parse() -> Node? {
+            var nodes: [Node] = []
+            while index < tokens.count {
+                if let node = orExpression() { nodes.append(node) }
+                // A stray `)` at the top level is skipped.
+                if index < tokens.count, tokens[index] == .close { index += 1 }
+            }
+            return Self.combine(nodes, and: true)
+        }
+
+        private var current: Token? { index < tokens.count ? tokens[index] : nil }
+
+        private mutating func orExpression() -> Node? {
+            var branches: [Node] = []
+            while let token = current, token != .close {
+                if token == .or || token == .and { index += 1; continue } // stray operator
+                if let branch = andExpression() { branches.append(branch) }
+                if current == .or { index += 1 } else { break }
+            }
+            return Self.combine(branches, and: false)
+        }
+
+        private mutating func andExpression() -> Node? {
+            var parts: [Node] = []
+            while let token = current, token != .or, token != .close {
+                if token == .and { index += 1; continue }
+                if let part = unary() { parts.append(part) }
+            }
+            return Self.combine(parts, and: true)
+        }
+
+        private mutating func unary() -> Node? {
+            guard let token = current else { return nil }
+            if token == .not {
+                index += 1
+                guard let next = current, next != .or, next != .close, next != .and else { return nil }
+                return unary().map(Node.not)
+            }
+            return primary()
+        }
+
+        private mutating func primary() -> Node? {
+            guard let token = current else { return nil }
+            index += 1
+            switch token {
+            case .open:
+                let inner = orExpression()
+                if current == .close { index += 1 } // an unclosed group ends with the text
+                return inner
+            case .word(let w): return .term(w, quoted: false)
+            case .quoted(let q): return .term(q, quoted: true)
+            case .field(let name, let value, let quoted):
+                if let node = SearchQuery.leaf(field: name, value: value, quoted: quoted) { return node }
+                return .term("\(name):\(value)", quoted: false)
+            case .and, .or, .not, .close: return nil
+            }
+        }
+
+        private static func combine(_ nodes: [Node], and: Bool) -> Node? {
+            switch nodes.count {
+            case 0: return nil
+            case 1: return nodes[0]
+            default: return and ? .and(nodes) : .or(nodes)
+            }
+        }
+    }
+}

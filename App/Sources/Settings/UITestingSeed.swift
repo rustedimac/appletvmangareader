@@ -9,7 +9,9 @@ import MangaCore
 /// - `-uiTestingSeed pins`: parental PIN 1111; "Me" asks for it on open,
 ///   "Kid" doesn't; Horror is hidden (for every profile).
 /// - `-uiTestingSeed blurred`: parental PIN 1111, the Horror genre Blurred
-///   (every fifth demo series) for every profile
+///   and Locked (every fifth demo series) for every profile
+/// - `-uiTestingSeed coverBlurred`: parental PIN 1111, the Horror genre
+///   Blurred (cover only, opens without the PIN) for every profile
 /// - `-uiTestingSeed filtered`: the Horror genre hidden for every profile
 ///   (use with `-demoServers`; Horror is every fifth demo series).
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
@@ -19,8 +21,13 @@ import MangaCore
 /// - `-uiTestingNavigationResetDelay 2`: tabs return to their top screen
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
-/// - `-posterServerLabel onCover|off`: where posters name their server.
+/// - `-posterServerLabel off`: posters don't name their server (Under
+///   Title is the default; the old `onCover` reads as Under Title).
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-demoGoals`: a daily goal of 30 minutes and a yearly goal of 500
+///   chapters for the active profile.
+/// - `-demoPickUpAgain`: two demo series left 70 and 100 days ago, for
+///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
 ///   (series open in the vertical reader).
 /// - `-uiTestingLibrarySort recentlyAdded`: the libraries' default sort
@@ -55,6 +62,10 @@ enum UITestingSeed {
         guard isUITesting else { return nil }
         return value(after: "-uiTestingTab").flatMap(CollectionSection.init(rawValue:))
     }
+
+    /// Camera Look Up opens on the demo's code-drawn Japanese page in place
+    /// of a photo (`-cameraLookUpSample`): the simulator has no camera.
+    static var cameraLookUpSample: Bool { isUITesting && arguments.contains("-cameraLookUpSample") }
 
     static var navigationResetDelay: Duration? {
         guard isUITesting, let raw = value(after: "-uiTestingNavigationResetDelay"),
@@ -102,6 +113,8 @@ enum UITestingSeed {
             if let me = s.profiles.first { s.setRequiresPINToOpen(true, profile: me.id) }
         case "blurred":
             s.setContentRules(ContentRules(filter: ContentFilter(blurredGenres: ["Horror"])))
+        case "coverBlurred":
+            s.setContentRules(ContentRules(filter: ContentFilter(mildGenres: ["Horror": .coverBlurred])))
         case "filtered":
             s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
         case "onlyMe":
@@ -149,7 +162,7 @@ enum UITestingSeed {
     static func seedPINs(_ state: AppState, into pins: PINStore) {
         guard isUITesting else { return }
         switch value(after: "-uiTestingSeed") {
-        case "pins", "blurred": pins.setParentalPIN("1111")
+        case "pins", "blurred", "coverBlurred": pins.setParentalPIN("1111")
         case "buttonPIN": pins.setParentalPIN(buttonPIN, kind: .buttons)
         default: break
         }

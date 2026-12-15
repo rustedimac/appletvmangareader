@@ -89,13 +89,16 @@ Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).
 Since chapter navigation (2026-12-03): a click of Down (never a swipe) opens
 the drawer on Contents with the current chapter focused, like page
 thumbnails in the page reader; controller L1 / R1 go to the previous / next
-chapter of the book. The live map is in docs/CONTROLS.md.
+chapter of the book. Since picture zoom (2026-12-12): holding Select on a
+page with a picture zooms it (clicks step the zoom, left/right pick other
+pictures, Back returns); on other pages Select still does nothing. The live
+map is in docs/CONTROLS.md.
 
 ### 1.5 Inside the reader options and page scrubber
 
 | Input | Reader options (drawer) | Page scrubber ("Pages" button, #35) |
 | --- | --- | --- |
-| Arrows | Move focus; tabs Settings / Chapters / Bookmarks (#59 restyles them) | Left/right: next thumbnail. Up/down: jump 10 pages |
+| Arrows | Move focus; tabs Settings / Chapters / Bookmarks (#59 restyles them) | Left/right: next thumbnail. Up/down: jump 10 pages. Hold up/down: keep jumping 10 (faster after 3 s); hold left/right: page by page, then 10 at a time after 3 s |
 | Click | Pick option / button | Jump to that page and close |
 | Play/Pause | Close | Close |
 | Back | Close the drawer (when it works) | **Closes everything**, not back to the drawer (`isMenuPresented = false` drops both) |

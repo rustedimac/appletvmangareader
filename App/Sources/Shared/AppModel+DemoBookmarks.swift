@@ -14,6 +14,8 @@ extension AppModel {
     /// | 4 Meadow Chronicles 4  | 2nd       | newest  | never     | 6      |
     ///
     /// Bookmarks: series 1, Chapter 2, page 5; series 2, Chapter 1, page 1.
+    /// With `-demoBookmarkNote` the first one also carries a note long
+    /// enough to wrap past two lines on Apple TV, for the read-only note tests.
     func installDemoFavoritesAndBookmarks() {
         guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
         let profile = activeProfile.id
@@ -43,9 +45,47 @@ extension AppModel {
             s.recordProgress(summary(3).ref, chapterID: "3-1", page: 3, completed: false, profile: profile,
                              now: base.addingTimeInterval(20 * 86_400))
             s.setBookmark(Bookmark(series: summary(1), chapterID: "1-2", chapterTitle: "Chapter 2", chapterNumber: 2,
-                                   page: 4, createdAt: base), true, profile: profile)
+                                   page: 4, createdAt: base,
+                                   note: ProcessInfo.processInfo.arguments.contains("-demoBookmarkNote") ? Self.demoBookmarkNote : ""),
+                          true, profile: profile)
             s.setBookmark(Bookmark(series: summary(2), chapterID: "2-1", chapterTitle: "Chapter 1", chapterNumber: 1,
                                    page: 0, createdAt: base.addingTimeInterval(60)), true, profile: profile)
         }
     }
+
+    /// With `-demoServers -demoLists`, makes two lists from "Demo Kavita"
+    /// series for UI tests and screenshots: "Weekend Reads" (series 2, 5
+    /// and 1, in that order; 5 is not a favorite) and "Try Next" (series 6),
+    /// and the smart list "Long Unread" (favorites with 5 or more unread
+    /// chapters: series 4 and 3 with `-demoFavorites`, newest favorite first).
+    func installDemoLists() {
+        guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
+        let profile = activeProfile.id
+        let base = Date(timeIntervalSince1970: 1_750_000_000)
+        func summary(_ n: Int) -> SeriesSummary {
+            SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
+                          title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+        }
+        update { s in
+            guard let weekend = s.createReadingList(named: "Weekend Reads", profile: profile, now: base),
+                  let next = s.createReadingList(named: "Try Next", profile: profile, now: base.addingTimeInterval(60))
+            else { return }
+            for (i, n) in [2, 5, 1].enumerated() {
+                s.setSeries(summary(n), inReadingList: weekend.id, true, profile: profile,
+                            now: base.addingTimeInterval(Double(i + 1) * 3600))
+            }
+            s.setSeries(summary(6), inReadingList: next.id, true, profile: profile, now: base.addingTimeInterval(7200))
+            s.createSmartList(named: "Long Unread",
+                              rules: SmartListRules(rules: [SmartListRule(field: .unread, comparison: .atLeast, number: 5)]),
+                              profile: profile, now: base.addingTimeInterval(120))
+            // List Order, so tests see the order the series were added in.
+            s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: weekend.id, profile: profile)
+        }
+    }
+
+    /// The note `-demoBookmarkNote` puts on the first demo bookmark.
+    static let demoBookmarkNote = "Test note written on iPhone. It runs on well past two lines so the Apple TV row "
+        + "has to grow to show all of it when the row is focused, and stay at two lines when it isn't. "
+        + "A third sentence makes sure of that even on the widest screen, since a row there fits about a "
+        + "hundred characters a line. The full text should read to the last word, ending here."
 }

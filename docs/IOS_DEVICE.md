@@ -56,4 +56,7 @@ because the app is updated in place, not removed.
 
 Servers on your home network: the first time the app connects, iOS asks to
 allow **Local Network** access. Allow it, or Settings > Privacy & Security
-> Local Network > Manga Reader.
+> Local Network > ato。Reader.
+
+UI tests on a connected device, without touching the real install: see
+[IOS_DEVICE_TESTING.md](IOS_DEVICE_TESTING.md).

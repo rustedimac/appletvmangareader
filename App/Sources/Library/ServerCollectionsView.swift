@@ -2,27 +2,8 @@ import SwiftUI
 import MangaCore
 
 // Reading lists, collections and smart filters (Kavita), read-only.
-// Library shows a button for each kind the server supports beside its
-// libraries; it opens a grid of that kind's lists. A collection or smart
-// filter opens a series grid; a reading list opens its chapters in order.
-
-/// The Library bar buttons for a server's list kinds. Nothing for servers
-/// without any (Suwayomi, Komga, OPDS, Free Library).
-struct ServerCollectionLinks: View {
-    @Environment(AppModel.self) private var model
-    let server: ServerConfig
-
-    var body: some View {
-        ForEach(model.client(for: server).collectionSupport.kinds, id: \.self) { kind in
-            NavigationLink {
-                ServerCollectionsView(server: server, kind: kind)
-            } label: {
-                Label(kind.title, panelImage: kind.symbolName)
-            }
-            .accessibilityIdentifier("library.collections.\(kind.rawValue)")
-        }
-    }
-}
+// A grid of one kind's lists. A collection or smart filter opens a series
+// grid; a reading list opens its chapters in order.
 
 /// Every list of one kind on a server, as a grid of covers.
 struct ServerCollectionsView: View {
@@ -42,8 +23,9 @@ struct ServerCollectionsView: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 Text("\(kind.title) · \(server.name)")
                     .font(.title3.bold())
-                    .lineLimit(1)
+                    .fullTextWraps(1)
                     .accessibilityIdentifier("collections.title")
+                    .fullTextMenu("\(kind.title) · \(server.name)")
                 if let errorMessage {
                     BrowseMessage(title: "Couldn't load \(kind.title.lowercased())", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }
@@ -138,6 +120,7 @@ private struct CollectionPoster: View {
         .accessibilityLabel(collection.title)
         .accessibilityValue(collection.caption ?? "")
         .accessibilityIdentifier("collection.\(collection.collectionID)")
+        .fullTextMenu(collection.title, collection.caption)
     }
 
     private var cover: some View {
@@ -160,13 +143,13 @@ private struct CollectionPoster: View {
                 .textStyle(width < PosterMetrics.width ? .badge : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
-                .lineLimit(2)
+                .lineLimit(2) // full-text: long-press menu; Apple TV: opens the collection page, whose header wraps
                 .fixedSize(horizontal: false, vertical: true)
             if let caption = collection.caption {
                 Text(caption)
                     .textStyle(.badge)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu; Apple TV: opens the collection page, whose header wraps
             }
         }
         .frame(width: width, alignment: .leading)
@@ -182,22 +165,21 @@ private struct CollectionHeader: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(collection.title)
                 .font(.title3.bold())
-                .lineLimit(2)
+                .fullTextWraps(2)
                 .accessibilityIdentifier("collection.title")
             Text([collection.kind.singularTitle, server.name, collection.caption]
                 .compactMap { $0 }.joined(separator: " · "))
                 .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .fullTextWraps(1)
             if let summary = collection.summary.map(SeriesDetailView.plainText), !summary.isEmpty {
-                Text(summary)
+                ExpandableText(text: summary, collapsedLines: 3, identifier: "collection.summary")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(3)
                     .frame(maxWidth: Size.readableText, alignment: .leading)
-                    .accessibilityIdentifier("collection.summary")
             }
         }
+        .fullTextMenu(collection.title, [collection.kind.singularTitle, server.name, collection.caption].compactMap { $0 }.joined(separator: " · "))
     }
 }
 
@@ -333,11 +315,11 @@ struct ReadingListView: View {
                         .foregroundStyle(.secondary)
                         .frame(minWidth: Size.icon, alignment: .trailing)
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(entry.title).lineLimit(1)
+                        Text(entry.title).fullTextOnFocus(1)
                         Text(entry.seriesTitle)
                             .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .fullTextOnFocus(1)
                         if let progress = entry.progress {
                             TitleProgressBar(fraction: progress)
                                 .frame(maxWidth: 300)
@@ -349,7 +331,7 @@ struct ReadingListView: View {
                         ProgressView()
                     } else if entry.isRead {
                         Image(panelName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(AppColor.successText)
                             .accessibilityHidden(true)
                     }
                 }
@@ -361,6 +343,9 @@ struct ReadingListView: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(entry.isRead ? "read" : entry.progress.map { "\(Int(($0 * 100).rounded())) percent read" } ?? "unread")
             .accessibilityIdentifier("readingList.entry.\(entry.itemID)")
+            // Apple TV: Play/Pause opens the chapter too, like Select.
+            .onPlayButton { open(entry) }
+            .fullTextMenu(entry.title, entry.seriesTitle)
             // A destination link: this screen was pushed with one, and a
             // value link here doesn't reach the stack's SeriesSummary route.
             NavigationLink {
@@ -384,6 +369,7 @@ struct ReadingListView: View {
             .padding(.trailing, -RowCardMetrics.inset)
             #endif
             .accessibilityIdentifier("readingList.series.\(entry.itemID)")
+            .onPlayButton { open(entry) }
         }
         #if os(iOS)
         // Lets the "…" target take the row's height. The row fills its card

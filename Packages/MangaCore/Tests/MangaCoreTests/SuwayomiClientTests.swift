@@ -14,6 +14,15 @@ final class SuwayomiClientTests: XCTestCase {
         client = SuwayomiClient(config: config, username: nil, password: nil, transport: mock)
     }
 
+    /// A partial GraphQL answer (one field failed, the rest decoded) is
+    /// used, not thrown away.
+    func testPartialGraphQLAnswerIsKept() async throws {
+        struct Answer: Decodable { var ok: Int? }
+        mock.on("POST", "api/graphql", body: #"{"data":{"ok":1},"errors":[{"message":"source down"}]}"#)
+        let answer: Answer = try await client.rawGraphQL("{ ok }", variables: [:], client: client.http)
+        XCTAssertEqual(answer.ok, 1)
+    }
+
     func testValidate() async throws {
         mock.onGraphQL("aboutServer", body: #"{"data":{"aboutServer":{"name":"Suwayomi-Server","version":"v2.4.2366"}}}"#)
         let s = try await client.validate()
@@ -29,6 +38,8 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(mock.requests.last?.value(forHTTPHeaderField: "Authorization"), "Basic am9objpwdw==")
         let img = c.imageRequest(URL(string: "http://suwayomi.local:4567/api/v1/manga/1/thumbnail")!)
         XCTAssertEqual(img.value(forHTTPHeaderField: "Authorization"), "Basic am9objpwdw==")
+        let elsewhere = c.imageRequest(URL(string: "https://cdn.example/thumb.jpg")!)
+        XCTAssertNil(elsewhere.value(forHTTPHeaderField: "Authorization"), "the login never goes to another host")
     }
 
     func testGraphQLErrorsSurface() async {
@@ -89,6 +100,19 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(reading.map(\.title), ["A", "B"])
         let updated = try await client.feed(.recentlyUpdated, limit: 1)
         XCTAssertEqual(updated.map(\.title), ["Fresh"])
+    }
+
+    func testContinueReadingSkipsFinishedSeries() async throws {
+        // HOM-10: a series with every chapter read doesn't take a place.
+        mock.onGraphQL("LAST_READ_AT", body: """
+        {"data":{"chapters":{"nodes":[
+          {"lastReadAt":"1732500000","manga":{"id":5,"title":"Done","unreadCount":0,"chapters":{"totalCount":12}}},
+          {"lastReadAt":"1732400000","manga":{"id":6,"title":"Reading","unreadCount":3,"chapters":{"totalCount":12}}},
+          {"lastReadAt":"1732300000","manga":{"id":7,"title":"No Counts"}}
+        ]}}}
+        """)
+        let reading = try await client.feed(.continueReading, limit: 2)
+        XCTAssertEqual(reading.map(\.title), ["Reading", "No Counts"])
     }
 
     func testNewlyAddedQuery() async throws {

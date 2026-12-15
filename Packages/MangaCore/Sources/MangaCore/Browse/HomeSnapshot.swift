@@ -29,6 +29,20 @@ public struct HomeSnapshot: Sendable {
 
     public func isLoaded(_ key: String) -> Bool { loadedKey == key }
 
+    /// Shows rows saved at an earlier launch (`HomeRowsCache`) for `key`,
+    /// as if loaded: no spinner, and the next reload replaces them in place
+    /// server by server like any other rows for the key. Only when nothing
+    /// is shown for `key` yet, so it never covers fresher rows. Returns
+    /// whether they went in.
+    @discardableResult
+    public mutating func restore(_ sections: [HomeServerSection], key: String) -> Bool {
+        guard !sections.isEmpty, self.key != key || self.sections.isEmpty else { return false }
+        self.sections = sections
+        self.key = key
+        loadedKey = key
+        return true
+    }
+
     /// Starts a reload for `key` and the servers in `order`. Rows already
     /// loaded for the same key stay until their server answers again;
     /// rows for another key are dropped right away.
@@ -109,7 +123,11 @@ public struct HomeSnapshot: Sendable {
         } else {
             list.removeAll { $0.ref == series.ref }
             list.insert(entry, at: 0)
-            if list.count > limit { list.removeLast(list.count - limit) }
+            if list.count > limit {
+                list.removeLast(list.count - limit)
+                // The series pushed off the end is still on the server.
+                sections[s].rows[r].hasMore = true
+            }
         }
         sections[s].rows[r].series = list
         return true

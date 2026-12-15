@@ -198,6 +198,27 @@ final class ButtonPINTests: XCTestCase {
         XCTAssertTrue(e.append(.down, at: 5), "a clock that went backwards doesn't block entry")
     }
 
+    /// Back takes back the last press; with nothing in, it changes nothing.
+    func testEntryDeleteLast() {
+        var e = ButtonPINEntry(slots: 6)
+        e.deleteLast()
+        XCTAssertEqual(e.count, 0)
+        XCTAssertTrue(e.append(.up, at: 10))
+        XCTAssertTrue(e.append(.left, at: 10.5))
+        e.deleteLast()
+        XCTAssertEqual(e.sequence, "U")
+        XCTAssertTrue(e.append(.down, at: 10.52), "the press after Back isn't a bounce")
+        XCTAssertEqual(e.sequence, "UD")
+    }
+
+    func testDigitEntryDeleteLast() {
+        var e = PINEntry()
+        e.deleteLast()
+        e.append(4); e.append(8)
+        e.deleteLast()
+        XCTAssertEqual(e.digits, "4")
+    }
+
     func testEntrySlotsAreBounded() {
         XCTAssertEqual(ButtonPINEntry(slots: 0).slots, 1)
         XCTAssertEqual(ButtonPINEntry(slots: 99).slots, 10)

@@ -188,6 +188,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         var detail = SeriesDetail(summary: head, synopsis: info?.summary, authors: authors, genres: genres,
                                   status: nil, chapters: chapters)
         detail.latestChapterAt = chapters.compactMap(\.updatedAt).max()
+        detail.tags = info?.tags
+        detail.ageRating = info?.ageRating
         return detail
     }
 
@@ -195,6 +197,15 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         guard let id = FolderItemID(seriesID) else { throw MangaError.notFound }
         let chapters = try await chapters(of: try await findSeries(id))
         return SeriesCount(chapters: chapters)
+    }
+
+    /// Read in ranges, like series covers (`firstPage(of:version:)`), so
+    /// a grid of remote books never downloads them whole; PDFs and EPUBs
+    /// get their covers too.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard FolderItemID(chapter.id) != nil, chapter.format != .text else { return nil }
+        let version = chapter.updatedAt.map { String(Int($0.timeIntervalSince1970)) }
+        return FolderURL.chapterCover(server: config.id, chapterID: chapter.id, version: version)
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
@@ -423,7 +434,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         return ordered.enumerated().map { index, entry in
             Chapter(id: entry.item.id.rawValue, seriesRef: ref, title: entry.title, number: Double(index + 1),
                     pageCount: 0, updatedAt: entry.item.modified, format: entry.item.format,
-                    group: entry.group, chapterNumber: entry.parsed.releaseNumber)
+                    group: entry.group, chapterNumber: entry.parsed.releaseNumber,
+                    volume: entry.parsed.isSpecial ? nil : entry.parsed.volume)
         }
     }
 
@@ -529,6 +541,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         case .cover(let seriesID):
             guard let id = FolderItemID(seriesID) else { throw MangaError.notFound }
             return try await cover(of: try await findSeries(id))
+        case .chapterCover(let chapterID, let version):
+            guard let id = FolderItemID(chapterID) else { throw MangaError.notFound }
+            return try await firstPage(of: id, version: version)
         }
     }
 
@@ -538,7 +553,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         guard let (server, target) = FolderURL.parse(url), server == config.id else { throw MangaError.notFound }
         switch target {
         case .file(let path): try await source.download(path, to: file)
-        case .cover: try await data(for: url).write(to: file)
+        case .cover, .chapterCover: try await data(for: url).write(to: file)
         }
     }
 
@@ -551,6 +566,13 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
             }
         }
         guard let first = try await chapters(of: series).first, let id = FolderItemID(first.id) else { throw MangaError.notFound }
+        return try await firstPage(of: id, version: series.version)
+    }
+
+    /// A chapter's first picture: a picture folder's first image, an
+    /// archive's first page, a PDF's first page or an EPUB's cover. Read
+    /// in ranges where the source allows, so a whole book never downloads.
+    func firstPage(of id: FolderItemID, version: String?) async throws -> Data {
         if !id.isFile {
             let images = FolderLayout.sorted(FolderLayout.visible(try await listing(id.path))
                 .filter { FolderLayout.kind(of: $0) == .image })
@@ -559,7 +581,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         }
         let kind = FolderLayout.kind(of: FolderEntry(name: FolderPath.name(id.path), path: id.path, isDirectory: false))
         if kind == .pdf || kind == .epub {
-            return try await bookCover(id.path, kind: kind, version: series.version)
+            return try await bookCover(id.path, kind: kind, version: version)
         }
         guard kind == .archive else { throw MangaError.notFound }
         if let zip = try? await rangedZip(id.path) {
@@ -568,7 +590,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         }
         // CBR/RAR or CB7: unpacked from the start of the file, so kept
         // like PDF and EPUB covers.
-        let key = BookCoverStore.key(server: config.id.uuidString, path: id.path, version: series.version)
+        let key = BookCoverStore.key(server: config.id.uuidString, path: id.path, version: version)
         if let known = coverStore?.cover(for: key) { return known }
         guard let page = try await archiveStart(id.path, comicInfo: false).cover else { throw MangaError.notFound }
         coverStore?.store(page, for: key)
@@ -713,6 +735,11 @@ extension FolderLibraryClient {
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         guard let id = FolderItemID(chapter.id), id.isFile else { throw MangaError.notFound }
         return try await downloadedBook(id).section(index)
+    }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        guard let id = FolderItemID(chapter.id), id.isFile else { throw MangaError.notFound }
+        return try await downloadedBook(id).document(index)
     }
 }
 

@@ -19,6 +19,7 @@ import MangaCore
 /// - `-readerDemoLongChapter <n>`: chapter 1 has n pages
 /// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
+/// - `-readerProgressStripOff 1` turns the chapter progress bar off
 /// - `-readerStartChapter <n>` (1-based) and `-readerStartPage <n>` (0-based)
 /// - `-readerPageFaults "1.2=fail3,2.0=hang1"`: make pages fail (see
 ///   `DemoPageFaults`), with `-readerAttemptTimeout <seconds>` (default 1.5)
@@ -107,9 +108,10 @@ enum ReaderDemo {
                     // Menu (Back) behaves there.
                     Button("Open Reader") { coverOpen = true }
                         .accessibilityIdentifier("demo.openReader")
-                        .fullScreenCover(isPresented: $coverOpen) { reader }
+                        .fullScreenCover(isPresented: $coverOpen) { reader.readerKnowsAppLook() }
                 } else if ready {
-                    reader
+                    // Like ReaderHost: Automatic needs the app's look.
+                    reader.readerKnowsAppLook()
                 }
             }
             .onAppear {
@@ -144,6 +146,7 @@ enum ReaderDemo {
                     settings.tapZoneInvert = i
                 }
                 if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
+                if defaults.string(forKey: "readerProgressStripOff") == "1" { settings.showsProgressStrip = false }
                 if let keep = defaults.string(forKey: "readerKeepZoom") { settings.keepZoom = keep == "1" }
                 if let natural = defaults.string(forKey: "readerNaturalScrolling") {
                     settings.naturalScrolling = natural == "1"
@@ -154,6 +157,13 @@ enum ReaderDemo {
                 }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
                 if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
+                if let border = defaults.string(forKey: "readerTimerBorder").flatMap(PageTimerBorder.init(rawValue:)) {
+                    settings.pageTimerBorder = border
+                }
+                // The page timer's speed level (`WebtoonAutoScroll.steps`: 1 Very Slow ... 9 Very Fast).
+                if let level = Int(defaults.string(forKey: "readerTimerSpeed") ?? "") {
+                    model.setAutoScrollLevel(level)
+                }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }
@@ -376,6 +386,10 @@ enum DemoJapanesePage {
          Bubble(columns: ["学長に行く"], vertical: false, x: 0.10, y: 0.44, ruby: [(0, 2, "がっこう")])],
     ]
 
+    /// A drawn panel border per page (fractions of the page): Share Panel
+    /// snaps its frame to it (`SharePanelUITests`). Around the horizontal bubble.
+    static let panels: [Int: CGRect] = [0: CGRect(x: 0.03, y: 0.53, width: 0.92, height: 0.30)]
+
     static func pngData(page: Int, size: CGSize) -> Data {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -387,6 +401,13 @@ enum DemoJapanesePage {
         return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
             UIColor(hue: page == 0 ? 0.58 : 0.08, saturation: 0.25, brightness: 0.85, alpha: 1).setFill()
             context.fill(CGRect(origin: .zero, size: size))
+            if let panel = panels[page] {
+                let border = UIBezierPath(rect: CGRect(x: panel.minX * size.width, y: panel.minY * size.height,
+                                                       width: panel.width * size.width, height: panel.height * size.height))
+                border.lineWidth = size.width * 0.008
+                UIColor.black.setStroke()
+                border.stroke()
+            }
             for bubble in pages[page] {
                 let longest = CGFloat(bubble.columns.map(\.count).max() ?? 0)
                 let lines = CGFloat(bubble.columns.count)

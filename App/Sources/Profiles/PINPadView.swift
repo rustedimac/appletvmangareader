@@ -96,6 +96,12 @@ struct PINPadView: View {
         .padding(60)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { focusedKey = "1" }
+        // Back takes back the last digit; with none typed it leaves the
+        // screen as before (John 2026-12-08).
+        .onExitCommand(perform: entry.digits.isEmpty ? nil : {
+            entry.deleteLast()
+            error = nil
+        })
         #else
         // iPhone and iPad: keys sized to the window, so all twelve fit on
         // the smallest iPhone (the Apple TV sizes ran off both sides and put
@@ -170,7 +176,7 @@ struct PINPadView: View {
 
     private var errorLine: some View {
         Text(error ?? " ")
-            .foregroundStyle(.red)
+            .foregroundStyle(AppColor.errorText)
             .multilineTextAlignment(.center)
             .accessibilityIdentifier("pin.message")
             .opacity(error == nil ? 0 : 1)
@@ -295,7 +301,8 @@ extension PINKind {
 /// remote, so they go straight to the number pad.
 struct PINSetupView: View {
     @Environment(\.dismiss) private var dismiss
-    let onSet: (String, PINKind) -> Void
+    /// False when the PIN couldn't be saved: the screen stays and says so.
+    let onSet: (String, PINKind) -> Bool
 
     private enum Stage: Hashable { case options, enter, confirm(String) }
 
@@ -326,7 +333,9 @@ struct PINSetupView: View {
                     stage = .enter
                     return .accept
                 }
-                onSet(pin, kind)
+                guard onSet(pin, kind) else {
+                    return .reject("The PIN couldn't be saved. Try again.")
+                }
                 dismiss()
                 return .accept
             }

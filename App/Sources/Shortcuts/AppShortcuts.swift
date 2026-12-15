@@ -41,7 +41,7 @@ struct ContinueReadingIntent: AppIntent {
     }
 }
 
-/// The screens "Open … in Manga Reader" reaches.
+/// The screens "Open … in Ato Reader" reaches.
 enum ShortcutScreenChoice: String, CaseIterable, AppEnum {
     case home, library, favorites, bookmarks, history, stats, search, settings
 
@@ -107,9 +107,9 @@ struct CheckNewChaptersIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<[String]> {
         let model = try await ShortcutRouter.shared.readyModel()
-        let before = model.favorites
+        let before = model.speakableFavorites
         await model.refreshStaleFavorites(maxAge: 0)
-        let found = ShortcutAnswers.newChapters(before: before, after: model.favorites)
+        let found = ShortcutAnswers.newChapters(before: before, after: model.speakableFavorites)
         return .result(value: found.map(\.title),
                        dialog: "\(ShortcutAnswers.newChaptersSentence(found, checked: before.count))")
     }
@@ -125,7 +125,7 @@ struct ShowUnreadIntent: AppIntent {
         let model = try await ShortcutRouter.shared.readyModel()
         // Unread counts more than an hour old are fetched again first.
         await model.refreshStaleFavorites()
-        let answer = ShortcutAnswers.unread(model.favorites)
+        let answer = ShortcutAnswers.unread(model.speakableFavorites)
         if !answer.titles.isEmpty {
             model.setFavoritesSort(FavoritesSort(key: .unread, ascending: FavoritesSortKey.unread.defaultAscending))
         }
@@ -154,8 +154,8 @@ struct RandomSeriesIntent: AppIntent {
 
 /// The phrases Siri knows without any setup. Every phrase names the app;
 /// people can also make their own in the Shortcuts app (iPhone, iPad) with
-/// any wording. At most ten App Shortcuts per app: eight are used (the
-/// reader commands share one), a series by name takes the next.
+/// any wording. At most ten App Shortcuts per app: nine are used (the
+/// reader commands share one); keep the last for the Word List.
 struct MangaReaderShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ContinueReadingIntent(), phrases: [
@@ -168,6 +168,13 @@ struct MangaReaderShortcuts: AppShortcutsProvider {
             "Continue reading as \(\.$profile) in \(.applicationName)",
             "Continue reading for \(\.$profile) in \(.applicationName)",
         ], shortTitle: "Continue Reading", systemImageName: "book")
+        AppShortcut(intent: ReadSeriesIntent(), phrases: [
+            "Read \(\.$series) in \(.applicationName)",
+            "Continue \(\.$series) in \(.applicationName)",
+            "Open the series \(\.$series) in \(.applicationName)",
+            "Read a series in \(.applicationName)",
+            "Read a manga in \(.applicationName)",
+        ], shortTitle: "Read Series", systemImageName: "books.vertical")
         AppShortcut(intent: SwitchProfileIntent(), phrases: [
             "Switch profile in \(.applicationName)",
             "Who's reading in \(.applicationName)",

@@ -40,6 +40,8 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var unreachable = false
         var books = false
         var releases = false
+        var longText = false
+        var volumes = false
         var pageBase: URL?
     }
 
@@ -50,6 +52,24 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public var mixesReleases: Bool {
         get { store.lock.withLock { store.releases } }
         set { store.lock.withLock { store.releases = newValue } }
+    }
+
+    /// Cut-off text checks (`-demoLongText`, with `mixesReleases`): series
+    /// 1's chapter titles and team names are long enough that a row cuts
+    /// them, so the way to the whole text can be tested. Shared by every
+    /// scoped copy.
+    public var usesLongText: Bool {
+        get { store.lock.withLock { store.longText } }
+        set { store.lock.withLock { store.longText = newValue } }
+    }
+
+    /// Group by Volume checks (`-demoVolumes`): every chapter but the last
+    /// is in a volume of two ("Vol 1": chapters 1 and 2, "Vol 2": 3 and
+    /// 4, …), and the last is in none yet, as a running series' newest
+    /// chapter is. Shared by every scoped copy.
+    public var groupsVolumes: Bool {
+        get { store.lock.withLock { store.volumes } }
+        set { store.lock.withLock { store.volumes = newValue } }
     }
 
     /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
@@ -156,8 +176,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// "Demo" plus one of `genreNames`, by id. Multiples of 5 are also
     /// "Horror", for content-filter tests.
     public static func genres(for n: Int) -> [String] {
-        [genreNames[n % genreNames.count], "Demo"] + (n % 5 == 0 ? ["Horror"] : [])
+        [genreNames[n % genreNames.count], "Demo"] + (n % 5 == 0 ? ["Horror"] : []) + (manyTags ? extraGenres : [])
     }
+
+    /// A dozen more genres on every series (`-demoManyTags`), so the
+    /// series page's tags wrap to more than one row.
+    public static var manyTags = false
+    static let extraGenres = ["Slice of Life", "Psychological", "Historical", "Supernatural", "Martial Arts",
+                              "School Life", "Science Fiction", "Sports", "Drama", "Romance", "Thriller", "Fantasy"]
 
     /// Every series is in "all"; multiples of 3 are also in "short".
     public static func categoryIDs(for n: Int) -> [String] {
@@ -217,20 +243,26 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                 (1, "L", "Lantern Scans"), (1, "H", "Harbor Team"), (2, "L", "Lantern Scans"), (2, "H", "Harbor Team"),
                 (3, "L", "Lantern Scans"), (4, "H", "Harbor Team"), (5, "L", "Lantern Scans"), (6, "L", "Lantern Scans"),
             ]
-            return releases.map { c, tag, group in
+            let long = usesLongText
+            return releases.map { c, tag, team in
                 let id = "\(n)-\(c)\(tag)"
                 let p = store.lock.withLock { store.progress[id] }
-                return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
+                let title = long ? "Chapter \(c) - The Long Walk Home Along the Harbor Wall After the Lantern Festival" : "Chapter \(c)"
+                let group = long ? "\(team) and the Night Harbor Translation Collective" : team
+                return Chapter(id: id, seriesRef: ref, title: title, number: Double(c), pageCount: 20,
                                lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
                                updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), group: group, chapterNumber: Double(c))
             }
         }
-        return (1...Self.chapterCount(for: n)).map { c in
+        let count = Self.chapterCount(for: n)
+        let volumes = groupsVolumes
+        return (1...count).map { c in
             let id = "\(n)-\(c)"
             let p = store.lock.withLock { store.progress[id] }
             return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
                            lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
-                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil)
+                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil,
+                           volume: volumes && c < count ? Double((c + 1) / 2) : nil)
         }
     }
 
@@ -346,6 +378,13 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                             status: Self.status(for: n).title, chapters: chapters(n))
     }
 
+    /// The first page when a real server serves the pages (`pageBase`);
+    /// otherwise none, so tiles show their titles rather than a failed
+    /// picture (the demo address answers nothing).
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        pageBase?.appendingPathComponent("page/\(chapter.id)/0.png")
+    }
+
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         try await wait()
         return (0..<chapter.pageCount).map { i in
@@ -416,6 +455,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         return ContentFacets(genres: Array(Set(shown.flatMap(Self.genres(for:)))).sorted(),
                              tags: kavita ? Array(Set(shown.flatMap(Self.tags(for:)))).sorted() : [],
                              supportsAgeRating: kavita)
+    }
+
+    /// The writers of the series in `categoryScope`.
+    public func people() async throws -> [Person] {
+        try await wait()
+        let settings = ProfileServerSettings(selectedCategoryIDs: categoryScope)
+        let shown = (1...seriesCount).filter { settings.includes(categories: Self.categoryIDs(for: $0)) }
+        return Person.merged([shown.flatMap(Self.authors(for:)).map { Person(name: $0, roles: [.writer]) }])
     }
 
     /// Like the real clients: Suwayomi matches genres only.

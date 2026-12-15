@@ -22,6 +22,9 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// The arrow shown for a moment when a book opens. Last of the shared
     /// rows, so the rows above keep their places.
     case directionCue
+    /// The narrow chapter progress line shown while the controls (Apple
+    /// TV: the page number and info) are hidden (`ChapterProgressStrip`).
+    case progressStrip
     /// Touch screens only (`items(for:touch:)`).
     case tapZones
     case tapZoneInvert
@@ -36,6 +39,10 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Annotations group (`annotationItems(for:pad:)`), not with the rows
     /// above.
     case pencilDraws
+    /// Apple TV paged reader: the colour of the border that fades in as
+    /// the page timer runs out (`PageTimerBorder`). Shown under the Page
+    /// Timer speed, in Page Display.
+    case pageTimerBorder
 
     public var id: String { rawValue }
 
@@ -55,6 +62,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .webtoonWidth: return "Column Width"
         case .autoScroll: return "Auto-Scroll"
         case .directionCue: return "Direction Arrow"
+        case .progressStrip: return "Chapter Progress Bar"
         case .tapZones: return "Tap Zones"
         case .tapZoneInvert: return "Invert Tap Zones"
         case .brightnessSlide: return "Slide for Brightness"
@@ -62,6 +70,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .doubleTapZoom: return "Double Tap to Zoom"
         case .lookUp: return "Hold Text to Look Up"
         case .pencilDraws: return "Apple Pencil Draws"
+        case .pageTimerBorder: return "Timer Border"
         }
     }
 
@@ -92,6 +101,7 @@ public extension ReaderMenuItem {
         case .webtoonWidth: return settings.webtoonWidth != defaults.webtoonWidth
         case .autoScroll: return false
         case .directionCue: return settings.showsDirectionCue != defaults.showsDirectionCue
+        case .progressStrip: return settings.showsProgressStrip != defaults.showsProgressStrip
         case .tapZones: return settings.tapZones != defaults.tapZones
         case .tapZoneInvert: return settings.tapZoneInvert != defaults.tapZoneInvert
         case .brightnessSlide: return settings.brightnessSlide != defaults.brightnessSlide
@@ -99,6 +109,7 @@ public extension ReaderMenuItem {
         case .doubleTapZoom: return settings.doubleTapZoom != defaults.doubleTapZoom
         case .lookUp: return settings.lookUp != defaults.lookUp
         case .pencilDraws: return settings.pencilDraws != defaults.pencilDraws
+        case .pageTimerBorder: return settings.pageTimerBorder != defaults.pageTimerBorder
         }
     }
 }
@@ -211,7 +222,10 @@ public enum ReaderMenuOptions {
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
-        items.append(.directionCue)
+        items += [.directionCue, .progressStrip]
+        // Apple TV page timer: its border sits under the timer's speed,
+        // after the rows above (they keep their places).
+        if settings.mode == .paged { items.append(.pageTimerBorder) }
         return items
     }
 
@@ -262,7 +276,8 @@ public enum ReaderMenuOptions {
         case .webtoon:
             vertical += [.webtoonWidth, .autoScroll]
         }
-        display += [.background, .directionCue, .orientationLock]
+        // The progress bar sits with the other things shown over the page.
+        display += [.background, .directionCue, .progressStrip, .orientationLock]
         return [TouchSection(section: .reading, items: reading),
                 TouchSection(section: .pages, items: pages),
                 TouchSection(section: .display, items: display),
@@ -334,6 +349,10 @@ public enum ReaderMenuOptions {
     /// Under the zoom row while Half Page is picked.
     public static let halfPageFootnote =
         "Half Page zooms to half a page. Press down for the next half and up to go back: top then bottom of each page, in reading order."
+
+    /// Under the Timer Border choices.
+    public static let pageTimerBorderFootnote =
+        "In the last 5 seconds of the page timer, a border in this colour fades in around the screen, so you can see the page is about to turn without looking at the timer. Play/Pause stops the timer."
 
     /// "2×", "1.5×".
     public static func zoomLabel(_ scale: Double) -> String {

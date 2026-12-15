@@ -43,15 +43,18 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
+                bookDirectionRow
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
                     .accessibilityIdentifier("readerDefaults.background")
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
                     .accessibilityIdentifier("readerDefaults.directionCue")
+                Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
+                    .accessibilityIdentifier("readerDefaults.progressStrip")
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                SettingsFooter("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the page number is hidden. Series you change in the reader keep their own setting.")
             }
 
             Section {
@@ -80,10 +83,16 @@ struct ReaderDefaultsView: View {
                 }
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
+                // The page timer's border (`PageTimerBorder`), Apple TV's
+                // page reader only.
+                SettingsPicker(ReaderMenuItem.pageTimerBorder.title, selection: settings.pageTimerBorder,
+                               options: PageTimerBorder.allCases, systemImage: "timer",
+                               footnote: ReaderMenuOptions.pageTimerBorderFootnote) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.pageTimerBorder")
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
+                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout. Timer Border fades in around the screen in the last 5 seconds of the page timer.")
             }
 
             Section {
@@ -152,10 +161,11 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
+                bookDirectionRow
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Series you change in the reader keep their own settings.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Series you change in the reader keep their own settings.")
             }
 
             Section {
@@ -183,6 +193,8 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.background")
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
                     .accessibilityIdentifier("readerDefaults.directionCue")
+                Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
+                    .accessibilityIdentifier("readerDefaults.progressStrip")
                 if Platform.canLockOrientation {
                     SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
                                    options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
@@ -192,8 +204,8 @@ struct ReaderDefaultsView: View {
                 SettingsHeader(ReaderMenuSection.display.title)
             } footer: {
                 SettingsFooter(Platform.canLockOrientation
-                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Orientation keeps the reader upright or sideways while it's open."
-                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens.")
+                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the controls are hidden. Orientation keeps the reader upright or sideways while it's open."
+                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the controls are hidden.")
             }
 
             Section {
@@ -368,6 +380,16 @@ struct ReaderDefaultsView: View {
             }
         }
         .settingsPage("Default Reader Settings", systemImage: "book")
+    }
+
+    /// Books (EPUB and text) keep their own default direction: Left to
+    /// Right, Right to Left, or Automatic (follows a Japanese book).
+    private var bookDirectionRow: some View {
+        SettingsPicker("Book Direction",
+                       selection: Binding(get: { model.bookSettings.direction },
+                                          set: { var s = model.bookSettings; s.direction = $0; model.setBookSettings(s) }),
+                       options: BookDirection.allCases, systemImage: "arrow.left.arrow.right") { $0.title }
+            .accessibilityIdentifier("readerDefaults.bookDirection")
     }
 
     /// Preset values, plus the current one if it isn't a preset, so the

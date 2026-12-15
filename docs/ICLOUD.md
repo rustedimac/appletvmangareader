@@ -21,6 +21,7 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Bookmarks (each page with its note; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
 | Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | |
 | Removing the built-in Free Library (so another device doesn't add it back) | |
+| Lists (Collection > Lists): each list with its name, series, order and sort, plus the default sort. A list changed on two devices at once keeps the later version whole | |
 | Reading log (time, pages and chapters per day, and the sittings that say which series; one record per day and device, so devices add up), series removed from History, when History & Stats were cleared | This device's id in the reading log |
 
 Logins stay on each device on purpose: the Keychain is the only safe place
@@ -82,6 +83,15 @@ version 1) with the same records as iCloud. Restoring merges: favorites and
 servers are added, the furthest reading position and every read chapter are
 kept, settings take the backup's values, and nothing is deleted. An iPhone
 or Mac version can read the same file.
+
+An upload is applied only after the Apple TV asks "Restore from This
+Backup?" with what it would change, and someone picks Restore. Leaving the
+screen turns it down. A restore never moves a server that's already here
+to another address (its login would go there), and it drops records for
+profiles that neither exist here nor come in the backup. The page accepts
+8 connections at a time and drops a request not fully sent within 30
+seconds. The iOS Import Backup is picked by the person holding the phone,
+so it applies without asking.
 
 ## Turning on iCloud (John, once the membership is active)
 

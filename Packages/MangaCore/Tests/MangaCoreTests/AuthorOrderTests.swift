@@ -38,34 +38,6 @@ final class AuthorOrderTests: XCTestCase {
         XCTAssertEqual(LibrarySort.authorAscending.title, "Author A–Z")
     }
 
-    func testLoadPagesFillsAuthorsThenSorts() async throws {
-        let all = [series(1, "A", nil), series(2, "B", ["Ana Lis"]), series(3, "C", nil)]
-        var fetched: [Int] = []
-        let result = try await AuthorOrder.load(pageSize: 2) { page, size in
-            fetched.append(page)
-            let start = (page - 1) * size
-            let items = Array(all[start..<min(all.count, start + size)])
-            return Paged(items: items, hasMore: start + size < all.count)
-        } fill: { list in
-            list.map { s in
-                var s = s
-                if s.ref.seriesID == "3" { s.authors = ["Aaron Bel"] }
-                return s
-            }
-        }
-        XCTAssertEqual(fetched, [1, 2])
-        XCTAssertEqual(result.series.map(\.title), ["C", "B", "A"])
-        XCTAssertFalse(result.truncated)
-    }
-
-    func testFailedFillStillSortsWhatIsKnown() async throws {
-        struct Boom: Error {}
-        let result = try await AuthorOrder.load { _, _ in
-            Paged(items: [self.series(1, "A", nil), self.series(2, "B", ["Ana Lis"])], hasMore: false)
-        } fill: { _ in throw Boom() }
-        XCTAssertEqual(result.series.map(\.title), ["B", "A"])
-    }
-
     func testAuthorLine() {
         XCTAssertEqual(series(1, "A", ["Ana Lis", " Yu Ren "]).authorLine, "Ana Lis, Yu Ren")
         XCTAssertNil(series(1, "A", []).authorLine)

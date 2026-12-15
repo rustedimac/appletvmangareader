@@ -37,6 +37,23 @@ public extension Chapter {
         if readState == .unread, pageCount > 0, format?.isText != true { return pageCount == 1 ? "1 page" : "\(pageCount) pages" }
         return readLabel
     }
+
+    /// The second line of a chapter row: "Jan 26, 2023 · 17 pages ·
+    /// Kizen Manga". The date comes first because it's what people look
+    /// for, and the release group last, so a long group name is what gets
+    /// cut short when the line runs out of room (John, 2026-12-08). The
+    /// date is passed in already formatted, so the order is testable on
+    /// any locale.
+    static func detailLine(date: String?, rowDetail: String, group: String?) -> String {
+        [date ?? "", rowDetail, group ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// `detailLine` with this chapter's own date and progress.
+    func detailLine(group: String?) -> String {
+        // An unreadable server date decodes as `.distantPast`: no date, not "1 Jan 1".
+        let date = updatedAt.flatMap { $0.timeIntervalSince1970 > 86_400 ? $0 : nil }
+        return Self.detailLine(date: date?.formatted(.dateTime.year().month().day()), rowDetail: rowDetail, group: group)
+    }
 }
 
 /// The main button on series detail.
@@ -92,7 +109,7 @@ public extension SeriesDetail {
     /// Unread count for a poster badge: the server's count when it has one,
     /// otherwise the number of unread chapters.
     var posterUnreadCount: Int {
-        summary.unreadCount ?? chapters.filter { !$0.isRead }.count
+        summary.unreadChapterCount ?? chapters.filter { !$0.isRead }.count
     }
 
     /// Chapters in display order. `chapters` is always reading order.

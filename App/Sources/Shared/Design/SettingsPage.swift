@@ -1,4 +1,5 @@
 import SwiftUI
+import MangaCore
 
 /// The tvOS Settings layout: the page's symbol and title in a fixed column on
 /// the leading side, and the form in a column of at most `Size.formColumn` on
@@ -41,9 +42,11 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .environment(\.isTabRoot, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
-            .readableFormColumn()
+            .iPadReadingFormColumn()
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
+            // iPad: the title sits on the reading column's edge.
+            .onIPadReadingColumn()
             .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
@@ -62,7 +65,10 @@ struct SettingsPage<Hero: View, Content: View>: View {
                     Text(title)
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.center)
-                        .lineLimit(3)
+                        .fullTextWraps(3)
+                        .fullTextMenu(title)
+                        // "ato。Reader" is read as "Ato Reader".
+                        .accessibilityLabel(AppName.spoken(title))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("settingsPage.title")
                 }
@@ -167,7 +173,8 @@ struct SettingsHeader: View {
             // header style, which is hard to read across a room.
             .foregroundColor(Color(uiColor: .label).opacity(0.8))
             .textCase(nil)
-            .lineLimit(1)
+            .fullTextWraps(1)
+            .fullTextMenu(title)
             .padding(.top, Space.m)
             .padding(.bottom, Space.s)
             .accessibilityAddTraits(.isHeader)
@@ -181,6 +188,10 @@ struct SettingsHeader: View {
 /// error. iPhone and iPad keep the system footer style.
 struct SettingsFooter: View {
     private let text: Text
+    /// Set when the footer names the app, so "ato。Reader" is read as
+    /// "Ato Reader". Pass such text as a `String` (`"…" as String`): a
+    /// localized key can't be read back.
+    private var spokenLabel: String?
 
     init(_ key: LocalizedStringKey) {
         text = Text(key)
@@ -189,13 +200,19 @@ struct SettingsFooter: View {
     @_disfavoredOverload
     init<S: StringProtocol>(_ string: S) {
         text = Text(string)
+        let plain = String(string)
+        if plain.contains(AppName.mark) { spokenLabel = AppName.spoken(plain) }
     }
 
     /// `TextStyle.detail` everywhere: 29 pt on Apple TV (the system footer
     /// is caption size there) and subheadline on iPhone and iPad (the
     /// system footnote read too small, John 2026-12-01).
     var body: some View {
-        text.font(TextStyle.detail)
+        if let spokenLabel {
+            text.font(TextStyle.detail).accessibilityLabel(spokenLabel)
+        } else {
+            text.font(TextStyle.detail)
+        }
     }
 }
 
@@ -205,6 +222,50 @@ extension Section where Parent == SettingsHeader, Footer == EmptyView, Content: 
         self.init(content: content, header: { SettingsHeader(title) })
     }
 }
+
+#if os(iOS)
+/// The header of a section whose rows belong to a piece of information: a
+/// credit with its licence page and links, a dictionary source with its
+/// links. The words stay plain text on the page, like `settingsInfoText()`,
+/// and the section's rows are one rounded card right under them.
+///
+/// A cleared text row with real rows after it in the same section doesn't
+/// do this on iPhone and iPad: the grouped form rounds only a section's
+/// first and last rows, so the rows after the text came out as square
+/// strips, a divider under each (Acknowledgements, John 2026-12-14).
+///
+/// `title` is the `SettingsHeader` above the words, when the section starts
+/// a group or has a name of its own. Plain `Text` in `info` is body size in
+/// the label color; set supporting lines in `TextStyle.detail` and
+/// `Color(uiColor: .secondaryLabel)` (a header dims `.secondary` further).
+struct SettingsInfoHeader<Info: View>: View {
+    private let title: String?
+    private let info: Info
+
+    init(_ title: String? = nil, @ViewBuilder info: () -> Info) {
+        self.title = title
+        self.info = info()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                SettingsHeader(title)
+            }
+            info
+                .font(.body)
+                // Concrete, like `SettingsHeader`: a form header is dim
+                // otherwise.
+                .foregroundStyle(Color(uiColor: .label))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                // The same gap to the rows as under a `SettingsHeader`.
+                .padding(.bottom, Space.s)
+        }
+        .textCase(nil)
+    }
+}
+#endif
 
 extension View {
     /// A text field row in a settings form. The row's own platter is

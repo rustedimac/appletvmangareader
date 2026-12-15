@@ -306,7 +306,14 @@ final class LibraryBrowsingUITests: XCTestCase {
         let drawer = app.element("libraryOptions")
         let poster = app.buttons["poster.1"]
         XCTAssertTrue(poster.exists)
-        XCTAssertLessThan(poster.frame.maxX, drawer.frame.maxX - 800, "the grid stays visible beside the drawer")
+        // The grid's left side stays in view. Which end the first series
+        // sits at follows Shelf Direction, so look at the leftmost poster,
+        // not poster 1.
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .map(\.frame).filter { $0.width > 0 }
+        let leftmost = posters.min { $0.minX < $1.minX } ?? .zero
+        XCTAssertGreaterThan(leftmost.width, 0, "no posters beside the drawer")
+        XCTAssertLessThan(leftmost.maxX, drawer.frame.minX, "the grid stays visible beside the drawer: \(leftmost), drawer \(drawer.frame)")
 
         // Nothing sits over the drawer: the tab bar hides while it's open.
         XCTAssertFalse(app.tabBars.firstMatch.isHittable, "the tab bar covers the drawer")
@@ -403,17 +410,44 @@ final class LibraryBrowsingUITests: XCTestCase {
         openKavitaLibrary()
         let first = app.buttons["poster.1"], second = app.buttons["poster.9"]
         XCTAssertTrue(second.waitForExistence(timeout: 10))
-        XCTAssertLessThan(first.frame.minX, second.frame.minX, "left to right by default")
+        // Left to Right by default, though the profile reads right to left
+        // (John, 2026-12-13).
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series at the top left by default")
         let standardWidth = first.frame.width
 
         pickOption("libraryOptions.gridOrder.rightToLeft")
         XCTAssertTrue(second.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series at the top right")
 
+        // Match Reading follows the profile, which reads right to left.
+        pickOption("libraryOptions.gridOrder.automatic")
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "Match Reading reads right to left here")
+
+        pickOption("libraryOptions.gridOrder.leftToRight")
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series at the top left")
+
         // Grid is the smallest poster size now (Small became List).
         pickOption("libraryOptions.density.large")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.width, standardWidth * 1.1, "large posters")
+    }
+
+    /// A short last row starts in the first column, not the last
+    /// (John, 2026-12-13). Eleven series never fill a whole number of rows.
+    func testShortLastRowStartsOnTheLeft() {
+        launch(["-demoSeriesCount", "11"])
+        openKavitaLibrary()
+        XCTAssertTrue(app.buttons["poster.11"].waitForExistence(timeout: 10))
+        let frames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .map(\.frame).filter { $0.height > 0 }
+        let rows = Dictionary(grouping: frames) { Int($0.minY.rounded()) }.sorted { $0.key < $1.key }.map(\.value)
+        XCTAssertGreaterThan(rows.count, 1, "eleven posters in one row: \(frames)")
+        guard let top = rows.first, let last = rows.last else { return }
+        XCTAssertLessThan(last.count, top.count, "the last row isn't short: \(frames)")
+        XCTAssertEqual(last.map(\.minX).min()!, top.map(\.minX).min()!, accuracy: 2,
+                       "the short last row doesn't start in the first column")
     }
 
     // MARK: Shuffle button and List layout
@@ -518,9 +552,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
         XCTAssertEqual(leftColumn[0].minY, rightColumn[0].minY, accuracy: 1, "columns start at different heights")
 
-        // Read across, then down.
+        // Read across, then down, from the left column by default
+        // (John, 2026-12-13).
         XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 1)
-        XCTAssertLessThan(first.frame.minX, second.frame.minX, "left to right by default")
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series in the left column by default")
 
         // The A–Z bar keeps its place in the margin.
         let letter = app.buttons["library.jump.M"]
@@ -535,11 +570,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(first.waitForExistence(timeout: 10))
 
-        // Right-to-left grid order starts the list at the top right.
+        // Right-to-left grid order starts the list in the right column.
         pickOption("libraryOptions.gridOrder.rightToLeft")
         XCTAssertTrue(second.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series in the right column")
-        XCTAssertEqual(first.frame.maxX, right, accuracy: 2, "right column moved")
+        XCTAssertEqual(second.frame.minX, left, accuracy: 2, "left column moved")
     }
 
     // MARK: Under the posters
@@ -620,10 +655,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         let resume = app.buttons["series.continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10))
         // The series page says how far along it is (John, 2026-11-26).
-        // On the detail line with the chapter count: "2 of 4 read (50%)".
+        // On the detail line with the chapter count: "2 of 4 read (56%)",
+        // chapter 3's six pages counting (John, 2026-12-08).
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(timeout: 10))
-        XCTAssertTrue(meta.label.hasSuffix("(50%)"), meta.label)
+        XCTAssertTrue(meta.label.hasSuffix("(56%)"), meta.label)
         moveFocus(to: resume)
         remote.press(.select)
         XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
@@ -641,11 +677,51 @@ final class LibraryBrowsingUITests: XCTestCase {
         let chapter3 = app.buttons["chapter.1-3"]
         XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
         wait(chapter3, "value == 'read'", timeout: 10)
-        XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
+        // Chapter 4's row sits below the screen while focus is on Continue,
+        // and the lazy list builds it only once it scrolls near: focus
+        // chapter 3 to bring it in, then go back to Continue.
+        XCTAssertTrue(moveFocus(to: chapter3))
+        let chapter4 = app.buttons["chapter.1-4"]
+        XCTAssertTrue(chapter4.waitForExistence(timeout: 10))
+        XCTAssertEqual(chapter4.value as? String, "unread")
         wait(meta, "label ENDSWITH '(75%)'")
+        XCTAssertTrue(moveFocus(to: resume))
         remote.press(.menu) // back to the grid
         XCTAssertTrue(poster.waitForExistence(timeout: 10))
         wait(coverPercent, "label == '75%'", timeout: 15)
+    }
+
+    /// John, 2026-12-08: a series never read before got no bar after
+    /// reading its first pages; posters counted finished chapters only.
+    /// Nothing is read at launch here; a few pages of chapter 1 show.
+    func testFirstReadShowsProgressBar() {
+        launch()
+        openKavitaLibrary()
+        toggleShowsPercent()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertFalse(coverPercent.exists, "a series never read has no bar")
+        moveFocus(to: poster)
+        remote.press(.select)
+        let start = app.buttons["series.continue"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        moveFocus(to: start)
+        remote.press(.select)
+        XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
+        // Five pages into chapter 1 (right to left: Left turns forward).
+        for _ in 0..<5 {
+            remote.press(.left)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        remote.press(.menu) // close the reader
+        let meta = app.staticTexts["series.meta"]
+        XCTAssertTrue(meta.waitForExistence(timeout: 10))
+        wait(meta, "NOT label ENDSWITH '(0%)' AND label ENDSWITH '%)'", timeout: 10)
+        remote.press(.menu) // back to the grid
+        XCTAssertTrue(poster.waitForExistence(timeout: 10))
+        XCTAssertTrue(coverPercent.waitForExistence(timeout: 15), "no bar after reading a series for the first time")
+        XCTAssertNotEqual(coverPercent.label, "0%")
     }
 
     func testLibraryReadingDirectionOpensSeriesThatWay() {
@@ -744,11 +820,14 @@ final class LibraryBrowsingUITests: XCTestCase {
         // Continue Reading is the first row, so the first poster down from
         // the tab bar is the series just read.
         let focusedPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        var path: [String] = []
         for _ in 0..<4 where !focusedPoster.exists {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.4)
+            path.append(focused.exists ? "\(focused.identifier) \(focused.frame)" : "nothing")
         }
-        XCTAssertEqual(focusedPoster.identifier, "poster.1")
+        XCTAssertEqual(focusedPoster.identifier, "poster.1",
+                       "Down from the tab bar went: \(path). Continue Reading: \(app.element("shelfRow.continueReading").frame)")
         remote.press(.select, forDuration: 1.5)
         // The menu item may come through as a button, a cell or a menu item.
         let remove = app.descendants(matching: .any).matching(
@@ -778,6 +857,21 @@ final class LibraryBrowsingUITests: XCTestCase {
         scrollDown(until: app.staticTexts["shelf.caughtUp"])
     }
 
+    /// Series left 70 and 100 days ago get a Pick Up Again row under the
+    /// server rows that come before it; one read 30 days ago isn't in it.
+    func testPickUpAgainShowsSeriesLeftSixtyDaysAgo() {
+        launch(["-demoPickUpAgain"])
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
+        let shelf = app.staticTexts["shelf.pickUpAgain"]
+        scrollDown(until: shelf)
+        XCTAssertLessThan(shelf.frame.minY, app.staticTexts["shelf.recentlyUpdated"].frame.minY,
+                          "Pick Up Again comes before Recently Updated by default")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "home-pick-up-again"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testDownFromAnyPosterInLastRowReachesCustomizeHome() {
         launch()
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
@@ -786,16 +880,20 @@ final class LibraryBrowsingUITests: XCTestCase {
         moveFocus(to: customize)
 
         // Up lands in the last row. Its first poster sits far left of the
-        // centered button, its last one far right: Down must work from both.
+        // centered button, its last item far right: Down must work from both.
+        // A long row ends with the See All tile (#425), so the last item
+        // can be that tile instead of a poster.
+        let focusedRowItem = app.buttons.matching(NSPredicate(
+            format: "(identifier BEGINSWITH 'poster.' OR identifier BEGINSWITH 'shelf.seeAll.') AND hasFocus == true")).firstMatch
         for edge in [XCUIRemote.Button.left, .right] {
             remote.press(.up)
             wait(focusedPoster, "exists == true")
             pressUntilFocusStops(edge)
-            let poster = focusedPoster
-            XCTAssertTrue(poster.exists, "focus left the row. Focus: \(focusedDescription())")
-            let frame = poster.frame
+            let item = focusedRowItem
+            XCTAssertTrue(item.exists, "focus left the row. Focus: \(focusedDescription())")
+            let frame = item.frame
             XCTAssertTrue(frame.maxX < customize.frame.minX || frame.minX > customize.frame.maxX,
-                          "\(edge == .left ? "first" : "last") poster \(frame) should not sit above the button \(customize.frame)")
+                          "\(edge == .left ? "first" : "last") item \(frame) should not sit above the button \(customize.frame)")
             remote.press(.down)
             wait(customize, "hasFocus == true")
         }

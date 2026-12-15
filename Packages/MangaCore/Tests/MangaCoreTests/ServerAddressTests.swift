@@ -44,6 +44,41 @@ final class ServerAddressTests: XCTestCase {
                      baseURL: home, alternateURLs: [remote])
     }
 
+    // MARK: Connecting at launch
+
+    func testConnectReachesTheMainAddress() async {
+        let net = FlakyNetwork()
+        let router = ServerAddressRouter()
+        let single = ServerConfig(id: UUID(), kind: .kavita, name: "Kavita", baseURL: home)
+        let ok = await router.connect(single, transport: net)
+        XCTAssertTrue(ok)
+        XCTAssertEqual(net.hosts, ["kavita.home"])
+    }
+
+    func testConnectSaysWhenNothingAnswers() async {
+        let net = FlakyNetwork(down: ["kavita.home", "manga.example.com"])
+        let router = ServerAddressRouter()
+        let ok = await router.connect(config, transport: net)
+        XCTAssertFalse(ok)
+    }
+
+    func testConnectPicksTheAddressThatAnswers() async {
+        let net = FlakyNetwork(down: ["kavita.home"])
+        let router = ServerAddressRouter()
+        let ok = await router.connect(config, transport: net)
+        XCTAssertTrue(ok)
+        XCTAssertEqual(router.currentAddress(for: config), remote, "the next request goes straight to the address that answered")
+    }
+
+    func testConnectSkipsAFolderOnTheDevice() async {
+        let net = FlakyNetwork()
+        let router = ServerAddressRouter()
+        let folder = ServerConfig(id: UUID(), kind: .kavita, name: "Files", baseURL: URL(fileURLWithPath: "/tmp/manga"))
+        let ok = await router.connect(folder, transport: net)
+        XCTAssertTrue(ok)
+        XCTAssertTrue(net.hosts.isEmpty)
+    }
+
     // MARK: Saved shape
 
     func testOldJSONWithoutAlternatesStillDecodes() throws {

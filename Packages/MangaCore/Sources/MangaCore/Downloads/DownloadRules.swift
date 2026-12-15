@@ -85,13 +85,17 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
     public var allowsCellular: Bool = false
     /// Megabytes downloads may use; 0 means no limit.
     public var limitMB: Int = 2000
+    /// Look-Ahead Cache: how many chapters ahead of the one being read to keep
+    /// on the device (`LookAheadCache.choices`); 0 is Off.
+    public var lookAheadCache: Int = LookAheadCache.off
 
     public static let limits: [Int] = [1000, 2000, 5000, 10000, 20000, 0]
     public static let storageKey = "downloadSettings"
 
-    public init(allowsCellular: Bool = false, limitMB: Int = 2000) {
+    public init(allowsCellular: Bool = false, limitMB: Int = 2000, lookAheadCache: Int = LookAheadCache.off) {
         self.allowsCellular = allowsCellular
         self.limitMB = limitMB
+        self.lookAheadCache = LookAheadCache.nearest(lookAheadCache)
     }
 
     /// Nil for No Limit.
@@ -107,6 +111,7 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
         allowsCellular = c.tolerant(.allowsCellular, default: false)
         let limit = c.tolerant(.limitMB, default: 2000)
         limitMB = limit >= 0 ? limit : 2000
+        lookAheadCache = LookAheadCache.nearest(c.tolerant(.lookAheadCache, default: LookAheadCache.off))
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> DownloadSettings {
@@ -161,5 +166,16 @@ public struct DownloadNetwork: Equatable, Sendable {
     /// only when the person allowed it.
     public func allowsDownloads(_ settings: DownloadSettings) -> Bool {
         isOnline && !isConstrained && (!isCellular || settings.allowsCellular)
+    }
+
+    /// The Look-Ahead Cache downloads on cellular too, whatever Download over
+    /// Cellular says (the stops on a ride are often cellular only), but
+    /// never in Low Data Mode.
+    public var allowsLookAheadCache: Bool { isOnline && !isConstrained }
+
+    /// Whether this entry may download now: a chapter some Look-Ahead Cache
+    /// holds follows the cache's rule, a plain download the download rule.
+    public func allows(_ entry: DownloadEntry, settings: DownloadSettings) -> Bool {
+        entry.cachedFor.isEmpty ? allowsDownloads(settings) : allowsLookAheadCache
     }
 }

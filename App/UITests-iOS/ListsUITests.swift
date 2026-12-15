@@ -1,0 +1,252 @@
+import XCTest
+
+/// iPhone and iPad: Collection > Lists (docs/COLLECTION.md), against the
+/// demo lists seeded by `-demoLists` (`AppModel.installDemoLists`):
+/// "Weekend Reads" holds series 2, 5 and 1 in that order, "Try Next" holds 6,
+/// and the smart list "Long Unread" shows favorites 4 and 3.
+final class ListsUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists"]
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 8,
+                      file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+                       "\(element) never matched \(format)", file: file, line: line)
+    }
+
+    private func openWeekendReads(file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.buttons["lists.list.Weekend Reads"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)", file: file, line: line)
+        row.tap()
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open", file: file, line: line)
+    }
+
+    func testListsShowTheirCountsAndOpenInListOrder() {
+        let weekend = app.buttons["lists.list.Weekend Reads"]
+        XCTAssertTrue(weekend.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        XCTAssertEqual(weekend.value as? String, "3 series")
+        XCTAssertEqual(app.buttons["lists.list.Try Next"].value as? String, "1 series")
+
+        openWeekendReads()
+        XCTAssertEqual(element("list.title").label, "Weekend Reads")
+        XCTAssertEqual(element("list.grid").value as? String, "2,5,1", "Not in list order")
+    }
+
+    func testASmartListShowsItsRulesAndTheFavoritesThatMatch() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        XCTAssertEqual(row.value as? String, "2 series")
+        row.tap()
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
+        XCTAssertEqual(element("list.grid").value as? String, "4,3", "Not newest favorite first")
+        XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
+        XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "dateAdded")
+        XCTAssertFalse(app.buttons["list.more.reorder"].exists)
+        // Its series come from its rules: no Remove from List.
+        let poster = app.buttons["poster.4"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 8))
+        poster.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["poster.menu.favorite"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["poster.menu.removeFromList"].exists)
+    }
+
+    /// Deleting a rule (here from the rule's own page) offers Undo, which
+    /// puts it back.
+    func testDeletingARuleOffersUndo() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        row.tap()
+        XCTAssertTrue(element("list.rules").waitForExistence(timeout: 8))
+        app.buttons["list.more"].tap()
+        app.buttons["list.more.rules"].tap()
+        let rule = app.buttons["smartList.rule.unread"]
+        XCTAssertTrue(rule.waitForExistence(timeout: 8), "The rules page didn't open")
+        rule.tap()
+        let delete = app.buttons["smartRule.delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 8))
+        delete.tap()
+        wait(rule, "exists == false")
+        XCTAssertEqual(element("undo.text").label, "Rule deleted")
+        app.buttons["undo.button"].tap()
+        wait(rule, "exists == true")
+        XCTAssertEqual(rule.value as? String, "At Least 5")
+    }
+
+    /// Locked by the feature gate (`-featureGate locked`, a test-only
+    /// switch): no New Smart List and no Edit Rules, but the smart list
+    /// still opens with its rules line and series.
+    func testLockedGateKeepsSmartListsReadable() {
+        app.terminate()
+        app.launchArguments += ["-featureGate", "locked"]
+        app.launch()
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["lists.new"].exists, "New List is gated too")
+        XCTAssertFalse(app.buttons["lists.newSmart"].exists, "New Smart List shows while locked")
+        row.tap()
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
+        XCTAssertEqual(element("list.grid").value as? String, "4,3")
+        XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
+        app.buttons["list.more"].tap()
+        XCTAssertTrue(app.buttons["list.more.rename"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["list.more.rules"].exists, "Edit Rules shows while locked")
+    }
+
+    func testEditRulesAddsARuleFromTheValuePicker() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        row.tap()
+        app.buttons["list.more"].tap()
+        let edit = app.buttons["list.more.rules"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "No Edit Rules in More")
+        edit.tap()
+        let unread = app.buttons["smartList.rule.unread"]
+        XCTAssertTrue(unread.waitForExistence(timeout: 8), "The rules page didn't open")
+        XCTAssertEqual(unread.value as? String, "At Least 5")
+
+        app.buttons["smartList.add"].tap()
+        app.buttons["smartList.add.author"].tap()
+        // The rule opens on its value picker, with the favorites' authors.
+        let author = app.buttons["smartRule.value.Demo Author"]
+        XCTAssertTrue(author.waitForExistence(timeout: 8), "No authors offered:\n\(app.debugDescription)")
+        XCTAssertEqual(author.value as? String, "off")
+        author.tap()
+        wait(author, "value == 'on'")
+        app.backButton().tap()
+        let authorRule = app.buttons["smartList.rule.author"]
+        XCTAssertTrue(authorRule.waitForExistence(timeout: 5))
+        XCTAssertEqual(authorRule.value as? String, "Is Demo Author")
+        app.backButton().tap()
+        // Every demo favorite has that author, so the list keeps both.
+        wait(element("list.rules"), "label == 'From Favorites where Unread Chapters at least 5 and Author is Demo Author'")
+        XCTAssertEqual(element("list.grid").value as? String, "4,3")
+    }
+
+    /// Screenshots of the rules page and a rule's value picker in Light
+    /// and Dark, for the look check (`screenshots.yml`).
+    func testRulePagesInLightAndDark() {
+        for appearance in ["light", "dark"] {
+            app.terminate()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists",
+                                   "-uiTestingAppearance", appearance]
+            app.launch()
+            let row = app.buttons["lists.list.Long Unread"]
+            XCTAssertTrue(row.waitForExistence(timeout: 15))
+            shot("lists-\(appearance)")
+            row.tap()
+            XCTAssertTrue(element("list.rules").waitForExistence(timeout: 8))
+            shot("smart-list-page-\(appearance)")
+            app.buttons["list.more"].tap()
+            app.buttons["list.more.rules"].tap()
+            XCTAssertTrue(app.buttons["smartList.rule.unread"].waitForExistence(timeout: 8))
+            shot("rules-\(appearance)")
+            app.buttons["smartList.add"].tap()
+            app.buttons["smartList.add.genre"].tap()
+            XCTAssertTrue(element("smartRule.search").waitForExistence(timeout: 8))
+            shot("rule-genre-\(appearance)")
+            app.backButton().tap()
+            app.buttons["smartList.rule.unread"].tap()
+            XCTAssertTrue(app.buttons["smartRule.delete"].waitForExistence(timeout: 8))
+            shot("rule-unread-\(appearance)")
+        }
+    }
+
+    private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.6)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testShuffleSwitchesToRandomAndKeepsEverySeries() {
+        openWeekendReads()
+        XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "listOrder")
+        app.buttons["list.shuffle"].tap()
+        wait(app.buttons["list.sort.menu"], "value == 'random'")
+        XCTAssertFalse(app.buttons["list.sort.direction"].exists, "Random has no direction")
+        let shown = (element("list.grid").value as? String ?? "").split(separator: ",").sorted()
+        XCTAssertEqual(shown, ["1", "2", "5"])
+        // A second press deals again: the seed changes.
+        let seed = app.buttons["list.shuffle"].value as? String
+        app.buttons["list.shuffle"].tap()
+        wait(app.buttons["list.shuffle"], "value != '\(seed ?? "")'")
+    }
+
+    func testNewListFromTheSection() {
+        let new = app.buttons["lists.new"]
+        XCTAssertTrue(new.waitForExistence(timeout: 15))
+        new.tap()
+        // A system alert; its field and buttons don't always keep their
+        // identifiers, so find them through the alert.
+        let alert = app.alerts["New List"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "The name prompt didn't open:\n\(app.debugDescription)")
+        let field = alert.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
+        field.typeText("Rainy Day")
+        alert.buttons["Create"].firstMatch.tap()
+        let row = app.buttons["lists.list.Rainy Day"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "The new list isn't in the section")
+        XCTAssertEqual(row.value as? String, "0 series")
+    }
+
+    func testRemoveFromListKeepsTheFavorite() {
+        openWeekendReads()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 8))
+        poster.press(forDuration: 1.0)
+        let remove = app.buttons["poster.menu.removeFromList"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "No Remove from List in the menu")
+        remove.tap()
+        wait(element("list.grid"), "value == '2,5'")
+        wait(element("list.count"), "label == '2 series'")
+    }
+
+    func testMoveFromTheHoldMenuInListOrder() {
+        openWeekendReads()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 8))
+        poster.press(forDuration: 1.0)
+        let move = app.buttons["poster.menu.move"]
+        XCTAssertTrue(move.waitForExistence(timeout: 5), "No Move in the menu:\n\(app.debugDescription)")
+        move.tap()
+        // A submenu's items keep their titles but not always their
+        // identifiers, so find them by title.
+        let top = app.buttons["Move to Top"].firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 5), "No Move to Top:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["Move to Bottom"].exists, "The last series can't go further down")
+        top.tap()
+        wait(element("list.grid"), "value == '1,2,5'")
+    }
+
+    func testReorderPageListsTheSeriesInListOrder() {
+        openWeekendReads()
+        app.buttons["list.more"].tap()
+        let reorder = app.buttons["list.more.reorder"]
+        XCTAssertTrue(reorder.waitForExistence(timeout: 5), "No Reorder in More")
+        reorder.tap()
+        let page = element("list.reorder")
+        XCTAssertTrue(page.waitForExistence(timeout: 8), "The Reorder page didn't open")
+        XCTAssertEqual(page.value as? String, "2,5,1")
+    }
+
+    func testStartReadingOpensTheFirstSeries() {
+        openWeekendReads()
+        let start = app.buttons["list.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8), "No Start Reading")
+        XCTAssertEqual(start.value as? String, "2", "Start Reading should open the first series in the list's order")
+        start.tap()
+        let reader = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'reader.paged', 'reader.webtoon'}")).firstMatch
+        XCTAssertTrue(reader.waitForExistence(slow: 30), "The reader didn't open:\n\(app.debugDescription)")
+    }
+}

@@ -20,6 +20,9 @@ import MangaCore
 /// (`DownloadSpace`); otherwise it waits as `.waitingForNetwork` or
 /// `.waitingForSpace` and starts when that changes. Going to the
 /// background asks iOS for time to finish the pages in flight.
+///
+/// The Look-Ahead Cache (docs/DOWNLOADS.md §6f) runs through the same queue,
+/// ahead of downloads, on cellular too, outside the storage limit.
 @MainActor
 @Observable
 final class DownloadManager {
@@ -31,8 +34,16 @@ final class DownloadManager {
     /// be reached: only downloaded chapters open there.
     private(set) var savedCopies: Set<SeriesRef> = []
     var settings: DownloadSettings {
-        didSet { settings.save(); pump() }
+        didSet {
+            settings.save()
+            if settings.lookAheadCache == LookAheadCache.off, oldValue.lookAheadCache != LookAheadCache.off { clearLookAheadCache() }
+            pump()
+        }
     }
+    /// The series in the reader now, for the Look-Ahead Cache top-up. Set when
+    /// a reader opens; kept after it closes so the next stop still tops
+    /// that series up.
+    @ObservationIgnored private(set) var readingSeries: SeriesRef?
 
     @ObservationIgnored let store: DownloadStore
     @ObservationIgnored private weak var model: AppModel?
@@ -40,6 +51,9 @@ final class DownloadManager {
     /// (`AppModel.installDownloads`).
     @ObservationIgnored private let fetcher: DownloadFetching
     @ObservationIgnored private var running: [DownloadKey: Task<Void, Never>] = [:]
+    /// Which run of each key is current: a paused run's task ends after a
+    /// resume started a new one, and must not clear or requeue the new run.
+    @ObservationIgnored private var runIDs: [DownloadKey: UUID] = [:]
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
@@ -71,16 +85,25 @@ final class DownloadManager {
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
                                             queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.enteredBackground() }
+            MainActor.assumeIsolated {
+                self?.noteAway()
+                self?.enteredBackground()
+            }
+        })
+        observers.append(center.addObserver(forName: UIApplication.willTerminateNotification, object: nil,
+                                            queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.noteAway() }
         })
         observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil,
                                             queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.endBackgroundTask()
+                self?.clearLookAheadCacheIfAway()
                 self?.removeFinished()
                 self?.syncIfDue(.foreground)
             }
         })
+        clearLookAheadCacheIfAway()
         removeFinished()
         pump()
     }
@@ -114,10 +137,26 @@ final class DownloadManager {
     }
 
     /// The saved series page, for opening it offline. Nil unless the
-    /// active profile has a download of it.
+    /// active profile has a download of it or chapters of it in its
+    /// Look-Ahead Cache.
     func savedSeries(_ ref: SeriesRef) -> SeriesDetail? {
-        guard !entries(of: ref).isEmpty else { return nil }
+        guard keepsSavedCopy(of: ref) else { return nil }
         return store.series(ref)
+    }
+
+    /// Whether the series page is saved with what the active profile holds
+    /// of it: a download, or Look-Ahead Cache chapters.
+    func keepsSavedCopy(of ref: SeriesRef) -> Bool {
+        guard let owner else { return false }
+        return !entries(of: ref).isEmpty || index.lookAheadCache(for: owner).contains { $0.key.seriesRef == ref }
+    }
+
+    /// Series the active profile has a finished download of, from their
+    /// saved pages (Search's `is:downloaded`).
+    var downloadedSeries: [SeriesSummary] {
+        guard let owner else { return [] }
+        let refs = Set(index.entries.values.filter { $0.owners.contains(owner) && $0.state == .complete }.map(\.key.seriesRef))
+        return refs.compactMap { store.series($0)?.summary }
     }
 
     func isShowingSavedCopy(_ ref: SeriesRef) -> Bool { savedCopies.contains(ref) }
@@ -126,8 +165,16 @@ final class DownloadManager {
         if shown { if !savedCopies.contains(ref) { savedCopies.insert(ref) } } else if savedCopies.contains(ref) { savedCopies.remove(ref) }
     }
 
-    /// Whether the active profile can open `chapter` from the device.
+    /// Whether the active profile downloaded `chapter` and it's all there
+    /// (the row's check mark).
     func isDownloaded(_ chapter: Chapter) -> Bool { entry(for: chapter)?.state == .complete }
+
+    /// Whether the active profile can open `chapter` with no network: its
+    /// download or its Look-Ahead Cache has all of it.
+    func isReadableOffline(_ chapter: Chapter) -> Bool {
+        guard let owner else { return false }
+        return index.isReadable(DownloadKey(chapter), for: owner)
+    }
 
     /// The book reader's client: downloaded books read from the device.
     func offlineBookServer(_ client: MangaServer) -> OfflineBookServer? {
@@ -135,7 +182,7 @@ final class DownloadManager {
         let store = self.store
         return OfflineBookServer(base: client) { chapter in
             let key = DownloadKey(chapter)
-            guard store.index.isComplete(key, for: owner) else { return nil }
+            guard store.index.isReadable(key, for: owner) else { return nil }
             return store.offlineBook(key)
         }
     }
@@ -146,7 +193,7 @@ final class DownloadManager {
         let store = self.store
         return OfflineServer(base: client) { chapter in
             let key = DownloadKey(chapter)
-            guard store.index.isComplete(key, for: owner) else { return nil }
+            guard store.index.isReadable(key, for: owner) else { return nil }
             return store.offlinePages(key)
         }
     }
@@ -181,10 +228,16 @@ final class DownloadManager {
     }
 
     /// These keys no longer belong to the active profile (the Downloads
-    /// screen's Delete, Cancel and Edit).
+    /// screen's Delete, Cancel and Edit). Deleting also lets its
+    /// Look-Ahead Cache claim go; Remove After Reading keeps it
+    /// (`DownloadIndex.removeRead`), since the cache ignores that rule.
     func delete(keys: [DownloadKey]) {
         guard let owner, !keys.isEmpty else { return }
-        let orphaned = store.mutate { $0.remove(keys, owner: owner) }
+        discard(store.mutate { $0.remove(keys, owner: owner) })
+    }
+
+    /// Stops and deletes the files of downloads nobody holds any more.
+    private func discard(_ orphaned: [DownloadKey]) {
         for key in orphaned { running.removeValue(forKey: key)?.cancel() }
         store.deleteFiles(orphaned)
         refresh()
@@ -270,13 +323,72 @@ final class DownloadManager {
         let due = DownloadRemoval.due(in: store.index, profile: owner,
                                       rule: { state.removeAfterReading(for: $0, profile: owner).value }, now: now)
         guard !due.isEmpty else { return }
-        delete(keys: due)
+        // Series Keep Next Chapters Downloaded is on for stay in it, so the top-up refills them.
+        discard(store.mutate {
+            $0.removeRead(due, owner: owner) { state.keepNextUnread(for: $0, profile: owner).value > 0 }
+        })
+    }
+
+    // MARK: Look-Ahead Cache (docs/DOWNLOADS.md §6f)
+
+    /// A reader opened on `ref`: the series the top-up looks at first.
+    func noteReading(_ ref: SeriesRef) {
+        readingSeries = ref
+    }
+
+    /// Holds a series' window in the active profile's Look-Ahead Cache and lets
+    /// the rest go (`LookAheadCache.plan`). Saves the series page so it opens
+    /// offline with these chapters.
+    func applyLookAheadCache(_ plan: LookAheadCache.Plan, of detail: SeriesDetail) {
+        let offersBooks = model?.offersBookFiles(detail.summary.ref) ?? false
+        let chapters = plan.toCache.filter { !($0.format?.isText ?? false) || offersBooks }
+        guard canDownload, let owner, !(chapters.isEmpty && plan.toDrop.isEmpty) else { return }
+        if !chapters.isEmpty { store.saveSeries(detail) }
+        let title = detail.summary.title
+        let orphaned = store.mutate { (index: inout DownloadIndex) -> [DownloadKey] in
+            let gone = index.dropFromLookAheadCache(plan.toDrop, profile: owner)
+            index.cacheForLookAhead(chapters, seriesTitle: title, profile: owner)
+            return gone
+        }
+        for key in orphaned { running.removeValue(forKey: key)?.cancel() }
+        store.deleteFiles(orphaned)
+        refresh()
+        pump()
+    }
+
+    /// Empties every profile's Look-Ahead Cache (Settings' Clear Look-Ahead Cache,
+    /// turning it off, and coming back after `LookAheadCache.clearAfterAway`).
+    /// Downloads stay, even of chapters that were cached first.
+    func clearLookAheadCache() {
+        let orphaned = store.mutate { $0.clearLookAheadCache() }
+        for key in orphaned { running.removeValue(forKey: key)?.cancel() }
+        store.deleteFiles(orphaned)
+        refresh()
+        pump()
+    }
+
+    /// Bytes only the Look-Ahead Cache holds, every profile's.
+    var lookAheadCacheBytes: Int { index.lookAheadCacheBytes }
+
+    private func noteAway(now: Date = Date()) {
+        UserDefaults.standard.set(now, forKey: LookAheadCache.awaySinceKey)
+    }
+
+    /// At launch and when the app comes back: empties the cache when the
+    /// app has been away long enough that the trip is over.
+    private func clearLookAheadCacheIfAway(now: Date = Date()) {
+        let awaySince = UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date
+        // Back in the foreground: the away time is used up.
+        UserDefaults.standard.removeObject(forKey: LookAheadCache.awaySinceKey)
+        guard LookAheadCache.shouldClear(awaySince: awaySince, now: now),
+              store.index.entries.values.contains(where: { !$0.cachedFor.isEmpty }) else { return }
+        clearLookAheadCache()
     }
 
     // MARK: Storage
 
-    /// Bytes every download on this device takes.
-    var downloadedBytes: Int { index.totalBytes }
+    /// Bytes the downloads on this device take (the Look-Ahead Cache apart).
+    var downloadedBytes: Int { index.downloadBytes }
 
     /// Failed or paused: try again.
     func retry(_ chapter: Chapter) {
@@ -292,13 +404,19 @@ final class DownloadManager {
     func pump() {
         guard !holdsQueue else { return }
         refresh()
-        guard network.allowsDownloads(settings) else {
-            parkPending(as: .waitingForNetwork)
-            return
-        }
+        // What the network doesn't allow now waits, so the row says why:
+        // all of it offline; on cellular, downloads unless Download over
+        // Cellular is on, while the Look-Ahead Cache goes on.
+        parkBlocked()
         let room = Self.concurrentChapters - running.count
         guard room > 0 else { return }
-        let next = index.order.filter { index[$0]?.state == .queued && running[$0] == nil }.prefix(room)
+        let ready = index.order.filter { key in
+            guard let entry = index[key], entry.state == .queued, running[key] == nil else { return false }
+            return network.allows(entry, settings: settings)
+        }
+        // The Look-Ahead Cache first: a stop on a ride is short.
+        let ahead = ready.filter { index[$0]?.cachedFor.isEmpty == false }
+        let next = (ahead + ready.filter { index[$0]?.cachedFor.isEmpty != false }).prefix(room)
         for key in next { start(key) }
     }
 
@@ -312,8 +430,11 @@ final class DownloadManager {
         // Room for it, guessing from what is already downloaded.
         let estimate = DownloadSpace.estimate(pageCount: max(entry.pageCount, chapter.pageCount),
                                               averagePageBytes: averagePageBytes(of: key.seriesRef))
-        guard DownloadSpace.canStart(estimatedBytes: estimate, usedBytes: index.totalBytes,
-                                     limitBytes: settings.limitBytes, freeBytes: Self.freeBytes()) else {
+        // The Look-Ahead Cache is outside the storage limit (it holds a few
+        // chapters and empties itself) but still leaves room on the device.
+        guard DownloadSpace.canStart(estimatedBytes: estimate, usedBytes: index.downloadBytes,
+                                     limitBytes: entry.isLookAheadCacheOnly ? nil : settings.limitBytes,
+                                     freeBytes: Self.freeBytes()) else {
             store.mutate { $0.setState(.waitingForSpace, for: key) }
             refresh()
             return
@@ -328,6 +449,8 @@ final class DownloadManager {
             fetchPage: { url in try await fetcher.page(url, server: client) },
             prefetch: { urls in fetcher.prefetch(urls, server: client) })
         let isBook = chapter.format?.isText ?? false
+        let run = UUID()
+        runIDs[key] = run
         running[key] = Task { [weak self] in
             do {
                 if isBook {
@@ -340,14 +463,16 @@ final class DownloadManager {
                 } else {
                     try await downloader.run(chapter, onProgress: { Task { @MainActor in self?.refresh() } })
                 }
-                self?.finished(key, error: nil)
+                self?.finished(key, run: run, error: nil)
             } catch {
-                self?.finished(key, error: error)
+                self?.finished(key, run: run, error: error)
             }
         }
     }
 
-    private func finished(_ key: DownloadKey, error: Error?) {
+    private func finished(_ key: DownloadKey, run: UUID, error: Error?) {
+        guard runIDs[key] == run else { return } // a newer run owns the key now
+        runIDs[key] = nil
         running[key] = nil
         if error == nil, let n = DownloadsDemo.offlineAfter,
            store.index.entries.values.filter({ $0.state == .complete }).count >= n {
@@ -359,7 +484,8 @@ final class DownloadManager {
                 // Deleted or paused while it ran: leave it as it is now.
                 if index[key]?.state == .downloading { store.mutate { $0.setState(.queued, for: key) } }
             default:
-                if !network.allowsDownloads(settings) || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
+                let allowed = index[key].map { network.allows($0, settings: settings) } ?? false
+                if !allowed || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
                     store.mutate { $0.setState(.waitingForNetwork, for: key) }
                 } else {
                     let message = (error as? DownloadError)?.errorDescription ?? PageLoadFailure.message(for: error)
@@ -372,13 +498,16 @@ final class DownloadManager {
         pump()
     }
 
-    /// Pending downloads that can't run now wait, so the row says why.
-    private func parkPending(as state: DownloadState) {
-        for (key, task) in running { task.cancel(); running[key] = nil }
+    /// Pending downloads the network doesn't allow now wait as
+    /// `.waitingForNetwork`, so the row says why; running ones stop.
+    private func parkBlocked() {
+        let blocked = index.pending.filter {
+            ($0.state == .queued || $0.state == .downloading) && !network.allows($0, settings: settings)
+        }.map(\.key)
+        guard !blocked.isEmpty else { return }
+        for key in blocked { running.removeValue(forKey: key)?.cancel() }
         store.mutate { index in
-            for entry in index.pending where entry.state == .queued || entry.state == .downloading {
-                index.setState(state, for: entry.key)
-            }
+            for key in blocked { index.setState(.waitingForNetwork, for: key) }
         }
         refresh()
     }
@@ -388,7 +517,9 @@ final class DownloadManager {
         let cameOnline = now.isOnline && !network.isOnline
         let wentOffline = !now.isOnline && network.isOnline
         network = now
-        if now.allowsDownloads(settings) {
+        // Anything may run again (the Look-Ahead Cache on cellular too); `pump`
+        // parks what still has to wait.
+        if now.allowsLookAheadCache {
             store.mutate { $0.requeueWaiting() }
         }
         pump()

@@ -241,6 +241,10 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertEqual(DownloadRowState(book).accessibilityValue, "downloading")
         entry.state = .waitingForNetwork
         XCTAssertEqual(DownloadRowState(entry).accessibilityValue, "waiting for network")
+        XCTAssertEqual(DownloadRowState.failureLine("The server didn't answer"),
+                       "Download failed: The server didn't answer")
+        XCTAssertEqual(DownloadRowState.failureLine(nil), "Download failed")
+        XCTAssertEqual(DownloadRowState.failureLine("  "), "Download failed")
         entry.state = .failed
         entry.lastError = "Couldn't reach the server."
         XCTAssertEqual(DownloadRowState(entry), .failed(message: "Couldn't reach the server."))

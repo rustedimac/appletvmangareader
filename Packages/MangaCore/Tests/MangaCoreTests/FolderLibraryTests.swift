@@ -313,6 +313,27 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(pdfResponse.statusCode, 404, "a damaged PDF has no cover: the poster shows its placeholder")
     }
 
+    /// A chapter's grid tile: its first page through a `/chapter` address
+    /// that parses back to the chapter, from a picture folder or a book.
+    func testChapterCoversAreFirstPages() async throws {
+        try makeTree()
+        let c = client()
+        let beta = try await c.seriesDetail("d:Manga/Beta")
+        let second = try XCTUnwrap(beta.chapters.first { $0.title.contains("2") })
+        let found = await c.chapterCoverURL(for: second)
+        let url = try XCTUnwrap(found)
+        guard case .chapterCover(let id, _)? = FolderURL.parse(url)?.target else { return XCTFail("\(url)") }
+        XCTAssertEqual(id, second.id)
+        let (data, _) = await routes.respond(to: URLRequest(url: url))
+        XCTAssertEqual(data, Data("beta 2-1".utf8))
+
+        let alpha = try await c.seriesDetail("d:Manga/Alpha")
+        let book = try XCTUnwrap(alpha.chapters.first)
+        let bookURL = await c.chapterCoverURL(for: book)
+        let (bookData, _) = await routes.respond(to: URLRequest(url: try XCTUnwrap(bookURL)))
+        XCTAssertEqual(bookData, Data("alpha 1-1".utf8), "a book's first page, read in ranges")
+    }
+
     func testUnknownServerIs404() async {
         let url = FolderURL.file(server: UUID(), path: "a.jpg", version: nil)
         let (_, response) = await routes.respond(to: URLRequest(url: url))
@@ -549,5 +570,26 @@ final class FolderDraftTests: XCTestCase {
         #else
         XCTAssertEqual(LocalFolderAccess.resolve(config), LocalFolderAccess.documentsFolder)
         #endif
+    }
+
+    /// An entry whose header offset points past the end of the file throws
+    /// instead of building a backwards range.
+    func testRangedZipRejectsAnOffsetPastTheEnd() async throws {
+        let zip = DownloadedBookTests.storedZip([("page001.jpg", "x")])
+        let ranged = try await RangedZip.open(size: zip.count) { range in
+            zip.subdata(in: max(0, range.lowerBound)..<min(zip.count, range.upperBound))
+        }
+        var entry = try XCTUnwrap(ranged.imageEntries.first)
+        entry.localHeaderOffset = 0xFFFF_FFF0
+        do {
+            _ = try await ranged.extract(entry)
+            XCTFail("a bad offset should throw")
+        } catch {}
+    }
+
+    /// A deflated entry may not claim more than `maxEntryBytes`: the size
+    /// is allocated up front, so a tiny file could ask for gigabytes.
+    func testInflateRefusesAHugeClaimedSize() {
+        XCTAssertThrowsError(try ZipArchive.inflate(Data([0x03, 0x00]), size: ZipArchive.maxEntryBytes + 1))
     }
 }

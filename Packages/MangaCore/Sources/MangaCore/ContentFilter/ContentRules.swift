@@ -15,6 +15,12 @@ import Foundation
 /// Anything not listed is Visible, so a genre, tag, library or category
 /// that appears on a server later starts out Visible.
 ///
+/// Libraries and categories can also be Not Tracked (`untrackedCategories`),
+/// apart from their level: reading there adds nothing to Stats or History,
+/// never marks a chapter read by itself, sends no progress to the server and
+/// stays out of Continue Reading. The page is still kept on this device so
+/// the series opens where it was left. New ones start tracked.
+///
 /// Stays on this device (not iCloud, like the PIN); with tvOS user
 /// management it's kept with the shared servers so every Apple TV user has
 /// the same set (`SharedServerDirectory.contentRules`).
@@ -24,15 +30,26 @@ public struct ContentRules: Codable, Hashable, Sendable {
     /// Server id (uuidString) to library or category id to level. Visible
     /// entries aren't stored.
     public var categoryLevels: [String: [String: ContentLevel]]
+    /// Server id (uuidString) to the library or category ids set to Not
+    /// Tracked. Empty sets aren't stored.
+    public var untrackedCategories: [String: Set<String>]
+    /// Server id (uuidString) to the library or category ids marked Adult:
+    /// every series there counts as rated X18+, whatever its own rating
+    /// (or none), and none of them is ever on the Top Shelf. Empty sets
+    /// aren't stored.
+    public var adultCategories: [String: Set<String>]
 
-    public init(filter: ContentFilter = .none, categoryLevels: [String: [String: ContentLevel]] = [:]) {
+    public init(filter: ContentFilter = .none, categoryLevels: [String: [String: ContentLevel]] = [:],
+                untrackedCategories: [String: Set<String>] = [:], adultCategories: [String: Set<String>] = [:]) {
         self.filter = filter
         self.categoryLevels = categoryLevels.mapValues { $0.filter { $0.value != .visible } }.filter { !$0.value.isEmpty }
+        self.untrackedCategories = untrackedCategories.filter { !$0.value.isEmpty }
+        self.adultCategories = adultCategories.filter { !$0.value.isEmpty }
     }
 
     public static let none = ContentRules()
 
-    private enum CodingKeys: String, CodingKey { case filter, categoryLevels }
+    private enum CodingKeys: String, CodingKey { case filter, categoryLevels, untrackedCategories, adultCategories }
 
     /// Tolerant: an unreadable filter becomes "nothing hidden" only if
     /// it's missing; one that's there but damaged keeps what it can (see
@@ -52,6 +69,12 @@ public struct ContentRules: Codable, Hashable, Sendable {
             if !out.isEmpty { levels[server] = out }
         }
         categoryLevels = levels
+        // Missing (saved before Not Tracked existed) or unreadable: tracked.
+        let untracked: [String: [String]] = c.tolerant(.untrackedCategories) ?? [:]
+        untrackedCategories = untracked.mapValues(Set.init).filter { !$0.value.isEmpty }
+        // Missing (saved before Adult existed) or unreadable: none marked.
+        let adult: [String: [String]] = c.tolerant(.adultCategories) ?? [:]
+        adultCategories = adult.mapValues(Set.init).filter { !$0.value.isEmpty }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -59,6 +82,12 @@ public struct ContentRules: Codable, Hashable, Sendable {
         try c.encode(filter, forKey: .filter)
         if !categoryLevels.isEmpty {
             try c.encode(categoryLevels.mapValues { $0.mapValues(\.rawValue) }, forKey: .categoryLevels)
+        }
+        if !untrackedCategories.isEmpty {
+            try c.encode(untrackedCategories.mapValues { $0.sorted() }, forKey: .untrackedCategories)
+        }
+        if !adultCategories.isEmpty {
+            try c.encode(adultCategories.mapValues { $0.sorted() }, forKey: .adultCategories)
         }
     }
 
@@ -80,9 +109,66 @@ public struct ContentRules: Codable, Hashable, Sendable {
         categoryLevels[server.uuidString] = levels.isEmpty ? nil : levels
     }
 
-    /// Drops a removed server's levels.
+    /// Drops a removed server's levels and Not Tracked choices.
     public mutating func removeServer(_ id: UUID) {
         categoryLevels[id.uuidString] = nil
+        untrackedCategories[id.uuidString] = nil
+        adultCategories[id.uuidString] = nil
+    }
+
+    // MARK: Adult
+
+    /// One server's libraries or categories marked Adult.
+    public func adultCategoryIDs(server: UUID) -> Set<String> {
+        adultCategories[server.uuidString] ?? []
+    }
+
+    public func isAdult(category id: String, server: UUID) -> Bool {
+        adultCategoryIDs(server: server).contains(id)
+    }
+
+    public mutating func setAdult(_ adult: Bool, category id: String, server: UUID) {
+        var ids = adultCategoryIDs(server: server)
+        if adult { ids.insert(id) } else { ids.remove(id) }
+        adultCategories[server.uuidString] = ids.isEmpty ? nil : ids
+    }
+
+    /// `levels` for a profile whose filter is `filter`: each Adult library
+    /// or category gets the filter's age-limit level when the limit is
+    /// below X18+ (the stricter of that and its own level).
+    public func levels(server: UUID, under filter: ContentFilter) -> [String: ContentLevel] {
+        var out = levels(server: server)
+        guard filter.hidesRating(.x18Plus) else { return out }
+        for id in adultCategoryIDs(server: server) {
+            out[id] = max(out[id] ?? .visible, filter.ageLimitLevel)
+        }
+        return out
+    }
+
+    // MARK: Not Tracked
+
+    /// One server's libraries or categories set to Not Tracked.
+    public func untrackedCategoryIDs(server: UUID) -> Set<String> {
+        untrackedCategories[server.uuidString] ?? []
+    }
+
+    public func isUntracked(category id: String, server: UUID) -> Bool {
+        untrackedCategoryIDs(server: server).contains(id)
+    }
+
+    public mutating func setUntracked(_ untracked: Bool, category id: String, server: UUID) {
+        var ids = untrackedCategoryIDs(server: server)
+        if untracked { ids.insert(id) } else { ids.remove(id) }
+        untrackedCategories[server.uuidString] = ids.isEmpty ? nil : ids
+    }
+
+    /// Whether reading `series` goes untracked: it's in a library or
+    /// category set to Not Tracked. A series whose library isn't known is
+    /// tracked.
+    public func isUntracked(_ series: SeriesSummary) -> Bool {
+        let ids = untrackedCategoryIDs(server: series.ref.serverID)
+        guard !ids.isEmpty, let member = series.memberCategoryIDs else { return false }
+        return member.contains(where: ids.contains)
     }
 
     /// The strictest of several sets, item by item (see
@@ -95,6 +181,14 @@ public struct ContentRules: Codable, Hashable, Sendable {
                 for (id, level) in categories { merged[id] = max(merged[id] ?? .visible, level) }
                 out.categoryLevels[server] = merged
             }
+            // Not tracking is the stricter choice.
+            for (server, ids) in rules.untrackedCategories {
+                out.untrackedCategories[server, default: []].formUnion(ids)
+            }
+            // Marking Adult is the stricter choice.
+            for (server, ids) in rules.adultCategories {
+                out.adultCategories[server, default: []].formUnion(ids)
+            }
         }
         return out
     }
@@ -105,9 +199,11 @@ public struct ContentRules: Codable, Hashable, Sendable {
         guard filter.isActive || !libraries.isEmpty else { return "Everything is shown" }
         var parts = filter.isActive ? [filter.summary] : []
         func count(_ n: Int, _ noun: String) -> String { "\(n) \(n == 1 ? noun : "libraries")" }
-        let hidden = libraries.filter { $0 == .hidden }.count, blurred = libraries.filter { $0 == .blurred }.count
+        let hidden = libraries.filter { $0 == .hidden }.count, blurred = libraries.filter(\.blursCover).count
+        let offHome = libraries.filter { $0 == .offHome }.count
         if hidden > 0 { parts.append("Hides " + count(hidden, "library")) }
         if blurred > 0 { parts.append("Blurs " + count(blurred, "library")) }
+        if offHome > 0 { parts.append(count(offHome, "library") + " not on Home") }
         return parts.joined(separator: " · ")
     }
 }

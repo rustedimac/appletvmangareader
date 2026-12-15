@@ -62,7 +62,8 @@ struct ContinueReadingCards: View {
     var onOpenSeries: (SeriesSummary) -> Void
     /// Opens the reader at the card's chapter (Resume).
     var onResume: (ReaderRoute) -> Void
-    /// When set, the header has See All, which opens the row as a grid.
+    /// When set, the row has See All, which opens the row as a grid: on
+    /// the header (iPhone, iPad) or as a tile after the last card (Apple TV).
     var onSeeAll: (() -> Void)? = nil
     /// The row's width, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
@@ -78,6 +79,14 @@ struct ContinueReadingCards: View {
                                             onRemove: { onRemove(item) },
                                             onOpenSeries: { onOpenSeries(item) }, onResume: onResume)
                     }
+                    #if os(tvOS)
+                    // As tall as a card, shaped like a poster.
+                    if let onSeeAll {
+                        let height = ContinueCardMetrics.coverHeight + 2 * ContinueCardMetrics.padding
+                        SeeAllPosterTile(title: title, identifier: identifier ?? title,
+                                         width: (height / 1.5).rounded(), height: height, action: onSeeAll)
+                    }
+                    #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id(width)
@@ -115,7 +124,11 @@ struct ContinueReadingCard: View {
     var onRemove: () -> Void
     var onOpenSeries: () -> Void
     var onResume: (ReaderRoute) -> Void
+    /// Apple TV's Play/Pause (`PlaySeriesHost`).
+    @Environment(\.playSeries) private var playSeries
     @State private var markError: String?
+    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
+    @State private var confirmsSeriesUnread = false
     /// The text column's height at the default text size (iPhone, iPad):
     /// title, place, bar and the capsule row. Grows with Dynamic Type, and
     /// the card with it once it passes the cover's height.
@@ -134,15 +147,15 @@ struct ContinueReadingCard: View {
 
     private var card: ContinueCard? { detail.flatMap(ContinueCard.init(detail:)) }
 
-    private var isLocked: Bool { model.isBlurred(series) && model.hasParentalPIN }
+    private var isLocked: Bool { model.asksPIN(toOpen: series) }
 
     /// What Resume opens, or nil while the card can't open the reader.
     private var route: ReaderRoute? {
         guard let detail, let card else { return nil }
         #if os(iOS)
-        // Offline, only a downloaded chapter opens.
+        // Offline, only a chapter on the device opens.
         if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref),
-           !downloads.isDownloaded(card.chapter) {
+           !downloads.isReadableOffline(card.chapter) {
             return nil
         }
         #endif
@@ -157,6 +170,15 @@ struct ContinueReadingCard: View {
             } message: {
                 Text(markError ?? "")
             }
+            .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
+                Task {
+                    do {
+                        try await model.markSeriesUnread(series.ref)
+                    } catch {
+                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    }
+                }
+            })
             .onAppear(perform: requestLibraryNameIfNeeded)
             // Again after every Home reload: reading moves the page.
             .task(id: CardLoad(key: key, generation: model.home.generation, isLocked: isLocked)) {
@@ -175,12 +197,19 @@ struct ContinueReadingCard: View {
             if let route { onResume(route) } else { onOpenSeries() }
         } label: {
             face(card, action: route == nil ? nil : card?.action)
+                // In the card button's own corners.
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
         .accessibilityLabel(accessibilityTitle(card))
         .accessibilityValue(accessibilityValue(card))
         .accessibilityHint(route == nil ? "Opens the series" : "Opens the reader")
         .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
+        // Play/Pause resumes too; while the chapter is still loading it
+        // opens the reader once the series loads, never the series page.
+        .onPlayButton {
+            if let route { onResume(route) } else { playSeries?(series) }
+        }
         .contextMenu {
             Button(action: onOpenSeries) {
                 Label("Open Series", panelImage: "book")
@@ -197,7 +226,10 @@ struct ContinueReadingCard: View {
             .accessibilityLabel(accessibilityTitle(card))
             .accessibilityValue(accessibilityValue(card))
             .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
-            .contextMenu { menuItems }
+            .contextMenu {
+                FullTextSection(series.title, placeLine(card), serverName)
+                menuItems
+            }
             if let route, let card {
                 // Over the label's hidden copy of the capsule, so the two
                 // buttons aren't nested. The touch area is 44 pt tall.
@@ -232,12 +264,12 @@ struct ContinueReadingCard: View {
                 Text(series.title)
                     .font(Self.titleFont)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page or the reader, which show it whole
                     .accessibilityIdentifier("continueCard.title.\(series.ref.seriesID)")
                 Text(placeLine(card))
                     .font(Self.placeFont)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page or the reader, which show it whole
                     .padding(.top, Space.xxs)
                     .accessibilityIdentifier("continueCard.place.\(series.ref.seriesID)")
                 // Before the chapter is known the place line names it.
@@ -245,7 +277,7 @@ struct ContinueReadingCard: View {
                     Text(server)
                         .font(Self.serverFont)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: long-press menu; Apple TV: opens the series page or the reader, which show it whole
                         .padding(.top, Space.xxs)
                         .accessibilityIdentifier("continueCard.server.\(series.ref.seriesID)")
                 }
@@ -256,7 +288,7 @@ struct ContinueReadingCard: View {
                     Text(card?.remaining ?? " ")
                         .font(Self.remainingFont)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1) // full-text: fixed label
                         // "12 chapters left" beside Read Again on a narrow card.
                         .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
                         .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
@@ -314,7 +346,8 @@ struct ContinueReadingCard: View {
 
     private func accessibilityValue(_ card: ContinueCard?) -> String {
         var parts: [String] = []
-        if isLocked || model.isBlurred(series) { parts.append("blurred, needs the parental PIN") }
+        let blurNote = model.blurNote(series)
+        if !blurNote.isEmpty { parts.append(blurNote) }
         if let remaining = card?.remaining { parts.append(remaining) }
         return parts.joined(separator: ", ")
     }
@@ -326,13 +359,7 @@ struct ContinueReadingCard: View {
         }
         .accessibilityIdentifier("poster.menu.removeFromContinueReading")
         Button {
-            Task {
-                do {
-                    try await model.markSeriesUnread(series.ref)
-                } catch {
-                    markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                }
-            }
+            confirmsSeriesUnread = true
         } label: {
             Label("Mark Series as Unread", panelImage: "circle")
         }
@@ -397,7 +424,7 @@ private struct ActionCapsule: View {
         Label(title, panelImage: "play.fill")
             .labelStyle(.titleAndIcon)
             .font(Self.font)
-            .lineLimit(1)
+            .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .padding(.horizontal, platformValue(tv: Space.m, touch: Space.m)) // margin-ok: inside a capsule
             .frame(height: ContinueCardMetrics.actionHeight)
@@ -412,7 +439,7 @@ private struct ActionCapsule: View {
 
     private static var font: Font {
         #if os(tvOS)
-        TextStyle.detail.weight(.semibold)
+        TextStyle.detail(weight: .semibold)
         #else
         .callout.weight(.semibold)
         #endif

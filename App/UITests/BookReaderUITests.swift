@@ -13,9 +13,9 @@ final class BookReaderUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch() {
+    private func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
         XCTAssertTrue(element("book.reader").waitForExistence(timeout: 15))
         XCTAssertTrue(page.waitForExistence(timeout: 15))
@@ -84,6 +84,15 @@ final class BookReaderUITests: XCTestCase {
         expectPage("1.1")
     }
 
+    /// Time left at a fixed 30 s a screen (`-readerPace 30`): this
+    /// chapter and the whole book on the position line.
+    func testPositionLineShowsTimeLeft() {
+        launch(["-readerPace", "30"])
+        let line = app.staticTexts["book.position"]
+        wait(line, "label CONTAINS ' min left'")
+        XCTAssertTrue(line.label.contains(" in book"), line.label)
+    }
+
     func testCrossesSectionsAndChapters() {
         launch()
         // Walk to section 2.
@@ -119,9 +128,15 @@ final class BookReaderUITests: XCTestCase {
         wait(size, "label != '\(start)'")
 
         let menu = MenuRowDriver(app: app, prefix: "book.menu")
+        // Automatic by default, with its Light Theme row under it; a fixed
+        // theme takes the row away.
+        menu.expectValue("theme", "Automatic")
+        menu.expectValue("lightTheme", "Light")
         menu.pick("theme.sepia")
         menu.expectValue("theme", "Sepia")
+        XCTAssertTrue(element("book.menu.lightTheme").waitForNonExistence(timeout: 5))
 
+        XCTAssertEqual(element("book.menu.dimPictures").value as? String, "On")
         // Text color is kept per theme; Sepia offers dark inks only.
         menu.pick("color.brown")
         menu.expectValue("color", "Brown")
@@ -132,6 +147,8 @@ final class BookReaderUITests: XCTestCase {
         menu.pick("font.georgia")
         menu.expectValue("font", "Georgia")
 
+        // Automatic by default: two on the TV's wide screen.
+        menu.expectValue("columns", "Automatic")
         menu.pick("columns.1")
         menu.expectValue("columns", "One")
 
@@ -144,6 +161,30 @@ final class BookReaderUITests: XCTestCase {
         remote.press(.menu)
         wait(element("book.menu"), "exists == false")
         expectPage("1.1")
+        remote.press(.right)
+        expectPage("1.2")
+    }
+
+    /// Direction for this series: Right to Left turns forward with Left;
+    /// Default goes back to Left to Right.
+    func testRightToLeftTurnsWithLeft() {
+        launch()
+        openMenu()
+        let menu = MenuRowDriver(app: app, prefix: "book.menu")
+        menu.expectValue("direction", "Default: Left to Right")
+        menu.pick("direction.rightToLeft")
+        menu.expectValue("direction", "Right to Left")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+        remote.press(.left)
+        expectPage("1.2")
+        remote.press(.right)
+        expectPage("1.1")
+        openMenu()
+        menu.pick("direction.default")
+        menu.expectValue("direction", "Default: Left to Right")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
         remote.press(.right)
         expectPage("1.2")
     }
@@ -181,17 +222,22 @@ final class BookReaderUITests: XCTestCase {
         wait(element("book.menu"), "exists == false")
     }
 
-    /// Settings / Contents are tabs like the top bar, not radio options.
+    /// Settings / Contents / Search are tabs like the top bar, not radio
+    /// options. Search shows its field.
     func testSectionTabsLookLikeTheTopBar() {
         launch()
         openMenu()
-        let ids = ["book.menu.tab.settings", "book.menu.tab.contents"]
-        assertSectionTabLayout(app, track: "book.menu.tabs", tabs: ids, titles: ["Settings", "Contents"])
+        let ids = ["book.menu.tab.settings", "book.menu.tab.contents", "book.menu.tab.search"]
+        assertSectionTabLayout(app, track: "book.menu.tabs", tabs: ids, titles: ["Settings", "Contents", "Search"])
         XCTAssertTrue(element("book.menu.tab.settings").isSelected)
         moveFocus(to: "book.menu.tab.contents")
         remote.press(.select)
         wait(element("book.menu.tab.contents"), "isSelected == true")
         XCTAssertFalse(element("book.menu.tab.settings").isSelected)
+        moveFocus(to: "book.menu.tab.search")
+        remote.press(.select)
+        wait(element("book.menu.tab.search"), "isSelected == true")
+        XCTAssertTrue(element("book.search.field").waitForExistence(timeout: 5), "No search field")
     }
 }
 

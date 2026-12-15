@@ -75,6 +75,12 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
         return ([baseURL] + alternateURLs).filter { seen.insert($0.absoluteString).inserted }
     }
 
+    /// Whether a request to `url` may carry this server's login: same
+    /// scheme, host and port as one of its addresses.
+    public func isOwnAddress(_ url: URL) -> Bool {
+        addresses.contains(where: url.isSameOrigin(as:))
+    }
+
     /// True when there's more than one address to choose from.
     public var hasAlternateAddresses: Bool { addresses.count > 1 }
 
@@ -237,6 +243,14 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// (`SeriesCount.unread`), so the poster can show the same unread
     /// badge as a Suwayomi poster. Nil when unknown.
     public var unreadChapters: Int? = nil
+
+    /// Unread chapters, when known. A listing that reports pages read
+    /// (Kavita) has pages in `unreadCount`, so only `unreadChapters` counts
+    /// there. A page total alone (the demo server, a progress override)
+    /// leaves `unreadCount` in chapters.
+    public var unreadChapterCount: Int? {
+        unreadChapters ?? (pagesRead == nil ? unreadCount : nil)
+    }
     /// When the series got its place in a Home feed: last read (Continue
     /// Reading), added (Newly Added) or last new chapter (Recently
     /// Updated). Set by feeds when the server says, so rows from several
@@ -249,16 +263,34 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// the server knows the series has none. Shown under the poster title
     /// and used by the Author sort (`AuthorOrder`).
     public var authors: [String]? = nil
-    /// Set by `ContentFilteredServer` on series the profile's filter blurs
-    /// (`ContentLevel.blurred`): the poster is blurred and opening the
-    /// series asks for the parental PIN. Never saved (not in `CodingKeys`),
-    /// so a favorite or Continue Reading entry can't keep a stale level;
-    /// local lists ask `AppModel.contentLevel(of:)` instead.
-    public var isBlurred: Bool = false
+    /// When the series was added to its server, when the listing says
+    /// (Kavita `created`, Suwayomi `inLibraryAt`, Komga `created`, Calibre's
+    /// first book). The Newly Added sort of Favorites and Lists.
+    public var serverAddedAt: Date? = nil
+    /// When the server last added a chapter, when the listing says (Kavita
+    /// `lastChapterAdded`, Suwayomi's newest fetched chapter, Calibre's
+    /// newest book). The Newly Updated sort of Favorites and Lists.
+    public var latestChapterAt: Date? = nil
+    /// Set by `ContentFilteredServer` on series the profile's filter puts
+    /// at a partial level (Not on Home, Blurred, Blurred and Locked).
+    /// Never saved (not in `CodingKeys`), so a favorite or Continue
+    /// Reading entry can't keep a stale level; local lists ask
+    /// `AppModel.contentLevel(of:)` instead.
+    public var filterLevel: ContentLevel = .visible
+
+    /// Whether the filter blurs this series' cover (`filterLevel`).
+    public var isBlurred: Bool { filterLevel.blursCover }
+    /// Chapters read, counting a started chapter by its pages read (2.25
+    /// = two chapters and a quarter of the third), for series whose
+    /// poster measures chapters. Set from fresh progress after reading
+    /// (`SeriesProgressOverride`), so a series opened for the first time
+    /// gets its bar before a whole chapter is done (John, 2026-12-08).
+    /// Never saved (not in `CodingKeys`).
+    public var chaptersRead: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
-             chapterCount, countUnit, unreadChapters, feedDate, authors
+             chapterCount, countUnit, unreadChapters, feedDate, authors, serverAddedAt, latestChapterAt
     }
 
     public var id: SeriesRef { ref }
@@ -312,11 +344,17 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// the reading-order `number`. Two releases of the same chapter share
     /// it. Nil when unknown, or for specials.
     public var chapterNumber: Double?
+    /// The volume the chapter's file says it belongs to (ComicInfo
+    /// `Volume` through Kavita, "Vol 2" in a Folder or Suwayomi name).
+    /// Nil for chapters not gathered into a volume yet, and for specials.
+    /// See `VolumeSections`.
+    public var volume: Double?
 
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,
-                group: String? = nil, chapterNumber: Double? = nil) {
+                group: String? = nil, chapterNumber: Double? = nil, volume: Double? = nil) {
+        self.volume = volume
         self.group = group
         self.chapterNumber = chapterNumber
         self.format = format
@@ -344,12 +382,33 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// When the server last added a chapter, if it tracks that (Kavita's
     /// `lastChapterAdded`). See `latestChapterDate`.
     public var latestChapterAt: Date? = nil
+    /// When the series was added to the server, if the client reads it
+    /// from series detail. See `serverAddedDate`.
+    public var serverAddedAt: Date? = nil
     /// Which libraries/categories of its server the series is in, when the
     /// client knows their names. See `SeriesPlacement`.
     public var placement: SeriesPlacement? = nil
     /// Links the server keeps for the series (Kavita's web links, Komga's
     /// links), e.g. its AniList or MyAnimeList page (`TrackerWebLinks`).
     public var webLinks: [URL] = []
+    /// Tags, where the server keeps them apart from genres (Kavita, Komga,
+    /// ComicInfo in folders). Nil when it doesn't.
+    public var tags: [String]? = nil
+    /// The series' language as the server gives it, usually a code ("en",
+    /// "pt-BR"). See `SeriesFacts.languageName(_:)`.
+    public var language: String? = nil
+    /// The server's rating on a 0 to 5 scale, when it has one.
+    public var rating: Double? = nil
+    /// The series' age rating, when the server sets one.
+    public var ageRating: AgeRating? = nil
+
+    /// What smart lists may ask about the series (`SmartListRules`).
+    public var facts: SeriesFacts {
+        let rated = ageRating.flatMap { $0 == .unknown || $0 == .notApplicable ? nil : $0.title }
+        return SeriesFacts(authors: authors, genres: genres, tags: tags ?? [],
+                           language: language.flatMap(SeriesFacts.languageName), status: status,
+                           rating: rating, ageRating: rated)
+    }
 
     public init(summary: SeriesSummary, synopsis: String?, authors: [String], genres: [String],
                 status: String?, chapters: [Chapter]) {
@@ -506,5 +565,24 @@ extension SeriesSummary {
         feedDate = c.tolerant(.feedDate)
         unreadChapters = c.tolerant(.unreadChapters)
         authors = c.tolerant(.authors)
+        serverAddedAt = c.tolerant(.serverAddedAt)
+        latestChapterAt = c.tolerant(.latestChapterAt)
+    }
+}
+
+public extension SeriesSummary {
+    /// Every chapter read, as far as this listing says, so Continue
+    /// Reading leaves the series out (`BrowsePreferences.filterContinueReading`).
+    /// False whenever the listing doesn't say:
+    /// - pages read and total pages (Kavita): every page read
+    /// - unread chapters fetched per poster (Kavita): none left
+    /// - an unread count with a chapter count (Suwayomi): none
+    ///   left. Not for Komga, whose unread count leaves out books in
+    ///   progress (`booksUnreadCount`), so 0 doesn't mean read.
+    var isFinished: Bool {
+        if let pages = pageCount, let read = pagesRead { return pages > 0 && read >= pages }
+        if let unread = unreadChapters { return unread == 0 && (chapterCount ?? 0) > 0 }
+        guard countUnit != .book, unreadCount == 0, let chapters = chapterCount else { return false }
+        return chapters > 0
     }
 }
