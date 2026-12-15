@@ -98,7 +98,10 @@ struct IOSMainTabs: View {
                 bottom.keyboardShown = false
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.35), value: onDeckShown?.series)
-            .task { DemoReadAloudPlayer.installIfAsked() }
+            .task {
+                DemoReadAloudPlayer.installIfAsked()
+                BookReadAloud.install(model: model)
+            }
             .listNamePrompt($onDeckListPrompt)
             .fullScreenCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks

@@ -214,9 +214,11 @@ targets:
         UIRequiresFullScreen: false
         # Background app refresh checks favorites for new chapters
         # (Auto-Download New Chapters, docs/DOWNLOADS.md §6e). An Info.plist
-        # key only: no entitlement, fine for a free Personal Team.
+        # key only: no entitlement, fine for a free Personal Team. Audio
+        # keeps Read Aloud speaking with the screen locked (docs/READ_ALOUD.md).
         UIBackgroundModes:
           - fetch
+          - audio
         BGTaskSchedulerPermittedIdentifiers:
           - $(PRODUCT_BUNDLE_IDENTIFIER).newChapters
         # iPhone: no upside-down portrait (HIG; Face ID iPhones never rotate

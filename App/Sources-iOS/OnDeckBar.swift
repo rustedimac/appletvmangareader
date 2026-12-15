@@ -273,8 +273,8 @@ private struct OnDeckTransport: View {
 }
 
 /// What the On Deck bar's Read Aloud controls drive: whatever player is set
-/// in `ReadAloudSlot.shared.player` (none in the app today, so EPUBs on deck
-/// show no controls). Make the conforming type `@Observable` so the play
+/// in `ReadAloudSlot.shared.player` (`BookReadAloud`, docs/READ_ALOUD.md).
+/// Make the conforming type `@Observable` so the play
 /// button follows it.
 @MainActor
 protocol ReadAloudPlaying: AnyObject {
