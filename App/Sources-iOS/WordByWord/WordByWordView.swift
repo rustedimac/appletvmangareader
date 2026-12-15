@@ -133,7 +133,7 @@ struct WordByWordView: View {
             button("xmark", label: "Close Word by Word", id: "wordByWord.close") { player.close() }
             Spacer(minLength: 0)
             // − and + only where the bar has room for them beside the
-            // centred pair (iPad); the menu has every speed.
+            // centred pair (iPad).
             if sizeClass == .regular {
                 button("minus", label: "Slower", id: "wordByWord.slower") { step(-1) }
             }
@@ -158,18 +158,21 @@ struct WordByWordView: View {
                 button("plus", label: "Faster", id: "wordByWord.faster") { step(1) }
             }
         }
-        // Back and Play sit on the bar's centre line.
+        .font(.body.weight(.semibold))
+        .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+        .readerBarSurface(leading: ReaderBarMetrics.inset,
+                          trailing: sizeClass == .regular ? ReaderBarMetrics.inset : ReaderBarMetrics.textTrailing)
+        // Back and Play sit on the bar's centre line: on the capsule, not
+        // its content, whose sides differ on iPhone.
         .overlay {
             HStack(spacing: 0) {
                 button("gobackward", label: "Back a Sentence", id: "wordByWord.back") { player.back() }
                 button(player.playing ? "pause.fill" : "play.fill", label: player.playing ? "Pause" : "Play",
                        id: "wordByWord.play") { player.togglePlay() }
             }
+            .font(.body.weight(.semibold))
+            .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
         }
-        .font(.body.weight(.semibold))
-        .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-        .readerBarSurface(leading: ReaderBarMetrics.inset,
-                          trailing: sizeClass == .regular ? ReaderBarMetrics.inset : ReaderBarMetrics.textTrailing)
     }
 
     /// Steps of 25 words a minute, kept for this series.
