@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SeriesPageControlsUITests
+Commit: e0716e7bebb79c8e91aa5cde9077b070a7c05910
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49457199396
+Tests passed: yes
