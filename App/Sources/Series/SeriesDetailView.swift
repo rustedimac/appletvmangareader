@@ -487,11 +487,15 @@ private struct SeriesDetailContent: View {
                 VStack(alignment: .leading, spacing: Space.s) {
                     // At least the cover's height, Continue at its foot,
                     // so their bottoms share a line; a taller title block
-                    // just pushes it down.
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        titleBlock
-                        tagLine
-                        Spacer(minLength: 0)
+                    // just pushes it down. One 8 pt gap above Continue at
+                    // least, not one each side of the spacer, so the
+                    // demo's block fits the cover in the UI font.
+                    VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: Space.s) {
+                            titleBlock
+                            tagLine
+                        }
+                        Spacer(minLength: Space.s)
                         actions
                     }
                     .frame(minHeight: coverWidth * 1.5, alignment: .top)
