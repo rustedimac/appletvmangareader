@@ -30,7 +30,8 @@ final class BookVoiceOverUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookNotes",
                                "-uiTestingAppearance", appearance]
         app.launch()
-        XCTAssertTrue(element("book.block.0").waitForExistence(slow: 15), "The page has no text:\n\(app.debugDescription)")
+        // A cold simulator's first open can take 15 s (BookOpenSpeedUITests).
+        XCTAssertTrue(element("book.block.0").waitForExistence(slow: 30), "The page has no text:\n\(app.debugDescription)")
     }
 
     func testPageReadsInBlocksInTheBooksOrder() {

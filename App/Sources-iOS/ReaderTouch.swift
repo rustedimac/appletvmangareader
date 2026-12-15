@@ -297,7 +297,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             // VoiceOver's button is 12 pt taller each way than the line
             // (a 44 pt target); the layout keeps the line's own height.
             .padding(.vertical, 12)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Shows the full title")
             .accessibilityAction { showsFullTitle = true }
