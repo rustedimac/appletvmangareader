@@ -578,6 +578,7 @@ final class BookReadAloud: ReadAloudPlaying {
     private func updateNowPlaying() {
         guard let book else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            MPNowPlayingInfoCenter.default().playbackState = .stopped
             return
         }
         var info: [String: Any] = [
@@ -644,7 +645,7 @@ final class BookReadAloud: ReadAloudPlaying {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-        return small.jpegData(compressionQuality: 0.45).flatMap { $0.count <= 2200 ? $0 : nil }
+        return small.jpegData(compressionQuality: 0.45).flatMap { $0.count <= 1500 ? $0 : nil }
     }
 
     private func loadArtwork(_ book: Book) {
