@@ -23,7 +23,7 @@ final class StatsSettingsUITests: XCTestCase {
             app.swipeUp()
             swipes += 1
         }
-        XCTAssertTrue(row.exists && row.isHittable, "No \(id) in Settings:\n\(app.debugDescription)")
+        XCTAssertTrue(row.exists && row.isHittable, "No \(id) on screen:\n\(app.debugDescription)")
         return row
     }
 
@@ -52,6 +52,29 @@ final class StatsSettingsUITests: XCTestCase {
         attachment.name = "stats-tile-note"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// FAV-20: Share under the range's tiles makes a card with the range's
+    /// numbers; with the gate locked there is no Share.
+    func testShareMakesACardOfTheRange() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats",
+                               "-statsShareCardPreview"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.share").tap()
+        XCTAssertTrue(element("stats.shareCard").waitForExistence(slow: 8), "No card after Share:\n\(app.debugDescription)")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-share-card"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        app.terminate()
+        app.launchArguments += ["-featureGate", "locked"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.chart").waitForExistence(slow: 5) || element("stats.range.time").exists)
+        XCTAssertFalse(element("stats.share").exists, "Share shows with its gate locked")
     }
 
     func testShowStatsOffRemovesTheStatsSection() {
