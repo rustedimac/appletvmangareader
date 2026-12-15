@@ -51,7 +51,7 @@ struct StatsBarList: View {
         if longest > 0 {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title)
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {

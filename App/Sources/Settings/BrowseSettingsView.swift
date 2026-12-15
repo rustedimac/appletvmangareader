@@ -177,7 +177,7 @@ struct BrowseSettingsView: View {
                 Text("Home Rows")
                     .sectionLabelStyle()
                 Text("Click a row to show or hide it. Use the arrows to move it.")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, RowMetrics.textLeading)
                     .accessibilityIdentifier("homeLayout.hint")

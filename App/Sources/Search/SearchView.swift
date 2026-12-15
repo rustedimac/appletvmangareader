@@ -273,8 +273,8 @@ struct SearchView: View {
 
     private func serverError(_ name: String, _ message: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(name).font(.headline).foregroundStyle(.secondary)
-            Text(message).font(.callout).foregroundStyle(.secondary)
+            Text(name).font(AppFont.ui(.headline)).foregroundStyle(.secondary)
+            Text(message).font(AppFont.ui(.callout)).foregroundStyle(.secondary)
         }
     }
 
@@ -471,7 +471,7 @@ private struct SearchRecentsList: View {
                     #if os(iOS)
                     Spacer()
                     Button("Clear All", action: clearAll)
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .textCase(nil)
                         .accessibilityIdentifier("search.clearRecents")
                     #endif

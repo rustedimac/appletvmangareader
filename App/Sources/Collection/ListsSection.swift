@@ -61,7 +61,7 @@ struct ListsSection: View {
                 prompt = .new(adding: nil)
             } label: {
                 Label("New List", panelImage: "plus")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("lists.new")
@@ -73,7 +73,7 @@ struct ListsSection: View {
                     prompt = .newSmart
                 } label: {
                     Label("New Smart List", panelImage: "line.3.horizontal.decrease")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .lineLimit(1) // full-text: fixed label
                 }
                 .accessibilityIdentifier("lists.newSmart")
@@ -103,7 +103,7 @@ struct ListsSection: View {
                     .layoutPriority(1)
                 Spacer(minLength: Space.s)
                 Text(count == 1 ? "1 series" : "\(count) series")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()
@@ -283,7 +283,7 @@ struct ListPage: View {
         return HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(list.name)
-                    .font(.title3.bold())
+                    .font(AppFont.ui(.title3, weight: .bold))
                     .fullTextWraps(2)
                     .fullTextMenu(list.name)
                     .accessibilityAddTraits(.isHeader)
@@ -429,7 +429,7 @@ struct ListSortBar: View {
                 }
             } label: {
                 Label("Sort: \(sort.key.title(smart: smart))", panelImage: "chevron.up.chevron.down")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("list.sort.menu")
@@ -439,7 +439,7 @@ struct ListSortBar: View {
                     change { $0.reversed() }
                 } label: {
                     Label(direction, panelImage: sort.ascending ? "arrow.up" : "arrow.down")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .lineLimit(1) // full-text: fixed label
                 }
                 .accessibilityIdentifier("list.sort.direction")
@@ -450,7 +450,7 @@ struct ListSortBar: View {
                 Task { @MainActor in model.shuffleList(id) }
             } label: {
                 Label("Shuffle", panelImage: "shuffle")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("list.shuffle")

@@ -26,7 +26,7 @@ struct StatsDayView: View {
                     #if os(tvOS)
                     // tvOS pushed pages have no navigation title.
                     Text(title)
-                        .font(.title3.bold())
+                        .font(AppFont.ui(.title3, weight: .bold))
                         .lineLimit(1) // full-text: fixed label
                         .accessibilityIdentifier("stats.day.title")
                     #endif
@@ -123,14 +123,14 @@ struct StatsSeriesRow: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title).fullTextOnFocus(HistoryMetrics.textLines)
                     Text(detail)
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .fullTextOnFocus(HistoryMetrics.textLines)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: Space.s)
                 Text(trailing)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .lineLimit(1) // full-text: fixed label
