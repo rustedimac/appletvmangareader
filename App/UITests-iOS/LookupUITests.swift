@@ -881,8 +881,10 @@ final class LookupUITests: XCTestCase {
             XCUIDevice.shared.orientation = orientation
             defer { XCUIDevice.shared.orientation = .portrait }
             for appearance in ["light", "dark"] {
+                // No -lookup.chipColors argument here: an argument beats what the
+                // page saves, so a tap would never show.
                 app = XCUIApplication()
-                app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance, "-lookup.chipColors", "partOfSpeech"]
+                app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance]
                 app.launch()
                 let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
                 XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
@@ -892,23 +894,28 @@ final class LookupUITests: XCTestCase {
                 readerDefaults.tap()
                 let row = element("readerDefaults.lookUpChipColors")
                 XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 10), "No Word Chip Colors row")
-                XCTAssertTrue(row.label.contains("Part of Speech"), "Row reads: \(row.label)")
                 row.tap()
-                let jlpt = element("chipColors.jlpt")
+                let partOfSpeech = element("chipColors.partOfSpeech"), jlpt = element("chipColors.jlpt")
                 XCTAssertTrue(jlpt.waitForExistence(slow: 5), "No JLPT Level choice")
-                XCTAssertTrue(element("chipColors.partOfSpeech").isSelected, "Part of Speech isn't the one picked")
+                pick(partOfSpeech)
                 attachScreenshot("word-chip-colors-\(orientation == .portrait ? "portrait" : "landscape")-\(appearance)")
-                // The row behind shows the pick (the selected trait isn't refreshed in place on iOS 27.2).
-                jlpt.tap()
+                pick(jlpt)
+                XCTAssertFalse(partOfSpeech.isSelected)
                 app.navigationBars.buttons.firstMatch.tap()
                 XCTAssertTrue(row.waitForExistence(slow: 5))
                 XCTAssertTrue(row.label.contains("JLPT Level"), "Row reads: \(row.label)")
-                // Put the default back: the setting outlives the app, and the other Look Up tests expect it.
+                // Put the default back: the setting outlives the app.
                 row.tap()
-                element("chipColors.partOfSpeech").tap()
+                pick(partOfSpeech)
                 app.terminate()
             }
         }
+    }
+
+    private func pick(_ choice: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        choice.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: choice)],
+                                        timeout: 3 * ciSlow), .completed, "\(choice.identifier) didn't take", file: file, line: line)
     }
 
     // MARK: Helpers
