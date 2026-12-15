@@ -102,8 +102,8 @@ private struct AppAppearanceModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             #if os(tvOS)
-            // Text with no font of its own reads in Pretendard; every tvOS
-            // text style is body size or larger, so body is a safe default.
+            // Text with no font of its own reads in Pretendard body; smaller
+            // text (captions, badges) sets its own TextStyle font.
             .font(AppFont.ui(.body))
             .background { AppColor.background.ignoresSafeArea() }
             #endif
