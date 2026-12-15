@@ -594,7 +594,7 @@ final class LookupUITests: XCTestCase {
     /// Word Chip Colors (John, 2026-12-07): by part of speech (the default) the chip says its
     /// kind, with no colour it says nothing about one, and the legend follows.
     func testWordColorsFollowTheSetting() {
-        launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "dark"])
+        launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "dark", "-lookup.chipColors", "partOfSpeech"])
         waitForPage()
         open(spot(.horizontal))
         let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
@@ -899,11 +899,15 @@ final class LookupUITests: XCTestCase {
                 XCTAssertTrue(element("chipColors.partOfSpeech").isSelected, "Part of Speech isn't the one picked")
                 attachScreenshot("word-chip-colors-\(orientation == .portrait ? "portrait" : "landscape")-\(appearance)")
                 jlpt.tap()
-                XCTAssertTrue(jlpt.isSelected, "JLPT Level didn't take")
+                XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: jlpt)],
+                                                timeout: 3 * ciSlow), .completed, "JLPT Level didn't take")
                 XCTAssertFalse(element("chipColors.partOfSpeech").isSelected)
                 app.navigationBars.buttons.firstMatch.tap()
                 XCTAssertTrue(row.waitForExistence(slow: 5))
                 XCTAssertTrue(row.label.contains("JLPT Level"), "Row reads: \(row.label)")
+                // Put the default back: the setting outlives the app, and the other Look Up tests expect it.
+                row.tap()
+                element("chipColors.partOfSpeech").tap()
                 app.terminate()
             }
         }
