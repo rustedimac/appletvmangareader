@@ -68,12 +68,15 @@ final class BookVoiceOverUITests: XCTestCase {
     /// Element descriptions, traits, hit regions, clipped text and Dynamic
     /// Type; not contrast, which the page themes set on purpose. Links in
     /// running text are as small as the words: VoiceOver reaches them by
-    /// the rotor, not by size.
+    /// the rotor, not by size. The reader bars stop growing at xxLarge so
+    /// two lines fit the 44 pt row, and show the Large Content Viewer
+    /// instead (ReaderTouch.swift, ReaderBarMetrics.largestGlyphSize).
     private func audit(_ name: String) throws {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion,
                                                 .textClipped, .dynamicType]) { issue in
             let id = issue.element?.identifier ?? ""
-            let known = issue.auditType == .hitRegion && id.hasPrefix("book.link.")
+            let known = (issue.auditType == .hitRegion && id.hasPrefix("book.link."))
+                || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")))
             if !known { print("audit (\(name)): \(issue.auditType) \(id) \(issue.compactDescription)") }
             return known
         }

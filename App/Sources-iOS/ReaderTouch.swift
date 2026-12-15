@@ -281,8 +281,12 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .presentationCompactAdaptation(.popover)
             .preferredColorScheme(readerScheme)
         }
-        // Two short lines fit the 44 pt row even at large text sizes.
+        // Two short lines fit the 44 pt row even at large text sizes; a
+        // hold shows the title big at the largest ones.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityShowsLargeContentViewer {
+            Text(subtitle.map { "\(title) · \($0)" } ?? title)
+        }
     }
 
     private func twoLineTitle(leading: Bool) -> some View {
