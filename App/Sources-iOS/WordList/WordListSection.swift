@@ -214,24 +214,24 @@ struct WordListRow: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text(entry.text)
-                        .font(entry.kind == .word ? Font.title3.weight(.semibold) : Font.body)
+                        .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold) : AppFont.ui(.body))
                         .lineLimit(entry.kind == .word ? 1 : 3) // full-text: long-press menu
                     if let reading = entry.reading {
                         Text(reading)
-                            .font(.subheadline)
+                            .font(AppFont.ui(.subheadline))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: long-press menu
                     }
                 }
                 if let summary = entry.summary, !summary.isEmpty {
                     Text(summary)
-                        .font(.subheadline)
+                        .font(AppFont.ui(.subheadline))
                         .foregroundStyle(.secondary)
                         .lineLimit(2) // full-text: long-press menu
                 }
                 if let source {
                     Text(source)
-                        .font(.caption)
+                        .font(AppFont.ui(.caption))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1) // full-text: long-press menu
                 }

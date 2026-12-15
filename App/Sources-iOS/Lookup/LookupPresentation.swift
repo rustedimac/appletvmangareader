@@ -183,7 +183,7 @@ private struct ReaderLookupPresentation: ViewModifier {
     /// For UI tests: how far the page moved and where the reader sits.
     private var probe: some View {
         Text("shift \(Int(shift.rounded())) height \(Int(size.height.rounded())) top \(Int(contentFrame.minY.rounded())) bottom \(Int(contentFrame.maxY.rounded()))")
-            .font(.caption2)
+            .font(AppFont.ui(.caption2))
             .opacity(0.02)
             .allowsHitTesting(false)
             .accessibilityIdentifier("lookup.presentation.probe")
