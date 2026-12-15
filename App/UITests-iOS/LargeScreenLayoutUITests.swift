@@ -699,6 +699,30 @@ final class LargeScreenLayoutUITests: XCTestCase {
         keep("stats-goals-landscape")
     }
 
+    /// Hidden Stats (FAV-16) under What You Read, on the page's leading
+    /// line: Marathon is unlocked by the demo's long sitting, Night Owl
+    /// is still locked.
+    func testStatsHiddenStats() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-demoHiddenStats", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let hidden = any["stats.hiddenStats"], weekdays = any["stats.weekdays"]
+        XCTAssertTrue(hidden.waitForExistence(slow: 15), "No Hidden Stats on Stats:\n\(app.debugDescription)")
+        XCTAssertEqual(hidden.frame.minX, weekdays.frame.minX, accuracy: 1, "Hidden Stats off the page's leading line")
+        XCTAssertLessThan(weekdays.frame.maxY, hidden.frame.minY, "Hidden Stats should be under Reading Patterns")
+        // Up until the tiles are in the upper half (they are drawn lazily).
+        for _ in 0..<8 where hidden.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        let marathon = any["stats.hidden.marathon"], nightOwl = any["stats.hidden.nightOwl"]
+        XCTAssertTrue(marathon.waitForExistence(slow: 5), "No Marathon tile")
+        XCTAssertTrue(marathon.label.contains("Marathon"), "Marathon should be unlocked: \(marathon.label)")
+        XCTAssertTrue(nightOwl.label.contains("Locked"), "Night Owl should be locked: \(nightOwl.label)")
+        keep("stats-hidden-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        for _ in 0..<8 where hidden.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        keep("stats-hidden-landscape")
+    }
+
     /// Reading Patterns under Genres and Tags, on their leading line: Days
     /// of the Week and Time of Day (the demo reading is at 9 and 12).
     func testStatsReadingPatterns() {

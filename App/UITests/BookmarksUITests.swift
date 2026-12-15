@@ -280,6 +280,7 @@ final class BookmarksUITests: XCTestCase {
         launchLibrary(tab: "stats", extra: ["-demoHistory", "-featureGate", "locked"])
         XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 15), "Stats didn't load")
         XCTAssertFalse(element("stats.weekdays").exists, "Reading Patterns shows while locked")
+        XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows while locked")
         XCTAssertFalse(element("stats.authors").exists, "Authors shows while locked")
         XCTAssertFalse(element("stats.reading").exists, "The Reading tile shows while locked")
     }
@@ -325,6 +326,9 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 1 isn't under Most Read")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
         XCTAssertLessThan(element("stats.genres").frame.maxY, today.frame.minY, "The calendar should be under Genres")
+        // Hidden Stats (FAV-16) sit between the patterns and the calendar.
+        XCTAssertTrue(element("stats.hiddenStats").exists, "No Hidden Stats on Stats")
+        XCTAssertLessThan(element("stats.hiddenStats").frame.maxY, today.frame.minY, "The calendar should be under Hidden Stats")
         remote.press(.down)
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertTrue(focused.identifier.hasPrefix("stats.mostRead."),

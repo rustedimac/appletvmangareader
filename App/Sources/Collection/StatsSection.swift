@@ -55,7 +55,8 @@ extension AppModel {
 /// (`StatsFacets`), when the reading happened (`StatsPatterns`, behind the
 /// `statsPatterns` gate), what kind of reading it was (`StatsSplits`, behind
 /// `statsBreakdowns`, which also adds the Reading, Paused and Finished
-/// tiles), and a calendar whose days open what was read that day
+/// tiles), the hidden stats (all time, behind the `statsHidden` gate), and
+/// a calendar whose days open what was read that day
 /// (`StatsDayView`).
 ///
 /// On Apple TV the range tabs, the Most Read rows and the days with
@@ -95,6 +96,7 @@ struct StatsSection: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("stats.empty")
+                hiddenStats
             } else {
                 chart(summary)
                 if StatsPart.mostRead.isOpen {
@@ -114,6 +116,7 @@ struct StatsSection: View {
                 if featureAccess.isUnlocked(.statsBreakdowns) {
                     StatsSplits(splits: model.readingSplits(summary))
                 }
+                hiddenStats
                 // Last: under Year and All it is the longest part.
                 if StatsPart.calendar.isOpen {
                     StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
@@ -158,6 +161,30 @@ struct StatsSection: View {
         }
     }
 
+    /// Stats that unlock at milestones, over the whole log whatever range
+    /// is open: a locked one shows a grey lock and a hint.
+    @ViewBuilder
+    private var hiddenStats: some View {
+        if featureAccess.isUnlocked(.statsHidden) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("Hidden Stats")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                tileGrid(model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates).map(tile),
+                         prefix: "stats.hidden")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("stats.hiddenStats")
+        }
+    }
+
+    private func tile(_ p: HiddenStatProgress) -> Tile {
+        guard p.isUnlocked else { return Tile(id: p.stat.rawValue, value: "", label: p.stat.hint, locked: true) }
+        let value = p.stat == .bingeDay ? Int(p.value).formatted() : Self.duration(p.value)
+        return Tile(id: p.stat.rawValue, value: value, label: p.stat.title)
+    }
+
     /// "120 pages", with the server when there are several.
     private func detail(_ entry: SeriesReading) -> String {
         var parts = [entry.reading.pages == 1 ? "1 page" : "\(entry.reading.pages.formatted()) pages"]
@@ -167,7 +194,7 @@ struct StatsSection: View {
         return parts.joined(separator: " · ")
     }
 
-    private struct Tile { let id: String; let value: String; let label: String }
+    private struct Tile { let id: String; let value: String; let label: String; var locked = false }
 
     private struct ChartPoint: Identifiable {
         let day: Date
@@ -180,7 +207,7 @@ struct StatsSection: View {
                                      alignment: .leading)],
                   alignment: .leading, spacing: StatsMetrics.gap) {
             ForEach(tiles, id: \.id) { tile in
-                StatTile(value: tile.value, label: tile.label)
+                StatTile(value: tile.value, label: tile.label, locked: tile.locked)
                     .accessibilityIdentifier("\(prefix).\(tile.id)")
             }
         }
@@ -312,14 +339,26 @@ private extension String {
 private struct StatTile: View {
     let value: String
     let label: String
+    /// A hidden stat not reached yet: a grey lock for the value. The hint
+    /// keeps the label's color, so it reads in Light and on Apple TV.
+    var locked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(value)
+            // A locked tile keeps the value's line, so it is as tall as the rest.
+            Text(locked ? " " : value)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
+                .overlay(alignment: .leading) {
+                    if locked {
+                        Image(panelName: "lock.fill")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Locked")
+                    }
+                }
             Text(label)
                 .font(.callout)
                 .foregroundStyle(.secondary)
