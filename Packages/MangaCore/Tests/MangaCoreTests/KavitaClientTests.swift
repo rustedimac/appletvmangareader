@@ -302,6 +302,25 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertEqual(body["pageNum"] as? Int, 20)
     }
 
+    /// Kavita's reading history names the client and device from two
+    /// headers; without an identity neither is sent.
+    func testProgressNamesTheAppAndDevice() async throws {
+        mock.on("POST", "api/Reader/progress", body: "")
+        let chapter = Chapter(id: "77", seriesRef: SeriesRef(serverID: config.id, seriesID: "5"), volumeID: "3",
+                              title: "1", number: 1, pageCount: 20)
+        try await client.saveProgress(chapter: chapter, libraryID: "1", page: 4, completed: false)
+        XCTAssertNil(mock.lastRequest(containing: "api/Reader/progress")?.value(forHTTPHeaderField: "X-Kavita-Client"))
+
+        KavitaClient.identity = KavitaClientIdentity(version: "1.0", system: "tvOS 27.2", model: "Apple TV",
+                                                     kind: "TV", deviceID: "D-1")
+        defer { KavitaClient.identity = nil }
+        try await client.saveProgress(chapter: chapter, libraryID: "1", page: 5, completed: false)
+        let request = mock.lastRequest(containing: "api/Reader/progress")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "X-Kavita-Client"), "AtoReader/1.0 (tvOS 27.2; Apple TV; TV)")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "X-Device-Id"), "D-1")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "x-api-key"), "KEY")
+    }
+
     func testOlderServerFallsBackToJWT() async throws {
         // The key header is turned down once; the client switches to a JWT.
         let flaky = FlakyTransport(inner: mock)

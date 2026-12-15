@@ -9,7 +9,7 @@ worth supporting, with a rough effort and value for each.
 
 | Type | How | Progress | Notes |
 | --- | --- | --- | --- |
-| **Kavita** | Native REST client | Synced per Kavita user | Page sizes up front, so spreads pair before loading. |
+| **Kavita** | Native REST client | Synced per Kavita user | Page sizes up front, so spreads pair before loading. Kavita builds its own reading history (sessions, time, pages) from the progress saves; every request names the app and device in `X-Kavita-Client` ("AtoReader/1.0 (tvOS 27.2; Apple TV; TV)") and `X-Device-Id` (one id per install, `KavitaClientIdentity`), so that history shows where the reading happened. Sync Progress off sends nothing. |
 | **Suwayomi** (Tachiyomi/Mihon server) | Native GraphQL client | One progress per server, synced with one profile picked in its editor (Sync Progress With); the others keep their own (per-user only in previews) | Library only, no source browsing. |
 | **Komga** | Native REST client (`KomgaClient`, Komga 1.19+) | Synced per Komga user | API key or email + password. Libraries, series, books, page sizes, new/updated rows, Continue Reading from books in progress. |
 | **Calibre** (content server) | Native JSON client (`CalibreClient`, `ajax/…`) | Kept on the device | Libraries are categories; books in a Calibre series group into one series in series order. CBZ, EPUB, PDF and TXT open (downloaded and read on device, `docs/BOOKS-AND-PDF.md`). Optional login, Basic or Digest. Tags work as genres for content filters. |

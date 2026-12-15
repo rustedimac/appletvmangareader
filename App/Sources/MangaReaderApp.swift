@@ -16,6 +16,7 @@ struct MangaReaderApp: App {
         FolderBookmarks.install()
         PageTitleAppearance.install()
         #endif
+        KavitaClient.identity = KavitaIdentity.current()
         let model = AppModel.live()
         let cloudSync = CloudSyncController(model: model)
         model.onStateChange = { [weak cloudSync] in cloudSync?.stateDidChange() }
