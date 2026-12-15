@@ -109,11 +109,14 @@ final class ReaderOptionsLayoutUITests: XCTestCase {
         let header: CGRect = reveal("reader.menu.section.display").frame
         let edge: CGFloat = header.minX
         XCTAssertEqual(readingX, edge, accuracy: 1, "Reading's title starts on the edge")
+        // The text line is 30 pt in; an upright iPhone draws its medium
+        // sheet a little smaller (about 96%), so allow 28 to 31 on screen.
         let row: CGRect = reveal("reader.menu.cropBorders").frame
-        XCTAssertEqual(row.minX, edge + 30, accuracy: 1, "a group's rows start on its text line")
+        let textLine: CGFloat = row.minX - edge
+        XCTAssertTrue((28...31).contains(textLine), "a group's rows start \(textLine) pt in, not on the 30 pt text line")
         XCTAssertEqual(row.maxX, header.maxX, accuracy: 1, "a group's rows end on the header's trailing line")
         let hint = reveal("reader.menu.doubleTapZoom.hint")
-        XCTAssertEqual(hint.frame.minX, edge + 30, accuracy: 1, "help text in a group starts on its text line")
+        XCTAssertEqual(hint.frame.minX, edge + textLine, accuracy: 1, "help text in a group starts on the rows' text line")
     }
 
     func testPagedOptionsLayout() {
