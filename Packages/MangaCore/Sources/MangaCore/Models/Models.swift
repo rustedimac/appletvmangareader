@@ -287,10 +287,16 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// gets its bar before a whole chapter is done (John, 2026-12-08).
     /// Never saved (not in `CodingKeys`).
     public var chaptersRead: Double? = nil
+    /// How the server says the series reads, when it says: Komga's
+    /// reading direction, or a Kavita library's type (a Comic library
+    /// reads left to right). Nil when the server doesn't say; the series
+    /// then starts right to left, as manga do (`ServerReadingStyle`).
+    public var serverReadingStyle: LibraryReadingStyle? = nil
 
     enum CodingKeys: String, CodingKey {
         case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
-             chapterCount, countUnit, unreadChapters, feedDate, authors, serverAddedAt, latestChapterAt
+             chapterCount, countUnit, unreadChapters, feedDate, authors, serverAddedAt, latestChapterAt,
+             serverReadingStyle
     }
 
     public var id: SeriesRef { ref }

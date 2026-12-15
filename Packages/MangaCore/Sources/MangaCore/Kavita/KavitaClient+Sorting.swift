@@ -16,6 +16,7 @@ extension KavitaClient {
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter libraryFilter: LibraryFilter) async throws -> Paged<SeriesSummary> {
+        await loadLibraryTypes()
         var filter = KavitaFilterV2()
         filter.statements = [.init(comparison: KavitaFilterV2.Comparison.equal,
                                    field: KavitaFilterV2.Field.libraries,
