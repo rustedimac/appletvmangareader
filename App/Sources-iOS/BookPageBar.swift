@@ -287,7 +287,7 @@ private struct BookChaptersList: View {
                 .accessibilityIdentifier("book.chapters.search")
                 Button { session.panel = .images } label: {
                     Image(panelName: "photo.on.rectangle")
-                        .font(.body.weight(.semibold))
+                        .font(AppFont.ui(.body, weight: .semibold))
                         .frame(width: Size.minTarget, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
