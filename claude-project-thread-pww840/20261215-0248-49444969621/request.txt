@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SeriesPageControlsUITests LargeScreenLayoutUITests
+Commit: 38e4489a7569753355ede0ba69dbfab7b95b4937
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49444969621
+Tests passed: no (exit 65)
