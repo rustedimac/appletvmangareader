@@ -29,6 +29,12 @@ final class LookupLanguageTests: XCTestCase {
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "en"), "eng")
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "sl"), "slv")
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "ko-KR"), "kor")
+        // Through Korean (KRDict).
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "vi-VN"), "vie")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "th"), "tha")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "id"), "ind")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "mn"), "mon")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "ar-SA"), "ara")
         XCTAssertNil(LookupLanguage.jmdictCode(for: "zh-Hans"))
     }
 
@@ -36,7 +42,7 @@ final class LookupLanguageTests: XCTestCase {
         let targets = LookupLanguage.targets(available: ["de-DE", "ja", "zh-Hant-TW", "en-GB"])
         XCTAssertFalse(targets.contains("ja"))
         XCTAssertEqual(Set(targets).count, targets.count)
-        for code in ["de", "zh-Hant", "en", "hu", "sl", "sv"] { XCTAssertTrue(targets.contains(code), code) }
+        for code in ["de", "zh-Hant", "en", "hu", "sl", "sv", "vi", "th", "id", "mn", "ar"] { XCTAssertTrue(targets.contains(code), code) }
     }
 
     // MARK: Panel words
