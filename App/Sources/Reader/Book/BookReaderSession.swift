@@ -210,6 +210,9 @@ final class BookReaderSession {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var lastSaved: Saved?
+    /// The place the book opened at or last sent to the server
+    /// (`sendPlace`), so closing twice or unmoved sends nothing.
+    @ObservationIgnored private var placeSent: BookCursor?
     /// Where to land once the first layout exists (the screen size may not
     /// be known yet when the chapter loads).
     @ObservationIgnored private var pendingStart: (fraction: Double, toEnd: Bool)?
@@ -550,6 +553,7 @@ final class BookReaderSession {
                 cursor = BookCursor(section: section, page: 0)
                 pendingStart = (fraction, start == .end)
             }
+            placeSent = cursor
             // Starts the reading clock when the book opens where the
             // cursor already was.
             noteScreenShown()
@@ -1033,8 +1037,31 @@ final class BookReaderSession {
 
     @ObservationIgnored private var refreshedOnClose = false
 
+    /// Tells a server that keeps it (Kavita) which paragraph is at the top
+    /// of the screen, once as the book closes, so its own reader opens
+    /// there. Off the reading path: nothing waits for it.
+    private func sendPlace() {
+        #if os(iOS)
+        guard loadState == .loaded, cursor != placeSent, !(edge == .end || isAtEnd),
+              let web = currentLayout as? BookWebSection else { return }
+        placeSent = cursor
+        let place = cursor
+        let chapter = self.chapter
+        let series = self.series
+        let model = self.model
+        Task {
+            guard let path = await web.scrollPath(page: place.page) else {
+                Logger(subsystem: "com.rustedimac.MangaReader", category: "Book").notice("No place found to send to the server")
+                return
+            }
+            model.saveBookPlace(chapter: chapter, series: series, section: place.section, path: path)
+        }
+        #endif
+    }
+
     func close() {
         flushProgress()
+        sendPlace()
         savePace()
         // Counts the screen that was showing (`AppModel.stopReadingClock`).
         model.stopReadingClock()
