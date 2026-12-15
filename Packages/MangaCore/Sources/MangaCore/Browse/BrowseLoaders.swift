@@ -51,8 +51,9 @@ public struct HomeSource: Sendable {
     /// The profile's own Continue Reading for this server, from local
     /// progress. Used when `includeContinueReading` is false.
     public var localContinueReading: [SeriesSummary]
-    /// Libraries and categories set to Not Tracked (`ContentRules`): their
-    /// series stay out of the server's Continue Reading.
+    /// Libraries and categories set to Not Tracked (`ContentRules`, with
+    /// its `wholeServerID` for the whole server): their series stay out of
+    /// the server's Continue Reading.
     public var untrackedCategoryIDs: Set<String>
     /// When this profile last read each series here (series id to date), so
     /// Continue Reading orders by the app's own reading too, not only the
@@ -75,7 +76,7 @@ public struct HomeSource: Sendable {
     /// profile's own last read, newest first (`HomeMerge` expects that).
     func tracked(_ series: [SeriesSummary], in feed: HomeFeed) -> [SeriesSummary] {
         guard feed == .continueReading else { return series }
-        let kept = series.filter { s in !(s.memberCategoryIDs ?? []).contains(where: untrackedCategoryIDs.contains) }
+        let kept = series.filter { !ContentRules.isUntracked(memberOf: $0.memberCategoryIDs, in: untrackedCategoryIDs) }
         guard !localReadDates.isEmpty else { return kept }
         return kept.enumerated().map { i, s -> (Int, SeriesSummary) in
             var s = s
