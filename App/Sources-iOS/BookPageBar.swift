@@ -328,7 +328,7 @@ private struct BookChaptersList: View {
         } label: {
             HStack(spacing: Space.s) {
                 Text(stop.entry.title)
-                    .font(isCurrent ? .body.weight(.semibold) : .body)
+                    .font(AppFont.ui(.body, weight: isCurrent ? .semibold : .regular))
                     .lineLimit(1) // full-text: long-press menu
                 Spacer(minLength: Space.s)
                 if isCurrent {

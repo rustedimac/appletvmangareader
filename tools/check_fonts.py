@@ -8,11 +8,11 @@ on iPhone because most screens still said `.font(.headline)`). This flags,
 in App/Sources and App/Sources-iOS:
 
 - a system text style as a font: `.font(.headline)`, `.font(.title3.bold())`,
-  `Font.body`, `.font(.system(.callout))`;
+  `Font.body`, `.font(.system(.callout))`, `.font(on ? .body.bold() : .body)`;
 - `UIFont.preferredFont(forTextStyle:)` used as a font in UIKit text.
 
-Allowed without a marker: `.font(.system(size:))` on the line after an
-`Image(` (it sizes a symbol, not text), and `Shared/Design/AppType.swift`,
+Allowed without a marker: `.font(.system(size:))` on an `Image(` line or
+the line after one (it sizes a symbol, not text), and `Shared/Design/AppType.swift`,
 which builds the fonts. SF on purpose (the A-Z index, a code to type, a
 measured system glyph) ends its line with `// font-ok: <reason>`. Numbers
 that change in place use `AppFont.numbers`.
@@ -24,7 +24,7 @@ import re
 import sys
 
 APP = pathlib.Path(__file__).resolve().parent.parent / "App"
-ROOTS = [APP / "Sources", APP / "Sources-iOS"]
+ROOTS = [APP / "Sources", APP / "Sources-iOS", APP / "Widgets-iOS"]
 SKIP = {APP / "Sources" / "Shared" / "Design" / "AppType.swift"}
 OK = "font-ok:"
 
@@ -33,6 +33,8 @@ BAD = [
     re.compile(r"\.font\(\s*(?:Font)?\.(?:" + STYLE + r"|system)\b"),
     re.compile(r"(?<![\w.])Font\.(?:" + STYLE + r"|system)\b"),
     re.compile(r"\[\s*\.font\s*:\s*UIFont\.preferredFont"),
+    # A style in a conditional: `.font(on ? .body.weight(.semibold) : .body)`.
+    re.compile(r"\.font\((?!.*(?:AppFont|TextStyle)).*\s[?:]\s*\.(?:" + STYLE + r")\b"),
 ]
 SYMBOL_SIZE = re.compile(r"\.font\(\s*\.system\(size:")
 
@@ -48,7 +50,7 @@ for root in ROOTS:
                 continue
             if not any(p.search(code) for p in BAD):
                 continue
-            if SYMBOL_SIZE.search(code) and i > 0 and "Image(" in lines[i - 1]:
+            if SYMBOL_SIZE.search(code) and ("Image(" in code or (i > 0 and "Image(" in lines[i - 1])):
                 continue
             problems.append(f"{path.relative_to(APP.parent)}:{i + 1}: {line.strip()}")
 
