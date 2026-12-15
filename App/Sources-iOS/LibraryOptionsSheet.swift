@@ -116,6 +116,7 @@ struct LibraryOptionsSheet: View {
             } footer: {
                 Text(filter.statuses.isEmpty ? "Tick one or more to show only those."
                                              : "Series without a status are hidden.")
+                    .font(TextStyle.fineDetail)
             }
         }
         if support.contains(.readProgress) {
@@ -182,6 +183,7 @@ struct LibraryOptionsSheet: View {
                  ? "Random shuffles the whole library once, so the order stays put while you scroll. Tap Random again, or the shuffle button, for a new order."
                  : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter."
                  : sort == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
+                .font(TextStyle.fineDetail)
         }
     }
 
@@ -213,6 +215,7 @@ struct LibraryOptionsSheet: View {
             SettingsHeader("This Library")
         } footer: {
             Text("Series in \(category.name) open in this reading direction unless a series has its own settings.")
+                .font(TextStyle.fineDetail)
         }
         Section {
             Toggle("Show Percentage Read", isOn: Binding(
@@ -227,6 +230,7 @@ struct LibraryOptionsSheet: View {
             SettingsHeader("Every Library")
         } footer: {
             Text("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title.")
+                .font(TextStyle.fineDetail)
         }
     }
 
@@ -303,6 +307,7 @@ struct LibraryOptionsSheet: View {
             .textCase(nil)
         } footer: {
             Text("What every library without its own settings uses.")
+                .font(TextStyle.fineDetail)
         }
     }
 }

@@ -62,7 +62,7 @@ struct IPadTabMenu: View {
                         if item.badged { badge }
                     }
                 Text(item.title)
-                    .font(AppFont.ui(.caption, weight: .semibold))
+                    .font(.caption.weight(.semibold)) // font-ok: tab labels stay SF, like the iPhone tab bar
                     .lineLimit(1) // full-text: fixed label
             }
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))

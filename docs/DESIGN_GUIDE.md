@@ -415,9 +415,11 @@ title 1.
   jitter; Zen Kaku has no tabular figures. The A-Z index stays SF caption2
   (11 pt, never smaller).
 - Every `TextStyle` token and `.textStyle(_:)` role is Pretendard on
-  every platform. There is no app-wide default font: a root `.font()`
-  also reached bare `Text` section footers and drew them at body size, so
-  text without a font of its own stays SF until its screen sets one.
+  every platform, and so is text with no font of its own: each scene's
+  root sets `AppFont.ui(.body)` (`followsAppAppearance()`). That default
+  also reaches form section footers and headers, so they always set their
+  own font: use `SettingsFooter`, `SettingsHeader` / `Section(settingsHeader:)`,
+  or `.font(TextStyle.fineDetail)` on a footer `Text`.
 - **No system text styles.** `tools/check_fonts.py` (CI) fails on
   `.font(.headline)`, `Font.body`, `.font(.system(...))` and
   `UIFont.preferredFont` used as a font. Use `AppFont` or a `TextStyle`

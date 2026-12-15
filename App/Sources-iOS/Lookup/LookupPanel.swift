@@ -953,33 +953,33 @@ struct LookupKanjiDetail: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lookup.kanjiDetail.literal")
                 } footer: {
-                    if text.language != "en", !info.hasMeanings(in: lookup.target) { Text(text(.kanjiInEnglish)) }
+                    if text.language != "en", !info.hasMeanings(in: lookup.target) { Text(text(.kanjiInEnglish)).font(TextStyle.fineDetail) }
                 }
                 if let strokes, !strokes.isEmpty {
-                    Section(text(.kanjiStrokeOrder)) {
+                    Section(settingsHeader: text(.kanjiStrokeOrder)) {
                         LookupStrokeOrderView(strokes: strokes, text: text)
                     }
                 } else if model.strokesLoading {
-                    Section(text(.kanjiStrokeOrder)) {
+                    Section(settingsHeader: text(.kanjiStrokeOrder)) {
                         ProgressView()
                             .frame(maxWidth: .infinity)
                     }
                 }
                 if !info.on.isEmpty {
-                    Section(text(.kanjiOnReadings)) {
+                    Section(settingsHeader: text(.kanjiOnReadings)) {
                         Text(info.on.joined(separator: "、"))
                             .font(AppFont.ui(.title3))
                             .textSelection(.enabled)
                     }
                 }
                 if !info.kun.isEmpty {
-                    Section(text(.kanjiKunReadings)) {
+                    Section(settingsHeader: text(.kanjiKunReadings)) {
                         Text(info.kun.joined(separator: "、"))
                             .font(AppFont.ui(.title3))
                             .textSelection(.enabled)
                     }
                 }
-                Section(text(.kanjiWords)) {
+                Section(settingsHeader: text(.kanjiWords)) {
                     if let words {
                         // Plain rows: nothing here opens a deeper page.
                         ForEach(words) { word in

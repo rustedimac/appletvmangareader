@@ -31,6 +31,7 @@ struct LookupSettingsView: View {
                 SettingsHeader("Dictionary")
             } footer: {
                 Text("The dictionary is downloaded once, about 20 MB, and takes about 65 MB on this \(Platform.deviceName). The app looks for a newer one once a month while Look Up is in use.")
+                    .font(TextStyle.fineDetail)
             }
 
             Section {
@@ -179,6 +180,7 @@ struct LookupVoiceSettingsView: View {
                 SettingsHeader("Speak")
             } footer: {
                 Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps, and the robotic Eloquence voices (Eddy, Flo and others) are left out.")
+                    .font(TextStyle.fineDetail)
             }
 
             if voices.allSatisfy({ $0.quality == .default }) {
