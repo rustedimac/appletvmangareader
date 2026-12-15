@@ -171,17 +171,19 @@ struct StatsSection: View {
     }
 
     /// Stats that unlock at milestones, over the whole log whatever range
-    /// is open: a locked one shows a grey lock and a hint.
+    /// is open. A stat not reached yet leaves nothing on screen (John,
+    /// 2026-12-15), and so does the section until the first one is.
     @ViewBuilder
     private var hiddenStats: some View {
-        if featureAccess.isUnlocked(.statsHidden) {
+        let reached = featureAccess.isUnlocked(.statsHidden)
+            ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates).filter(\.isUnlocked) : []
+        if !reached.isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Hidden Stats")
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                tileGrid(model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates).map(tile),
-                         prefix: "stats.hidden")
+                tileGrid(reached.map(tile), prefix: "stats.hidden")
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.hiddenStats")
@@ -189,7 +191,6 @@ struct StatsSection: View {
     }
 
     private func tile(_ p: HiddenStatProgress) -> Tile {
-        guard p.isUnlocked else { return Tile(id: p.stat.rawValue, value: "", label: p.stat.hint, locked: true) }
         let value = p.stat == .bingeDay ? Int(p.value).formatted() : Self.duration(p.value)
         return Tile(id: p.stat.rawValue, value: value, label: p.stat.title)
     }
@@ -203,7 +204,7 @@ struct StatsSection: View {
         return parts.joined(separator: " · ")
     }
 
-    private struct Tile { let id: String; let value: String; let label: String; var locked = false }
+    private struct Tile { let id: String; let value: String; let label: String }
 
     private struct ChartPoint: Identifiable {
         let day: Date
@@ -216,7 +217,7 @@ struct StatsSection: View {
                                      alignment: .leading)],
                   alignment: .leading, spacing: StatsMetrics.gap) {
             ForEach(tiles, id: \.id) { tile in
-                StatTile(value: tile.value, label: tile.label, locked: tile.locked)
+                StatTile(value: tile.value, label: tile.label)
                     .accessibilityIdentifier("\(prefix).\(tile.id)")
             }
         }
@@ -351,25 +352,13 @@ private extension String {
 private struct StatTile: View {
     let value: String
     let label: String
-    /// A hidden stat not reached yet: a grey lock for the value. The hint
-    /// keeps the label's color, so it reads in Light and on Apple TV.
-    var locked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            // A locked tile keeps the value's line, so it is as tall as the rest.
-            Text(locked ? " " : value)
+            Text(value)
                 .font(AppFont.numbers(.title2, weight: .semibold))
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
-                .overlay(alignment: .leading) {
-                    if locked {
-                        Image(panelName: "lock.fill")
-                            .font(AppFont.ui(.title3, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("Locked")
-                    }
-                }
             Text(label)
                 .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)

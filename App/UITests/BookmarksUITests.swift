@@ -326,9 +326,8 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 1 isn't under Most Read")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
         XCTAssertLessThan(element("stats.genres").frame.maxY, today.frame.minY, "The calendar should be under Genres")
-        // Hidden Stats (FAV-16) sit between the patterns and the calendar.
-        XCTAssertTrue(element("stats.hiddenStats").exists, "No Hidden Stats on Stats")
-        XCTAssertLessThan(element("stats.hiddenStats").frame.maxY, today.frame.minY, "The calendar should be under Hidden Stats")
+        // Hidden Stats (FAV-16): nothing is reached here, so nothing shows.
+        XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows before any is reached")
         remote.press(.down)
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertTrue(focused.identifier.hasPrefix("stats.mostRead."),

@@ -706,8 +706,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
     }
 
     /// Hidden Stats (FAV-16) under What You Read, on the page's leading
-    /// line: Marathon is unlocked by the demo's long sitting, Night Owl
-    /// is still locked.
+    /// line: Marathon is reached by the demo's long sitting; Night Owl
+    /// isn't, so it isn't there at all.
     func testStatsHiddenStats() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-demoHiddenStats", "-uiTestingTab", "stats"])
@@ -721,7 +721,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let marathon = any["stats.hidden.marathon"], nightOwl = any["stats.hidden.nightOwl"]
         XCTAssertTrue(marathon.waitForExistence(slow: 5), "No Marathon tile")
         XCTAssertTrue(marathon.label.contains("Marathon"), "Marathon should be unlocked: \(marathon.label)")
-        XCTAssertTrue(nightOwl.label.contains("Locked"), "Night Owl should be locked: \(nightOwl.label)")
+        XCTAssertFalse(nightOwl.exists, "Night Owl shows before it is reached")
         keep("stats-hidden-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)

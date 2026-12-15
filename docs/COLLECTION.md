@@ -204,17 +204,18 @@ never saved, so guests leave no history or stats behind.
     lists what was read, and Stats' footnote says it is paused. On iPhone
     and iPad the section is on Settings > History and Privacy.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
-    Read and above the calendar, four tiles that stay locked (a grey
-    lock and a hint) until the whole reading log reaches their
-    milestone, whatever range is open: Night Owl (5 hours in sittings
-    begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
+    Read and above the calendar, up to four tiles, each absent (no tile,
+    lock or hint) until the whole reading log reaches its milestone,
+    whatever range is open, and no section at all until the first one:
+    Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
     5 to 7 AM), Marathon (one sitting of 2 hours) and Binge Day (20
-    chapters in one day). Unlocked, a tile shows its number: the time, the
+    chapters in one day). Reached, a tile shows its number: the time, the
     longest sitting, the most chapters in a day. Nothing extra is saved:
-    the tiles follow the log, so clearing reading time locks them again.
+    the tiles follow the log, so clearing reading time takes them away
+    again.
     Only sittings of series the profile can see by name count
-    (`nameableSeries`), so a tile never unlocks from a Hidden or locked
-    series. A tile locks again if the series that opened it is later
+    (`nameableSeries`), so a tile never appears from a Hidden or locked
+    series. A tile goes away again if the series that brought it is later
     hidden or locked. Reading logged before sittings were kept (day
     totals only) counts toward none. Drawn only when the `statsHidden` gate is open, which it is
     in every build. Plain: nothing takes focus on Apple TV.

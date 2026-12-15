@@ -1,6 +1,6 @@
 import Foundation
 
-/// A stat that stays locked on Collection > Stats until the reading log
+/// A stat that isn't on Collection > Stats at all until the reading log
 /// reaches its milestone.
 public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
     /// Time in sittings that began at night (`DayPart.night`, 22 to 5).
@@ -20,16 +20,6 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
         case .earlyBird: return "Early Bird"
         case .marathon: return "Marathon"
         case .bingeDay: return "Binge Day"
-        }
-    }
-
-    /// Shown while locked: where to look, not the number to reach.
-    public var hint: String {
-        switch self {
-        case .nightOwl: return "Read at night"
-        case .earlyBird: return "Read before 7 AM"
-        case .marathon: return "One long sitting"
-        case .bingeDay: return "One big day"
         }
     }
 
