@@ -54,7 +54,7 @@ final class WordByWordUITests: XCTestCase {
         let speed = element("wordByWord.speed")
         let before = speed.value as? String
         speed.tap()
-        let fast = app.buttons["700 wpm"]
+        let fast = app.buttons["350 wpm"]
         XCTAssertTrue(fast.waitForExistence(slow: 5), "No speeds in the menu")
         fast.tap()
         XCTAssertNotEqual(speed.value as? String, before, "Picking a speed didn't change it")

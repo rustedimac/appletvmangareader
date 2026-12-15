@@ -140,7 +140,8 @@ struct WordByWordView: View {
             Menu {
                 Button("Default: \(settings.wordsPerMinute) wpm") { player.setSpeed(nil) }
                 Picker("Speed", selection: Binding(get: { series ?? -1 }, set: { player.setSpeed($0) })) {
-                    ForEach(WordByWord.speeds, id: \.self) { Text("\($0) wpm").tag($0) }
+                    // Steps of 50 keep the menu short; the speed in use is always listed.
+                    ForEach(Set(stride(from: 100, through: 1000, by: 50)).union([speed]).sorted(), id: \.self) { Text("\($0) wpm").tag($0) }
                 }
             } label: {
                 Text(verbatim: "\(speed) wpm")
