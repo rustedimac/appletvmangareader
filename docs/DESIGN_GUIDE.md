@@ -1464,6 +1464,12 @@ Transparency, Increase Contrast and Reduce Motion.
   buttons keep the system's focused platter.
 - **The mark.** Apple TV Home shows the ato。 mark at the leading edge of
   the tab bar (`TVTabMark`); the other tabs don't.
+- **Apple TV Continue Reading.** With the Posters style, Home's Continue
+  Reading row opens with the first series as a wide card (cover at poster
+  size, title, place, bar, orange pages left and a filled Resume button);
+  the rest follow as posters. The Card style shows every entry as a card.
+- **Apple TV default font.** The app root and full-screen covers set
+  `AppFont.ui(.body)`, so text without a font of its own is Pretendard.
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
   "Light and dark" below. The reader's bars follow its page (white or

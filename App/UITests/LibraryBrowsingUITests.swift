@@ -817,16 +817,16 @@ final class LibraryBrowsingUITests: XCTestCase {
         selectTab("Home")
         let row = app.staticTexts["shelf.continueReading"]
         XCTAssertTrue(row.waitForExistence(timeout: 15), "Continue Reading never showed")
-        // Continue Reading is the first row, so the first poster down from
-        // the tab bar is the series just read.
-        let focusedPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        // Continue Reading is the first row, so the first item down from
+        // the tab bar is the series just read: the row's card.
+        let focusedPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.' AND hasFocus == true")).firstMatch
         var path: [String] = []
         for _ in 0..<4 where !focusedPoster.exists {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.4)
             path.append(focused.exists ? "\(focused.identifier) \(focused.frame)" : "nothing")
         }
-        XCTAssertEqual(focusedPoster.identifier, "poster.1",
+        XCTAssertEqual(focusedPoster.identifier, "continueCard.1",
                        "Down from the tab bar went: \(path). Continue Reading: \(app.element("shelfRow.continueReading").frame)")
         remote.press(.select, forDuration: 1.5)
         // The menu item may come through as a button, a cell or a menu item.
@@ -834,7 +834,8 @@ final class LibraryBrowsingUITests: XCTestCase {
             NSPredicate(format: "identifier == 'poster.menu.removeFromContinueReading' OR label == 'Remove from Continue Reading'")).firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 5),
                       "no long-press menu. Focus: \(focusedDescription()). Tree: \(app.debugDescription.prefix(3000))")
-        // It's the only item, so it has focus.
+        // The card's menu starts with Open Series.
+        _ = moveFocus(to: remove)
         remote.press(.select)
         wait(row, "exists == false")
     }
