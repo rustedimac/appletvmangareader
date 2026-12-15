@@ -24,25 +24,38 @@ private struct BookSwipeToTurn: ViewModifier {
     let isEnabled: Bool
     @State private var width: CGFloat = 0
     /// Decided at the drag's first move, kept until the finger lifts: a
-    /// swipe down (to close) never slides the page.
-    @State private var sideways: Bool?
+    /// swipe down (to close) never slides the page. Gesture state, so a
+    /// drag the system cancels (a call, Control Center, the swipe down
+    /// closing) resets it too.
+    @GestureState private var sideways: Bool?
+    /// The finger lifted (`onEnded` ran); a cancelled drag never sets it.
+    @State private var released = false
 
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .simultaneousGesture(drag, including: isEnabled ? .all : .subviews)
+            .onChange(of: sideways) { old, new in
+                guard old == true, new == nil else { return }
+                // After this pass, `onEnded` has run if it's going to;
+                // without it the drag was cancelled: the page slides back.
+                DispatchQueue.main.async {
+                    if !released { Task { await session.endSlide(nil) } }
+                    released = false
+                }
+            }
     }
 
     private var drag: some Gesture {
         // In the window: the reader moves with a swipe down.
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
-            .onChanged { value in
-                if sideways == nil { sideways = abs(value.translation.width) > abs(value.translation.height) }
-                if sideways == true { session.slidePage(by: value.translation.width) }
+            .updating($sideways) { value, state, _ in
+                if state == nil { state = abs(value.translation.width) > abs(value.translation.height) }
+                if state == true { session.slidePage(by: value.translation.width) }
             }
             .onEnded { value in
-                defer { sideways = nil }
-                guard sideways == true else { return }
+                guard abs(value.translation.width) > abs(value.translation.height) || sideways == true else { return }
+                released = true
                 let turn = ReaderTouch.swipeTurn(dx: Double(value.translation.width), dy: Double(value.translation.height),
                                                  velocity: Double(value.velocity.width), width: Double(width))
                 Task { await session.endSlide(turn) }
@@ -54,6 +67,8 @@ extension BookReaderSession {
     /// Moves the page in view with the finger (`dx`, positive to the
     /// right). Beyond the chapter's first or last page it moves a third
     /// as far.
+    /// shortcut: assumes paged columns, one screen wide; a continuous
+    /// scroll would need its own clamp.
     func slidePage(by dx: CGFloat) {
         guard slidesWithFinger, let web = currentWebSection, web.pageCount > 0 else { return }
         let width = web.viewport.width
