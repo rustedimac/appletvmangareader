@@ -26,6 +26,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Read Aloud's Live Activity (Lock Screen and Dynamic Island). Read
     /// Aloud itself and its Now Playing controls aren't gated.
     case readAloudLiveActivity
+    /// Collection > Stats, Share: a picture of the open range's numbers
+    /// (iPhone and iPad).
+    case statsShareCard
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

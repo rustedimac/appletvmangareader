@@ -100,6 +100,11 @@ struct StatsSection: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .tvFocusSection()
             tileGrid(tiles(summary), prefix: "stats.range")
+            #if os(iOS)
+            if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
+                StatsShareButton(card: card)
+            }
+            #endif
             if summary.days.isEmpty {
                 Text("Days you read show up here.")
                     .font(AppFont.ui(.callout))
@@ -255,6 +260,18 @@ struct StatsSection: View {
             Tile(id: "longestStreak", value: Self.days(s.longestStreak?.days ?? 0), label: "Longest Streak"),
         ]
     }
+
+    #if os(iOS)
+    /// The open range's tiles as a picture to share: its days and the same
+    /// numbers the tiles show, no series. Nil when the range has no reading.
+    private func shareCard(_ summary: ReadingRangeSummary) -> StatsShareCard? {
+        guard summary.activeDays > 0, let first = summary.days.first?.day, let last = summary.days.last?.day else { return nil }
+        let numbers = tiles(summary).map { StatsShareCard.Number(value: $0.value, label: $0.label) }
+        let day = Date.FormatStyle(date: .abbreviated, time: .omitted)
+        return StatsShareCard(span: first == last ? last.formatted(day) : "\(first.formatted(day)) – \(last.formatted(day))",
+                              headline: numbers[0], numbers: Array(numbers.dropFirst()))
+    }
+    #endif
 
     private func chart(_ summary: ReadingRangeSummary) -> some View {
         let monthly = summary.range.showsMonths
