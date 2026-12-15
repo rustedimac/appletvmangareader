@@ -54,6 +54,7 @@ final class BookReaderSession {
             guard cursor != oldValue else { return }
             noteScreenShown()
             #if os(iOS)
+            if !keepsTextAnchor { textAnchor = nil }
             showWebPage()
             #endif
         }
@@ -169,6 +170,11 @@ final class BookReaderSession {
     /// Read Aloud's latest sentence, and the section its mark is in.
     @ObservationIgnored var readAloudToken = 0
     @ObservationIgnored var readAloudSection: Int?
+    /// The first character on screen before a run of new sizes or
+    /// settings: each relayout goes back to it, so turning sideways and
+    /// back lands on the same text. A turn or jump lets it go.
+    @ObservationIgnored private var textAnchor: Int?
+    @ObservationIgnored private var keepsTextAnchor = false
     private enum WebLoad { case section(BookWebSection), noDocument, failed }
     #endif
     /// The text on the web page in view, for VoiceOver (iPhone and iPad).
@@ -179,6 +185,9 @@ final class BookReaderSession {
     private(set) var webPictures: [BookWebPicture] = []
     /// The links on the WebKit page in view (VoiceOver, link taps).
     private(set) var webLinks: [BookWebLink] = []
+    /// The characters on the page in view (`BookWebSection.textRange`), for
+    /// bookmarks; nil until measured, and on pages that aren't web pages.
+    private(set) var webPageRange: Range<Int>?
     /// A web address a tapped link goes to, waiting for a yes.
     var webLink: URL?
     /// Text picked by a hold (`BookTextSelection`), with the Copy menu.
@@ -453,10 +462,11 @@ final class BookReaderSession {
 
     // MARK: Loading
 
-    func start() async {
+    /// Opens the book at its saved place, or at `place` (a bookmark).
+    func start(at place: BookTextPlace? = nil) async {
         guard !started else { return }
         started = true
-        await load(chapter: chapter, at: nil)
+        await load(chapter: chapter, at: place.map { .text($0) })
     }
 
     func retry() async {
@@ -465,7 +475,7 @@ final class BookReaderSession {
 
     /// Opens a chapter. `at` nil resumes saved progress; `.end` opens on
     /// the last page (going backwards from the next chapter).
-    enum Start: Equatable { case beginning, end }
+    enum Start: Equatable { case beginning, end, text(BookTextPlace) }
 
     func load(chapter: Chapter, at start: Start?) async {
         dwell.reset()
@@ -518,6 +528,8 @@ final class BookReaderSession {
             case .end:
                 section = manifest.sectionCount - 1
                 fraction = 1
+            case .text(let place):
+                section = min(max(0, place.section), manifest.sectionCount - 1)
             case nil:
                 saved = model.bookPositionStore.position(profile: profile, chapter: chapter)
                 let resume = BookPositionStore.resume(chapter: chapter, saved: saved,
@@ -539,11 +551,19 @@ final class BookReaderSession {
                 marked = await page(forMark: mark)
                 guard self.chapter.id == chapter.id else { return }
             }
+            // A bookmark's place in the text.
+            var textPage: Int?
+            #if os(iOS)
+            if case .text(let place) = start, let web = layouts[section] as? BookWebSection {
+                textPage = await web.page(forTextOffset: place.offset)
+                guard self.chapter.id == chapter.id else { return }
+            }
+            #endif
             loadState = .loaded
             if let count = layouts[section]?.pageCount {
                 cursor = BookCursor(section: section,
                                     page: start == .end ? max(0, count - 1)
-                                        : marked ?? BookCursor.page(forFraction: fraction, pageCount: count))
+                                        : marked ?? textPage ?? BookCursor.page(forFraction: fraction, pageCount: count))
                 // A blank first section (cover page with no text): move on.
                 if count == 0 { await turn(forward: start != .end) }
             } else {
@@ -1178,6 +1198,9 @@ extension BookReaderSession {
     /// reader stays at the same place in the section.
     private func relayoutWeb() {
         let fraction = cursor.fraction(pageCount: pageCount)
+        // The first character on screen: the same text comes back at any size.
+        if textAnchor == nil { textAnchor = webPageRange?.lowerBound }
+        let firstCharacter = textAnchor
         let start = pendingStart
         pendingStart = nil
         webRelayout?.cancel()
@@ -1200,6 +1223,12 @@ extension BookReaderSession {
             guard let count = self.layouts[self.cursor.section]?.pageCount else { return }
             if let start {
                 self.cursor.page = start.toEnd ? max(0, count - 1) : BookCursor.page(forFraction: start.fraction, pageCount: count)
+            } else if let firstCharacter, let web = self.layouts[self.cursor.section] as? BookWebSection,
+                      let page = await web.page(forTextOffset: firstCharacter) {
+                guard !Task.isCancelled else { return }
+                self.keepsTextAnchor = true
+                self.cursor.page = page
+                self.keepsTextAnchor = false
             } else {
                 self.cursor.page = BookCursor.page(forFraction: fraction, pageCount: count)
             }
@@ -1237,6 +1266,7 @@ extension BookReaderSession {
         clearTextSelection()
         webPictures = []
         webLinks = []
+        webPageRange = nil
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
@@ -1246,7 +1276,56 @@ extension BookReaderSession {
             self.webPictures = web.pictures
             self.webLinks = web.links
             BookOpenTiming.shown(engine: "webkit")
+            let range = await web.textRange(page: page)
+            guard token == self.webShowToken else { return }
+            self.webPageRange = range
         }
+    }
+}
+
+// MARK: - Bookmarks (iPhone and iPad)
+
+/// A book bookmark keeps a place in the text (`Bookmark.bookOffset`), so
+/// it lands on the right screen page at any text size or orientation.
+extension BookReaderSession {
+    /// Whether the page in view can take a bookmark: a measured web page.
+    var canBookmark: Bool { loadState == .loaded && edge == nil && webPageRange != nil }
+
+    /// Book bookmarks on the page in view.
+    var visibleBookmarks: [Bookmark] {
+        guard canBookmark, let range = webPageRange else { return [] }
+        // A page with no text (a picture) still holds its first character.
+        let span = range.lowerBound..<max(range.upperBound, range.lowerBound + 1)
+        return model.bookmarks(for: series.ref).filter {
+            $0.chapterID == chapter.id && $0.page == cursor.section && span.contains($0.bookOffset ?? -1)
+        }
+    }
+
+    var isShowingBookmarkedPage: Bool { !visibleBookmarks.isEmpty }
+
+    /// Bookmarks the page in view, or removes its bookmarks.
+    func toggleBookmark() {
+        guard canBookmark, let range = webPageRange else { return }
+        let existing = visibleBookmarks
+        if existing.isEmpty {
+            model.addBookBookmark(series: series, chapter: chapter, section: cursor.section, offset: range.lowerBound,
+                                  excerpt: Self.excerpt(webPageText))
+        } else {
+            for bookmark in existing { model.removeBookmark(bookmark) }
+        }
+        Haptics.stateChanged()
+    }
+
+    /// The page's first words, cut at a word under 40 characters.
+    static func excerpt(_ text: String) -> String {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        var result = ""
+        for word in words {
+            let next = result.isEmpty ? String(word) : result + " " + word
+            if next.count > 40 { break }
+            result = next
+        }
+        return result.isEmpty ? String(text.prefix(40)) : result
     }
 }
 
@@ -1306,6 +1385,13 @@ extension BookReaderSession {
     }
 }
 #endif
+
+/// A place in a book's text: a section and a character in it, counted as
+/// `Bookmark.bookOffset` counts.
+struct BookTextPlace: Equatable {
+    var section: Int
+    var offset: Int
+}
 
 /// A footnote shown over the page: its text and where it is in the book.
 struct BookNote: Equatable {

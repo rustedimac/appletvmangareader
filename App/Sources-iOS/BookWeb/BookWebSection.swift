@@ -470,6 +470,27 @@ extension BookWebSection {
         return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
     }
 
+    /// The characters on a screen page, counted as `readAloudIndex` counts
+    /// them (spaces and readings left out), so a place survives a new text
+    /// size or screen (book bookmarks).
+    func textRange(page: Int) async -> Range<Int>? {
+        guard viewport.width > 0,
+              let found = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.rangeScript, arguments: [
+                  "x": Double(max(0, page)) * Double(viewport.width), "width": Double(viewport.width),
+              ], in: nil, contentWorld: .defaultClient) as? [NSNumber], found.count == 2 else { return nil }
+        let start = found[0].intValue, end = found[1].intValue
+        return start <= end ? start..<end : nil
+    }
+
+    /// The screen page holding character `offset` (as `textRange` counts).
+    func page(forTextOffset offset: Int) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.offsetScript, arguments: [
+                  "offset": offset,
+              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
+    }
+
     func clearReadAloud() {
         webView.callAsyncJavaScript("if (window.CSS && CSS.highlights) CSS.highlights.delete('ato-read');",
                                     in: nil, in: .defaultClient, completionHandler: nil)
@@ -528,6 +549,36 @@ extension BookWebSection {
     let ordinal = 0;
     for (let at = R.text.indexOf(words); at >= 0 && at < lo; at = R.text.indexOf(words, at + words.length)) ordinal++;
     return { words: words, ordinal: ordinal };
+    """
+
+    /// The first character at or past each edge of the page.
+    private static let rangeScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return null;
+    const left = (i) => {
+        const rect = atoRange(R, i, i + 1).getClientRects()[0];
+        return rect ? rect.left + window.scrollX : -1;
+    };
+    const first = (edge) => {
+        let lo = 0, hi = n;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (left(mid) + 1 < edge) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    };
+    return [first(x), first(x + width)];
+    """
+
+    /// Where character `offset` (or the last one) sits along the page strip.
+    private static let offsetScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return -1;
+    const i = Math.max(0, Math.min(offset, n - 1));
+    const rect = atoRange(R, i, i + 1).getClientRects()[0];
+    return rect ? rect.left + window.scrollX : -1;
     """
 
     /// Marks the n-th match (the last one if the page has fewer) and

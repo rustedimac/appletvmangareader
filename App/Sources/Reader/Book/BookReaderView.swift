@@ -21,6 +21,8 @@ struct BookReaderView: View {
     let series: SeriesSummary
     let chapters: [Chapter]
     let start: Chapter
+    /// Opens at a book bookmark instead of the saved place.
+    var startText: BookTextPlace? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
     /// Called instead of opening when a downloaded EPUB is all pictures
@@ -190,6 +192,9 @@ struct BookReaderView: View {
                 ReaderTouchChrome(title: series.title,
                                   subtitle: session.currentTOCEntry?.title ?? session.chapter.title,
                                   subtitleDetail: pageLabel(session),
+                                  // Web pages only: a bookmark keeps a place in the text.
+                                  isBookmarked: session.canBookmark ? session.isShowingBookmarkedPage : nil,
+                                  onBookmark: { session.toggleBookmark() },
                                   onClose: { closeBook() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: {
@@ -325,7 +330,7 @@ struct BookReaderView: View {
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
             }, onStick: { _, _ in })
-            await s.start()
+            await s.start(at: startText)
         }
         .onDisappear {
             session?.close()

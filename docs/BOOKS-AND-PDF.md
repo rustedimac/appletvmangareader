@@ -370,6 +370,20 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   tap, a page turn or a new
   hold drops the pick; while a finger holds text, swipes don't turn or
   close.
+- **Bookmarks** (`BookReaderSession` "Bookmarks"). The top bar's bookmark
+  button marks the page in view, as in the image readers. A book bookmark
+  is a place in the text: `Bookmark.page` holds the section and
+  `bookOffset` the first character on screen, counted as Read Aloud counts
+  (`BookWebSection.textRange`: spaces and furigana readings left out), so
+  it opens on the right screen page at any text size or orientation
+  (`page(forTextOffset:)`). Lists show the page's first words
+  (`excerpt`). Book bookmarks stay in the app: Kavita and Suwayomi
+  bookmark sync never sends or drops them. Apple TV's TextKit pages don't
+  take bookmarks yet.
+- **Keeping the place.** A new text size, setting or screen size goes back
+  to the first character that was on screen before the first of those
+  changes (not to the same share of the section), so turning sideways and
+  back lands on the same text; a turn or jump starts afresh.
 - **VoiceOver.** `book.page` reads the text on the screen page. Each
   picture on it is its own element over the page (`book.picture.<n>`, the
   book's description or "Picture"); activating it opens the picture viewer.

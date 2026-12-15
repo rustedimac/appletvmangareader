@@ -256,6 +256,10 @@ enum SavedFormats {
         // `dimsPicturesOnDark` (the old `dimsPictures` is ignored). Built on
         // the stats-preferences fixture, so the newest covers everything.
         "appstate-v1-2026-12-15-book-dim-off",
+        // Adds a book bookmark (`bookOffset`, `excerpt`: a place in a book's
+        // text). Built on the book-dim-off fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-15-book-bookmarks",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
