@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: OnDeckZoomUITests
+Commit: 594d0b51e9f7ad78a5bf3265e8a5bd7eda86593d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49530851560
+Tests passed: yes
