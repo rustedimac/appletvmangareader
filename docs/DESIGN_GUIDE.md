@@ -66,10 +66,10 @@ Pro) and 20 pt in wider ones (Plus and Pro Max phones) and in regular width
 (iPad, Split View, Stage Manager). It follows the window's width and size
 class, so an iPad in a narrow Split View gets the iPhone margin. One
 exception follows the device: an iPhone in landscape beside the Dynamic
-Island or notch has 16 pt from the side safe area, as system forms do (78 pt
-from the window edge on an iPhone 17 Pro and Pro Max) on iOS 26 and later;
-before iOS 26 system forms keep 20 pt there, and so does content. An iPhone SE in
-landscape has no side safe area and keeps 20 pt.
+Island or notch is as far from the side safe area as system forms are: 8 pt
+on iOS 27 (70 pt from the window edge on an iPhone 17 Pro), 16 pt on iOS 26
+(78 pt); before iOS 26 system forms keep 20 pt there, and so does content. An
+iPhone SE in landscape has no side safe area and keeps 20 pt.
 
 `browseBar` draws a tab root's title on the content line
 (`Layout.contentLine(in:)`: the leading edge and safe-area inset of the
