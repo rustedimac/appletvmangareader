@@ -299,7 +299,7 @@ struct ReaderMenu: View {
     private var headerText: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(session.series.title)
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .fullTextWraps(1)
                 .accessibilityIdentifier("reader.menu.title")
             HStack(spacing: 16) {
@@ -311,7 +311,7 @@ struct ReaderMenu: View {
                     Text(position).accessibilityIdentifier("reader.menu.position")
                 }
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .foregroundStyle(.secondary)
             .fullTextWraps(1)
             // iPhone/iPad: the top bar has Bookmark and the page bar has
@@ -344,7 +344,7 @@ struct ReaderMenu: View {
             session.toggleBookmark()
         } label: {
             Label(on ? "Remove Bookmark" : "Bookmark This Page", panelImage: on ? "bookmark.fill" : "bookmark")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .lineLimit(1) // full-text: fixed label
                 .padding(.vertical, RowMetrics.textInset)
         }
@@ -360,7 +360,7 @@ struct ReaderMenu: View {
             session.openScrubber()
         } label: {
             Label("Pages", panelImage: "square.grid.3x1.below.line.grid.1x2")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .lineLimit(1) // full-text: fixed label
                 .padding(.vertical, RowMetrics.textInset)
         }
@@ -474,7 +474,7 @@ struct ReaderMenu: View {
         } label: {
             HStack(spacing: Space.s) {
                 Text(title)
-                    .font(.headline)
+                    .font(AppFont.ui(.headline))
                     .lineLimit(1) // full-text: fixed label
                 Spacer(minLength: 0)
                 if marked {
@@ -484,7 +484,7 @@ struct ReaderMenu: View {
                         .lineLimit(1) // full-text: fixed label
                 }
                 Image(panelName: isOpen ? "chevron.up" : "chevron.down")
-                    .font(.body.weight(.semibold))
+                    .font(AppFont.ui(.body, weight: .semibold))
                     .imageScale(.small)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
@@ -738,7 +738,7 @@ struct ReaderMenu: View {
     private func sectionTitle(_ title: String, identifier: String, changed: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Text(title)
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(identifier)
@@ -778,7 +778,7 @@ struct ReaderMenu: View {
         #if os(tvOS)
         VStack(alignment: .leading, spacing: MenuMetrics.titleToControl) {
             Text(title)
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1) // full-text: fixed label
             content()
@@ -811,7 +811,7 @@ struct ReaderMenu: View {
             .accessibilityIdentifier("reader.menu.webtoonWidth.decrease")
 
             Text(ReaderMenuOptions.widthLabel(width))
-                .font(.callout.monospacedDigit())
+                .font(AppFont.numbers(.callout))
                 .frame(minWidth: MenuMetrics.stepperValue)
                 .accessibilityIdentifier("reader.menu.webtoonWidth.value")
 
@@ -856,7 +856,7 @@ struct ReaderMenu: View {
                 .accessibilityIdentifier("reader.menu.autoScroll.slower")
 
                 Text(WebtoonAutoScroll.label(level))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .frame(minWidth: MenuMetrics.stepperValue)
                     .accessibilityIdentifier("reader.menu.autoScroll.value")
 
@@ -895,7 +895,7 @@ struct ReaderMenu: View {
                 .accessibilityIdentifier("reader.menu.autoScroll.slower")
 
                 Text(WebtoonAutoScroll.label(level))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .frame(minWidth: MenuMetrics.speedValue)
                     .accessibilityIdentifier("reader.menu.autoScroll.value")
 
@@ -909,7 +909,7 @@ struct ReaderMenu: View {
                 .accessibilityLabel("Faster")
                 .accessibilityIdentifier("reader.menu.autoScroll.faster")
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             Text(webtoon
                  ? (Platform.isTV ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
                                   : "The Play button starts and stops it. While it runs, tap the sides to change speed.")
@@ -961,7 +961,7 @@ struct ReaderMenu: View {
                         model.setMenuDefaultReaderSettings(replaced)
                         replacedDefault = nil
                     }
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .frame(minHeight: Size.minTarget)
                         .accessibilityIdentifier("reader.menu.undoDefault")
                 }
@@ -986,7 +986,7 @@ struct ReaderMenu: View {
                 // default; greyed out rather than a tap that does nothing.
                 // (Apple TV keeps them focusable so focus never jumps.)
                 .disabled(!Platform.isTV && profileDefault == settings)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
             }
             if profileDefault == settings {
                 // Text first, checkmark after it: a symbol's ink starts 3 pt
@@ -1065,7 +1065,7 @@ struct ReaderMenu: View {
                     Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                 }
                     .disabled(picture.onThisDevice.isDefault)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .focused($focus, equals: "picture.reset")
                     .accessibilityIdentifier("reader.menu.picture.reset")
                     // A full-width section, so pressing down from any option
@@ -1135,7 +1135,7 @@ struct ReaderMenu: View {
             .accessibilityIdentifier("reader.menu.picture.\(item.rawValue).decrease")
 
             Text(label)
-                .font(.callout.monospacedDigit())
+                .font(AppFont.numbers(.callout))
                 .frame(minWidth: MenuMetrics.stepperValue)
                 .accessibilityIdentifier("reader.menu.picture.\(item.rawValue).value")
 
@@ -1187,7 +1187,7 @@ struct OptionButton: View {
                     .lineLimit(1) // full-text: fixedSize, never cut
                     .fixedSize()
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .padding(.vertical, RowMetrics.textInset)
         }
         .accessibilityLabel(title)
@@ -1241,7 +1241,7 @@ private struct ChapterListPane: View {
                     Image(panelName: "checkmark").foregroundStyle(.secondary)
                 }
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .focused(focus, equals: "chapter.\(chapter.id)")
@@ -1257,7 +1257,7 @@ private struct PaneHeading: View {
 
     var body: some View {
         Text(title)
-            .font(.callout.weight(.semibold))
+            .font(AppFont.ui(.callout, weight: .semibold))
             .foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
     }
@@ -1289,7 +1289,7 @@ private struct OutlineListPane: View {
                         }
                     }
                     .padding(.leading, CGFloat(min(stop.level, 4)) * platformValue(tv: 36, touch: 16))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .id("outline.\(stop.index)")
@@ -1331,7 +1331,7 @@ private struct BookmarkListPane: View {
                 BookmarkSearchField(query: $query, identifier: "reader.menu.bookmarks.search")
                 if bookmarks.isEmpty {
                     Text("No bookmarks match \u{201C}\(query)\u{201D}.")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("reader.menu.bookmarks.noMatch")
                 }
@@ -1339,7 +1339,7 @@ private struct BookmarkListPane: View {
             if all.isEmpty {
                 Text(Platform.isTV ? "No bookmarks in this series yet. Choose Bookmark This Page, or in the page reader press up on the remote."
                                    : "No bookmarks in this series yet. Choose Bookmark This Page, or tap the bookmark at the top of the reader.")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("reader.menu.bookmarks.empty")
@@ -1361,7 +1361,7 @@ private struct BookmarkListPane: View {
             noteTarget = BookmarkNoteTarget(bookmark: bookmark)
         } label: {
             Image(panelName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
         }
         #if os(iOS)
@@ -1386,7 +1386,7 @@ private struct BookmarkListPane: View {
                 Spacer(minLength: 20)
                 Text(bookmark.pageLabel).foregroundStyle(.secondary)
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .disabled(!available)
@@ -1438,7 +1438,7 @@ struct ReaderControlsLegend: View {
         // text on the rows' text line.
         VStack(alignment: .leading, spacing: Space.xs) {
             Text("Controls")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reader.menu.controls")
             // No spacing: each stop pads itself by half a row gap, so the
@@ -1480,7 +1480,7 @@ private struct ReaderControlsLegendStop: View {
         VStack(alignment: .leading, spacing: Space.s) {
             if let title {
                 Text(title)
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
             ControlsLegend(entries: entries, id: id)
