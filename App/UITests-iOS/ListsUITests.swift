@@ -256,7 +256,26 @@ final class ListsUITests: XCTestCase {
     /// Start Reading, then Close on the first page without turning: the
     /// series goes On Deck, as it does from a series page (John,
     /// 2026-12-15: it didn't from a list).
+    /// John 2026-12-15: opened by a list's Start Reading and closed on the
+    /// first page without turning it, the bar kept the series that was On
+    /// Deck before. Demo Kavita's series 1 starts On Deck (`-demoOnDeck`);
+    /// Start Reading opens series 2, and closing on its first page has to
+    /// put series 2 on the bar.
     func testClosingOnTheFirstPageLeavesTheSeriesOnDeck() {
+        app.terminate()
+        app.launchArguments += ["-demoOnDeck"]
+        app.launch()
+        let bars = app.descendants(matching: .any).matching(identifier: "onDeck.open")
+        func shownLabel() -> String? {
+            bars.allElementsBoundByIndex.first { $0.exists && $0.isHittable }?.label
+        }
+        func waitForBar(_ check: @escaping (String) -> Bool, _ message: String) {
+            let shown = NSPredicate { _, _ in shownLabel().map(check) ?? false }
+            XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 10),
+                           .completed, "\(message): \(shownLabel() ?? "no bar")\n\(app.debugDescription)")
+        }
+        waitForBar({ _ in true }, "The seeded series isn't On Deck")
+        let before = shownLabel() ?? ""
         openWeekendReads()
         let start = app.buttons["list.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 8), "No Start Reading")
@@ -269,10 +288,11 @@ final class ListsUITests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 5), "No Close button")
         close.tap()
         XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 8), "Reader didn't close")
-        let bars = app.descendants(matching: .any).matching(identifier: "onDeck.open")
-        let shown = NSPredicate { _, _ in bars.allElementsBoundByIndex.contains { $0.exists && $0.isHittable } }
-        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 8),
-                       .completed, "No On Deck bar after closing on the first page:\n\(app.debugDescription)")
+        waitForBar({ $0 != before }, "The bar still shows the series from before")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "on-deck-after-list"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     func testStartReadingOpensTheFirstSeries() {
