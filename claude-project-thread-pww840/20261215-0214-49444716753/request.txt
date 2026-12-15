@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SeriesPageControlsUITests
+Commit: d3ee3fb8259a04759841180c7197187621f189b5
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49444716753
+Tests passed: no (exit 65)
