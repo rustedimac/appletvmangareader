@@ -124,9 +124,8 @@ struct BookMarksList: View {
                 .foregroundStyle(.red)
                 .accessibilityLabel("Bookmark")
         case .highlight(let h):
-            let (r, g, b) = h.color.rgb
             Circle()
-                .fill(Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)) // color-ok: highlight colours (BookHighlightColor)
+                .fill(h.color.swatch)
                 .frame(width: 14, height: 14)
                 .accessibilityLabel("\(h.color.title) highlight")
         }
