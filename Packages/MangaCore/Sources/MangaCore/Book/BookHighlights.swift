@@ -87,6 +87,20 @@ public extension BookHighlight {
     }
 }
 
+/// A book's highlights, bookmarks and notes as Markdown, in reading order:
+/// the book's title, then each highlight as a quote and each bookmark as a
+/// line with its first words, a note under either.
+public enum BookNotesExport {
+    public static func markdown(title: String, highlights: [BookHighlight], bookmarks: [Bookmark]) -> String {
+        let marks = highlights.map { ($0.section, $0.start, "> " + $0.text.replacingOccurrences(of: "\n", with: "\n> "), $0.note) }
+            + bookmarks.map { ($0.page, $0.bookOffset ?? 0, "Bookmark: " + $0.pageLabel, $0.note) }
+        let body = marks.sorted { ($0.0, $0.1) < ($1.0, $1.1) }.map { _, _, line, note in
+            note.isEmpty ? line : line + "\n\n" + note
+        }
+        return (["# " + title] + body).joined(separator: "\n\n") + "\n"
+    }
+}
+
 public extension AppState {
     /// Every book highlight of a profile, newest first.
     func bookHighlights(profile: UUID) -> [BookHighlight] {

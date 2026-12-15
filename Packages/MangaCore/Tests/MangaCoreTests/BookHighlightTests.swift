@@ -37,4 +37,15 @@ final class BookHighlightTests: XCTestCase {
         XCTAssertEqual(decoded.color, .yellow)
         XCTAssertEqual(decoded.id, h.id)
     }
+
+    func testExportIsMarkdownInReadingOrder() {
+        let series = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "Tidewater", coverURL: nil)
+        let later = BookHighlight(series: series, chapterID: "c1", chapterTitle: "", section: 1, start: 0, end: 9,
+                                  text: "line one\nline two", note: "Ferry")
+        let first = BookHighlight(series: series, chapterID: "c1", chapterTitle: "", section: 0, start: 40, end: 45, text: "tide")
+        let bookmark = Bookmark(series: series, chapterID: "c1", chapterTitle: "", page: 0, needsUpload: false,
+                                bookOffset: 10, excerpt: "The harbour")
+        XCTAssertEqual(BookNotesExport.markdown(title: "Tidewater", highlights: [later, first], bookmarks: [bookmark]),
+                       "# Tidewater\n\nBookmark: \u{201C}The harbour\u{2026}\u{201D}\n\n> tide\n\n> line one\n> line two\n\nFerry\n")
+    }
 }

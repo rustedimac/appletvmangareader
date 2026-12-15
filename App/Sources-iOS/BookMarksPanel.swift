@@ -10,6 +10,7 @@ struct BookMarksList: View {
     var onHeaderDrag: (CGFloat) -> Void
     var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.featureAccess) private var featureAccess
 
     /// A bookmark or a highlight, at its place in the book.
     private enum Mark: Identifiable {
@@ -45,6 +46,16 @@ struct BookMarksList: View {
         VStack(spacing: 0) {
             BookPanelHeader(title: "Bookmarks and Highlights", detail: detail(marks),
                             detailIdentifier: "book.marks.label", onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) {
+                if !marks.isEmpty && featureAccess.isUnlocked(.bookNotesExport) {
+                    ShareLink(item: markdown(marks)) {
+                        Image(panelName: "square.and.arrow.up")
+                            .font(.body.weight(.semibold))
+                            .frame(width: Size.minTarget, height: Size.minTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Share Highlights and Notes")
+                    .accessibilityIdentifier("book.marks.share")
+                }
                 Button { session.panel = .chapters } label: {
                     Image(panelName: "list.bullet")
                         .font(.body.weight(.semibold))
@@ -78,6 +89,21 @@ struct BookMarksList: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.marks")
+    }
+
+    /// The book's marks and notes as Markdown (`BookNotesExport`).
+    private func markdown(_ marks: [Mark]) -> String {
+        var highlights: [BookHighlight] = [], bookmarks: [Bookmark] = []
+        for mark in marks {
+            switch mark {
+            case .bookmark(let b): bookmarks.append(b)
+            case .highlight(let h): highlights.append(h)
+            }
+        }
+        let chapter = session.chapter.title
+        let title = chapter.isEmpty || chapter == session.series.title ? session.series.title
+            : "\(session.series.title) · \(chapter)"
+        return BookNotesExport.markdown(title: title, highlights: highlights, bookmarks: bookmarks)
     }
 
     private func detail(_ marks: [Mark]) -> String {
