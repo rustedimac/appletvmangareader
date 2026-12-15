@@ -46,7 +46,7 @@ struct TextSearchPane: View {
                 .accessibilityIdentifier("\(identifier).field")
             if let status {
                 Text(status)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("\(identifier).status")
             }
@@ -75,7 +75,7 @@ struct TextSearchPane: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(heading(hit))
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: the hit opens the chapter or page
                         Text(highlighted(hit.snippet))
@@ -95,7 +95,7 @@ struct TextSearchPane: View {
     private func highlighted(_ snippet: String) -> AttributedString {
         var text = AttributedString(snippet)
         for range in BookSearch.ranges(of: query, in: snippet) {
-            if let r = Range(range, in: text) { text[r].font = .body.weight(.bold) }
+            if let r = Range(range, in: text) { text[r].font = AppFont.ui(.body, weight: .bold) }
         }
         return text
     }

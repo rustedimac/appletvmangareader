@@ -22,7 +22,7 @@ struct ServerCollectionsView: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: Space.m) {
                 Text("\(kind.title) · \(server.name)")
-                    .font(.title3.bold())
+                    .font(AppFont.ui(.title3, weight: .bold))
                     .fullTextWraps(1)
                     .accessibilityIdentifier("collections.title")
                     .fullTextMenu("\(kind.title) · \(server.name)")
@@ -128,7 +128,7 @@ private struct CollectionPoster: View {
             PosterImage(url: collection.coverURL, server: model.client(for: server), title: collection.title)
             if collection.coverURL == nil {
                 Image(panelName: collection.kind.symbolName)
-                    .font(.largeTitle)
+                    .font(AppFont.ui(.largeTitle))
                     .foregroundStyle(PosterPlaceholder.text.opacity(0.7))
                     .offset(y: -width * 0.4)
             }
@@ -164,7 +164,7 @@ private struct CollectionHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(collection.title)
-                .font(.title3.bold())
+                .font(AppFont.ui(.title3, weight: .bold))
                 .fullTextWraps(2)
                 .accessibilityIdentifier("collection.title")
             Text([collection.kind.singularTitle, server.name, collection.caption]
@@ -174,7 +174,7 @@ private struct CollectionHeader: View {
                 .fullTextWraps(1)
             if let summary = collection.summary.map(SeriesDetailView.plainText), !summary.isEmpty {
                 ExpandableText(text: summary, collapsedLines: 3, identifier: "collection.summary")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: Size.readableText, alignment: .leading)
             }
@@ -311,7 +311,7 @@ struct ReadingListView: View {
             } label: {
                 HStack(spacing: Space.m) {
                     Text("\(position)")
-                        .font(.callout.monospacedDigit())
+                        .font(AppFont.numbers(.callout))
                         .foregroundStyle(.secondary)
                         .frame(minWidth: Size.icon, alignment: .trailing)
                     VStack(alignment: .leading, spacing: Space.xxs) {

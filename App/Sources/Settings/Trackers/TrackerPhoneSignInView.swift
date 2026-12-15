@@ -46,7 +46,7 @@ struct TrackerPhoneSignInView: View {
                     Text("On a phone on the same network, scan the code or open:")
                         .foregroundStyle(.secondary)
                     Text(address)
-                        .font(.headline.monospaced())
+                        .font(.headline.monospaced()) // font-ok: a code to type, in monospaced SF
                         .accessibilityIdentifier("trackerSignIn.address")
                     Text(allowText)
                         .font(AppFont.ui(.callout))

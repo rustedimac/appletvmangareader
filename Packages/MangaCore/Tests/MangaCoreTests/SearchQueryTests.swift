@@ -157,4 +157,23 @@ final class OperatorSuggestionsTests: XCTestCase {
         XCTAssertTrue(build("Re:Ze").items.isEmpty, "an unknown field suggests nothing")
         XCTAssertTrue(build("is:unread").items.isEmpty, "a finished value isn't offered again")
     }
+
+    func testGenrePickedMidQueryJoinsTheQuery() {
+        XCTAssertEqual(OperatorSuggestions.facetWord(of: "lantern myst"), "myst")
+        XCTAssertEqual(OperatorSuggestions.facetWord(of: "lantern -myst"), "myst")
+        XCTAssertNil(OperatorSuggestions.facetWord(of: "myst"), "one word opens the genre's page")
+        XCTAssertNil(OperatorSuggestions.facetWord(of: "lantern "))
+        XCTAssertNil(OperatorSuggestions.facetWord(of: "lantern genre:myst"), "a field gets its own values")
+        XCTAssertEqual(OperatorSuggestions.facetCompletion(text: "lantern myst", name: "Mystery", kind: .genre),
+                       "lantern genre:Mystery ")
+        XCTAssertEqual(OperatorSuggestions.facetCompletion(text: "is:unread -time", name: "Time Travel", kind: .tag),
+                       "is:unread -tag:\"Time Travel\" ", "a tag, quoted, minus kept")
+        XCTAssertEqual(OperatorSuggestions.facetCompletion(text: "lantern sho", name: "Shounen", kind: .demographic),
+                       "lantern genre:Shounen ")
+        XCTAssertNil(OperatorSuggestions.facetCompletion(text: "myst", name: "Mystery", kind: .genre))
+        // The written query finds the genre.
+        let query = SearchQuery("lantern genre:Mystery ")
+        XCTAssertTrue(query.usesOperators)
+        XCTAssertEqual(query.textSearches, ["lantern"])
+    }
 }
