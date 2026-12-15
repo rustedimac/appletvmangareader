@@ -14,6 +14,7 @@ struct MangaReaderApp: App {
         AppFont.assertRegistered()
         #if os(iOS)
         FolderBookmarks.install()
+        PageTitleAppearance.install()
         #endif
         let model = AppModel.live()
         let cloudSync = CloudSyncController(model: model)

@@ -136,11 +136,15 @@ struct SettingsValueRow: View {
 
 /// The trailing chevron of a row that opens another page.
 struct SettingsChevron: View {
+    /// In a `Button`'s label, where `.secondary` would come out as the
+    /// tint: a concrete grey instead.
+    var inButton = false
+
     var body: some View {
         Image(panelName: "chevron.right")
             .font(.body.weight(.semibold))
             .imageScale(.small)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(inButton ? AnyShapeStyle(Color(uiColor: .tertiaryLabel)) : AnyShapeStyle(.secondary))
             .accessibilityHidden(true)
     }
 }
