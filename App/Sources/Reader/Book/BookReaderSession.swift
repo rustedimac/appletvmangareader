@@ -1266,9 +1266,10 @@ extension BookReaderSession {
         return (section, .fraction(cursor.fraction(pageCount: pageCount)))
     }
 
-    /// Read Aloud started a sentence: it's marked on its page, and the
-    /// reader turns to that page (another section's too).
-    func followReadAloud(section: Int, words: String, ordinal: Int) {
+    /// Read Aloud started a sentence (or, with `word`, a word in it, in the
+    /// sentence's spaceless text): it's marked on its page, and the reader
+    /// turns to that page (another section's too).
+    func followReadAloud(section: Int, words: String, ordinal: Int, word: Range<Int>? = nil) {
         guard loadState == .loaded else { return }
         readAloudToken += 1
         let token = readAloudToken
@@ -1279,7 +1280,8 @@ extension BookReaderSession {
                 (self.layouts[marked] as? BookWebSection)?.clearReadAloud()
             }
             self.readAloudSection = section
-            let page = await web.markReadAloud(words, ordinal: ordinal)
+            let highlight = ReadAloudHighlight.current
+            let page = await web.markReadAloud(words, ordinal: ordinal, sentence: highlight.marksSentences, word: word)
             guard token == self.readAloudToken else { return }
             let target = BookCursor(section: section, page: page ?? (self.cursor.section == section ? self.cursor.page : 0))
             self.edge = nil

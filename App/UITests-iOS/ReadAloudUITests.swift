@@ -54,4 +54,23 @@ final class ReadAloudUITests: XCTestCase {
         speaker.tap()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card after a pause")
     }
+
+    /// Reader Options has Voice, Speaking Rate and Highlight; with words
+    /// marked, reading still gets to the end card.
+    func testWordHighlightStillReadsToTheEnd() {
+        let speaker = openLastChapter()
+        element("reader.chrome.options").tap()
+        let row = app.buttons["book.menu.highlight"]
+        XCTAssertTrue(row.waitForExistence(slow: 5), "No Highlight row:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["book.menu.voice"].exists, "No Voice row")
+        XCTAssertTrue(app.buttons["book.menu.speechRate"].exists, "No Speaking Rate row")
+        if !row.isHittable { element("book.menu").swipeUp() }
+        row.tap()
+        app.buttons["Words"].firstMatch.tap()
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element("book.menu"))
+        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5 * ciSlow), .completed, "The options didn't close")
+        speaker.tap()
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading with words marked didn't reach the end card")
+    }
 }

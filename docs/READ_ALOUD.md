@@ -1,10 +1,30 @@
 # Read Aloud (books, iPhone and iPad)
 
-Read Aloud speaks an EPUB or text book sentence by sentence with the system
-voice Look Up uses (`LookupVoices`: the chosen Japanese voice, else the best
-installed voice for the book's language, never a novelty or Eloquence
-voice) at Look Up's speed. All on the device: `AVSpeechSynthesizer`, no
-outside service.
+Read Aloud speaks an EPUB or text book sentence by sentence with a system
+voice for the book's language (`LookupVoices`: the voice chosen for that
+language, else the best installed one, never a novelty or Eloquence voice).
+All on the device: `AVSpeechSynthesizer`, no outside service.
+
+## Voice, speed and highlight
+
+The book's Reader Options end with a Read Aloud group (iPhone and iPad).
+They follow Settings > Accessibility > Read & Speak (Spoken Content): one
+voice per language and one speaking rate and highlight for the whole app.
+
+- **Voice:** Best (the best installed voice, Premium, then Enhanced, then
+  default) or one of the installed voices for the book's language (series
+  Language, else the book's `dc:language`, else detected). Kept per
+  language (`LookupVoices.voiceKey(for:)`, `voice.<code>`; Japanese keeps
+  Look Up's key, so Look Up and Read Aloud share it). The footnote names
+  the language and where to download more voices.
+- **Speaking Rate:** Look Up's rate (the same setting).
+- **Highlight** (`ReadAloudHighlight`): Sentences (the default), Words, or
+  Words and Sentences. Words come from the synthesizer's
+  `willSpeakRangeOfSpeechString` and are marked inside the sentence with
+  `::highlight(ato-word)`, a stronger violet drawn over the sentence's; the
+  reader turns to the word's page, so a sentence over a page break turns
+  with the voice.
+- A change applies from the next sentence (or word).
 
 ## Where it starts and stops
 
@@ -38,6 +58,9 @@ fills clockwise from the top with the chapter's progress.
 - **Compact:** the ring on the left, a speaker (reading) or pause glyph in
   the ring's orange on the right.
 - **Minimal:** the ring.
+- **Expanded:** also the series cover on the right, a 60 px JPEG of at
+  most 2.2 KB carried in the activity's state (the whole state must stay
+  under 4 KB), once Now Playing's artwork has loaded.
 - **Expanded and Lock Screen:** the ring with the percent inside, the series
   and chapter in Pretendard, and back / play or pause / forward (the same
   rules as On Deck: back re-reads, twice within 2 s goes to the sentence

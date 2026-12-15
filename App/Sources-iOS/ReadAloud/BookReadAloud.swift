@@ -57,6 +57,9 @@ final class BookReadAloud: ReadAloudPlaying {
     @ObservationIgnored private lazy var events = ReadAloudSpeechEvents { [weak self] utterance in
         guard let self, utterance === self.utterance else { return }
         self.next()
+    } word: { [weak self] utterance, range in
+        guard let self, utterance === self.utterance else { return }
+        self.followWord(range)
     }
     /// The saved place when reading paused: if it's still the saved place
     /// on play, reading picks up at the same sentence, else at the place.
@@ -77,6 +80,7 @@ final class BookReadAloud: ReadAloudPlaying {
             }
         }
         shared.model = model
+        LookupVoices.preload() // Reader Options' Voice row lists them.
         if ReadAloudSlot.shared.player == nil { ReadAloudSlot.shared.player = shared }
     }
 
@@ -340,12 +344,24 @@ final class BookReadAloud: ReadAloudPlaying {
 
     // MARK: Following the reader
 
-    private func follow() {
-        guard let reader, let book, reader.chapter.id == book.chapter.id, reader.series.ref == book.series.ref
-        else { return }
+    private func follow(word: Range<Int>? = nil) {
+        guard let reader, let book, reader.chapter.id == book.chapter.id, reader.series.ref == book.series.ref,
+              sentences.indices.contains(index) else { return }
         let sentence = sentences[index]
         reader.followReadAloud(section: section, words: ReadAloudText.compact(sentence.text),
-                               ordinal: ReadAloudText.ordinal(of: sentence, in: text))
+                               ordinal: ReadAloudText.ordinal(of: sentence, in: text), word: word)
+    }
+
+    /// The synthesizer is about to say a word (`range` in the sentence's
+    /// text): with word highlighting on, it's marked on the page.
+    private func followWord(_ range: NSRange) {
+        guard ReadAloudHighlight.current.marksWords, sentences.indices.contains(index) else { return }
+        let sentence = sentences[index].text as NSString
+        guard range.location != NSNotFound, NSMaxRange(range) <= sentence.length else { return }
+        let start = ReadAloudText.compact(sentence.substring(to: range.location)).utf16.count
+        let length = ReadAloudText.compact(sentence.substring(with: range)).utf16.count
+        guard length > 0 else { return }
+        follow(word: start..<(start + length))
     }
 
     /// The reader closed: reading goes on without it.
@@ -439,7 +455,7 @@ final class BookReadAloud: ReadAloudPlaying {
         return .success
     }
 
-    @ObservationIgnored private var artwork: (url: URL, image: MPMediaItemArtwork)?
+    @ObservationIgnored private var artwork: (url: URL, image: MPMediaItemArtwork, thumbnail: Data?)?
 
     private func updateNowPlaying() {
         guard let book else {
@@ -475,8 +491,9 @@ final class BookReadAloud: ReadAloudPlaying {
     /// for a new book (`GatedFeature.readAloudLiveActivity`).
     private func updateActivity(_ book: Book) {
         guard AppFeatureAccess.current.isUnlocked(.readAloudLiveActivity) else { return }
+        let cover = artwork?.url == book.series.coverURL ? artwork?.thumbnail : nil
         let state = ReadAloudActivityAttributes.ContentState(title: title(book), progress: (progress * 100).rounded() / 100,
-                                                             isPlaying: speaking)
+                                                             isPlaying: speaking, cover: cover)
         if activity?.attributes.chapterID != book.chapter.id { endActivity() }
         if activity == nil {
             guard speaking, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
@@ -502,6 +519,16 @@ final class BookReadAloud: ReadAloudPlaying {
         Task { await current.end(nil, dismissalPolicy: .immediate) }
     }
 
+    /// The cover for the Dynamic Island: tiny, because a Live Activity's
+    /// whole state must stay under 4 KB.
+    private static func thumbnail(_ image: UIImage) -> Data? {
+        let size = CGSize(width: 60, height: 60 * image.size.height / max(1, image.size.width))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        return small.jpegData(compressionQuality: 0.45).flatMap { $0.count <= 2200 ? $0 : nil }
+    }
+
     private func loadArtwork(_ book: Book) {
         guard let url = book.series.coverURL, artwork?.url != url else { return }
         Task {
@@ -509,7 +536,7 @@ final class BookReadAloud: ReadAloudPlaying {
                                                                     targetSize: CGSize(width: 600, height: 600),
                                                                     scaling: .fit) else { return }
             let image = UIImage(cgImage: loaded.cgImage)
-            artwork = (url, MPMediaItemArtwork(boundsSize: image.size) { _ in image })
+            artwork = (url, MPMediaItemArtwork(boundsSize: image.size) { _ in image }, Self.thumbnail(image))
             updateNowPlaying()
         }
     }
@@ -519,13 +546,45 @@ final class BookReadAloud: ReadAloudPlaying {
 /// (it isn't the current utterance any more).
 private final class ReadAloudSpeechEvents: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     private let finished: @MainActor (AVSpeechUtterance) -> Void
+    private let word: @MainActor (AVSpeechUtterance, NSRange) -> Void
 
-    init(finished: @escaping @MainActor (AVSpeechUtterance) -> Void) {
+    init(finished: @escaping @MainActor (AVSpeechUtterance) -> Void,
+         word: @escaping @MainActor (AVSpeechUtterance, NSRange) -> Void) {
         self.finished = finished
+        self.word = word
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange,
+                           utterance: AVSpeechUtterance) {
+        nonisolated(unsafe) let utterance = utterance
+        Task { @MainActor in self.word(utterance, characterRange) }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         nonisolated(unsafe) let utterance = utterance
         Task { @MainActor in self.finished(utterance) }
     }
+}
+
+/// What Read Aloud marks on the page (Reader Options > Highlight), as
+/// Spoken Content's Highlight Content: one setting for the whole app.
+enum ReadAloudHighlight: String, CaseIterable {
+    case sentences, words, wordsAndSentences
+
+    static let key = "readAloud.highlight"
+
+    static var current: ReadAloudHighlight {
+        UserDefaults.standard.string(forKey: key).flatMap(ReadAloudHighlight.init) ?? .sentences
+    }
+
+    var title: String {
+        switch self {
+        case .sentences: return "Sentences"
+        case .words: return "Words"
+        case .wordsAndSentences: return "Words and Sentences"
+        }
+    }
+
+    var marksWords: Bool { self != .sentences }
+    var marksSentences: Bool { self != .words }
 }

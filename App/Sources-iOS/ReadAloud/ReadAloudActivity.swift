@@ -11,6 +11,8 @@ struct ReadAloudActivityAttributes: ActivityAttributes {
         /// How far through the chapter, 0...1, in steps of 1%.
         var progress: Double
         var isPlaying: Bool
+        /// The series cover, a small JPEG (60 px wide, at most 2.2 KB), once it's loaded.
+        var cover: Data?
     }
 
     var seriesTitle: String

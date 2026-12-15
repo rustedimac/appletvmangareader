@@ -243,6 +243,7 @@ final class BookWebSection: NSObject, BookPages {
         td, th { border-color: \(text)55 !important; }
         hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
         ::highlight(ato-read) { background-color: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
+        ::highlight(ato-word) { background-color: \(settings.theme == .dark ? "rgba(187,151,232,0.55)" : "rgba(111,69,156,0.36)"); }
         """
     }
 
@@ -461,17 +462,19 @@ extension BookWebSection {
     }
 
     /// Marks the sentence Read Aloud is reading (the `ordinal`-th time its
-    /// spaceless text appears) and returns the screen page it starts on.
-    func markReadAloud(_ words: String, ordinal: Int) async -> Int? {
+    /// spaceless text appears) when `sentence`, and `word` in it, and
+    /// returns the screen page the word (or the sentence) starts on.
+    func markReadAloud(_ words: String, ordinal: Int, sentence: Bool = true, word: Range<Int>? = nil) async -> Int? {
         guard viewport.width > 0,
               let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.markScript, arguments: [
-                  "words": words, "ordinal": ordinal,
+                  "words": words, "ordinal": ordinal, "sentence": sentence,
+                  "wordStart": word?.lowerBound ?? -1, "wordLength": word?.count ?? 0,
               ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
         return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
     }
 
     func clearReadAloud() {
-        webView.callAsyncJavaScript("if (window.CSS && CSS.highlights) CSS.highlights.delete('ato-read');",
+        webView.callAsyncJavaScript("if (window.CSS && CSS.highlights) { CSS.highlights.delete('ato-read'); CSS.highlights.delete('ato-word'); }",
                                     in: nil, in: .defaultClient, completionHandler: nil)
     }
 
@@ -530,8 +533,9 @@ extension BookWebSection {
     return { words: words, ordinal: ordinal };
     """
 
-    /// Marks the n-th match (the last one if the page has fewer) and
-    /// returns where it starts along the page strip.
+    /// Marks the n-th match (the last one if the page has fewer), and the
+    /// word in it, and returns where the word (or the match) starts along
+    /// the page strip.
     private static let markScript = """
     const R = atoIndex();
     let found = -1, seen = 0;
@@ -539,9 +543,16 @@ extension BookWebSection {
         found = at;
         if (seen++ === ordinal) break;
     }
+    CSS.highlights.delete('ato-word');
     if (found < 0 || !words.length) { CSS.highlights.delete('ato-read'); return -1; }
-    const range = atoRange(R, found, found + words.length);
-    CSS.highlights.set('ato-read', new Highlight(range));
+    let range = atoRange(R, found, found + words.length);
+    if (sentence) CSS.highlights.set('ato-read', new Highlight(range)); else CSS.highlights.delete('ato-read');
+    if (wordLength > 0 && wordStart >= 0 && wordStart + wordLength <= words.length) {
+        range = atoRange(R, found + wordStart, found + wordStart + wordLength);
+        const mark = new Highlight(range);
+        mark.priority = 1;
+        CSS.highlights.set('ato-word', mark);
+    }
     const rect = range.getClientRects()[0] || range.getBoundingClientRect();
     return rect.left + window.scrollX;
     """

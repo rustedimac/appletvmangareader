@@ -265,6 +265,7 @@ Speak opens the Voice page, which says how to download one and has an
 **Open Settings** button (it opens this app's page in the Settings app;
 Read & Speak > Voices has no public link). Look Up picks the best installed
 Japanese voice (Premium, then Enhanced, then default) unless one is chosen
+(the same pick as Read Aloud's Japanese voice, docs/READ_ALOUD.md)
 in Settings > Default Reader Settings > Japanese Look Up > **Voice**, which
 also sets the speaking rate, plays a sample, and says how to download a
 better voice when only the default one is installed (there is no public
