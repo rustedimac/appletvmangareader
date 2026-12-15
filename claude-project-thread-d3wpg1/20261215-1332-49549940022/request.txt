@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LookupUITests/testWordChipColorsPage
+Commit: b5c906feefc254e0743a5615dc1e3f6310b62fd2
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49549940022
+Tests passed: yes
