@@ -294,9 +294,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 
     private var titleText: some View {
         Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1) // full-text: tap opens the whole-title popover
+            // VoiceOver's button is 12 pt taller each way than the line
+            // (a 44 pt target); the layout keeps the line's own height.
+            .padding(.vertical, 12)
+            .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Shows the full title")
             .accessibilityAction { showsFullTitle = true }
+            .padding(.vertical, -12)
     }
 
     /// Primary, not secondary: grey was faint on glass over a white page;

@@ -56,6 +56,7 @@ final class ReaderTimeLeftTouchUITests: XCTestCase {
         XCTAssertTrue(series.waitForExistence(slow: 5), "No series title:\n\(title.debugDescription)")
         XCTAssertTrue(chapter.exists, "No chapter line:\n\(title.debugDescription)")
         let s = series.frame, c = chapter.frame
+        XCTAssertGreaterThanOrEqual(s.height, 44, "VoiceOver's title button is under 44 pt tall (\(s))")
         if abs(s.midY - c.midY) < 4 {
             XCTAssertLessThan(s.maxX, c.minX + 1, "one line: the series first (\(s), \(c))")
         } else {
