@@ -883,8 +883,28 @@ struct SeriesGrid: View {
             if let focus, let scrollProxy {
                 GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: scrollProxy)
             }
+            // `-frameTimingLog`: when focus reaches which poster, for
+            // ScrollFeelUITests (docs/MEASURING.md).
+            if let focus, FrameTimingLog.shared != nil {
+                GridFocusLogger(focus: focus, series: series, columns: fit.columns.count)
+            }
         }
         #endif
+    }
+}
+
+/// Writes each focus move in a grid to `-frameTimingLog` (index, columns).
+private struct GridFocusLogger: View {
+    var focus: FocusState<SeriesRef?>.Binding
+    let series: [SeriesSummary]
+    let columns: Int
+
+    var body: some View {
+        Color.clear
+            .onChange(of: focus.wrappedValue) { _, ref in
+                guard let ref, let index = series.firstIndex(where: { $0.ref == ref }) else { return }
+                FrameTimingLog.note("focus=\(index) cols=\(columns)")
+            }
     }
 }
 

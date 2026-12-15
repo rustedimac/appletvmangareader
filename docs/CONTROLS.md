@@ -48,8 +48,8 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Hold Play/Pause | Reader options (stops auto-scroll) |
 | Play/Pause | Start or stop auto-scroll |
 | Tap the touch surface | Show the page number and reading info; they stay up while you scroll until the next tap (or Menu) |
-| Swipe up / down | Scroll, with momentum. While auto-scrolling: faster / slower. |
-| Click up / down | Scroll a step; hold to keep scrolling. While auto-scrolling: faster / slower. |
+| Swipe up / down | Scroll, with momentum. The strip trails the finger closely and evenly; the little roll of a finger lifting off is ignored, and only a real flick coasts. While auto-scrolling: faster / slower. |
+| Click up / down | Scroll a step; clicks in a row add up without the strip changing speed abruptly; hold to keep scrolling, and letting go eases to a stop. While auto-scrolling: faster / slower. |
 | Click left / right | Previous / next page |
 | Click | Retry a page that didn't load |
 | Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |

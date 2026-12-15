@@ -30,6 +30,8 @@ import MangaCore
 ///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
 ///   (series open in the vertical reader).
+/// - `-uiTestingLibrarySort recentlyAdded`: the libraries' default sort
+///   (a `LibrarySort` raw value).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
 ///   with these fields filled in, as if pasted (the tvOS simulator can't
 ///   paste from the Mac). Works in Debug builds even without `-uiTesting`,
@@ -214,6 +216,12 @@ extension AppModel {
                 state.setDefaultReaderSettings(settings, profile: profile)
             }
         }
+    }
+
+    /// `-uiTestingLibrarySort <sort>` (see `UITestingSeed`).
+    func applyUITestingLibrarySort() {
+        guard let sort = UITestingSeed.value(after: "-uiTestingLibrarySort").flatMap(LibrarySort.init(rawValue:)) else { return }
+        updateLibraryDefaults { $0.sort = sort }
     }
 
     /// `-homePerServer`, `-posterServerLabel <value>` and
