@@ -39,9 +39,9 @@ struct ReaderTutorialOverlay: View {
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 Text(step.input)
-                    .font(.headline)
+                    .font(AppFont.ui(.headline))
                 Text(step.caption)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .fixedSize(horizontal: false, vertical: true)
                 if finished {
                     Text(ReaderTutorial.sampleCredit)

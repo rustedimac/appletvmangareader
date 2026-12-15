@@ -1474,6 +1474,9 @@ Transparency, Increase Contrast and Reduce Motion.
   (`AppFont.title`); chapter rows carry the same marks as touch (orange
   unread dot, the 。 ring filled to your page, a quiet check when read),
   sized up (`SeriesPageMetrics`), and row details are Pretendard.
+- **Reader overlays.** The options drawer, the Pages strip, the direction
+  cue and the first-read tips use `AppFont` (Pretendard; page numbers in
+  `AppFont.numbers`).
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
   "Light and dark" below. The reader's bars follow its page (white or
