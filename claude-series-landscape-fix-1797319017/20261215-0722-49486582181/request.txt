@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LargeScreenLayoutUITests SeriesLookUITests/testSeriesPageLandscape
+Commit: 63b4a2240fe97901e41dbc4b87603e542ca679bd
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49486582181
+Tests passed: no (exit 65)
