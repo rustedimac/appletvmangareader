@@ -156,6 +156,7 @@ final class AppModel {
                 model.readingGoals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
             }
             if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
+            if ProcessInfo.processInfo.arguments.contains("-demoHiddenStats") { model.installDemoHiddenStats() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()

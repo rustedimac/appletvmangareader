@@ -26,6 +26,8 @@ import MangaCore
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
 /// - `-demoGoals`: a daily goal of 30 minutes and a yearly goal of 500
 ///   chapters for the active profile.
+/// - `-demoHiddenStats`: with `-demoHistory`, one sitting over two hours
+///   45 days ago, so Marathon is unlocked under Hidden Stats.
 /// - `-demoPickUpAgain`: two demo series left 70 and 100 days ago, for
 ///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode

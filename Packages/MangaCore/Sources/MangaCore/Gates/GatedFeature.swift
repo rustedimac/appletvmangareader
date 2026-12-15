@@ -17,6 +17,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Reading goals: Settings > History and Stats > Reading Goals and
     /// their cards on Collection > Stats.
     case statsGoals
+    /// Collection > Stats, Hidden Stats: tiles that stay locked until the
+    /// reading log reaches their milestone.
+    case statsHidden
 }
 
 /// Answers whether a gated feature can be used. Views get it from their
