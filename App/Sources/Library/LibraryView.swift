@@ -559,7 +559,7 @@ struct ServerLibraryView: View {
     private var serverHeading: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(server.name)
-                .font(.title3.bold())
+                .font(AppFont.ui(.title3, weight: .bold))
                 .fullTextWraps(1)
             ServerStatsLine(server: server)
         }
@@ -580,7 +580,7 @@ struct ServerLibraryView: View {
             let isRandom = options.sort == .random
             HStack(spacing: Space.l) {
                 Text(focusedOption.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .accessibilityIdentifier("library.optionName")
@@ -633,7 +633,7 @@ struct ServerLibraryView: View {
     /// the symbol's own proportions (Collections' symbol is taller).
     private func optionIcon(_ systemName: String) -> some View {
         Image(panelName: systemName)
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
     }
 
