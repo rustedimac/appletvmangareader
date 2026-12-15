@@ -24,11 +24,11 @@ public extension AppState {
     }
 
     /// One CSV field: quoted when it holds a comma, quote or line break.
-    /// A leading `=`, `+`, `-` or `@` gets an apostrophe first, so a
+    /// A leading `=`, `+`, `-`, `@`, tab or return gets an apostrophe first, so a
     /// spreadsheet reads a title as text, never as a formula.
     internal static func csvField(_ text: String) -> String {
         var text = text
-        if let first = text.first, "=+-@".contains(first) { text = "'" + text }
+        if let first = text.first, "=+-@\t\r".contains(first) { text = "'" + text }
         guard text.contains(where: { ",\"\n\r".contains($0) }) else { return text }
         return "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }

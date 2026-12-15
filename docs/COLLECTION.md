@@ -203,6 +203,10 @@ never saved, so guests leave no history or stats behind.
     in streaks and goals; progress is saved as always, History still
     lists what was read, and Stats' footnote says it is paused. On iPhone
     and iPad the section is on Settings > History and Privacy.
+  - Tile notes (iPhone and iPad; `StatsNotes`, `StatTile`): every tile
+    has a small info mark, and tapping the tile shows one line on how its
+    number is counted in a popover. Apple TV's tiles take no focus and
+    have no notes.
   - Export Reading Log (iPhone and iPad, the same section;
     `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
     through the system's export sheet, one line per sitting, oldest
