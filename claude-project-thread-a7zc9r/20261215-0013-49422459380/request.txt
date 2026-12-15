@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testRaisedPageKeepsItsBackground
+Commit: bfec64352a5013fab6ed05d7a1746a6e36e9fc5b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49422459380
+Tests passed: yes
