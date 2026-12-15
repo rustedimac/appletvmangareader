@@ -79,8 +79,11 @@ public actor LocalArchiveCache {
 
     /// Downloads `request` to a new file in `directory` (streamed to disk,
     /// so a book of any size fits) and returns it, or throws for a status
-    /// that isn't success. The caller moves or deletes the file.
-    static func download(_ request: URLRequest, transport: HTTPTransport, into directory: URL) async throws -> URL {
+    /// that isn't success. The caller moves or deletes the file. `refusal`,
+    /// when given, is thrown for 400 and 403: a server saying this account
+    /// may not download, rather than that the sign-in failed.
+    static func download(_ request: URLRequest, transport: HTTPTransport, into directory: URL,
+                         refusal: (any Error)? = nil) async throws -> URL {
         let fm = FileManager.default
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent(".download-\(UUID().uuidString)")
@@ -90,6 +93,10 @@ public actor LocalArchiveCache {
         } catch {
             try? fm.removeItem(at: file)
             throw error
+        }
+        if let refusal, response.statusCode == 400 || response.statusCode == 403 {
+            try? fm.removeItem(at: file)
+            throw refusal
         }
         switch response.statusCode {
         case 200..<300: return file

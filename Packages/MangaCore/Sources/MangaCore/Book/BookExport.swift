@@ -10,9 +10,8 @@ import FoundationNetworking
 /// a PDF, and not an unpacked EPUB.
 ///
 /// Servers that can hand a chapter's whole file over conform: OPDS
-/// catalogs, Calibre, Komga, Folder sources (EPUB and PDF), Kavita (PDF
-/// only; its EPUBs are read section by section) and the demo server when it
-/// serves books (UI tests).
+/// catalogs, Calibre, Komga, Folder sources and Kavita (EPUB and PDF), and
+/// the demo server when it serves books (UI tests).
 public protocol BookExporting: MangaServer {
     /// Whether `chapter` has an original file to share.
     func sharesBookFile(_ chapter: Chapter) -> Bool
@@ -36,12 +35,17 @@ public struct OriginalBookFile: Sendable {
     public var format: ContentFormat
     var transport: HTTPTransport
     var archives: LocalArchiveCache
+    /// Downloads the file into a folder itself, for a server whose answers
+    /// need reading on their own (Kavita's refusal); nil downloads `request`.
+    var fetch: (@Sendable (URL) async throws -> URL)?
 
-    init(request: URLRequest, format: ContentFormat, transport: HTTPTransport, archives: LocalArchiveCache) {
+    init(request: URLRequest, format: ContentFormat, transport: HTTPTransport, archives: LocalArchiveCache,
+         fetch: (@Sendable (URL) async throws -> URL)? = nil) {
         self.request = request
         self.format = format
         self.transport = transport
         self.archives = archives
+        self.fetch = fetch
     }
 
     init(_ book: DownloadedBook, format: ContentFormat) {
@@ -105,7 +109,12 @@ public enum BookExport {
         if original.format == .pdf, let kept = await original.archives.keptPDF(for: original.request) {
             try copy(kept, to: target)
         } else {
-            let file = try await LocalArchiveCache.download(original.request, transport: original.transport, into: folder)
+            let file: URL
+            if let fetch = original.fetch {
+                file = try await fetch(folder)
+            } else {
+                file = try await LocalArchiveCache.download(original.request, transport: original.transport, into: folder)
+            }
             try? fm.removeItem(at: target)
             try fm.moveItem(at: file, to: target)
         }
@@ -123,13 +132,25 @@ public enum BookExport {
         try FileManager.default.copyItem(at: file, to: target)
     }
 
-    /// An EPUB is a ZIP ("PK"); a PDF starts with "%PDF" near the top.
+    /// An EPUB is a ZIP ("PK") with `META-INF/container.xml` in it; a PDF
+    /// starts with "%PDF" near the top. A ZIP holding EPUBs (Kavita's answer
+    /// for a chapter of several files) is turned down with its own reason.
     static func check(_ file: URL, format: ContentFormat) throws {
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
         let head = try handle.read(upToCount: 1024) ?? Data()
         let ok = format == .pdf ? head.range(of: Data("%PDF".utf8)) != nil : head.starts(with: Data("PK".utf8))
         guard ok else { throw MangaError.decoding(format == .pdf ? "The server didn't send a PDF." : "The server didn't send an EPUB.") }
+        guard format == .epub,
+              // Mapped, not read: only the ZIP's directory is looked at. A
+              // directory this reader can't follow (ZIP64) is let through.
+              let zip = try? ZipArchive(data: Data(contentsOf: file, options: .alwaysMapped)) else { return }
+        let paths = zip.entries.map(\.path)
+        guard !paths.contains(where: { $0.caseInsensitiveCompare("META-INF/container.xml") == .orderedSame }) else { return }
+        if paths.contains(where: { $0.lowercased().hasSuffix(".epub") }) {
+            throw MangaError.decoding("The server sent this chapter as several files in one ZIP, not one EPUB.")
+        }
+        throw MangaError.decoding("The server didn't send an EPUB.")
     }
 }
 
@@ -189,15 +210,44 @@ extension FolderLibraryClient: BookExporting {
     }
 }
 
-/// PDFs only: Kavita's `api/Reader/pdf` sends the original file. Its EPUBs
-/// are read section by section, with no whole file to share here.
+/// Kavita: a PDF through `api/Reader/pdf` (the file the reader downloads),
+/// an EPUB through `api/Download/chapter`, the chapter's own file. Kavita
+/// lets only users with its Download role use the second and answers 400
+/// ("You do not have permission") or 403 to the rest, so those two mean
+/// `DownloadError.kavitaDownloadNotAllowed`, not a failed sign-in. A
+/// chapter of several files comes as one ZIP, which `BookExport.check`
+/// turns down.
 extension KavitaClient: BookExporting {
-    public func sharesBookFile(_ chapter: Chapter) -> Bool { chapter.format == .pdf }
-
     public func originalBookFile(for chapter: Chapter) async throws -> OriginalBookFile {
-        guard chapter.format == .pdf else { throw DownloadError.bookNotOffered }
-        let request = try await withAuth { client in try pdfDownloadRequest(chapter, client: client) }
-        return OriginalBookFile(request: request, format: .pdf, transport: transport, archives: archives)
+        switch chapter.format {
+        case .pdf:
+            let request = try await withAuth { client in try pdfDownloadRequest(chapter, client: client) }
+            return OriginalBookFile(request: request, format: .pdf, transport: transport, archives: archives)
+        case .epub:
+            let request = try await withAuth { client in try chapterFileRequest(chapter, client: client) }
+            return OriginalBookFile(request: request, format: .epub, transport: transport, archives: archives) { folder in
+                try await self.downloadChapterFile(chapter, into: folder)
+            }
+        default:
+            throw DownloadError.bookNotOffered
+        }
+    }
+
+    /// `api/Download/chapter` for `chapter`: its file as Kavita keeps it.
+    func chapterFileRequest(_ chapter: Chapter, client: HTTPClient) throws -> URLRequest {
+        var request = try client.request("GET", "api/Download/chapter", query: ["chapterId": chapter.id])
+        // Kavita reads the whole file before it answers.
+        request.timeoutInterval = 120
+        return request
+    }
+
+    /// Inside `withAuth`, so a 401 signs in again as every other call does;
+    /// a refusal (400 or 403) doesn't.
+    func downloadChapterFile(_ chapter: Chapter, into folder: URL) async throws -> URL {
+        try await withAuth { client in
+            try await LocalArchiveCache.download(try chapterFileRequest(chapter, client: client), transport: transport,
+                                                 into: folder, refusal: DownloadError.kavitaDownloadNotAllowed)
+        }
     }
 }
 

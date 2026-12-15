@@ -201,7 +201,7 @@ extension FolderLibraryTests {
 extension KavitaPDFTests {
     func testShareBookWritesKavitasPDF() async throws {
         XCTAssertTrue(BookExport.offers(chapter(.pdf), on: client))
-        XCTAssertFalse(BookExport.offers(chapter(.epub), on: client), "Kavita EPUBs are read section by section")
+        XCTAssertTrue(BookExport.offers(chapter(.epub), on: client), "the EPUB comes whole from api/Download/chapter")
         XCTAssertFalse(BookExport.offers(chapter(nil), on: client))
         let file = try await BookExport.write(chapter(.pdf), seriesTitle: "Sky Atlas", from: client,
                                               into: cacheDir.appendingPathComponent("share"))
@@ -209,6 +209,75 @@ extension KavitaPDFTests {
         XCTAssertEqual(try Data(contentsOf: file), loadFixtureData("two-pages", ext: "pdf"))
         let pdf = try XCTUnwrap(mock.requests.last { $0.url?.path == "/api/Reader/pdf" })
         XCTAssertEqual(pdf.value(forHTTPHeaderField: "x-api-key"), "KEY")
+    }
+
+    /// A Kavita EPUB is read section by section, but Share Book… sends the
+    /// chapter's own file from `api/Download/chapter`.
+    func testShareBookWritesKavitasEPUB() async throws {
+        let epub = loadFixtureData("book-text", ext: "epub")
+        mock.on("/api/Download/chapter", data: epub)
+        let file = try await BookExport.write(chapter(.epub), seriesTitle: "Sky Atlas", from: client,
+                                              into: cacheDir.appendingPathComponent("share"))
+        XCTAssertEqual(file.lastPathComponent, "Sky Atlas – Volume 1.epub")
+        XCTAssertEqual(try Data(contentsOf: file), epub)
+        let download = try XCTUnwrap(mock.requests.last { $0.url?.path == "/api/Download/chapter" })
+        let query = URLComponents(url: download.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        XCTAssertEqual(query.first { $0.name == "chapterId" }?.value, "77")
+        XCTAssertEqual(download.value(forHTTPHeaderField: "x-api-key"), "KEY", "the download carries the sign-in")
+        XCTAssertFalse(mock.requested.contains { $0.path.hasPrefix("/api/Book/") }, "no section-by-section reading")
+    }
+
+    /// Kavita answers 400 ("You do not have permission") or 403 to a user
+    /// without its Download role. That is said in one line, and it isn't
+    /// taken for a failed sign-in (no JWT login, which would replace the
+    /// user's refresh token).
+    func testKavitaRefusingTheEPUBSaysWhy() async throws {
+        for status in [400, 403] {
+            let refusing = KavitaDownloadTransport(downloadStatus: status)
+            let c = KavitaClient(config: config, apiKey: "KEY", transport: refusing)
+            c.archives = LocalArchiveCache(directory: cacheDir)
+            let share = cacheDir.appendingPathComponent("share-\(status)")
+            do {
+                _ = try await BookExport.write(chapter(.epub), seriesTitle: "Sky Atlas", from: c, into: share)
+                XCTFail("\(status) is a refusal")
+            } catch {
+                XCTAssertEqual(error as? DownloadError, .kavitaDownloadNotAllowed, "\(status)")
+                XCTAssertTrue(error.localizedDescription.contains("Download role"), error.localizedDescription)
+            }
+            XCTAssertEqual(refusing.authCalls, 0, "\(status): not a failed sign-in")
+            XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: share.path)) ?? [], [],
+                           "\(status): nothing left behind")
+        }
+    }
+
+    /// A Kavita too old for the key header gets the EPUB with a JWT, as
+    /// every other call does.
+    func testOlderKavitaSharesTheEPUBWithAJWT() async throws {
+        let epub = loadFixtureData("book-text", ext: "epub")
+        let old = KavitaDownloadTransport(downloadStatus: 200, body: epub, refusesKeyHeader: true)
+        let c = KavitaClient(config: config, apiKey: "KEY", transport: old)
+        c.archives = LocalArchiveCache(directory: cacheDir)
+        let file = try await BookExport.write(chapter(.epub), seriesTitle: "Sky Atlas", from: c,
+                                              into: cacheDir.appendingPathComponent("share"))
+        XCTAssertEqual(try Data(contentsOf: file), epub)
+        XCTAssertEqual(old.authCalls, 1)
+        XCTAssertEqual(old.lastDownload?.value(forHTTPHeaderField: "Authorization"), "Bearer jwt-1")
+    }
+
+    /// Kavita zips a chapter of several files together. That ZIP isn't an
+    /// EPUB, so it isn't handed to Books.
+    func testAKavitaChapterOfSeveralFilesIsNotSharedAsAnEPUB() async throws {
+        let epub = loadFixtureData("book-text", ext: "epub")
+        mock.on("/api/Download/chapter", data: StoredZip.make([("Sky Atlas 1.epub", epub), ("Sky Atlas 2.epub", epub)]))
+        let share = cacheDir.appendingPathComponent("share")
+        do {
+            _ = try await BookExport.write(chapter(.epub), seriesTitle: "Sky Atlas", from: client, into: share)
+            XCTFail("a ZIP of EPUBs isn't one EPUB")
+        } catch {
+            guard case MangaError.decoding(let reason) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(reason.contains("several files"), reason)
+        }
+        XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: share.path)) ?? [], [])
     }
 
     #if canImport(CoreGraphics) && canImport(ImageIO)
@@ -222,4 +291,38 @@ extension KavitaPDFTests {
         XCTAssertEqual(mock.requested.filter { $0.path == "/api/Reader/pdf" }.count, before)
     }
     #endif
+}
+
+/// Kavita's `api/Download/chapter` with a chosen answer. `refusesKeyHeader`
+/// plays a Kavita from before auth keys (401 to `x-api-key`).
+private final class KavitaDownloadTransport: HTTPTransport, @unchecked Sendable {
+    let downloadStatus: Int
+    let body: Data
+    let refusesKeyHeader: Bool
+    private let lock = NSLock()
+    private var auth = 0
+    private var download: URLRequest?
+    var authCalls: Int { lock.withLock { auth } }
+    var lastDownload: URLRequest? { lock.withLock { download } }
+
+    init(downloadStatus: Int, body: Data = Data("You do not have permission".utf8), refusesKeyHeader: Bool = false) {
+        self.downloadStatus = downloadStatus
+        self.body = body
+        self.refusesKeyHeader = refusesKeyHeader
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let url = request.url!
+        func answer(_ status: Int, _ data: Data) -> (Data, HTTPURLResponse) {
+            (data, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+        if url.path == "/api/Plugin/authenticate" {
+            lock.withLock { auth += 1 }
+            return answer(200, Data(#"{"username":"john","token":"jwt-1","refreshToken":"r","apiKey":"KEY"}"#.utf8))
+        }
+        if refusesKeyHeader, request.value(forHTTPHeaderField: "x-api-key") != nil { return answer(401, Data()) }
+        guard url.path == "/api/Download/chapter" else { return answer(404, Data()) }
+        lock.withLock { download = request }
+        return answer(downloadStatus, body)
+    }
 }
