@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: BookPageBarUITests/testPDFSearchOpensAPage BookPageBarUITests/testSearchOpensAPlace BookPageBarUITests/testPDFPagesPanelChapterButtons BookTypographyUITests/testTextSpacing BookTypographyUITests/testJapaneseBookHasNoWordSpacing
+Commit: b0e4cb1681f97568b00c90efe5bb8108a8534f2a
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49468108707
+Tests passed: yes
