@@ -9,7 +9,8 @@ SharedDeviceUITests
 CoverTagsUITests
 FavoriteMarkUITests
 SearchFlowUITests
-OnDeckMorphUITests
+OnDeckZoomUITests
 BrowseBarUITests
 BookPictureZoomUITests
 BookLinksUITests
+MultiSelectUITests

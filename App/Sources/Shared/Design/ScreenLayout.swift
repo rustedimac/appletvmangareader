@@ -17,16 +17,15 @@ extension Layout {
     /// iPhone in landscape beside the Dynamic Island or notch
     /// (`sideSafeArea` > 0) is as far from the safe area's edge as system
     /// forms are: 8 pt on iOS 27 (70 pt from the window edge on an iPhone
-    /// 17 Pro, 62 + 8), 16 pt on iOS 26 (78 pt); before iOS 26 forms there
-    /// keep 20 pt, so content does too. An iPhone SE in landscape has no
-    /// side safe area and keeps 20 pt.
+    /// 17 Pro, 62 + 8), 16 pt on iOS 26 (78 pt). An iPhone SE in landscape
+    /// has no side safe area and keeps 20 pt.
     /// The iPad sidebar is a side safe area too, but iPads keep 20 pt.
     /// Follows the window, not the device, except for that phone case.
     static func contentMargin(width: CGFloat, sizeClass: UserInterfaceSizeClass?,
                               sideSafeArea: CGFloat = 0) -> CGFloat {
         // Forms sit 8 pt (iOS 27) or 16 pt (iOS 26) from a phone's side
-        // safe area; before iOS 26 they keep the width rule (20 pt).
-        if #available(iOS 26.0, *), sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone {
+        // safe area.
+        if sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone {
             if #available(iOS 27.0, *) { return 8 }
             return 16
         }
@@ -301,11 +300,10 @@ private struct MarginRule: ViewModifier {
 
 #if os(iOS)
 /// A page's room at its end for the floating bottom chrome (the iPad menu,
-/// the iPhone On Deck bar). On iOS 26 and later it's an empty safe-area bar
-/// with the soft scroll edge, so what scrolls under the floating glass is
-/// softened as under the tab bar (On Deck text had poster captions showing
-/// through it in landscape); before, plain safe-area padding.
-/// Branches on the OS only, never on the height: the room goes to 0 and
+/// the iPhone On Deck bar): an empty safe-area bar with the soft scroll
+/// edge, so what scrolls under the floating glass is softened as under the
+/// tab bar (On Deck text had poster captions showing through it in
+/// landscape). The same view at every height: the room goes to 0 and
 /// back when On Deck's entry comes or goes and while the keyboard shows,
 /// and a different view there would rebuild the page (scroll position,
 /// state and a field's focus lost).
@@ -313,19 +311,11 @@ private struct BottomClearance: ViewModifier {
     let height: CGFloat
 
     func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            content
-                .scrollEdgeEffectStyle(height > 0 ? .soft : .automatic, for: .bottom)
-                .safeAreaBar(edge: .bottom, spacing: 0) {
-                    Color.clear.frame(height: height).allowsHitTesting(false)
-                }
-        } else {
-            content.safeAreaPadding(.bottom, height)
-        }
-        #else
-        content.safeAreaPadding(.bottom, height)
-        #endif
+        content
+            .scrollEdgeEffectStyle(height > 0 ? .soft : .automatic, for: .bottom)
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: height).allowsHitTesting(false)
+            }
     }
 }
 #endif

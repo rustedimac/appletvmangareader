@@ -41,42 +41,38 @@ extension XCUIElement {
     }
 }
 
-/// Lookups that differ between the iOS versions the UI tests run on: the
-/// newest iOS on the Mac and on GitHub's Xcode 27 runner, iOS 18 on the
-/// nightly run (Xcode 16). The app's deployment target is iOS 18.
+/// Shared element lookups for the iOS UI tests.
 extension XCUIApplication {
-    /// Opens the series page's download choices: a touch and hold while
-    /// the round button would download on a tap ("Next 5 Unread"), a tap
-    /// once it shows the check or has nothing to fetch.
+    /// Opens the series page's download choices: a tap on the round
+    /// button always opens them.
     func openDownloadMenu(file: StaticString = #filePath, line: UInt = #line) {
         let button = buttons["series.download"]
         XCTAssertTrue(button.waitForExistence(slow: 10), "No download button on the series page", file: file, line: line)
-        if (button.value as? String) == "Next 5 Unread" {
-            button.press(forDuration: 1.0)
-        } else {
-            button.tap()
-        }
+        button.tap()
     }
 
-    /// The navigation bar's back button. Newer iOS names it "BackButton".
-    /// On iOS 18 it has no identifier here, only the previous page's title
-    /// (or "Back") as its label: the bar's first button, at its leading
-    /// edge.
+    /// Opens the series page's download choices, then their Download
+    /// Settings submenu (Remove After Reading, Keep Next Chapters
+    /// Downloaded, Auto-Download New Chapters).
+    func openDownloadSettings(file: StaticString = #filePath, line: UInt = #line) {
+        openDownloadMenu(file: file, line: line)
+        let settings = descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label == %@", "series.download.settings", "Download Settings"))
+            .firstMatch
+        XCTAssertTrue(settings.waitForExistence(slow: 5), "No Download Settings in the download menu", file: file, line: line)
+        settings.tap()
+    }
+
+    /// The navigation bar's back button ("BackButton"), after waiting up to
+    /// `timeout` for it.
     func backButton(timeout: TimeInterval = 5) -> XCUIElement {
         let named = navigationBars.buttons.matching(identifier: "BackButton").firstMatch
-        if named.waitForExistence(slow: timeout) { return named }
-        let first = navigationBars.buttons.element(boundBy: 0)
-        if first.exists {
-            let frame: CGRect = first.frame
-            let bar: CGRect = navigationBars.firstMatch.frame
-            if frame.minX - bar.minX <= 20 { return first }
-        }
+        _ = named.waitForExistence(slow: timeout)
         return named
     }
 
-    /// The frame of the drawn element named `identifier`. A sheet's
-    /// identifier also lands on the invisible Escape-key button inside it
-    /// on iOS 18, which comes first and has no size.
+    /// The frame of the first element named `identifier` that is drawn
+    /// (has a size).
     func drawnFrame(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) -> CGRect {
         let frames: [CGRect] = descendants(matching: .any).matching(identifier: identifier)
             .allElementsBoundByIndex.map(\.frame)

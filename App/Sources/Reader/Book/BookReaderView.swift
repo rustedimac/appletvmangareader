@@ -59,6 +59,12 @@ struct BookReaderView: View {
     /// with Double Tap to Zoom off, where every tap acts at once).
     private func tapped(_ location: TapLocation, session: BookReaderSession) {
         guard !session.isMenuPresented, session.panel == nil, session.note == nil, !session.isPictureZoomed else { return }
+        // The finger lifting off a hold isn't a tap; the next tap drops the pick.
+        if session.isSelectingText || Date.now.timeIntervalSince(session.selectionEndedAt) < 0.4 { return }
+        if session.textSelection != nil {
+            session.clearTextSelection()
+            return
+        }
         let reader = model.defaultReaderSettings
         // The tap is a fraction of the reader; the viewer covers it all.
         let size = pictureViewer.bounds.size
@@ -111,17 +117,27 @@ struct BookReaderView: View {
         return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
     }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
+    @Environment(\.readerZoomsIntoOnDeck) private var zoomsIntoOnDeck
+    @Environment(\.readerShowedPage) private var showedPage
 
-    /// Close, swipe down or ⌘W. Left On Deck, the book closes into the bar
-    /// (docs/ON_DECK.md).
+    /// Close, swipe down or ⌘W. Opened out of the On Deck bar, the book
+    /// zooms back into it (docs/ON_DECK.md).
     private func closeBook() {
         session?.close()
-        if OnDeckMorph.shared.closeReader(series: series.ref, model: model, drag: closeDrag,
-                                          reduceMotion: reduceMotion, dismiss: { dismiss() }) { return }
+        if zoomsIntoOnDeck {
+            if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
+            OnDeckZoom.afterTestPause { dismiss() }
+            return
+        }
         dismiss()
     }
     #endif
+
+    /// A page or the can't-open screen is up (the On Deck zoom's picture lifts).
+    private var showsSomething: Bool {
+        unsupported || (session.map { $0.loadState != .loading } ?? false)
+    }
 
     var body: some View {
         ZStack {
@@ -136,10 +152,22 @@ struct BookReaderView: View {
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
                     .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
-                                                && session.note == nil && !session.isPictureZoomed) { closeBook() }
+                                                && session.note == nil && !session.isPictureZoomed
+                                                && !session.isSelectingText) { closeBook() }
+                    // Sideways swipes turn, the page sliding with the finger.
+                    .bookSwipeToTurn(session: session, isEnabled: !session.isMenuPresented && session.panel == nil
+                                                && session.note == nil && !session.isPictureZoomed
+                                                && !session.isSelectingText)
                     .ignoresSafeArea()
                     #endif
                 #if os(iOS)
+                // A hold on text picks it (Copy, Look Up, Share).
+                BookTextHoldLayer(session: session,
+                                  canStart: !session.isMenuPresented && session.panel == nil && session.note == nil,
+                                  pictureAt: { point, view in session.picture(at: point, in: view) != nil })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea()
                 // Pictures lift out of the page over everything, bars too.
                 BookPictureViewerLayer(viewer: pictureViewer, session: session,
                                        canStart: !session.isMenuPresented && session.panel == nil)
@@ -204,6 +232,11 @@ struct BookReaderView: View {
         }
         #if os(iOS)
         .readerCloseDragEffect(closeDrag)
+        // The On Deck zoom's picture over the loading screen lifts once a
+        // page shows (or the book can't open).
+        .onChange(of: showsSomething, initial: true) { _, shown in
+            if shown { showedPage?() }
+        }
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
         .animation(.easeOut(duration: 0.2), value: session?.note)
@@ -279,9 +312,12 @@ struct BookReaderView: View {
                                       appIsDark: appIsDark)
             session = s
             #if os(iOS)
-            // A swipe that closes into On Deck skips its slide off the screen.
-            closeDrag.morphsOnClose = { [weak s, model = self.model] in
-                s?.goesOnDeckOnClose == true && OnDeckMorph.shared.canMorph(model: model)
+            // A swipe that closes into On Deck skips its slide off the
+            // screen: the zoom back into the bar takes it from there.
+            if zoomsIntoOnDeck {
+                closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
+                let ref = series.ref
+                closeDrag.willPull = { OnDeckZoom.keepPicture(of: ref) }
             }
             #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
@@ -459,6 +495,9 @@ private struct BookReaderSurface: View {
                                 .accessibilityIdentifier("book.link.\(index)")
                                 .accessibilityAction { Task { await session.activate(link, target: target) } }
                         }
+                    }
+                    if let selection = session.textSelection {
+                        BookSelectionOverlay(session: session, selection: selection, size: geo.size)
                     }
                 }
                 #endif

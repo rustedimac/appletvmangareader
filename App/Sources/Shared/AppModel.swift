@@ -481,6 +481,14 @@ final class AppModel {
         return await client.currentUser()
     }
 
+    /// Whether the server's own read marks and counts are someone else's
+    /// reading: a guest's, or a Suwayomi server (one progress for everyone)
+    /// this profile doesn't sync with. They're cleared, and the profile's
+    /// own progress goes on top (`AppState.applyingLocalProgress`).
+    func hidesServerProgress(_ server: UUID) -> Bool {
+        isGuest || (state.server(server)?.kind == .suwayomi && !syncsProgress(to: server))
+    }
+
     func serverSettings(for server: ServerConfig) -> ProfileServerSettings {
         state.serverSettings(profile: activeProfile.id, server: server.id)
     }
@@ -953,8 +961,9 @@ final class AppModel {
         noteFacets(of: detail, for: ref)
         let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
-            // What the server says is the owner's reading, not the guest's.
-            let base = guestSession == nil ? detail : GuestSession.withoutServerProgress(detail)
+            // What the server says is the owner's reading (a guest, or a
+            // Suwayomi profile that doesn't sync), not this profile's.
+            let base = hidesServerProgress(ref.serverID) ? GuestSession.withoutServerProgress(detail) : detail
             return state.applyingLocalProgress(to: base, profile: profile)
         }
         let pending = state.pending(ref, profile: profile)

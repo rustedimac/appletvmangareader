@@ -187,6 +187,9 @@ struct ServerLibraryView: View {
     @State private var menuRoute: LibraryMenuRoute?
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
+    /// The series picked after Select in a poster's menu (docs/IOS.md,
+    /// "Selecting several").
+    @State private var selection = SelectionSession<SeriesSummary>()
     #endif
 
     /// Room under the grid's last row. Under the On Deck bar or the iPad
@@ -227,6 +230,12 @@ struct ServerLibraryView: View {
             // scroll indicator (it ran through the category tabs, John
             // 2026-11-28, and over the posters).
             scrollContent(proxy)
+                .environment(\.seriesSelection, selection)
+                // While selecting, a sideways slide that starts on a series
+                // picks the series it passes; list rows may also start on
+                // their checkbox and go up or down. (A pan on the window,
+                // `SlideSelectRecognizer`.)
+                .slideToSelect(selection, checkboxColumn: showsList ? Size.minTarget : 0)
                 .screenMargins()
                 .coordinateSpace(.named(LibraryLayout.page))
                 .overlay(alignment: .trailing) {
@@ -287,7 +296,19 @@ struct ServerLibraryView: View {
             await load()
         }
         #if os(iOS)
-        .browseBar(server.name, titled: true, actionCount: barActionCount) { barActions }
+        // While selecting: how many are picked, with Select All and Done in
+        // place of the library's icons, and the actions at the bottom.
+        .browseBar(selection.isActive ? selection.title : server.name, titled: true,
+                   actionCount: selection.isActive ? 3 : barActionCount) {
+            if selection.isActive {
+                SelectionBarButtons(session: selection)
+            } else {
+                barActions
+            }
+        }
+        .modifier(LibrarySelectionBar(session: selection))
+        // Another library's series aren't the ones picked.
+        .onChange(of: selected?.id) { selection.end() }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
@@ -360,6 +381,12 @@ struct ServerLibraryView: View {
             }
             .accessibilityIdentifier("library.more")
         }
+    }
+
+    /// The open library shows rows, not covers.
+    private var showsList: Bool {
+        guard let selected else { return false }
+        return model.libraryDisplay(server, selected).isList
     }
 
     /// How many list buttons (`listButtons`) there are.
@@ -694,6 +721,8 @@ private struct CategoryGridView: View {
     let proxy: ScrollViewProxy
 
     @State private var pager = LibraryPager<SeriesSummary>()
+    /// iPhone and iPad: the page's selection, which picks from these series.
+    @Environment(\.seriesSelection) private var selection
     /// Random and Author order: the whole category, shuffled or sorted
     /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
@@ -775,6 +804,11 @@ private struct CategoryGridView: View {
             indexLetters = nil
             await loadMore()
             await findIndexLetters()
+        }
+        // The series a slide or Select All can pick, in the grid's order.
+        .onChange(of: pager.items.map(\.id), initial: true) {
+            selection?.items = pager.items
+            selection?.keepOnly(pager.items)
         }
         .onChange(of: pager.items.count) { _, _ in
             guard indexLetters != nil, !exactLetters else { return }
