@@ -1,14 +1,13 @@
 import XCTest
 
-/// The reader zooming out of the On Deck bar and back into it, as Music's
-/// player does with its mini player, with Apple's zoom transition
-/// (docs/ON_DECK.md, "Opening from and closing into the bar"; TESTING_GUIDE
-/// IOS-72). From the first tap on the bar the app's animations run ten
-/// times slower and start a second and a half after each tap, once the tap
-/// has returned (`-slowOnDeckZoom`), and the frames are kept as screenshots
-/// for a look by eye beside Music's (Screenshots on request, docs/CI.md);
-/// the tests check that the reader opens, closes and the bar takes a tap
-/// after.
+/// The reader growing out of the On Deck bar as a card and shrinking back
+/// into it, as Music's player does with its mini player (docs/ON_DECK.md,
+/// "Opening from and closing into the bar"; TESTING_GUIDE IOS-72). The
+/// card's motion runs ten times slower and starts a second and a half after
+/// each tap, once the tap has returned (`-slowOnDeckZoom`), and the frames
+/// are kept as screenshots for a look by eye beside Music's (Screenshots on
+/// request, docs/CI.md); the tests check that the reader opens, closes and
+/// the bar takes a tap after.
 final class OnDeckZoomUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -64,8 +63,8 @@ final class OnDeckZoomUITests: XCTestCase {
         close.tap()
     }
 
-    /// Screenshots every 0.3 s through the pause and the slowed zoom
-    /// (about 4 s at a tenth of the speed).
+    /// Screenshots every 0.3 s through the pause and the slowed card (about
+    /// 4.5 s at a tenth of the speed).
     private func keepFrames(_ name: String, count: Int = 24) {
         for frame in 1...count {
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -76,7 +75,7 @@ final class OnDeckZoomUITests: XCTestCase {
         }
     }
 
-    /// Taps the bar: the reader zooms out of it.
+    /// Taps the bar: the reader grows out of it.
     private func openFromTheBar(_ name: String) {
         bar.tap()
         keepFrames("\(name), open")
@@ -85,10 +84,11 @@ final class OnDeckZoomUITests: XCTestCase {
 
     private func checkClosedIntoTheBar() {
         XCTAssertTrue(reader.waitForNonExistence(timeout: 20), "The reader is still open")
-        XCTAssertTrue(bar.waitForExistence(slow: 5), "No On Deck bar after the zoom:\n\(app.debugDescription)")
-        sleep(3)
+        XCTAssertTrue(bar.waitForExistence(slow: 5), "No On Deck bar after the card:\n\(app.debugDescription)")
+        // The slowed card lands on the bar about 5.5 s after the Close.
+        sleep(8)
         bar.tap()
-        XCTAssertTrue(reader.waitForExistence(slow: 20), "The bar didn't take a tap after the zoom")
+        XCTAssertTrue(reader.waitForExistence(slow: 20), "The bar didn't take a tap after the card")
     }
 
     func testReaderZoomsOutOfTheBarAndBackIn() {
@@ -114,8 +114,8 @@ final class OnDeckZoomUITests: XCTestCase {
         checkClosedIntoTheBar()
     }
 
-    /// A swipe down that closes: the zoom takes the reader from where the
-    /// finger let go, with no slide off the screen first.
+    /// A swipe down that closes: the card shrinks from where the finger let
+    /// the reader go, with no spring back or slide off the screen first.
     func testSwipeDownZoomsBackIntoTheBar() {
         launch()
         putASeriesOnDeck()
@@ -129,8 +129,7 @@ final class OnDeckZoomUITests: XCTestCase {
         checkClosedIntoTheBar()
     }
 
-    /// A pinch on the page zooms the page, never closes the reader (the
-    /// system's own swipe and pinch to dismiss the zoom are off).
+    /// A pinch on the page zooms the page, never closes the reader.
     func testPinchKeepsTheReaderOpen() {
         launch()
         putASeriesOnDeck()

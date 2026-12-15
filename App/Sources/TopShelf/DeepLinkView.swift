@@ -11,20 +11,23 @@ struct DeepLinkRoute: Identifiable {
     /// Another profile than the one on screen: the link asks before
     /// switching to it (`DeepLinkGate`).
     var confirming: UUID? = nil
-    /// iPhone/iPad: the On Deck bar this reader zooms out of (and back
-    /// into on close), as Music's player does from its mini player: the
-    /// bar's id for the system zoom transition (`OnDeckZoom`). Nil: the
-    /// usual slide up.
+    /// iPhone/iPad: the On Deck bar this reader opens out of (and closes
+    /// back into), as Music's player does from its mini player
+    /// (`OnDeckZoom`). Nil: the usual slide up.
     var zoomSource: String? = nil
+    /// The On Deck entry it opens, with `zoomSource`: the card's cover.
+    /// In the route, so the cover never draws before it is known.
+    var onDeckEntry: OnDeckEntry? = nil
 }
 
 extension EnvironmentValues {
-    /// iPhone/iPad: this reader zoomed out of the On Deck bar, so closing
-    /// it into On Deck zooms it back into the bar (`OnDeckZoom`): a swipe
-    /// to close then hands over to the zoom from where the finger left it.
-    @Entry var readerZoomsIntoOnDeck = false
+    /// iPhone/iPad: this reader opened out of the On Deck bar. A close that
+    /// keeps the series On Deck calls this instead of dismissing: the
+    /// reader shrinks back into the bar (`OnDeckZoom`), and a swipe to
+    /// close hands over to it from where the finger left the reader.
+    @Entry var readerClosesIntoOnDeck: (() -> Void)? = nil
     /// Called once the reader shows its first page (or can't): the On Deck
-    /// zoom's picture over the loading screen lifts then (`OnDeckZoom`).
+    /// card fades into the reader then (`OnDeckZoom`).
     @Entry var readerShowedPage: (() -> Void)? = nil
 }
 

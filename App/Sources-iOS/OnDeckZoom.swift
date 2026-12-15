@@ -3,50 +3,102 @@ import UIKit
 import MangaCore
 
 /// The reader opening out of the On Deck bar and closing back into it, as
-/// Music's player opens out of its mini player (John, 2026-12-14, with a
-/// recording of Music: "Is it not possible to use whatever ... Apple uses
-/// for their Apple Music?"). See docs/ON_DECK.md.
+/// Music's player opens out of its mini player (John, 2026-12-14 and
+/// 2026-12-15, with a recording of Music as the reference). See
+/// docs/ON_DECK.md.
 ///
-/// Apple's own zoom transition (iOS 18) does the motion: the bar is the
-/// source (`matchedTransitionSource`, clipped to its capsule
-/// as a rounded rectangle) and the
-/// reader's full-screen cover zooms out of it (`navigationTransition(.zoom)`);
-/// dismissing the cover zooms it back into the bar, however it closes.
-/// What the system doesn't do is here:
+/// Built by hand (`OnDeckZoomCover`), because Apple's zoom transition only
+/// scales a flat picture of the reader: Music's player is one card that
+/// grows out of the mini player while its parts move on their own. The
+/// reader's cover is put up with no animation and a clear background, and
+/// over the screen behind it one progress (0 at the bar, 1 full screen)
+/// draws, in step:
 ///
-/// - **The first frame:** the reader takes a moment to load, so the cover
-///   zooms out with a picture of the reader as it was left
-///   (`keepPicture`), or the series cover on the reader's page color, over
-///   its loading screen until the reader shows its page
-///   (`readerShowedPage`). Music's player has its content from the first
-///   frame too.
-/// - **Swipe to close:** the reader's own swipes move it with the finger
-///   (`ReaderCloseDrag`); the system's swipe down on the cover is off
-///   (`interactiveDismissDisabled`), so it never takes the page's swipes,
-///   pinches or scrolling. A swipe that closes hands over to the zoom from
-///   where the finger let go (`ReaderCloseDrag.zoomsOnClose`).
-/// - **Reduce Motion:** no zoom; the reader opens and closes with the
-///   system's usual presentation.
+/// - **The card:** grows from the bar's capsule to the whole window, in the
+///   reader's page color, its corners rounding up to a screen's curve and
+///   flattening as it lands. The screen behind dims.
+/// - **The cover:** flies from the bar's thumbnail to the middle of the
+///   screen, one picture the whole way.
+/// - **The bar's own row:** a picture of it rides the card's top edge and
+///   fades out in the first quarter.
+/// - **The reader** fades in over the card once the card is full and the
+///   reader shows its page (`readerShowedPage`), so its bars never ride up
+///   mid-screen.
+///
+/// Closing runs it backwards from a picture of the reader as it was left
+/// (`keepPicture`), and after a swipe to close from where the finger let
+/// the reader go (`closeFrom`), so it never springs back to full screen
+/// first. Reduce Motion and a series that asks for the PIN keep the usual
+/// slide.
 @MainActor
 enum OnDeckZoom {
-    /// The zoom's source id for the iPad bar on the menu's row.
+    /// The id of the iPad bar on the menu's row.
     static let padSource = "onDeck.pad"
 
-    /// The zoom's source id for one tab's bar: on iPhone each tab draws its
-    /// own bar, so each needs its own id.
+    /// The id of one tab's bar: on iPhone each tab draws its own bar, so
+    /// each needs its own.
     static func source(tab: String) -> String { "onDeck.tab.\(tab)" }
 
-    // MARK: Slowed for screenshots
+    // MARK: The bar
 
-    /// UI tests only (`-slowOnDeckZoom`): from the first tap on the bar, the
-    /// window's animations run ten times slower, so screenshots catch the
-    /// zoom's frames (`OnDeckZoomUITests`).
-    static func slowDownIfAsked() {
-        guard isSlowedForTests else { return }
-        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows) {
-            window.layer.speed = 0.1
+    /// Where each bar is in the window, by id, as last laid out.
+    static var barFrames: [String: CGRect] = [:]
+
+    /// A picture of the tapped bar, taken as it opens: the card's first
+    /// frame, and its row riding the card's top edge.
+    static var barPicture: UIImage?
+
+    /// Pictures the bar `source` as it is on screen now.
+    static func keepBarPicture(_ source: String) {
+        barPicture = nil
+        guard let window = keyWindow, let frame = barFrames[source], frame.width > 0, frame.height > 0 else { return }
+        let format = UIGraphicsImageRendererFormat(for: window.traitCollection)
+        barPicture = UIGraphicsImageRenderer(bounds: frame, format: format).image { _ in
+            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
         }
     }
+
+    /// The cover's place inside a bar laid out in `bar`, as `OnDeckBar`
+    /// draws it.
+    static func thumbnailFrame(in bar: CGRect) -> CGRect {
+        let height = bar.height - 2 * OnDeckMetrics.coverMargin
+        return CGRect(x: bar.minX + OnDeckMetrics.coverInset(barHeight: bar.height),
+                      y: bar.minY + OnDeckMetrics.coverMargin,
+                      width: height * OnDeckMetrics.coverAspect, height: height)
+    }
+
+    /// The cover's place at full screen: in the middle, at most 60% of the
+    /// width and 45% of the height.
+    static func bigCoverFrame(in window: CGRect) -> CGRect {
+        let width = max(0, min(window.width * 0.6, window.height * 0.45 * OnDeckMetrics.coverAspect, 360))
+        let height = width / OnDeckMetrics.coverAspect
+        return CGRect(x: window.midX - width / 2, y: window.midY - height / 2, width: width, height: height)
+    }
+
+    /// Where a swipe to close left the reader's picture, in window points
+    /// (`ReaderCloseDrag.windowFrame`): the close starts there. Taken once.
+    static var closeFrom: CGRect?
+
+    // MARK: Look
+
+    /// The card's corners mid-way and while a swipe pulls it: about a
+    /// screen's own curve, as Music's card.
+    static let cardRadius: CGFloat = 44
+    /// How dark the screen behind gets under the full-size card.
+    static let dimOpacity: Double = 0.4
+
+    // MARK: Timing
+
+    /// Out of the bar: about as long as Music's (0.45 s to full screen).
+    static var openAnimation: Animation { .spring(duration: 0.45 * timeScale, bounce: 0.12) }
+    /// Back into the bar: a touch quicker, no bounce.
+    static var closeAnimation: Animation { .spring(duration: 0.4 * timeScale, bounce: 0) }
+    /// The reader fading in over the card.
+    static var revealAnimation: Animation { .easeOut(duration: 0.2 * timeScale) }
+
+    /// UI tests only (`-slowOnDeckZoom`): the card's motion runs ten times
+    /// slower, so screenshots catch its frames (`OnDeckZoomUITests`).
+    static var timeScale: Double { isSlowedForTests ? 10 : 1 }
 
     private static var isSlowedForTests: Bool {
         UITestingSeed.isUITesting && UITestingSeed.arguments.contains("-slowOnDeckZoom")
@@ -54,7 +106,7 @@ enum OnDeckZoom {
 
     /// Opens or closes now, or, under `-slowOnDeckZoom`, a second and a half
     /// after the tap: a UI test's tap waits for the app's animations to
-    /// end, so the zoom starts after the tap returns and its frames can be
+    /// end, so the motion starts after the tap returns and its frames can be
     /// kept as screenshots.
     static func afterTestPause(_ action: @escaping () -> Void) {
         guard isSlowedForTests else { return action() }
@@ -63,13 +115,12 @@ enum OnDeckZoom {
 
     // MARK: The reader's last picture
 
-    /// The reader as it was left, for the next zoom out of the bar. One, in
+    /// The reader as it was left: the card's content as it closes. One, in
     /// memory only: the series on deck.
     private static var kept: (series: SeriesRef, image: UIImage)?
 
-    /// Pictures the reader on screen now (its full-screen cover) for the
-    /// next zoom out of the bar. Called as it closes, or as a swipe to close
-    /// starts, while it's still at rest.
+    /// Pictures the reader on screen now (its full-screen cover). Called as
+    /// it closes, or as a swipe to close starts, while it's still at rest.
     static func keepPicture(of series: SeriesRef) {
         guard let view = topPresentedView(), view.bounds.width > 0, view.bounds.height > 0 else { return }
         let format = UIGraphicsImageRendererFormat(for: view.traitCollection)
@@ -95,7 +146,7 @@ enum OnDeckZoom {
 
     /// The key window. With two iPad windows side by side, the one last
     /// tapped: the one whose bar was tapped or whose reader is closing.
-    private static var keyWindow: UIWindow? {
+    static var keyWindow: UIWindow? {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows).first(where: \.isKeyWindow)
     }
@@ -109,69 +160,224 @@ enum OnDeckZoom {
     }
 }
 
-/// The reader's cover when it zooms out of the On Deck bar
-/// (`OnDeckZoom`): the reader, with the picture over its loading screen
-/// until it shows its page.
+
+/// The reader's cover when it opens out of the On Deck bar (`OnDeckZoom`):
+/// the card over the screen behind, then the reader over the card.
 struct OnDeckZoomCover: View {
     let route: DeepLinkRoute
     let entry: OnDeckEntry
     let source: String
-    let namespace: Namespace.ID
+    /// Takes the cover down with no animation of its own: the card has
+    /// already shrunk into the bar.
+    let close: () -> Void
 
-    @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var lifted = false
+    /// 0 at the bar, 1 full screen.
+    @State private var progress: CGFloat = 0
+    /// The card is full screen.
+    @State private var opened = false
+    /// The reader shows its page (or can't).
+    @State private var pageShown = false
+    /// The reader is showing over the card.
+    @State private var readerShown = false
+    /// The card is gone from under the reader (it would show through the
+    /// reader's swipe to close).
+    @State private var cardGone = false
+    /// Shrinking back into the bar.
+    @State private var closing = false
+    /// Where the card is at full progress: the window, or where a swipe
+    /// left the reader.
+    @State private var top: CGRect?
+    /// The reader as it closed: the card's content on the way back.
+    @State private var picture: UIImage?
+    /// Taken as it opened.
+    @State private var barPicture = OnDeckZoom.barPicture
 
     var body: some View {
-        DeepLinkView(link: route.link)
-            .environment(\.readerZoomsIntoOnDeck, true)
-            .environment(\.readerShowedPage, { lift() })
-            .overlay {
-                if !lifted {
-                    curtain
-                        .transition(.opacity)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+        ZStack {
+            if !cardGone {
+                GeometryReader { proxy in
+                    let window = CGRect(origin: .zero, size: proxy.size)
+                    let bar = OnDeckZoom.barFrames[source] ?? Self.fallbackBar(in: window)
+                    OnDeckCard(progress: progress, bar: bar, top: top ?? window, window: window,
+                               barPicture: closing ? nil : barPicture, picture: picture,
+                               entry: entry)
                 }
+                .ignoresSafeArea()
+                // Light or dark as the reader will be (the reader sets this
+                // where it's presented, so the cover has to as well).
+                .readerKnowsAppLook()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
-            .navigationTransition(.zoom(sourceID: source, in: namespace))
-            // The reader's own swipes close it (`ReaderCloseDrag`): the
-            // system's swipe down on the zoom would take the page's.
-            .interactiveDismissDisabled()
-            // Never stays up: a reader that never reports in shows anyway.
-            .task {
-                try? await Task.sleep(for: .seconds(4))
-                lift()
+            DeepLinkView(link: route.link)
+                .environment(\.readerClosesIntoOnDeck, { shrinkIntoBar() })
+                .environment(\.readerShowedPage, {
+                    pageShown = true
+                    reveal()
+                })
+                .opacity(readerShown && !closing ? 1 : 0)
+                .allowsHitTesting(readerShown && !closing)
+        }
+        .presentationBackground(.clear)
+        .onAppear {
+            withAnimation(OnDeckZoom.openAnimation) {
+                progress = 1
+            } completion: {
+                opened = true
+                reveal()
             }
-    }
-
-    /// The reader's page is up: the picture fades off it. A beat later, so
-    /// the page's image has drawn.
-    private func lift() {
-        guard !lifted else { return }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(150))
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { lifted = true }
+        }
+        // Never stays a card: a reader that never reports in shows anyway.
+        .task {
+            try? await Task.sleep(for: .seconds(4 * OnDeckZoom.timeScale))
+            pageShown = true
+            reveal()
         }
     }
 
-    /// The reader as it was left, or the series cover in the middle of the
-    /// loading screen's page color (which shows around it).
-    @ViewBuilder
-    private var curtain: some View {
-        if let picture = OnDeckZoom.picture(of: entry.series) {
-            Image(uiImage: picture)
-                .resizable()
-                .ignoresSafeArea()
-        } else {
-            let size = OnDeckZoom.windowSize
-            let width = max(0, min(size.width * 0.6, size.height * 0.45 * OnDeckMetrics.coverAspect, 360))
-            PosterImage(url: entry.coverURL, server: model.client(for: entry.series), title: "",
-                        blurred: model.onDeckCoverIsBlurred(entry))
-                .frame(width: width, height: width / OnDeckMetrics.coverAspect)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.poster, style: .continuous))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .ignoresSafeArea()
+    /// The reader fades in once the card is full and the page is up.
+    private func reveal() {
+        guard opened, pageShown, !readerShown, !closing else { return }
+        withAnimation(OnDeckZoom.revealAnimation) {
+            readerShown = true
+        } completion: {
+            if !closing { cardGone = true }
         }
+    }
+
+    /// The reader closes into On Deck: the card comes back over it, with
+    /// the reader's picture where the reader was, and shrinks into the bar.
+    private func shrinkIntoBar() {
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant) {
+            picture = OnDeckZoom.picture(of: entry.series)
+            top = OnDeckZoom.closeFrom
+            OnDeckZoom.closeFrom = nil
+            closing = true
+            cardGone = false
+            progress = 1
+        }
+        // A frame later, so the card is up at full size before it moves.
+        DispatchQueue.main.async {
+            withAnimation(OnDeckZoom.closeAnimation) {
+                progress = 0
+            } completion: {
+                close()
+            }
+        }
+    }
+
+    /// No bar measured (shouldn't happen): a bar's size at the bottom.
+    private static func fallbackBar(in window: CGRect) -> CGRect {
+        CGRect(x: window.minX + OnDeckMetrics.phoneSideInset, y: window.maxY - 140,
+               width: window.width - 2 * OnDeckMetrics.phoneSideInset, height: OnDeckMetrics.phoneHeight)
+    }
+}
+
+/// The card between the bar and the reader, drawn at `progress` (0 at the
+/// bar, 1 at `top`). Animatable, so one spring moves all of it in step.
+private struct OnDeckCard: View, Animatable {
+    var progress: CGFloat
+    let bar: CGRect
+    let top: CGRect
+    let window: CGRect
+    /// The bar's row, riding the card's top edge (opening only).
+    let barPicture: UIImage?
+    /// The reader as it closed (closing only).
+    let picture: UIImage?
+    let entry: OnDeckEntry
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.appIsDark) private var appIsDark
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        let clamped = min(max(progress, 0), 1)
+        // The reader's picture shows over the top half of the close.
+        let pictureOpacity = picture == nil ? 0 : Self.ramp(clamped, from: 0.5, to: 0.9)
+        ZStack(alignment: .topLeading) {
+            // The screen behind dims as the card grows.
+            Color.black
+                .opacity(OnDeckZoom.dimOpacity * Double(clamped))
+                .frame(width: window.width, height: window.height)
+            card(clamped: clamped, pictureOpacity: pictureOpacity)
+            cover(clamped: clamped, pictureOpacity: pictureOpacity)
+        }
+        .frame(width: window.width, height: window.height, alignment: .topLeading)
+    }
+
+    /// The card, from the bar's frame to `top`.
+    private func card(clamped: CGFloat, pictureOpacity: CGFloat) -> some View {
+        let frame = Self.mix(bar, top, progress)
+        let width = max(0, frame.width), height = max(0, frame.height)
+        return ZStack(alignment: .topLeading) {
+            // Opening, it thickens over the first stretch, so the bar's own
+            // glass is what shows at first.
+            fill.opacity(picture == nil ? Double(Self.ramp(clamped, from: 0, to: 0.15)) : 1)
+            if let barPicture {
+                // Pinned to the card's top edge, gone by a quarter.
+                Image(uiImage: barPicture)
+                    .resizable()
+                    .frame(width: bar.width, height: bar.height)
+                    .offset(x: (width - bar.width) / 2)
+                    .opacity(Double(1 - Self.ramp(clamped, from: 0, to: 0.25)))
+            }
+            if let picture {
+                Image(uiImage: picture)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: width, height: height)
+                    .opacity(Double(pictureOpacity))
+            }
+        }
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: Self.radius(progress, bar: bar), style: .continuous))
+        // Closing, the card thins out over the last stretch, so the real
+        // bar under it takes over.
+        .opacity(picture == nil ? 1 : Double(Self.ramp(clamped, from: 0, to: 0.2)))
+        .shadow(color: .black.opacity(Double(0.25 * clamped)), radius: 6 + 18 * clamped, y: 3 + 9 * clamped)
+        .offset(x: frame.minX, y: frame.minY)
+    }
+
+    /// The cover: one picture from the bar's thumbnail to the middle.
+    private func cover(clamped: CGFloat, pictureOpacity: CGFloat) -> some View {
+        let frame = Self.mix(OnDeckZoom.thumbnailFrame(in: bar), OnDeckZoom.bigCoverFrame(in: window), progress)
+        let radius = OnDeckMetrics.coverRadius + (Radius.poster - OnDeckMetrics.coverRadius) * clamped
+        return PosterImage(url: entry.coverURL, server: model.client(for: entry.series), title: "",
+                           blurred: model.onDeckCoverIsBlurred(entry))
+            .frame(width: max(0, frame.width), height: max(0, frame.height))
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .opacity(Double(1 - pictureOpacity))
+            .offset(x: frame.minX, y: frame.minY)
+    }
+
+    /// The card's color: the reader's page, so the reader fades in over
+    /// its own ground. The book reader's paper follows the app.
+    private var fill: Color {
+        if entry.isEPUB { return Color(uiColor: .systemBackground) }
+        return model.readerSettings(for: entry.series).background.color(appIsDark: appIsDark)
+    }
+
+    /// The bar's capsule, rounding up to about a screen's curve by a third
+    /// of the way, then flattening into the window's own corners at the end.
+    private static func radius(_ t: CGFloat, bar: CGRect) -> CGFloat {
+        let start = bar.height / 2, mid = OnDeckZoom.cardRadius
+        let grown = start + (mid - start) * ramp(t, from: 0, to: 0.35)
+        return max(0, grown * (1 - ramp(t, from: 0.85, to: 1)))
+    }
+
+    /// 0 below `from`, 1 above `to`, straight in between.
+    private static func ramp(_ t: CGFloat, from: CGFloat, to: CGFloat) -> CGFloat {
+        min(max((t - from) / (to - from), 0), 1)
+    }
+
+    private static func mix(_ a: CGRect, _ b: CGRect, _ t: CGFloat) -> CGRect {
+        CGRect(x: a.minX + (b.minX - a.minX) * t, y: a.minY + (b.minY - a.minY) * t,
+               width: a.width + (b.width - a.width) * t, height: a.height + (b.height - a.height) * t)
     }
 }
