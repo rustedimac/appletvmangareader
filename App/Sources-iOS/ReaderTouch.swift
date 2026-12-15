@@ -565,8 +565,12 @@ struct ReaderPageBar: View {
                 // The page strip, here instead of in the options (John,
                 // 2026-11-29).
                 // Tapping it again slides the panel back down (John, 2026-11-29).
+                // Over search in the PDF it brings the strip back, as the
+                // book's Chapters button does over its search.
                 Button {
-                    if pagesOpen {
+                    if pagesOpen, session.showsTextSearch {
+                        session.showsTextSearch = false
+                    } else if pagesOpen {
                         session.isMenuPresented = false
                     } else {
                         session.openScrubber(fromMenu: false)
@@ -578,7 +582,7 @@ struct ReaderPageBar: View {
                 }
                 .disabled(session.pageCount == 0)
                 .accessibilityLabel("Pages")
-                .accessibilityAddTraits(pagesOpen ? .isSelected : [])
+                .accessibilityAddTraits(pagesOpen && !session.showsTextSearch ? .isSelected : [])
                 .accessibilityIdentifier("reader.chrome.pages")
             }
             .font(.body.weight(.semibold))

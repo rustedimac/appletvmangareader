@@ -4,7 +4,7 @@ import XCTest
 /// the image readers' bar with Chapters where they have Pages, plus Images,
 /// the position slider, the percent and Reader Options. Chapters and Images
 /// slide a panel up above the bar. Also the Pages panel's chapter buttons
-/// on a PDF with an outline.
+/// and search on a PDF with an outline.
 final class BookPageBarUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -29,9 +29,9 @@ final class BookPageBarUITests: XCTestCase {
 
     /// The PDF demo chapter (`-readerDemoPDF 1`) in the image reader, as
     /// ReaderTouchUITests launches it.
-    private func launchPDF() {
+    private func launchPDF(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"] + extra
         app.launch()
         XCTAssertTrue(element("reader.chrome.pageNumber").waitForExistence(slow: 15),
                       "Reader did not appear:\n\(app.debugDescription)")
@@ -215,6 +215,46 @@ final class BookPageBarUITests: XCTestCase {
         let row = element("reader.menu.outline.1")
         XCTAssertTrue(row.waitForExistence(slow: 5), "Contents didn't open")
         wait(row, "isSelected == true", timeout: 5)
+    }
+
+    /// Search in the PDF from the Pages panel's magnifier: the demo PDF has
+    /// "lighthouse" on pages 4 and 6. Places come with their page; the
+    /// Pages button brings the strip back; a pick opens its page and
+    /// closes the panel. Keeps a dark-mode picture of the results.
+    func testPDFSearchOpensAPage() {
+        launchPDF(["-uiTestingAppearance", "dark"])
+        sleep(2)
+        element("reader.chrome.pages").tap()
+        let magnifier = element("reader.scrubber.search")
+        XCTAssertTrue(magnifier.waitForExistence(slow: 10), "No search button in the Pages panel:\n\(app.debugDescription)")
+        magnifier.tap()
+        let field = element("reader.search.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
+        if !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { field.tap() }
+        field.typeText("lighthouse\n")
+        wait(element("reader.search.status"), "label == '2 places'", timeout: 20)
+        XCTAssertTrue(element("reader.search.hit.3.0").exists, "No place on page 4")
+        XCTAssertTrue(element("reader.search.hit.5.0").exists, "No place on page 6")
+        shot("pdf-search-dark")
+        // The Pages button over search brings the strip back.
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(magnifier.waitForExistence(slow: 5), "The strip didn't come back")
+        XCTAssertFalse(field.exists, "Search stayed open over the strip")
+        // Search keeps its places; a pick opens the page and closes the panel.
+        magnifier.tap()
+        let hit = element("reader.search.hit.3.0")
+        XCTAssertTrue(hit.waitForExistence(slow: 5), "The places were lost")
+        hit.tap()
+        wait(element("reader.chrome.pageNumber"), "label == '4 / 6'")
+        XCTAssertTrue(element("reader.pagesPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
+    }
+
+    private func shot(_ name: String) {
+        let orientation = XCUIDevice.shared.orientation.isLandscape ? "landscape" : "portrait"
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "\(name)-\(orientation)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testBarFitsInEveryOrientation() {

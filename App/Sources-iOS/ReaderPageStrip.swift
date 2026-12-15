@@ -173,6 +173,18 @@ struct ReaderPageStrip: View {
                     .accessibilityIdentifier("reader.scrubber.label")
             }
             Spacer(minLength: Space.s)
+            // Search in a PDF's words, where the book reader's Chapters
+            // panel has its magnifier.
+            if session.canSearchText {
+                Button { session.showsTextSearch = true } label: {
+                    Image(panelName: "magnifyingglass")
+                        .font(.body.weight(.semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Search in PDF")
+                .accessibilityIdentifier("reader.scrubber.search")
+            }
             if session.hasOutline {
                 outlineButton(forward: false)
                 outlineButton(forward: true)
@@ -310,9 +322,15 @@ struct ReaderPagePanel: View {
                 .contentShape(Rectangle())
                 .gesture(dismissDrag)
                 .accessibilityHidden(true)
-            ReaderPageStrip(session: session,
-                           onHeaderDrag: { drag = max(0, $0) },
-                           onHeaderDragEnd: { end($0, predicted: $1) })
+            if session.showsTextSearch {
+                ReaderTextSearchPanel(session: session,
+                                      onHeaderDrag: { drag = max(0, $0) },
+                                      onHeaderDragEnd: { end($0, predicted: $1) })
+            } else {
+                ReaderPageStrip(session: session,
+                               onHeaderDrag: { drag = max(0, $0) },
+                               onHeaderDragEnd: { end($0, predicted: $1) })
+            }
         }
         // A dark plate under the thumbnails and their numbers, inside the
         // glass, so they read over a white page as well as a black one
@@ -344,5 +362,29 @@ struct ReaderPagePanel: View {
 
     private func close() {
         session.isMenuPresented = false
+    }
+}
+
+/// Search in the PDF (`ReaderTextSearchPane`) in the Pages panel, opened
+/// from the strip's magnifier: the same panel as the book reader's search
+/// (`BookPanelHeader`, the same heights). Picking a place opens its page
+/// and closes the panel; the Pages button brings the strip back.
+private struct ReaderTextSearchPanel: View {
+    let session: ReaderSession
+    var onHeaderDrag: (CGFloat) -> Void
+    var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BookPanelHeader(title: "Search", detail: session.chapter.title, detailIdentifier: "reader.search.label",
+                            onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) { EmptyView() }
+            ReaderTextSearchPane(session: session)
+                .frame(maxHeight: verticalSizeClass == .compact ? 160 : 340)
+                .padding(.horizontal, Space.l)
+                .padding(.bottom, Space.s)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reader.search")
     }
 }

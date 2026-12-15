@@ -152,6 +152,15 @@ final class BookReaderUITests: XCTestCase {
         menu.pick("columns.1")
         menu.expectValue("columns", "One")
 
+        // Character and Word Spacing sit under Line Spacing, Normal until
+        // picked (John, 2026-12-14).
+        menu.expectValue("characterSpacing", "Normal")
+        menu.pick("characterSpacing.wide")
+        menu.expectValue("characterSpacing", "Wide")
+        menu.expectValue("wordSpacing", "Normal")
+        menu.pick("wordSpacing.wider")
+        menu.expectValue("wordSpacing", "Wider")
+
         // Menu goes back from an open list first, then closes the drawer.
         menu.press("font")
         XCTAssertTrue(element("book.menu.font.title").waitForExistence(timeout: 5))

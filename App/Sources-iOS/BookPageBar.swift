@@ -202,8 +202,9 @@ struct BookBarPanel: View {
 }
 
 /// A panel's header: title over a detail line on the left, controls on the
-/// right; dragging it moves the panel (its grab area).
-private struct BookPanelHeader<Trailing: View>: View {
+/// right; dragging it moves the panel (its grab area). The image readers'
+/// search panel (`ReaderTextSearchPanel`) uses it too.
+struct BookPanelHeader<Trailing: View>: View {
     let title: String
     let detail: String
     let detailIdentifier: String

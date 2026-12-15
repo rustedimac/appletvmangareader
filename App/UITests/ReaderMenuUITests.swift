@@ -269,6 +269,25 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("5–6 / 6")
     }
 
+    /// A PDF chapter gets a fourth tab, Search, drawn like the others; it
+    /// holds the search field. Other chapters keep three tabs
+    /// (testSectionTabsLookLikeTheTopBar). Typing isn't driven here: the
+    /// tvOS keyboard is slow in UI tests, so PDFTextTests cover the words.
+    func testPDFHasASearchTab() {
+        launch(["-readerDemoPDF", "1"])
+        openMenu()
+        let ids = ["tab.settings", "tab.chapters", "tab.bookmarks", "tab.search"]
+        assertSectionTabLayout(app, track: "reader.menu.tabs", tabs: ids.map { "reader.menu.\($0)" },
+                               titles: ["Settings", "Chapters", "Bookmarks", "Search"])
+        choose("tab.search")
+        wait(menuItem("tab.search"), "isSelected == true")
+        XCTAssertTrue(element("reader.search.field").waitForExistence(timeout: 5), "No search field")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "pdf-search-tab"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testNoPDFChaptersWithoutOutline() {
         launch()
         openMenu()

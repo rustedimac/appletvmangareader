@@ -267,6 +267,7 @@ enum BookLayoutEngine {
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let textColor = settings.pageTextColor
         let secondaryColor = settings.pageSecondaryColor
+        let letterEm = CGFloat(settings.characterSpacing.letterEm)
         func baseFont(_ settings: BookSettings, size: CGFloat, bold: Bool = false, italic: Bool = false,
                       quote: Bool = false) -> UIFont {
             BookLayoutEngine.baseFont(settings, script: script, size: size, bold: bold, italic: italic, quote: quote)
@@ -313,6 +314,8 @@ enum BookLayoutEngine {
                     .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
                 ]
                 if baseline != 0 { attributes[.baselineOffset] = baseline }
+                // Character Spacing: points after every letter.
+                if letterEm > 0 { attributes[.kern] = runSize * letterEm }
                 if s.contains(.underline) { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
                 if s.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
                 let text = s.contains(.smallCaps) ? run.text.uppercased() : run.text
@@ -321,6 +324,7 @@ enum BookLayoutEngine {
                     // Furigana: small and raised right after its word
                     // (docs/EPUB3.md).
                     attributes[.font] = baseFont(settings, size: fontSize * 0.5)
+                    if letterEm > 0 { attributes[.kern] = fontSize * 0.5 * letterEm }
                     attributes[.foregroundColor] = color.withAlphaComponent(0.75)
                     attributes[.baselineOffset] = fontSize * 0.42
                     attributes[.underlineStyle] = nil
@@ -466,7 +470,28 @@ enum BookLayoutEngine {
         if out.length > 0 {
             out.addAttribute(languageKey, value: script.languageTag, range: NSRange(location: 0, length: out.length))
         }
+        addWordSpacing(to: out, em: CGFloat(settings.wordSpacing.wordEm), fallbackSize: size)
         return (out, offsets)
+    }
+}
+
+extension BookLayoutEngine {
+    /// Word Spacing: TextKit has no word spacing of its own, so every space
+    /// gets `em` of its font's size as kerning, on top of any Character
+    /// Spacing already there. Justified lines still stretch their spaces.
+    static func addWordSpacing(to text: NSMutableAttributedString, em: CGFloat, fallbackSize: CGFloat) {
+        guard em > 0, text.length > 0 else { return }
+        let string = text.string as NSString
+        var search = NSRange(location: 0, length: string.length)
+        while search.length > 0 {
+            let space = string.range(of: " ", options: .literal, range: search)
+            guard space.location != NSNotFound else { break }
+            let font = text.attribute(.font, at: space.location, effectiveRange: nil) as? UIFont
+            let kern = text.attribute(.kern, at: space.location, effectiveRange: nil) as? CGFloat ?? 0
+            text.addAttribute(.kern, value: kern + (font?.pointSize ?? fallbackSize) * em, range: space)
+            let next = NSMaxRange(space)
+            search = NSRange(location: next, length: string.length - next)
+        }
     }
 }
 

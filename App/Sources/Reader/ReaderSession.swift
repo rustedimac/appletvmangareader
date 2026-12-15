@@ -104,6 +104,7 @@ final class ReaderSession {
                 scrubberFromMenu = false
                 menuPicker = nil
                 menuTab = nil
+                showsTextSearch = false
                 note(.closeOptions)
             }
         }
@@ -114,6 +115,12 @@ final class ReaderSession {
     /// The open PDF's outline (`PDFOutlineLoader`), empty while it loads,
     /// for PDFs without one and for everything that isn't a PDF.
     private(set) var pdfOutline: [PDFOutlineEntry] = []
+    /// Search in the open PDF's words (`ReaderTextSearch`), kept while the
+    /// chapter is open.
+    @ObservationIgnored let textSearch = ReaderTextSearch()
+    /// iPhone/iPad: the Pages panel shows search in the PDF instead of the
+    /// strip (its magnifier). Cleared when the panel closes.
+    var showsTextSearch = false
     /// The reader menu row whose choices are open in the drawer, if any.
     /// Menu (Back) closes it before it closes the drawer.
     var menuPicker: ReaderMenuPicker?
@@ -484,6 +491,7 @@ final class ReaderSession {
         lastSaved = nil
         lastLocal = nil
         pdfOutline = []
+        textSearch.reset()
         let prefetched = preloader?.pageList(for: chapter.id)
         openTiming.mark("load")
         let task = Task { [server] in
@@ -664,6 +672,25 @@ final class ReaderSession {
         overlay = .menu
         menuTab = "chapters"
         isMenuPresented = true
+    }
+
+    // MARK: PDF text search
+
+    /// A PDF chapter is open, so its words can be searched (scanned PDFs
+    /// say they have none once read).
+    var canSearchText: Bool { chapter.format == .pdf && !isTutorial && loadState == .loaded && pageCount > 0 }
+
+    /// Searches the open PDF (`ReaderTextSearch`). A hit's section is its
+    /// page index: `jump(toPage:)` opens it.
+    func searchText(_ query: String) {
+        guard canSearchText else { return }
+        textSearch.search(query, chapter: chapter, pages: pages, server: server)
+    }
+
+    /// "Page 12", or with the PDF's own chapter: "The Storm · Page 12".
+    func textSearchHeading(_ hit: BookSearchHit) -> String {
+        let chapter = hasOutline ? PDFOutlineNav.current(in: outlineStops, page: hit.section)?.title : nil
+        return ReaderTextSearch.heading(page: hit.section, chapter: chapter)
     }
 
     func jumpChapter(forward: Bool) {
@@ -1253,6 +1280,7 @@ final class ReaderSession {
         holdFlipTask?.cancel()
         returnOfferTask?.cancel()
         directionCueTask?.cancel()
+        textSearch.reset()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {
             refreshedOnClose = true

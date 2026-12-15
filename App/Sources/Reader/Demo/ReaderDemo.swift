@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreText
 import MangaCore
 
 /// A self-contained reader for UI tests: launching with `-readerDemo` opens
@@ -27,7 +28,8 @@ import MangaCore
 ///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
 /// - `-readerDemoPDF 1`: chapter 1 is a PDF with an outline (Contents tab,
-///   chapter buttons; `DemoMangaServer.pdfFileRequest`)
+///   chapter buttons; `DemoMangaServer.pdfFileRequest`) and a line of text
+///   on each page for search ("lighthouse" on pages 4 and 6)
 /// - `-readerDemoJapanese 1`: chapter 1's first two pages carry drawn
 ///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md),
 ///   and the first page a bubble of English ("HELLO");
@@ -266,14 +268,20 @@ struct DemoMangaServer: MangaServer {
 
 extension DemoMangaServer: PDFFileSource {
     /// A drawn PDF of chapter 1's page count whose outline is
-    /// `DemoMangaServer.outline`, written to a temporary file.
+    /// `DemoMangaServer.outline`, with a line of text on each page
+    /// (`pdfText`), written to a temporary file.
     func pdfFileRequest(for chapter: Chapter) async throws -> URLRequest {
         guard Self.pdf, chapter.id == Self.chapters[0].id else { throw MangaError.notFound }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("demo-outline.pdf")
         var box = CGRect(x: 0, y: 0, width: 400, height: 600)
         guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { throw MangaError.notFound }
-        for _ in Self.layouts[0].sizes {
+        let font = CTFontCreateWithName("Helvetica" as CFString, 18, nil)
+        for index in Self.layouts[0].sizes.indices {
             ctx.beginPDFPage(nil)
+            let text = NSAttributedString(string: Self.pdfText(page: index),
+                                          attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
+            ctx.textPosition = CGPoint(x: 24, y: 540)
+            CTLineDraw(CTLineCreateWithAttributedString(text), ctx)
             ctx.endPDFPage()
         }
         func node(_ title: String, _ page: Int, _ children: [[String: Any]] = []) -> [String: Any] {
@@ -288,6 +296,16 @@ extension DemoMangaServer: PDFFileSource {
         CGPDFContextSetOutline(ctx, outline as CFDictionary)
         ctx.closePDF()
         return URLRequest(url: url)
+    }
+
+    /// The words on a demo PDF page (zero-based): "lighthouse" on pages 4
+    /// and 6, for the search tests.
+    static func pdfText(page: Int) -> String {
+        switch page {
+        case 3: return "Page 4. A lighthouse shows through the rain."
+        case 5: return "Page 6. The lighthouse keeper waves from the shore."
+        default: return "Page \(page + 1). The ship sails on."
+        }
     }
 }
 

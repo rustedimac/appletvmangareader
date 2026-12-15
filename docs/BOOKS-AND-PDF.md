@@ -155,7 +155,15 @@ Suwayomi goes through the image readers; format labels don't apply.
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
     brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
-    columns, Justify).
+    Character Spacing, Word Spacing, columns, Justify).
+  - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
+    or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
+    Word Spacing 0.1 or 0.2 em to every space (Wider is about the WCAG
+    1.4.12 text-spacing level). WebKit sets `letter-spacing` and
+    `word-spacing`; TextKit kerns the letters and the spaces. Word Spacing
+    shows only for scripts that put spaces between words (Western and
+    Korean, `BookScript.spacesWords`). Saved with the other book settings;
+    older settings read as Normal.
   - Theme Automatic (the default) follows the app's look: Dark while the
     app is dark, and the Light Theme row's pick (Light or Sepia, under
     Theme while Automatic is on) while it's light. The page redraws in
@@ -455,6 +463,63 @@ that file.
   move between the PDF's chapters, then on to the next or previous book.
 - Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
   offline they show the outline only if it was read before.
+
+## PDF text search
+
+A PDF with text (an ebook, a paper, a comic with a text layer) can be
+searched in the image readers, on Apple TV too. tvOS has no PDFKit, so the
+words are read with CoreGraphics' content-stream scanner.
+
+- `PDFText` / `PDFTextReader` (MangaCore) read each page's text with
+  `CGPDFScanner`: text operators (`Tj`, `TJ`, `'`, `"`), text and line
+  matrices, `cm` and the graphics-state stack, and form XObjects (`Do`,
+  up to 8 deep). `PDFFontMap` turns a font's codes into text: the
+  `ToUnicode` CMap first (`PDFCMap`: code space, `bfchar`, `bfrange`), then
+  the encoding (WinAnsi, MacRoman, Standard, with `Differences` read by
+  glyph name in `PDFEncoding`), then the `-UCS2`/`-UTF16` Unicode CMaps.
+  A composite `Identity-H`/`-V` font with no `ToUnicode` map is read
+  through its embedded TrueType or OpenType program's own `cmap` table
+  (`SFNTCmap`, via `CIDToGIDMap`). A bare CFF program has no `cmap`,
+  as in the stand-in font Apple's PDF writer saves for Japanese drawn in
+  a Latin font (AppleSDGothicNeo, whose CIDs are Adobe-Korea1 numbers):
+  its CIDs are read through the font of the same PostScript name
+  installed on the device (`InstalledFontGlyphs`), via that font's CFF
+  charset when it is CID-keyed in the same collection (`CFFCharset`),
+  else as its glyph ids when the PDF says `Identity`. A device without
+  that font can't read that text. Widths from `Widths` or a composite font's `W`/`DW`, and vertical CMaps
+  (`-V`, `WMode 1`) advance down the column. Gaps wider than a fifth of the
+  font size become spaces, a new line becomes a space (none between two
+  Chinese or Japanese characters), a hyphen at a line's end joins the word,
+  and ligatures (fi, fl) are spelled out.
+- `PDFTextLoader` finds the file where `PDFOutlineLoader` does: a PDF drawn
+  on the device (Kavita, OPDS, Calibre, folders) is read in place, finished
+  or still downloading; a `PDFFileSource` server (Komga) has its file
+  streamed to a temporary file once, read and deleted (files over
+  `PDFOutlineLoader.maxDownloadBytes` are skipped). Pages are read one at a
+  time on a dispatch queue and handed back as they're done; once the whole
+  file has been read the text is kept in Caches/PDFText by server and
+  chapter, so a second search is instant.
+- `ReaderTextSearch` (the open chapter's search, on `ReaderSession`)
+  matches the way the book reader does (`BookSearch`: case ignored,
+  up to 300 places) over the pages read so far, so places show
+  while the rest is read ("Searching… page 12 of 40"). A PDF with no text
+  at all (scanned pages) says "This PDF has no text to search"; one that
+  can't be opened says so.
+- Where: Apple TV, a Search tab in the drawer for a PDF chapter (other
+  chapters keep three tabs); iPhone and iPad, the magnifier in the Pages
+  panel's header, which turns the panel into Search, as the book reader's
+  Chapters panel does (the Pages button brings the strip back). Both use
+  the book reader's search view (`TextSearchPane`): the field, the status
+  line, then each place under its page ("The Storm · Page 3" when the PDF
+  has chapters of its own), the match in bold. Picking one opens that page
+  and closes the drawer or panel.
+- Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
+  offline they can be searched only if they were searched before.
+- Tests: `PDFTextTests` (simple and composite fonts, `ToUnicode`,
+  `Differences`, kerning gaps, hyphens, vertical columns, forms, a PDF
+  CoreText drew, the cache); UI tests `BookPageBarUITests.testPDFSearchOpensAPage`
+  (iPhone/iPad) and `ReaderMenuUITests.testPDFHasASearchTab` (Apple TV) on
+  the demo PDF (`-readerDemoPDF 1`, "lighthouse" on pages 4 and 6).
 
 ## Downloaded books (OPDS, Calibre, Komga EPUBs)
 
