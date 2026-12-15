@@ -228,7 +228,7 @@ final class DownloadsScreenUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15))
         poster.tap()
-        app.openDownloadMenu()
+        app.openDownloadSettings()
         let rule = menuItem("series.download.removeAfterReading", "Remove After Reading")
         XCTAssertTrue(rule.waitForExistence(slow: 5), "No Remove After Reading:\n\(app.debugDescription)")
         XCTAssertTrue(shown(rule).contains("Default (1 Day After)"), shown(rule))

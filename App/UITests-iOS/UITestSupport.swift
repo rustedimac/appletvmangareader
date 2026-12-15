@@ -43,17 +43,24 @@ extension XCUIElement {
 
 /// Shared element lookups for the iOS UI tests.
 extension XCUIApplication {
-    /// Opens the series page's download choices: a touch and hold while
-    /// the round button would download on a tap ("Next 5 Unread"), a tap
-    /// once it shows the check or has nothing to fetch.
+    /// Opens the series page's download choices: a tap on the round
+    /// button always opens them.
     func openDownloadMenu(file: StaticString = #filePath, line: UInt = #line) {
         let button = buttons["series.download"]
         XCTAssertTrue(button.waitForExistence(slow: 10), "No download button on the series page", file: file, line: line)
-        if (button.value as? String) == "Next 5 Unread" {
-            button.press(forDuration: 1.0)
-        } else {
-            button.tap()
-        }
+        button.tap()
+    }
+
+    /// Opens the series page's download choices, then their Download
+    /// Settings submenu (Remove After Reading, Keep Next Chapters
+    /// Downloaded, Auto-Download New Chapters).
+    func openDownloadSettings(file: StaticString = #filePath, line: UInt = #line) {
+        openDownloadMenu(file: file, line: line)
+        let settings = descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label == %@", "series.download.settings", "Download Settings"))
+            .firstMatch
+        XCTAssertTrue(settings.waitForExistence(slow: 5), "No Download Settings in the download menu", file: file, line: line)
+        settings.tap()
     }
 
     /// The navigation bar's back button ("BackButton"), after waiting up to
