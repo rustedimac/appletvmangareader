@@ -80,8 +80,9 @@ the manga readers already use).
 All of these need the user's JWT (`Authorization: Bearer`), except that
 resource URLs carry their own key. Progress uses the same
 `POST api/Reader/progress` as images: `pageNum` is the spine index, and
-`bookScrollId` (optional) is an XPath-like id Kavita's web reader uses to
-return to the exact paragraph.
+`bookScrollId` (optional) is an XPath Kavita's web reader uses to
+return to the exact paragraph, such as `id("wrap")/p[1]` (read back with
+`GET api/Reader/get-progress?chapterId=`, often null).
 
 The whole EPUB comes from `GET api/Download/chapter?chapterId=`
 (`DownloadController`), which Share Book… uses. Kavita lets only users with
@@ -283,6 +284,12 @@ Suwayomi goes through the image readers; format labels don't apply.
     Kavita clients pick up the right chapter; the position inside the
     section is kept locally (as a fraction of the section), so reopening a
     book lands on the same screen page even after the font size changes.
+    When Kavita's own web reader saved a paragraph (`bookScrollId`) in the
+    section the book reopens in, and the app has no place there or an
+    older one, the book opens on the screen page holding that paragraph
+    (`BookScrollMark`): iPhone and iPad find the path's element in the
+    page; Apple TV goes to the `id("…")` the path starts from. Downloaded
+    books skip it. The app sends no `bookScrollId` of its own.
 
 ## Book engine
 
