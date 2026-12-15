@@ -37,7 +37,17 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["lists.list.Try Next"].value as? String, "1 series")
 
         openWeekendReads()
-        XCTAssertEqual(element("list.title").label, "Weekend Reads")
+        // Like a library: the name in the bar with Shuffle, Sort and More;
+        // Read (the Home card's play capsule) beside the count.
+        XCTAssertTrue(app.navigationBars.staticTexts["Weekend Reads"].firstMatch.exists
+                      || app.staticTexts["Weekend Reads"].firstMatch.exists, "No name in the bar")
+        let shuffle = app.buttons["list.shuffle"], sort = app.buttons["list.sort.menu"], more = app.buttons["list.more"]
+        XCTAssertTrue(shuffle.exists && sort.exists && more.exists, "Not in the bar:\n\(app.debugDescription)")
+        XCTAssertEqual(shuffle.frame.midY, more.frame.midY, accuracy: 1, "Shuffle and More aren't on one row")
+        let read = app.buttons["list.start"]
+        XCTAssertEqual(read.label, "Start Reading")
+        XCTAssertGreaterThanOrEqual(read.frame.height, 44)
+        XCTAssertEqual(read.frame.midY, element("list.count").frame.midY, accuracy: 12, "Read isn't beside the count")
         XCTAssertEqual(element("list.grid").value as? String, "2,5,1", "Not in list order")
     }
 
@@ -49,7 +59,6 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["lists.list.Weekend Reads"].label, "Weekend Reads")
         row.tap()
         XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
-        XCTAssertEqual(element("list.title").value as? String, "Smart list")
         XCTAssertEqual(element("list.grid").value as? String, "4,3", "Not newest favorite first")
         XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "dateAdded")

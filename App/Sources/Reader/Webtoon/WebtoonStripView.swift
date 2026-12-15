@@ -499,7 +499,8 @@ final class WebtoonEndView: UIView {
     /// `nextSeries`: the list's next series, nil when there is none.
     func configure(nextSeries: String?, onNext: (() -> Void)?) {
         self.onNext = onNext
-        label.text = nextSeries == nil ? "No more chapters" : "Series finished"
+        // Like the paged card: the next series in place of "No more chapters".
+        label.isHidden = nextSeries != nil
         nextButton.setTitle(nextSeries.map { "Next Series: \($0)" }, for: .normal)
         nextButton.isHidden = nextSeries == nil
     }
