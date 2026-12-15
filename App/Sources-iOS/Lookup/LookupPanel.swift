@@ -1089,7 +1089,7 @@ struct LookupWordColorsButton: View {
         }
     }
 
-    /// Names the colouring the chips use, the one picked in Word Colors
+    /// Names the colouring the chips use, the one picked in Word Chip Colors
     /// (John, 2026-12-14: it said JLPT level over part-of-speech rows).
     private var title: String {
         switch colors {

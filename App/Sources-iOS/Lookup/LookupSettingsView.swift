@@ -231,6 +231,7 @@ struct LookupChipColorsPage: View {
     var body: some View {
         Form {
             Section {
+                // The mockup's order, default first (allCases keeps JLPT first for saved data).
                 ForEach([LookupChipColors.partOfSpeech, .jlpt, .none]) { option in
                     Button { chipColors = option } label: { row(option) }
                         .buttonStyle(.plain)
@@ -238,7 +239,7 @@ struct LookupChipColorsPage: View {
                         .accessibilityAddTraits(chipColors == option ? .isSelected : [])
                 }
             } footer: {
-                SettingsFooter("Color never carries the meaning alone: the ⓘ after the chips names what each color means, and VoiceOver reads it with the word. The colours are cool hues, so orange stays reading progress and red stays problems.")
+                SettingsFooter("Color never carries the meaning alone: the ⓘ after the chips names what each color means, and VoiceOver reads it with the word. The colors are cool hues, so orange stays reading progress and red stays problems.")
             }
         }
         .settingsPage("Word Chip Colors", systemImage: "paintpalette")

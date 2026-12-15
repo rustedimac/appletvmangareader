@@ -591,7 +591,7 @@ final class LookupUITests: XCTestCase {
         return drawn ? (Int(pixels[0]), Int(pixels[1]), Int(pixels[2])) : nil
     }
 
-    /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
+    /// Word Chip Colors (John, 2026-12-07): by part of speech (the default) the chip says its
     /// kind, with no colour it says nothing about one, and the legend follows.
     func testWordColorsFollowTheSetting() {
         launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "dark"])
