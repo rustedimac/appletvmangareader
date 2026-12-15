@@ -862,8 +862,7 @@ struct ReaderClock: View {
         if Platform.isTV {
             TimelineView(.everyMinute) { context in
                 Text(context.date, format: .dateTime.hour().minute())
-                    .monospacedDigit()
-                    .font(AppFont.ui(.callout))
+                    .font(AppFont.numbers(.callout))
                     .padding(.horizontal, 22)
                     .padding(.vertical, 12)
                     .infoPlate(in: Capsule())

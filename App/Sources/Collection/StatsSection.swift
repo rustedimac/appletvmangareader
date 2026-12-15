@@ -359,8 +359,7 @@ private struct StatTile: View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             // A locked tile keeps the value's line, so it is as tall as the rest.
             Text(locked ? " " : value)
-                .font(AppFont.ui(.title2, weight: .semibold))
-                .monospacedDigit()
+                .font(AppFont.numbers(.title2, weight: .semibold))
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
                 .overlay(alignment: .leading) {
