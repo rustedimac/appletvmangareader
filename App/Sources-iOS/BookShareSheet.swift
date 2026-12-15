@@ -21,8 +21,8 @@ struct BookShareRequest: Identifiable {
 
 extension AppModel {
     /// Whether Share Book… is offered for `chapter`: an EPUB or PDF that its
-    /// server hands out whole (not picture chapters, comic archives, text
-    /// books or Kavita EPUBs). Cheap: no disk or network.
+    /// server hands out whole (not picture chapters, comic archives or text
+    /// books). Cheap: no disk or network.
     func offersBookShare(_ chapter: Chapter) -> Bool {
         guard let server = client(for: chapter.seriesRef) else { return false }
         return BookExport.offers(chapter, on: server)
