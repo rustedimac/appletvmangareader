@@ -181,7 +181,8 @@ struct StatsSection: View {
     @ViewBuilder
     private var hiddenStats: some View {
         let reached = featureAccess.isUnlocked(.statsHidden)
-            ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates).filter(\.isUnlocked) : []
+            ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates,
+                                    onTV: Self.isTV).filter(\.isUnlocked) : []
         if !reached.isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Hidden Stats")
@@ -340,6 +341,12 @@ struct StatsSection: View {
         }
         return "Reading time and pages are counted since \(start.formatted(date: .long, time: .omitted)). " + counts
     }
+
+    #if os(tvOS)
+    static let isTV = true
+    #else
+    static let isTV = false
+    #endif
 
     static func days(_ count: Int) -> String { count == 1 ? "1 day" : "\(count) days" }
 
