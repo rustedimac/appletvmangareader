@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ReaderMenuUITests/testPDFHasASearchTab ReaderMenuUITests/testSectionTabsLookLikeTheTopBar ReaderMenuUITests/testPDFChaptersTabListsItsOwnChapters BookReaderUITests/testSettingsApplyLive
+Commit: 0ed053031e8fb8e5a956fefa5bde29f8d26d22c0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49430807785
+Tests passed: yes
