@@ -61,6 +61,15 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "a merged List row didn't open its series")
     }
 
+    /// A Browse tile opens its page: the tiles sit under `TVSearchField`,
+    /// where a NavigationLink can't reach the stack.
+    func testBrowseTileOpensItsPage() {
+        let app = XCUIApplication.launched(tab: "search", extra: ["-demoServers"])
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10), "no search field: \(fieldsSummary(app))")
+        select(app.element("browse.tile.people"), .down)
+        XCTAssertTrue(app.element("browse.people").waitForExistence(timeout: 10), "the People tile didn't open its page")
+    }
+
     /// The app's fields and keyboard on one line, so a CI log that keeps
     /// only "error:" lines shows what the search field turned into.
     private func fieldsSummary(_ app: XCUIApplication) -> String {
