@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"homeLayout.serverRows" IN identifiers'

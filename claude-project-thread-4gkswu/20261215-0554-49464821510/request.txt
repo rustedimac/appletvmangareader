@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: HomeServerRowsUITests/testContinueReadingCardOption HomeServerRowsUITests/testServerNameUnderTitleThenOff
+Commit: dbc8b0c9027e1b36af00e4f54e51812d746b7d35
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49464821510
+Tests passed: no (exit 65)
