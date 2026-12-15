@@ -1023,9 +1023,10 @@ struct BrowseMessage: View {
             Image(panelName: systemImage)
                 .font(.system(size: 64))
                 .foregroundStyle(.secondary)
-            Text(title).font(.title3)
+            Text(title).font(AppFont.ui(.title3))
             if !message.isEmpty {
                 Text(message)
+                    .font(AppFont.ui(.body))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: Size.messageText)
