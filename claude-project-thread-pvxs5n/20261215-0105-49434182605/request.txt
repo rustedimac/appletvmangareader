@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ScreenMarginsUITests SettingsTitleUITests
+Commit: 70c93d0fc3b23853f3e95b6c26f978af2d1d4e43
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49434182605
+Tests passed: no (exit 65)

@@ -1,0 +1,94 @@
+Application, 0x10966b0c0, pid: 24101, label: 'Ato Reader' <App element pid: 24101>
+  Window (Main), 0x10966b200, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4330799104.3>
+    Other, 0x10966b340, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4468870656.5>
+    Other, 0x10966b480, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4469676288.6>
+      Other, 0x10966b5c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4469676928.8>
+        Other, 0x10966a080, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4331915776.10>
+          Other, 0x1096697c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 5983002432.11>
+            Other, 0x10966b980, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4467240448.13>
+              Other, 0x10966bac0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4469675648.16>
+                Other, 0x10966bc00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4468331008.239>
+                  Other, 0x10966bd40, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4331923456.240>
+                    Other, 0x109669e00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 5989100320.241>
+                      Other, 0x109669f40, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 5989100000.242>
+                        Other, 0x10966ad00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4468342272.243>
+                          NavigationBar, 0x10966ae40, {{0.0, 32.0}, {1032.0, 54.0}}, identifier: 'Collection' <AX element pid: 24101, elementOrHash.elementID: 5988043776.244>
+                            StaticText, 0x109669900, {{301.0, 30.5}, {430.0, 47.0}}, label: 'Collection' <AX element pid: 24101, elementOrHash.elementID: 4620891904.247>
+                              Other, 0x109669a40, {{301.0, 30.5}, {430.0, 47.0}} <AX element pid: 24101, elementOrHash.elementID: 5989102880.249>
+                                SegmentedControl, 0x109669b80, {{301.0, 30.5}, {430.0, 47.0}}, identifier: 'collection.sections' <AX element pid: 24101, elementOrHash.elementID: 5988050688.250>
+                                  Button, 0x109669cc0, {{301.0, 30.5}, {80.0, 48.0}}, identifier: 'collection.section.favorites', label: 'Favorites', Selected <AX element pid: 24101, elementOrHash.elementID: 5988051456.251>
+                                  Button, 0x10966a800, {{381.0, 30.5}, {50.0, 48.0}}, identifier: 'collection.section.lists', label: 'Lists' <AX element pid: 24101, elementOrHash.elementID: 5988052224.252>
+                                  Button, 0x10966be80, {{431.0, 30.5}, {95.0, 48.0}}, identifier: 'collection.section.bookmarks', label: 'Bookmarks' <AX element pid: 24101, elementOrHash.elementID: 5988052992.253>
+                                  Button, 0x10966b700, {{526.0, 30.5}, {83.0, 48.0}}, identifier: 'collection.section.wordList', label: 'Word List' <AX element pid: 24101, elementOrHash.elementID: 5988053760.254>
+                                  Button, 0x10966a1c0, {{609.0, 30.5}, {68.0, 48.0}}, identifier: 'collection.section.history', label: 'History' <AX element pid: 24101, elementOrHash.elementID: 5988054528.255>
+                                  Button, 0x10966a300, {{677.0, 30.5}, {54.0, 48.0}}, identifier: 'collection.section.stats', label: 'Stats' <AX element pid: 24101, elementOrHash.elementID: 5988055296.256>
+                            Button, 0x10966a440, {{982.0, 36.0}, {36.0, 36.0}}, identifier: 'collection.downloads', label: 'Downloads' <AX element pid: 24101, elementOrHash.elementID: 5983418112.248>
+                          Other, 0x10966a580, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 5988405632.245>
+                            Other, 0x10966a6c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4468280320.257>
+                              Other, 0x109669400, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4619857920.259>
+                                Other, 0x109669540, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 6052234176.260>
+                                  ScrollView, 0x109669680, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 5987670016.261>
+                                    Other, 0x10966b840, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 5988410560.263>
+                                      Other, 0x1095f7d40, {{0.0, 0.0}, {1032.0, 126.0}} <AX element pid: 24101, elementOrHash.elementID: 6052203136.266>
+                                    Other, 0x1095f8000, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 5988409664.264>
+                                    Other, 0x1095f8140, {{0.0, 86.0}, {866.0, 908.0}} <AX element pid: 24101, elementOrHash.elementID: 5983377024.265>
+                                      Button, 0x1095f8280, {{166.0, 94.0}, {128.5, 44.0}}, identifier: 'favorites.sort.menu', label: 'Sort: Favorited', value: dateFavorited <AX element pid: 24101, elementOrHash.elementID: 5989102240.267>
+                                        Button, 0x1095f83c0, {{166.0, 94.0}, {128.5, 44.0}} <AX element pid: 24101, elementOrHash.elementID: 4467583488.271>
+                                          StaticText, 0x1095f8500, {{166.0, 94.0}, {128.5, 44.0}}, label: 'Sort: Favorited' <AX element pid: 24101, elementOrHash.elementID: 5989101920.280>
+                                          Image, 0x1095f8640, {{168.0, 108.0}, {10.5, 15.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 24101, elementOrHash.elementID: 5989101760.281>
+                                      Button, 0x1095f8780, {{306.5, 94.0}, {114.5, 44.0}}, identifier: 'favorites.sort.direction', label: 'Newest First', value: descending <AX element pid: 24101, elementOrHash.elementID: 5989103040.268>
+                                        StaticText, 0x1095f88c0, {{306.5, 94.0}, {114.5, 44.0}}, label: 'Newest First' <AX element pid: 24101, elementOrHash.elementID: 5989102560.272>
+                                        Image, 0x1095f8a00, {{308.5, 108.0}, {12.0, 15.0}}, identifier: 'arrow.down', label: 'Down' <AX element pid: 24101, elementOrHash.elementID: 5989102400.273>
+                                      Button, 0x1095f8b40, {{433.0, 94.0}, {78.5, 44.0}}, identifier: 'favorites.shuffle', label: 'Shuffle' <AX element pid: 24101, elementOrHash.elementID: 5989103840.269>
+                                        StaticText, 0x1095f8c80, {{433.0, 94.0}, {78.5, 44.0}}, label: 'Shuffle' <AX element pid: 24101, elementOrHash.elementID: 5989103680.274>
+                                        Image, 0x1095f8dc0, {{434.0, 108.0}, {16.5, 15.0}}, label: 'Shuffle' <AX element pid: 24101, elementOrHash.elementID: 5989103200.275>
+                                      Other, 0x1095f8f00, {{166.0, 154.0}, {700.0, 832.0}}, identifier: 'favorites.grid', value: 2,4,1,3 <AX element pid: 24101, elementOrHash.elementID: 6052233696.270>
+                                        Button, 0x1095f9040, {{166.0, 154.0}, {225.0, 406.0}}, identifier: 'poster.2', label: 'Harbor Chronicles 2, Demo Author, Demo Kavita' <AX element pid: 24101, elementOrHash.elementID: 5988708864.276>
+                                          StaticText, 0x1095f9180, {{220.5, 314.8}, {116.0, 16.0}}, label: 'Harbor Chronicles 2' <AX element pid: 24101, elementOrHash.elementID: 5989104000.282>
+                                          StaticText, 0x1095f92c0, {{166.0, 495.5}, {116.0, 16.0}}, identifier: 'poster.title.2', label: 'Harbor Chronicles 2' <AX element pid: 24101, elementOrHash.elementID: 4479585568.283>
+                                          StaticText, 0x1095f9400, {{166.0, 513.5}, {71.5, 14.5}}, identifier: 'poster.author.2', label: 'Demo Author' <AX element pid: 24101, elementOrHash.elementID: 5988709184.284>
+                                          StaticText, 0x1095f9540, {{166.0, 530.0}, {68.0, 14.5}}, identifier: 'poster.server.2', label: 'Demo Kavita' <AX element pid: 24101, elementOrHash.elementID: 5988709024.285>
+                                          Other, 0x1095f9680, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 24101, elementOrHash.elementID: 5989104160.286>
+                                        Button, 0x1095f97c0, {{403.5, 154.0}, {225.0, 406.0}}, identifier: 'poster.4', label: 'Meadow Chronicles 4, Demo Author, Demo Kavita' <AX element pid: 24101, elementOrHash.elementID: 5988712064.277>
+                                          StaticText, 0x1095f9900, {{452.8, 314.8}, {126.5, 16.0}}, label: 'Meadow Chronicles 4' <AX element pid: 24101, elementOrHash.elementID: 5988711264.287>
+                                          StaticText, 0x1095f9a40, {{403.5, 495.5}, {126.5, 16.0}}, identifier: 'poster.title.4', label: 'Meadow Chronicles 4' <AX element pid: 24101, elementOrHash.elementID: 5988710944.288>
+                                          StaticText, 0x1095f9b80, {{403.5, 513.5}, {71.5, 14.5}}, identifier: 'poster.author.4', label: 'Demo Author' <AX element pid: 24101, elementOrHash.elementID: 5988711424.289>
+                                          StaticText, 0x1095f9cc0, {{403.5, 530.0}, {68.0, 14.5}}, identifier: 'poster.server.4', label: 'Demo Kavita' <AX element pid: 24101, elementOrHash.elementID: 5988711904.290>
+                                          Other, 0x1095f9e00, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 24101, elementOrHash.elementID: 5988711104.291>
+                                        Button, 0x1095f9f40, {{641.0, 154.0}, {225.0, 406.0}}, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Author, Demo Kavita' <AX element pid: 24101, elementOrHash.elementID: 5986665408.278>
+                                          StaticText, 0x1095fa080, {{697.8, 314.8}, {111.5, 16.0}}, label: 'Ember Chronicles 1' <AX element pid: 24101, elementOrHash.elementID: 5988712224.292>
+                                          StaticText, 0x1095fa1c0, {{641.0, 495.5}, {111.5, 16.0}}, identifier: 'poster.title.1', label: 'Ember Chronicles 1' <AX element pid: 24101, elementOrHash.elementID: 5983000672.293>
+                                          StaticText, 0x1095fa300, {{641.0, 513.5}, {71.5, 14.5}}, identifier: 'poster.author.1', label: 'Demo Author' <AX element pid: 24101, elementOrHash.elementID: 4330499648.294>
+                                          StaticText, 0x1095fa440, {{641.0, 530.0}, {68.0, 14.5}}, identifier: 'poster.server.1', label: 'Demo Kavita' <AX element pid: 24101, elementOrHash.elementID: 5986666528.295>
+                                          Other, 0x1095fa580, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 24101, elementOrHash.elementID: 5988711744.296>
+                                        Button, 0x1095fa6c0, {{166.0, 580.0}, {225.0, 406.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3, Demo Author, Demo Kavita' <AX element pid: 24101, elementOrHash.elementID: 6052233536.279>
+                                          StaticText, 0x1095fa800, {{218.2, 740.8}, {120.5, 16.0}}, label: 'Lantern Chronicles 3' <AX element pid: 24101, elementOrHash.elementID: 5986665248.297>
+                                          StaticText, 0x1095fa940, {{166.0, 921.5}, {120.5, 16.0}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3' <AX element pid: 24101, elementOrHash.elementID: 5983727968.298>
+                                          StaticText, 0x1095faa80, {{166.0, 939.5}, {71.5, 14.5}}, identifier: 'poster.author.3', label: 'Demo Author' <AX element pid: 24101, elementOrHash.elementID: 6052233216.299>
+                                          StaticText, 0x1095fabc0, {{166.0, 956.0}, {68.0, 14.5}}, identifier: 'poster.server.3', label: 'Demo Kavita' <AX element pid: 24101, elementOrHash.elementID: 6052233376.300>
+                                          Other, 0x1095fad00, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 24101, elementOrHash.elementID: 5986670208.301>
+                                  Other, 0x1095fae40, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 24101, elementOrHash.elementID: 6052234016.262>
+                          Toolbar, 0x1095faf80, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 24101, elementOrHash.elementID: 4468759552.246>
+                            Other, 0x1095fb0c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 5983371904.258>
+              Other, 0x1095fb200, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4330806272.17>
+                Other, 0x1095fb340, {{0.0, 1299.0}, {1032.0, 77.0}} <AX element pid: 24101, elementOrHash.elementID: 4468869632.23>
+                  Other, 0x1095fb480, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4467416960.33>
+                  Other, 0x1095fb5c0, {{0.0, 1299.0}, {1032.0, 77.0}} <AX element pid: 24101, elementOrHash.elementID: 4468870144.34>
+            Other, 0x1095fb700, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 24101, elementOrHash.elementID: 4468835840.12>
+            Other, 0x1095fb840, {{596.0, 1276.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs' <AX element pid: 24101, elementOrHash.elementID: 5983002112.14>
+              Button, 0x1095fb980, {{596.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home' <AX element pid: 24101, elementOrHash.elementID: 5982998272.18>
+                Image, 0x1095fbac0, {{627.0, 1285.0}, {22.0, 20.5}}, label: 'Home' <AX element pid: 24101, elementOrHash.elementID: 5982998592.24>
+                StaticText, 0x1095fbc00, {{620.5, 1310.2}, {35.0, 14.5}}, label: 'Home' <AX element pid: 24101, elementOrHash.elementID: 5982998432.25>
+              Button, 0x1095fbd40, {{680.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library' <AX element pid: 24101, elementOrHash.elementID: 5982999072.19>
+                Image, 0x1095fbe80, {{711.0, 1284.5}, {24.5, 22.0}}, label: 'Library' <AX element pid: 24101, elementOrHash.elementID: 5982998112.26>
+                StaticText, 0x1095fc000, {{701.0, 1310.2}, {42.0, 14.5}}, label: 'Library' <AX element pid: 24101, elementOrHash.elementID: 5982999232.27>
+              Button, 0x1095fc140, {{764.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection', Selected <AX element pid: 24101, elementOrHash.elementID: 5983001472.20>
+                Image, 0x1095fc280, {{797.0, 1286.0}, {18.5, 18.5}}, label: 'Collection' <AX element pid: 24101, elementOrHash.elementID: 5982998912.28>
+                StaticText, 0x1095fc3c0, {{776.0, 1310.2}, {60.0, 14.5}}, label: 'Collection' <AX element pid: 24101, elementOrHash.elementID: 5982998752.29>
+              Button, 0x1095fc500, {{848.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings' <AX element pid: 24101, elementOrHash.elementID: 5983001952.21>
+                Image, 0x1095fc640, {{879.5, 1285.0}, {21.0, 21.0}}, label: 'Settings' <AX element pid: 24101, elementOrHash.elementID: 5983001632.30>
+                StaticText, 0x1095fc780, {{865.2, 1310.2}, {49.5, 14.5}}, label: 'Settings' <AX element pid: 24101, elementOrHash.elementID: 5983001792.31>
+            Button, 0x1095fc8c0, {{948.0, 1272.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search' <AX element pid: 24101, elementOrHash.elementID: 5983002272.15>
+  Window, 0x1095fca00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4482293248.4>
+    Other, 0x1095fcb40, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4468765696.7>
+      Other, 0x1095fcc80, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 24101, elementOrHash.elementID: 4468767232.9>
