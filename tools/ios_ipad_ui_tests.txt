@@ -12,4 +12,5 @@ SearchFlowUITests
 OnDeckMorphUITests
 BrowseBarUITests
 BookPictureZoomUITests
+BookLinksUITests
 MultiSelectUITests

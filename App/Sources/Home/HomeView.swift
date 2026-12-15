@@ -66,7 +66,7 @@ struct HomeView: View {
                 .backScrollsToTop()
             }
             .screenMargins()
-            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
                     Label("Customize Home", panelImage: "rectangle.grid.1x2")

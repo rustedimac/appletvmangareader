@@ -1,0 +1,148 @@
+import SwiftUI
+import MangaCore
+
+extension AppModel {
+    /// The profile's reading goals; none until it sets one.
+    var readingGoals: ReadingGoals {
+        get { state.goals(profile: activeProfile.id) }
+        set {
+            let profile = activeProfile.id
+            update { $0.setGoals(newValue, profile: profile) }
+        }
+    }
+}
+
+/// Reading goals on Collection > Stats: today's minutes as a ring and the
+/// year's chapters as a bar with a mark where an even pace would be. Each
+/// card shows only when its goal is set (Settings > History and Stats >
+/// Reading Goals); with neither there is nothing here. Plain: nothing
+/// takes focus on Apple TV.
+struct StatsGoals: View {
+    let daily: DailyGoalProgress?
+    let yearly: YearlyGoalPace?
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    private var sideBySide: Bool {
+        #if os(iOS)
+        return sizeClass == .regular
+        #else
+        return true
+        #endif
+    }
+
+    var body: some View {
+        if daily != nil || yearly != nil {
+            // Side by side where there is room, one over the other on iPhone.
+            let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: StatsMetrics.gap))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: StatsMetrics.gap))
+            layout {
+                if let daily { dailyCard(daily) }
+                if let yearly { yearlyCard(yearly) }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("stats.goals")
+        }
+    }
+
+    private func dailyCard(_ day: DailyGoalProgress) -> some View {
+        HStack(spacing: StatsMetrics.tilePadding) {
+            ZStack {
+                Circle().stroke(Color.primary.opacity(0.15), lineWidth: GoalMetrics.ringWidth)
+                Circle().trim(from: 0, to: day.fraction)
+                    .stroke(.tint, style: StrokeStyle(lineWidth: GoalMetrics.ringWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .frame(width: GoalMetrics.ring, height: GoalMetrics.ring)
+            .accessibilityHidden(true)
+            text(value: "\(day.minutes) of \(day.goal) min", label: day.isMet ? "Today's Goal, Reached" : "Today's Goal")
+        }
+        .card(identifier: "stats.goals.daily")
+    }
+
+    private func yearlyCard(_ year: YearlyGoalPace) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Self.paceLabel(year))
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.15))
+                    Capsule().fill(.tint).frame(width: geo.size.width * year.fraction)
+                    // Where reading the same every day would be today.
+                    Rectangle().fill(Color.primary)
+                        .frame(width: GoalMetrics.paceMark, height: GoalMetrics.bar + GoalMetrics.paceMark * 2)
+                        .offset(x: (geo.size.width - GoalMetrics.paceMark) * year.paceFraction)
+                }
+                .frame(height: geo.size.height)
+            }
+            .frame(height: GoalMetrics.bar + GoalMetrics.paceMark * 2)
+            .accessibilityHidden(true)
+        }
+        .card(identifier: "stats.goals.yearly")
+    }
+
+    /// "Chapters This Year, On Pace", or what a week needs from here.
+    static func paceLabel(_ year: YearlyGoalPace) -> String {
+        if year.isMet { return "Chapters This Year, Reached" }
+        if year.behind == 0 { return "Chapters This Year, On Pace" }
+        guard let week = year.perWeekToReach else { return "Chapters This Year" }
+        return "Chapters This Year, \(week.formatted()) a Week to Reach"
+    }
+
+    private func text(value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(value)
+                .font(.title2.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1) // full-text: fixed label
+                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
+            Text(label)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(2) // full-text: fixed label
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private extension View {
+    func card(identifier: String) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(StatsMetrics.tilePadding)
+            .cardBackground()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(identifier)
+    }
+}
+
+private enum GoalMetrics {
+    static let ring: CGFloat = platformValue(tv: 72, touch: 44)
+    static let ringWidth: CGFloat = platformValue(tv: 10, touch: 6)
+    static let bar: CGFloat = platformValue(tv: 10, touch: 6)
+    static let paceMark: CGFloat = platformValue(tv: 4, touch: 2)
+}
+
+/// Settings > History and Stats > Reading Goals: minutes a day and
+/// chapters a year, each Off until picked. A change applies as picked.
+struct ReadingGoalsView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Form {
+            Section {
+                SettingsPicker("Daily Goal", selection: $model.readingGoals.dailyMinutes,
+                               options: [nil] + ReadingGoals.dailyChoices.map(Optional.some),
+                               systemImage: "timer") { $0.map { "\($0) Minutes" } ?? "Off" }
+                    .accessibilityIdentifier("goals.daily")
+                SettingsPicker("Yearly Goal", selection: $model.readingGoals.yearlyChapters,
+                               options: [nil] + ReadingGoals.yearlyChoices.map(Optional.some),
+                               systemImage: "calendar") { $0.map { "\($0.formatted()) Chapters" } ?? "Off" }
+                    .accessibilityIdentifier("goals.yearly")
+            } footer: {
+                SettingsFooter("A goal you set shows on Collection > Stats: today's minutes as a ring, and this year's chapters against an even pace. Goals are for this profile and send no reminders.")
+            }
+        }
+        .settingsPage("Reading Goals", systemImage: "target")
+    }
+}

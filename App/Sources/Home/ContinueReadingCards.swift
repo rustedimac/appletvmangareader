@@ -197,6 +197,8 @@ struct ContinueReadingCard: View {
             if let route { onResume(route) } else { onOpenSeries() }
         } label: {
             face(card, action: route == nil ? nil : card?.action)
+                // In the card button's own corners.
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
         .accessibilityLabel(accessibilityTitle(card))

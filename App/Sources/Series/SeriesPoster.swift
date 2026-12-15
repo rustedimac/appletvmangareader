@@ -751,6 +751,7 @@ struct SeeAllPosterTile: View {
                 .multilineTextAlignment(.center)
                 .frame(width: width, height: height)
                 .background(PosterPlaceholder.fill)
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
         .accessibilityLabel("See All \(title)")

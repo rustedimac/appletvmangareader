@@ -22,8 +22,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// The arrow shown for a moment when a book opens. Last of the shared
     /// rows, so the rows above keep their places.
     case directionCue
-    /// Touch screens: the narrow chapter progress line shown while the
-    /// controls are hidden (`ChapterProgressStrip`).
+    /// The narrow chapter progress line shown while the controls (Apple
+    /// TV: the page number and info) are hidden (`ChapterProgressStrip`).
     case progressStrip
     /// Touch screens only (`items(for:touch:)`).
     case tapZones
@@ -222,7 +222,7 @@ public enum ReaderMenuOptions {
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
-        items.append(.directionCue)
+        items += [.directionCue, .progressStrip]
         // Apple TV page timer: its border sits under the timer's speed,
         // after the rows above (they keep their places).
         if settings.mode == .paged { items.append(.pageTimerBorder) }
