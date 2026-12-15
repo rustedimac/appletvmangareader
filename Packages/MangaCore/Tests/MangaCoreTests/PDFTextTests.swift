@@ -204,6 +204,35 @@ final class PDFTextTests: XCTestCase {
         XCTAssertEqual(SFNTCmap.characters(byGlyph: Array(font.prefix(20))), [:])
     }
 
+    #if canImport(CoreText)
+    /// A composite font with no way back to characters in the file, whose
+    /// CIDs are the glyph ids of a font this machine has (how Apple's PDF
+    /// writer saves a stand-in font): read through the installed font.
+    func testInstalledFontGlyphs() {
+        let font = CTFontCreateWithName("Helvetica" as CFString, 12, nil)
+        let units = Array("Hi".utf16)
+        var glyphs = [CGGlyph](repeating: 0, count: units.count)
+        XCTAssertTrue(CTFontGetGlyphsForCharacters(font, units, &glyphs, units.count))
+        XCTAssertEqual(InstalledFontGlyphs.characters(postScriptName: "Helvetica")[UInt32(glyphs[0])], "H")
+        XCTAssertEqual(InstalledFontGlyphs.characters(postScriptName: "No-Such-Font-Here"), [:])
+        XCTAssertTrue(InstalledFontGlyphs.isAlias(0x2F00))
+        XCTAssertFalse(InstalledFontGlyphs.isAlias(0x4E00))
+
+        var pdf = PDFBuilder()
+        let cid = pdf.add("""
+        << /Type /Font /Subtype /CIDFontType0 /BaseFont /AAAAAB+Helvetica /DW 600
+           /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>
+        """)
+        let type0 = pdf.add("""
+        << /Type /Font /Subtype /Type0 /BaseFont /AAAAAB+Helvetica /Encoding /Identity-H
+           /DescendantFonts [\(cid) 0 R] >>
+        """)
+        let hex = glyphs.map { String(format: "%04X", $0) }.joined()
+        pdf.page("BT /C1 20 Tf 72 700 Td <\(hex)> Tj ET", resources: "/Font << /C1 \(type0) 0 R >>")
+        XCTAssertEqual(text(pdf), ["Hi"])
+    }
+    #endif
+
     func testGlyphNames() {
         XCTAssertEqual(PDFEncoding.character(forGlyph: "uni00E9"), "é")
         XCTAssertEqual(PDFEncoding.character(forGlyph: "u1F600"), "😀")

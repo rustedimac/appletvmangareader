@@ -1,6 +1,9 @@
 import Foundation
 #if canImport(CoreGraphics)
 import CoreGraphics
+#if canImport(CoreText)
+import CoreText
+#endif
 
 /// The words on a PDF's pages, for search in a PDF chapter. CoreGraphics
 /// has no text API on Apple TV (and PDFKit isn't there at all), so this
@@ -462,10 +465,55 @@ final class PDFFontMap {
             }
         }
         // Some writers leave ToUnicode out of a composite font and count on
-        // the font program's own cmap: read that instead.
+        // the font program's own cmap: read that instead. Apple's PDF writer
+        // saves a stand-in font (Japanese drawn in a Latin font) as a bare
+        // CFF with neither, its CIDs being the glyph ids of the font it
+        // names: read those through that font as installed here.
         if composite, identity, toUnicode.isEmpty, let cidFont {
             embedded = Self.embeddedCharacters(cidFont)
+            if embedded.isEmpty, Self.cidsAreGlyphs(cidFont), let name = Self.fontName(font, cidFont) {
+                embedded = InstalledFontGlyphs.characters(postScriptName: name)
+            }
         }
+    }
+
+    /// Whether a CIDFont's CIDs can be glyph ids of the font it names: a
+    /// CFF CIDFont (TrueType subsets may renumber their glyphs) with an
+    /// Identity ordering (not a character collection like Adobe-Japan1)
+    /// and no CIDToGIDMap stream.
+    static func cidsAreGlyphs(_ cidFont: CGPDFDictionaryRef) -> Bool {
+        var subtype: UnsafePointer<CChar>?
+        guard CGPDFDictionaryGetName(cidFont, "Subtype", &subtype), let subtype,
+              String(cString: subtype) == "CIDFontType0" else { return false }
+        var map: CGPDFStreamRef?
+        if CGPDFDictionaryGetStream(cidFont, "CIDToGIDMap", &map) { return false }
+        var info: CGPDFDictionaryRef?
+        var ordering: CGPDFStringRef?
+        if CGPDFDictionaryGetDictionary(cidFont, "CIDSystemInfo", &info), let info,
+           CGPDFDictionaryGetString(info, "Ordering", &ordering), let ordering,
+           let text = CGPDFStringCopyTextString(ordering) as String? {
+            return text == "Identity"
+        }
+        return true
+    }
+
+    /// The PostScript name a composite font was made from: the CIDFont's
+    /// BaseFont (else the Type0 font's), without a subset tag (`AAAAAC+`)
+    /// or an encoding suffix (`-Identity-H`).
+    static func fontName(_ font: CGPDFDictionaryRef, _ cidFont: CGPDFDictionaryRef) -> String? {
+        var raw: UnsafePointer<CChar>?
+        if !CGPDFDictionaryGetName(cidFont, "BaseFont", &raw) {
+            _ = CGPDFDictionaryGetName(font, "BaseFont", &raw)
+        }
+        guard let raw else { return nil }
+        var name = String(cString: raw)
+        if let plus = name.firstIndex(of: "+"), name.distance(from: name.startIndex, to: plus) == 6 {
+            name = String(name[name.index(after: plus)...])
+        }
+        for suffix in ["-Identity-H", "-Identity-V"] where name.hasSuffix(suffix) {
+            name = String(name.dropLast(suffix.count))
+        }
+        return name.isEmpty ? nil : name
     }
 
     /// Reads a Type0 font's encoding and widths; returns its CIDFont.
@@ -665,6 +713,74 @@ final class PDFFontMap {
 
     static func key(_ code: UInt32, length: Int) -> UInt64 {
         UInt64(length) << 32 | UInt64(code)
+    }
+}
+
+// MARK: - Installed fonts
+
+/// Glyph id → character of a font installed on this device, found by its
+/// PostScript name, for composite fonts whose CIDs are that font's glyph
+/// ids and whose file has no way back to characters. Nothing when the
+/// device doesn't have that exact font (no stand-in guesses). Kept per
+/// name for the app's life: a font's cmap doesn't change while it runs.
+enum InstalledFontGlyphs {
+    private final class Store {
+        let lock = NSLock()
+        var fonts: [String: [UInt32: String]] = [:]
+    }
+
+    private static let store = Store()
+
+    static func characters(postScriptName name: String) -> [UInt32: String] {
+        #if canImport(CoreText)
+        store.lock.lock()
+        let known = store.fonts[name]
+        store.lock.unlock()
+        if let known { return known }
+        let map = read(name)
+        store.lock.lock()
+        store.fonts[name] = map
+        store.lock.unlock()
+        return map
+        #else
+        return [:]
+        #endif
+    }
+
+    #if canImport(CoreText)
+    /// The Basic Multilingual Plane's characters the font has, each with
+    /// its glyph. Where several share a glyph, the lowest wins, but never
+    /// over a main character by one of its second spellings.
+    private static func read(_ name: String) -> [UInt32: String] {
+        let font = CTFontCreateWithName(name as CFString, 12, nil)
+        guard CTFontCopyPostScriptName(font) as String == name else { return [:] }
+        let set = CTFontCopyCharacterSet(font)
+        var units: [UniChar] = []
+        for v in UInt32(0x20)...UInt32(0xFFFF) where !(0xD800...0xDFFF).contains(v) {
+            if CFCharacterSetIsCharacterMember(set, UniChar(v)) { units.append(UniChar(v)) }
+        }
+        guard !units.isEmpty else { return [:] }
+        var glyphs = [CGGlyph](repeating: 0, count: units.count)
+        _ = CTFontGetGlyphsForCharacters(font, units, &glyphs, units.count)
+        var chosen: [UInt32: UInt32] = [:]
+        for (unit, glyph) in zip(units, glyphs) where glyph != 0 {
+            let value = UInt32(unit)
+            if let kept = chosen[UInt32(glyph)], !(isAlias(kept) && !isAlias(value)) { continue }
+            chosen[UInt32(glyph)] = value
+        }
+        var out: [UInt32: String] = [:]
+        for (glyph, value) in chosen {
+            if let scalar = Unicode.Scalar(value) { out[glyph] = String(Character(scalar)) }
+        }
+        return out
+    }
+    #endif
+
+    /// Kangxi and supplement radicals, squared words and compatibility
+    /// ideographs, which fonts often draw with the glyph of the character
+    /// they stand for (⼀ and 一).
+    static func isAlias(_ value: UInt32) -> Bool {
+        (0x2E80...0x2FDF).contains(value) || (0x3300...0x33FF).contains(value) || (0xF900...0xFAFF).contains(value)
     }
 }
 

@@ -418,8 +418,12 @@ words are read with CoreGraphics' content-stream scanner.
   glyph name in `PDFEncoding`), then the `-UCS2`/`-UTF16` Unicode CMaps.
   A composite `Identity-H`/`-V` font with no `ToUnicode` map is read
   through its embedded TrueType or OpenType program's own `cmap` table
-  (`SFNTCmap`, via `CIDToGIDMap`); a bare CFF program has none, so its
-  text can't be read. Widths from `Widths` or a composite font's `W`/`DW`, and vertical CMaps
+  (`SFNTCmap`, via `CIDToGIDMap`). A bare CFF program has no `cmap`:
+  when its CIDs are glyph ids (`Identity` ordering, no `CIDToGIDMap`
+  stream), as in the stand-in font Apple's PDF writer saves for Japanese
+  drawn in a Latin font, they're read through the font of the same
+  PostScript name installed on the device (`InstalledFontGlyphs`); a
+  device without that font can't read that text. Widths from `Widths` or a composite font's `W`/`DW`, and vertical CMaps
   (`-V`, `WMode 1`) advance down the column. Gaps wider than a fifth of the
   font size become spaces, a new line becomes a space (none between two
   Chinese or Japanese characters), a hyphen at a line's end joins the word,
