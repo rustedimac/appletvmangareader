@@ -21,6 +21,13 @@ Settings > History and Stats > Clear History & Stats.
   the screen margin line that the posters and row cards below start on.
   Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad, then the direction and Shuffle, which switches to Random with a new seed that keeps the order until the next press, as on a list's page; the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
+- iPhone and iPad: the sections are pages side by side. A swipe left or
+  right on the content follows the finger to the next or previous section,
+  and the open tab switches as the page passes halfway; a tapped tab turns
+  the pages too. On iPhone the tabs stay put above the pages (they used to
+  scroll away with the content); each page scrolls on its own, on its own
+  background. No row or poster in a section reacts to a sideways drag, so
+  the swipe takes nothing away. Apple TV keeps one page and the tabs.
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
   tests). Tests open a section with `-uiTestingTab favorites|lists|bookmarks`.
