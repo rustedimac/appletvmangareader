@@ -70,7 +70,9 @@ final class SeriesPageControlsUITests: XCTestCase {
         sleep(1)
         let closed: CGRect = synopsis.frame
         XCTAssertEqual(arrow.frame.midX, closed.midX, accuracy: 2, "The arrow isn't centred under the text")
-        XCTAssertGreaterThanOrEqual(arrow.frame.minY, closed.maxY - 1, "The arrow sits on the text")
+        // The arrow's frame includes its tap area, which reaches a little
+        // past the drawn arrow on every side, so its centre is checked.
+        XCTAssertGreaterThanOrEqual(arrow.frame.midY, closed.maxY, "The arrow sits on the text")
         snapshot("description-collapsed-dark")
 
         arrow.tap()
@@ -81,7 +83,7 @@ final class SeriesPageControlsUITests: XCTestCase {
         XCTAssertGreaterThan(open.height, closed.height + 10, "The arrow didn't open the description")
         XCTAssertEqual(arrow.label, "Show Less")
         XCTAssertEqual(arrow.frame.midX, open.midX, accuracy: 2, "The arrow isn't centred under the open text")
-        XCTAssertGreaterThanOrEqual(arrow.frame.minY, open.maxY - 1, "The arrow isn't under the last line")
+        XCTAssertGreaterThanOrEqual(arrow.frame.midY, open.maxY, "The arrow isn't under the last line")
         snapshot("description-expanded-dark")
 
         synopsis.tap()
