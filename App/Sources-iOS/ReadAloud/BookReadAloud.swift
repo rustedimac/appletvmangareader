@@ -364,6 +364,14 @@ final class BookReadAloud: ReadAloudPlaying {
         follow(word: start..<(start + length))
     }
 
+    /// A reader opened on the book being read (closed and opened again
+    /// while it reads, or while paused): it follows the sentence again.
+    func readerOpened(_ session: BookReaderSession) {
+        guard let book, session.chapter.id == book.chapter.id, session.series.ref == book.series.ref else { return }
+        reader = session
+        if speaking { follow() }
+    }
+
     /// The reader closed: reading goes on without it.
     func readerClosed(_ session: BookReaderSession) {
         if reader === session { reader = nil }

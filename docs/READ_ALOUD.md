@@ -20,10 +20,10 @@ voice per language and one speaking rate and highlight for the whole app.
 - **Speaking Rate:** Look Up's rate (the same setting).
 - **Highlight** (`ReadAloudHighlight`): Sentences (the default), Words, or
   Words and Sentences. Words come from the synthesizer's
-  `willSpeakRangeOfSpeechString` and are marked inside the sentence with
-  `::highlight(ato-word)`, a stronger violet drawn over the sentence's; the
-  reader turns to the word's page, so a sentence over a page break turns
-  with the voice.
+  `willSpeakRangeOfSpeechString` and are marked inside the sentence in a
+  stronger violet; the reader turns to the word's page, so a sentence over
+  a page break turns with the voice. A page turned by hand stays until the
+  next sentence (words don't pull it back).
 - A change applies from the next sentence (or word).
 
 ## Where it starts and stops
@@ -89,9 +89,14 @@ each sentence is found again on the page as "the n-th time this text appears,
 spaces left out", because the book's markup spaces and breaks lines where the
 parsed text doesn't, and the page holds a little the parsed text leaves out
 (pop-up notes), so counted offsets would drift. The sentence is marked with
-the CSS Custom Highlight API (`::highlight(ato-read)`: the brand violet, see
-through, so the text keeps its colour) and the reader turns to the page it
-starts on, in another section too. Readings in `rt` are skipped, as in search.
+see-through boxes in the brand violet over its line pieces
+(`range.getClientRects()`), in a layer outside the book's columns
+(`#ato-read-layer`, blended so the text keeps its colour), and the reader
+turns to the page it starts on, in another section too. Not CSS highlights:
+WebKit left bits of a removed highlight painted across column breaks. The
+layer is removed before each layout measures the page strip. A reader
+opened again while Read Aloud reads (or is paused) picks the sentence up
+again (`readerOpened`). Readings in `rt` are skipped, as in search.
 While it reads, a page turned by hand is turned back to the sentence at the
 next sentence. Pages are always cut left to right along the strip (the
 writing mode is forced horizontal), right-to-left books included, so finding
