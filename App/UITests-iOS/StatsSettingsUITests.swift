@@ -37,6 +37,23 @@ final class StatsSettingsUITests: XCTestCase {
         if inBar.exists { inBar.tap() } else if button.exists { button.tap() } else { cell.tap() }
     }
 
+    /// FAV-19: tapping a Stats tile shows how it is counted.
+    func testATileExplainsItself() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        let today = element("stats.today")
+        XCTAssertTrue(today.waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        today.tap()
+        let note = element("stats.note")
+        XCTAssertTrue(note.waitForExistence(slow: 5), "No explanation after tapping Today:\n\(app.debugDescription)")
+        XCTAssertTrue(note.label.contains("today"), "Not Today's explanation: \(note.label)")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-tile-note"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testShowStatsOffRemovesTheStatsSection() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "settings"]

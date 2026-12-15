@@ -217,7 +217,7 @@ struct StatsSection: View {
                                      alignment: .leading)],
                   alignment: .leading, spacing: StatsMetrics.gap) {
             ForEach(tiles, id: \.id) { tile in
-                StatTile(value: tile.value, label: tile.label)
+                StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id))
                     .accessibilityIdentifier("\(prefix).\(tile.id)")
             }
         }
@@ -349,11 +349,50 @@ private extension String {
 }
 
 /// One number on Collection > Stats: the value large, its label under it.
+/// On iPhone and iPad a tile with a `note` has a small info mark and shows
+/// the note when tapped; Apple TV's tiles are plain.
 private struct StatTile: View {
     let value: String
     let label: String
+    var note: String?
+    #if os(iOS)
+    @State private var showsNote = false
+    #endif
 
     var body: some View {
+        #if os(iOS)
+        if let note {
+            Button {
+                showsNote = true
+            } label: {
+                card.overlay(alignment: .topTrailing) {
+                    Image(panelName: "info.circle")
+                        .font(AppFont.ui(.footnote))
+                        .foregroundStyle(.tertiary)
+                        .padding(Space.xs)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(note)
+            .popover(isPresented: $showsNote) {
+                Text(note)
+                    .font(AppFont.ui(.callout))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 280, alignment: .leading)
+                    .padding(Space.m)
+                    .presentationCompactAdaptation(.popover)
+                    .accessibilityIdentifier("stats.note")
+            }
+        } else {
+            card
+        }
+        #else
+        card
+        #endif
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(value)
                 .font(AppFont.numbers(.title2, weight: .semibold))
