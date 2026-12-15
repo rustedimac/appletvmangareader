@@ -23,8 +23,8 @@ public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
         case .titleAscending: return "Title A–Z"
         case .titleDescending: return "Title Z–A"
         case .authorAscending: return "Author A–Z"
-        case .recentlyAdded: return "Recently Added"
-        case .recentlyUpdated: return "Recently Updated"
+        case .recentlyAdded: return "Newly Added"
+        case .recentlyUpdated: return "Newly Updated"
         case .recentlyRead: return "Recently Read"
         case .random: return "Random"
         }
@@ -62,6 +62,19 @@ public enum GridDensity: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 
     public var isList: Bool { self == .list }
+
+    /// The choices of Customize Home's Poster Size (John, 2026-12-08:
+    /// "Normal/Large. I don't think we need posters smaller than it
+    /// already is"). List is a library's own layout or See All's switch.
+    public static let posterSizes: [GridDensity] = [.standard, .large]
+
+    /// The name in Poster Size: Normal or Large. List never shows there.
+    public var sizeTitle: String {
+        switch self {
+        case .list, .standard: return "Normal"
+        case .large: return "Large"
+        }
+    }
 
     /// Accepts the old "compact" value as `.list`; other unknown values
     /// throw, so the tolerant decoders fall back to the default.
@@ -131,10 +144,10 @@ public enum LibraryReadingStyle: String, Codable, CaseIterable, Sendable, Identi
 
 /// Which way a poster grid fills.
 public enum GridOrder: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// Right to left when the library reads right to left.
-    case automatic
     case leftToRight
     case rightToLeft
+    /// Right to left when the library reads right to left.
+    case automatic
 
     public var id: String { rawValue }
 
@@ -195,12 +208,12 @@ public struct LibraryOptions: Codable, Hashable, Sendable {
     /// The effective filter (`.empty` when unset and not resolved).
     public var activeFilter: LibraryFilter { filter ?? .empty }
 
-    /// Whether the grid fills right to left: when asked to, or
-    /// automatically when the library reads right to left. A library on My
-    /// Default reads the way the profile default does (`defaultDirection`),
-    /// so "Match Reading" follows it (overlap audit O-21).
+    /// Whether the grid fills right to left: when asked to, or with Match
+    /// Reading when the library reads right to left. Unset is Left to Right.
+    /// A library on My Default reads the way the profile default does
+    /// (`defaultDirection`), so "Match Reading" follows it (overlap audit O-21).
     public func gridIsRightToLeft(defaultDirection: ReadingDirection) -> Bool {
-        switch gridOrder ?? .automatic {
+        switch gridOrder ?? LibraryDefaults.default.gridOrder {
         case .automatic:
             switch readingStyle {
             case .rightToLeft?: return true

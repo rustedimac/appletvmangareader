@@ -3,12 +3,12 @@ import PackageDescription
 
 let package = Package(
     name: "MangaCore",
-    platforms: [.tvOS(.v17), .macOS(.v14), .iOS(.v17)],
+    platforms: [.tvOS("26.0"), .macOS(.v14), .iOS("26.0")],
     products: [
         .library(name: "MangaCore", targets: ["MangaCore"]),
     ],
     targets: [
-        // libarchive 3.7.7 (BSD 2-clause, Sources/CArchive/COPYING), cut
+        // libarchive 3.8.1 (BSD 2-clause, Sources/CArchive/COPYING), cut
         // down to its RAR, RAR5, ZIP and 7z readers for CBR/RAR and CB7 comics
         // (docs/FOLDERS.md). Configuration: Sources/CArchive/config.h.
         // liblzma from XZ Utils 5.8.5 (0BSD, Sources/CLZMA/COPYING.0BSD),

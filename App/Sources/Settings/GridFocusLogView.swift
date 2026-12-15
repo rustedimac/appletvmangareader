@@ -42,7 +42,7 @@ struct GridFocusLogView: View {
                         Text(GridFocusLogText.line(event))
                             .font(TextStyle.detail)
                             .monospacedDigit()
-                            .foregroundStyle(isStall(event) ? Color.red : Color.primary)
+                            .foregroundStyle(isStall(event) ? AppColor.errorText : Color.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityIdentifier("gridFocusLog.event.\(event.id)")
                     }

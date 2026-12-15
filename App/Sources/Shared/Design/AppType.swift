@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The app's typefaces on iPhone and iPad (docs/DESIGN_GUIDE.md
+/// The app's typefaces on every platform (docs/DESIGN_GUIDE.md
 /// "Typefaces"). The fonts are bundled in `App/Fonts/` and registered by
-/// the iOS Info.plist (`UIAppFonts`):
+/// each app's Info.plist (`UIAppFonts`):
 ///
 /// - **Pretendard**: the whole UI, Latin and Korean.
 /// - **Zen Kaku Gothic New**: the UI when the app runs in Japanese, so
@@ -18,10 +18,8 @@ import SwiftUI
 /// weight, so pass `weight:` instead. Numbers that change while you watch
 /// (counters, percentages, times), the tab bar's labels and the A-Z index
 /// stay in the system font: `numbers(_:weight:)` gives SF with
-/// monospaced digits.
-///
-/// Apple TV keeps the system font for now (its own look job wires these
-/// in), so every function here returns the system style on tvOS.
+/// monospaced digits. On Apple TV each style takes the system's own size
+/// and weight for that style (29 pt Medium body and so on).
 enum AppFont {
     /// A bundled family.
     enum Family {
@@ -38,14 +36,11 @@ enum AppFont {
     }()
 
     /// UI text in `style`, scaled with Dynamic Type. `weight` defaults to
-    /// the style's own (semibold for `.headline`, regular otherwise).
+    /// the style's own (semibold for `.headline`, regular otherwise; on
+    /// Apple TV the system's weight for the style).
     static func ui(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font {
-        #if os(iOS)
         let weight = weight ?? defaultWeight(style)
         return .custom(faceName(uiFamily, weight), size: pointSize(style), relativeTo: style)
-        #else
-        return .system(style, weight: weight)
-        #endif
     }
 
     /// A page or section title: DM Serif Display, or the UI font semibold
@@ -57,11 +52,7 @@ enum AppFont {
 
     /// DM Serif Display in `style` for a title known to be Latin text.
     static func brandTitle(_ style: Font.TextStyle) -> Font {
-        #if os(iOS)
-        return .custom(faceName(.dmSerifDisplay, .regular), size: pointSize(style), relativeTo: style)
-        #else
-        return .system(style, weight: .bold)
-        #endif
+        .custom(faceName(.dmSerifDisplay, .regular), size: pointSize(style), relativeTo: style)
     }
 
     /// Numbers that change in place (counters, percentages, times): the
@@ -117,7 +108,6 @@ enum AppFont {
         "DMSerifDisplay-Regular",
     ]
 
-    #if os(iOS)
     /// Debug builds stop at launch when a bundled face didn't register
     /// (a font file missing from App/Fonts or UIAppFonts), instead of
     /// quietly drawing the system font.
@@ -127,7 +117,6 @@ enum AppFont {
         assert(missing.isEmpty, "Fonts not registered (App/Fonts, UIAppFonts): \(missing)")
         #endif
     }
-    #endif
 
     private static func weightStep(_ weight: Font.Weight) -> Int {
         switch weight {
@@ -144,12 +133,45 @@ enum AppFont {
     }
 
     private static func defaultWeight(_ style: Font.TextStyle) -> Font.Weight {
+        #if os(tvOS)
+        // The system's weight for the style (Medium for most on Apple TV).
+        let traits = UIFont.preferredFont(forTextStyle: tvStyle(style)).fontDescriptor
+            .object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
+        let raw = traits?[.weight] as? CGFloat ?? 0
+        return raw >= UIFont.Weight.bold.rawValue ? .bold
+            : raw >= UIFont.Weight.semibold.rawValue ? .semibold
+            : raw >= UIFont.Weight.medium.rawValue ? .medium : .regular
+        #else
         style == .headline ? .semibold : .regular
+        #endif
     }
 
+    #if os(tvOS)
+    /// UIKit's style for `style`; Apple TV has no large title, so it takes
+    /// title 1, the largest.
+    private static func tvStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
+        switch style {
+        case .largeTitle, .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .subheadline: .subheadline
+        case .callout: .callout
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        default: .body
+        }
+    }
+    #endif
+
     /// The system's point size for `style` at the default (Large) text
-    /// size on iPhone and iPad; `relativeTo:` scales it from there.
+    /// size on iPhone and iPad; `relativeTo:` scales it from there. Apple
+    /// TV has one size per style, read from the system.
     static func pointSize(_ style: Font.TextStyle) -> CGFloat {
+        #if os(tvOS)
+        return UIFont.preferredFont(forTextStyle: tvStyle(style)).pointSize
+        #else
         switch style {
         case .largeTitle: 34
         case .title: 28
@@ -163,5 +185,6 @@ enum AppFont {
         case .caption2: 11
         default: 17
         }
+        #endif
     }
 }

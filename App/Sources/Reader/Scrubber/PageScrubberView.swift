@@ -12,32 +12,12 @@ import MangaCore
 /// to the reader options when it was opened from them). Held (John,
 /// 2026-12-08; MangaCore `ScrubberHold`): up or down keeps jumping 10
 /// pages, faster after 3 seconds; left or right moves page by page and
-/// after 3 seconds skips 10 pages at a time. Moving left and right plays
-/// one sound each way (`FocusSounds`).
+/// after 3 seconds skips 10 pages at a time. Moves play the system's own
+/// focus sound; the app adds no sounds of its own (John, 2026-12-13).
 ///
 /// Thumbnails come from the same image pipeline as the pages, decoded
 /// small, and only for the part of the strip that's on screen.
 struct PageScrubberView: View {
-    let session: ReaderSession
-
-    @Environment(\.imagePipeline) private var pipeline
-
-    static let thumbnailHeight: CGFloat = 240
-
-    var body: some View {
-        #if os(tvOS)
-        // Its own hosting controller, for the sound of each move.
-        DirectionalFocusSounds(content: PageScrubberStrip(session: session)
-            .environment(\.imagePipeline, pipeline))
-            .ignoresSafeArea()
-        #else
-        PageScrubberStrip(session: session)
-        #endif
-    }
-}
-
-/// The scrubber's panel (`PageScrubberView`).
-private struct PageScrubberStrip: View {
     let session: ReaderSession
 
     @Environment(\.imagePipeline) private var pipeline
@@ -46,7 +26,7 @@ private struct PageScrubberStrip: View {
     /// The page the progress bar and label follow (the focused one).
     @State private var shownPage: Int = 0
 
-    private static let thumbnailHeight = PageScrubberView.thumbnailHeight
+    static let thumbnailHeight: CGFloat = 240
 
     private var direction: ReadingDirection { session.settings.direction }
     private var pageCount: Int { session.pageCount }
@@ -56,7 +36,7 @@ private struct PageScrubberStrip: View {
             Spacer(minLength: 0)
             panel
                 .frame(maxWidth: .infinity)
-                .glassChromePanel(fallback: .thickMaterial)
+                .glassChromePanel()
         }
         .ignoresSafeArea()
         .tvFocusSection()

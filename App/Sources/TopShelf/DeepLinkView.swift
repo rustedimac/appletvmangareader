@@ -11,6 +11,21 @@ struct DeepLinkRoute: Identifiable {
     /// Another profile than the one on screen: the link asks before
     /// switching to it (`DeepLinkGate`).
     var confirming: UUID? = nil
+    /// iPhone/iPad: the On Deck bar this reader zooms out of (and back
+    /// into on close), as Music's player does from its mini player: the
+    /// bar's id for the system zoom transition (`OnDeckZoom`). Nil: the
+    /// usual slide up.
+    var zoomSource: String? = nil
+}
+
+extension EnvironmentValues {
+    /// iPhone/iPad: this reader zoomed out of the On Deck bar, so closing
+    /// it into On Deck zooms it back into the bar (`OnDeckZoom`): a swipe
+    /// to close then hands over to the zoom from where the finger left it.
+    @Entry var readerZoomsIntoOnDeck = false
+    /// Called once the reader shows its first page (or can't): the On Deck
+    /// zoom's picture over the loading screen lifts then (`OnDeckZoom`).
+    @Entry var readerShowedPage: (() -> Void)? = nil
 }
 
 extension AppModel {
@@ -156,6 +171,33 @@ private extension View {
     }
 }
 
+/// The ground of a reading link's loading and error pages: the page color
+/// and bar scheme the reader will open with (the series' Background, with
+/// Automatic resolved against the app's look), so the reader takes over
+/// with no change of color.
+private struct ReadLinkGround: ViewModifier {
+    let ref: SeriesRef
+
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        Ground(background: model.readerSettings(for: ref).background, content: content)
+            .readerKnowsAppLook()
+    }
+
+    private struct Ground: View {
+        let background: ReaderBackground
+        let content: Content
+        @Environment(\.appIsDark) private var appIsDark
+
+        var body: some View {
+            content
+                .background { background.color(appIsDark: appIsDark).ignoresSafeArea() }
+                .readerChrome(light: background.resolved(appIsDark: appIsDark) == .white)
+        }
+    }
+}
+
 /// Loads the series behind a link, then shows its detail page or opens the
 /// reader on the linked chapter. Menu goes back to where the app was.
 struct DeepLinkView: View {
@@ -163,6 +205,7 @@ struct DeepLinkView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.readerShowedPage) private var showedPage
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
     /// The series page's own stack (a tag's series, a series from there).
@@ -173,19 +216,36 @@ struct DeepLinkView: View {
             if let detail {
                 content(detail)
             } else if let errorMessage {
-                BrowseMessage(title: "Couldn't open this series", message: errorMessage,
-                              systemImage: "exclamationmark.triangle") { Task { await load() } }
+                let message = BrowseMessage(title: "Couldn't open this series", message: errorMessage,
+                                            systemImage: "exclamationmark.triangle") { Task { await load() } }
                     .modalExit(identifier: "deepLink.close") { dismiss() }
+                if case .read = link {
+                    // The reader's cover is clear (the reader draws its own
+                    // page), so the error page needs its own ground too.
+                    message.modifier(ReadLinkGround(ref: link.ref))
+                } else {
+                    message
+                }
+            } else if case .read = link {
+                // The reader's own page color and bars from the first
+                // frame: on the system background it flashed white first.
+                loading.modifier(ReadLinkGround(ref: link.ref))
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityIdentifier("deepLink.loading")
-                    .modalExit(identifier: "deepLink.close") { dismiss() }
+                loading
             }
         }
         // No accessibilityIdentifier on this Group: it would land on each
         // child and replace theirs (the reader's "reader.paged").
         .task { await load() }
+        // The error shows from under the On Deck zoom's picture.
+        .onChange(of: errorMessage != nil) { _, failed in if failed { showedPage?() } }
+    }
+
+    private var loading: some View {
+        ProgressView()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("deepLink.loading")
+            .modalExit(identifier: "deepLink.close") { dismiss() }
     }
 
     @ViewBuilder
@@ -226,9 +286,8 @@ struct DeepLinkView: View {
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
                    startPage: chapter.id == chapterID ? page : nil)
-            // Always dark, like ReaderHost, without flipping the screen
-            // behind the cover.
-            .readerDarkAppearance()
+            // Like ReaderHost: the reader's bars follow the page.
+            .readerKnowsAppLook()
     }
 
     /// The server's summary, with the library id and cover the profile

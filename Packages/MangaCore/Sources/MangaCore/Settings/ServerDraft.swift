@@ -54,6 +54,9 @@ public struct ServerDraft: Equatable, Sendable {
     public var komgaMethod: SignInMethod
     /// The profile's saved login when editing. An untouched form keeps it.
     public var existing: ServerCredential?
+    /// The saved server's address when editing: the saved login is kept
+    /// only while the form still points there.
+    public var existingAddress: URL?
 
     public init(kind: ServerKind = .kavita, name: String = "", address: String = "", apiKey: String = "",
                 username: String = "", password: String = "", syncProgress: Bool = true,
@@ -84,6 +87,7 @@ public struct ServerDraft: Equatable, Sendable {
                   kavitaMethod: kavitaByPassword ? .password : .apiKey,
                   komgaMethod: komgaByPassword ? .password : .apiKey, existing: credential,
                   alternateAddresses: config.alternateURLs.map(\.absoluteString))
+        existingAddress = config.baseURL
     }
 
     /// The person picked another server type in the form: start that type
@@ -169,6 +173,9 @@ public struct ServerDraft: Equatable, Sendable {
     /// Editing a Kavita password login without typing a new password.
     public var keepsExistingLogin: Bool {
         guard usesKavitaPassword, password.isEmpty, let existing, existing.apiKey?.isEmpty == false else { return false }
+        // Another address (typed, or sent from a phone) never gets the saved
+        // key: it would go to whoever runs that address during the test.
+        if let existingAddress, resolvedURL.map({ SyncRemap.sameAddress($0, existingAddress) }) != true { return false }
         let typed = username.trimmingCharacters(in: .whitespacesAndNewlines)
         return typed.isEmpty || typed.caseInsensitiveCompare(existing.username ?? "") == .orderedSame
     }
@@ -286,8 +293,20 @@ public struct ServerDraft: Equatable, Sendable {
     }
 
     /// The login to save. Nil for a Kavita password login that still has
-    /// to sign in (`needsKavitaSignIn`).
+    /// to sign in (`needsKavitaSignIn`). When the address moved, a saved
+    /// key or password the form still holds unchanged is dropped: it would
+    /// go to whoever runs the new address during the test. Typing it again
+    /// sends it.
     public var credential: ServerCredential? {
+        guard let login = formCredential else { return nil }
+        guard let existing, let existingAddress,
+              resolvedURL.map({ SyncRemap.sameAddress($0, existingAddress) }) != true else { return login }
+        let keepsKey = login.apiKey?.isEmpty == false && login.apiKey == existing.apiKey
+        let keepsPassword = login.password?.isEmpty == false && login.password == existing.password
+        return keepsKey || keepsPassword ? nil : login
+    }
+
+    private var formCredential: ServerCredential? {
         switch kind {
         case .kavita:
             if usesKavitaPassword { return keepsExistingLogin ? existing : nil }
@@ -344,6 +363,22 @@ public extension AppState {
     /// Profiles that write their reading progress to a server.
     func profilesSyncing(to server: UUID) -> [Profile] {
         profiles.filter { serverSettings(profile: $0.id, server: server).syncProgressToServer }
+    }
+
+    /// The one profile whose progress syncs with a server that keeps a
+    /// single progress for everyone (Suwayomi); the first in profile order
+    /// if several still do.
+    func progressOwner(of server: UUID) -> UUID? { profilesSyncing(to: server).first?.id }
+
+    /// Makes `owner` the only profile syncing progress with `server`, or
+    /// none with nil. The others keep their progress in the app.
+    mutating func setProgressOwner(_ owner: UUID?, server: UUID) {
+        for profile in profiles {
+            var settings = serverSettings(profile: profile.id, server: server)
+            guard settings.syncProgressToServer != (profile.id == owner) else { continue }
+            settings.syncProgressToServer = profile.id == owner
+            setServerSettings(settings, profile: profile.id, server: server)
+        }
     }
 
     /// A name for a new profile that isn't taken yet: "Profile 2", "Profile 3"...

@@ -48,14 +48,6 @@ def main():
             return 1
         print(c[-1][1]["udid"])
         return 0
-    if not tv and not mac and ver(sdk)[0] < 27:
-        # An older Xcode on GitHub: the image's iOS 18 simulators.
-        c = [(r, x) for r, v in devs.items() if "iOS-18" in r for x in v if x["name"].startswith(kind)]
-        c.sort(key=lambda t: (t[0], "Pro" in t[1]["name"], t[1]["name"]))
-        if not c:
-            return 1
-        print(c[-1][1]["udid"])
-        return 0
     rts = [r for r in json.loads(sh("list", "runtimes", plat, "-j"))["runtimes"]
            if r["isAvailable"] and ver(r["version"]) <= ver(sdk)]
     if not rts:

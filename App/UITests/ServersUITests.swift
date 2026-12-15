@@ -89,7 +89,9 @@ final class ServersUITests: XCTestCase {
 
         select(app.element("settings.server.Test Suwayomi"))
         XCTAssertTrue(app.element("serverEditor.username").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.element("serverEditor.sync").exists)
+        // One progress per Suwayomi server: one profile owns it (a picker).
+        XCTAssertTrue(app.element("serverEditor.syncOwner").exists)
+        XCTAssertFalse(app.element("serverEditor.sync").exists)
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
         XCTAssertTrue(focus(app.element("serverEditor.remove"), maxPresses: 22))
         XCUIRemote.shared.press(.select)

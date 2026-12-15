@@ -22,6 +22,9 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// The arrow shown for a moment when a book opens. Last of the shared
     /// rows, so the rows above keep their places.
     case directionCue
+    /// The narrow chapter progress line shown while the controls (Apple
+    /// TV: the page number and info) are hidden (`ChapterProgressStrip`).
+    case progressStrip
     /// Touch screens only (`items(for:touch:)`).
     case tapZones
     case tapZoneInvert
@@ -59,6 +62,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .webtoonWidth: return "Column Width"
         case .autoScroll: return "Auto-Scroll"
         case .directionCue: return "Direction Arrow"
+        case .progressStrip: return "Chapter Progress Bar"
         case .tapZones: return "Tap Zones"
         case .tapZoneInvert: return "Invert Tap Zones"
         case .brightnessSlide: return "Slide for Brightness"
@@ -97,6 +101,7 @@ public extension ReaderMenuItem {
         case .webtoonWidth: return settings.webtoonWidth != defaults.webtoonWidth
         case .autoScroll: return false
         case .directionCue: return settings.showsDirectionCue != defaults.showsDirectionCue
+        case .progressStrip: return settings.showsProgressStrip != defaults.showsProgressStrip
         case .tapZones: return settings.tapZones != defaults.tapZones
         case .tapZoneInvert: return settings.tapZoneInvert != defaults.tapZoneInvert
         case .brightnessSlide: return settings.brightnessSlide != defaults.brightnessSlide
@@ -217,7 +222,7 @@ public enum ReaderMenuOptions {
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
-        items.append(.directionCue)
+        items += [.directionCue, .progressStrip]
         // Apple TV page timer: its border sits under the timer's speed,
         // after the rows above (they keep their places).
         if settings.mode == .paged { items.append(.pageTimerBorder) }
@@ -271,7 +276,8 @@ public enum ReaderMenuOptions {
         case .webtoon:
             vertical += [.webtoonWidth, .autoScroll]
         }
-        display += [.background, .directionCue, .orientationLock]
+        // The progress bar sits with the other things shown over the page.
+        display += [.background, .directionCue, .progressStrip, .orientationLock]
         return [TouchSection(section: .reading, items: reading),
                 TouchSection(section: .pages, items: pages),
                 TouchSection(section: .display, items: display),

@@ -1,9 +1,15 @@
 import SwiftUI
 
-/// Long text (a series synopsis) cut to a few lines, the last one fading
-/// out, with a chevron under it that opens the rest, like Suwayomi's web
-/// UI (John, 2026-11-29). Tapping the text does the same. Text that fits
-/// shows whole, with no chevron.
+/// Long text (a series synopsis) cut to a few lines, with a way to open
+/// the rest: on iPhone and iPad a down arrow centered in the half-shown
+/// last line, on Apple TV a "More" line under it. Tapping the text does the
+/// same. Text that fits shows whole.
+///
+/// Collapsed, it is the whole text laid out at full length and cut off,
+/// never text truncated to a line limit: truncation re-wraps the last line,
+/// so its last word jumped to the next line on opening (John, 2026-12-08 on
+/// Apple TV, 2026-12-14 on iPhone). Cut this way, opening only reveals the
+/// lines underneath.
 struct ExpandableText: View {
     let text: String
     var collapsedLines = 2
@@ -14,9 +20,14 @@ struct ExpandableText: View {
     @State private var collapsedHeight: CGFloat = 0
     #if os(tvOS)
     @FocusState private var isFocused: Bool
+    #else
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
     private var truncates: Bool { fullHeight > collapsedHeight + 1 }
+
+    /// One line's height at this font, from the collapsed measurement.
+    private var lineHeight: CGFloat { collapsedHeight / CGFloat(max(1, collapsedLines)) }
 
     var body: some View {
         #if os(tvOS)
@@ -31,11 +42,8 @@ struct ExpandableText: View {
     /// on its own), with "More" under the faded line; a click opens the rest
     /// in place and "Less" closes it. Text that fits stays plain text.
     ///
-    /// Collapsed, it is the whole text laid out at full length and cut off
-    /// below the last collapsed line, not text truncated to that many lines:
-    /// truncation broke the last line mid-word ("monsters a…") and the word
-    /// then jumped to the next line on More (John, 2026-12-08). Cut this
-    /// way, More only reveals the lines underneath. It opens and closes at
+    /// Collapsed, the text is cut off below the last collapsed line
+    /// (truncation broke it mid-word, "monsters a…"). It opens and closes at
     /// once, without animation: the chapter list below is lazy, and under an
     /// animation it dropped rows before they left the screen and redrew
     /// them on the way back.
@@ -71,30 +79,66 @@ struct ExpandableText: View {
     }
     #endif
 
+    #if !os(tvOS)
+    /// iPhone and iPad (John, 2026-12-14): collapsed, the last line shows
+    /// only its top half, fading out, and a down arrow in the tint sits
+    /// centered where its lower half would be, so the block keeps the
+    /// collapsed lines' height. Opened, the rest shows in place and the
+    /// arrow turns up, in the same half-line band under the last line. The
+    /// whole block takes the tap.
+    @ViewBuilder
     private var touchBody: some View {
-        VStack(spacing: 0) {
-            Text(text)
-                .lineLimit(expanded ? nil : collapsedLines) // full-text: ExpandableText
-                .frame(maxWidth: .infinity, alignment: .leading)
+        if truncates {
+            // VoiceOver's element is a clear block the size of what shows,
+            // with the text drawn over it: an element built on the text
+            // itself took the whole laid-out text's frame, past the cut and
+            // over the Chapters line. The arrow below has its own element.
+            Rectangle()
+                .fill(.clear)
+                .frame(maxWidth: .infinity)
+                .frame(height: expanded ? fullHeight : max(0, collapsedHeight - lineHeight / 2))
+                .accessibilityElement()
+                .accessibilityLabel(text)
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityValue(expanded ? "expanded" : "collapsed")
+                .accessibilityIdentifier(identifier)
+                .overlay(alignment: .top) {
+                    Text(text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityHidden(true)
+                }
+                .clipped()
                 .mask { fade }
                 .background { measurements }
+                .padding(.bottom, lineHeight / 2)
+                .overlay(alignment: .bottom) { arrow }
+                .contentShape(Rectangle())
+                .onTapGesture(perform: toggle)
+        } else {
+            Text(text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background { measurements }
                 .accessibilityIdentifier(identifier)
-            if truncates {
-                Button(action: toggle) {
-                    Image(panelName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.callout.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: Size.minTarget)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(expanded ? "Show Less" : "Show More")
-                .accessibilityIdentifier("\(identifier).more")
-            }
         }
-        .contentShape(Rectangle())
-        .onTapGesture { if truncates { toggle() } }
     }
+
+    /// The down arrow (up once open), centered in the half line under the
+    /// text, its target reaching past it.
+    private var arrow: some View {
+        Button(action: toggle) {
+            Image(panelName: "chevron.down")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.tint)
+                .rotationEffect(.degrees(expanded ? 180 : 0))
+                .frame(width: Size.minTarget, height: lineHeight / 2)
+                .contentShape(Rectangle().inset(by: -Space.m))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(expanded ? "Show Less" : "Show More")
+        .accessibilityIdentifier("\(identifier).more")
+    }
+    #endif
 
     private func toggle() {
         #if os(tvOS)
@@ -104,26 +148,41 @@ struct ExpandableText: View {
         // 2026-12-08).
         DispatchQueue.main.async { isFocused = true }
         #else
-        withAnimation(.easeInOut(duration: 0.25)) { expanded.toggle() }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { expanded.toggle() }
         #endif
     }
 
     /// The last collapsed line fades out, so it reads as "there's more"
-    /// rather than an ellipsis cut mid-word.
+    /// rather than an ellipsis cut mid-word: on Apple TV the whole line, on
+    /// iPhone and iPad the half of it that shows.
     @ViewBuilder
     private var fade: some View {
         if truncates, !expanded {
+            #if os(tvOS)
             let solid = 1 - 1 / Double(max(1, collapsedLines))
             LinearGradient(stops: [.init(color: .black, location: 0),
                                    .init(color: .black, location: solid),
                                    .init(color: .black.opacity(0.15), location: 1)],
                            startPoint: .top, endPoint: .bottom)
+            #else
+            // In points, not fractions, so it stays put while the height
+            // animates on closing.
+            VStack(spacing: 0) {
+                Rectangle()
+                    .frame(height: max(0, collapsedHeight - lineHeight))
+                LinearGradient(colors: [.black, .black.opacity(0.15)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: lineHeight / 2)
+                Color.clear
+            }
+            #endif
         } else {
             Rectangle()
         }
     }
 
-    /// The text's whole height and its collapsed height at this width.
+    /// The text's whole height and its height cut to `collapsedLines` at
+    /// this width, so the arrow (or More) appears only when it opens lines
+    /// that are hidden.
     private var measurements: some View {
         ZStack {
             Text(text)

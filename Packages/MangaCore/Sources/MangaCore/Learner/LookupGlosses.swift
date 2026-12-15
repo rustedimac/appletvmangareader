@@ -2,7 +2,9 @@ import Foundation
 
 // Meanings in other languages (docs/LOOKUP.md, "Target language"). JMdict
 // carries meanings in Dutch, French, German, Hungarian, Russian, Slovenian,
-// Spanish and Swedish next to English, for fewer words. Each language is a
+// Spanish and Swedish next to English, for fewer words; Korean comes from
+// the Basic Korean Dictionary (KRDict) read the other way round: one sense
+// per Korean word, KRDict's Korean explanations as its notes. Each language is a
 // small optional download of its own (`learner-gloss-<code>.sqlite.gz`,
 // built by tools/learner-dict/build.py --gloss-langs), so nobody downloads
 // languages they don't read.

@@ -23,8 +23,13 @@ import MangaCore
 /// - `-uiTestingNavigationResetDelay 2`: tabs return to their top screen
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
-/// - `-posterServerLabel onCover|off`: where posters name their server.
+/// - `-posterServerLabel off`: posters don't name their server (Under
+///   Title is the default; the old `onCover` reads as Under Title).
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-demoGoals`: a daily goal of 30 minutes and a yearly goal of 500
+///   chapters for the active profile.
+/// - `-demoPickUpAgain`: two demo series left 70 and 100 days ago, for
+///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
 ///   (series open in the vertical reader).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
@@ -34,8 +39,19 @@ import MangaCore
 /// - `-welcome`: let the first-run welcome show (it never does in UI tests
 ///   otherwise). Without `-freeLibrary` it starts from an empty install with
 ///   the offline Free Library client ready for "Start Reading".
+/// - `-chaptersNewestFirst`: series pages open newest first, the app's
+///   default. Without it UI tests open them oldest first (they look for a
+///   series' first chapters near the top); Chapter Order set to Oldest
+///   First, or the sort arrow, still works either way.
 enum UITestingSeed {
     static var arguments: [String] { ProcessInfo.processInfo.arguments }
+
+    /// UI tests open series pages oldest first unless they pass
+    /// `-chaptersNewestFirst` (above).
+    static let chaptersStartOldestFirst: Bool = {
+        let args = ProcessInfo.processInfo.arguments
+        return args.contains("-uiTesting") && !args.contains("-chaptersNewestFirst")
+    }()
 
     static func value(after flag: String) -> String? {
         guard let i = arguments.firstIndex(of: flag), i + 1 < arguments.count else { return nil }
@@ -57,6 +73,10 @@ enum UITestingSeed {
         guard isUITesting else { return nil }
         return value(after: "-uiTestingTab").flatMap(CollectionSection.init(rawValue:))
     }
+
+    /// Camera Look Up opens on the demo's code-drawn Japanese page in place
+    /// of a photo (`-cameraLookUpSample`): the simulator has no camera.
+    static var cameraLookUpSample: Bool { isUITesting && arguments.contains("-cameraLookUpSample") }
 
     static var navigationResetDelay: Duration? {
         guard isUITesting, let raw = value(after: "-uiTestingNavigationResetDelay"),

@@ -100,6 +100,87 @@ Word List with the page it came from (docs/WORD_LIST.md). The button shows the
 Word List's book, filled once saved; its label says Saved, or Add This Page
 when the word was saved from another page.
 
+## Share Panel and Share Text
+
+- **Share Panel**, the button beside Save Phrase in the Look Up panel, opens a crop screen on the page around the held bubble
+  (`SharePanelEditor`). A frame sits around the bubble with room to spare
+  (half the bubble's shorter side on every side, at least 0.08 of the page
+  width, and at least 0.4 of the page wide and tall), kept on the page.
+  Drag a corner to resize it (never below 0.12 of the page width) or drag
+  inside it to move it (`SharePanelCrop` in MangaCore). The crop is taken
+  from the page picture itself at full resolution, not from the screen, so
+  zoom and split pages don't matter.
+- **Panel borders.** When the crop screen opens, Vision's rectangle
+  detection (on the device) looks for drawn panel borders in the picture
+  (`SharePanelBorders`). If one holds the bubble (at least 0.8 of it, since
+  bubbles often break the border), is at least 4 times the area of the
+  bubble's text (so not the drawn balloon around it) and less than 0.9 of
+  what the screen shows, the smallest such panel becomes the frame (the
+  outer edge where Vision finds both edges of a thick line), 0.01 of the
+  width outside its border so the drawn line stays in, unless the frame was
+  already moved. A dragged corner within
+  0.03 of the width of any found border lands on it. With no border found
+  the padded box stays.
+- **Vertical reader.** The held page is joined to the chapter's pages above
+  and below it that are still kept, each at the widest one's width
+  (`SharePanelStack`), so a crop can run across the seams between a strip's
+  images. When the picture (joined or not) is taller than two widths, the
+  crop screen shows a window 1.5 widths tall around the bubble.
+- **Sentence** and **Word** under the picture choose what the card carries
+  besides the crop: the bubble's sentence (on by default) and the selected
+  word with its reading and first meanings (off by default).
+- **Share** makes the card (`ShareCard`): the crop framed by the logo's
+  corner brackets, the chosen text, "Series · Chapter · p. N", and the
+  ato。 mark, on the brand's midnight ground with ivory text whatever the
+  app's appearance. It is a 1080 px wide PNG with no link, no address and no
+  other data, handed to the system share sheet. Sharing closes the crop
+  screen; Cancel goes back to the panel.
+- **Share Text**, in the sentence's long-press menu beside Copy Sentence,
+  shares the bubble's sentence as plain text.
+
+Any page the reader can open can be shared this way; nothing else is
+checked. Apple TV has no Look Up and no Share. Share Panel asks the feature
+gate (`FeatureAccess`, `.sharePanel`), which every build answers
+"unlocked"; UI tests pass `-featureGate locked` to see the locked state: the
+button is gone and the sentence's menu says so in one line. UI tests pass
+`-sharePanelCardPreview` to show the finished card on screen in place of the
+share sheet, which runs outside the app and doesn't show in screenshots.
+
+## Camera Look Up
+
+Look Up on a printed page: **Look Up a Photo**, the camera button in
+Collection > Word List's bar, opens a full screen where the person takes a
+photo of a page (**Take Photo**, on devices with a camera) or picks one
+(**Choose Photo**, the system photo picker, which needs no permission). A
+tap on Japanese text in the photo opens the same Look Up panel as in the
+reader, on the bubble under the finger: words, readings, meanings, Speak,
+Translate Sentence, the language button, Save Word and Save Phrase (saved
+without a page to open) and Share Panel (no "Series · Chapter" line).
+`CameraLookupView` uses its own `LookupSession` and the reader's panel
+(`View.lookupPanel`) and page marks (`LookupPageOverlay`).
+
+- **Private and offline.** The photo is kept in memory while the screen is
+  open, never saved to the library or the app, and never sent anywhere;
+  the text is read on the device as on a page. With the dictionary on the
+  device it works in Airplane Mode. The camera prompt says so
+  (`NSCameraUsageDescription`).
+- **The photo** is drawn upright and at most 2,400 px on its long side
+  (`CameraPhoto`), so a 48 MP photo reads like a manga page. It fits the
+  screen between the close and New Photo buttons.
+- **A tap, not a hold.** Taps don't turn pages here, so a tap reads the
+  area under it (`LookupSession.read(at:)`, as a hold does in the reader)
+  with a spinner meanwhile. A tap off text closes an open panel, or else
+  the line under the photo says no Japanese text was found there.
+- **Errors:** camera refused (a line and Open Settings), a photo that can't
+  be opened, the dictionary not downloaded yet (the panel's usual prompt).
+- **New Photo** (top right) takes or picks another photo; the panel closes.
+- The language picked in the panel becomes the default, as in the Word List.
+- Gated: `GatedFeature.cameraLookUp`, unlocked in every build. With
+  `-featureGate locked` the button isn't shown. UI tests pass
+  `-cameraLookUpSample` to open on the demo's code-drawn Japanese page, since
+  the simulator has no camera.
+- Not on Apple TV (no camera).
+
 ## Target language
 
 Everything in the panel can be in another language than English (John,
@@ -114,10 +195,11 @@ series' setting, so every series opens with it. It is a reader setting
 | Part | In the target language? |
 | --- | --- |
 | Translate Sentence | Any language Apple's Translation framework translates Japanese into on the device. The first time, the system offers its language download; offline before that, the panel says so. When the device can't translate into the language at all, the panel says that instead of showing the button. |
-| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English. Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
-| Meanings, other languages | No open Japanese dictionary exists in these (Korean, Chinese, Italian, Portuguese and the rest; checked 2026-12-04). When Apple's on-device translation from English is installed, the card translates its meanings at once, shows them first, marked "Machine translation", says there is no dictionary in that language, and folds the English meanings under **English meanings**. Before the translation model is downloaded, the card shows English with **Translate Meanings** (the system asks before downloading). |
+| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English, and **Korean** comes from the Basic Korean Dictionary (KRDict, below). Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
+| Meanings, other languages | No open Japanese dictionary has meanings in these (Chinese, Italian, Portuguese and the rest; checked 2026-12-13). Korean words KRDict doesn't cover are handled the same way. When Apple's on-device translation from English is installed, the card translates its meanings at once, shows them first, marked "Machine translation", says there is no dictionary in that language, and folds the English meanings under **English meanings**. Before the translation model is downloaded, the card shows English with **Translate Meanings** (the system asks before downloading). |
 | Part-of-speech names, usage notes, Common word, JLPT, kanji details, Speak, Translate Sentence and the panel's other words | Translated for English, German, French, Spanish, Dutch, Swedish, Russian, Hungarian, Slovenian, Italian, Portuguese, Korean and Chinese (simplified and traditional) (`LookupText`). Other languages show these words in English. |
-| Kanji meanings (KANJIDIC2) and the "集めてる = 集める + て-form" line | English, with a note on the card. |
+| Kanji meanings (KANJIDIC2) | French, Spanish and Portuguese where KANJIDIC2 has them (about 2,000 to 2,500 kanji each, mostly school kanji), in the main dictionary file; otherwise English, with a note on the card. |
+| The "集めてる = 集める + て-form" line | English, with a note on the card. |
 
 A translation has a speaker button that reads it with the best installed
 voice for its language.
@@ -186,21 +268,17 @@ link straight into that Settings page). One setting for the app
 
 ## Which iOS
 
-| | iOS 18 | iOS 26 and later |
-| --- | --- | --- |
-| Horizontal text | Read | Read |
-| Vertical text (most manga bubbles) | Not read: in the iOS 18.5 simulator the system's text recognition returns nothing for vertical columns (CI, 2026-11-30). Not yet checked on a real iOS 18 device. | Read (iOS 26.2 simulators, macOS 26) |
-| Translate Sentence | iOS 18 route (system download sheet) | iOS 26.4: high-fidelity model where Apple Intelligence is on |
-
-`LookupUITests.testVerticalBubbleShowsTheDictionaryForm` runs on iOS 26
-and later only and says why when skipped; the other Look Up UI tests use
-the horizontal bubble so they run on every supported iOS.
+The app needs iOS 26 (docs/IOS.md), so horizontal and vertical text are
+read on every supported iOS (iOS 18's text recognition returned nothing
+for vertical columns, which is one reason the minimum went up).
+Translate Sentence uses the system's download sheet route, and from
+iOS 26.4 the high-fidelity model where Apple Intelligence is on.
 
 ## How it works
 
 | Step | Where | Notes |
 | --- | --- | --- |
-| Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest` (iOS 18), accurate level, Japanese. On iOS 26 it reads vertical columns, which the older `VNRecognizeTextRequest` can't (see Which iOS). Nothing is read ahead: a hold reads the area under the finger (`PageTextRecognizer.text(in:…)`, `LookupSession.read(at:)`), drawn at twice its size first (raw pages are often narrower than the screen and their columns ~28 px wide: over 122 bubbles from 9 series the character error rate fell from 4.9% to 4.2% and lost columns from 5 to 4, 2026-12-03), never cached on disk. Lines are grouped into bubbles by the drawn balloon around them (`BalloonFinder`: the light region inside the outline, found by filling outward from each line), so a bubble whose columns start at different heights reads whole and neighbouring balloons stay apart; text outside a closed outline falls back to the lines' positions. Only with VoiceOver running is a page read whole (and cached) as it comes on screen. |
+| Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest`, accurate level, Japanese. It reads vertical columns, which the older `VNRecognizeTextRequest` can't (see Which iOS). Nothing is read ahead: a hold reads the area under the finger (`PageTextRecognizer.text(in:…)`, `LookupSession.read(at:)`), drawn at twice its size first (raw pages are often narrower than the screen and their columns ~28 px wide: over 122 bubbles from 9 series the character error rate fell from 4.9% to 4.2% and lost columns from 5 to 4, 2026-12-03), never cached on disk. Lines are grouped into bubbles by the drawn balloon around them (`BalloonFinder`: the light region inside the outline, found by filling outward from each line), so a bubble whose columns start at different heights reads whole and neighbouring balloons stay apart; text outside a closed outline falls back to the lines' positions. Only with VoiceOver running is a page read whole (and cached) as it comes on screen. |
 | Long strips | `PageTextTiling` (MangaCore) | A page taller than 1.5 screens is read in tiles 1.5 screens tall with 20 % overlap; a line two tiles both read is kept once. The vertical reader keeps pages as column-width tiles (`WebtoonPageImage`); `WebtoonLookup.render` draws one scan tile at a time from them, never one huge bitmap. |
 | Group into bubbles | `PageTextGrouping` | Vertical columns read right to left, horizontal lines top to bottom; lines without Japanese are dropped. Only lines whose characters are about the same size join (a caption's big lettering and the small narration beside it stay two texts). Furigana (small kana-only lines on a column's right or above a row, `separatingRuby`) is left out; when a page has any, `PageTextRecognizer` paints it white and reads the page again, because furigana pressed against a column also garbles the column's own reading. iOS 27 can read a tight vertical bubble across its columns, as a stack of short rows ("を明", "集日", …); a stack of 3 or more equally short rows that is taller than wide is rebuilt into columns from its characters' boxes (`columnsFromRows`). |
 | Cache | `PageTextCache` | In memory and in Caches/LookUpPageText under a hashed page key, trimmed by size; `PageText.currentVersion` redoes older entries. A guest keeps nothing on disk. |
@@ -335,7 +413,7 @@ To build one locally (about 10 s):
 
 ```bash
 tools/learner-dict/fetch_sources.sh sources
-python3 tools/learner-dict/build.py --jmdict sources/jmdict-eng.json --kanjidic sources/kanjidic2-en.json --pitch sources/accents.txt --jlpt sources/jlpt --out out
+python3 tools/learner-dict/build.py --jmdict sources/jmdict-eng.json --kanjidic sources/kanjidic2-all.json --pitch sources/accents.txt --jlpt sources/jlpt --out out
 ```
 
 **Installing** (`LookupDictionaryFiles`, `LookupModel`). The manifest must
@@ -346,6 +424,21 @@ unpacked as a stream, its SHA-256 checked, and it must open as a
 dictionary before it replaces the installed one; a bad download leaves the
 working dictionary alone. Until the first release is published the app
 says "Dictionary isn't available yet. Try again later."
+
+**Signed releases.** The checksum comes from the same release as the file,
+so on its own it only catches a damaged download. Every manifest (the
+dictionary's, each meaning language's and the stroke order's) also carries
+an Ed25519 `signature` of its schema, version, file name, size and SHA-256
+(`LookupDictionaryManifest.signedText`), so it vouches for the database
+too. The release build signs them with `tools/learner-dict/sign_manifests.py`
+using the secret `LOOKUP_SIGNING_KEY` of `ato-reader-downloads`, and checks
+each signature against `tools/learner-dict/signing-key.pub` first, so a
+wrong secret fails the build. The app holds the same public key
+(`LookupDictionaryRelease.signingKey`) and refuses a downloaded manifest
+without a good signature (`verifiedManifest`, shown as a bad download; the
+installed dictionary keeps working). A new key needs an app update with the
+new public key. A copy of the private key is in the maintainer's login
+keychain.
 
 ### Meanings in other languages
 
@@ -359,6 +452,22 @@ English senses' when those all agree. The app downloads a language the
 first time a card asks for it, keeps it beside the dictionary
 (`LookupDictionaryFiles(kind: .glosses)`), and reads it with
 `LookupGlossDictionary`. Same licence as the dictionary.
+
+**Korean** (`kor`) comes from KRDict, the Basic Korean Dictionary
+(한국어기초사전) of the National Institute of Korean Language, CC BY-SA 2.0 KR
+(`build.py --krdict`). Each Korean word in KRDict lists its Japanese
+equivalents with their readings (`たべる【食べる】。くう【食う・喰う】`); the
+builder reads that the other way round. A JMdict entry gets a Korean word
+when the equivalent names one of the entry's written forms and, if it gives
+a reading, one of its readings; a reading alone counts only when it fits a
+single entry; `〜する` and `〜だ` equivalents also match the noun's する verb
+or な-adjective entry. Each Korean word is one sense (no parts of speech:
+they would be the Korean word's), easiest KRDict level first, at most 6,
+with KRDict's Korean explanations of the matching senses as its notes. The
+file keeps KRDict's licence (Dictionary Sources and NOTICE.md say so).
+`fetch_sources.sh` downloads KRDict's full JSON each run
+(`krdict.korean.go.kr/dicBatchDownload?seq=223`, no sign-in); if that fails
+the build goes on without Korean and the published Korean file stays.
 
 ## Testing in the simulator
 

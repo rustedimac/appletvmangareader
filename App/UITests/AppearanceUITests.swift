@@ -50,7 +50,9 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15), "No Appearance row in Settings:\n\(app.debugDescription)")
         XCTAssertLessThan(pageBrightness(app, "Before"), 0.25)
 
-        select(row)
+        // Display sits low on the Settings root (18 focus stops down with
+        // the "servers" seed, past focus()'s default 16), so allow more.
+        select(row, maxPresses: 32)
         let light = app.element("settingsPicker.option.Light")
         XCTAssertTrue(light.waitForExistence(timeout: 5), "No Light choice on the panel:\n\(app.debugDescription)")
         XCTAssertTrue(app.element("settingsPicker.option.Automatic").exists)
@@ -62,6 +64,36 @@ final class AppearanceUITests: XCTestCase {
         XCUIRemote.shared.press(.menu)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Settings should still be showing")
         XCTAssertGreaterThan(pageBrightness(app, "After picking Light"), 0.6)
+    }
+
+    /// Look job 11 (Brand surfaces): Home sits on the brand ground,
+    /// midnight in Dark and #FFFBF7 in Light, with the ato。 mark beside
+    /// the tab bar; other tabs have no mark. TESTING_GUIDE DES-30.
+    func testHomeHasTheBrandGroundAndMark() {
+        for (appearance, isLight) in [("dark", false), ("light", true)] {
+            let app = XCUIApplication.launched(seed: "servers", tab: "home",
+                                               extra: ["-uiTestingAppearance", appearance])
+            let mark = app.element("tvTabMark")
+            XCTAssertTrue(mark.waitForExistence(timeout: 15), "\(appearance): no ato。 mark on Home:\n\(app.debugDescription)")
+            let shot = app.screenshot()
+            let attachment = XCTAttachment(screenshot: shot)
+            attachment.name = "Home, \(appearance)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            let ground = AppearancePixels.medianLuminance(of: shot.image) ?? -1
+            if isLight {
+                XCTAssertGreaterThan(ground, 0.9, "Light: brand ground #FFFBF7 expected (brightness \(ground))")
+            } else {
+                // Midnight #191023 is 0.07; the system's dark ground is darker or grey.
+                XCTAssertEqual(ground, 0.07, accuracy: 0.03, "Dark: brand ground #191023 expected (brightness \(ground))")
+            }
+            app.terminate()
+        }
+
+        let app = XCUIApplication.launched(seed: "servers", tab: "library")
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
+        sleep(1) // the mark is set half a second after the tab changes
+        XCTAssertFalse(app.element("tvTabMark").exists, "The mark is on Home only")
     }
 }
 

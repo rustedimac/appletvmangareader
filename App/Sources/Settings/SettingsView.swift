@@ -118,8 +118,10 @@ struct SettingsView: View {
                 Section {
                     #if os(iOS)
                     // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
-                    Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
-                        .accessibilityIdentifier("settings.frameMeter")
+                    if FrameMeter.isAvailable {
+                        Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
+                            .accessibilityIdentifier("settings.frameMeter")
+                    }
                     #endif
                     // Each step of loading Home, timed (`HomeLoadLogView`).
                     NavigationLink {
@@ -141,10 +143,25 @@ struct SettingsView: View {
                     SettingsHeader("Diagnostics")
                 } footer: {
                     #if os(iOS)
-                    SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    if FrameMeter.isAvailable {
+                        SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    } else {
+                        SettingsFooter("Home Loading lists how long each server and row took to load.")
+                    }
                     #else
                     SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
                     #endif
+                }
+
+                // Credits for everything the app uses from others
+                // (docs/CREDITS.md), for guests too.
+                Section(settingsHeader: "About") {
+                    NavigationLink {
+                        AcknowledgementsView()
+                    } label: {
+                        Label("Acknowledgements", panelImage: "info.circle")
+                    }
+                    .accessibilityIdentifier("settings.acknowledgements")
                 }
 
                 // Which build this is, last on the page (John, 2026-11-29).
@@ -173,6 +190,8 @@ struct SettingsView: View {
         HistorySettingsSection()
 
         SearchSettingsSection()
+
+        ListsSettingsSection()
 
         Section(settingsHeader: "Sync and Backup") {
             NavigationLink {
@@ -472,26 +491,28 @@ private struct ServerRow: View {
     }
 }
 
-/// Settings > History and Stats: empties Collection's History and the
-/// reading log for this profile, after asking. Progress, read chapters,
-/// favorites and bookmarks stay. Not offered to a guest (whose reading is
-/// never kept anyway).
+/// Settings > History and Stats: opens Clear History & Stats
+/// (`ClearHistoryView`) and Reading Goals (`ReadingGoalsView`, behind the
+/// `statsGoals` gate) for this profile. Not offered to a guest (whose
+/// reading is never kept anyway).
 private struct HistorySettingsSection: View {
-    @Environment(AppModel.self) private var model
-    @State private var confirming = false
+    @Environment(\.featureAccess) private var featureAccess
 
     var body: some View {
         Section(settingsHeader: "History and Stats") {
-            Button(role: .destructive) {
-                confirming = true
+            NavigationLink {
+                ClearHistoryView()
             } label: {
-                RowActionLabel("Clear History & Stats", systemImage: "clock.arrow.circlepath")
+                Label("Clear History & Stats", panelImage: "clock.arrow.circlepath")
             }
             .accessibilityIdentifier("settings.clearHistory")
-            .confirmDestructive("Clear History & Stats?", isPresented: $confirming,
-                                action: "Clear", actionID: "settings.confirmClearHistory",
-                                message: "\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.") {
-                model.clearHistoryAndStats()
+            if featureAccess.isUnlocked(.statsGoals) {
+                NavigationLink {
+                    ReadingGoalsView()
+                } label: {
+                    Label("Reading Goals", panelImage: "target")
+                }
+                .accessibilityIdentifier("settings.readingGoals")
             }
         }
     }
@@ -521,11 +542,51 @@ private struct SearchSettingsSection: View {
     }
 }
 
+/// Settings > Lists, for this profile: the sort of lists that don't pick
+/// their own (Sort, then Order for a sort with a direction) and whether
+/// Start Reading passes over finished series. A list's page overrides
+/// each (its Sort menu and More > Start Reading, both with Use Default).
+private struct ListsSettingsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let sort = model.listDefaultSort
+        Section {
+            SettingsPicker("Sort", selection: Binding(get: { sort.key }, set: { key in
+                guard key != model.listDefaultSort.key else { return }
+                model.setListDefaultSort(key == .random ? .shuffled()
+                                         : ReadingListSort(key: key, ascending: key.defaultAscending))
+            }), options: ReadingListSortKey.offered(smart: false), systemImage: "arrow.up.arrow.down") {
+                $0.title(smart: false)
+            }
+            .accessibilityIdentifier("settings.lists.sort")
+            if sort.key.hasDirection {
+                SettingsPicker("Order", selection: Binding(get: { sort.ascending }, set: { ascending in
+                    let current = model.listDefaultSort
+                    model.setListDefaultSort(ReadingListSort(key: current.key, ascending: ascending))
+                }), options: [true, false], systemImage: "list.number") {
+                    ReadingListSort(key: sort.key, ascending: $0).directionLabel ?? ""
+                }
+                .accessibilityIdentifier("settings.lists.order")
+            }
+            Toggle("Start Reading Skips Finished Series",
+                   isOn: Binding(get: { model.listDefaultSkipsFinished }, set: { model.setListDefaultSkipsFinished($0) }))
+                .accessibilityIdentifier("settings.lists.skipsFinished")
+        } header: {
+            SettingsHeader("Lists")
+        } footer: {
+            SettingsFooter("Lists use these unless you pick something else on the list's page. Smart lists have no List Order and use Favorited, newest first, instead.")
+        }
+    }
+}
+
 /// Settings > Display > Appearance: Automatic follows the device's Light or
-/// Dark setting; Light and Dark keep the app on one. A setting of this
-/// device (not per profile), so guests may change it too.
+/// Dark setting; Light and Dark keep the app on one. Moving Backdrop: the
+/// series page's blurred cover drifts slowly (`SeriesBackdropMotion`).
+/// Settings of this device (not per profile), so guests may change them too.
 private struct DisplaySection: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
+    @AppStorage(SeriesBackdropMotion.storageKey) private var backdropMoves = SeriesBackdropMotion.standard
 
     var body: some View {
         Section {
@@ -533,14 +594,26 @@ private struct DisplaySection: View {
                            systemImage: "circle.lefthalf.filled",
                            footnote: Self.note) { $0.title }
                 .accessibilityIdentifier("settings.appearance")
+            // No icon: the Appearance row above shows none, so the two
+            // labels start on the same line.
+            Toggle("Moving Backdrop", isOn: $backdropMoves)
+            .accessibilityIdentifier("settings.backdropMotion")
         } header: {
             SettingsHeader("Display")
         } footer: {
             #if os(iOS)
-            SettingsFooter(Self.note)
+            SettingsFooter(Self.note + " " + Self.backdropNote)
+            #else
+            SettingsFooter(Self.backdropNote)
             #endif
         }
     }
+
+    #if os(iOS)
+    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion and in Low Power Mode."
+    #else
+    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion."
+    #endif
 
     /// Under the choices on Apple TV (the panel), under the row on iPhone
     /// and iPad (the pop-up menu has no room for a note).

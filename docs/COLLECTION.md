@@ -19,7 +19,7 @@ Settings > History and Stats > Clear History & Stats.
   to edge with the open one kept in view; the segmented control that used
   to stand in cut "Bookmarks" short at five), their track on
   the screen margin line that the posters and row cards below start on.
-  Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad); Bookmarks its grouped row cards
+  Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad, then the direction and Shuffle, which switches to Random with a new seed that keeps the order until the next press, as on a list's page; the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
@@ -78,8 +78,21 @@ stats are built from. The Stats calendar's day page lists them by series.
   1 MB on Apple TV): `seriesKeys` lists each series once and never reorders,
   and a sitting is a short list, `[series index, start minute, end minute,
   seconds, pages, chapters]`, under `sessions[day][deviceID]`. A year of heavy
-  reading stays under 120 KB (`testAHeavyYearOfSittingsStaysSmall`). Older
-  sittings will be rolled up into per-series day totals in a later change.
+  reading stays under 120 KB (`testAHeavyYearStaysSmall`).
+- **Finished years are saved compressed.** Every year before the newest one
+  in the log is saved as one LZFSE-compressed block (base64) under
+  `activity.archive["2025"]`, holding that year's `days` and `sessions`;
+  the newest year stays plain. Loading unpacks them back, so History, Stats,
+  merging and sync see the whole log, and nothing is dropped or rolled up.
+  A heavy year goes from about 108 KB to about 22 KB, so three such years
+  save in about 150 KB instead of 320 KB
+  (`testFinishedYearsSaveCompressedAndKeepEverything`). The same log saves
+  the same bytes. A block that doesn't unpack costs only its own year.
+  **Writing is off for now** (`ReadingActivity.writesArchive`): a build
+  from before this reads no `archive`, and its sync would delete the packed
+  years on every device. Builds read `archive` already; writing is turned
+  on in its own change once every device runs one of them, with a
+  saved-data fixture holding an archived year.
 - A sitting stays inside its local day; one that runs past midnight continues
   as a new sitting on the next day.
 - **Content levels.** Totals count everything. Anything that *names* a series
@@ -93,8 +106,8 @@ stats are built from. The Stats calendar's day page lists them by series.
   the end of `seriesKeys` (the list was lost) keeps its time as a forgotten
   series.
 - Removing a server blanks its entries in `seriesKeys`: the time stays, the
-  series is forgotten. Clear History & Stats empties the sittings with the
-  day log.
+  series is forgotten. Clear History & Stats with Reading Time picked
+  removes sittings with the days they are in.
 - Sync and backups: `readingSessions` records, one per profile, day and
   device, like `readingDay`. A record names series by their keys, not by
   index, so each device keeps its own `seriesKeys`.
@@ -110,8 +123,27 @@ never saved, so guests leave no history or stats behind.
 - Removing a series from History hides it there only (`hiddenFromHistory`
   keeps when). Reading it again afterwards brings it back. Progress, read state
   and the server are never touched.
-- Clear History & Stats (Settings) empties the reading log and sets
-  `historyClearedAt`; History then shows only series read after it.
+- Clear History & Stats (Settings > History and Stats, `ClearHistoryView`)
+  is a page with choices (`ClearChoices`, `AppState.clearHistoryAndStats`).
+  It opens each time with Time Range on All Time, History List on and
+  Reading Time off; Clear asks first and goes back to Settings.
+  - Time Range: Last Hour, Today, Last 7 Days, Last 30 Days, All Time. The
+    day ranges start at local midnight and count today.
+  - History List: over All Time it sets `historyClearedAt`, so History
+    shows only series read after it; over a shorter range each series read
+    since the range began gets a `hiddenFromHistory` date, like Remove from
+    History, and comes back when read again.
+  - Reading Time: over All Time it empties the reading log and the
+    sittings; over a day range it drops those days; over Last Hour it
+    drops the sittings that began in the hour, cuts one that was under
+    way back to its share from before the hour (time, pages and chapters
+    in proportion), and takes what went off the days. Chapters counted
+    with no sitting (books) stay in that case.
+  - Progress, read chapters, favorites and bookmarks are never touched,
+    so Chapters Read, Series Read and Up to Date keep their counts.
+  - Tests: `HistoryClearTests`, `BookmarksUITests.testClearHistoryAsksFirst`
+    (Apple TV), `LargeScreenLayoutUITests.testClearHistoryKeepsReadingTimeByDefault`
+    (iPhone, iPad).
 - Removing a server drops its History hides; time already read stays in the
   stats.
 
@@ -151,6 +183,37 @@ never saved, so guests leave no history or stats behind.
     adds up only series the profile can see by name, so a Hidden or
     Blurred series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
+  - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
+    today's minutes against the daily goal as a ring, and this calendar
+    year's chapters against the yearly goal as a bar with a mark where an
+    even pace would be today and how many chapters a week reach it. Each
+    card shows only when its goal is set in Settings > History and Stats >
+    Reading Goals (`ReadingGoalsView`); both are Off until the profile
+    picks one. The goals are saved per profile (`ProfileData.goals`) and
+    stay on the device they were set on. Drawn only when the `statsGoals`
+    gate is open, which it is in every build. Plain: nothing takes focus
+    on Apple TV.
+  - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`): the
+    range's time by day of the week (from the day totals, in the
+    calendar's week order) and by part of the day (Morning from 5,
+    Afternoon from 12, Evening from 17, Night from 22; a sitting counts
+    where it began), as bars against the longest; side by side on Apple TV
+    and iPad, one over the other on iPhone. Under them tiles for the
+    sittings: how many, the average, the longest with its date, and pages
+    a minute. It names no series, so it counts all of the range's reading.
+    Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
+    which it is in every build. Plain: nothing takes focus on Apple TV.
+  - What You Read (`StatsSplits`, `AppState.readingSplits` and
+    `seriesStates`): Reading, Paused (not read for 90 days) and Finished
+    (every chapter read, so a caught-up series that still publishes counts
+    until a new chapter arrives) tiles with the first tiles, each only when it counts a series; under
+    Reading Patterns the range's time by format (with more than one read),
+    by server (with more than one) and by author (five at most; a series
+    counts in full for each of its authors), as bars against the longest.
+    Built from the series the profile can be shown by name, so a Hidden or
+    Blurred series is in no bar, and neither is a removed server's reading.
+    Drawn only when the `statsBreakdowns` gate is open, which it is in
+    every build. Plain: nothing takes focus on Apple TV.
   - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
     its seven days, Month one block of calendar weeks, Year and All one
     block per month, newest month first. Each week is its own focus area
@@ -209,11 +272,56 @@ Library.
   Shuffle), the same on Apple TV, iPhone and iPad; then the series as posters
   or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
-  it is given its own (Use Default goes back).
+  it is given its own (Use Default goes back). Start Reading, above the sort
+  row, opens the first series in the list's sort at the chapter its Continue
+  button would (`PlayReaderView`, asking for the parental PIN first on a
+  Blurred series), passing over finished series (every chapter read) unless
+  the list says otherwise; when every series is finished it opens the first
+  (`AppState.readingListStart`). More > Start Reading picks Skip or Include
+  Finished Series for one list, or Use Default.
+- **Settings > Lists** (`ListsSettingsSection`, per profile): the default
+  Sort and Order of lists that don't pick their own, and Start Reading Skips
+  Finished Series (on unless turned off). Both sync (`readingListSort`,
+  `readingListSkipsFinished`).
+- **Moving series by hand**: while the list is in List Order, holding a
+  poster on its page offers Move (Move to Top, Move Up, Move Down, Move to
+  Bottom, as the page shows the list, so Up is toward the top in either
+  direction). On iPhone and iPad, More > Reorder (`ListReorderPage`) lists
+  the series to drag; a drag on a list in another sort switches it to List
+  Order. Series the profile can't see keep their places
+  (`ReadingListMove`, `ReadingListMoveTarget`).
 - **Add to List** (`AddToListMenu`): in the series page's More menu and in
   the menu from holding any poster or series row, with a tick on the lists
   that hold the series and New List. That menu also has Favorite / Unfavorite
   and, on a list's page, Remove from List (`CollectionMenuItems`).
+- **Smart lists** (`ReadingList.rules`, `SmartListRules`): a list with rules
+  holds no series of its own; it shows the profile's Favorites that match,
+  judged on the details saved with each favorite when its series page loads
+  (`Favorite.facts`: authors, genres, tags, language, status, rating, age
+  rating, synced with the favorite; a favorite not loaded yet matches only
+  rules on authors and unread chapters). The page shows
+  the rules in one line under the count. Its sort menu has no List Order and
+  calls the date added "Favorited"; it has no Move, Reorder or Remove from
+  List, and Add to List doesn't offer it. A limit keeps the first series in
+  the list's sort. Rules sync and back up with the list.
+- **Making and editing smart lists**: New Smart List (beside New List) asks
+  for a name, then opens the rules page (`SmartListEditor`) over the new
+  list's page; a smart list's More menu has Edit Rules. The rules page has
+  Match (All Rules or Any Rule, with a count of the favorites that match),
+  a row per rule (field, comparison and value; hold or swipe to delete),
+  Add Rule (pick a field) and Limit. A rule's page (`SmartRuleEditor`)
+  picks its field and comparison, a number for Rating and Unread Chapters,
+  or names from the value picker: every name the profile's favorites have,
+  most used first with how many have it, narrowed by a search field
+  (status and age rating are short lists without one); picked names stay
+  at the top. Favorites with a Hidden genre or tag give the picker nothing
+  (`AppState.smartListSuggestions`). Code can also make one with
+  `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`
+  for a genre filter).
+- Gated: `GatedFeature.smartLists`, unlocked in every build. With
+  `-featureGate locked`, New Smart List and Edit Rules aren't shown; smart
+  lists already made still open with their rules line and series. Plain
+  lists aren't gated.
 - Hidden series are never shown or counted; Blurred ones show blurred on the
   list's page and never stand as a list's cover.
 - UI tests seed lists with `-demoLists` (after `-demoFavorites`).

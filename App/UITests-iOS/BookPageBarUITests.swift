@@ -49,6 +49,47 @@ final class BookPageBarUITests: XCTestCase {
 
     // MARK: Tests
 
+    /// BOK-23: a swipe left turns to the next page, a swipe right back; a
+    /// short drag springs back and stays.
+    func testSwipeTurnsPages() {
+        launch()
+        wait(page, "value BEGINSWITH '1.1'")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '1.2'")
+        page.swipeRight()
+        wait(page, "value BEGINSWITH '1.1'")
+        let middle = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: -30, dy: 0)),
+                     withVelocity: .slow, thenHoldForDuration: 0.1)
+        wait(page, "value BEGINSWITH '1.1'")
+    }
+
+    /// BOK-24: a hold on text picks the word, dragging stretches it, and
+    /// the menu shows on lift; Copy puts it on the pasteboard and drops
+    /// the pick; a tap drops it without turning.
+    func testHoldPicksTextToCopy() {
+        launch()
+        wait(page, "value BEGINSWITH '1.1'")
+        let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45))
+        start.press(forDuration: 0.8, thenDragTo: start.withOffset(CGVector(dx: 80, dy: 0)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        let menu = element("book.selection.menu")
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No menu after a hold:\n\(app.debugDescription)")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "book-selection"
+        shot.lifetime = .keepAlways
+        add(shot)
+        wait(page, "value BEGINSWITH '1.1'")
+        element("book.selection.copy").tap()
+        wait(menu, "exists == false")
+
+        start.press(forDuration: 0.8)
+        XCTAssertTrue(menu.waitForExistence(slow: 5))
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        wait(menu, "exists == false")
+        wait(page, "value BEGINSWITH '1.1'")
+    }
+
     /// Chapters: Previous Chapter is off on the first chapter, Next Chapter
     /// moves on and the panel stays open to step again.
     func testChaptersPanelPreviousAndNext() {
@@ -119,6 +160,24 @@ final class BookPageBarUITests: XCTestCase {
         wait(element("book.imagesPanel"), "exists == false")
         XCTAssertEqual(page.value as? String, "1.1", "The tap outside turned the page")
         XCTAssertTrue(element("book.bar").exists, "The tap outside hid the bars")
+    }
+
+    /// Search in Book from the Chapters panel's magnifier: places come
+    /// with their chapter; a pick opens its page and closes the panel.
+    func testSearchOpensAPlace() {
+        launch()
+        element("book.bar.chapters").tap()
+        element("book.chapters.search").tap()
+        let field = element("book.search.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
+        if !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { field.tap() }
+        field.typeText("curiouser\n")
+        wait(element("book.search.status"), "label ENDSWITH 'place' OR label ENDSWITH 'places'")
+        let hit = element("book.search.hit.1.0")
+        XCTAssertTrue(hit.waitForExistence(slow: 5), "No hit in section 2")
+        hit.tap()
+        wait(page, "value BEGINSWITH '2.'")
+        XCTAssertTrue(element("book.searchPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
     }
 
     /// The slider runs over the whole book: its far end is the last

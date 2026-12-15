@@ -25,6 +25,10 @@ private struct PosterWidthKey: EnvironmentKey {
 // Apple TV Search hosts its page apart: a value read under it must also be
 // passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
+    /// The Favorites grid, where every poster is a favorite, leaves out the
+    /// favorite heart (2026-12-13).
+    @Entry var hidesFavoriteMark = false
+
     /// Poster width for `SeriesPoster`. Grids set it from the profile's
     /// poster size (`GridDensity`), and so do shelves.
     var posterWidth: CGFloat {
@@ -46,6 +50,9 @@ struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
     @Environment(\.openSeriesFromPoster) private var openSeries
+    @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
+    /// The Library grid's selection; nil where the page offers no Select.
+    @Environment(\.seriesSelection) private var selection
     let series: SeriesSummary
     var showsServer = false
     /// Home: a line under the title says where the series lives, the
@@ -75,6 +82,9 @@ struct SeriesPoster: View {
         let badges = PosterBadges(series: badgeSeries, caption: .off)
         let showsPercent = model.browsePreferences.showsProgressPercent
         cell(badges, showsPercent: showsPercent)
+            // While selecting, a tap picks the series (`selectable`).
+            .selectable(in: selection, item: series, label: accessibilityTitle,
+                        identifier: "poster.\(series.ref.seriesID)")
             .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -234,8 +244,8 @@ struct SeriesPoster: View {
         model.seriesCounts.request(series.ref, client: client)
     }
 
-    /// Home's line under the title: the server (unless Customize Home puts
-    /// it on the cover or turns it off) and the series' library or
+    /// Home's line under the title: the server (unless Customize Home turns
+    /// it off) and the series' library or
     /// catalog, once its name has loaded.
     private var placeText: String {
         let server = serverLabel == .underTitle ? model.state.server(series.ref.serverID)?.name : nil
@@ -263,7 +273,8 @@ struct SeriesPoster: View {
     private var badgeSeries: SeriesSummary {
         let counted = series.withCount(model.seriesCounts.count(for: series.ref))
         // A guest's posters don't show the owner's reading.
-        return model.withCurrentProgress(model.isGuest ? GuestSession.withoutServerProgress(counted) : counted)
+        return model.withCurrentProgress(model.hidesServerProgress(counted.ref.serverID)
+                                       ? GuestSession.withoutServerProgress(counted) : counted)
     }
 
     /// The cover with its badges.
@@ -274,8 +285,20 @@ struct SeriesPoster: View {
             .clipped()
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
             .overlay(alignment: .topLeading) {
-                if serverLabel == .onCover, let serverName { ServerTag(name: serverName, maxWidth: width * 0.62) }
+                // Favorites carry a heart in the top-left corner, opposite
+                // the unread count (John, 2026-12-13). Drawn over the cover,
+                // blurred or not, so it shows nothing of a blurred one.
+                // While selecting, the checkbox takes the corner instead
+                // (John, 2026-12-14).
+                if let selection, selection.isActive {
+                    SelectionCheckbox(isSelected: selection.isSelected(series.id))
+                        .padding(PosterTagStyle.inset)
+                } else if showsFavoriteMark {
+                    CornerIcon(name: "heart.fill")
+                        .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
+                }
             }
+            .selectionRing(selection?.isSelected(series.id) == true)
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
@@ -292,6 +315,13 @@ struct SeriesPoster: View {
             #if os(tvOS)
             .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
             #endif
+    }
+
+    /// Settings > Posters > Show Favorite Mark, the series is one of this
+    /// profile's favorites (a guest has none), and this isn't the
+    /// Favorites grid.
+    private var showsFavoriteMark: Bool {
+        !hidesFavoriteMark && model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
     }
 
     /// What VoiceOver reads for the poster: the title, then the line under
@@ -343,14 +373,18 @@ struct SeriesPoster: View {
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue([blurNote, badges.accessibilityValue]
+            .accessibilityValue([showsFavoriteMark ? "Favorite" : "", blurNote, badges.accessibilityValue]
                 .filter { !$0.isEmpty }.joined(separator: ", "))
-            .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+            .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the reader, Select the series page.
             .playOpensReader(series)
             .contextMenu {
                 // The whole title and lines, which the poster can cut.
                 FullTextSection(lines: fullTextLines)
+                // Select: this series, then more (Library grids).
+                if let selection, !selection.isActive {
+                    SelectMenuItem(identifier: "poster.menu.select") { selection.begin(with: series.id) }
+                }
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
                         Label("Remove from Continue Reading", panelImage: "minus.circle")
@@ -378,17 +412,25 @@ struct SeriesPoster: View {
         case .unread(let n):
             UnreadBadge(count: n)
         case .finished:
-            // Same flat dark tag as the unread count, with a white check:
-            // about 6:1 even on a white cover (white on green was ~2.3:1,
-            // and green on the plate only ~2.7:1 there).
-            Image(panelName: "checkmark")
-                .font(PosterTagStyle.font)
-                .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
-                .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
-                .padding(PosterTagStyle.inset)
+            FinishedTag()
         case .none:
             EmptyView()
         }
+    }
+}
+
+/// A white symbol on the flat dark corner tag (the finished check, the
+/// favorite heart): the unread count's height, square, `PosterTagStyle.inset`
+/// from the cover's edges.
+private struct CornerIcon: View {
+    let name: String
+
+    var body: some View {
+        Image(panelName: name)
+            .font(PosterTagStyle.font)
+            .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
+            .padding(PosterTagStyle.inset)
     }
 }
 
@@ -404,7 +446,7 @@ struct TopRect: Shape {
 
 /// The unread-chapter count in a cover's top-right corner: a flat tag,
 /// midnight bold digits on a brand-orange rounded plate (`AppColor.badge`,
-/// `AppColor.onBadge`, about 10:1), the same shape as `ServerTag` and
+/// `AppColor.onBadge`, about 10:1), the same shape as
 /// `FormatBadge`. Orange because unread chapters are about where you are
 /// in a book (John, 2026-12-04). No rim and no shadow: a rimmed, lifted
 /// capsule reads as a button, and this isn't one (John, 2026-11-28). The
@@ -450,28 +492,6 @@ enum PosterTagStyle {
     }
 }
 
-/// The `.onCover` server label: the server's name in a small dark tag in
-/// the cover's top-left corner, clear of the unread count on the right.
-private struct ServerTag: View {
-    let name: String
-    let maxWidth: CGFloat
-
-    var body: some View {
-        Text(name)
-            .textStyle(.badge, weight: .bold)
-            .lineLimit(1) // full-text: long-press menu (server line); Apple TV: the series page names the server
-            .truncationMode(.middle) // full-text: long-press menu (server line)
-            .padding(.horizontal, 10) // margin-ok: inside a badge
-            .padding(.vertical, 4)
-            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
-            .frame(maxWidth: maxWidth, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(10)
-            .accessibilityIdentifier("poster.serverTag")
-            .accessibilityLabel(name)
-    }
-}
-
 /// The fill of every read-progress bar: brand orange, which means "where
 /// you are in a book" and nothing else (John, 2026-12-04). A fixed colour,
 /// not `.tint`: on Apple TV the tint inside a focusable card is grey, and
@@ -484,8 +504,16 @@ enum ProgressBarStyle {
     static let trackOnPage = AppColor.progressTrack
 }
 
+/// The check in the top right corner of a finished series' or chapter's
+/// cover: the same flat dark tag as the unread count, with a white check,
+/// about 6:1 even on a white cover (white on green was ~2.3:1, and green
+/// on the plate only ~2.7:1 there).
+struct FinishedTag: View {
+    var body: some View { CornerIcon(name: "checkmark") }
+}
+
 /// A thin read-progress bar along the bottom of a cover.
-private struct ProgressBadge: View {
+struct ProgressBadge: View {
     static let height: CGFloat = 8
     let fraction: Double
 
@@ -595,6 +623,9 @@ struct SeriesShelf: View {
     /// the header (iPhone, iPad) or as a poster-shaped tile after the last
     /// poster (Apple TV).
     var onSeeAll: (() -> Void)? = nil
+    /// Drawn before the posters: Apple TV Home's first Continue Reading
+    /// entry as a card.
+    var lead: AnyView? = nil
 
     @Environment(\.isLargeCanvas) private var isLargeCanvas
     #if os(iOS)
@@ -613,6 +644,7 @@ struct SeriesShelf: View {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                    lead
                     ForEach(series) { item in
                         SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                                      onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
@@ -742,7 +774,8 @@ struct SeeAllPosterTile: View {
                 .foregroundStyle(PosterPlaceholder.text)
                 .multilineTextAlignment(.center)
                 .frame(width: width, height: height)
-                .background(PosterPlaceholder.bottom)
+                .background(PosterPlaceholder.fill)
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
         .accessibilityLabel("See All \(title)")
