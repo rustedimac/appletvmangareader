@@ -467,6 +467,9 @@ private struct BookReaderSurface: View {
                     .accessibilityValue(pageValue)
                     .accessibilityHidden(!web)
                 if web {
+                    // A fixed-layout page on the right of a spread sits
+                    // right of the screen's edge.
+                    let shift = session.currentWebSection?.webView.frame.minX ?? 0
                     // Each picture on the page is its own element over it,
                     // for VoiceOver: activating it opens the picture
                     // viewer, as a pinch, hold or double tap does. Clear,
@@ -474,7 +477,7 @@ private struct BookReaderSurface: View {
                     ForEach(Array(session.webPictures.enumerated()), id: \.offset) { index, picture in
                         Color.clear
                             .frame(width: picture.frame.width, height: picture.frame.height)
-                            .position(x: picture.frame.midX, y: picture.frame.midY)
+                            .position(x: picture.frame.midX + shift, y: picture.frame.midY)
                             .accessibilityElement()
                             .accessibilityLabel(Self.pictureLabel(picture, index: index,
                                                                   count: session.webPictures.count))
@@ -489,7 +492,7 @@ private struct BookReaderSurface: View {
                         if let target = session.target(of: link), let box = link.rects.first {
                             Color.clear
                                 .frame(width: box.width, height: box.height)
-                                .position(x: box.midX, y: box.midY)
+                                .position(x: box.midX + shift, y: box.midY)
                                 .accessibilityElement()
                                 .accessibilityLabel(link.label.isEmpty ? "Link" : link.label)
                                 .accessibilityAddTraits(.isLink)

@@ -86,12 +86,15 @@ public enum BookDirection: String, Codable, CaseIterable, Sendable, Identifiable
     }
 
     /// The direction pages turn for a book that declares `progression`
-    /// (nil when it says nothing, as on Kavita) in `script`.
-    public func resolved(progression: ReadingDirection?, script: BookScript) -> ReadingDirection {
+    /// (nil when it says nothing, as on Kavita) in `script`. A fixed-layout
+    /// book (comics, manga, picture books) follows its own direction in
+    /// any language: its pages are drawn to be turned that way.
+    public func resolved(progression: ReadingDirection?, script: BookScript, fixedLayout: Bool = false) -> ReadingDirection {
         switch self {
         case .leftToRight: return .leftToRight
         case .rightToLeft: return .rightToLeft
-        case .automatic: return script == .japanese && progression == .rightToLeft ? .rightToLeft : .leftToRight
+        case .automatic:
+            return (script == .japanese || fixedLayout) && progression == .rightToLeft ? .rightToLeft : .leftToRight
         }
     }
 }
