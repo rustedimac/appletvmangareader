@@ -118,6 +118,30 @@ final class BookTypographyUITests: XCTestCase {
                        "A left tap didn't turn forward: \(String(describing: page.value))")
     }
 
+    /// Character and Word Spacing (John, 2026-12-14): both under Line
+    /// Spacing in Layout, applied to the page while the options are open.
+    /// In dark mode, for the pictures.
+    func testTextSpacing() {
+        open(["-uiTestingAppearance", "dark"])
+        pick("theme", "Dark")
+        pick("characterSpacing", "Wide")
+        pick("wordSpacing", "Wider")
+        eachOrientation { shot("book-spacing-options") }
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element("book.menu"))
+        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed, "Options didn't close")
+        sleep(1)
+        eachOrientation { shot("book-spacing-page") }
+    }
+
+    /// Japanese runs words together, so there's no Word Spacing row;
+    /// Character Spacing is still there.
+    func testJapaneseBookHasNoWordSpacing() {
+        open(["-readerBookJapanese"])
+        pick("characterSpacing", "Wider")
+        XCTAssertFalse(app.buttons["book.menu.wordSpacing"].exists)
+    }
+
     func testJapaneseBookGetsJapaneseFonts() {
         open(["-readerBookJapanese"])
         expectValue("language", "Automatic")

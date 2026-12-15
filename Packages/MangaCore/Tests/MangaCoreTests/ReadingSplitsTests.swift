@@ -1,0 +1,62 @@
+import XCTest
+@testable import MangaCore
+
+/// Collection > Stats, What You Read (TESTING_GUIDE FAV-14).
+final class ReadingSplitsTests: XCTestCase {
+    private let shelf = ServerConfig(kind: .kavita, name: "Shelf", baseURL: URL(string: "http://shelf.example")!)
+    private let attic = ServerConfig(kind: .kavita, name: "Attic", baseURL: URL(string: "http://attic.example")!)
+    private var state = AppState.initial()
+    private var me: UUID { state.activeProfile!.id }
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    override func setUp() {
+        state = AppState.initial()
+        state.servers += [shelf, attic]
+    }
+
+    private func series(_ id: String, on server: ServerConfig? = nil, format: ContentFormat? = nil,
+                        authors: [String]? = nil, unread: Int? = nil, chapters: Int? = nil) -> SeriesSummary {
+        var s = SeriesSummary(ref: SeriesRef(serverID: (server ?? shelf).id, seriesID: id), title: "Series \(id)",
+                              coverURL: nil, unreadCount: unread, chapterCount: chapters)
+        s.format = format
+        s.authors = authors
+        return s
+    }
+
+    private func read(_ s: SeriesSummary, minutes: Double, daysAgo: Double = 0) {
+        let at = now.addingTimeInterval(-daysAgo * 86_400)
+        state.recordProgress(s.ref, chapterID: "c1", page: 2, completed: false, profile: me, now: at, series: s)
+        state.recordReading(ReadingDay(seconds: minutes * 60, pages: 10, chapters: 0), series: s.ref, profile: me, at: at)
+    }
+
+    func testSplitsByFormatServerAndAuthor() {
+        read(series("1", authors: ["Ito", "Mori"]), minutes: 30)
+        read(series("2", on: attic, format: .epub, authors: ["Mori"]), minutes: 20)
+        read(series("3", format: .pdf), minutes: 5)
+        let splits = state.readingSplits(profile: me, gates: [:])
+        XCTAssertEqual(splits.formats.map(\.name), ["Manga and Comics", "EPUB", "PDF"])
+        XCTAssertEqual(splits.formats.map(\.seconds), [1800, 1200, 300])
+        XCTAssertEqual(splits.servers.map(\.name), ["Shelf", "Attic"])
+        XCTAssertEqual(splits.servers.map(\.seconds), [2100, 1200])
+        XCTAssertEqual(splits.authors.map(\.name), ["Mori", "Ito"], "a series counts in full toward each author")
+        XCTAssertEqual(splits.authors.map(\.seconds), [3000, 1800])
+    }
+
+    func testAHiddenServersReadingIsInNoSplit() {
+        read(series("1"), minutes: 30)
+        read(series("2", on: attic), minutes: 20)
+        state.servers.removeAll { $0.id == attic.id }
+        let splits = state.readingSplits(profile: me, gates: [:])
+        XCTAssertEqual(splits.servers.map(\.name), ["Shelf"])
+        XCTAssertEqual(splits.formats.map(\.seconds), [1800])
+    }
+
+    func testReadingPausedAndFinished() {
+        read(series("reading"), minutes: 5, daysAgo: 89)
+        read(series("paused"), minutes: 5, daysAgo: 91)
+        read(series("done", unread: 0, chapters: 10), minutes: 5, daysAgo: 200)
+        let states = state.seriesStates(profile: me, gates: [:], now: now)
+        XCTAssertEqual(states, SeriesStates(reading: 1, paused: 1, finished: 1))
+        XCTAssertEqual(states.total, 3)
+    }
+}

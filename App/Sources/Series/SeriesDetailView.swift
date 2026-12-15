@@ -41,7 +41,9 @@ private struct SeriesDetailContent: View {
 
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
-    @State private var newestFirst = false
+    /// The chapter order for this visit once the sort arrow flipped it;
+    /// until then the profile's Chapter Order (`newestFirst`).
+    @State private var newestFirstOverride: Bool?
     @State private var reader: ReaderRoute?
     @State private var markError: MarkError?
     /// Apple TV: a change to many chapters' read marks waiting for OK.
@@ -72,6 +74,9 @@ private struct SeriesDetailContent: View {
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
+    /// The chapters picked after Select in a chapter's menu (docs/IOS.md,
+    /// "Selecting several").
+    @State private var chapterSelection = SelectionSession<Chapter>()
     #endif
     #if os(iOS)
     @Environment(\.openURL) private var openURL
@@ -160,6 +165,12 @@ private struct SeriesDetailContent: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
+    /// Apple TV: the focused chapter row, by id; the chapter list's fast
+    /// navigation (`ChapterHold`) moves it.
+    @FocusState private var chapterFocus: String?
+    #if os(tvOS)
+    @State private var chapterHold = ChapterHoldState()
+    #endif
 
     fileprivate enum Field: Hashable {
         case primary
@@ -191,6 +202,9 @@ private struct SeriesDetailContent: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        #if os(tvOS)
+        .overlay(alignment: .bottom) { ChapterJumpBadge(state: chapterHold) }
+        #endif
         .defaultFocus($focus, .primary)
         #if os(tvOS)
         .onChange(of: focus) { _, now in
@@ -204,9 +218,29 @@ private struct SeriesDetailContent: View {
         // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                favoriteButton
-                moreMenu
+                // While selecting: Select All and Done in their place.
+                if chapterSelection.isActive {
+                    SelectionBarButtons(session: chapterSelection)
+                } else {
+                    favoriteButton
+                    moreMenu
+                }
             }
+            if chapterSelection.isActive {
+                ToolbarItem(placement: .principal) {
+                    Text(chapterSelection.title)
+                        .font(.headline)
+                        .accessibilityIdentifier("select.title")
+                }
+            }
+        }
+        .modifier(ChapterSelectionBar(session: chapterSelection, detail: detail,
+                                      isOffline: model.downloads?.isShowingSavedCopy(series.ref) ?? false,
+                                      mark: { markSelected($0, read: $1) }))
+        // The chapters a tap or a slide can pick, in the page's order.
+        .onChange(of: selectableChapterIDs, initial: true) {
+            chapterSelection.items = selectableChapters
+            chapterSelection.keepOnly(chapterSelection.items)
         }
         .confirmDestructive(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads,
                             action: "Delete Downloads", actionID: "series.download.deleteConfirm",
@@ -225,10 +259,19 @@ private struct SeriesDetailContent: View {
         }) { route in
             ReaderHost(route: route)
         }
+        #if os(tvOS)
+        // Full screen, like every other Apple TV page: a tvOS sheet sizes
+        // to its content, and the Form inside has none, so the sheet showed
+        // only the title with nothing to pick (John, 2026-12-09).
+        .fullScreenCover(isPresented: $showsTracking) {
+            SeriesTrackingView(series: summary)
+        }
+        #else
         .sheet(isPresented: $showsTracking) {
             SeriesTrackingView(series: summary)
                 .outsideTabMenu()
         }
+        #endif
         .listNamePrompt($listPrompt)
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -292,6 +335,9 @@ private struct SeriesDetailContent: View {
             }
         }
         .listStyle(.insetGrouped)
+        // Text with no font of its own (the author line, the location)
+        // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
+        .font(AppFont.ui(.body))
         .listSectionSpacing(0)
         // Cards at the page margin with their own corners; the clear rows'
         // sections stay flat (no corners to clip their text). The margins
@@ -305,6 +351,38 @@ private struct SeriesDetailContent: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 0, for: .scrollContent) // margin-ok: top, not a side; the header starts under the bar as before
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
+        .environment(\.chapterSelection, chapterSelection)
+        // While selecting, a sideways slide that starts on a chapter picks
+        // the chapters it passes; a slide up or down still scrolls.
+        // Rows may also start on their checkbox and go up or down. (A pan
+        // on the window, `SlideSelectRecognizer`.)
+        .slideToSelect(chapterSelection,
+            checkboxColumn: model.browsePreferences.chapterLayout(for: series.ref) == .grid ? 0 : Size.icon + Space.m)
+    }
+
+    /// The chapters the page shows, in its order, for the selection.
+    private var selectableChapters: [Chapter] {
+        guard let detail else { return [] }
+        return shown(detail).displayChapters(newestFirst: newestFirst)
+    }
+
+    private var selectableChapterIDs: [Chapter.ID] { selectableChapters.map(\.id) }
+
+    /// The selection's Mark as Read or Unread: done at once, with Undo, like
+    /// one chapter's (`markOne`).
+    private func markSelected(_ chapters: [Chapter], read: Bool) {
+        let changed = read ? chapters.filter { !$0.isRead } : chapters.filter { $0.isRead || $0.lastPageRead > 0 }
+        guard !changed.isEmpty else { return }
+        let snapshot = model.progressSnapshot(series.ref)
+        if read { markRead(changed) } else { markUnread(changed) }
+        let libraryID = summary.libraryID
+        let what = changed.count == 1 ? "the chapter" : "\(changed.count) chapters"
+        model.offerUndo("Marked \(what) \(read ? "read" : "unread")") { [model] in
+            Task {
+                await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
+                await load()
+            }
+        }
     }
     #else
     private var page: some View {
@@ -409,11 +487,15 @@ private struct SeriesDetailContent: View {
                 VStack(alignment: .leading, spacing: Space.s) {
                     // At least the cover's height, Continue at its foot,
                     // so their bottoms share a line; a taller title block
-                    // just pushes it down.
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        titleBlock
-                        tagLine
-                        Spacer(minLength: 0)
+                    // just pushes it down. One 8 pt gap above Continue at
+                    // least, not one each side of the spacer, so the
+                    // demo's block fits the cover in the UI font.
+                    VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: Space.s) {
+                            titleBlock
+                            tagLine
+                        }
+                        Spacer(minLength: Space.s)
                         actions
                     }
                     .frame(minHeight: coverWidth * 1.5, alignment: .top)
@@ -461,6 +543,7 @@ private struct SeriesDetailContent: View {
             PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
                 .frame(width: width, height: width * 1.5)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
         .focused($focus, equals: .cover)
@@ -502,8 +585,12 @@ private struct SeriesDetailContent: View {
         // A wrapped title's frame is as wide as its longer line, so the
         // choices hang at the finger's x, like authors.
         Button { DispatchQueue.main.async { lookup = Lookup(text: summary.title, source: .title) } } label: {
+            // DM Serif Display (the UI font, semibold, for a title it
+            // can't draw), as the Look mockup's series page. title2, not
+            // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
+            // larger size cut "Ember Chronicles 1" to one line.
             Text(summary.title)
-                .font(.title2.bold())
+                .font(AppFont.title(.title2, for: summary.title))
                 .lineLimit(2) // full-text: long-press menu; tap opens choices headed with the whole title
                 .multilineTextAlignment(.leading)
         }
@@ -541,7 +628,7 @@ private struct SeriesDetailContent: View {
         // web search since 2026-12-04). Plain text until it has focus.
         Button { searchInApp(summary.title) } label: {
             Text(summary.title)
-                .font(.title2.bold())
+                .font(AppFont.title(.title, for: summary.title))
                 .fullTextOnFocus(2)
         }
         .buttonStyle(LookupTextStyle())
@@ -610,7 +697,7 @@ private struct SeriesDetailContent: View {
     private var synopsisBlock: some View {
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
             ExpandableText(text: synopsis, collapsedLines: SeriesPageMetrics.synopsisLines, identifier: "series.synopsis")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 // On a phone it ends where the button row ends; wider
                 // windows keep lines readable.
                 .frame(maxWidth: synopsisMaxWidth, alignment: .leading)
@@ -875,12 +962,20 @@ private struct SeriesDetailContent: View {
         .accessibilityValue(favorite ? "on" : "off")
     }
 
+    /// Chapters newest first unless the profile's Chapter Order says oldest
+    /// first (Customize Home > Series Pages; John, 2026-12-14), or the sort
+    /// arrow flipped it on this page.
+    private var newestFirst: Bool {
+        newestFirstOverride
+            ?? !(model.browsePreferences.chaptersOldestFirst || UITestingSeed.chaptersStartOldestFirst)
+    }
+
     #if os(tvOS)
     @ViewBuilder
     private var sortButton: some View {
         if let detail, detail.chapters.count > 1 {
             Button {
-                newestFirst.toggle()
+                newestFirstOverride = !newestFirst
             } label: {
                 Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
             }
@@ -891,25 +986,25 @@ private struct SeriesDetailContent: View {
         }
     }
     #else
-    /// The chapter order, at the trailing end of the Chapters line: its
-    /// glyph sits over the rows' download marks.
+    /// The chapter order, at the trailing end of the Chapters line, its
+    /// glyph over the rows' download marks: one tap flips it, no menu
+    /// (John, 2026-12-14). It looks and sits like the Chapter Layout switch
+    /// beside it.
     @ViewBuilder
-    private var sortMenu: some View {
+    private var sortArrow: some View {
         if let detail, detail.chapters.count > 1 {
-            Menu {
-                Picker("Chapter Order", selection: $newestFirst) {
-                    Text("Oldest First").tag(false)
-                    Text("Newest First").tag(true)
-                }
-                .pickerStyle(.inline)
+            Button {
+                newestFirstOverride = !newestFirst
             } label: {
                 Image(panelName: "arrow.up.arrow.down")
                     .font(.callout.weight(.semibold))
                     .frame(width: Size.icon, height: Size.minTarget)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
             .accessibilityLabel("Chapter Order")
             .accessibilityValue(newestFirst ? "Newest First" : "Oldest First")
+            .accessibilityHint(newestFirst ? "Lists the oldest chapters first" : "Lists the newest chapters first")
             .accessibilityIdentifier("series.sort")
         }
     }
@@ -944,9 +1039,7 @@ private struct SeriesDetailContent: View {
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
-                #if os(iOS)
                 groupByVolumeSection(detail)
-                #endif
             } label: {
                 Label("More", panelImage: "ellipsis")
             }
@@ -1015,7 +1108,7 @@ private struct SeriesDetailContent: View {
                     Image(panelName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .frame(minHeight: Size.minTarget)
                 .contentShape(Rectangle())
                 #endif
@@ -1069,7 +1162,7 @@ private struct SeriesDetailContent: View {
                         HStack(spacing: Space.m) {
                             releaseMenu(all)
                             chapterLayoutSwitch
-                            sortMenu
+                            sortArrow
                         }
                         .padding(.trailing, RowCardMetrics.inset)
                     }
@@ -1133,10 +1226,25 @@ private struct SeriesDetailContent: View {
                     chapterLayoutSwitch
                 }
                 let showsGroups = all.showsChapterGroups
-                chapterBlock(chapters, grid: model.browsePreferences.chapterLayout(for: series.ref) == .grid,
-                             detail: detail, showsGroups: showsGroups)
+                let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
+                if let sections = volumeSections(chapters) {
+                    // Group by Volume: the volume's header, then its chapters.
+                    ForEach(sections) { section in
+                        VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
+                                     markRead: { bulk(.volume(section, read: true)) },
+                                     markUnread: { bulk(.volume(section, read: false)) })
+                        chapterBlock(section.chapters, grid: showsGrid, detail: detail, showsGroups: showsGroups)
+                    }
+                } else {
+                    chapterBlock(chapters, grid: showsGrid, detail: detail, showsGroups: showsGroups)
+                }
             }
             .tvFocusSection()
+            #if os(tvOS)
+            .background(ChapterHoldCatchers(state: chapterHold,
+                                            chapters: volumeSections(chapters)?.flatMap(\.chapters) ?? chapters,
+                                            focus: $chapterFocus))
+            #endif
         }
     }
     #endif
@@ -1167,9 +1275,12 @@ private struct SeriesDetailContent: View {
                                                markRead: { markOne(chapter, read: true) },
                                                markUnread: { markOne(chapter, read: false) },
                                                markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
-                                               prefix: "chapter.menu"))
+                                               prefix: "chapter.menu",
+                                               select: selectAction(chapter)))
                 #if os(iOS)
                 .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
+                .selectable(in: chapterSelection, item: chapter, label: chapter.title,
+                            identifier: "chapter.\(chapter.id)")
                 #endif
         }
         #if os(iOS)
@@ -1216,29 +1327,36 @@ private struct SeriesDetailContent: View {
                              open: { open(chapter) },
                              markRead: { markOne(chapter, read: true) },
                              markUnread: { markOne(chapter, read: false) },
-                             markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
+                             markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
+                             listFocus: $chapterFocus)
         #if os(iOS)
+        let picked = chapterSelection.isSelected(chapter.id)
         return row
             .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
+            // While selecting, a tap picks the chapter (`selectable`).
+            .selectable(in: chapterSelection, item: chapter, label: chapter.title,
+                        identifier: "chapter.\(chapter.id)")
             .listRowInsets(EdgeInsets(top: 0, leading: RowCardMetrics.inset, bottom: 0, trailing: RowCardMetrics.inset))
-            .listRowBackground(Color(uiColor: .secondarySystemBackground))
+            .listRowBackground(picked ? AppColor.selection : Color(uiColor: .secondarySystemBackground))
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Size.icon + Space.m }
             // Swipe right all the way: Mark as Read, or Mark as Unread on a
             // read chapter (John, 2026-12-13), like Mail's read swipe.
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                let read = chapter.readState == .read
-                Button { markOne(chapter, read: !read) } label: {
-                    Label(read ? "Mark as Unread" : "Mark as Read", panelImage: read ? "circle" : "checkmark.circle")
+                // None while selecting: a slide picks chapters then.
+                if !chapterSelection.isActive {
+                    let read = chapter.readState == .read
+                    Button { markOne(chapter, read: !read) } label: {
+                        Label(read ? "Mark as Unread" : "Mark as Read", panelImage: read ? "circle" : "checkmark.circle")
+                    }
+                    .tint(AppColor.tintFill)
+                    .accessibilityIdentifier(read ? "chapter.swipe.unread" : "chapter.swipe.read")
                 }
-                .tint(AppColor.tintFill)
-                .accessibilityIdentifier(read ? "chapter.swipe.unread" : "chapter.swipe.read")
             }
         #else
         return row
         #endif
     }
 
-    #if os(iOS)
     /// The chapters cut into volumes when Group by Volume is on for the
     /// series and its files carry volumes; nil for one list.
     private func volumeSections(_ chapters: [Chapter]) -> [VolumeSection]? {
@@ -1272,7 +1390,6 @@ private struct SeriesDetailContent: View {
             }
         }
     }
-    #endif
 
     #if os(iOS)
     /// What the row needs for its download control.
@@ -1297,11 +1414,9 @@ private struct SeriesDetailContent: View {
         return n == 1 ? "Delete 1 downloaded chapter?" : "Delete \(n) downloaded chapters?"
     }
 
-    /// The round download button beside Continue. A tap downloads the next
-    /// unread chapters (`SeriesDownloadState.tapChoice`); touch and hold
-    /// for the choices, the series' download settings and Delete
-    /// Downloads. With nothing for a tap to fetch (all on the device, or
-    /// offline) a tap opens the choices instead.
+    /// The round download button beside Continue. A tap always opens the
+    /// choices: nothing downloads until one is picked (John, 2026-12-14).
+    /// The glyph shows the state: an arrow, progress, or a check.
     @ViewBuilder
     private func downloadButton(_ detail: SeriesDetail, downloads: DownloadManager) -> some View {
         let offline = downloads.isShowingSavedCopy(series.ref)
@@ -1309,35 +1424,22 @@ private struct SeriesDetailContent: View {
         let state = SeriesDownloadState(detail: detail, offline: offline,
                                         downloadable: { !($0.format?.isText ?? false) || offersBooks },
                                         rowState: downloads.rowState(for:))
-        Group {
-            if state == .ready {
-                Menu {
-                    downloadMenuItems(detail, downloads: downloads, offline: offline)
-                } label: {
-                    SeriesDownloadGlyph(state: state)
-                } primaryAction: {
-                    downloads.download(SeriesDownloadState.tapChoice, of: detail)
-                }
-            } else {
-                Menu {
-                    downloadMenuItems(detail, downloads: downloads, offline: offline)
-                } label: {
-                    SeriesDownloadGlyph(state: state)
-                }
-            }
+        Menu {
+            downloadMenuItems(detail, downloads: downloads, offline: offline)
+        } label: {
+            SeriesDownloadGlyph(state: state)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel("Download")
         .accessibilityValue(state.accessibilityValue)
-        .accessibilityHint(state == .ready
-                           ? "Downloads the next unread chapters. Touch and hold for more choices."
-                           : "Shows the download choices")
+        .accessibilityHint("Shows the download choices")
         .accessibilityIdentifier("series.download")
     }
 
-    /// Next 5 / Next 10 Unread, Unread, All, the series' download settings,
-    /// and Delete Downloads.
+    /// Next 5 / Next 10 Unread, Unread, All, Download Settings (the series'
+    /// own settings, one submenu so the menu fits on a phone without
+    /// scrolling; John, 2026-12-14), and Delete Downloads.
     @ViewBuilder
     private func downloadMenuItems(_ detail: SeriesDetail, downloads: DownloadManager, offline: Bool) -> some View {
         Section {
@@ -1353,9 +1455,14 @@ private struct SeriesDetailContent: View {
             }
         }
         Section {
-            removeAfterReadingMenu
-            keepNextUnreadMenu(detail)
-            autoDownloadNewMenu(detail)
+            Menu {
+                removeAfterReadingMenu
+                keepNextUnreadMenu(detail)
+                autoDownloadNewMenu(detail)
+            } label: {
+                Label("Download Settings", panelImage: "gearshape")
+            }
+            .accessibilityIdentifier("series.download.settings")
         }
         Section {
             Button(role: .destructive) {
@@ -1501,7 +1608,8 @@ private struct SeriesDetailContent: View {
     /// leaves the page.
     private var backToContinue: (() -> Void)? {
         guard hasContinue, focus != .primary else { return nil }
-        return { focus = .primary }
+        // A jump still walking would pull focus back into the list.
+        return { chapterHold.stopJumping(); focus = .primary }
     }
 
     /// Where focus lands moving Down from the buttons into the bookmarks
@@ -1530,8 +1638,23 @@ private struct SeriesDetailContent: View {
     }
     #endif
 
+    /// A chapter tile's Select (`ChapterMenuItems`): picks it and starts
+    /// selecting. None while selecting, and none on Apple TV.
+    private func selectAction(_ chapter: Chapter) -> (() -> Void)? {
+        #if os(iOS)
+        guard !chapterSelection.isActive else { return nil }
+        let selection = chapterSelection
+        return { selection.begin(with: chapter.id) }
+        #else
+        return nil
+        #endif
+    }
+
     private func open(_ chapter: Chapter, page: Int? = nil) {
         guard let detail else { return }
+        #if os(tvOS)
+        chapterHold.stopJumping()
+        #endif
         #if os(iOS)
         if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref), !downloads.isReadableOffline(chapter) {
             return
@@ -1655,8 +1778,13 @@ private struct SeriesDetailContent: View {
 enum SeriesPageMetrics {
     /// Tags shown before "+N" (the authors always show on Apple TV).
     static let collapsedTags = 3
-    /// Synopsis lines before "more".
+    /// Synopsis lines when closed; the last shows only its top half, over
+    /// the down arrow (`ExpandableText`).
     static let synopsisLines = 3
+    /// Chapter row marks (the Look mockup): the unread dot and the
+    /// you-are-here ring.
+    static let unreadDot = platformValue(tv: 14, touch: 8)
+    static let hereRing = platformValue(tv: 28, touch: 14)
 }
 
 #if os(iOS)
@@ -1676,7 +1804,7 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .foregroundStyle(AppColor.onTintFill)
                 .padding(.horizontal, Space.xl)
                 .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
@@ -1698,6 +1826,11 @@ private struct ChapterRow: View {
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
+    /// Apple TV: the chapter list's focus, by chapter id, for its fast
+    /// navigation (`ChapterHold`). Unused on touch screens.
+    var listFocus: FocusState<String?>.Binding? = nil
+    /// The series page's selection (iPhone and iPad; nil on Apple TV).
+    @Environment(\.chapterSelection) private var selection
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -1734,8 +1867,7 @@ private struct ChapterRow: View {
             Button(action: open) {
                 #if os(tvOS)
                 HStack(spacing: 24) {
-                    Image(panelName: icon)
-                        .checkMarkStyle(!chapter.isRead)
+                    readMark
                         .frame(width: 40)
                     Text(chapter.title)
                         .fullTextOnFocus(1)
@@ -1748,19 +1880,19 @@ private struct ChapterRow: View {
                     // 2026-12-08): the group is the one that gives way.
                     if let date = chapter.updatedAt {
                         Text(date, format: .dateTime.year().month().day())
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .fixedSize()
                             .layoutPriority(2)
                     }
                     Text(chapter.rowDetail)
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .fixedSize()
                         .layoutPriority(2)
                     if let group {
                         Text(group)
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .fullTextOnFocus(1)
                             .accessibilityIdentifier("chapter.group")
@@ -1771,14 +1903,22 @@ private struct ChapterRow: View {
                 // Touch: the details go under the title so long titles
                 // keep their room on a phone.
                 HStack(spacing: Space.m) {
-                    Image(panelName: icon)
-                        .checkMarkStyle(!chapter.isRead)
+                    readMark
                         .frame(width: Size.icon)
+                        // While selecting, the checkbox takes the read
+                        // mark's place (John, 2026-12-14).
+                        .opacity(selection?.isActive == true ? 0 : 1)
+                        .overlay {
+                            if let selection, selection.isActive {
+                                SelectionCheckbox(isSelected: selection.isSelected(chapter.id), onCover: false)
+                            }
+                        }
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         // One size down from body, so a long title fits
-                        // more often on one line (John, 2026-12-01).
+                        // more often on one line (John, 2026-12-01). The
+                        // chapter you are in is semibold.
                         Text(chapter.title)
-                            .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
+                            .font(AppFont.ui(.subheadline, weight: isHere ? .semibold : nil))
                             .lineLimit(2) // full-text: long-press menu
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         if let failure = downloadFailure {
@@ -1815,7 +1955,7 @@ private struct ChapterRow: View {
             .disabled(download?.isAvailable == false)
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             #endif
-            .accessibilityIdentifier("chapter.\(chapter.id)")
+            .selectableIdentifier("chapter.\(chapter.id)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton(perform: open)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
@@ -1824,6 +1964,9 @@ private struct ChapterRow: View {
                 FullTextSection(chapter.title, chapter.detailLine(group: group))
                 items(prefix: "chapter.menu")
             }
+            #if os(tvOS)
+            .modifier(OptionalFocus(binding: listFocus, value: chapter.id))
+            #endif
         }
     }
 
@@ -1870,7 +2013,15 @@ private struct ChapterRow: View {
 
     private func items(prefix: String) -> some View {
         ChapterMenuItems(chapter: chapter, hasUnreadBefore: hasUnreadBefore, markRead: markRead,
-                         markUnread: markUnread, markPreviousRead: markPreviousRead, prefix: prefix)
+                         markUnread: markUnread, markPreviousRead: markPreviousRead, prefix: prefix,
+                         select: selectAction)
+    }
+
+    /// The long-press menu's Select, where the page offers it.
+    private var selectAction: (() -> Void)? {
+        guard let selection, !selection.isActive else { return nil }
+        let id = chapter.id
+        return { selection.begin(with: id) }
     }
 
     #if os(iOS)
@@ -1879,17 +2030,33 @@ private struct ChapterRow: View {
         guard case .failed(let message)? = download?.state else { return nil }
         return DownloadRowState.failureLine(message)
     }
+    #endif
 
     /// "Nov 15, 2023 · 20 pages · Kizen Manga" (`Chapter.detailLine`): the
     /// date first, the group last, so the group is what gets cut.
     private var touchDetail: String { chapter.detailLine(group: group) }
-    #endif
 
-    private var icon: String {
+    private var isHere: Bool {
+        if case .inProgress = chapter.readState { return true }
+        return false
+    }
+
+    /// The Look's chapter marks (mockup "Series page and chapter rows"):
+    /// an orange dot on an unread chapter, the 。 ring filled to your page
+    /// on the one you are in, and a quiet check on a read one.
+    @ViewBuilder private var readMark: some View {
         switch chapter.readState {
-        case .read: return "checkmark.circle.fill"
-        case .inProgress: return "circle.lefthalf.filled"
-        case .unread: return "circle"
+        case .unread:
+            Circle()
+                .fill(AppColor.progressOnPage)
+                .frame(width: SeriesPageMetrics.unreadDot, height: SeriesPageMetrics.unreadDot)
+        case .inProgress(let page, let count):
+            ProgressRing(fraction: count.map { Double(page) / Double(max(1, $0)) } ?? 0,
+                         diameter: SeriesPageMetrics.hereRing)
+        case .read:
+            Image(panelName: "checkmark")
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.secondary)
         }
     }
 }
@@ -1914,7 +2081,7 @@ private struct LookupChoices: ViewModifier {
             if let item = lookup {
                 VStack(spacing: Space.s) {
                     Text(Self.header(item.text))
-                        .font(.body)
+                        .font(AppFont.ui(.body))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.bottom, Space.xs)
@@ -1966,15 +2133,10 @@ extension View {
     }
 }
 
-/// The page's cards reach the page margins, like the header above them
-/// (iOS 26 and later; earlier versions keep the list's own inset).
+/// The page's cards reach the page margins, like the header above them.
 private struct NoListSectionSideMargins: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.listSectionMargins(.horizontal, 0)
-        } else {
-            content
-        }
+        content.listSectionMargins(.horizontal, 0)
     }
 }
 
@@ -1989,12 +2151,17 @@ struct ChapterMenuItems: View {
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
     let prefix: String
+    /// Select: this chapter, then more (iPhone and iPad); nil for none.
+    var select: (() -> Void)? = nil
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     #endif
 
     @ViewBuilder
     var body: some View {
+        if let select {
+            SelectMenuItem(identifier: "\(prefix).select", select: select)
+        }
         if chapter.readState != .read {
             Button(action: markRead) {
                 Label("Mark as Read", panelImage: "checkmark.circle")

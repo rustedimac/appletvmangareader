@@ -2,7 +2,7 @@ import XCTest
 
 /// iPhone and iPad in dark mode (John's fix list, 2026-12-14): the reader's
 /// On/Off values next to the pop-up values (IOS-75), the Settings Content
-/// Filters row on one line (IOS-74), and a chapter card with the bars up
+/// Filters row on one line (IOS-83), and a chapter card with the bars up
 /// (IOS-68). Each test saves a screenshot to look at; the colours
 /// themselves are a look, not an assertion.
 final class ReaderScreensDarkUITests: XCTestCase {

@@ -1,10 +1,11 @@
 import SwiftUI
 import MangaCore
 
-#if os(iOS)
 /// The line above a volume's card on a series page (Group by Volume):
-/// "Volume 2" on the card's text inset, and how much of it is read at the
-/// trailing end. Touch and hold to mark the whole volume read or unread.
+/// "Volume 2" on the rows' text line, and how much of it is read at the
+/// trailing end. On iPhone and iPad, touch and hold to mark the whole
+/// volume read or unread; on Apple TV it's information text, never
+/// focusable (each chapter's own menu marks it).
 struct VolumeHeader: View {
     let section: VolumeSection
     /// The first header sits right under the Chapters header; the others
@@ -16,7 +17,7 @@ struct VolumeHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text(section.title)
-                .font(TextStyle.detail.weight(.semibold))
+                .font(TextStyle.detail(weight: .semibold))
                 .foregroundStyle(.primary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
@@ -25,6 +26,11 @@ struct VolumeHeader: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
+        #if os(tvOS)
+        .padding(.horizontal, RowMetrics.textLeading)
+        .padding(.top, isFirst ? 0 : Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        #else
         .padding(.horizontal, RowCardMetrics.inset)
         .padding(.top, isFirst ? 0 : Space.l)
         .padding(.bottom, Space.xs)
@@ -44,8 +50,8 @@ struct VolumeHeader: View {
             }
             .disabled(section.chapters.allSatisfy { $0.readState == .unread })
         }
+        #endif
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("series.volume.\(section.id)")
     }
 }
-#endif

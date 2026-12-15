@@ -94,6 +94,8 @@ private struct CurrentReadingListKey: EnvironmentKey {
     static let defaultValue: UUID? = nil
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// The list whose page the posters are on, so their menu can offer
     /// Remove from List. Nil everywhere else.

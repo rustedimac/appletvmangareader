@@ -153,11 +153,15 @@ struct SettingsValueRow: View {
 
 /// The trailing chevron of a row that opens another page.
 struct SettingsChevron: View {
+    /// In a `Button`'s label, where `.secondary` would come out as the
+    /// tint: a concrete grey instead.
+    var inButton = false
+
     var body: some View {
         Image(panelName: "chevron.right")
             .font(.body.weight(.semibold))
             .imageScale(.small)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(inButton ? AnyShapeStyle(Color(uiColor: .tertiaryLabel)) : AnyShapeStyle(.secondary))
             .accessibilityHidden(true)
     }
 }
@@ -260,6 +264,8 @@ private struct SettingsNavigatorKey: EnvironmentKey {
     static let defaultValue: SettingsNavigator? = nil
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// Set by `.settingsRowsOutsideForm()`: rows are plain buttons in a
     /// scroll view, so they add the row padding a form would give them.

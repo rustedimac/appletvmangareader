@@ -22,8 +22,10 @@ extension AppModel {
         let now = Date()
         let calendar = Calendar.current
         func summary(_ n: Int) -> SeriesSummary {
-            SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
-                          title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+            var s = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
+                                  title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+            s.authors = SampleLibraryServer.authors(for: n)
+            return s
         }
         let today = calendar.startOfDay(for: now)
         func at(daysAgo: Int, hour: Int) -> Date {
@@ -68,6 +70,20 @@ extension AppModel {
             for n in 1...5 {
                 s.noteFacets(SampleLibraryServer.genres(for: n) + SampleLibraryServer.tags(for: n), for: summary(n).ref)
             }
+        }
+    }
+
+    /// With `-demoServers -demoHistory -demoHiddenStats`, one sitting of
+    /// 2 hours 10 minutes on "Demo Kavita" series 1, 45 days ago (outside
+    /// the Week and Month ranges): Marathon is unlocked on Stats, the other
+    /// hidden stats stay locked.
+    func installDemoHiddenStats() {
+        guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
+        let profile = activeProfile.id
+        let when = Calendar.current.startOfDay(for: Date()).addingTimeInterval(-45 * 86_400 + 12 * 3600)
+        update { s in
+            s.recordReading(ReadingDay(seconds: 130 * 60, pages: 300, chapters: 4),
+                            series: SeriesRef(serverID: server.id, seriesID: "1"), profile: profile, at: when)
         }
     }
 

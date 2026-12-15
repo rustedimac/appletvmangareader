@@ -40,7 +40,8 @@ final class BrowseBarUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         sleep(1)
-        let home = titleRow("Home")
+        // Home's title is the ato。 mark, read as "Ato Reader".
+        let home = titleRow("Ato Reader")
         if let home {
             let gap: CGFloat = poster.frame.minY - home.statusBottom
             XCTAssertLessThanOrEqual(gap, Self.maxContentGap, "Home content starts \(gap) pt under the status bar")

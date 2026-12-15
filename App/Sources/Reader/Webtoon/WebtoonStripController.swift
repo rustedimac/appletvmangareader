@@ -100,6 +100,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// Remote touch-surface travel to content travel.
     #if os(tvOS)
     private let swipeGain: CGFloat = 1.5
+    /// This drag's travel so far, for the lift-off dead zone (`TouchRelease`).
+    private var panSamples: [TouchRelease.Sample] = []
     #else
     /// A finger on glass: the strip moves exactly with it.
     private let swipeGain: CGFloat = 1
@@ -134,13 +136,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         sv.decelerationRate = .normal
         sv.accessibilityIdentifier = "reader.webtoon.strip"
         #if os(iOS)
-        if #available(iOS 26.0, *) {
-            // No iOS 26 scroll edge shade under the status bar: it darkened
-            // only the page column, so sideways on iPad it stopped in a hard
-            // line at the column's edges (the page reader has none either).
-            sv.topEdgeEffect.isHidden = true
-            sv.bottomEdgeEffect.isHidden = true
-        }
+        // No scroll edge shade under the status bar: it darkened only the
+        // page column, so sideways on iPad it stopped in a hard line at the
+        // column's edges (the page reader has none either).
+        sv.topEdgeEffect.isHidden = true
+        sv.bottomEdgeEffect.isHidden = true
         #endif
         // The system's own scrolling is off: on tvOS a focused, scrollable
         // scroll view also moves half a screen on every arrow click, which
@@ -203,6 +203,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         }
         if let meter {
             driver.onFrame = { [weak meter] interval, duration in meter?.record(interval: interval, duration: duration) }
+            driver.onMotion = { [weak meter] step in meter?.recordMotion(step: Double(step)) }
             container.meterView = meter.view
             scrollView.meterReport = { [weak meter] in meter?.stats.report ?? "" }
         }
@@ -824,13 +825,25 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             panStartOffset = sv.contentOffset.y
             #if os(iOS)
             panStartZoomX = zoomX
+            #else
+            panSamples = [TouchRelease.Sample(time: CACurrentMediaTime(), travel: Double(pan.translation(in: sv).y))]
             #endif
         case .changed:
             // In the scroll view's own (zoomed) points, so the strip
             // follows the finger at any zoom.
             let dy = pan.translation(in: sv).y * swipeGain
             let y = min(max(0, panStartOffset - dy), maxOffsetPoints)
+            #if os(tvOS)
+            // The remote's touch samples don't arrive in step with the
+            // frames: setting the offset from each one moved the strip by
+            // uneven amounts frame to frame. The strip trails the finger's
+            // spot by a few hundredths of a second instead.
+            panSamples.append(TouchRelease.Sample(time: CACurrentMediaTime(), travel: Double(pan.translation(in: sv).y)))
+            if panSamples.count > 64 { panSamples.removeFirst(panSamples.count - 64) }
+            driver.follow(to: y)
+            #else
             sv.contentOffset.y = (y * scale).rounded() / scale
+            #endif
             #if os(iOS)
             if isZoomed {
                 // Sideways over the zoomed column, with a rubber band at its edges.
@@ -853,7 +866,19 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 }
             }
             #endif
+            #if os(tvOS)
+            // The finger rolls a little as it lifts off the remote; that
+            // roll used to move the strip and send it coasting back "like a
+            // rubber band" (John, 2026-12-08). Small movement in the last
+            // moments is dropped, and only a real flick coasts.
+            panSamples.append(TouchRelease.Sample(time: CACurrentMediaTime(), travel: Double(pan.translation(in: sv).y)))
+            let end = TouchRelease.resolve(panSamples)
+            panSamples = []
+            let restY = min(max(0, panStartOffset - CGFloat(end.travel) * swipeGain), maxOffsetPoints)
+            driver.release(at: restY, velocity: -CGFloat(end.velocity) * swipeGain)
+            #else
             driver.fling(velocity: -pan.velocity(in: sv).y * swipeGain)
+            #endif
             driver.endInteraction()
             session.note(.scroll)
         case .cancelled, .failed:

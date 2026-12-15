@@ -53,8 +53,10 @@ struct ReaderView: View {
     @State private var annotations = ReaderAnnotations()
     /// Swipe to close moves this whole reader, bars included.
     @State private var closeDrag = ReaderCloseDrag()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
+    @Environment(\.readerZoomsIntoOnDeck) private var zoomsIntoOnDeck
     #endif
+    @Environment(\.readerShowedPage) private var showedPage
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
     /// read it in the image readers.
@@ -256,6 +258,12 @@ struct ReaderView: View {
         // page of a scroll, and the whole reader mustn't redraw for it.
         .background {
             ReaderChangeWatcher(value: { annotationsKey }, initial: true) { _ in openAnnotations() }
+            // The On Deck zoom's picture over the loading screen lifts once
+            // the page's image shows (or the chapter can't load).
+            ReaderChangeWatcher(value: { session?.showsFirstPage ?? false },
+                                initial: true) { shown in
+                if shown { showedPage?() }
+            }
             ReaderChangeWatcher(value: { session?.currentSpread }, initial: false) { _ in
                 annotations.flush()
                 // A hidden page comes back with the next page (layers don't).
@@ -346,9 +354,12 @@ struct ReaderView: View {
             s.openTiming.mark("session")
             session = s
             #if os(iOS)
-            // A swipe that closes into On Deck skips its slide off the screen.
-            closeDrag.morphsOnClose = { [weak s, model = self.model] in
-                s?.goesOnDeckOnClose == true && OnDeckMorph.shared.canMorph(model: model)
+            // A swipe that closes into On Deck skips its slide off the
+            // screen: the zoom back into the bar takes it from there.
+            if zoomsIntoOnDeck {
+                closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
+                let ref = series.ref
+                closeDrag.willPull = { OnDeckZoom.keepPicture(of: ref) }
             }
             #endif
             if tutorial == nil {
@@ -521,9 +532,14 @@ struct ReaderView: View {
     private func closeReader() {
         session?.close()
         #if os(iOS)
-        // Left On Deck: the reader closes into the bar (docs/ON_DECK.md).
-        if OnDeckMorph.shared.closeReader(series: series.ref, model: model, drag: closeDrag,
-                                          reduceMotion: reduceMotion, dismiss: { dismiss() }) { return }
+        // Opened out of the On Deck bar: the dismissal zooms back into it
+        // (docs/ON_DECK.md). Kept for the next open, unless a swipe already
+        // took it at rest.
+        if zoomsIntoOnDeck {
+            if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
+            OnDeckZoom.afterTestPause { dismiss() }
+            return
+        }
         #endif
         dismiss()
     }
@@ -558,6 +574,7 @@ private struct ReaderContent: View {
             ReaderPageTimerBadge(session: session)
             #if os(tvOS)
             ReaderPageTimerBorder(session: session)
+            ReaderProgressStripTV(session: session)
             #endif
             ReaderReturnOffer(session: session)
             ReaderDirectionCue(session: session)

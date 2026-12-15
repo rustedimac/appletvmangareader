@@ -156,6 +156,35 @@ final class BookSectionLayout: BookPages {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// The file a picture attachment came from.
+    static let pictureURLKey = NSAttributedString.Key("atoBookPictureURL")
+
+    /// A picture on a screen page: the image drawn and its file.
+    struct Picture {
+        let image: UIImage
+        let url: URL?
+    }
+
+    /// The pictures on a screen page in reading order, ornaments left out
+    /// (MangaCore `BookPictureZoom.isZoomable` on their drawn size): what
+    /// Apple TV's picture zoom steps through.
+    func pictures(onPage page: Int) -> [Picture] {
+        var found: [Picture] = []
+        for index in containerIndices(forPage: page) {
+            let glyphs = layoutManager.glyphRange(for: containers[index])
+            guard glyphs.length > 0 else { continue }
+            let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+            storage.enumerateAttribute(.attachment, in: chars) { value, range, _ in
+                guard let attachment = value as? NSTextAttachment, let image = attachment.image else { return }
+                let size = attachment.bounds.size
+                guard BookPictureZoom.isZoomable(width: Double(size.width), height: Double(size.height)) else { return }
+                found.append(Picture(image: image,
+                                     url: storage.attribute(Self.pictureURLKey, at: range.location, effectiveRange: nil) as? URL))
+            }
+        }
+        return found
+    }
+
     /// Draws a screen page into the current graphics context.
     func draw(page: Int) {
         for (k, index) in containerIndices(forPage: page).enumerated() where k < geometry.origins.count {
@@ -238,6 +267,7 @@ enum BookLayoutEngine {
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let textColor = settings.pageTextColor
         let secondaryColor = settings.pageSecondaryColor
+        let letterEm = CGFloat(settings.characterSpacing.letterEm)
         func baseFont(_ settings: BookSettings, size: CGFloat, bold: Bool = false, italic: Bool = false,
                       quote: Bool = false) -> UIFont {
             BookLayoutEngine.baseFont(settings, script: script, size: size, bold: bold, italic: italic, quote: quote)
@@ -284,6 +314,8 @@ enum BookLayoutEngine {
                     .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
                 ]
                 if baseline != 0 { attributes[.baselineOffset] = baseline }
+                // Character Spacing: points after every letter.
+                if letterEm > 0 { attributes[.kern] = runSize * letterEm }
                 if s.contains(.underline) { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
                 if s.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
                 let text = s.contains(.smallCaps) ? run.text.uppercased() : run.text
@@ -292,6 +324,7 @@ enum BookLayoutEngine {
                     // Furigana: small and raised right after its word
                     // (docs/EPUB3.md).
                     attributes[.font] = baseFont(settings, size: fontSize * 0.5)
+                    if letterEm > 0 { attributes[.kern] = fontSize * 0.5 * letterEm }
                     attributes[.foregroundColor] = color.withAlphaComponent(0.75)
                     attributes[.baselineOffset] = fontSize * 0.42
                     attributes[.underlineStyle] = nil
@@ -373,6 +406,9 @@ enum BookLayoutEngine {
                     let s = min(columnSize.width / w, columnSize.height * 0.92 / h, w < 200 ? 1 : 2)
                     attachment.bounds = CGRect(x: 0, y: 0, width: floor(w * s), height: floor(h * s))
                     let text = NSMutableAttributedString(attributedString: NSAttributedString(attachment: attachment))
+                    // Where the picture came from, for picture zoom.
+                    text.addAttribute(BookSectionLayout.pictureURLKey, value: url,
+                                      range: NSRange(location: 0, length: text.length))
                     text.addAttribute(.paragraphStyle,
                                       value: paragraphStyle(alignment: .center, spacingAfter: size * 0.6, lineMultiple: 1.0),
                                       range: NSRange(location: 0, length: text.length))
@@ -425,6 +461,7 @@ enum BookLayoutEngine {
                 // ends, so it doesn't change that line's height.
                 var attributes = out.attributes(at: out.length - 1, effectiveRange: nil)
                 attributes.removeValue(forKey: .attachment)
+                attributes.removeValue(forKey: BookSectionLayout.pictureURLKey)
                 out.append(NSAttributedString(string: "\n", attributes: attributes))
             }
             offsets.append(out.length)
@@ -433,7 +470,28 @@ enum BookLayoutEngine {
         if out.length > 0 {
             out.addAttribute(languageKey, value: script.languageTag, range: NSRange(location: 0, length: out.length))
         }
+        addWordSpacing(to: out, em: CGFloat(settings.wordSpacing.wordEm), fallbackSize: size)
         return (out, offsets)
+    }
+}
+
+extension BookLayoutEngine {
+    /// Word Spacing: TextKit has no word spacing of its own, so every space
+    /// gets `em` of its font's size as kerning, on top of any Character
+    /// Spacing already there. Justified lines still stretch their spaces.
+    static func addWordSpacing(to text: NSMutableAttributedString, em: CGFloat, fallbackSize: CGFloat) {
+        guard em > 0, text.length > 0 else { return }
+        let string = text.string as NSString
+        var search = NSRange(location: 0, length: string.length)
+        while search.length > 0 {
+            let space = string.range(of: " ", options: .literal, range: search)
+            guard space.location != NSNotFound else { break }
+            let font = text.attribute(.font, at: space.location, effectiveRange: nil) as? UIFont
+            let kern = text.attribute(.kern, at: space.location, effectiveRange: nil) as? CGFloat ?? 0
+            text.addAttribute(.kern, value: kern + (font?.pointSize ?? fallbackSize) * em, range: space)
+            let next = NSMaxRange(space)
+            search = NSRange(location: next, length: string.length - next)
+        }
     }
 }
 

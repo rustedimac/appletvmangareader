@@ -25,6 +25,8 @@ private struct PlaySeriesKey: EnvironmentKey {
     static let defaultValue: PlaySeriesAction? = nil
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// Set by `PlaySeriesHost`; nil where no reader can open (iPhone and
     /// iPad, which have no Play button).
