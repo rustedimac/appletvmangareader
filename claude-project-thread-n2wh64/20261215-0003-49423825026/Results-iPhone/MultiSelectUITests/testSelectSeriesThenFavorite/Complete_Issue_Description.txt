@@ -1,0 +1,24 @@
+Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: 0x108188a50>.
+Sparse tree of matches:
+→Application, pid: 15490, label: 'Ato Reader'
+  ↳Window (Main)
+    ↳Other
+      ↳Other
+        ↳Other
+          ↳Other
+            ↳Other
+              ↳Other
+                ↳Other
+                  ↳Other
+                    ↳Other
+                      ↳Other
+                        ↳Other
+                          ↳Other
+                            ↳Other
+                              ↳Other
+                                ↳Other
+                                  ↳ScrollView
+                                    ↳Other
+                                      ↳Other
+                                        ↳Button, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Author', value: 4 unread
+                                        ↳Button, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Author', value: Selected, Selected
