@@ -134,7 +134,7 @@ final class BookReadAloud: ReadAloudPlaying {
         model = model ?? reader.model
         let book = Book(server: reader.server, series: reader.series, chapter: reader.chapter,
                         sectionCount: reader.sectionCount, language: reader.speechLanguage)
-        if resumes(book.chapter) { return speak() }
+        if resumes(book.chapter) { return carryOn() }
         Task {
             let start = await reader.readAloudStart()
             await begin(book, section: start.section, start: start.start)
@@ -212,6 +212,22 @@ final class BookReadAloud: ReadAloudPlaying {
     }
 
     // MARK: Speaking
+
+    /// Play after a pause: on from the paused word, or the sentence again.
+    private func carryOn() {
+        guard (utterance != nil && synthesizer.isPaused) || clipPaused else { return speak() }
+        activateAudio()
+        if clipPaused {
+            player?.playImmediately(atRate: Float(LookupVoices.rateMultiplier))
+        } else {
+            synthesizer.continueSpeaking()
+        }
+        speaking = true
+        pausedAt = nil
+        pausedSince = nil
+        follow()
+        updateNowPlaying()
+    }
 
     private func speak() {
         guard let book, sentences.indices.contains(index) else { return }
@@ -323,6 +339,14 @@ final class BookReadAloud: ReadAloudPlaying {
         return player
     }
 
+    /// A narration clip paused partway: Play carries on from there.
+    private var clipPaused: Bool {
+        guard let player, player.rate == 0, seeks == 0, clips.indices.contains(index),
+              clips[index].audioURL == playerFile else { return false }
+        let time = player.currentTime().seconds
+        return time >= clips[index].begin && time < (clips[index].end ?? .infinity)
+    }
+
     /// The clip playing reached its end (or its file's): on to the next.
     private func clipTick(_ time: Double) {
         guard speaking, seeks == 0, clips.indices.contains(index), let player, clips[index].audioURL == playerFile else { return }
@@ -343,7 +367,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// On Deck's play: the book on deck from its saved place.
     func play(_ entry: OnDeckEntry) {
-        if let book, book.series.ref == entry.series, resumes(book.chapter) { return speak() }
+        if let book, book.series.ref == entry.series, resumes(book.chapter) { return carryOn() }
         guard let model, let server = model.client(for: entry.series) as? BookProviding else { return }
         run += 1
         let mine = run
@@ -366,7 +390,11 @@ final class BookReadAloud: ReadAloudPlaying {
         guard book != nil else { return }
         run += 1
         isLoading = false
-        stopSpeaking()
+        // Paused, not stopped: Play carries on from the word it stopped on
+        // (`carryOn`), and the synthesizer isn't torn down and rebuilt,
+        // which left the sentence after a pause unspoken.
+        if utterance != nil, !synthesizer.pauseSpeaking(at: .immediate) { stopSpeaking() }
+        player?.pause()
         speaking = false
         if let reader, reader.chapter.id == book?.chapter.id {
             reader.flushProgress()
@@ -404,6 +432,7 @@ final class BookReadAloud: ReadAloudPlaying {
     func stop() {
         guard book != nil else { return }
         if speaking || isLoading { pause() }
+        stopSpeaking()
         run += 1
         pausedSince = nil
         reader?.clearReadAloud()
@@ -569,7 +598,7 @@ final class BookReadAloud: ReadAloudPlaying {
     /// Play from the Lock Screen: the sentence it paused on.
     private func resume() -> MPRemoteCommandHandlerStatus {
         guard book != nil, sentences.indices.contains(index) else { return .noActionableNowPlayingItem }
-        speak()
+        carryOn()
         return .success
     }
 
