@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookTypographyUITests/testLatinFontsAndTextColorPerTheme BookTypographyUITests/testJapaneseBookGetsJapaneseFonts
+Commit: af2d59ed08a2b43fe492d4bb8fa1a0271dda0ec3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49422610305
+Tests passed: yes
