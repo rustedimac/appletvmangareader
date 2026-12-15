@@ -178,16 +178,22 @@ struct ReaderView: View {
                     .zIndex(20)
             }
             if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
-                // The chapter first, the series under it (the Look mockup;
-                // on a narrow iPad the series gives way first).
-                ReaderTouchChrome(title: session.chapter.title, subtitle: session.series.title,
+                // On a chapter's start or end card the top bar is Close and
+                // the title only: no Bookmark, Annotate or Options there
+                // (John, 2026-12-14). Options stays while it's open.
+                let onCard = session.edge != nil && !annotations.isAnnotating
+                // The series first, the chapter's number and title under it,
+                // then the time left (John, 2026-12-14). On an iPad wide
+                // enough they share one line.
+                ReaderTouchChrome(title: session.series.title, subtitle: ReaderTitle.chapterLine(session.chapter),
                                   subtitleDetail: session.timeLeftLabel,
-                                  isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
+                                  isBookmarked: session.isTutorial || onCard ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
                                   // Held in place (dimmed) while a paged chapter loads, so
                                   // the bar's buttons don't shift when ink opens (John,
                                   // 2026-12-06: Options sat in Annotate's spot until then).
-                                  isAnnotating: annotations.session != nil ? annotations.isAnnotating
+                                  isAnnotating: onCard ? nil
+                                      : annotations.session != nil ? annotations.isAnnotating
                                       : (annotateLoading(session) ? false : nil),
                                   onAnnotate: { annotations.isAnnotating.toggle() },
                                   annotateEnabled: annotations.session != nil,
@@ -218,6 +224,7 @@ struct ReaderView: View {
                                   // page bar will put it, so the top bar doesn't change on load.
                                   optionsAtBottom: !annotations.isAnnotating
                                       && (ReaderPageBar.shows(session) || annotateLoading(session)),
+                                  showsOptions: !onCard || session.isMenuPresented,
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber

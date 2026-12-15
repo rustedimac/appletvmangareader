@@ -43,17 +43,26 @@ struct SettingsView: View {
                                 ContentSettingsView()
                             }
                         } label: {
+                            // One line: the name, and "Filtered" only while a
+                            // filter is on. Nothing when everything is shown
+                            // (John, 2026-12-14: "Everything shown" beside it
+                            // pushed the name onto two lines).
                             HStack {
-                                #if os(tvOS)
-                                Label(ContentSettingsView.title, panelImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
-                                #else
-                                // No PIN settings on iPhone and iPad: the filters only.
-                                Label(ContentSettingsView.title, panelImage: "eye.slash")
-                                #endif
-                                Spacer()
-                                Text(model.hasContentFilter ? "Filtered" : "Everything shown")
-                                    .font(TextStyle.detail)
-                                    .foregroundStyle(.secondary)
+                                Group {
+                                    #if os(tvOS)
+                                    Label(ContentSettingsView.title, panelImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                    #else
+                                    // No PIN settings on iPhone and iPad: the filters only.
+                                    Label(ContentSettingsView.title, panelImage: "eye.slash")
+                                    #endif
+                                }
+                                .layoutPriority(1)
+                                Spacer(minLength: Space.s)
+                                if model.hasContentFilter {
+                                    Text("Filtered")
+                                        .font(TextStyle.detail)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         }
                         .accessibilityIdentifier("settings.content")

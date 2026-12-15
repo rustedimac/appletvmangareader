@@ -52,6 +52,20 @@ final class ReaderNavigatorTests: XCTestCase {
         XCTAssertFalse(n.isChapterComplete)
     }
 
+    /// The chapter card's arrow: right to left, the next chapter is to the
+    /// left and the previous one to the right; left to right, the other way.
+    func testChapterAcrossAnEdgeLiesTheWayThePageTurns() {
+        XCTAssertEqual(ReadingDirection.rightToLeft.screenSide(across: .end), .left)
+        XCTAssertEqual(ReadingDirection.rightToLeft.screenSide(across: .start), .right)
+        XCTAssertEqual(ReadingDirection.leftToRight.screenSide(across: .end), .right)
+        XCTAssertEqual(ReadingDirection.leftToRight.screenSide(across: .start), .left)
+        // The same side a press goes to leave the chapter that way.
+        for direction in ReadingDirection.allCases {
+            XCTAssertTrue(direction.isForward(direction.screenSide(across: .end)))
+            XCTAssertFalse(direction.isForward(direction.screenSide(across: .start)))
+        }
+    }
+
     func testRemoteDirectionFollowsReadingDirection() {
         var rtl = nav(6)
         XCTAssertEqual(rtl.turn(.left), .moved)
