@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import MangaCore
 
 /// The series page's backdrop: the cover, zoomed in and blurred past
@@ -12,6 +13,9 @@ import MangaCore
 /// readable on a bright or busy cover (John's values, 2026-12-05, checked
 /// on 24 covers; Apple TV Dark needs at least 77 %), and it blends into
 /// whatever ground the platform draws.
+///
+/// The art drifts slowly along a small circle (`SeriesBackdropMotion`):
+/// the blurred picture moves, the tint and fade stay put.
 struct SeriesBackdrop: ViewModifier {
     let url: URL?
     let server: MangaServer?
@@ -74,37 +78,87 @@ enum SeriesBackdropMetrics {
     static let downscale: CGFloat = 6
     static let blur: CGFloat = 10
     static let zoom: CGFloat = 1.5
+    /// The drift: a circle with a radius of 4 % of the page width, one turn
+    /// in 40 s. The zoom leaves 25 % spare on each side, so no edge shows,
+    /// and the text keeps 4.5:1 at every point of the circle on all 24 test
+    /// covers (worst 4.51, Apple TV Light). Redrawn 30 times a second: at
+    /// this speed a step is under half a pixel.
+    static let driftRadius: CGFloat = 0.04
+    static let driftPeriod: TimeInterval = 40
+    static let driftFrameInterval: TimeInterval = 1.0 / 30
+
+    static func drift(seconds: TimeInterval, width: CGFloat) -> CGSize {
+        let angle = seconds / driftPeriod * 2 * .pi
+        let radius = width * driftRadius
+        return CGSize(width: radius * cos(angle), height: radius * sin(angle))
+    }
+}
+
+/// Settings > Display > Moving Backdrop (John, 2026-12-13): the series
+/// page's blurred backdrop drifts slowly. A setting of this device, like
+/// Appearance, on by default. It stays still with Reduce Motion and pauses
+/// in Low Power Mode and while the app isn't active.
+enum SeriesBackdropMotion {
+    static let storageKey = "mangareader.seriesBackdropMoves"
+    static let standard = true
+
+    /// UI tests keep the backdrop still (screenshots compare, and an endless
+    /// redraw keeps the app from idling) unless they pass
+    /// `-uiTestingBackdropMotion`.
+    static var allowedInThisRun: Bool {
+        !UITestingSeed.isUITesting || UITestingSeed.arguments.contains("-uiTestingBackdropMotion")
+    }
 }
 
 private struct SeriesBackdropArt: View {
     let url: URL?
     let server: MangaServer?
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(SeriesBackdropMotion.storageKey) private var moves = SeriesBackdropMotion.standard
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var clock = PausableClock()
+
+    /// Drifts at all (else it sits centred, as before).
+    private var drifts: Bool { moves && !reduceMotion && SeriesBackdropMotion.allowedInThisRun }
+    /// Drifting now; otherwise frozen where it is.
+    private var running: Bool { drifts && !lowPower && scenePhase == .active }
 
     var body: some View {
         GeometryReader { geo in
             let small = CGSize(width: geo.size.width / SeriesBackdropMetrics.downscale,
                                height: geo.size.height / SeriesBackdropMetrics.downscale)
-            RemoteImage(url: url, server: server, contentMode: .fill)
-                .frame(width: small.width, height: small.height)
-                .clipped()
-                .blur(radius: SeriesBackdropMetrics.blur, opaque: true)
-                .saturation(1.15)
-                .scaleEffect(SeriesBackdropMetrics.downscale * SeriesBackdropMetrics.zoom)
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
-                // The art at 23 % (Dark) or 28 % (Light) over the page is
-                // the page color at 77 % or 72 % over the art, whatever the
-                // page color is (Apple TV draws its own ground).
-                .opacity(1 - (scheme == .dark ? SeriesBackdropMetrics.tintDark : SeriesBackdropMetrics.tintLight))
-                .mask {
-                    LinearGradient(stops: [.init(color: .black, location: 0),
-                                           .init(color: .black, location: SeriesBackdropMetrics.fadeStart),
-                                           .init(color: .clear, location: SeriesBackdropMetrics.fadeEnd)],
-                                   startPoint: .top, endPoint: .bottom)
-                }
+            TimelineView(.animation(minimumInterval: SeriesBackdropMetrics.driftFrameInterval, paused: !running)) { context in
+                RemoteImage(url: url, server: server, contentMode: .fill)
+                    .frame(width: small.width, height: small.height)
+                    .clipped()
+                    .blur(radius: SeriesBackdropMetrics.blur, opaque: true)
+                    .saturation(1.15)
+                    .scaleEffect(SeriesBackdropMetrics.downscale * SeriesBackdropMetrics.zoom)
+                    // Moves the finished, blurred layer: the blur isn't redone.
+                    .offset(drifts ? SeriesBackdropMetrics.drift(seconds: clock.seconds(at: context.date),
+                                                                 width: geo.size.width) : .zero)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
+            // The art at 23 % (Dark) or 28 % (Light) over the page is
+            // the page color at 77 % or 72 % over the art, whatever the
+            // page color is (Apple TV draws its own ground).
+            .opacity(1 - (scheme == .dark ? SeriesBackdropMetrics.tintDark : SeriesBackdropMetrics.tintLight))
+            .mask {
+                LinearGradient(stops: [.init(color: .black, location: 0),
+                                       .init(color: .black, location: SeriesBackdropMetrics.fadeStart),
+                                       .init(color: .clear, location: SeriesBackdropMetrics.fadeEnd)],
+                               startPoint: .top, endPoint: .bottom)
+            }
         }
         .frame(height: SeriesBackdropMetrics.height)
         .allowsHitTesting(false)
+        .onChange(of: running, initial: true) { clock.run(running) }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+            .receive(on: RunLoop.main)) { _ in
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
     }
 }

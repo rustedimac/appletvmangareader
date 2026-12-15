@@ -117,6 +117,13 @@ final class BookReaderSession {
     /// False when the drawer is closed, so the caller closes the reader.
     @discardableResult
     func back() -> Bool {
+        #if os(tvOS)
+        // A picture zoomed out of the page goes first, back to the book.
+        if pictureZoom != nil {
+            closePictureZoom()
+            return true
+        }
+        #endif
         if panel != nil {
             panel = nil
             return true
@@ -129,6 +136,13 @@ final class BookReaderSession {
         }
         return true
     }
+
+    #if os(tvOS)
+    /// Apple TV picture zoom (`BookTVPictureZoom`): a picture of the page in
+    /// view, shown over it. Nil while reading.
+    var pictureZoom: BookTVPictureZoom?
+    @ObservationIgnored var pictureZoomTask: Task<Void, Never>?
+    #endif
 
     #if os(iOS)
     /// Holds the web pages (`BookWebSection`); the reader shows it.
@@ -143,12 +157,28 @@ final class BookReaderSession {
     #endif
     /// The text on the web page in view, for VoiceOver (iPhone and iPad).
     private(set) var webPageText = ""
+    #if os(iOS)
+    /// The pictures on the WebKit page in view (picture zoom, VoiceOver's
+    /// "View picture" actions); empty until the page has been measured.
+    private(set) var webPictures: [BookWebPicture] = []
+    /// Opens a picture on the page in view in the viewer (VoiceOver's
+    /// "View Picture"); the reader sets it.
+    @ObservationIgnored var openPicture: ((BookWebPicture) -> Void)?
+    /// Puts the picture in the viewer back into the page (Escape).
+    @ObservationIgnored var closePicture: (() -> Void)?
+    #endif
+    /// A picture is lifted out of the page or open in the viewer: the
+    /// bars hide and the page's own gestures wait.
+    var isPictureZoomed = false
 
     @ObservationIgnored let model: AppModel
-    @ObservationIgnored private let pipeline: any ImageLoading
+    @ObservationIgnored let pipeline: any ImageLoading
     @ObservationIgnored private var viewport: CGSize = .zero
     @ObservationIgnored private var sections: [Int: BookSection] = [:]
     @ObservationIgnored private var images: [URL: UIImage] = [:]
+    /// The pictures' files' own sizes in pixels (`images` are downsampled
+    /// copies), for Apple TV's picture zoom.
+    @ObservationIgnored private(set) var pictureSizes: [URL: CGSize] = [:]
     @ObservationIgnored private var fetches: [Int: Task<BookSection?, Never>] = [:]
     @ObservationIgnored private var turning = false
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -321,6 +351,10 @@ final class BookReaderSession {
     /// A game controller button (`GamepadMapping`, as in the page reader):
     /// L1/R1 previous and next chapter in the book, Menu the options.
     func handleController(_ button: GamepadButton) {
+        #if os(tvOS)
+        // A zoomed picture takes the remote's presses only; Back closes it.
+        guard pictureZoom == nil else { return }
+        #endif
         guard let action = GamepadMapping.action(for: button, mode: .paged, menuOpen: isMenuPresented) else { return }
         switch action {
         case .toggleMenu: isMenuPresented.toggle()
@@ -510,21 +544,22 @@ final class BookReaderSession {
         return true
     }
 
-    private func store(images loaded: [URL: UIImage]) {
-        images.merge(loaded) { a, _ in a }
+    private func store(images loaded: [URL: LoadedImage]) {
+        images.merge(loaded.mapValues(\.image)) { a, _ in a }
+        pictureSizes.merge(loaded.mapValues { CGSize(width: $0.pixelSize.width, height: $0.pixelSize.height) }) { a, _ in a }
     }
 
-    private static func loadImages(_ urls: [URL], server: MangaServer, pipeline: any ImageLoading) async -> [URL: UIImage] {
+    private static func loadImages(_ urls: [URL], server: MangaServer, pipeline: any ImageLoading) async -> [URL: LoadedImage] {
         guard !urls.isEmpty else { return [:] }
-        return await withTaskGroup(of: (URL, UIImage?).self) { group in
+        return await withTaskGroup(of: (URL, LoadedImage?).self) { group in
             for url in Set(urls) {
                 group.addTask {
                     let image = try? await pipeline.load(url, server: server, targetSize: CGSize(width: 1600, height: 1600),
-                                                         scaling: .fit).image
+                                                         scaling: .fit)
                     return (url, image)
                 }
             }
-            var result: [URL: UIImage] = [:]
+            var result: [URL: LoadedImage] = [:]
             for await (url, image) in group { if let image { result[url] = image } }
             return result
         }
@@ -919,6 +954,7 @@ extension BookReaderSession {
         for page in webStage.subviews.compactMap({ $0 as? WKWebView }) { BookWebPool.shared.give(page) }
         usesWeb = nil
         webPageText = ""
+        webPictures = []
     }
 
     /// Loads section `index` into its own web view. `.noDocument` when the
@@ -1056,12 +1092,14 @@ extension BookReaderSession {
         let page = min(cursor.page, max(0, web.pageCount - 1))
         web.show(pageNow: page)
         webStage.show(web.webView)
+        webPictures = []
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
             let text = await web.show(page: page)
             guard let self, token == self.webShowToken else { return }
             self.webPageText = text
+            self.webPictures = web.pictures
             BookOpenTiming.shown(engine: "webkit")
         }
     }

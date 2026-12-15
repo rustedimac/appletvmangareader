@@ -45,7 +45,8 @@ final class SettingsTitleUITests: XCTestCase {
         var others: [(String, CGRect)] = []
         for name in ["Home", "Library", "Collection"] {
             open(name)
-            if let frame = barTitleFrame(name) { others.append((name, frame)) }
+            // Home's title is the ato。 mark, read as "Ato Reader".
+            if let frame = barTitleFrame(name == "Home" ? "Ato Reader" : name) { others.append((name, frame)) }
         }
         guard !others.isEmpty else { throw XCTSkip("Tab roots draw no title here (the tab bar names them)") }
         open("Settings")

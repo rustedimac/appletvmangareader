@@ -249,6 +249,16 @@ struct BrowseSettingsView: View {
                 .disabled(model.seriesReleaseChoiceCount == 0)
                 .accessibilityIdentifier("browse.releases.reset")
                 PanelFootnote(Self.releasesFootnote)
+                PanelValueRow(title: "Group by Volume", isOn: model.browsePreferences.groupsByVolume) {
+                    model.updateBrowse { $0.groupsByVolume.toggle() }
+                }
+                .accessibilityIdentifier("browse.groupByVolume")
+                Button("Reset Series Grouping") {
+                    model.updateBrowse { $0.seriesGroupsByVolume = [:] }
+                }
+                .disabled(model.browsePreferences.seriesGroupsByVolume.isEmpty)
+                .accessibilityIdentifier("browse.groupByVolume.reset")
+                PanelFootnote(Self.volumesFootnote)
                 chapterLayoutRows
                 PanelFootnote(Self.chapterLayoutFootnote)
 

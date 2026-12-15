@@ -20,7 +20,7 @@ import MangaCore
 final class BookWebSection: NSObject, BookPages {
     let section: Int
     let webView: WKWebView
-    private let resources: BookWebResources
+    let resources: BookWebResources
     private(set) var pageCount = 0
     private(set) var viewport: CGSize = .zero
     /// The settings the pages were last cut for.
@@ -33,6 +33,9 @@ final class BookWebSection: NSObject, BookPages {
     private var anchorPages: [String: Int] = [:]
     /// Screen page of each picture, by `BookWebResources.key`.
     private var imagePages: [String: Int] = [:]
+    /// The pictures on the page in view, where they are on screen
+    /// (`BookWebPicture`); measured each time a page is shown.
+    private(set) var pictures: [BookWebPicture] = []
     private var loaded: CheckedContinuation<Void, Error>?
     /// This page's navigation; a reused web view may still report on the
     /// one before it.
@@ -161,10 +164,13 @@ final class BookWebSection: NSObject, BookPages {
     func show(page: Int) async -> String {
         let x = CGFloat(max(0, page)) * viewport.width
         webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
-        let text = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
+        let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
             "x": Double(x), "width": Double(viewport.width), "height": Double(viewport.height),
+            "minimum": BookPictureZoom.minimumSide,
         ], in: nil, contentWorld: .defaultClient)
-        return (text as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let info = result as? [String: Any] ?? [:]
+        pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
+        return (info["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
     func show(pageNow page: Int) {
@@ -325,16 +331,56 @@ final class BookWebSection: NSObject, BookPages {
     return -1;
     """
 
-    /// Moves to a page and returns the text on it.
+    /// Moves to a page and returns the text on it and its pictures: where
+    /// each one is drawn in the viewport (for a picture letterboxed by
+    /// `object-fit: contain`, the picture itself, not its box), its
+    /// address and its description. Pictures smaller than `minimum` on
+    /// both sides are left out (ornaments).
     private static let showScript = """
     if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);
+    const pictures = [];
+    const seen = new Set();
+    const add = (el, src, alt) => {
+        const r = el.getBoundingClientRect();
+        let left = r.left, top = r.top, w = r.width, h = r.height;
+        if (el.tagName && el.tagName.toLowerCase() === 'img' && el.naturalWidth > 0 && el.naturalHeight > 0) {
+            const scale = Math.min(w / el.naturalWidth, h / el.naturalHeight);
+            const cw = el.naturalWidth * scale, ch = el.naturalHeight * scale;
+            left += (w - cw) / 2; top += (h - ch) / 2; w = cw; h = ch;
+        }
+        if (w < minimum || h < minimum) return;
+        if (left + w <= 0 || left >= width || top + h <= 0 || top >= height) return;
+        pictures.push({ x: left, y: top, width: w, height: h, src: src || '', alt: alt || '',
+                        naturalWidth: el.naturalWidth || 0, naturalHeight: el.naturalHeight || 0 });
+    };
+    for (const el of document.querySelectorAll('img, svg')) {
+        if (seen.has(el)) continue;
+        if (el.tagName.toLowerCase() === 'img') {
+            add(el, el.currentSrc || el.src, el.getAttribute('alt'));
+        } else {
+            // An svg inside another svg is part of it.
+            if (el.parentElement && el.parentElement.closest('svg')) continue;
+            const image = el.querySelector('image');
+            let src = '';
+            if (image) {
+                const href = image.getAttribute('href') || image.getAttribute('xlink:href') || '';
+                try { src = href ? new URL(href, document.baseURI).href : ''; } catch (e) {}
+            }
+            const title = el.querySelector('title');
+            add(el, src, el.getAttribute('aria-label') || (title ? title.textContent : ''));
+        }
+        seen.add(el);
+    }
     const a = document.caretRangeFromPoint(2, 2);
     const b = document.caretRangeFromPoint(width - 2, height - 2);
-    if (!a || !b) return '';
-    const range = document.createRange();
-    range.setStart(a.startContainer, a.startOffset);
-    range.setEnd(b.endContainer, b.endOffset);
-    return range.collapsed ? '' : range.toString();
+    let text = '';
+    if (a && b) {
+        const range = document.createRange();
+        range.setStart(a.startContainer, a.startOffset);
+        range.setEnd(b.endContainer, b.endOffset);
+        text = range.collapsed ? '' : range.toString();
+    }
+    return { text: text, pictures: pictures };
     """
 }
 

@@ -233,9 +233,13 @@ enum SavedFormats {
         // always-on chapter progress bar). Built on the chapter-layout
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-progress-strip",
+        // Shelf Direction defaults to Left to Right (John 2026-12-13); Match
+        // Reading is now written out ("automatic"). Built on the
+        // progress-strip fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-shelf-direction",
         // Adds `chaptersOldestFirst` to browse (Chapter Order: series pages
         // open newest first unless set to oldest first). Built on the
-        // progress-strip fixture, so the newest covers everything.
+        // shelf-direction fixture, so the newest covers everything.
         "appstate-v1-2026-12-14-chapter-order",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -492,6 +496,27 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.readingListIDs(containing: orchard, profile: me), Set(lists.map(\.id)))
     }
 
+    /// A profile that never picked a Shelf Direction (saved before
+    /// 2026-12-13 with nothing, which was Match Reading) loads as Left to
+    /// Right; a Match Reading the new build writes out stays.
+    func testShelfDirectionLoads() throws {
+        let me = UUID(uuidString: F.meID)!.uuidString, kid = UUID(uuidString: F.kidID)!.uuidString
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-see-all-list"))
+        XCTAssertNil(old.profileData[kid]?.browse, "the kid profile saved no browse settings")
+        XCTAssertEqual(old.profileData[me]?.browse?.libraryDefaults.gridOrder, .leftToRight)
+        let kidBrowse = old.profileData[kid]?.browse ?? BrowsePreferences()
+        let anyLibrary = LibraryKey(serverID: UUID(uuidString: F.kavitaID)!, categoryID: "1")
+        XCTAssertFalse(kidBrowse.options(for: anyLibrary).resolved(with: kidBrowse.libraryDefaults)
+            .gridIsRightToLeft(defaultDirection: .rightToLeft), "a right-to-left reader's grid starts at the left")
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-shelf-direction"))
+        let browse = try XCTUnwrap(new.profileData[me]?.browse)
+        XCTAssertEqual(browse.libraryDefaults.gridOrder, .automatic)
+        // A library's own Right to Left stays.
+        let own = browse.options(for: anyLibrary)
+        XCTAssertEqual(own.gridOrder, .rightToLeft)
+        XCTAssertTrue(own.resolved(with: browse.libraryDefaults).gridIsRightToLeft(defaultDirection: .leftToRight))
+    }
+
     /// Tap zones saved before the Mihon-style layouts keep what they did.
     func testOldTapZonesMapToLayouts() throws {
         let (s, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-27-orientation"))
@@ -569,7 +594,7 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// existed (its default); a saved Oldest First stays.
     func testChapterOrderLoads() throws {
         let me = UUID(uuidString: F.meID)!
-        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-progress-strip"))
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-shelf-direction"))
         XCTAssertEqual(old.profileData[me.uuidString]?.browse?.chaptersOldestFirst, false)
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-chapter-order"))
         XCTAssertEqual(new.profileData[me.uuidString]?.browse?.chaptersOldestFirst, true)

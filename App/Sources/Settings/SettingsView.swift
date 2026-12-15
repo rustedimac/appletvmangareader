@@ -118,8 +118,10 @@ struct SettingsView: View {
                 Section {
                     #if os(iOS)
                     // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
-                    Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
-                        .accessibilityIdentifier("settings.frameMeter")
+                    if FrameMeter.isAvailable {
+                        Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
+                            .accessibilityIdentifier("settings.frameMeter")
+                    }
                     #endif
                     // Each step of loading Home, timed (`HomeLoadLogView`).
                     NavigationLink {
@@ -141,7 +143,11 @@ struct SettingsView: View {
                     SettingsHeader("Diagnostics")
                 } footer: {
                     #if os(iOS)
-                    SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    if FrameMeter.isAvailable {
+                        SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    } else {
+                        SettingsFooter("Home Loading lists how long each server and row took to load.")
+                    }
                     #else
                     SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
                     #endif
@@ -564,10 +570,12 @@ private struct ListsSettingsSection: View {
 }
 
 /// Settings > Display > Appearance: Automatic follows the device's Light or
-/// Dark setting; Light and Dark keep the app on one. A setting of this
-/// device (not per profile), so guests may change it too.
+/// Dark setting; Light and Dark keep the app on one. Moving Backdrop: the
+/// series page's blurred cover drifts slowly (`SeriesBackdropMotion`).
+/// Settings of this device (not per profile), so guests may change them too.
 private struct DisplaySection: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
+    @AppStorage(SeriesBackdropMotion.storageKey) private var backdropMoves = SeriesBackdropMotion.standard
 
     var body: some View {
         Section {
@@ -575,14 +583,26 @@ private struct DisplaySection: View {
                            systemImage: "circle.lefthalf.filled",
                            footnote: Self.note) { $0.title }
                 .accessibilityIdentifier("settings.appearance")
+            // No icon: the Appearance row above shows none, so the two
+            // labels start on the same line.
+            Toggle("Moving Backdrop", isOn: $backdropMoves)
+            .accessibilityIdentifier("settings.backdropMotion")
         } header: {
             SettingsHeader("Display")
         } footer: {
             #if os(iOS)
-            SettingsFooter(Self.note)
+            SettingsFooter(Self.note + " " + Self.backdropNote)
+            #else
+            SettingsFooter(Self.backdropNote)
             #endif
         }
     }
+
+    #if os(iOS)
+    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion and in Low Power Mode."
+    #else
+    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion."
+    #endif
 
     /// Under the choices on Apple TV (the panel), under the row on iPhone
     /// and iPad (the pop-up menu has no room for a note).
