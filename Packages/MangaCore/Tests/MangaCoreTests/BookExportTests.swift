@@ -146,7 +146,7 @@ final class BookExportTests: XCTestCase {
     }
 }
 
-extension OPDSTests {
+extension OPDSClientTests {
     func testShareBookWritesTheCatalogsEPUB() async throws {
         let feed = try OPDSParser.parse(Data(loadFixture("opds1-calibreweb-books", ext: "xml").utf8), contentType: nil,
                                         baseURL: URL(string: "http://stump.local:10801/opds/new")!)

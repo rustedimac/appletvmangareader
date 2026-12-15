@@ -67,9 +67,16 @@ final class ShareBookUITests: XCTestCase {
     }
 
     /// The book reader's options have the share button at the header's
-    /// trailing end, where the image reader has Share Page.
+    /// trailing end, where the image reader has Share Page. The demo server
+    /// can't open a book online, so the chapter is downloaded first, which
+    /// also shares the copy saved on the device.
     func testBookReaderOptionsShareTheBook() {
         let id = openFirstBookSeries()
+        let control = element("chapterDownload.\(id)")
+        control.tap()
+        let downloaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "downloaded"), object: control)
+        XCTAssertEqual(XCTWaiter().wait(for: [downloaded], timeout: 20 * ciSlow), .completed,
+                       "The chapter didn't download: \(String(describing: control.value))")
         app.buttons["chapter.\(id)"].tap()
         XCTAssertTrue(element("book.page").waitForExistence(slow: 20), "The book didn't load")
         let options = app.buttons["reader.chrome.options"]
