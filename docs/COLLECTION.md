@@ -194,8 +194,8 @@ never saved, so guests leave no history or stats behind.
     gate is open, which it is in every build. Plain: nothing takes focus
     on Apple TV.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
-    Read and above the calendar, four tiles that stay locked (dimmed,
-    a lock and a hint) until the whole reading log reaches their
+    Read and above the calendar, four tiles that stay locked (a grey
+    lock and a hint) until the whole reading log reaches their
     milestone, whatever range is open: Night Owl (5 hours in sittings
     begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
     5 to 7 AM), Marathon (one sitting of 2 hours) and Binge Day (20
@@ -204,7 +204,9 @@ never saved, so guests leave no history or stats behind.
     the tiles follow the log, so clearing reading time locks them again.
     Only sittings of series the profile can see by name count
     (`nameableSeries`), so a tile never unlocks from a Hidden or locked
-    series. Drawn only when the `statsHidden` gate is open, which it is
+    series. A tile locks again if the series that opened it is later
+    hidden or locked. Reading logged before sittings were kept (day
+    totals only) counts toward none. Drawn only when the `statsHidden` gate is open, which it is
     in every build. Plain: nothing takes focus on Apple TV.
   - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`): the
     range's time by day of the week (from the day totals, in the

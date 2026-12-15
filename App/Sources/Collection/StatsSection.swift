@@ -162,7 +162,7 @@ struct StatsSection: View {
     }
 
     /// Stats that unlock at milestones, over the whole log whatever range
-    /// is open: a locked one is dimmed, with a lock and a hint.
+    /// is open: a locked one shows a grey lock and a hint.
     @ViewBuilder
     private var hiddenStats: some View {
         if featureAccess.isUnlocked(.statsHidden) {
@@ -339,7 +339,8 @@ private extension String {
 private struct StatTile: View {
     let value: String
     let label: String
-    /// A hidden stat not reached yet: a lock for the value, dimmed.
+    /// A hidden stat not reached yet: a grey lock for the value. The hint
+    /// keeps the label's color, so it reads in Light and on Apple TV.
     var locked = false
 
     var body: some View {
@@ -354,6 +355,7 @@ private struct StatTile: View {
                     if locked {
                         Image(panelName: "lock.fill")
                             .font(.title3.weight(.semibold))
+                            .foregroundStyle(.secondary)
                             .accessibilityLabel("Locked")
                     }
                 }
@@ -365,7 +367,6 @@ private struct StatTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)
         .cardBackground()
-        .opacity(locked ? 0.55 : 1)
         .accessibilityElement(children: .combine)
     }
 }
