@@ -15,6 +15,9 @@ struct DeepLinkRoute: Identifiable {
     /// back into), as Music's player does from its mini player
     /// (`OnDeckZoom`). Nil: the usual slide up.
     var zoomSource: String? = nil
+    /// The On Deck entry it opens, with `zoomSource`: the card's cover.
+    /// In the route, so the cover never draws before it is known.
+    var onDeckEntry: OnDeckEntry? = nil
 }
 
 extension EnvironmentValues {

@@ -171,8 +171,6 @@ struct OnDeckZoomCover: View {
     /// already shrunk into the bar.
     let close: () -> Void
 
-    @Environment(AppModel.self) private var model
-    @Environment(\.appIsDark) private var appIsDark
     /// 0 at the bar, 1 full screen.
     @State private var progress: CGFloat = 0
     /// The card is full screen.
@@ -201,10 +199,13 @@ struct OnDeckZoomCover: View {
                     let window = CGRect(origin: .zero, size: proxy.size)
                     let bar = OnDeckZoom.barFrames[source] ?? Self.fallbackBar(in: window)
                     OnDeckCard(progress: progress, bar: bar, top: top ?? window, window: window,
-                               fill: fill, barPicture: closing ? nil : barPicture, picture: picture,
+                               barPicture: closing ? nil : barPicture, picture: picture,
                                entry: entry)
                 }
                 .ignoresSafeArea()
+                // Light or dark as the reader will be (the reader sets this
+                // where it's presented, so the cover has to as well).
+                .readerKnowsAppLook()
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
@@ -232,13 +233,6 @@ struct OnDeckZoomCover: View {
             pageShown = true
             reveal()
         }
-    }
-
-    /// The card's color: the reader's page, so the reader fades in over
-    /// its own ground. The book reader's paper follows the app.
-    private var fill: Color {
-        if entry.isEPUB { return Color(uiColor: .systemBackground) }
-        return model.readerSettings(for: entry.series).background.color(appIsDark: appIsDark)
     }
 
     /// The reader fades in once the card is full and the page is up.
@@ -288,7 +282,6 @@ private struct OnDeckCard: View, Animatable {
     let bar: CGRect
     let top: CGRect
     let window: CGRect
-    let fill: Color
     /// The bar's row, riding the card's top edge (opening only).
     let barPicture: UIImage?
     /// The reader as it closed (closing only).
@@ -296,6 +289,7 @@ private struct OnDeckCard: View, Animatable {
     let entry: OnDeckEntry
 
     @Environment(AppModel.self) private var model
+    @Environment(\.appIsDark) private var appIsDark
 
     var animatableData: CGFloat {
         get { progress }
@@ -360,6 +354,13 @@ private struct OnDeckCard: View, Animatable {
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .opacity(Double(1 - pictureOpacity))
             .offset(x: frame.minX, y: frame.minY)
+    }
+
+    /// The card's color: the reader's page, so the reader fades in over
+    /// its own ground. The book reader's paper follows the app.
+    private var fill: Color {
+        if entry.isEPUB { return Color(uiColor: .systemBackground) }
+        return model.readerSettings(for: entry.series).background.color(appIsDark: appIsDark)
     }
 
     /// The bar's capsule, rounding up to about a screen's curve by a third

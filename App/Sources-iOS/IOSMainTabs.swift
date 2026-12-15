@@ -41,8 +41,6 @@ struct IOSMainTabs: View {
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onDeckRoute: DeepLinkRoute?
-    /// The entry whose reader is opening out of the bar (`OnDeckZoom`).
-    @State private var onDeckOpening: OnDeckEntry?
     /// The On Deck bar's Add to List > New List… prompt. Kept here, outside
     /// the bar: its keyboard hides the bar.
     @State private var onDeckListPrompt: ListNamePrompt?
@@ -104,7 +102,7 @@ struct IOSMainTabs: View {
             .fullScreenCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
-                if let source = route.zoomSource, let entry = onDeckOpening {
+                if let source = route.zoomSource, let entry = route.onDeckEntry {
                     // Grows out of the bar as a card, and shrinks back into
                     // it on close (`OnDeckZoom`).
                     OnDeckZoomCover(route: route, entry: entry, source: source) {
@@ -135,8 +133,8 @@ struct IOSMainTabs: View {
         // isn't the reader), and so does Reduce Motion.
         if !reduceMotion, !model.asksPIN(toOpen: model.onDeckSummary(entry)) {
             route.zoomSource = usesMenu ? OnDeckZoom.padSource : OnDeckZoom.source(tab: tab)
+            route.onDeckEntry = entry
         }
-        onDeckOpening = entry
         guard let source = route.zoomSource else {
             onDeckRoute = route
             return
