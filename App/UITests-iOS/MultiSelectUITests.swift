@@ -63,14 +63,17 @@ final class MultiSelectUITests: XCTestCase {
         list.tap()
         XCTAssertTrue(app.buttons["select.done"].waitForNonExistence(timeout: 5 * ciSlow), "The selection didn't end")
 
-        // Series 9 is in the list now: its own menu shows the check.
+        // Series 9 is in the list now: its own menu shows the check. A
+        // long-press menu's submenu drops its items' identifiers and
+        // values, so this goes by the names and the checkmark (as
+        // OnDeckUITests does for Add to List).
         app.buttons["poster.9"].press(forDuration: 1.0)
-        let menu = app.buttons["listMenu"]
+        let menu = app.buttons.matching(NSPredicate(format: "identifier == 'listMenu' OR label == 'Add to List'")).firstMatch
         XCTAssertTrue(menu.waitForExistence(slow: 5), "No Add to List in the poster's menu")
         menu.tap()
-        let entry = app.buttons["listMenu.list.Try Next"]
-        XCTAssertTrue(entry.waitForExistence(slow: 5), "No Try Next in the poster's menu")
-        XCTAssertEqual(entry.value as? String, "on", "Series 9 wasn't added to Try Next")
+        let entry = app.buttons["Try Next"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(slow: 5), "No Try Next in the poster's menu:\n\(app.debugDescription)")
+        XCTAssertTrue(entry.images["checkmark"].exists, "Series 9 wasn't added to Try Next")
     }
 
     /// A sideways slide from one poster to another picks every poster on
