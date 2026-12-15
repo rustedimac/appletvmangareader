@@ -1,0 +1,210 @@
+Application, 0x109e6cc80, pid: 13123, label: 'Ato Reader' <App element pid: 13123>
+  Window (Main), 0x109e6cb40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4322705408.3>
+    Other, 0x109e6c3c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464790016.4>
+    Other, 0x109e6c280, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464845568.5>
+      Other, 0x109e6c000, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464846848.6>
+        Other, 0x109e6c140, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4323789312.7>
+          Other, 0x109e6cdc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4615995552.8>
+            Other, 0x109e6c8c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4463336448.10>
+              Other, 0x109e6d180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464844288.11>
+                Other, 0x109e6cf00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464189440.426>
+                  Other, 0x109e6c500, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4323799552.427>
+                    Other, 0x109e6c640, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 5508763392.428>
+                      Other, 0x109e6c780, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 5508763072.429>
+                        Other, 0x109e6d2c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464374272.430>
+                          NavigationBar, 0x109e6d040, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Settings' <AX element pid: 13123, elementOrHash.elementID: 5500804608.432>
+                            Other, 0x108039b80, {{16.0, 63.7}, {134.0, 40.7}} <AX element pid: 13123, elementOrHash.elementID: 5508994048.435>
+                              Other, 0x10803ad00, {{16.0, 63.7}, {134.0, 40.7}} <AX element pid: 13123, elementOrHash.elementID: 5508763712.438>
+                                Other, 0x10803aa80, {{16.0, 63.7}, {134.0, 40.7}} <AX element pid: 13123, elementOrHash.elementID: 4464510976.440>
+                                StaticText, 0x10803a800, {{16.0, 63.7}, {133.0, 40.7}}, identifier: 'browseBar.title', label: 'Settings' <AX element pid: 13123, elementOrHash.elementID: 5508770272.441>
+                          Other, 0x10803a6c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 5509965440.433>
+                            Other, 0x108038640, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464519168.436>
+                              Other, 0x1080392c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 5499296768.439>
+                                Other, 0x108039f40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 5508769152.442>
+                                  CollectionView, 0x10803b980, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form' <AX element pid: 13123, elementOrHash.elementID: 4463782400.443>
+                                    Other, 0x10803b480, {{-16.0, -1632.0}, {434.0, 2157.3}} <AX element pid: 13123, elementOrHash.elementID: 4615831552.445>
+                                    Other, 0x10803b5c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 5509969024.446>
+                                      Other, 0x10803b200, {{0.0, 0.0}, {402.0, 156.0}} <AX element pid: 13123, elementOrHash.elementID: 4623921408.472>
+                                      Other, 0x108039540, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 13123, elementOrHash.elementID: 4623921856.473>
+                                    Other, 0x108039180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 5509968576.447>
+                                      Other, 0x10803b340, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 13123, elementOrHash.elementID: 5516035968.474>
+                                    Cell, 0x10803b840, {{16.0, 116.0}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5514940160.448>
+                                      Other, 0x10803b0c0, {{16.0, 116.0}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 4615840512.475>
+                                      Other, 0x10803a080, {{16.0, 116.0}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 4623909760.476>
+                                        Other, 0x10803af80, {{16.0, 116.0}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5515119616.502>
+                                          Other, 0x10803a440, {{16.0, 116.0}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5508771712.525>
+                                            StaticText, 0x10803bd40, {{16.0, 116.0}, {370.0, 59.3}}, label: 'Reading' <AX element pid: 13123, elementOrHash.elementID: 5508771232.538>
+                                    Cell, 0x10803be80, {{16.0, 175.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5508995328.449>
+                                      Other, 0x10803bc00, {{16.0, 175.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501267200.477>
+                                        Other, 0x108038c80, {{16.0, 175.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501028544.503>
+                                      Other, 0x10803ae40, {{16.0, 175.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501029888.478>
+                                        Other, 0x10803abc0, {{16.0, 175.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4322526720.504>
+                                          Other, 0x108038dc0, {{16.0, 175.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5508769472.526>
+                                            Button, 0x108039cc0, {{16.0, 175.3}, {370.0, 52.0}}, identifier: 'settings.readerDefaults', label: 'Default Reader Settings' <AX element pid: 13123, elementOrHash.elementID: 5508762592.539>
+                                              StaticText, 0x108038b40, {{37.0, 191.2}, {219.3, 20.5}}, label: 'Default Reader Settings' <AX element pid: 13123, elementOrHash.elementID: 5508762272.551>
+                                              Image, 0x10803bac0, {{37.0, 191.3}, {22.0, 20.3}}, label: 'Reader' <AX element pid: 13123, elementOrHash.elementID: 5508762912.552>
+                                              Image, 0x10803a1c0, {{356.7, 195.3}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 13123, elementOrHash.elementID: 5508764192.553>
+                                    Cell, 0x10803a580, {{16.0, 227.3}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 5508996608.450>
+                                      Other, 0x108039e00, {{16.0, 227.3}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 5501266560.479>
+                                        Other, 0x108039400, {{16.0, 227.3}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 5501029440.505>
+                                      Other, 0x10803a940, {{16.0, 227.3}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 5501028992.480>
+                                        Other, 0x108039a40, {{16.0, 227.3}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 4322528256.506>
+                                          Other, 0x108039680, {{16.0, 227.3}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 5516849504.527>
+                                            Button, 0x10803b700, {{16.0, 227.3}, {370.0, 72.3}}, identifier: 'settings.content', label: 'Content Filters, Everything shown' <AX element pid: 13123, elementOrHash.elementID: 5516849664.540>
+                                              StaticText, 0x10519fc00, {{33.7, 242.3}, {107.7, 42.3}}, label: 'Content Filters' <AX element pid: 13123, elementOrHash.elementID: 5516852224.554>
+                                              Image, 0x109f19b80, {{33.7, 252.0}, {28.7, 23.0}}, label: 'Hidden' <AX element pid: 13123, elementOrHash.elementID: 5516849344.555>
+                                              StaticText, 0x109f19cc0, {{224.0, 254.5}, {120.0, 18.0}}, label: 'Everything shown' <AX element pid: 13123, elementOrHash.elementID: 5516852544.556>
+                                              Image, 0x109f19f40, {{356.7, 257.7}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 13123, elementOrHash.elementID: 5516852064.557>
+                                    Other, 0x109f1a080, {{76.0, 226.3}, {290.0, 1.0}} <AX element pid: 13123, elementOrHash.elementID: 4615835392.451>
+                                    Cell, 0x109f1a1c0, {{16.0, 299.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5508997888.452>
+                                      Other, 0x109f1a300, {{16.0, 299.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501268480.481>
+                                        Other, 0x109f1a440, {{16.0, 299.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501034368.507>
+                                      Other, 0x109f1a580, {{16.0, 299.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501030336.482>
+                                        Other, 0x109f1a6c0, {{16.0, 299.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4322529792.508>
+                                          Other, 0x109f1a800, {{16.0, 299.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5516201568.528>
+                                            Button, 0x109f1a940, {{16.0, 299.7}, {370.0, 52.0}}, identifier: 'settings.customizeHome', label: 'Customize Home' <AX element pid: 13123, elementOrHash.elementID: 5508768992.541>
+                                              StaticText, 0x109f1aa80, {{37.0, 314.7}, {169.7, 22.0}}, label: 'Customize Home' <AX element pid: 13123, elementOrHash.elementID: 4615996032.558>
+                                              Image, 0x109f1abc0, {{37.0, 314.7}, {22.0, 22.0}}, label: 'Rows' <AX element pid: 13123, elementOrHash.elementID: 4615996192.559>
+                                              Image, 0x109f1b340, {{356.7, 319.7}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 13123, elementOrHash.elementID: 4615995712.560>
+                                    Other, 0x109f1b480, {{76.0, 298.7}, {290.0, 1.0}} <AX element pid: 13123, elementOrHash.elementID: 4615836672.453>
+                                    Cell, 0x109f1b5c0, {{16.0, 351.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5508999168.454>
+                                      Other, 0x109f1b700, {{16.0, 351.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501256960.483>
+                                        Other, 0x109f1b840, {{16.0, 351.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501035712.509>
+                                      Other, 0x109f1be80, {{16.0, 351.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501028096.484>
+                                        Other, 0x109f1bac0, {{16.0, 351.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4322531328.510>
+                                          Other, 0x109f1bd40, {{16.0, 351.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5500826912.529>
+                                            Button, 0x109f1bc00, {{16.0, 351.7}, {370.0, 52.0}}, identifier: 'settings.libraryDefaults', label: 'Library Defaults' <AX element pid: 13123, elementOrHash.elementID: 5500829152.542>
+                                              StaticText, 0x109f1b980, {{37.0, 366.7}, {159.3, 22.0}}, label: 'Library Defaults' <AX element pid: 13123, elementOrHash.elementID: 5500824032.561>
+                                              Image, 0x109f1ad00, {{37.0, 366.7}, {22.0, 22.0}}, label: 'Grid' <AX element pid: 13123, elementOrHash.elementID: 5500827392.562>
+                                              Image, 0x109f1ae40, {{356.7, 371.7}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 13123, elementOrHash.elementID: 5500825792.563>
+                                    Other, 0x109f1af80, {{76.0, 350.7}, {290.0, 1.0}} <AX element pid: 13123, elementOrHash.elementID: 4615839232.455>
+                                    Cell, 0x109f1b200, {{16.0, 403.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5509000448.456>
+                                      Other, 0x109f1b0c0, {{16.0, 403.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501270400.485>
+                                        Other, 0x109f19e00, {{16.0, 403.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501026752.511>
+                                      Other, 0x109e00000, {{16.0, 403.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501034816.486>
+                                        Other, 0x109e00140, {{16.0, 403.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4322532864.512>
+                                          Other, 0x109e00280, {{16.0, 403.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5500818592.530>
+                                            Button, 0x109e003c0, {{16.0, 403.7}, {370.0, 52.0}}, identifier: 'settings.downloads', label: 'Downloads, 0 KB' <AX element pid: 13123, elementOrHash.elementID: 5500828512.543>
+                                              Image, 0x109e00500, {{37.7, 418.7}, {20.7, 22.0}}, label: 'Download' <AX element pid: 13123, elementOrHash.elementID: 5500824352.564>
+                                              StaticText, 0x109e00640, {{37.7, 418.7}, {122.7, 22.0}}, label: 'Downloads' <AX element pid: 13123, elementOrHash.elementID: 5500828672.565>
+                                              StaticText, 0x109e00780, {{312.7, 420.7}, {31.3, 18.0}}, label: '0 KB' <AX element pid: 13123, elementOrHash.elementID: 5500813632.566>
+                                              Image, 0x109e008c0, {{356.7, 423.7}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 13123, elementOrHash.elementID: 5500827072.567>
+                                    Other, 0x109e00a00, {{76.0, 402.7}, {290.0, 1.0}} <AX element pid: 13123, elementOrHash.elementID: 4615837952.457>
+                                    Cell, 0x109e00b40, {{16.0, 455.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5509001728.458>
+                                      Other, 0x109e00c80, {{16.0, 455.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501271040.487>
+                                        Other, 0x109e00dc0, {{16.0, 455.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501027200.513>
+                                      Other, 0x109e00f00, {{16.0, 455.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5501026304.488>
+                                        Other, 0x109e01040, {{16.0, 455.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4322534400.514>
+                                          Other, 0x109e01180, {{16.0, 455.7}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5516201248.531>
+                                            Button, 0x109e012c0, {{16.0, 455.7}, {370.0, 52.0}}, identifier: 'settings.annotationGestures', label: 'Annotation Gestures' <AX element pid: 13123, elementOrHash.elementID: 5500825632.544>
+                                              StaticText, 0x109e01400, {{37.0, 470.7}, {195.0, 22.0}}, label: 'Annotation Gestures' <AX element pid: 13123, elementOrHash.elementID: 5500819072.568>
+                                              Image, 0x109e01540, {{37.0, 470.7}, {22.0, 22.0}}, label: 'Pencil Circle' <AX element pid: 13123, elementOrHash.elementID: 5500827872.569>
+                                    Other, 0x109e01680, {{76.0, 454.7}, {290.0, 1.0}} <AX element pid: 13123, elementOrHash.elementID: 4615844352.459>
+                                    Other, 0x109e017c0, {{-16.0, 525.3}, {434.0, 343.3}} <AX element pid: 13123, elementOrHash.elementID: 4615844992.460>
+                                    Cell, 0x109e01900, {{16.0, 525.3}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5514941440.461>
+                                      Other, 0x109e01a40, {{16.0, 525.3}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 4615832832.489>
+                                      Other, 0x109e01b80, {{16.0, 525.3}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 4623920512.490>
+                                        Other, 0x109e01cc0, {{16.0, 525.3}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5515121152.515>
+                                          Other, 0x109e01e00, {{16.0, 525.3}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5493621536.532>
+                                            StaticText, 0x109e01f40, {{16.0, 525.3}, {370.0, 59.3}}, label: 'Servers' <AX element pid: 13123, elementOrHash.elementID: 5493621696.545>
+                                    Cell, 0x109e02080, {{16.0, 584.3}, {370.0, 90.3}} <AX element pid: 13123, elementOrHash.elementID: 5509003008.462>
+                                      Other, 0x109e021c0, {{16.0, 584.3}, {370.0, 90.3}} <AX element pid: 13123, elementOrHash.elementID: 5501269120.491>
+                                        Other, 0x109e02300, {{16.0, 584.3}, {370.0, 90.3}} <AX element pid: 13123, elementOrHash.elementID: 5501027648.516>
+                                      Other, 0x109e02440, {{16.0, 584.3}, {370.0, 90.3}} <AX element pid: 13123, elementOrHash.elementID: 5501035264.492>
+                                        Other, 0x109e02580, {{16.0, 584.3}, {370.0, 90.3}} <AX element pid: 13123, elementOrHash.elementID: 4322535936.517>
+                                          Other, 0x109e026c0, {{16.0, 584.3}, {370.0, 90.3}} <AX element pid: 13123, elementOrHash.elementID: 5493571360.533>
+                                            Button, 0x109e02800, {{16.0, 584.3}, {370.0, 90.3}}, identifier: 'settings.server.Demo Kavita', label: 'Demo Kavita, Kavita · demo.invalid, Not signed in' <AX element pid: 13123, elementOrHash.elementID: 5516201088.546>
+                                              StaticText, 0x109e02940, {{76.0, 599.3}, {96.0, 20.3}}, label: 'Demo Kavita' <AX element pid: 13123, elementOrHash.elementID: 5493621056.570>
+                                              Image, 0x109e02a80, {{36.0, 617.7}, {26.7, 23.7}}, label: 'Library' <AX element pid: 13123, elementOrHash.elementID: 5493621216.571>
+                                              StaticText, 0x109e02bc0, {{76.0, 623.7}, {84.7, 36.0}}, label: 'Kavita · demo.invalid' <AX element pid: 13123, elementOrHash.elementID: 5493620896.572>
+                                              StaticText, 0x109e02d00, {{243.7, 619.3}, {100.3, 20.3}}, identifier: 'settings.serverStatus.Demo Kavita', label: 'Not signed in' <AX element pid: 13123, elementOrHash.elementID: 5493620736.573>
+                                              Image, 0x109e02e40, {{356.7, 623.3}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 13123, elementOrHash.elementID: 5508760352.574>
+                                    Cell, 0x109e02f80, {{16.0, 674.7}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 4477495296.463>
+                                      Other, 0x109e030c0, {{16.0, 674.7}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 5501269760.493>
+                                        Other, 0x109e03200, {{16.0, 674.7}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 4623924096.518>
+                                      Other, 0x109e03340, {{16.0, 674.7}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 5501036160.494>
+                                        Other, 0x109e03480, {{16.0, 674.7}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 4322537472.519>
+                                          Other, 0x109e035c0, {{16.0, 674.7}, {370.0, 72.3}} <AX element pid: 13123, elementOrHash.elementID: 5493570080.534>
+                                            Button, 0x109e03700, {{16.0, 674.7}, {370.0, 72.3}}, identifier: 'settings.server.Demo Suwayomi', label: 'Demo Suwayomi, Suwayomi · demo.invalid' <AX element pid: 13123, elementOrHash.elementID: 5493570240.547>
+                                              StaticText, 0x109e03840, {{76.0, 689.7}, {127.0, 20.3}}, label: 'Demo Suwayomi' <AX element pid: 13123, elementOrHash.elementID: 5493570880.575>
+                                              Image, 0x109e03980, {{36.3, 700.0}, {23.3, 22.0}}, label: 'Stack' <AX element pid: 13123, elementOrHash.elementID: 5493571200.576>
+                                              Image, 0x109e03ac0, {{356.7, 705.0}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 13123, elementOrHash.elementID: 5493570400.577>
+                                              StaticText, 0x109e03c00, {{76.0, 714.0}, {164.7, 18.0}}, label: 'Suwayomi · demo.invalid' <AX element pid: 13123, elementOrHash.elementID: 5493570720.578>
+                                              Other, 0x109e03d40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.serverStatus.Demo Suwayomi' <AX element pid: 13123, elementOrHash.elementID: 5493570560.579>
+                                    Other, 0x109e03e80, {{76.0, 673.7}, {290.0, 1.0}} <AX element pid: 13123, elementOrHash.elementID: 4615841792.464>
+                                    Cell, 0x109e48000, {{16.0, 747.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5514936320.465>
+                                      Other, 0x109e48140, {{16.0, 747.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4604231680.495>
+                                        Other, 0x109e48280, {{16.0, 747.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4623913792.520>
+                                      Other, 0x109e483c0, {{16.0, 747.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4623922304.496>
+                                        Other, 0x109e48500, {{16.0, 747.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4322539008.521>
+                                          Other, 0x109e48640, {{16.0, 747.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5493569280.535>
+                                            Button, 0x109e48780, {{16.0, 747.3}, {370.0, 52.0}}, identifier: 'settings.addServer', label: 'Add Server' <AX element pid: 13123, elementOrHash.elementID: 5493569440.548>
+                                              StaticText, 0x109e488c0, {{39.0, 763.2}, {121.7, 20.3}}, label: 'Add Server' <AX element pid: 13123, elementOrHash.elementID: 5493569920.580>
+                                              Image, 0x109e48a00, {{39.0, 764.3}, {18.0, 18.0}}, label: 'Plus' <AX element pid: 13123, elementOrHash.elementID: 5493569760.581>
+                                              Image, 0x109e48b40, {{356.7, 767.3}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 13123, elementOrHash.elementID: 5493569600.582>
+                                    Other, 0x109e48c80, {{76.0, 746.3}, {290.0, 1.0}} <AX element pid: 13123, elementOrHash.elementID: 4615843072.466>
+                                    Cell, 0x109e48dc0, {{16.0, 799.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5514937600.467>
+                                      Other, 0x109e48f00, {{16.0, 799.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4604232320.497>
+                                        Other, 0x109e49040, {{16.0, 799.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4623917824.522>
+                                      Other, 0x109e49180, {{16.0, 799.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 4623923648.498>
+                                        Other, 0x109e492c0, {{16.0, 799.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5515116544.523>
+                                          Other, 0x109e49400, {{16.0, 799.3}, {370.0, 52.0}} <AX element pid: 13123, elementOrHash.elementID: 5493568640.536>
+                                            Button, 0x109e49540, {{16.0, 799.3}, {370.0, 52.0}}, identifier: 'settings.addFreeLibrary', label: 'Add the Free Library' <AX element pid: 13123, elementOrHash.elementID: 5493568800.549>
+                                              StaticText, 0x109e49680, {{37.0, 814.3}, {194.0, 22.0}}, label: 'Add the Free Library' <AX element pid: 13123, elementOrHash.elementID: 5493569120.583>
+                                              Image, 0x109e497c0, {{37.0, 814.3}, {22.0, 22.0}}, label: 'Free Library' <AX element pid: 13123, elementOrHash.elementID: 5493568960.584>
+                                    Other, 0x109e49900, {{76.0, 798.3}, {290.0, 1.0}} <AX element pid: 13123, elementOrHash.elementID: 5516034048.468>
+                                    Other, 0x109e49a40, {{-16.0, 868.7}, {434.0, 129.0}} <AX element pid: 13123, elementOrHash.elementID: 5516034688.469>
+                                    Cell, 0x109e49b80, {{16.0, 868.7}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5514942720.470>
+                                      Other, 0x109e49cc0, {{16.0, 868.7}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 4615834112.499>
+                                      Other, 0x109e49e00, {{16.0, 868.7}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 4623920960.500>
+                                        Other, 0x109e49f40, {{16.0, 868.7}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5515122688.524>
+                                          Other, 0x109e4a080, {{16.0, 868.7}, {370.0, 59.3}} <AX element pid: 13123, elementOrHash.elementID: 5493568480.537>
+                                            StaticText, 0x109e4a1c0, {{16.0, 868.7}, {370.0, 59.3}}, label: 'History and Stats' <AX element pid: 13123, elementOrHash.elementID: 5493568320.550>
+                                    Other, 0x109e4a300, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 3 pages', value: 0% <AX element pid: 13123, elementOrHash.elementID: 4464149504.471>
+                                      Other, 0x109e4a440, {{396.0, 781.0}, {3.0, 7.0}} <AX element pid: 13123, elementOrHash.elementID: 4478333632.501>
+                                    Other, 0x109e4a580, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 3 pages', value: 0% <AX element pid: 13123, elementOrHash.elementID: 4464149504.471>
+                                      Other, 0x109e4a6c0, {{396.0, 781.0}, {3.0, 7.0}} <AX element pid: 13123, elementOrHash.elementID: 4478333632.501>
+                                  Other, 0x109e4a800, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form' <AX element pid: 13123, elementOrHash.elementID: 5508764352.444>
+                          Toolbar, 0x109e4a940, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 13123, elementOrHash.elementID: 4464282624.434>
+                            Other, 0x109e4aa80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 5501262720.437>
+                        Other, 0x109e4abc0, {{0.0, 62.0}, {402.0, 729.0}} <AX element pid: 13123, elementOrHash.elementID: 4464284160.431>
+              Other, 0x109e4ad00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4322711552.12>
+                Other, 0x109e4ae40, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4464788992.14>
+                  Other, 0x109e4af80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4463583552.16>
+                    TabBar, 0x109e4b0c0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar' <AX element pid: 13123, elementOrHash.elementID: 4464532992.19>
+                      Other, 0x109e4b200, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 13123, elementOrHash.elementID: 4463341056.22>
+                        Other, 0x109e4b340, {{21.0, 791.0}, {84.5, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4464742400.27>
+                        Other, 0x109e4b480, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 13123, elementOrHash.elementID: 4463578624.28>
+                          Button, 0x109e4b5c0, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home' <AX element pid: 13123, elementOrHash.elementID: 4322714624.36>
+                            Image, 0x109e4b700, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home' <AX element pid: 13123, elementOrHash.elementID: 4463658240.48>
+                          Button, 0x109e4b840, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library' <AX element pid: 13123, elementOrHash.elementID: 4322716672.37>
+                            Image, 0x109e4b980, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library' <AX element pid: 13123, elementOrHash.elementID: 4463660800.49>
+                          Button, 0x109e4bac0, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection' <AX element pid: 13123, elementOrHash.elementID: 4322718720.38>
+                            Image, 0x109e4bc00, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection' <AX element pid: 13123, elementOrHash.elementID: 4464546176.50>
+                          Button, 0x109e4bd40, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings', Selected <AX element pid: 13123, elementOrHash.elementID: 4322720768.39>
+                            Image, 0x109e4be80, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings' <AX element pid: 13123, elementOrHash.elementID: 4464807680.51>
+                          Button, 0x109e60000, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search' <AX element pid: 13123, elementOrHash.elementID: 4478256128.40>
+                            Image, 0x109e60140, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search' <AX element pid: 13123, elementOrHash.elementID: 4478304256.52>
+                        Other, 0x109e60280, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 13123, elementOrHash.elementID: 4463579072.29>
+                        Other, 0x109e603c0, {{228.0, 795.0}, {84.5, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4464839168.30>
+                          Other, 0x109e60500, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4463579968.41>
+                            Other, 0x109e60640, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4463341568.53>
+                            Other, 0x109e60780, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4463343616.54>
+                              Other, 0x109e608c0, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4463580864.58>
+                                Other, 0x109e60a00, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4463581312.63>
+                                  Other, 0x109e60b40, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4463581760.67>
+                                Other, 0x109e60c80, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4463344640.64>
+                              Other, 0x109e60dc0, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 13123, elementOrHash.elementID: 4463580416.59>
+                      Other, 0x109e60f00, {{326.0, 798.0}, {48.0, 48.0}} <AX element pid: 13123, elementOrHash.elementID: 4464851968.23>
+                  Other, 0x109e61040, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4464789504.17>
+                    Other, 0x109e61180, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4463922176.20>
+                      Other, 0x109e612c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4464742912.24>
+                        Other, 0x109e61400, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4464743424.31>
+                          Other, 0x109e61540, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4478305536.42>
+                            Other, 0x109e61680, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4478321536.55>
+                        Other, 0x109e617c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4478306176.32>
+                          Other, 0x109e61900, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 13123, elementOrHash.elementID: 4464744448.43>
+            Other, 0x109e61a40, {{0.0, 62.0}, {402.0, 778.0}} <AX element pid: 13123, elementOrHash.elementID: 4464792064.9>
+  Window, 0x109e61b80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4615067904.284>
+    Other, 0x109e61cc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464522752.287>
+      Other, 0x109e61e00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 13123, elementOrHash.elementID: 4464524800.290>
