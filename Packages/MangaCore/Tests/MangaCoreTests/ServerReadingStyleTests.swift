@@ -133,5 +133,29 @@ final class ServerReadingStyleTests: XCTestCase {
         let page = try await client.series(in: MangaCategory(id: "2", name: "Comics"), page: 1, pageSize: 20)
         XCTAssertEqual(page.items.count, 1, "a failed library list doesn't fail the page")
         XCTAssertNil(page.items.first?.serverReadingStyle)
+        _ = try await client.series(in: MangaCategory(id: "2", name: "Comics"), page: 2, pageSize: 20)
+        XCTAssertEqual(mock.requests.filter { $0.url?.path == "/api/Library/libraries" }.count, 1,
+                       "a failed library list isn't retried by every listing")
+    }
+
+    func testKavitaLooksUpASavedSeries() async throws {
+        let mock = MockTransport()
+        mock.on("GET", "api/Library/libraries", body: #"[{"id":1,"name":"Manga","type":0},{"id":2,"name":"Comics","type":1}]"#)
+        let config = ServerConfig(kind: .kavita, name: "Kavita", baseURL: URL(string: "http://kavita.local:5000")!)
+        let client = KavitaClient(config: config, apiKey: "KEY", transport: mock)
+        let saved = series("5", style: nil, server: config.id, library: "2")
+        let style = await client.readingStyle(for: saved)
+        XCTAssertEqual(style, .leftToRight)
+        let manga = await client.readingStyle(for: series("6", style: nil, server: config.id, library: "1"))
+        XCTAssertNil(manga)
+        let filtered = await ContentFilteredServer(base: client, filter: ContentFilter()).readingStyle(for: saved)
+        XCTAssertEqual(filtered, .leftToRight, "the content filter passes it through")
+        XCTAssertEqual(mock.requests.filter { $0.url?.path == "/api/Library/libraries" }.count, 1)
+    }
+
+    func testOtherServersKeepTheSummarysStyle() async {
+        let free = FreeLibraryClient()
+        let style = await free.readingStyle(for: series("1", style: .vertical))
+        XCTAssertEqual(style, .vertical)
     }
 }

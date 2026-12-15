@@ -573,6 +573,7 @@ extension SeriesSummary {
         authors = c.tolerant(.authors)
         serverAddedAt = c.tolerant(.serverAddedAt)
         latestChapterAt = c.tolerant(.latestChapterAt)
+        serverReadingStyle = c.tolerant(.serverReadingStyle)
     }
 }
 

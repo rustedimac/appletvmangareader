@@ -444,13 +444,26 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         ServerReadingStyle.kavita(libraryType: libraryID.flatMap { libraryTypes.type(of: $0) })
     }
 
-    /// Fetches the library types once, for listings made before the
-    /// libraries were (Home, Search). A failure leaves them unknown: the
-    /// series then start in the default direction.
+    /// A saved summary, or one listed before the library types were known:
+    /// looks its library's type up.
+    public func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? {
+        if let style = series.serverReadingStyle { return style }
+        guard let id = series.libraryID.flatMap(Int.init) else { return nil }
+        await loadLibraryTypes()
+        return readingStyle(libraryID: id)
+    }
+
+    /// Fetches the library types once per client, for listings made before
+    /// the libraries were (Home, Search). A failure isn't retried by every
+    /// listing: the types stay unknown and those series start in the
+    /// default direction until the client is made again or the libraries
+    /// are listed.
     func loadLibraryTypes() async {
         guard !libraryTypes.isLoaded else { return }
         if let libraries: [KavitaLibraryDTO] = try? await withAuth({ try await $0.get("api/Library/libraries") }) {
             libraryTypes.store(libraries)
+        } else {
+            libraryTypes.store([])
         }
     }
 
