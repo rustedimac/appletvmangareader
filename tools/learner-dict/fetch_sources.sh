@@ -60,7 +60,10 @@ gunzip -f "$dest/kanjivg.xml.gz"
 # (learner-gloss-kor). The site publishes no checksum; the zip must open and
 # the build checks its entry count. A failed download only skips Korean:
 # learner-dict-latest keeps the Korean file it has.
-if curl -fsSL --retry 3 --max-time 900 -o "$dest/krdict.zip" "https://krdict.korean.go.kr/dicBatchDownload?seq=223" \
+# A krdict.zip already in $dest (another runner's copy) is used as is.
+# KRDict refuses some runner addresses outright, so connecting gives up
+# after 30 s rather than tying up the build.
+if [ -f "$dest/krdict.zip" ] || curl -fsSL --connect-timeout 30 --retry 2 --max-time 600 -o "$dest/krdict.zip" "https://krdict.korean.go.kr/dicBatchDownload?seq=223" \
    && python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert any(n.endswith(".json") for n in z.namelist())' "$dest/krdict.zip"; then
   echo "KRDict: $(python3 -c 'import sys, zipfile; print(", ".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$dest/krdict.zip")"
 else
