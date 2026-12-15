@@ -2,6 +2,7 @@ import ActivityKit
 import AVFoundation
 import MediaPlayer
 import NaturalLanguage
+import os
 import UIKit
 import MangaCore
 
@@ -465,7 +466,12 @@ final class BookReadAloud: ReadAloudPlaying {
         if activity == nil {
             guard speaking, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
             let attributes = ReadAloudActivityAttributes(seriesTitle: book.series.title, chapterID: book.chapter.id)
-            activity = try? Activity.request(attributes: attributes, content: .init(state: state, staleDate: nil))
+            do {
+                activity = try Activity.request(attributes: attributes, content: .init(state: state, staleDate: nil))
+            } catch {
+                Logger(subsystem: "com.rustedimac.MangaReader", category: "ReadAloud")
+                    .error("Live Activity didn't start: \(error.localizedDescription, privacy: .public)")
+            }
             shownState = state
             return
         }

@@ -60,7 +60,7 @@ private struct LockScreenView: View {
             RingWithPercent(progress: context.state.progress, size: 52)
             Titles(context: context)
             Spacer(minLength: 0)
-            Transport(isPlaying: context.state.isPlaying, size: 40)
+            Transport(isPlaying: context.state.isPlaying, size: 32)
         }
         .padding(16)
         .foregroundStyle(Brand.ivory)
