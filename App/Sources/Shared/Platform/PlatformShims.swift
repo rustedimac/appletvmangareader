@@ -291,7 +291,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
             // the bar leaves it. A tab root has it large and on the content
             // line: the system's own inline-large title sits at the bar's
             // margin, 38 pt from the window edge in every iPhone landscape
-            // (content: 78 pt beside the Dynamic Island, 20 pt on an iPhone
+            // (content: 70 pt beside the Dynamic Island on iOS 27, 20 pt on an iPhone
             // SE) and 10 pt on an iPad mini in portrait (content: 20 pt).
             let room: CGFloat = alwaysTitled
                 ? BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,

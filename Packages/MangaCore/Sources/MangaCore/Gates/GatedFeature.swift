@@ -6,6 +6,9 @@ import Foundation
 public enum GatedFeature: String, CaseIterable, Sendable {
     /// Look Up's Share Panel: a crop of the page around a bubble, on a card.
     case sharePanel
+    /// Collection > Stats, Reading Patterns: weekdays, time of day,
+    /// sittings and pace.
+    case statsPatterns
     /// Camera Look Up: Look Up on a photo of a printed page.
     case cameraLookUp
     /// Making and editing smart lists (New Smart List, Edit Rules). Smart
