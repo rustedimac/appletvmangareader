@@ -287,7 +287,9 @@ final class BookReadAloud: ReadAloudPlaying {
             save()
         }
         pausedAt = book.flatMap { savedPosition($0.chapter) }
-        releaseAudio()
+        // The audio session stays active while paused, as a music app's
+        // does: given up, it can't be taken back from the background, so
+        // Play on the Lock Screen or Dynamic Island stayed silent.
         updateNowPlaying()
     }
 
@@ -364,8 +366,12 @@ final class BookReadAloud: ReadAloudPlaying {
 
     private func activateAudio() {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio)
-        try? session.setActive(true)
+        do {
+            try session.setCategory(.playback, mode: .spokenAudio)
+            try session.setActive(true)
+        } catch {
+            Self.log.error("Audio session didn't start: \(error.localizedDescription, privacy: .public)")
+        }
         guard !remoteReady else { return }
         remoteReady = true
         // shortcut: the player lives as long as the app, so these targets
@@ -410,8 +416,10 @@ final class BookReadAloud: ReadAloudPlaying {
         }
     }
 
-    /// Back to the app's quiet session, so audio Read Aloud interrupted
-    /// (a podcast, Music) carries on.
+    private static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "ReadAloud")
+
+    /// At the chapter's end: back to the app's quiet session, so audio Read
+    /// Aloud interrupted (a podcast, Music) carries on.
     private func releaseAudio() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         AudioSessionSetup.configure()
@@ -469,8 +477,7 @@ final class BookReadAloud: ReadAloudPlaying {
             do {
                 activity = try Activity.request(attributes: attributes, content: .init(state: state, staleDate: nil))
             } catch {
-                Logger(subsystem: "com.rustedimac.MangaReader", category: "ReadAloud")
-                    .error("Live Activity didn't start: \(error.localizedDescription, privacy: .public)")
+                Self.log.error("Live Activity didn't start: \(error.localizedDescription, privacy: .public)")
             }
             shownState = state
             return

@@ -3,14 +3,15 @@ import MangaCore
 
 /// The book reader's bottom bar on iPhone and iPad: the same bar as the
 /// image readers' (`ReaderPageBar`), with Chapters where they have Pages
-/// and Images next to it (John, 2026-12-04), then the position slider, how
-/// far through the book you are, and Reader Options at the right end.
+/// and Read Aloud next to it, then the position slider, how far through the
+/// book you are, and Reader Options at the right end.
 ///
 /// - **Chapters** slides a panel up above the bar: the book's Contents
 ///   with the current chapter in the middle, and Previous / Next Chapter.
-/// - **Images** slides up a strip of the book's illustrations, like the
-///   Pages strip; a tap opens the page a picture is on.
-/// - **Read Aloud** (a speaker) reads the book from the page in view and
+/// - **Images** (in the Chapters panel's header) slides up a strip of the
+///   book's illustrations, like the Pages strip; a tap opens the page a
+///   picture is on (John, 2026-12-15).
+/// - **Read Aloud** (Play) reads the book from the page in view and
 ///   becomes Pause while it reads (`BookReadAloud`).
 /// - The **slider** runs over the whole book (`BookScrubber`). While a
 ///   finger is on it a label shows the chapter and percent it would open;
@@ -35,11 +36,10 @@ struct BookPageBar: View {
     var body: some View {
         let position = dragging.map { $0 / Self.steps } ?? session.bookPosition
         HStack(spacing: 0) {
-            // Chapters and Images touch, grouped narrow (`groupedWidth`),
+            // Chapters and Read Aloud touch, grouped narrow (`groupedWidth`),
             // where the image readers have Play and Pages.
             HStack(spacing: 0) {
                 panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
-                panelButton(.images, symbol: "photo.on.rectangle", label: "Images", id: "book.bar.images")
                 readAloudButton
             }
             .font(.body.weight(.semibold))
@@ -94,7 +94,7 @@ struct BookPageBar: View {
         return Button {
             if playing { readAloud.pause() } else { readAloud.play(from: session) }
         } label: {
-            Image(panelName: playing ? "pause.fill" : "speaker.wave.2")
+            Image(panelName: playing ? "pause.fill" : "play.fill")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
@@ -285,6 +285,14 @@ private struct BookChaptersList: View {
                 }
                 .accessibilityLabel("Search in Book")
                 .accessibilityIdentifier("book.chapters.search")
+                Button { session.panel = .images } label: {
+                    Image(panelName: "photo.on.rectangle")
+                        .font(.body.weight(.semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Images")
+                .accessibilityIdentifier("book.chapters.images")
                 if session.hasChapterNav {
                     arrow(forward: false)
                     arrow(forward: true)

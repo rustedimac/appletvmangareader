@@ -8,8 +8,8 @@ outside service.
 
 ## Where it starts and stops
 
-- **Reader:** the speaker on the bottom bar (`book.bar.readAloud`), next to
-  Chapters and Images, reads from the first sentence on the page in view and
+- **Reader:** Play on the bottom bar (`book.bar.readAloud`), next to
+  Chapters, reads from the first sentence on the page in view and
   turns into Pause while it reads this book. Pause, then Read Aloud again,
   starts the paused sentence over.
 - **On Deck:** an EPUB on deck shows back / play / forward
@@ -19,9 +19,11 @@ outside service.
 - **Lock Screen, Control Center, headphones:** Now Playing shows the chapter,
   the series, the cover and how far through the chapter; play, pause, next
   and previous track (next and previous sentence) work. Taking headphones
-  out, a call or Voice Search pauses it; pausing hands the audio back, so
-  a podcast it interrupted carries on. The `audio` background mode keeps it speaking with
-  the screen locked.
+  out, a call or Voice Search pauses it. A pause keeps the audio session
+  (as a music app does), so Play from the Lock Screen or Dynamic Island
+  works with the app in the background; the chapter's end hands the audio
+  back, so a podcast it interrupted carries on. The `audio` background mode
+  keeps it speaking with the screen locked.
 - It stops at the end of the chapter. With the reader open the end card
   shows, as when turning past the last page.
 
