@@ -1,7 +1,7 @@
 import XCTest
 
-/// iPhone and iPad: Settings > History and Stats (docs/COLLECTION.md,
-/// TESTING_GUIDE FAV-17). Show Stats is on and Pause Stats off until
+/// iPhone and iPad: Settings > History and Privacy > History and Stats
+/// (docs/COLLECTION.md, TESTING_GUIDE FAV-17). Show Stats is on and Pause Stats off until
 /// changed; with Show Stats off, Collection has no Stats section.
 final class StatsSettingsUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -15,6 +15,7 @@ final class StatsSettingsUITests: XCTestCase {
     }
 
     /// Scrolls Settings until `id` is on screen.
+    @discardableResult
     private func show(_ id: String) -> XCUIElement {
         let row = element(id)
         var swipes = 0
@@ -42,6 +43,10 @@ final class StatsSettingsUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element("settings.readerDefaults").waitForExistence(slow: 15),
                       "Settings never showed:\n\(app.debugDescription)")
+        // iPhone and iPad keep the section on its own page.
+        show("settings.historyPrivacy").tap()
+        XCTAssertTrue(element("settings.clearHistory").waitForExistence(slow: 8),
+                      "History and Privacy didn't open:\n\(app.debugDescription)")
         let shows = show("settings.showStats")
         XCTAssertEqual(shows.value as? String, "1", "Show Stats is on until turned off")
         XCTAssertEqual(element("settings.pauseStats").value as? String, "0", "Pause Stats is off until turned on")

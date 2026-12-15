@@ -469,7 +469,7 @@ struct HistorySettingsSection: View {
         } header: {
             SettingsHeader("History and Stats")
         } footer: {
-            SettingsFooter("With Show Stats off, Collection has no Stats section; nothing is deleted. While Pause Stats is on, reading time, pages and chapters aren't counted. Your place in each series is saved either way.")
+            SettingsFooter("With Show Stats off, Collection has no Stats section; nothing is deleted. While Pause Stats is on, reading time, pages and chapters aren't counted. Your place in each series is saved either way. Both apply on this \(Platform.deviceName) only.")
         }
     }
 }
