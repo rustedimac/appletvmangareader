@@ -10,15 +10,6 @@ import MangaCore
 // Library grids and lists select series; a series page selects chapters.
 // Apple TV has no Select.
 
-/// The coordinate space slide to select works in: the page that slides
-/// sets it on the view that carries the slide's pan, and items note their
-/// frames in it, so the finger and the items agree wherever the page is
-/// (pushed, in a full-screen cover). With items in window coordinates,
-/// a slide never started on iPhone (2026-12-15).
-enum SelectionSlide {
-    static let space = "SelectionSlide"
-}
-
 /// One page's selection: whether it's on, what's picked, and where each
 /// item on screen is, for slide to select. The page that offers Select
 /// owns one and hands it down (`seriesSelection`, `chapterSelection`);
@@ -34,8 +25,8 @@ final class SelectionSession<Item: Identifiable> {
     /// current. Select All picks these, and a slide picks the run of them
     /// between where it started and where the finger is.
     @ObservationIgnored var items: [Item] = []
-    /// Where each item on screen is, in the page's `SelectionSlide.space`
-    /// (slide to select). Items report their own frame (`selectable`).
+    /// Where each item on screen is, in window coordinates (slide to
+    /// select). Items report their own frame (`selectable`).
     @ObservationIgnored var frames: [Item.ID: CGRect] = [:]
 
     /// The slide under way: the item it started on, whether it picks or
@@ -103,10 +94,24 @@ final class SelectionSession<Item: Identifiable> {
 
     // MARK: Slide to select
 
-    /// The index in `items` of the item under `point`, if any.
+    /// The index in `items` of the item under `point`, if any: the one it's
+    /// on, or else the nearest one beside it on the same line, up to half
+    /// a touch target away. A row's checkbox sits in the list's inset, just
+    /// before the row's own frame (iPhone, 2026-12-15).
     private func index(at point: CGPoint) -> Int? {
-        guard let id = frames.first(where: { $0.value.contains(point) })?.key else { return nil }
+        guard let id = frames.first(where: { $0.value.contains(point) })?.key ?? nearest(beside: point) else {
+            return nil
+        }
         return items.firstIndex { $0.id == id }
+    }
+
+    private func nearest(beside point: CGPoint) -> Item.ID? {
+        var best: (id: Item.ID, gap: CGFloat)?
+        for (id, frame) in frames where frame.minY <= point.y && point.y < frame.maxY {
+            let gap = max(frame.minX - point.x, point.x - frame.maxX)
+            if gap <= Size.minTarget / 2, gap < (best?.gap ?? .infinity) { best = (id, gap) }
+        }
+        return best?.id
     }
 
     /// Whether a slide from `start` picks: it starts on an item and goes
@@ -142,17 +147,6 @@ final class SelectionSession<Item: Identifiable> {
             selected = next
             Haptics.selectionChanged()
         }
-    }
-
-    /// TEMPORARY trace for UI tests (2026-12-15): what a slide sees at
-    /// `point`.
-    func slideTrace(at point: CGPoint) -> String {
-        let hit = frames.first { $0.value.contains(point) }.map { "\($0.key)" } ?? "nil"
-        func gap(_ r: CGRect) -> CGFloat { hypot(r.midX - point.x, r.midY - point.y) }
-        let near = frames.min { gap($0.value) < gap($1.value) }.map {
-            "\($0.key)@\(Int($0.value.minX)),\(Int($0.value.minY)) \(Int($0.value.width))x\(Int($0.value.height))"
-        } ?? "nil"
-        return "[active \(isActive) frames \(frames.count) items \(items.count) anchor \(slideAnchor.map { "\($0)" } ?? "nil") hit \(hit) near \(near)]"
     }
 
     func slideEnded() {
@@ -292,7 +286,7 @@ private struct SelectableItem<Item: Identifiable>: ViewModifier {
                             }
                     }
                 }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SelectionSlide.space)) } action: { session.frames[id] = $0 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { session.frames[id] = $0 }
                 .onDisappear { session.frames[id] = nil }
         } else {
             content
