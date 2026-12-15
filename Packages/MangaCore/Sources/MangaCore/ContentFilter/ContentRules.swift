@@ -19,7 +19,9 @@ import Foundation
 /// apart from their level: reading there adds nothing to Stats or History,
 /// never marks a chapter read by itself, sends no progress to the server and
 /// stays out of Continue Reading. The page is still kept on this device so
-/// the series opens where it was left. New ones start tracked.
+/// the series opens where it was left. New ones start tracked. A whole
+/// server can be Not Tracked with one switch (`isServerUntracked`), which
+/// also covers series whose library isn't known.
 ///
 /// Stays on this device (not iCloud, like the PIN); with tvOS user
 /// management it's kept with the shared servers so every Apple TV user has
@@ -31,7 +33,8 @@ public struct ContentRules: Codable, Hashable, Sendable {
     /// entries aren't stored.
     public var categoryLevels: [String: [String: ContentLevel]]
     /// Server id (uuidString) to the library or category ids set to Not
-    /// Tracked. Empty sets aren't stored.
+    /// Tracked. Empty sets aren't stored. A whole server set to Not Tracked
+    /// is `wholeServerID` in its set, beside its libraries' own choices.
     public var untrackedCategories: [String: Set<String>]
     /// Server id (uuidString) to the library or category ids marked Adult:
     /// every series there counts as rated X18+, whatever its own rating
@@ -147,9 +150,24 @@ public struct ContentRules: Codable, Hashable, Sendable {
 
     // MARK: Not Tracked
 
-    /// One server's libraries or categories set to Not Tracked.
+    /// Stands for "everything on this server" in `untrackedCategories`.
+    /// Not an id any server gives a library or category.
+    public static let wholeServerID = "*"
+
+    /// One server's libraries or categories set to Not Tracked (with
+    /// `wholeServerID` when the whole server is).
     public func untrackedCategoryIDs(server: UUID) -> Set<String> {
         untrackedCategories[server.uuidString] ?? []
+    }
+
+    /// Whether everything on `server` is Not Tracked, whatever its
+    /// libraries' own switches say.
+    public func isServerUntracked(_ server: UUID) -> Bool {
+        isUntracked(category: Self.wholeServerID, server: server)
+    }
+
+    public mutating func setServerUntracked(_ untracked: Bool, server: UUID) {
+        setUntracked(untracked, category: Self.wholeServerID, server: server)
     }
 
     public func isUntracked(category id: String, server: UUID) -> Bool {
@@ -162,12 +180,18 @@ public struct ContentRules: Codable, Hashable, Sendable {
         untrackedCategories[server.uuidString] = ids.isEmpty ? nil : ids
     }
 
-    /// Whether reading `series` goes untracked: it's in a library or
-    /// category set to Not Tracked. A series whose library isn't known is
-    /// tracked.
+    /// Whether reading `series` goes untracked: its whole server is Not
+    /// Tracked, or it's in a library or category that is. A series whose
+    /// library isn't known is tracked unless the whole server isn't.
     public func isUntracked(_ series: SeriesSummary) -> Bool {
-        let ids = untrackedCategoryIDs(server: series.ref.serverID)
-        guard !ids.isEmpty, let member = series.memberCategoryIDs else { return false }
+        Self.isUntracked(memberOf: series.memberCategoryIDs, in: untrackedCategoryIDs(server: series.ref.serverID))
+    }
+
+    /// The same for a series in `member` against one server's Not Tracked
+    /// ids (`untrackedCategoryIDs(server:)`).
+    public static func isUntracked(memberOf member: [String]?, in ids: Set<String>) -> Bool {
+        if ids.contains(wholeServerID) { return true }
+        guard !ids.isEmpty, let member else { return false }
         return member.contains(where: ids.contains)
     }
 

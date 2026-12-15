@@ -159,7 +159,7 @@ struct BookmarkNoteLine: View {
     var body: some View {
         if !note.isEmpty {
             Text(note)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .lineLimit(lineLimit) // full-text: Edit Note opens the whole note; Apple TV: whole while focused
                 .multilineTextAlignment(.leading)

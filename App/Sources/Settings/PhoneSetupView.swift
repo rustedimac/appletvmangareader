@@ -33,7 +33,7 @@ struct PhoneSetupView: View {
             }
 
             VStack(alignment: .leading, spacing: Space.m) {
-                Text("Set Up from Your Phone").font(.title3)
+                Text("Set Up from Your Phone").font(AppFont.ui(.title3))
                 if let address {
                     Text("On a phone or computer on the same network, scan the code or open:")
                         .foregroundStyle(.secondary)
@@ -41,7 +41,7 @@ struct PhoneSetupView: View {
                         .font(.headline.monospaced())
                         .accessibilityIdentifier("phoneSetup.address")
                     Text("Type the server's address and login there and press Send. They fill in the form on this Apple TV, which tests the connection; then check it and press \(saveLabel). Nothing leaves your network.")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                 } else if let problem {
                     Text(problem).foregroundStyle(.secondary).accessibilityIdentifier("phoneSetup.problem")

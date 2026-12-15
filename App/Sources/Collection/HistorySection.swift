@@ -91,14 +91,14 @@ struct HistorySection: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
                     Text(detail(entry))
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .fullTextOnFocus(HistoryMetrics.textLines)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: Space.s)
                 Text(when(entry.readAt))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()

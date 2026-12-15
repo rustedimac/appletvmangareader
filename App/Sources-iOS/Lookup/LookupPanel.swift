@@ -1089,9 +1089,19 @@ struct LookupWordColorsButton: View {
         }
     }
 
+    /// Names the colouring the chips use, the one picked in Word Colors
+    /// (John, 2026-12-14: it said JLPT level over part-of-speech rows).
+    private var title: String {
+        switch colors {
+        case .jlpt: text(.wordColorsJLPT)
+        case .partOfSpeech: text(.wordColorsPartOfSpeech)
+        case .none: text(.wordColors)
+        }
+    }
+
     private var legend: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Text(text(.wordColors))
+            Text(title)
                 .font(.headline)
             switch colors {
             case .jlpt:

@@ -115,7 +115,10 @@ whoever is active, even a profile with no limits.
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
 `CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
-matches a series by `memberCategoryIDs`. `AppModel.recordLocalProgress`
+matches a series by `memberCategoryIDs`. The section's first switch sets a
+whole server Not Tracked (`ContentRules.isServerUntracked`, kept as
+`wholeServerID` in that server's set): every series there matches, one
+whose library isn't known too. `AppModel.recordLocalProgress`
 and `startRecordingProgress` then keep only the page: no reading log, no
 read mark from finishing, no server push (so no tracker update either).
 History (`AppState.history`), the local Continue Reading, the Top Shelf's

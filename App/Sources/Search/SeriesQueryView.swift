@@ -151,7 +151,7 @@ struct SeriesQueryView: View {
                 #if os(tvOS)
                 // tvOS pushed pages have no navigation title.
                 Text(heading)
-                    .font(.title3.bold())
+                    .font(AppFont.ui(.title3, weight: .bold))
                     .fullTextWraps(2)
                     .accessibilityIdentifier("seriesQuery.title")
                 #endif
@@ -233,14 +233,14 @@ struct SeriesQueryView: View {
             SeriesGrid(series: pageSort.ordered(results.flatMap(\.series)), showsServer: true, focus: resultFocus)
                 .accessibilityIdentifier("search.merged")
             ForEach(results.filter { $0.errorMessage != nil }) { group in
-                Text("\(group.server.name): \(group.errorMessage ?? "")").font(.callout).foregroundStyle(.secondary)
+                Text("\(group.server.name): \(group.errorMessage ?? "")").font(AppFont.ui(.callout)).foregroundStyle(.secondary)
             }
         } else if query.isShelvedByServer {
             ForEach(results) { group in
                 if let error = group.errorMessage {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(group.server.name).font(.headline).foregroundStyle(.secondary)
-                        Text(error).font(.callout).foregroundStyle(.secondary)
+                        Text(group.server.name).font(AppFont.ui(.headline)).foregroundStyle(.secondary)
+                        Text(error).font(AppFont.ui(.callout)).foregroundStyle(.secondary)
                     }
                 } else if !group.series.isEmpty {
                     SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,

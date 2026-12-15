@@ -67,7 +67,7 @@ struct FavoritesSortBar: View {
         ScrollView(.horizontal) {
             HStack(spacing: 16) {
                 Text("Sort")
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                 ForEach(FavoritesSortKey.allCases) { key in
                     OptionButton(title: key.title, isSelected: sort.key == key) {
@@ -93,7 +93,7 @@ struct FavoritesSortBar: View {
                 }
             } label: {
                 Label("Sort: \(sort.key.title)", panelImage: "chevron.up.chevron.down")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .lineLimit(1) // full-text: fixed label
                     // A 44 pt tall touch; the look is unchanged.
                     .frame(minHeight: Size.minTarget)
@@ -117,7 +117,7 @@ struct FavoritesSortBar: View {
                 changeSort { $0.reversed() }
             } label: {
                 Label(direction, panelImage: sort.ascending ? "arrow.up" : "arrow.down")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .lineLimit(1) // full-text: fixed label
                     #if os(iOS)
                     .frame(minHeight: Size.minTarget)
@@ -137,7 +137,7 @@ struct FavoritesSortBar: View {
             Task { @MainActor in model.shuffleFavorites() }
         } label: {
             Label("Shuffle", panelImage: "shuffle")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .lineLimit(1) // full-text: fixed label
                 #if os(iOS)
                 .frame(minHeight: Size.minTarget)
