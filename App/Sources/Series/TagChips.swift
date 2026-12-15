@@ -69,7 +69,7 @@ struct TagChips: View {
 struct TagMoreStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.footnote.weight(.semibold)) // design-ok: touch-only branch, not the tvOS table
+            .font(AppFont.ui(.footnote, weight: .semibold))
             .lineLimit(1) // full-text: "+5" or "Less", never cut (fixedSize)
             .fixedSize()
             .foregroundStyle(.tint)
@@ -88,7 +88,7 @@ struct TagChipStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.footnote) // design-ok: touch-only branch, not the tvOS table
+            .font(AppFont.ui(.footnote))
             .lineLimit(1) // full-text: opens results headed with the whole tag
             .foregroundStyle(Color.primary)
             .padding(.horizontal, Space.s + Space.xxs)

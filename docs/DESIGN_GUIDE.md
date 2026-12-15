@@ -944,10 +944,14 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   give its framed label `.contentShape(Rectangle())`.
 - **Chapter rows** (series page, iPhone and iPad): no "…"; every chapter
   action is in the long-press menu (John, 2026-12-01: the row was cramped).
-  The title is `.subheadline`, at most two lines, the details `.caption`
+  The title is `AppFont.ui(.subheadline)`, at most two lines, the details `TextStyle.detail`
   under it, with `Space.m` (12 pt) above and below so the text never sits on
   the separators. The download control holds the trailing end; a row with no
-  download control gives the title the full width.
+  download control gives the title the full width. The leading mark is the
+  read state: an 8 pt orange dot on an unread chapter, the open 。 ring
+  (`ProgressRing`, 14 pt, line 14/72 of its width) filled to your page on
+  the chapter you are in (its title semibold), and a quiet secondary check
+  on a read one. The ring is a status, never a button, and never pulses.
 - **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
