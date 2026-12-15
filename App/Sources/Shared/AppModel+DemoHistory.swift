@@ -22,8 +22,10 @@ extension AppModel {
         let now = Date()
         let calendar = Calendar.current
         func summary(_ n: Int) -> SeriesSummary {
-            SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
-                          title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+            var s = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
+                                  title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+            s.authors = SampleLibraryServer.authors(for: n)
+            return s
         }
         let today = calendar.startOfDay(for: now)
         func at(daysAgo: Int, hour: Int) -> Date {

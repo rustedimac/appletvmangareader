@@ -281,6 +281,8 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 15), "Stats didn't load")
         XCTAssertFalse(element("stats.weekdays").exists, "Reading Patterns shows while locked")
         XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows while locked")
+        XCTAssertFalse(element("stats.authors").exists, "Authors shows while locked")
+        XCTAssertFalse(element("stats.reading").exists, "The Reading tile shows while locked")
     }
 
     func testStatsRangeAndDayOpen() {
@@ -303,6 +305,12 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(weekdays.exists, "No Days of the Week under Genres")
         XCTAssertLessThan(element("stats.genres").frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
         XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
+        // What You Read under them: one server and one format, so only Authors.
+        let authors = element("stats.authors")
+        XCTAssertTrue(authors.exists, "No Authors under Reading Patterns")
+        XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
+        XCTAssertFalse(element("stats.formats").exists, "Formats shows with one format")
+        XCTAssertFalse(element("stats.servers").exists, "Servers shows with one server")
         XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         choose(week)
         wait(week, "isSelected == true")

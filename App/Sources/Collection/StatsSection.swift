@@ -28,6 +28,19 @@ extension AppModel {
         return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
     }
 
+    /// The summary's reading by format, server and author.
+    func readingSplits(_ summary: ReadingRangeSummary) -> ReadingSplits {
+        guard let first = summary.days.first?.day, let last = summary.days.last?.day else {
+            return ReadingSplits(formats: [], servers: [], authors: [])
+        }
+        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
+    }
+
+    /// Reading, paused and finished series among those read.
+    var seriesStates: SeriesStates {
+        state.seriesStates(profile: activeProfile.id, gates: contentGates)
+    }
+
     /// The first day in the profile's reading log, if any.
     var readingLogStart: Date? {
         state.profileData[activeProfile.id.uuidString]?.activity?.days.keys
@@ -40,8 +53,10 @@ extension AppModel {
 /// its tiles, minutes per day (per month for Year and All), the series
 /// read longest (Most Read), the genres and tags the reading went to
 /// (`StatsFacets`), when the reading happened (`StatsPatterns`, behind the
-/// `statsPatterns` gate), the hidden stats (all time, behind the
-/// `statsHidden` gate), and a calendar whose days open what was read that day
+/// `statsPatterns` gate), what kind of reading it was (`StatsSplits`, behind
+/// `statsBreakdowns`, which also adds the Reading, Paused and Finished
+/// tiles), the hidden stats (all time, behind the `statsHidden` gate), and
+/// a calendar whose days open what was read that day
 /// (`StatsDayView`).
 ///
 /// On Apple TV the range tabs, the Most Read rows and the days with
@@ -57,7 +72,8 @@ struct StatsSection: View {
         let stats = model.readingStats
         let summary = model.readingSummary(range)
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
-            tileGrid(tiles(stats), prefix: "stats")
+            tileGrid(tiles(stats) + (featureAccess.isUnlocked(.statsBreakdowns) ? tiles(model.seriesStates) : []),
+                     prefix: "stats")
             if featureAccess.isUnlocked(.statsGoals) {
                 StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
                            yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
@@ -96,6 +112,9 @@ struct StatsSection: View {
                         StatsPatterns(patterns: patterns)
                         tileGrid(tiles(patterns), prefix: "stats.patterns")
                     }
+                }
+                if featureAccess.isUnlocked(.statsBreakdowns) {
+                    StatsSplits(splits: model.readingSplits(summary))
                 }
                 hiddenStats
                 // Last: under Year and All it is the longest part.
@@ -205,6 +224,13 @@ struct StatsSection: View {
             Tile(id: "favorites", value: s.favorites.formatted(), label: "Favorites"),
             Tile(id: "bookmarks", value: s.bookmarks.formatted(), label: "Bookmarks"),
         ]
+    }
+
+    /// Where the series read stand now; a kind with none has no tile.
+    private func tiles(_ s: SeriesStates) -> [Tile] {
+        [("reading", s.reading, "Reading"), ("paused", s.paused, "Paused"), ("finished", s.finished, "Finished")]
+            .filter { $0.1 > 0 }
+            .map { Tile(id: $0.0, value: $0.1.formatted(), label: $0.2) }
     }
 
     /// The open range of the reading log.
