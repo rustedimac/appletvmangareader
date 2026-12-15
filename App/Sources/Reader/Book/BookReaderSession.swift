@@ -1296,8 +1296,9 @@ extension BookReaderSession {
 /// A book bookmark keeps a place in the text (`Bookmark.bookOffset`), so
 /// it lands on the right screen page at any text size or orientation.
 extension BookReaderSession {
-    /// Whether the page in view can take a bookmark: a measured web page.
-    var canBookmark: Bool { loadState == .loaded && edge == nil && webPageRange != nil }
+    /// Whether the page in view can take a bookmark. The bookmark button stays while a turned page is measured, so the
+    /// bar never jumps; a tap waits for `webPageRange`.
+    var canBookmark: Bool { loadState == .loaded && edge == nil }
 
     /// Book bookmarks on the page in view.
     var visibleBookmarks: [Bookmark] {
