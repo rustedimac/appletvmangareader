@@ -286,6 +286,8 @@ struct RootView: View {
             }
             // Library is the second tab.
             .background(TVTabBadge(index: 1, value: model.serversWithIssues.isEmpty ? nil : "!"))
+            // The ato。 mark beside the tab bar, on Home only.
+            .background(TVTabMark(shown: tab == "home"))
             // Menu leaves the app only from Home in the tab bar; anywhere
             // else that would leave, it goes to Home (`ExitOnlyFromHome`).
             .background(ExitOnlyFromHome(isHome: tab == "home", goHome: { tab = "home" }))
