@@ -90,7 +90,8 @@ final class KavitaBookTests: XCTestCase {
     func testScrollMarkFromProgressAndWhenItWins() async throws {
         mock.on("GET", "get-progress?chapterId=2665", body: #"{"volumeId":472,"chapterId":2665,"pageNum":9,"seriesId":295,"libraryId":2,"bookScrollId":"id(\"wrap\")/p[1]","lastModifiedUtc":"2025-12-05T10:53:29.3145525"}"#)
         let chapter = Chapter(id: "2665", seriesRef: ref, title: "Volume 1", number: 1, pageCount: 27, format: .epub)
-        let mark = try XCTUnwrap(await client.bookScrollMark(for: chapter))
+        let found = await client.bookScrollMark(for: chapter)
+        let mark = try XCTUnwrap(found)
         XCTAssertEqual(mark.section, 9)
         XCTAssertEqual(mark.path, #"id("wrap")/p[1]"#)
         XCTAssertEqual(mark.anchorID, "wrap")

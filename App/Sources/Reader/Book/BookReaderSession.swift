@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Observation
 import UIKit
 import MangaCore
@@ -332,7 +333,22 @@ final class BookReaderSession {
             return page
         }
         #endif
-        return mark.anchorID.flatMap { page(forAnchor: $0, inSection: mark.section) }
+        if let page = mark.anchorID.flatMap({ page(forAnchor: $0, inSection: mark.section) }) { return page }
+        Logger(subsystem: "com.rustedimac.MangaReader", category: "Book").notice("Kavita's saved place \(mark.path, privacy: .public) isn't in this section")
+        return nil
+    }
+
+    /// A side request's answer if it comes within `limit`; otherwise it's
+    /// cancelled, so a slow server never holds the book back.
+    private static func arrived<T: Sendable>(_ task: Task<T?, Never>, within limit: Duration) async -> T? {
+        await withTaskGroup(of: T?.self) { group in
+            group.addTask { await task.value }
+            group.addTask { try? await Task.sleep(for: limit); return nil }
+            let first = await group.next() ?? nil
+            task.cancel()
+            group.cancelAll()
+            return first
+        }
     }
 
     /// The screen page a picture is on.
@@ -516,7 +532,8 @@ final class BookReaderSession {
             guard self.chapter.id == chapter.id else { return }
             // Kavita's own reader's place, found before the page shows.
             var marked: Int?
-            if !chapter.isRead, let mark = await markTask?.value, mark.wins(resumeSection: section, saved: saved) {
+            if !chapter.isRead, let markTask, let mark = await Self.arrived(markTask, within: .seconds(1)),
+               mark.wins(resumeSection: section, saved: saved) {
                 marked = await page(forMark: mark)
                 guard self.chapter.id == chapter.id else { return }
             }

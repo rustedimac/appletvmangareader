@@ -39,10 +39,14 @@ public struct BookScrollMark: Hashable, Sendable {
     /// Kavita's `lastModifiedUtc`: UTC with up to seven decimals and no zone.
     static func kavitaDate(_ text: String?) -> Date? {
         guard let text, text.count >= 19 else { return nil }
+        return kavitaFormatter.date(from: String(text.prefix(19)))
+    }
+
+    private static let kavitaFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-        return formatter.date(from: String(text.prefix(19)))
-    }
+        return formatter
+    }()
 }
