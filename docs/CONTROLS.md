@@ -181,6 +181,13 @@ finger on a picture, or a double tap on it, opens it full screen too. In
 full screen: pinch, pan, double tap to zoom in or back; a tap, a swipe
 down or Esc puts it back in the page (BOOKS-AND-PDF.md, "Picture zoom").
 
+**VoiceOver** (iPhone and iPad). Swipe through the page's paragraphs,
+headings, links and pictures; the rotor's Headings, Links and Images
+jump between them. A three-finger swipe turns the page and says where you
+are; Read All turns the pages itself. A double tap on text shows or hides
+the bars. The two-finger double tap starts or pauses Read Aloud
+(BOOKS-AND-PDF.md, "VoiceOver").
+
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
 iPhone and iPad the Pages panel shows the chapter you're in (tap it for
