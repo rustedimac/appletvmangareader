@@ -237,9 +237,13 @@ enum SavedFormats {
         // Reading is now written out ("automatic"). Built on the
         // progress-strip fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-shelf-direction",
+        // Adds a profile's `goals` (reading goals: minutes a day, chapters
+        // a year). Built on the shelf-direction fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-14-goals",
         // Adds `chaptersOldestFirst` to browse (Chapter Order: series pages
         // open newest first unless set to oldest first). Built on the
-        // shelf-direction fixture, so the newest covers everything.
+        // goals fixture, so the newest covers everything.
         "appstate-v1-2026-12-14-chapter-order",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -594,7 +598,7 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// existed (its default); a saved Oldest First stays.
     func testChapterOrderLoads() throws {
         let me = UUID(uuidString: F.meID)!
-        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-shelf-direction"))
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-goals"))
         XCTAssertEqual(old.profileData[me.uuidString]?.browse?.chaptersOldestFirst, false)
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-chapter-order"))
         XCTAssertEqual(new.profileData[me.uuidString]?.browse?.chaptersOldestFirst, true)

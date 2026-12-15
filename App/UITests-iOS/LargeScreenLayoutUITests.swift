@@ -682,6 +682,23 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
     }
 
+    /// Reading goals (FAV-15): the cards sit under the first tiles on
+    /// their leading line, in both orientations.
+    func testStatsGoals() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-demoGoals", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let daily = any["stats.goals.daily"], yearly = any["stats.goals.yearly"]
+        XCTAssertTrue(daily.waitForExistence(slow: 15), "No daily goal card on Stats:\n\(app.debugDescription)")
+        XCTAssertTrue(yearly.exists, "No yearly goal card")
+        XCTAssertEqual(daily.frame.minX, any["stats.footnote"].frame.minX, accuracy: 1, "Goals off the page's leading line")
+        XCTAssertLessThan(daily.frame.maxY, any["stats.range.week"].frame.minY, "Goals should be above the range tabs")
+        keep("stats-goals-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("stats-goals-landscape")
+    }
+
     /// Reading Patterns under Genres and Tags, on their leading line: Days
     /// of the Week and Time of Day (the demo reading is at 9 and 12).
     func testStatsReadingPatterns() {
@@ -701,6 +718,26 @@ final class LargeScreenLayoutUITests: XCTestCase {
         sleep(2)
         for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-patterns-landscape")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// What You Read (FAV-14): Authors under Reading Patterns on the same
+    /// leading line, most time first, and the Reading tile with the others.
+    func testStatsWhatYouRead() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-demoAuthors", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let authors = any["stats.authors"], weekdays = any["stats.weekdays"]
+        XCTAssertTrue(authors.waitForExistence(slow: 15), "No Authors on Stats:\n\(app.debugDescription)")
+        XCTAssertEqual(authors.frame.minX, weekdays.frame.minX, accuracy: 1, "Authors off Reading Patterns' leading line")
+        XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
+        // Up until the list is in the upper half, for the screenshots.
+        for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        keep("stats-what-you-read-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        keep("stats-what-you-read-landscape")
         XCUIDevice.shared.orientation = .portrait
     }
 

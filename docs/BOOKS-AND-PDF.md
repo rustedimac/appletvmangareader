@@ -187,7 +187,8 @@ Suwayomi goes through the image readers; format labels don't apply.
     text) whose package declares `page-progression-direction="rtl"`
     (`BookDirection.resolved`). Kavita serves no package file, so there
     Automatic reads left to right. Right to left mirrors the tap zones,
-    the remote's and keyboard's left/right, and the iPhone/iPad slider.
+    the remote's and keyboard's left/right, the iPhone/iPad slider and
+    the sideways swipe.
   - Fonts per language (2026-12-04, John: "serif, sans serif only works on
     english"). A Latin serif has no CJK characters, so Japanese, Korean and
     Chinese text used to fall back to the system gothic. Now the book's
@@ -310,6 +311,43 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   WebKit's page process in the background, the page loads again at the
   same place. The page takes no touches:
   taps, swipes and holds go to the reader's own controls.
+- **Links** (`BookWebLink`). The page script lists the links on the screen
+  page with their line boxes; a tap within 10 pt of one follows it,
+  whatever the Tap Zones. `BookLink.tapped` reads it as the parser does
+  (Kavita's `kavita-page`, `#id`, another file of the book by its path in
+  `BookManifest.sectionPaths`, web and mail addresses).
+  - A **footnote reference** (`epub:type="noteref"`, or a short superscript
+    link such as "1" or "*" to an `id`) opens the note over the page in a
+    glass card (`BookNoteCard`): the note's text from the page, or from the
+    parsed section for a note in another file (`BookSection.noteText`).
+    Go to Note opens it in the book; a tap outside, a swipe down or Escape
+    closes it. Notes stay on the page too, as the book places them.
+  - A **place in the book** opens there and shows the bars, with ↩ and the
+    percent it came from above the bar's leading end (`ReaderReturnCapsule`,
+    the image readers' Return to page). It goes after three page turns or
+    another jump.
+  - A **web or mail address** asks first: Open, Copy Link, Cancel.
+  - VoiceOver lists each link as its own element (`book.link.<n>`).
+  - The Apple TV and TextKit pages don't follow links.
+- **Swipe to turn** (`BookPageSwipe.swift`). A sideways swipe turns by the
+  image readers' rules (`ReaderTouch.swipeTurn`): left for the next page,
+  right for the previous one, mirrored in a book read right to left. The
+  page slides with the finger (the neighbouring screen pages are the same
+  web view's columns); past the chapter's first or last page it moves a
+  third as far, and the turn opens the next section or the end card.
+  TextKit pages and right-to-left books turn on release.
+  The direction is decided at the first move, so a swipe down still
+  closes the book.
+- **Hold to pick text** (`BookTextSelection.swift`, `BookSelectionMenu.swift`).
+  A hold on text (0.45 s; a recognizer on the window, like the picture
+  zoom's, that never begins on a picture) picks the word under the finger
+  with WebKit's word breaking; dragging on stretches the pick from that
+  word. The page script returns the text and its line boxes, which the
+  reader tints itself. On lift a glass menu sits above the lines: Copy,
+  Look Up (the app's Look Up panel, as from the Word List) and Share. A
+  tap, a page turn or a new
+  hold drops the pick; while a finger holds text, swipes don't turn or
+  close.
 - **VoiceOver.** `book.page` reads the text on the screen page. Each
   picture on it is its own element over the page (`book.picture.<n>`, the
   book's description or "Picture"); activating it opens the picture viewer.
