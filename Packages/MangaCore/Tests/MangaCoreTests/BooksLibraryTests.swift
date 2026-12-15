@@ -73,8 +73,10 @@ final class BooksLibraryTests: XCTestCase {
         """.utf8))
     }
 
-    func cbz(series: String?) -> Data {
-        var files: [(path: String, data: Data)] = [("001.png", makePNG(width: 4, height: 6)), ("002.png", makePNG(width: 4, height: 6))]
+    /// A small comic archive. `pageWidth` changes the bytes, so two archives
+    /// with no ComicInfo aren't taken for the same book.
+    func cbz(series: String?, pageWidth: Int = 4) -> Data {
+        var files: [(path: String, data: Data)] = [("001.png", makePNG(width: pageWidth, height: 6)), ("002.png", makePNG(width: pageWidth, height: 6))]
         if let series {
             files.append(("ComicInfo.xml", Data("<?xml version=\"1.0\"?><ComicInfo><Series>\(series)</Series><Number>1</Number></ComicInfo>".utf8)))
         }
@@ -143,7 +145,7 @@ final class BooksLibraryTests: XCTestCase {
         let plain = try store.importBook(at: incomingFile("Sketches.zip", cbz(series: nil)))
         XCTAssertEqual(plain.book.path, "Sketches.zip", "no ComicInfo: a series of one, extension kept")
 
-        let renamed = try store.importBook(at: incomingFile("Doodles.bin", cbz(series: nil)))
+        let renamed = try store.importBook(at: incomingFile("Doodles.bin", cbz(series: nil, pageWidth: 5)))
         XCTAssertEqual(renamed.book.path, "Doodles.cbz", "the contents decide the extension")
     }
 
