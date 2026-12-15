@@ -103,12 +103,29 @@ struct SettingsPicker<Value: Hashable>: View {
 /// the title does. Without the chevron (`showsChevron: false`) it's the
 /// inside of a toggle row: the value ("On"/"Off") ends where a chevron
 /// would, like a form `Toggle`.
+///
+/// On iPhone and iPad a toggle row's "On"/"Off" is drawn like the values of
+/// the pop-up rows beside it (`MenuValueRow`): white in the reader's
+/// options, the tint elsewhere. Grey read as a disabled setting (John,
+/// 2026-12-14: "They should be white as all other ones").
 struct SettingsValueRow: View {
     let title: String
     let value: String
     var showsChevron = true
     /// An icon before the title, for rows on a page whose rows have icons.
     var systemImage: String? = nil
+    #if os(iOS)
+    @Environment(\.menuValueStyle) private var valueStyle
+    #endif
+
+    private var valueColor: AnyShapeStyle {
+        #if os(iOS)
+        if !showsChevron {
+            return valueStyle == .plain ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.tint)
+        }
+        #endif
+        return AnyShapeStyle(.secondary)
+    }
 
     var body: some View {
         HStack(spacing: Space.m) {
@@ -124,7 +141,7 @@ struct SettingsValueRow: View {
             HStack(spacing: Space.s) {
                 Text(value)
                     .lineLimit(1) // full-text: opens the choices, which list it
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(valueColor)
                 if showsChevron {
                     SettingsChevron()
                 }
@@ -136,11 +153,15 @@ struct SettingsValueRow: View {
 
 /// The trailing chevron of a row that opens another page.
 struct SettingsChevron: View {
+    /// In a `Button`'s label, where `.secondary` would come out as the
+    /// tint: a concrete grey instead.
+    var inButton = false
+
     var body: some View {
         Image(panelName: "chevron.right")
             .font(.body.weight(.semibold))
             .imageScale(.small)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(inButton ? AnyShapeStyle(Color(uiColor: .tertiaryLabel)) : AnyShapeStyle(.secondary))
             .accessibilityHidden(true)
     }
 }
@@ -243,6 +264,8 @@ private struct SettingsNavigatorKey: EnvironmentKey {
     static let defaultValue: SettingsNavigator? = nil
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// Set by `.settingsRowsOutsideForm()`: rows are plain buttons in a
     /// scroll view, so they add the row padding a form would give them.

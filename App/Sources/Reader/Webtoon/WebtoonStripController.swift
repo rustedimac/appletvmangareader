@@ -85,6 +85,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// strip on iPhone and iPad mini (CI, 2026-12-06). Only touches inside
     /// the reader count (`gestureRecognizer(_:shouldReceive:)`).
     private let pinchRecognizer = UIPinchGestureRecognizer()
+    /// Ink over the strip's pages (`WebtoonInk`, docs/ANNOTATIONS.md),
+    /// set by `WebtoonReaderView`.
+    var ink: WebtoonInk? {
+        didSet {
+            ink?.pages = { [weak self] chapterID, view in self?.inkPages(chapterID: chapterID, in: view) ?? [] }
+        }
+    }
     private var pinchLast: (scale: CGFloat, location: CGPoint, touches: Int) = (1, .zero, 0)
     /// The one-finger drag restarts from where it is (after a pinch).
     private var panRebase = false
@@ -93,6 +100,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// Remote touch-surface travel to content travel.
     #if os(tvOS)
     private let swipeGain: CGFloat = 1.5
+    /// This drag's travel so far, for the lift-off dead zone (`TouchRelease`).
+    private var panSamples: [TouchRelease.Sample] = []
     #else
     /// A finger on glass: the strip moves exactly with it.
     private let swipeGain: CGFloat = 1
@@ -126,6 +135,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         sv.backgroundColor = .clear
         sv.decelerationRate = .normal
         sv.accessibilityIdentifier = "reader.webtoon.strip"
+        #if os(iOS)
+        // No scroll edge shade under the status bar: it darkened only the
+        // page column, so sideways on iPad it stopped in a hard line at the
+        // column's edges (the page reader has none either).
+        sv.topEdgeEffect.isHidden = true
+        sv.bottomEdgeEffect.isHidden = true
+        #endif
         // The system's own scrolling is off: on tvOS a focused, scrollable
         // scroll view also moves half a screen on every arrow click, which
         // fights our click step. Swipes go through our own pan recognizer
@@ -160,6 +176,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             window?.addGestureRecognizer(self.pinchRecognizer)
         }
         if let window = container.window { window.addGestureRecognizer(pinchRecognizer) }
+        session.lookup.stripNeighbours = { [weak self] page in self?.lookupNeighbours(of: page) ?? (nil, nil) }
         sv.zoomReport = { [weak self] in
             guard let self, self.isZoomed else { return nil }
             return String(format: "zoom=%.2f", self.zoom)
@@ -186,6 +203,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         }
         if let meter {
             driver.onFrame = { [weak meter] interval, duration in meter?.record(interval: interval, duration: duration) }
+            driver.onMotion = { [weak meter] step in meter?.recordMotion(step: Double(step)) }
             container.meterView = meter.view
             scrollView.meterReport = { [weak meter] in meter?.stats.report ?? "" }
         }
@@ -380,6 +398,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             // Same pages as last frame: only the reading position can change.
             reportPosition(top: top, viewport: visibleHeightPixels)
             loadNeighborsIfNeeded(top: top, viewport: visibleHeightPixels)
+            #if os(iOS)
+            ink?.refresh()
+            #endif
             return
         }
         lastVisibleKey = key
@@ -456,6 +477,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         prefetchSizes(in: prefetchRange)
         reportPosition(top: top, viewport: visibleHeightPixels)
         loadNeighborsIfNeeded(top: top, viewport: visibleHeightPixels)
+        #if os(iOS)
+        ink?.refresh()
+        #endif
     }
 
     private func dequeuePageView() -> WebtoonPageView {
@@ -682,8 +706,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         setAutoScroll(driver.autoLevel == nil)
     }
 
+    func stopAutoScroll() {
+        if driver.autoLevel != nil || session.isAutoScrolling { setAutoScroll(false) }
+    }
+
     private func setAutoScroll(_ on: Bool) {
+        // Never while annotating (`ReaderSession.pageTurnsLocked`).
         let canRun = on && session.loadState == .loaded && !session.isMenuPresented && !layout.items.isEmpty
+            && !session.pageTurnsLocked
         if (driver.autoLevel != nil) != canRun { lastAutoToggle = CACurrentMediaTime() }
         if canRun {
             userHasScrolled = true
@@ -795,13 +825,25 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             panStartOffset = sv.contentOffset.y
             #if os(iOS)
             panStartZoomX = zoomX
+            #else
+            panSamples = [TouchRelease.Sample(time: CACurrentMediaTime(), travel: Double(pan.translation(in: sv).y))]
             #endif
         case .changed:
             // In the scroll view's own (zoomed) points, so the strip
             // follows the finger at any zoom.
             let dy = pan.translation(in: sv).y * swipeGain
             let y = min(max(0, panStartOffset - dy), maxOffsetPoints)
+            #if os(tvOS)
+            // The remote's touch samples don't arrive in step with the
+            // frames: setting the offset from each one moved the strip by
+            // uneven amounts frame to frame. The strip trails the finger's
+            // spot by a few hundredths of a second instead.
+            panSamples.append(TouchRelease.Sample(time: CACurrentMediaTime(), travel: Double(pan.translation(in: sv).y)))
+            if panSamples.count > 64 { panSamples.removeFirst(panSamples.count - 64) }
+            driver.follow(to: y)
+            #else
             sv.contentOffset.y = (y * scale).rounded() / scale
+            #endif
             #if os(iOS)
             if isZoomed {
                 // Sideways over the zoomed column, with a rubber band at its edges.
@@ -824,7 +866,19 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 }
             }
             #endif
+            #if os(tvOS)
+            // The finger rolls a little as it lifts off the remote; that
+            // roll used to move the strip and send it coasting back "like a
+            // rubber band" (John, 2026-12-08). Small movement in the last
+            // moments is dropped, and only a real flick coasts.
+            panSamples.append(TouchRelease.Sample(time: CACurrentMediaTime(), travel: Double(pan.translation(in: sv).y)))
+            let end = TouchRelease.resolve(panSamples)
+            panSamples = []
+            let restY = min(max(0, panStartOffset - CGFloat(end.travel) * swipeGain), maxOffsetPoints)
+            driver.release(at: restY, velocity: -CGFloat(end.velocity) * swipeGain)
+            #else
             driver.fling(velocity: -pan.velocity(in: sv).y * swipeGain)
+            #endif
             driver.endInteraction()
             session.note(.scroll)
         case .cancelled, .failed:
@@ -951,12 +1005,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let sv = scrollView
         guard abs(zoom - 1) > 0.0001 else {
             if sv.transform != .identity { sv.transform = .identity }
+            ink?.refresh()
             return
         }
         let c = CGPoint(x: viewport.width / 2, y: viewport.height / 2)
         let left = points(columnX) + zoomX / zoom
         sv.transform = CGAffineTransform(translationX: (c.x - left) * zoom - c.x, y: c.y * (zoom - 1))
             .scaledBy(x: zoom, y: zoom)
+        ink?.refresh()
     }
 
     private func resetZoom() {
@@ -964,6 +1020,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         zoom = 1
         zoomX = 0
         scrollView.transform = .identity
+        ink?.refresh()
     }
 
     /// Two fingers zoom into the spot between them and pan with them, up to
@@ -974,9 +1031,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let touches = recognizer.numberOfTouches
         switch recognizer.state {
         case .began:
+            // Not while the Pencil draws: a resting hand would drop its stroke.
             guard !session.isMenuPresented, driver.autoLevel == nil, viewport.width > 0,
-                  !layout.items.isEmpty else { return }
+                  !layout.items.isEmpty, ink?.annotations?.pencilDown != true else { return }
             driver.stop()
+            // Two fingers zoom page and ink together: the stroke a first
+            // finger started is dropped (as in the page reader).
+            ink?.annotations?.cancelStroke()
             // Full refresh rate while the fingers move.
             driver.beginInteraction()
             userHasScrolled = true
@@ -1031,7 +1092,38 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                        canvas: columnCanvas, screen: screenExtent))
     }
 
+    // MARK: Ink (docs/ANNOTATIONS.md)
+
+    /// The annotated chapter's pages near the screen, in `view`'s points:
+    /// each page's frame as drawn (zoom included), so its canvas is sized
+    /// and zoomed to match.
+    private func inkPages(chapterID: String, in view: UIView) -> [InkPage] {
+        guard let segment = strip.segments.first(where: { $0.chapter.id == chapterID }) else { return [] }
+        var pages: [InkPage] = []
+        for (kind, pageView) in pageViews where !pageView.isHidden {
+            guard case .page(let segmentID, let page) = kind, segmentID == segment.id else { continue }
+            let rect = pageView.convert(pageView.bounds, to: view.window == nil ? container : view)
+            guard rect.width >= 1, rect.height >= 1 else { continue }
+            let size = segment.sizes[safe: page] ?? nil
+            pages.append(InkPage(page: page, rect: rect,
+                                 placement: InkPlacement(frame: Extent(width: Double(rect.width),
+                                                                       height: Double(rect.height))),
+                                 pageSize: size))
+        }
+        return pages.sorted { $0.page < $1.page }
+    }
+
     // MARK: Look Up (docs/LOOKUP.md)
+
+    /// The pages above and below a page in its chapter, by image address
+    /// (Share Panel joins them so a crop can cross the seams).
+    func lookupNeighbours(of page: String) -> (above: String?, below: String?) {
+        for segment in strip.segments {
+            guard let i = segment.pages.firstIndex(where: { $0.url.absoluteString == page }) else { continue }
+            return (segment.pages[safe: i - 1]?.url.absoluteString, segment.pages[safe: i + 1]?.url.absoluteString)
+        }
+        return (nil, nil)
+    }
 
     /// The page point under a point in window coordinates, when Look Up is
     /// on (a hold on text, `ReaderPageMenu`, reads the page around it).

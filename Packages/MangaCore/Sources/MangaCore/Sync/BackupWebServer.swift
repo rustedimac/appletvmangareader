@@ -112,7 +112,7 @@ public enum BackupHTTP {
         <!doctype html>
         <html lang="en"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Manga Reader backup</title>
+        <title>ato。Reader backup</title>
         <style>
         body{font:17px -apple-system,system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
         @media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#111}}
@@ -120,7 +120,7 @@ public enum BackupHTTP {
         a.button,button{display:inline-block;font:inherit;padding:12px 20px;border-radius:10px;border:0;background:#0a84ff;color:#fff;text-decoration:none;cursor:pointer}
         p.small{opacity:.7;font-size:15px}#result{margin-top:16px;white-space:pre-wrap}
         </style></head><body>
-        <h1>Manga Reader backup</h1>
+        <h1 aria-label="Ato Reader backup">ato。Reader backup</h1>
         <p>Profiles, servers (without logins), favorites, reading progress and reader settings from your Apple TV.</p>
         <h2>Back up</h2>
         <p><a class="button" href="/\(code)/backup.json" download>Download backup</a></p>
@@ -251,17 +251,29 @@ public final class LocalHTTPServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "LocalHTTPServer")
     /// Only touched on `queue`.
     private var wrongPaths: WrongPathLimit
+    /// Connections open now, and those still sending their request. Only
+    /// touched on `queue`. A device on the Wi-Fi opening many slow uploads
+    /// (8 MB each) would otherwise run the app out of memory.
+    private var open: Set<ObjectIdentifier> = []
+    private var reading: Set<ObjectIdentifier> = []
+    let maxConnections: Int
+    let readTimeout: TimeInterval
     /// Called once, on a background queue, when too many wrong-path
     /// requests stopped the server.
     public var onLockout: (@Sendable () -> Void)?
 
-    public init(maxWrongPathRequests: Int = BackupHTTP.maxWrongPathRequests, handler: @escaping Handler) {
+    public init(maxWrongPathRequests: Int = BackupHTTP.maxWrongPathRequests, maxConnections: Int = 8,
+                readTimeout: TimeInterval = 30, handler: @escaping Handler) {
         self.handler = handler
+        self.maxConnections = maxConnections
+        self.readTimeout = readTimeout
         self.wrongPaths = WrongPathLimit(limit: maxWrongPathRequests)
     }
 
     /// True once too many wrong-path requests stopped the server.
     public var isLockedOut: Bool { queue.sync { wrongPaths.isExceeded } }
+
+    var openConnections: Int { queue.sync { open.count } }
 
     /// Starts listening and returns the port. Tries `preferredPort` first
     /// (0 picks any free port).
@@ -309,7 +321,21 @@ public final class LocalHTTPServer: @unchecked Sendable {
 
     private func handle(_ connection: NWConnection) {
         // newConnectionHandler runs on `queue`.
-        guard !wrongPaths.isExceeded else { connection.cancel(); return }
+        guard !wrongPaths.isExceeded, open.count < maxConnections else { connection.cancel(); return }
+        let id = ObjectIdentifier(connection)
+        open.insert(id)
+        reading.insert(id)
+        connection.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .cancelled, .failed: self?.open.remove(id); self?.reading.remove(id)
+            default: break
+            }
+        }
+        // A request not fully sent in time is dropped. Waiting on the
+        // handler (the TV asking before a restore) doesn't count.
+        queue.asyncAfter(deadline: .now() + readTimeout) { [weak self] in
+            if self?.reading.contains(id) == true { connection.cancel() }
+        }
         connection.start(queue: queue)
         receive(connection, buffer: Data())
     }
@@ -323,8 +349,10 @@ public final class LocalHTTPServer: @unchecked Sendable {
             case .incomplete:
                 if isComplete || error != nil { connection.cancel() } else { self.receive(connection, buffer: buffer) }
             case .invalid(let status):
+                self.reading.remove(ObjectIdentifier(connection))
                 self.send(.text(status, "Bad request"), on: connection)
             case .complete(let request):
+                self.reading.remove(ObjectIdentifier(connection))
                 let handler = self.handler
                 Task {
                     let response = await handler(request)

@@ -28,6 +28,10 @@ public protocol MangaServer: Sendable {
     /// only these. Default: none.
     var libraryFilterSupport: LibraryFilterSupport { get }
 
+    /// Whether several pages of `series(in:)` may be asked for at once
+    /// (`WholeCategory`). Default: yes.
+    var loadsPagesInParallel: Bool { get }
+
     /// Series in a category in `sort` order, narrowed by `filter`. Parts
     /// of `filter` outside `libraryFilterSupport` are ignored. The default
     /// ignores the filter, which is right for servers that support none.
@@ -108,6 +112,13 @@ public protocol MangaServer: Sendable {
     /// Page URLs (and sizes, when the server knows them) for a chapter.
     func pages(for chapter: Chapter) async throws -> [PageDescriptor]
 
+    /// The picture for the chapter's tile in a series page's chapter grid
+    /// (`BrowsePreferences.chapterLayout`), only where it costs no more
+    /// than a cover: the server's chapter cover, or a first page whose
+    /// address is known without fetching the chapter. Nil otherwise (the
+    /// tile shows its title). Wrapper servers must forward it.
+    func chapterCoverURL(for chapter: Chapter) async -> URL?
+
     /// Saves reading progress. `page` is zero-based.
     func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws
 
@@ -130,21 +141,32 @@ public protocol MangaServer: Sendable {
     /// settings. Not limited by `categoryScope`.
     func contentFacets() async throws -> ContentFacets
 
+    /// The writers and artists credited on the server, for Search's Authors
+    /// and Artists list. Empty where the server can't list them.
+    func people() async throws -> [Person]
+
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
     /// every list.
     func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String>
 
-    /// Which series `filter` hides and which it blurs. The default asks
-    /// `hiddenSeriesIDs(for:)` once for each half of the filter
-    /// (`hidingPart`, `blurringPart`); `ContentFilteredServer` caches it.
+    /// Which series `filter` puts at each level. The default asks
+    /// `hiddenSeriesIDs(for:)` once for each level the filter uses
+    /// (`ContentFilter.part(_:)`); `ContentFilteredServer` caches it.
     func seriesGate(for filter: ContentFilter) async throws -> SeriesGate
 }
 
 public extension MangaServer {
+    /// None: finding a first page through `pages(for:)` opens the chapter
+    /// (Calibre downloads the book, Suwayomi has the server fetch it from
+    /// its source), too much for every tile of a grid.
+    func chapterCoverURL(for chapter: Chapter) async -> URL? { nil }
+
     /// Backends without genre data offer nothing to filter on.
     func contentFacets() async throws -> ContentFacets { ContentFacets() }
+
+    func people() async throws -> [Person] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.
@@ -158,8 +180,12 @@ public extension MangaServer {
         // their library (`ContentFilter.categoryLevel(of:)`).
         guard filter.needsGate else { return .open }
         let hidden: Set<String> = filter.hidesByMetadata ? try await hiddenSeriesIDs(for: filter.hidingPart) : []
-        let blurred: Set<String> = filter.blursByMetadata ? try await hiddenSeriesIDs(for: filter.blurringPart) : []
-        return SeriesGate(hidden: hidden, blurred: blurred)
+        var partial: [ContentLevel: Set<String>] = [:]
+        for level in ContentLevel.partial where filter.usesByMetadata(level) {
+            partial[level] = try await hiddenSeriesIDs(for: filter.part(level))
+        }
+        return SeriesGate(hidden: hidden, blurred: partial[.blurred] ?? [], coverBlurred: partial[.coverBlurred] ?? [],
+                          offHome: partial[.offHome] ?? [])
     }
 
     func markRead(chapters: [Chapter], libraryID: String?) async throws {
@@ -183,6 +209,8 @@ public extension MangaServer {
     func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] { series }
 
     var libraryFilterSupport: LibraryFilterSupport { [] }
+
+    var loadsPagesInParallel: Bool { true }
 
     func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                 filter: LibraryFilter) async throws -> Paged<SeriesSummary> {

@@ -41,7 +41,7 @@ struct ContinueReadingIntent: AppIntent {
     }
 }
 
-/// The screens "Open … in Manga Reader" reaches.
+/// The screens "Open … in Ato Reader" reaches.
 enum ShortcutScreenChoice: String, CaseIterable, AppEnum {
     case home, library, favorites, bookmarks, history, stats, search, settings
 
@@ -107,9 +107,9 @@ struct CheckNewChaptersIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<[String]> {
         let model = try await ShortcutRouter.shared.readyModel()
-        let before = model.favorites
+        let before = model.speakableFavorites
         await model.refreshStaleFavorites(maxAge: 0)
-        let found = ShortcutAnswers.newChapters(before: before, after: model.favorites)
+        let found = ShortcutAnswers.newChapters(before: before, after: model.speakableFavorites)
         return .result(value: found.map(\.title),
                        dialog: "\(ShortcutAnswers.newChaptersSentence(found, checked: before.count))")
     }
@@ -125,7 +125,7 @@ struct ShowUnreadIntent: AppIntent {
         let model = try await ShortcutRouter.shared.readyModel()
         // Unread counts more than an hour old are fetched again first.
         await model.refreshStaleFavorites()
-        let answer = ShortcutAnswers.unread(model.favorites)
+        let answer = ShortcutAnswers.unread(model.speakableFavorites)
         if !answer.titles.isEmpty {
             model.setFavoritesSort(FavoritesSort(key: .unread, ascending: FavoritesSortKey.unread.defaultAscending))
         }

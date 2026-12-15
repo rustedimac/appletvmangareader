@@ -15,7 +15,7 @@ Code: `Packages/MangaCore/Sources/MangaCore/Folder/`. Tests:
 | Address | Source | Status |
 | --- | --- | --- |
 | `http://` / `https://` | `WebDAVSource`: `PROPFIND` (Depth 1) to list, `GET` to read, `Range` for parts of files. Optional login, Basic or Digest (`PasswordAuthTransport`). | Every device: Add Server → Folder, type the WebDAV address |
-| `file://` | `LocalFolderSource`: a folder on this device. **Choose a Folder in Files…** keeps a security-scoped bookmark per server (`FolderBookmarks`, UserDefaults, this device only) that `LocalFolderAccess`'s resolver opens; the saved address is just for the name. **Use the App's Own Folder** saves `file:///on-this-device/`, which stands for the app's Documents folder (shown in Files → On My iPhone → Manga Reader, since `UIFileSharingEnabled`), because its real path changes with app updates. | iPhone and iPad |
+| `file://` | `LocalFolderSource`: a folder on this device. **Choose a Folder in Files…** keeps a security-scoped bookmark per server (`FolderBookmarks`, UserDefaults, this device only) that `LocalFolderAccess`'s resolver opens; the saved address is just for the name. **Use the App's Own Folder** saves `file:///on-this-device/`, which stands for the app's Documents folder (shown in Files → On My iPhone → ato。Reader, since `UIFileSharingEnabled`), because its real path changes with app updates. | iPhone and iPad |
 | `smb://` | `SMBSource`: our own SMB client (2.0.2, 2.1, 3.1.1) (`Folder/SMB/`, see below). `smb://server/share/folder`; a Windows path (`\\server\share`) typed in the address becomes the same. Optional login (`DOMAIN\user` works); no login tries anonymous, then Guest. | Every device, Apple TV included |
 
 Because it's a normal server type, everything else applies unchanged:
@@ -132,8 +132,12 @@ re-list the share on every screen.
   client registers itself, so the image pipeline and the archive cache
   read them like any other URL. The version part changes when the file
   does, so caches never serve an old copy.
-- CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive, vendored as
-  the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only).
+- CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive 3.8.1, vendored
+  as the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only;
+  the release files compared one by one with the `v3.8.1` git tag, and the
+  RAR fixes for CVE-2025-5914 and -5915, and the read-past-end fix for CVE-2025-5918, included). To update: copy
+  the same file names from the new release's `libarchive/` folder over
+  these, add any new header the readers include, keep `config.h`.
   7z's LZMA and LZMA2 (what nearly every CB7 uses), plus its BCJ and Delta
   filters, come from the `CLZMA` target: liblzma from XZ Utils 5.8.5,
   decoders only (0BSD licence, `Sources/CLZMA/COPYING.0BSD`; release

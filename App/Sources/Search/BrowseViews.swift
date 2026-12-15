@@ -1,0 +1,364 @@
+import SwiftUI
+import MangaCore
+
+/// Search's Browse lists (plan step 3, John 2026-12-05): every genre, tag
+/// and writer or artist on the profile's servers. A genre or tag opens its
+/// series (`SeriesQuery.tag`), a person their search (`SeriesQuery.search`).
+enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
+    case genres, tags, people
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .genres: return "Genres"
+        case .tags: return "Tags"
+        case .people: return "Authors and Artists"
+        }
+    }
+
+    /// The Browse tile's label: short enough for the narrowest tile.
+    var tileTitle: String { self == .people ? "People" : title }
+
+    var symbol: String {
+        switch self {
+        case .genres: return "square.grid.3x2"
+        case .tags: return "tag"
+        case .people: return "person.2"
+        }
+    }
+}
+
+extension AppModel {
+    /// Genre and tag names on the profile's servers as Browse entries. A
+    /// name a server's filter hides is never listed (`ContentLevel.hidden`);
+    /// blurred ones are, and their series stay blurred on the page.
+    func browseFacets() async -> [BrowseFacet] {
+        let shown = servers
+        let facets = await contentFacets(of: shown, keeping: .none)
+        let filters = shown.map { contentFilter(for: $0.id) }
+        let names = (facets.genres + facets.tags).filter { name in
+            !filters.contains { $0.level(ofGenre: name) == .hidden || $0.level(ofTag: name) == .hidden }
+        }
+        return BrowseFacet.build(names)
+    }
+
+    /// Writers and artists on the profile's servers, one entry per name.
+    func browsePeople() async -> [Person] {
+        let clients = servers.map { client(for: $0) }
+        let lists = await withTaskGroup(of: [Person].self) { group in
+            for c in clients { group.addTask { (try? await c.people()) ?? [] } }
+            var out: [[Person]] = []
+            for await list in group { out.append(list) }
+            return out
+        }
+        return Person.merged(lists)
+    }
+}
+
+/// The Browse tiles under the search field. Buttons, not links: on Apple
+/// TV the page sits in `TVSearchField`'s own hosting controller, where a
+/// link can't reach the NavigationStack.
+struct BrowseTiles: View {
+    let open: (BrowsePage) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
+            SettingsHeader("Browse")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 360, touch: 150)),
+                                         spacing: platformValue(tv: 40, touch: Space.m))],
+                      alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
+                ForEach(BrowsePage.allCases) { page in
+                    Button { open(page) } label: {
+                        Label(page.tileTitle, panelImage: page.symbol)
+                            .lineLimit(1) // full-text: fixed label
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("browse.tile.\(page.rawValue)")
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("browse.tiles")
+    }
+}
+
+/// One Browse list: genres as tiles (genres, then demographics), tags and
+/// people as an A–Z list.
+struct BrowseListView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openSeriesQuery) private var openQuery
+    let page: BrowsePage
+
+    @State private var facets: [BrowseFacet]?
+    @State private var people: [Person]?
+
+    var body: some View {
+        content
+            .browseBar(page.title, titled: true)
+            .accessibilityIdentifier("browse.\(page.rawValue)")
+            .task(id: "\(model.contentKey)|\(page.rawValue)") { await load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch page {
+        case .genres:
+            if let facets {
+                genreGrid(facets.filter { $0.kind != .tag })
+            } else {
+                loading
+            }
+        case .tags:
+            if let facets {
+                letterList(facets.filter { $0.kind == .tag }.map { BrowseRow(id: $0.id, name: $0.name, detail: nil) }) { name in
+                    openQuery?(.tag(name))
+                }
+            } else {
+                loading
+            }
+        case .people:
+            if let people {
+                letterList(people.map { BrowseRow(id: $0.id, name: $0.name, detail: Self.roleLine($0.roles)) }) { name in
+                    openQuery?(.search(name))
+                }
+            } else {
+                loading
+            }
+        }
+    }
+
+    private var loading: some View {
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            .emptyStateFocus()
+    }
+
+    private func empty(_ message: String) -> some View {
+        BrowseMessage(title: "Nothing to browse", message: message, systemImage: page.symbol)
+            .emptyStateFocus()
+    }
+
+    @ViewBuilder
+    private func genreGrid(_ all: [BrowseFacet]) -> some View {
+        if all.isEmpty {
+            empty("Your servers list no genres.")
+        } else {
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                    #if os(tvOS)
+                    Text(page.title).font(AppFont.ui(.title3, weight: .bold))
+                    #endif
+                    // The page title already says Genres.
+                    genreSection(nil, all.filter { $0.kind == .genre })
+                    genreSection("Demographics", all.filter { $0.kind == .demographic })
+                }
+                .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+                .backScrollsToTop()
+            }
+            .screenMargins()
+        }
+    }
+
+    @ViewBuilder
+    private func genreSection(_ title: String?, _ items: [BrowseFacet]) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
+                if let title { SettingsHeader(title) }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
+                                             spacing: platformValue(tv: 40, touch: Space.m))],
+                          alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
+                    ForEach(items) { facet in
+                        Button { openQuery?(.tag(facet.name)) } label: {
+                            Text(facet.name)
+                                .fullTextWraps(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("browse.genre.\(facet.name)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Names under their first letter, in the Library's A–Z groups.
+    @ViewBuilder
+    private func letterList(_ rows: [BrowseRow],
+                            open: @escaping (String) -> Void) -> some View {
+        if rows.isEmpty {
+            empty(page == .tags ? "Your servers list no tags." : "Your servers name no writers or artists.")
+        } else {
+            let letters = Dictionary(grouping: rows) { AlphabetIndex.letter(for: $0.name) }
+            List {
+                ForEach(AlphabetIndex.letters(present: Set(letters.keys)), id: \.self) { letter in
+                    Section(settingsHeader: letter) {
+                        ForEach(letters[letter] ?? []) { row in
+                            Button { open(row.name) } label: {
+                                HStack(spacing: Space.m) {
+                                    Text(row.name).fullTextOnFocus(1)
+                                    Spacer(minLength: Space.m)
+                                    if let detail = row.detail {
+                                        Text(detail)
+                                            .font(TextStyle.detail)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1) // full-text: fixed label
+                                    }
+                                }
+                                .fullTextMenu(row.name)
+                                #if os(iOS)
+                                .foregroundStyle(Color(uiColor: .label))
+                                #endif
+                                .contentShape(Rectangle())
+                            }
+                            .accessibilityIdentifier("browse.row.\(row.name)")
+                        }
+                    }
+                }
+            }
+            #if os(iOS)
+            .listStyle(.insetGrouped)
+            #else
+            .listStyle(.grouped)
+            #endif
+        }
+    }
+
+    static func roleLine(_ roles: Set<Person.Role>) -> String {
+        switch (roles.contains(.writer), roles.contains(.artist)) {
+        case (true, true): return "Writer, Artist"
+        case (true, false): return "Writer"
+        default: return "Artist"
+        }
+    }
+
+    private func load() async {
+        switch page {
+        case .genres, .tags:
+            let found = await model.browseFacets()
+            guard !Task.isCancelled else { return }
+            facets = found
+        case .people:
+            let found = await model.browsePeople()
+            guard !Task.isCancelled else { return }
+            people = found
+        }
+    }
+}
+
+/// A tag or a person in an A–Z list.
+private struct BrowseRow: Identifiable {
+    let id: String
+    let name: String
+    let detail: String?
+}
+
+/// Sort and filter for a genre or tag page: one order and one status and
+/// read filter for every server. They start from Library Defaults (the
+/// global default, Settings > Library Defaults) and change for this page
+/// only; Reset goes back to the defaults.
+struct FacetOptionsBar: View {
+    @Binding var sort: LibrarySort
+    @Binding var filter: LibraryFilter
+    let defaults: (sort: LibrarySort, filter: LibraryFilter)
+    /// Other genres the page's series must also carry, or must not (D8).
+    @Binding var also: Set<String>
+    @Binding var without: Set<String>
+    /// The genres offered for Also Has and Without.
+    let genres: [String]
+    let saveAsSmartList: () -> Void
+    @Environment(\.featureAccess) private var featureAccess
+
+    var body: some View {
+        HStack(spacing: Space.m) {
+            Menu {
+                Picker("Sort", selection: $sort) {
+                    ForEach(LibrarySort.browseCases) { Text($0.title).tag($0) }
+                }
+            } label: {
+                barLabel("Sort: \(sort.title)", icon: "chevron.up.chevron.down")
+            }
+            .accessibilityIdentifier("facet.sort")
+            .accessibilityValue(sort.rawValue)
+            Menu {
+                Picker("Status", selection: statusBinding) {
+                    Text("Any Status").tag(PublicationStatus?.none)
+                    ForEach(PublicationStatus.allCases) { Text($0.title).tag(PublicationStatus?.some($0)) }
+                }
+                Picker("Read", selection: $filter.readProgress) {
+                    ForEach(ReadProgressFilter.allCases) { Text($0 == .any ? "Read or Not" : $0.title).tag($0) }
+                }
+                if !genres.isEmpty {
+                    genreMenu("Also Has", $also, other: $without)
+                    genreMenu("Without", $without, other: $also)
+                }
+                if featureAccess.isUnlocked(.smartLists) {
+                    Button { saveAsSmartList() } label: { Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle") }
+                        .accessibilityIdentifier("facet.saveSmartList")
+                }
+            } label: {
+                barLabel(filterLabel, icon: "line.3.horizontal.decrease")
+            }
+            .accessibilityIdentifier("facet.filter")
+            .accessibilityValue(filter.key)
+            if sort != defaults.sort || filter != defaults.filter || !also.isEmpty || !without.isEmpty {
+                Button("Reset") {
+                    sort = defaults.sort
+                    filter = defaults.filter
+                    also = []
+                    without = []
+                }
+                .font(AppFont.ui(.callout))
+                .accessibilityIdentifier("facet.reset")
+            }
+            Spacer(minLength: 0)
+        }
+        #if os(iOS)
+        .frame(minHeight: Size.minTarget)
+        #endif
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("facet.options")
+    }
+
+    private var filterLabel: String {
+        var parts = filter.isEmpty ? [] : [filter.summary]
+        if !also.isEmpty { parts.append("+ " + also.sorted().joined(separator: ", ")) }
+        if !without.isEmpty { parts.append("− " + without.sorted().joined(separator: ", ")) }
+        return parts.isEmpty ? "Filter" : parts.joined(separator: ", ")
+    }
+
+    /// A submenu of genres to tick; ticking one here unticks it in `other`.
+    private func genreMenu(_ title: String, _ picked: Binding<Set<String>>, other: Binding<Set<String>>) -> some View {
+        Menu(picked.wrappedValue.isEmpty ? title : "\(title) (\(picked.wrappedValue.count))") {
+            ForEach(genres, id: \.self) { name in
+                Toggle(name, isOn: Binding(get: { picked.wrappedValue.contains(name) }, set: { on in
+                    if on {
+                        picked.wrappedValue.insert(name)
+                        other.wrappedValue.remove(name)
+                    } else {
+                        picked.wrappedValue.remove(name)
+                    }
+                }))
+            }
+        }
+        .accessibilityIdentifier("facet.\(title == "Without" ? "without" : "also")")
+    }
+
+    /// One status at a time: a page is narrowed, not built up.
+    private var statusBinding: Binding<PublicationStatus?> {
+        Binding(get: { filter.statuses.first },
+                set: { filter.statuses = $0.map { [$0] } ?? [] })
+    }
+
+    private func barLabel(_ text: String, icon: String) -> some View {
+        Label(text, panelImage: icon)
+            .font(AppFont.ui(.callout))
+            .lineLimit(1) // full-text: the same words are in the menu
+            #if os(iOS)
+            .frame(minHeight: Size.minTarget)
+            .contentShape(Rectangle())
+            #endif
+    }
+}

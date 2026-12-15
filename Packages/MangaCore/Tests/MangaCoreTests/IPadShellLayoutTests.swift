@@ -46,6 +46,18 @@ final class IPadShellLayoutTests: XCTestCase {
         XCTAssertEqual(IPadShellLayout.shelfFit(available: 744, spacing: 12, preferred: 148).visible, 4)
     }
 
+    /// A large canvas keeps posters at least 175 pt (TESTING_GUIDE IOS-31):
+    /// on a 13-inch iPad the half-poster width (173 pt) steps up to it and
+    /// the next poster still peeks more than 40 pt.
+    func testLargeCanvasKeepsItsMinimumPoster() {
+        for width in [1032.0, 1376.0, 1133.0] {
+            let fit = IPadShellLayout.shelfFit(available: width, spacing: 12, preferred: 180, minimum: 175)
+            XCTAssertGreaterThanOrEqual(fit.posterWidth, 175, "\(width)")
+            XCTAssertGreaterThanOrEqual(fit.peek, IPadShellLayout.minPeek, "\(width)")
+            XCTAssertLessThan(fit.peek, fit.posterWidth, "\(width)")
+        }
+    }
+
     func testShelfWithNoRoomKeepsThePreferredWidth() {
         let fit = IPadShellLayout.shelfFit(available: 0, spacing: 12, preferred: 148)
         XCTAssertEqual(fit, .init(visible: 1, posterWidth: 148, peek: 0))

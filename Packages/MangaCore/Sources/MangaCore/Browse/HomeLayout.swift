@@ -1,10 +1,13 @@
 import Foundation
 
-/// A kind of row on the Home screen. Favorites and Up to Date are one row
-/// each; the server feeds get one row per server.
+/// A kind of row on the Home screen. Favorites, Pick Up Again and Up to
+/// Date are one row each; the server feeds get one row per server.
 public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case continueReading
     case favorites
+    /// Series and books started but not read for `PickUpAgain.days`
+    /// (`AppState.pickUpAgain`).
+    case pickUpAgain
     case recentlyUpdated
     case newlyAdded
     case caughtUp
@@ -15,6 +18,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .continueReading: return HomeFeed.continueReading.title
         case .favorites: return "Favorites"
+        case .pickUpAgain: return "Pick Up Again"
         case .recentlyUpdated: return HomeFeed.recentlyUpdated.title
         case .newlyAdded: return HomeFeed.newlyAdded.title
         case .caughtUp: return "Up to Date"
@@ -27,7 +31,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .continueReading: return .continueReading
         case .recentlyUpdated: return .recentlyUpdated
         case .newlyAdded: return .newlyAdded
-        case .favorites, .caughtUp: return nil
+        case .favorites, .pickUpAgain, .caughtUp: return nil
         }
     }
 }
@@ -52,11 +56,12 @@ public enum HomeServerRows: String, Codable, CaseIterable, Sendable, Identifiabl
 }
 
 /// Where a poster names its server, in rows and grids that mix servers.
+/// Builds before 2026-12-08 also offered "On Cover" (a tag in the cover's
+/// corner); John dropped it ("it makes no sense and does not look
+/// fitting"), and a saved "onCover" reads as Under Title.
 public enum PosterServerLabel: String, Codable, CaseIterable, Sendable, Identifiable {
     /// After the poster's caption, on the same line, or on its own line.
     case underTitle
-    /// A small tag in the top-left corner of the cover.
-    case onCover
     case off
 
     public var id: String { rawValue }
@@ -64,8 +69,25 @@ public enum PosterServerLabel: String, Codable, CaseIterable, Sendable, Identifi
     public var title: String {
         switch self {
         case .underTitle: return "Under Title"
-        case .onCover: return "On Cover"
         case .off: return "Off"
+        }
+    }
+}
+
+/// How a Home row opened with See All lays out its series: posters in the
+/// profile's poster size, or a list of rows with a small cover. Chosen
+/// with the switch in the See All screen's top right corner (John,
+/// 2026-12-08: list and grid are their own setting, not a poster size).
+public enum HomeGridLayout: String, Codable, CaseIterable, Sendable, Identifiable {
+    case grid
+    case list
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .grid: return "Grid"
+        case .list: return "List"
         }
     }
 }
@@ -103,21 +125,24 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     public var serverLabel: PosterServerLabel
     /// Posters (default) or cards for the Continue Reading row.
     public var continueReadingStyle: ContinueReadingStyle
+    /// Grid (default) or list for a row opened with See All.
+    public var seeAllLayout: HomeGridLayout
 
-    public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .recentlyUpdated, .newlyAdded, .caughtUp]
+    public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .pickUpAgain, .recentlyUpdated, .newlyAdded, .caughtUp]
     public static let `default` = HomeLayout()
 
     public init(order: [HomeRowKind] = HomeLayout.defaultOrder, hidden: Set<HomeRowKind> = [],
                 serverRows: HomeServerRows = .merged, serverLabel: PosterServerLabel = .underTitle,
-                continueReadingStyle: ContinueReadingStyle = .posters) {
+                continueReadingStyle: ContinueReadingStyle = .posters, seeAllLayout: HomeGridLayout = .grid) {
         self.order = order
         self.hidden = hidden
         self.serverRows = serverRows
         self.serverLabel = serverLabel
         self.continueReadingStyle = continueReadingStyle
+        self.seeAllLayout = seeAllLayout
     }
 
-    private enum CodingKeys: String, CodingKey { case order, hidden, serverRows, serverLabel, continueReadingStyle }
+    private enum CodingKeys: String, CodingKey { case order, hidden, serverRows, serverLabel, continueReadingStyle, seeAllLayout }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -127,7 +152,8 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         order = rawOrder?.compactMap(HomeRowKind.init(rawValue:)) ?? HomeLayout.defaultOrder
         hidden = Set(rawHidden?.compactMap(HomeRowKind.init(rawValue:)) ?? [])
         // Layouts saved before these options existed get the defaults:
-        // merged rows, server name under the title.
+        // merged rows, server name under the title. The removed "onCover"
+        // reads as under the title too.
         serverRows = ((try? c.decodeIfPresent(String.self, forKey: .serverRows)) ?? nil)
             .flatMap(HomeServerRows.init(rawValue:)) ?? .merged
         serverLabel = ((try? c.decodeIfPresent(String.self, forKey: .serverLabel)) ?? nil)
@@ -135,6 +161,8 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         // Posters for older layouts, and for a style a newer version added.
         continueReadingStyle = ((try? c.decodeIfPresent(String.self, forKey: .continueReadingStyle)) ?? nil)
             .flatMap(ContinueReadingStyle.init(rawValue:)) ?? .posters
+        seeAllLayout = ((try? c.decodeIfPresent(String.self, forKey: .seeAllLayout)) ?? nil)
+            .flatMap(HomeGridLayout.init(rawValue:)) ?? .grid
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -146,10 +174,19 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         if continueReadingStyle != .posters {
             try c.encode(continueReadingStyle.rawValue, forKey: .continueReadingStyle)
         }
+        if seeAllLayout != .grid { try c.encode(seeAllLayout.rawValue, forKey: .seeAllLayout) }
+    }
+
+    /// Whether `kind`'s row shows every server's series in one row.
+    /// Continue Reading always does (John, 2026-12-08: Row per Server
+    /// "should not affect Continue Reading"); the other feeds follow
+    /// `serverRows`.
+    public func mergesServers(_ kind: HomeRowKind) -> Bool {
+        kind == .continueReading || serverRows == .merged
     }
 
     /// Puts the rows back in the default order, all shown. Keeps the
-    /// server options and the Continue Reading style.
+    /// server options, the Continue Reading style and the See All layout.
     public mutating func resetRows() {
         order = HomeLayout.defaultOrder
         hidden = []
@@ -199,6 +236,7 @@ public struct HomeLayout: Codable, Hashable, Sendable {
 
     public var isDefault: Bool {
         rowsAreDefault && serverRows == .merged && serverLabel == .underTitle && continueReadingStyle == .posters
+            && seeAllLayout == .grid
     }
 }
 
@@ -231,7 +269,13 @@ public struct CaughtUpEntry: Codable, Hashable, Identifiable, Sendable {
 /// reading styles, poster size, and the Home rows the app keeps itself.
 public struct BrowsePreferences: Codable, Hashable, Sendable {
     public var home: HomeLayout
-    /// The profile's library layout: List, Grid or Large Grid. Grid by
+    /// The profile's poster size, Normal (`.standard`, the default) or
+    /// Large, and the layout of libraries that don't set their own. Since
+    /// 2026-12-08 the profile-wide setting is never List (John: list and
+    /// grid are their own setting, and Home's rows never drew a list): a
+    /// saved List reads as Normal and moves to See All's list
+    /// (`HomeLayout.seeAllLayout`); a library keeps its own List
+    /// (`LibraryOptions.display`). Grid by
     /// default. Saved as "posterLayout" since 2026-12-01, when Grid became
     /// the default for every library (John): the older "gridDensity" key is
     /// read only for Large Grid, so a List that came from the old Small
@@ -259,6 +303,9 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// default; saved only when off. Home posters keep their
     /// "Server · Library" line instead (John's pick, 2026-12-02).
     public var showsAuthor: Bool
+    /// Shows a heart in the top-left corner of a favorite's poster (John,
+    /// 2026-12-13). On by default; saved only when off.
+    public var showsFavoriteMark: Bool
     /// Keyed by `LibraryKey.storageKey`.
     public var libraries: [String: LibraryOptions]
     /// Sort, grid order and filter for libraries without their own.
@@ -276,6 +323,25 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// (the header was tapped there), keyed by `SeriesRef.storageKey`.
     /// Only differences are kept, at most `seriesSectionLimit`.
     public var seriesBookmarksSection: [String: SectionDisclosure]
+    /// Group by Volume (`VolumeSections`) for series without their own
+    /// choice: on, so series whose files carry volumes list them by volume
+    /// (John, 2026-12-08).
+    public var groupsByVolume: Bool
+    /// Series with their own Group by Volume, keyed by
+    /// `SeriesRef.storageKey`, kept until reset; at most
+    /// `seriesSectionLimit`.
+    public var seriesGroupsByVolume: [String: Bool]
+    /// How series pages show chapters (grid or list) unless a series
+    /// has its own: rows.
+    public var chapterLayout: HomeGridLayout
+    /// Series whose chapter layout differs from `chapterLayout`, keyed by
+    /// `SeriesRef.storageKey`. Only differences are kept, at most
+    /// `seriesSectionLimit`.
+    public var seriesChapterLayout: [String: HomeGridLayout]
+    /// Series pages list chapters oldest first when they open; off, newest
+    /// first (the default; John, 2026-12-14). The arrow on a page's
+    /// Chapters line flips it for that visit.
+    public var chaptersOldestFirst: Bool
 
     /// Keeps AppState small (tvOS UserDefaults is about 1 MB).
     public static let caughtUpLimit = 30
@@ -283,11 +349,19 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public static let seriesSectionLimit = 200
 
     public init(home: HomeLayout = .default, gridDensity: GridDensity = .default,
-                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
+                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, showsFavoriteMark: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
                 caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default,
                 bookmarksSection: SectionDisclosure = .collapsed,
-                seriesBookmarksSection: [String: SectionDisclosure] = [:]) {
+                seriesBookmarksSection: [String: SectionDisclosure] = [:],
+                groupsByVolume: Bool = true, seriesGroupsByVolume: [String: Bool] = [:],
+                chapterLayout: HomeGridLayout = .list, seriesChapterLayout: [String: HomeGridLayout] = [:],
+                chaptersOldestFirst: Bool = false) {
         self.home = home
+        self.chaptersOldestFirst = chaptersOldestFirst
+        self.chapterLayout = chapterLayout
+        self.seriesChapterLayout = seriesChapterLayout
+        self.groupsByVolume = groupsByVolume
+        self.seriesGroupsByVolume = seriesGroupsByVolume
         self.bookmarksSection = bookmarksSection
         self.seriesBookmarksSection = seriesBookmarksSection
         self.libraryDefaults = libraryDefaults
@@ -295,6 +369,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         self.posterCaption = posterCaption
         self.showsProgressPercent = showsProgressPercent
         self.showsAuthor = showsAuthor
+        self.showsFavoriteMark = showsFavoriteMark
         self.libraries = libraries
         self.dismissedContinueReading = dismissedContinueReading
         self.caughtUp = caughtUp
@@ -302,7 +377,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection, groupsByVolume, seriesGroupsByVolume, chapterLayout, seriesChapterLayout, chaptersOldestFirst }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -314,9 +389,16 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
             gridDensity = old == .large ? .large : .default
             layoutKey.isOld = old == .large
         }
+        if gridDensity == .list {
+            // List left the poster sizes (2026-12-08): Normal posters, and
+            // See All keeps the list this profile chose.
+            gridDensity = .standard
+            home.seeAllLayout = .list
+        }
         posterCaption = (try? c.decodeIfPresent(PosterCaption.self, forKey: .posterCaption)) ?? .default
         showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? false
         showsAuthor = (try? c.decodeIfPresent(Bool.self, forKey: .showsAuthor)) ?? true
+        showsFavoriteMark = (try? c.decodeIfPresent(Bool.self, forKey: .showsFavoriteMark)) ?? true
         // One unreadable entry costs that entry, not the list.
         libraries = c.tolerantDictionary(.libraries)
         dismissedContinueReading = c.tolerantDictionary(.dismissedContinueReading)
@@ -324,6 +406,11 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         libraryDefaults = (try? c.decodeIfPresent(LibraryDefaults.self, forKey: .libraryDefaults)) ?? .default
         bookmarksSection = (try? c.decodeIfPresent(SectionDisclosure.self, forKey: .bookmarksSection)) ?? .collapsed
         seriesBookmarksSection = c.tolerantDictionary(.seriesBookmarksSection)
+        groupsByVolume = (try? c.decodeIfPresent(Bool.self, forKey: .groupsByVolume)) ?? true
+        seriesGroupsByVolume = c.tolerantDictionary(.seriesGroupsByVolume)
+        chapterLayout = (try? c.decodeIfPresent(HomeGridLayout.self, forKey: .chapterLayout)) ?? .list
+        seriesChapterLayout = c.tolerantDictionary(.seriesChapterLayout)
+        chaptersOldestFirst = (try? c.decodeIfPresent(Bool.self, forKey: .chaptersOldestFirst)) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -335,12 +422,18 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if posterCaption != .default { try c.encode(posterCaption, forKey: .posterCaption) }
         if showsProgressPercent { try c.encode(showsProgressPercent, forKey: .showsProgressPercent) }
         if !showsAuthor { try c.encode(showsAuthor, forKey: .showsAuthor) }
+        if !showsFavoriteMark { try c.encode(showsFavoriteMark, forKey: .showsFavoriteMark) }
         if !libraries.isEmpty { try c.encode(libraries, forKey: .libraries) }
         if !dismissedContinueReading.isEmpty { try c.encode(dismissedContinueReading, forKey: .dismissedContinueReading) }
         if !caughtUp.isEmpty { try c.encode(caughtUp, forKey: .caughtUp) }
         if !libraryDefaults.isDefault { try c.encode(libraryDefaults, forKey: .libraryDefaults) }
         if bookmarksSection != .collapsed { try c.encode(bookmarksSection, forKey: .bookmarksSection) }
         if !seriesBookmarksSection.isEmpty { try c.encode(seriesBookmarksSection, forKey: .seriesBookmarksSection) }
+        if !groupsByVolume { try c.encode(groupsByVolume, forKey: .groupsByVolume) }
+        if !seriesGroupsByVolume.isEmpty { try c.encode(seriesGroupsByVolume, forKey: .seriesGroupsByVolume) }
+        if chapterLayout != .list { try c.encode(chapterLayout, forKey: .chapterLayout) }
+        if !seriesChapterLayout.isEmpty { try c.encode(seriesChapterLayout, forKey: .seriesChapterLayout) }
+        if chaptersOldestFirst { try c.encode(chaptersOldestFirst, forKey: .chaptersOldestFirst) }
     }
 
     /// The series page's Bookmarks section for `series`: its own choice,
@@ -364,6 +457,29 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public mutating func setBookmarksSectionDefault(_ value: SectionDisclosure) {
         bookmarksSection = value
         seriesBookmarksSection = seriesBookmarksSection.filter { $0.value != value }
+    }
+
+    /// How `series`' page shows its chapters: its own choice, else
+    /// `chapterLayout`.
+    public func chapterLayout(for series: SeriesRef) -> HomeGridLayout {
+        seriesChapterLayout[series.storageKey] ?? chapterLayout
+    }
+
+    /// Remembers `series`' layout; one that matches the default is not an
+    /// override and is dropped.
+    public mutating func setChapterLayout(_ value: HomeGridLayout, for series: SeriesRef) {
+        let key = series.storageKey
+        seriesChapterLayout[key] = value == chapterLayout ? nil : value
+        while seriesChapterLayout.count > Self.seriesSectionLimit,
+              let drop = seriesChapterLayout.keys.filter({ $0 != key }).min() {
+            seriesChapterLayout[drop] = nil
+        }
+    }
+
+    /// Changes the default; series layouts that now match it are dropped.
+    public mutating func setChapterLayoutDefault(_ value: HomeGridLayout) {
+        chapterLayout = value
+        seriesChapterLayout = seriesChapterLayout.filter { $0.value != value }
     }
 
     public func options(for key: LibraryKey) -> LibraryOptions {
@@ -401,10 +517,29 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         }
     }
 
-    /// Drops dismissed series, unless `readSince` says they were read
+    /// Drops finished series and dismissed ones (John, 2026-12-09: "once
+    /// finished, it should be dropped from continue reading").
+    ///
+    /// A series is finished when the server's listing says every chapter
+    /// is read (`SeriesSummary.isFinished`) and that listing is this
+    /// profile's own reading (`listingIsOwn`: it syncs progress there;
+    /// otherwise the server's counts are someone else's), or when it's in
+    /// this profile's Up to Date and wasn't read after it got there
+    /// (`lastRead`), which covers lists whose summaries don't carry counts
+    /// or carry old ones (this profile's own Continue Reading, the Top
+    /// Shelf). It comes back once
+    /// a new chapter shows up: the listing has an unread chapter again,
+    /// and the reload takes it out of Up to Date (`pruneCaughtUp`) or its
+    /// series page does (`noteCaughtUp`).
+    ///
+    /// A dismissed series comes back once `lastRead` says it was read
     /// after being dismissed.
-    public func filterContinueReading(_ series: [SeriesSummary], lastRead: (SeriesRef) -> Date?) -> [SeriesSummary] {
-        series.filter { s in
+    public func filterContinueReading(_ series: [SeriesSummary], lastRead: (SeriesRef) -> Date?,
+                                      listingIsOwn: (SeriesRef) -> Bool = { _ in true }) -> [SeriesSummary] {
+        let caughtUpAt = Dictionary(caughtUp.map { ($0.series.ref, $0.caughtUpAt) }, uniquingKeysWith: { a, _ in a })
+        return series.filter { s in
+            if s.isFinished, listingIsOwn(s.ref) { return false }
+            if let at = caughtUpAt[s.ref], lastRead(s.ref).map({ $0 <= at }) ?? true { return false }
             guard let dismissed = dismissedContinueReading[s.ref.storageKey] else { return true }
             guard let read = lastRead(s.ref) else { return false }
             return read > dismissed

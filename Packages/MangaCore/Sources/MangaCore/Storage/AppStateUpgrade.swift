@@ -155,6 +155,10 @@ struct SalvagedProfileData: Decodable {
         d.requiresPINToOpen = c.lossy(Bool.self, "requiresPINToOpen")
         d.downloads = c.lossy(DownloadPreferences.self, "downloads")
         d.activity = c.lossy(ReadingActivity.self, "activity")
+        d.releases = c.lossy(ReleasePreferences.self, "releases")
+        d.search = c.lossy(SearchPreferences.self, "search")
+        d.readingLists = c.lossy(ReadingLists.self, "readingLists")
+        d.goals = c.lossy(ReadingGoals.self, "goals")
         data = d
     }
 }

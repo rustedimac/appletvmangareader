@@ -1,6 +1,7 @@
 import AVFoundation
 import Speech
 import SwiftUI
+import MangaCore
 
 /// Search's microphone button: one tap starts listening and what's said
 /// fills the search field as it's heard, instead of tapping the field and
@@ -58,6 +59,8 @@ final class VoiceSearch {
     }
 
     private func start(text: @escaping @MainActor (String) -> Void) async {
+        // The microphone takes the audio session: Read Aloud pauses first.
+        BookReadAloud.shared.pause()
         guard await Self.authorize() else {
             problem = .permission
             return
@@ -145,12 +148,7 @@ final class VoiceSearch {
             SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0) }
         }
         guard speech == .authorized else { return false }
-        if #available(iOS 17.0, *) {
-            return await AVAudioApplication.requestRecordPermission()
-        }
-        return await withCheckedContinuation { done in
-            AVAudioSession.sharedInstance().requestRecordPermission { done.resume(returning: $0) }
-        }
+        return await AVAudioApplication.requestRecordPermission()
     }
 }
 
@@ -169,7 +167,7 @@ enum VoiceSearchProblem: String, Identifiable {
 
     var message: String {
         switch self {
-        case .permission: "Turn on Microphone and Speech Recognition for Manga Reader in Settings to search by voice."
+        case .permission: "Turn on Microphone and Speech Recognition for \(AppName.written) in Settings to search by voice."
         case .unavailable: "Speech recognition isn't available right now. Type your search instead."
         }
     }

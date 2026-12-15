@@ -4,7 +4,7 @@ import XCTest
 /// the image readers' bar with Chapters where they have Pages, plus Images,
 /// the position slider, the percent and Reader Options. Chapters and Images
 /// slide a panel up above the bar. Also the Pages panel's chapter buttons
-/// on a PDF with an outline.
+/// and search on a PDF with an outline.
 final class BookPageBarUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -29,9 +29,9 @@ final class BookPageBarUITests: XCTestCase {
 
     /// The PDF demo chapter (`-readerDemoPDF 1`) in the image reader, as
     /// ReaderTouchUITests launches it.
-    private func launchPDF() {
+    private func launchPDF(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"] + extra
         app.launch()
         XCTAssertTrue(element("reader.chrome.pageNumber").waitForExistence(slow: 15),
                       "Reader did not appear:\n\(app.debugDescription)")
@@ -48,6 +48,47 @@ final class BookPageBarUITests: XCTestCase {
     }
 
     // MARK: Tests
+
+    /// BOK-23: a swipe left turns to the next page, a swipe right back; a
+    /// short drag springs back and stays.
+    func testSwipeTurnsPages() {
+        launch()
+        wait(page, "value BEGINSWITH '1.1'")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '1.2'")
+        page.swipeRight()
+        wait(page, "value BEGINSWITH '1.1'")
+        let middle = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: -30, dy: 0)),
+                     withVelocity: .slow, thenHoldForDuration: 0.1)
+        wait(page, "value BEGINSWITH '1.1'")
+    }
+
+    /// BOK-24: a hold on text picks the word, dragging stretches it, and
+    /// the menu shows on lift; Copy puts it on the pasteboard and drops
+    /// the pick; a tap drops it without turning.
+    func testHoldPicksTextToCopy() {
+        launch()
+        wait(page, "value BEGINSWITH '1.1'")
+        let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45))
+        start.press(forDuration: 0.8, thenDragTo: start.withOffset(CGVector(dx: 80, dy: 0)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        let menu = element("book.selection.menu")
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No menu after a hold:\n\(app.debugDescription)")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "book-selection"
+        shot.lifetime = .keepAlways
+        add(shot)
+        wait(page, "value BEGINSWITH '1.1'")
+        element("book.selection.copy").tap()
+        wait(menu, "exists == false")
+
+        start.press(forDuration: 0.8)
+        XCTAssertTrue(menu.waitForExistence(slow: 5))
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        wait(menu, "exists == false")
+        wait(page, "value BEGINSWITH '1.1'")
+    }
 
     /// Chapters: Previous Chapter is off on the first chapter, Next Chapter
     /// moves on and the panel stays open to step again.
@@ -121,6 +162,24 @@ final class BookPageBarUITests: XCTestCase {
         XCTAssertTrue(element("book.bar").exists, "The tap outside hid the bars")
     }
 
+    /// Search in Book from the Chapters panel's magnifier: places come
+    /// with their chapter; a pick opens its page and closes the panel.
+    func testSearchOpensAPlace() {
+        launch()
+        element("book.bar.chapters").tap()
+        element("book.chapters.search").tap()
+        let field = element("book.search.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
+        if !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { field.tap() }
+        field.typeText("curiouser\n")
+        wait(element("book.search.status"), "label ENDSWITH 'place' OR label ENDSWITH 'places'")
+        let hit = element("book.search.hit.1.0")
+        XCTAssertTrue(hit.waitForExistence(slow: 5), "No hit in section 2")
+        hit.tap()
+        wait(page, "value BEGINSWITH '2.'")
+        XCTAssertTrue(element("book.searchPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
+    }
+
     /// The slider runs over the whole book: its far end is the last
     /// section, its start the first page.
     func testSliderMovesThroughTheBook() {
@@ -156,6 +215,46 @@ final class BookPageBarUITests: XCTestCase {
         let row = element("reader.menu.outline.1")
         XCTAssertTrue(row.waitForExistence(slow: 5), "Contents didn't open")
         wait(row, "isSelected == true", timeout: 5)
+    }
+
+    /// Search in the PDF from the Pages panel's magnifier: the demo PDF has
+    /// "lighthouse" on pages 4 and 6. Places come with their page; the
+    /// Pages button brings the strip back; a pick opens its page and
+    /// closes the panel. Keeps a dark-mode picture of the results.
+    func testPDFSearchOpensAPage() {
+        launchPDF(["-uiTestingAppearance", "dark"])
+        sleep(2)
+        element("reader.chrome.pages").tap()
+        let magnifier = element("reader.scrubber.search")
+        XCTAssertTrue(magnifier.waitForExistence(slow: 10), "No search button in the Pages panel:\n\(app.debugDescription)")
+        magnifier.tap()
+        let field = element("reader.search.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
+        if !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { field.tap() }
+        field.typeText("lighthouse\n")
+        wait(element("reader.search.status"), "label == '2 places'", timeout: 20)
+        XCTAssertTrue(element("reader.search.hit.3.0").exists, "No place on page 4")
+        XCTAssertTrue(element("reader.search.hit.5.0").exists, "No place on page 6")
+        shot("pdf-search-dark")
+        // The Pages button over search brings the strip back.
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(magnifier.waitForExistence(slow: 5), "The strip didn't come back")
+        XCTAssertFalse(field.exists, "Search stayed open over the strip")
+        // Search keeps its places; a pick opens the page and closes the panel.
+        magnifier.tap()
+        let hit = element("reader.search.hit.3.0")
+        XCTAssertTrue(hit.waitForExistence(slow: 5), "The places were lost")
+        hit.tap()
+        wait(element("reader.chrome.pageNumber"), "label == '4 / 6'")
+        XCTAssertTrue(element("reader.pagesPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
+    }
+
+    private func shot(_ name: String) {
+        let orientation = XCUIDevice.shared.orientation.isLandscape ? "landscape" : "portrait"
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "\(name)-\(orientation)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testBarFitsInEveryOrientation() {

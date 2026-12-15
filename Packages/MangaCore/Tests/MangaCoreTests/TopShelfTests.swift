@@ -7,7 +7,7 @@ final class DeepLinkTests: XCTestCase {
 
     func testSeriesLinkRoundTrips() {
         let link = DeepLink.series(ref, profile: profile)
-        XCTAssertEqual(link.url.scheme, "mangareader")
+        XCTAssertEqual(link.url.scheme, "atoreader")
         XCTAssertEqual(link.url.host, "series")
         XCTAssertEqual(DeepLink(url: link.url), link)
     }
@@ -22,14 +22,14 @@ final class DeepLinkTests: XCTestCase {
     func testRejectsBadLinks() {
         let server = ref.serverID.uuidString
         XCTAssertNil(DeepLink(url: URL(string: "https://series?server=\(server)&series=1")!))
-        XCTAssertNil(DeepLink(url: URL(string: "mangareader://series?server=nope&series=1")!))
-        XCTAssertNil(DeepLink(url: URL(string: "mangareader://series?server=\(server)")!))
-        XCTAssertNil(DeepLink(url: URL(string: "mangareader://read?server=\(server)&series=1")!))
-        XCTAssertNil(DeepLink(url: URL(string: "mangareader://other?server=\(server)&series=1")!))
+        XCTAssertNil(DeepLink(url: URL(string: "atoreader://series?server=nope&series=1")!))
+        XCTAssertNil(DeepLink(url: URL(string: "atoreader://series?server=\(server)")!))
+        XCTAssertNil(DeepLink(url: URL(string: "atoreader://read?server=\(server)&series=1")!))
+        XCTAssertNil(DeepLink(url: URL(string: "atoreader://other?server=\(server)&series=1")!))
     }
 
     func testNegativePageClampsToZero() {
-        let url = URL(string: "mangareader://read?server=\(ref.serverID.uuidString)&series=1&chapter=c&page=-3")!
+        let url = URL(string: "atoreader://read?server=\(ref.serverID.uuidString)&series=1&chapter=c&page=-3")!
         XCTAssertEqual(DeepLink(url: url), .read(SeriesRef(serverID: ref.serverID, seriesID: "1"),
                                                  chapterID: "c", page: 0, profile: nil))
     }
@@ -482,5 +482,24 @@ final class TopShelfGateCacheTests: XCTestCase {
         cache.keep(only: [b])
         XCTAssertEqual(cache.count, 1)
         XCTAssertNil(cache.gate(for: a, key: "k", now: t0))
+    }
+
+    /// Kavita reports unread *pages* in `unreadCount`: the Top Shelf's
+    /// "new chapters" never shows that as chapters.
+    func testPageCountsArentChapterCounts() {
+        var kavita = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "K", coverURL: nil,
+                                   unreadCount: 1240)
+        kavita.pageCount = 1300
+        kavita.pagesRead = 60
+        XCTAssertNil(kavita.unreadChapterCount)
+        XCTAssertEqual(Favorite(series: kavita).newChapterCount, 0)
+        kavita.unreadChapters = 3
+        XCTAssertEqual(Favorite(series: kavita).newChapterCount, 3)
+        let suwayomi = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "2"), title: "S", coverURL: nil,
+                                     unreadCount: 4)
+        XCTAssertEqual(suwayomi.unreadChapterCount, 4, "a listing without pages counts chapters")
+        var demo = suwayomi
+        demo.pageCount = 200
+        XCTAssertEqual(demo.unreadChapterCount, 4, "a page total without pages read still counts chapters")
     }
 }

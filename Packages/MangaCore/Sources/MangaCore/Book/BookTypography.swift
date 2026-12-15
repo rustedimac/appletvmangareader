@@ -39,6 +39,10 @@ public enum BookScript: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var isCJK: Bool { self != .latin }
 
+    /// Words are set apart by spaces (Western languages and Korean), so
+    /// Word Spacing does something. Japanese and Chinese run words together.
+    public var spacesWords: Bool { self == .latin || self == .korean }
+
     /// From a book's declared language (EPUB `dc:language`): "ja",
     /// "ko-KR", "zh-TW", "zh-Hant", "en-US". Nil when empty.
     public init?(languageTag tag: String) {
@@ -168,6 +172,9 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
                                       files: ["ShipporiMinchoB1-Regular.ttf", "ShipporiMinchoB1-Bold.ttf"])),
                 BookTypeface("ja.zenOld", "Zen Old Mincho",
                              .bundled(family: "Zen Old Mincho", files: ["ZenOldMincho-Regular.ttf", "ZenOldMincho-Bold.ttf"])),
+                // The app's UI fonts (App/Fonts, iPhone and iPad only):
+                // listed where the device has them (John, 2026-12-08).
+                BookTypeface("ja.zenKaku", "Zen Kaku Gothic", .family("Zen Kaku Gothic New")),
                 BookTypeface("ja.mincho", "Hiragino Mincho", .family("Hiragino Mincho ProN")),
                 BookTypeface("ja.gothic", "Gothic", .family("Hiragino Sans")),
                 BookTypeface("ja.maru", "Maru Gothic", .family("Hiragino Maru Gothic ProN")),
@@ -180,6 +187,7 @@ public struct BookTypeface: Hashable, Sendable, Identifiable {
                 BookTypeface("ko.maruBuri", "MaruBuri",
                              .bundled(family: "MaruBuri", files: ["MaruBuri-Regular.ttf", "MaruBuri-Bold.ttf"])),
                 BookTypeface("ko.ridiBatang", "RIDIBatang", .bundled(family: "RIDIBatang", files: ["RIDIBatang.otf"])),
+                BookTypeface("ko.pretendard", "Pretendard", .family("Pretendard")),
                 BookTypeface("ko.gothic", "Gothic", .family("Apple SD Gothic Neo")),
                 BookTypeface("ko.myeongjo", "AppleMyungjo", .downloadable(family: "AppleMyungjo", postScriptNames: ["AppleMyungjo"])),
                 BookTypeface("ko.nanumGothic", "Nanum Gothic",

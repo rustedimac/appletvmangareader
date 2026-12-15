@@ -53,10 +53,40 @@ public extension AppState {
 
     // MARK: Continue Reading
 
-    /// Continue Reading without the series the profile removed from it
-    /// (until it reads them again).
+    /// Continue Reading without finished series and those the profile
+    /// removed from it (until it reads them again). A server's own counts
+    /// say a series is finished only where the profile syncs its progress.
     func filterContinueReading(_ series: [SeriesSummary], profile: UUID) -> [SeriesSummary] {
-        browse(profile: profile).filterContinueReading(series) { progress($0, profile: profile)?.updatedAt }
+        browse(profile: profile).filterContinueReading(
+            series,
+            lastRead: { progress($0, profile: profile)?.updatedAt },
+            listingIsOwn: { serverSettings(profile: profile, server: $0.serverID).syncProgressToServer })
+    }
+
+    // MARK: Pick Up Again
+
+    /// Series and books the profile started and hasn't read for
+    /// `PickUpAgain.days`, the most recently read first, at most
+    /// `PickUpAgain.limit`. Left out: finished ones (the saved listing
+    /// says so, or it's in Up to Date), ones removed from Continue Reading
+    /// and not read since, and anything from a server or library the
+    /// profile doesn't show. The content filter is the caller's, as for
+    /// Favorites.
+    func pickUpAgain(profile: UUID, now: Date = Date(), calendar: Calendar = .current) -> [SeriesSummary] {
+        guard let before = calendar.date(byAdding: .day, value: -PickUpAgain.days, to: now) else { return [] }
+        let prefs = browse(profile: profile)
+        let caughtUp = Set(prefs.caughtUp.map(\.series.ref))
+        let waiting: [(series: SeriesSummary, readAt: Date)] = (profileData[profile.uuidString]?.progress ?? [:]).compactMap { key, p in
+            guard let series = p.series, series.ref.storageKey == key, p.updatedAt != .distantPast, p.updatedAt <= before,
+                  !p.chapterID.isEmpty || !p.readChapterIDs.isEmpty,
+                  !series.isFinished, !caughtUp.contains(series.ref),
+                  prefs.dismissedContinueReading[key].map({ p.updatedAt > $0 }) ?? true,
+                  server(series.ref.serverID) != nil, !hidesServer(series.ref.serverID, from: profile),
+                  serverSettings(profile: profile, server: series.ref.serverID).includes(series) else { return nil }
+            return (series, p.updatedAt)
+        }
+        return waiting.sorted { ($0.readAt, $0.series.title) > ($1.readAt, $1.series.title) }
+            .prefix(PickUpAgain.limit).map(\.series)
     }
 
     // MARK: Up to Date
@@ -69,4 +99,13 @@ public extension AppState {
                 && server($0.series.ref.serverID) != nil
         }
     }
+}
+
+/// Home's Pick Up Again row (`AppState.pickUpAgain`).
+public enum PickUpAgain {
+    /// Days without reading before a started series or book is offered
+    /// again (John, 2026-12-05: "reminding the user after a 60 days of not
+    /// reading on a separate row on home").
+    public static let days = 60
+    public static let limit = 30
 }

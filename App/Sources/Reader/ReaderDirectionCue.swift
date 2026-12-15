@@ -58,7 +58,7 @@ struct ReaderDirectionCue: View {
                         .font(.system(size: Self.arrowSize, weight: .bold))
                         .offset(nudgeOffset(cue))
                     Text(cue.label)
-                        .font(.callout.weight(.semibold))
+                        .font(AppFont.ui(.callout, weight: .semibold))
                         .lineLimit(1) // full-text: fixed label
                         .fixedSize()
                 }

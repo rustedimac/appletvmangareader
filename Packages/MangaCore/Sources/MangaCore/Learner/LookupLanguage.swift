@@ -17,10 +17,13 @@ public enum LookupLanguage {
         "pl", "pt", "ru", "sl", "es", "sv", "th", "tr", "uk", "vi",
     ]
 
-    /// JMdict's meaning languages by their JMdict (ISO 639-2/B) codes.
+    /// The languages with dictionary meanings (each its own download,
+    /// `learner-gloss-<code>`), by their ISO 639-2/B codes: JMdict's own, and
+    /// Korean from the Basic Korean Dictionary (KRDict), whose Korean words
+    /// list their Japanese equivalents (tools/learner-dict/build.py --krdict).
     public static let jmdictCodes: [String: String] = [
         "en": "eng", "nl": "dut", "fr": "fre", "de": "ger", "hu": "hun",
-        "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe",
+        "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe", "ko": "kor",
     ]
 
     /// "de-AT" → "de", "zh-TW" → "zh-Hant", "zh-Hans-CN" → "zh-Hans": the
@@ -52,7 +55,7 @@ public enum LookupLanguage {
         return "en"
     }
 
-    /// The JMdict code for a language, nil when JMdict has no meanings in it.
+    /// The meanings file's code for a language, nil when no dictionary has meanings in it.
     public static func jmdictCode(for language: String) -> String? { jmdictCodes[normalized(language)] }
 
     /// "German", in `locale`'s language.
@@ -98,7 +101,8 @@ public struct LookupText: Sendable, Equatable {
         case saveWord, savePhrase, saved, addThisPage
         case inThisSentence, otherMeanings, pickedByGrammar, pickedByTranslation, pickedByModel, anyOfThese
         case notInDictionary, misreadMended, englishMeanings, noDictionaryInLanguage
-        case wordColors, notInDictionaryShort, posNoun, posVerb, posAdjective, posAdverb
+        case wordColors, wordColorsJLPT, wordColorsPartOfSpeech, notInDictionaryShort, posNoun, posVerb, posAdjective, posAdverb
+        case share, sharePanel, shareText, cancel, shareSentence, shareWord
     }
 
     /// The panel languages, in the table's column order.
@@ -203,6 +207,12 @@ public struct LookupText: Sendable, Equatable {
     downloading | Downloading… | Wird geladen … | Téléchargement… | Descargando… | Downloaden… | Hämtar … | Загрузка… | Letöltés… | Prenašanje … | Download in corso… | Baixando… | 다운로드 중… | 正在下载… | 正在下載…
     translateMeanings | Translate Meanings | Bedeutungen übersetzen | Traduire les définitions | Traducir significados | Betekenissen vertalen | Översätt betydelser | Перевести значения | Jelentések fordítása | Prevedi pomene | Traduci significati | Traduzir significados | 뜻 번역 | 翻译释义 | 翻譯釋義
     close | Close Look Up | Nachschlagen schließen | Fermer la recherche | Cerrar consulta | Opzoeken sluiten | Stäng uppslag | Закрыть словарь | Szótár bezárása | Zapri iskanje | Chiudi ricerca | Fechar consulta | 찾아보기 닫기 | 关闭查词 | 關閉查詞
+    share | Share | Teilen | Partager | Compartir | Delen | Dela | Поделиться | Megosztás | Deli | Condividi | Compartilhar | 공유 | 共享 | 分享
+    sharePanel | Share Panel | Panel teilen | Partager la case | Compartir viñeta | Paneel delen | Dela ruta | Поделиться кадром | Képkocka megosztása | Deli okvir | Condividi vignetta | Compartilhar quadro | 컷 공유 | 共享分格 | 分享分格
+    shareText | Share Text | Text teilen | Partager le texte | Compartir texto | Tekst delen | Dela text | Поделиться текстом | Szöveg megosztása | Deli besedilo | Condividi testo | Compartilhar texto | 텍스트 공유 | 共享文本 | 分享文字
+    cancel | Cancel | Abbrechen | Annuler | Cancelar | Annuleren | Avbryt | Отменить | Mégsem | Prekliči | Annulla | Cancelar | 취소 | 取消 | 取消
+    shareSentence | Sentence | Satz | Phrase | Frase | Zin | Mening | Фраза | Mondat | Stavek | Frase | Frase | 문장 | 句子 | 句子
+    shareWord | Word | Wort | Mot | Palabra | Woord | Ord | Слово | Szó | Beseda | Parola | Palavra | 단어 | 单词 | 單字
     copySentence | Copy Sentence | Satz kopieren | Copier la phrase | Copiar frase | Zin kopiëren | Kopiera mening | Скопировать фразу | Mondat másolása | Kopiraj stavek | Copia frase | Copiar frase | 문장 복사 | 拷贝句子 | 拷貝句子
     saveWord | Save Word | Wort speichern | Enregistrer le mot | Guardar palabra | Woord bewaren | Spara ord | Сохранить слово | Szó mentése | Shrani besedo | Salva parola | Salvar palavra | 단어 저장 | 保存单词 | 儲存單字
     savePhrase | Save Phrase | Satz speichern | Enregistrer la phrase | Guardar frase | Zin bewaren | Spara fras | Сохранить фразу | Kifejezés mentése | Shrani frazo | Salva frase | Salvar frase | 표현 저장 | 保存短句 | 儲存短句
@@ -212,7 +222,9 @@ public struct LookupText: Sendable, Equatable {
     misreadMended | The page was read as %@; its furigana %@ shows this word. | Die Seite wurde als %@ gelesen; die Furigana %@ zeigen dieses Wort. | La page a été lue comme %@ ; ses furigana %@ indiquent ce mot. | La página se leyó como %@; su furigana %@ indica esta palabra. | De pagina werd gelezen als %@; de furigana %@ wijst op dit woord. | Sidan lästes som %@; dess furigana %@ visar det här ordet. | На странице распознано %@; фуригана %@ указывает на это слово. | Az oldalt %@ alakban olvastuk; a furigana (%@) ezt a szót mutatja. | Stran je bila prebrana kot %@; furigana %@ kaže to besedo. | La pagina è stata letta come %@; il furigana %@ indica questa parola. | A página foi lida como %@; o furigana %@ indica esta palavra. | 페이지에서 %@(으)로 읽혔지만, 후리가나 %@에 따라 이 단어로 고쳤습니다. | 页面识别为 %@；注音假名 %@ 表明是这个词。 | 頁面辨識為 %@；注音假名 %@ 表明是這個詞。
     englishMeanings | English meanings | Englische Bedeutungen | Définitions en anglais | Significados en inglés | Engelse betekenissen | Engelska betydelser | Значения на английском | Angol jelentések | Angleški pomeni | Significati in inglese | Significados em inglês | 영어 뜻 | 英文释义 | 英文釋義
     noDictionaryInLanguage | There is no %@ dictionary for Japanese yet, so these meanings are translated on this device from English. | Es gibt noch kein Japanisch-Wörterbuch auf %@, daher werden diese Bedeutungen auf diesem Gerät aus dem Englischen übersetzt. | Il n'existe pas encore de dictionnaire japonais en %@ : ces définitions sont traduites de l'anglais sur cet appareil. | Aún no hay un diccionario japonés en %@, así que estos significados se traducen del inglés en este dispositivo. | Er is nog geen Japans woordenboek in het %@, dus deze betekenissen worden op dit apparaat uit het Engels vertaald. | Det finns ännu ingen japansk ordbok på %@, så betydelserna översätts från engelska på den här enheten. | Японского словаря на языке «%@» пока нет, поэтому значения переведены с английского на этом устройстве. | Még nincs japán szótár %@ nyelven, ezért ezek a jelentések angolból fordítódnak ezen az eszközön. | Japonskega slovarja v jeziku %@ še ni, zato so pomeni prevedeni iz angleščine na tej napravi. | Non esiste ancora un dizionario giapponese in %@, quindi questi significati sono tradotti dall'inglese su questo dispositivo. | Ainda não há um dicionário japonês em %@, então estes significados são traduzidos do inglês neste aparelho. | 아직 일본어-%@ 사전이 없어, 이 뜻은 이 기기에서 영어를 번역한 것입니다. | 目前还没有日语-%@词典，这些释义是在本设备上从英文翻译的。 | 目前還沒有日語-%@字典，這些釋義是在本裝置上從英文翻譯的。
-    wordColors | Word colors: JLPT level | Wortfarben: JLPT-Stufe | Couleurs des mots : niveau JLPT | Colores de palabras: nivel JLPT | Woordkleuren: JLPT-niveau | Ordfärger: JLPT-nivå | Цвета слов: уровень JLPT | Szószínek: JLPT-szint | Barve besed: raven JLPT | Colori delle parole: livello JLPT | Cores das palavras: nível JLPT | 단어 색: JLPT 급수 | 词语颜色：JLPT 级别 | 詞語顏色：JLPT 級別
+    wordColors | Word colors | Wortfarben | Couleurs des mots | Colores de palabras | Woordkleuren | Ordfärger | Цвета слов | Szószínek | Barve besed | Colori delle parole | Cores das palavras | 단어 색 | 词语颜色 | 詞語顏色
+    wordColorsJLPT | Word colors: JLPT level | Wortfarben: JLPT-Stufe | Couleurs des mots : niveau JLPT | Colores de palabras: nivel JLPT | Woordkleuren: JLPT-niveau | Ordfärger: JLPT-nivå | Цвета слов: уровень JLPT | Szószínek: JLPT-szint | Barve besed: raven JLPT | Colori delle parole: livello JLPT | Cores das palavras: nível JLPT | 단어 색: JLPT 급수 | 词语颜色：JLPT 级别 | 詞語顏色：JLPT 級別
+    wordColorsPartOfSpeech | Word colors: part of speech | Wortfarben: Wortart | Couleurs des mots : classe grammaticale | Colores de palabras: categoría gramatical | Woordkleuren: woordsoort | Ordfärger: ordklass | Цвета слов: часть речи | Szószínek: szófaj | Barve besed: besedna vrsta | Colori delle parole: parte del discorso | Cores das palavras: classe gramatical | 단어 색: 품사 | 词语颜色：词性 | 詞語顏色：詞性
     notInDictionaryShort | Not in the dictionary | Nicht im Wörterbuch | Absent du dictionnaire | No está en el diccionario | Niet in het woordenboek | Finns inte i ordboken | Нет в словаре | Nincs a szótárban | Ni v slovarju | Non è nel dizionario | Não está no dicionário | 사전에 없음 | 词典中没有 | 字典中沒有
     posNoun | Noun | Substantiv | Nom | Sustantivo | Zelfstandig naamwoord | Substantiv | Существительное | Főnév | Samostalnik | Sostantivo | Substantivo | 명사 | 名词 | 名詞
     posVerb | Verb | Verb | Verbe | Verbo | Werkwoord | Verb | Глагол | Ige | Glagol | Verbo | Verbo | 동사 | 动词 | 動詞

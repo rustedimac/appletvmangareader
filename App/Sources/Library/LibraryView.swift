@@ -48,7 +48,11 @@ private struct LibraryRootBar: ViewModifier {
         content
             .browseBar("Library", showsActions: !model.isGuest) {
                 NavigationLink {
+                    #if os(iOS)
+                    IOSServersPage()
+                    #else
                     ServersPage()
+                    #endif
                 } label: {
                     Label("Add or Remove Servers", panelImage: "server.rack")
                 }
@@ -139,6 +143,9 @@ private struct ServerListView: View {
 struct ServerLibraryView: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
+    /// The library or category to open on, by name (the series page's
+    /// location line); nil or unknown opens the first.
+    var initialCategory: String? = nil
 
     @State private var categories: [MangaCategory] = []
     @State private var selected: MangaCategory?
@@ -180,7 +187,22 @@ struct ServerLibraryView: View {
     @State private var menuRoute: LibraryMenuRoute?
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
+    /// The series picked after Select in a poster's menu (docs/IOS.md,
+    /// "Selecting several").
+    @State private var selection = SelectionSession<SeriesSummary>()
     #endif
+
+    /// Room under the grid's last row. Under the On Deck bar or the iPad
+    /// menu, their own room (with its air) already clears the page's end,
+    /// so only a little more: the two together left a third of an iPhone
+    /// landscape screen empty (PR #493 check, 2026-12-13).
+    private var endRoom: CGFloat {
+        #if os(iOS)
+        menuClearance > 0 ? Space.s : Space.xl
+        #else
+        Space.xl
+        #endif
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -208,6 +230,12 @@ struct ServerLibraryView: View {
             // scroll indicator (it ran through the category tabs, John
             // 2026-11-28, and over the posters).
             scrollContent(proxy)
+                .environment(\.seriesSelection, selection)
+                // While selecting, a sideways slide that starts on a series
+                // picks the series it passes; list rows may also start on
+                // their checkbox and go up or down. (A pan on the window,
+                // `SlideSelectRecognizer`.)
+                .slideToSelect(selection, checkboxColumn: showsList ? Size.minTarget : 0)
                 .screenMargins()
                 .coordinateSpace(.named(LibraryLayout.page))
                 .overlay(alignment: .trailing) {
@@ -268,7 +296,19 @@ struct ServerLibraryView: View {
             await load()
         }
         #if os(iOS)
-        .browseBar(server.name, titled: true, actionCount: barActionCount) { barActions }
+        // While selecting: how many are picked, with Select All and Done in
+        // place of the library's icons, and the actions at the bottom.
+        .browseBar(selection.isActive ? selection.title : server.name, titled: true,
+                   actionCount: selection.isActive ? 3 : barActionCount) {
+            if selection.isActive {
+                SelectionBarButtons(session: selection)
+            } else {
+                barActions
+            }
+        }
+        .modifier(LibrarySelectionBar(session: selection))
+        // Another library's series aren't the ones picked.
+        .onChange(of: selected?.id) { selection.end() }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
@@ -341,6 +381,12 @@ struct ServerLibraryView: View {
             }
             .accessibilityIdentifier("library.more")
         }
+    }
+
+    /// The open library shows rows, not covers.
+    private var showsList: Bool {
+        guard let selected else { return false }
+        return model.libraryDisplay(server, selected).isList
     }
 
     /// How many list buttons (`listButtons`) there are.
@@ -441,7 +487,7 @@ struct ServerLibraryView: View {
                     }
                 }
             }
-            .padding(.bottom, 60)
+            .padding(.bottom, endRoom)
             // Apple TV: Back scrolls up before it goes to the tab bar or
             // back to the server list, onto the open library's chip.
             .backScrollsToTop(focusTop: focusSelectedCategory)
@@ -631,7 +677,9 @@ struct ServerLibraryView: View {
             categories = list
             loadedKey = key
             model.refreshLibraryStats(for: server, categories: list)
-            if selected == nil || !list.contains(where: { $0.id == selected?.id }) { selected = list.first }
+            if selected == nil || !list.contains(where: { $0.id == selected?.id }) {
+                selected = list.first(where: { $0.name == initialCategory }) ?? list.first
+            }
             errorMessage = nil
         } catch {
             guard !Task.isCancelled else { return }
@@ -677,9 +725,19 @@ private struct CategoryGridView: View {
     let proxy: ScrollViewProxy
 
     @State private var pager = LibraryPager<SeriesSummary>()
+    /// iPhone and iPad: the page's selection, which picks from these series.
+    @Environment(\.seriesSelection) private var selection
     /// Random and Author order: the whole category, shuffled or sorted
     /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
+    /// Random and Author order: series loaded so far while the whole
+    /// category loads; nil while finding authors (`AppModel.wholeCategory`).
+    @State private var wholeLoaded: Int? = 0
+    /// The category had more than `WholeCategory.maxItems` series.
+    @State private var truncated = false
+    /// The whole category has taken over a second: say how far it got,
+    /// rather than flash the line for a load that's done at once.
+    @State private var showsWholeProgress = false
     @State private var isJumping = false
     /// The furthest blank poster shown so far (`fillReservedSlots`).
     @State private var wantedPlace = 0
@@ -716,6 +774,12 @@ private struct CategoryGridView: View {
             } else if pager.isEmpty {
                 BrowseMessage(title: "\(category.name) is empty", systemImage: "tray")
             } else {
+                if truncated {
+                    Text("Only the first \(WholeCategory.maxItems.formatted()) series are in this order.")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("library.sortStoppedEarly")
+                }
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
                            display: display, scrollProxy: proxy, reservedSlots: reservedSlots) { index in
                     if index >= pager.items.count {
@@ -737,13 +801,28 @@ private struct CategoryGridView: View {
                 // A jump within the loaded series is instant: no spinner,
                 // which grew the grid's end each time a finger slid over
                 // the index and made it spring back (John 2026-12-03).
-                ProgressView().frame(maxWidth: .infinity).padding(40)
+                VStack(spacing: 16) {
+                    ProgressView()
+                    if let wholeProgress {
+                        Text(wholeProgress)
+                            .font(TextStyle.detail)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("library.wholeProgress")
+                    }
+                }
+                .frame(maxWidth: .infinity).padding(40)
             }
         }
         .task {
             indexLetters = nil
             await loadMore()
             await findIndexLetters()
+        }
+        // The series a slide or Select All can pick, in the grid's order.
+        .onChange(of: pager.items.map(\.id), initial: true) {
+            selection?.items = pager.items
+            selection?.keepOnly(pager.items)
         }
         .onChange(of: pager.items.count) { _, _ in
             guard indexLetters != nil, !exactLetters else { return }
@@ -802,26 +881,21 @@ private struct CategoryGridView: View {
         do {
             let client = model.client(for: server)
             let page: Paged<SeriesSummary>
-            if sort == .random {
-                // No server shuffles with a seed: load the category in
-                // title order once, shuffle it, page through it here.
+            if sort == .random || sort == .authorAscending {
+                // No server shuffles with a seed or sorts by author: load
+                // the category in title order once, shuffle or sort it,
+                // page through it here.
                 if shuffled == nil {
-                    shuffled = try await RandomOrder.load(seed: seed) { page, size in
-                        try await client.series(in: category, page: page, pageSize: size,
-                                                sort: .titleAscending, filter: filter)
-                    }.series
-                }
-                page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
-            } else if sort == .authorAscending {
-                // No server sorts by author: load the category in title
-                // order once, fill in authors, sort, page through it here.
-                if shuffled == nil {
-                    shuffled = try await AuthorOrder.load { page, size in
-                        try await client.series(in: category, page: page, pageSize: size,
-                                                sort: .titleAscending, filter: filter)
-                    } fill: { series in
-                        try await client.withAuthors(series, in: category)
-                    }.series
+                    let reveal = Task {
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        if !Task.isCancelled { showsWholeProgress = true }
+                    }
+                    defer { reveal.cancel() }
+                    let whole = try await model.wholeCategory(server, category, filter: filter,
+                                                              authors: sort == .authorAscending) { wholeLoaded = $0 }
+                    truncated = whole.truncated
+                    shuffled = sort == .random ? RandomOrder.shuffled(whole.series, seed: seed)
+                        : AuthorOrder.sorted(whole.series)
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
             } else {
@@ -832,6 +906,20 @@ private struct CategoryGridView: View {
         } catch {
             pager.fail(ticket, error)
         }
+    }
+
+    /// "Loading 4,200 of 10,000 series…" while Random or Author order loads
+    /// the whole category: the total only without a filter, as the
+    /// library's count counts everything; nil before the first page and
+    /// in the first second.
+    private var wholeProgress: String? {
+        guard showsWholeProgress, shuffled == nil, sort == .random || sort == .authorAscending else { return nil }
+        guard let loaded = wholeLoaded else { return "Finding authors…" }
+        guard loaded > 0 else { return nil }
+        if filter.isEmpty, let total = model.libraryStats(for: server)?.seriesCount(in: category.id), total >= loaded {
+            return "Loading \(loaded.formatted()) of \(total.formatted()) series…"
+        }
+        return "Loading \(loaded.formatted()) series…"
     }
 
     /// Which letters the index shows. Servers that hold the whole

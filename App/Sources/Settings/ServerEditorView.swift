@@ -19,9 +19,15 @@ struct ServerEditorView: View {
     #endif
 
     let editing: ServerConfig?
+    /// The type a new server starts on (Settings > Folders' Add Folder
+    /// starts on a folder).
+    var kind: ServerKind? = nil
     @State private var draft = ServerDraft(kavitaMethod: .password)
     @State private var loaded = false
     @State private var test: TestState = .idle
+    /// The newest connection test: an older one finishing late doesn't
+    /// overwrite its result.
+    @State private var testRun = UUID()
     @State private var saving = false
     @State private var saveError: String?
     @State private var confirmingRemove = false
@@ -32,6 +38,8 @@ struct ServerEditorView: View {
     /// "Available To": false = All Users (the default for a new server),
     /// true = only the active profile. Saved with the server.
     @State private var onlyForMe = false
+    /// Suwayomi with several profiles: the one profile that syncs (nil: none).
+    @State private var progressOwner: UUID?
     /// iOS: the Files folder picker is up.
     @State private var pickingFolder = false
     /// iOS: why the picked folder couldn't be kept.
@@ -210,8 +218,18 @@ struct ServerEditorView: View {
 
             if draft.kind.canSyncProgress {
                 Section {
-                    Toggle("Sync Reading Progress", isOn: $draft.syncProgress)
-                        .accessibilityIdentifier("serverEditor.sync")
+                    if picksProgressOwner {
+                        // Suwayomi keeps one progress per server: one profile
+                        // owns it. A picker, so no rows appear above it.
+                        SettingsPicker("Sync Progress With", selection: $progressOwner, options: ownerOptions,
+                                       systemImage: "arrow.triangle.2.circlepath") { id in
+                            id.flatMap { id in model.state.profiles.first { $0.id == id }?.name } ?? "Off"
+                        }
+                        .accessibilityIdentifier("serverEditor.syncOwner")
+                    } else {
+                        Toggle("Sync Reading Progress", isOn: $draft.syncProgress)
+                            .accessibilityIdentifier("serverEditor.sync")
+                    }
                 } footer: {
                     SettingsFooter(syncFooter)
                 }
@@ -276,10 +294,10 @@ struct ServerEditorView: View {
                 if let message = draft.validationMessage, !draft.address.isEmpty {
                     SettingsFooter(message)
                 } else if let saveError {
-                    SettingsFooter(saveError).foregroundStyle(.red)
+                    SettingsFooter(saveError).foregroundStyle(AppColor.errorText)
                         .accessibilityIdentifier("serverEditor.error")
                 } else if case .failure(let message) = test {
-                    SettingsFooter(message).foregroundStyle(.red)
+                    SettingsFooter(message).foregroundStyle(AppColor.errorText)
                 } else if case .success(let message) = test {
                     SettingsFooter(message)
                 }
@@ -318,8 +336,8 @@ struct ServerEditorView: View {
         switch test {
         case .idle: EmptyView()
         case .running: ProgressView()
-        case .success: Image(panelName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failure: Image(panelName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .success: Image(panelName: "checkmark.circle.fill").foregroundStyle(AppColor.successText)
+        case .failure: Image(panelName: "xmark.octagon.fill").foregroundStyle(AppColor.errorText)
         }
     }
 
@@ -400,10 +418,10 @@ struct ServerEditorView: View {
         case .folder:
             return "Plain folders can't store reading progress, so it's kept on this \(Platform.deviceName)."
         case .suwayomi:
-            let others = otherSyncingProfiles
-            let base = "Suwayomi keeps one reading progress for the whole server. Turn this on for one profile; the others keep their progress on this \(Platform.deviceName)."
-            guard draft.syncProgress, !others.isEmpty else { return base }
-            return base + " Also syncing: " + others.map(\.name).joined(separator: ", ") + "."
+            guard picksProgressOwner else {
+                return "Suwayomi keeps one reading progress for the whole server, shared by everyone who reads from it."
+            }
+            return "Suwayomi keeps one reading progress for the whole server, so one profile syncs with it. Everyone else keeps their own progress in the app and doesn't see that profile's."
         case .freeLibrary:
             return "The Free Library keeps progress on this \(Platform.deviceName)."
         }
@@ -451,13 +469,13 @@ struct ServerEditorView: View {
     @ViewBuilder private var folderPickerSection: some View {
         Section {
             if let url = draft.resolvedURL, draft.isLocalFolder {
-                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader Folder" : url.lastPathComponent
+                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "\(AppName.written) Folder" : url.lastPathComponent
                 // One element read as the name: the folder symbol's own
                 // label ("Move") isn't read.
                 Label(folderName, panelImage: "folder")
                     .lineLimit(1) // full-text: long-press menu
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(folderName)
+                    .accessibilityLabel(AppName.spoken(folderName))
                     .accessibilityIdentifier("serverEditor.folderName")
                     .fullTextMenu(folderName)
             }
@@ -499,7 +517,7 @@ struct ServerEditorView: View {
     private var folderFooter: String {
         if let folderPickError { return folderPickError }
         if draft.resolvedURL == LocalFolderAccess.onThisDeviceURL {
-            return "Put books in Files → On My \(Platform.deviceName) → Manga Reader, or drag them there from a computer in Finder. Each folder becomes a library or a series."
+            return "Put books in Files → On My \(Platform.deviceName) → \(AppName.written), or drag them there from a computer in Finder. Each folder becomes a library or a series."
         }
         if draft.isLocalFolder {
             return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."
@@ -520,14 +538,19 @@ struct ServerEditorView: View {
         }
     }
 
-    private var otherSyncingProfiles: [Profile] {
-        guard let editing else { return [] }
-        return model.state.profilesSyncing(to: editing.id).filter { $0.id != model.activeProfile.id }
+    /// Suwayomi on a device with profiles picks one owner of its progress.
+    private var picksProgressOwner: Bool { draft.kind == .suwayomi && model.showsProfiles }
+
+    /// Off, then whoever has the server.
+    private var ownerOptions: [UUID?] {
+        let people = onlyForMe ? [model.activeProfile] : model.state.profiles
+        return [nil] + people.map(\.id)
     }
 
     private func load() {
         guard !loaded else { return }
         loaded = true
+        if editing == nil, let kind { draft.switchKind(to: kind) }
         if editing == nil, let prefill = UITestingSeed.serverEditorPrefill {
             // Stands in for a paste, which the simulator can't do.
             draft.kind = prefill.kind
@@ -540,6 +563,9 @@ struct ServerEditorView: View {
             onlyForMe = model.onlyForName(editing) != nil
             draft = ServerDraft(editing: editing, credential: model.credential(for: editing),
                                 syncProgress: model.syncsProgress(to: editing.id))
+            progressOwner = model.state.progressOwner(of: editing.id)
+        } else {
+            progressOwner = model.activeProfile.id // like a new server always did
             savedConnectionKey = connectionKey
             if draft.isValid { loadCategories() }
         }
@@ -632,6 +658,8 @@ struct ServerEditorView: View {
         }
         guard let config = draft.config(id: serverID) else { return }
         let draft = self.draft
+        let run = UUID()
+        testRun = run
         test = .running
         Task {
             do {
@@ -640,11 +668,12 @@ struct ServerEditorView: View {
                 if let user = await model.suwayomiUser(config, credential: credential) {
                     message += ". Signed in as \(user), with progress of your own."
                 }
-                guard draft == self.draft else { return } // Edited meanwhile.
+                guard draft == self.draft, run == testRun else { return } // Edited or tested again meanwhile.
                 resolvedCredential = credential
                 test = .success(message)
                 loadCategories()
             } catch {
+                guard run == testRun else { return }
                 test = .failure(ConnectionErrorMessage.describe(error, kind: config.kind, url: config.baseURL,
                                                                 password: draft.needsKavitaSignIn))
             }
@@ -694,16 +723,21 @@ struct ServerEditorView: View {
                 } else {
                     credential = try await model.resolveCredential(draft, for: config)
                 }
-                var sync = draft.syncProgress
+                let owner = onlyForMe && progressOwner != model.activeProfile.id ? nil : progressOwner
+                var sync = picksProgressOwner ? owner == model.activeProfile.id : draft.syncProgress
+                var picksOwner = picksProgressOwner
                 // A Suwayomi server with user accounts keeps this login's
-                // progress apart from everyone else's, so it can sync.
+                // progress apart from everyone else's, so it can sync, and
+                // other profiles' logins are left alone.
                 if credential != draft.existing, await model.suwayomiUser(config, credential: credential) != nil {
                     sync = true
+                    picksOwner = false
                 }
                 try model.saveServer(config, credential: credential)
                 model.setServerSettings(ProfileServerSettings(syncProgressToServer: draft.kind.canSyncProgress && sync,
                                                               selectedCategoryIDs: selected,
                                                               turnedOff: turnedOff ? true : nil), for: config)
+                if picksOwner { model.update { $0.setProgressOwner(owner, server: config.id) } }
                 dismiss()
             } catch {
                 saveError = ConnectionErrorMessage.describe(error, kind: config.kind, url: config.baseURL,

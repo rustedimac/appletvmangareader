@@ -47,6 +47,7 @@ struct MenuValueRow<ID: Hashable>: View {
     let pick: (ID) -> Void
     var identifier: String? = nil
     var formRow = false
+    @Environment(\.menuValueStyle) private var valueStyle
 
     private var value: String {
         let match: MenuChoice<ID>? = choices.first { $0.id == selected }
@@ -134,8 +135,20 @@ struct MenuValueRow<ID: Hashable>: View {
         }
         // Full-strength accent (John, 2026-12-01): `.secondary` inside the
         // menu's tint drew the value pale blue, like a disabled option.
-        .foregroundStyle(.tint)
+        // In the reader's options, white (`menuValueStyle`).
+        .foregroundStyle(valueStyle == .plain ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.tint))
     }
+}
+
+/// How a `MenuValueRow` draws its value: in the tint (settings pages) or
+/// plain (the reader's options, on glass over the page).
+enum MenuValueStyle {
+    case tint
+    case plain
+}
+
+extension EnvironmentValues {
+    @Entry var menuValueStyle: MenuValueStyle = .tint
 }
 
 enum MenuValueRowMetrics {
@@ -154,13 +167,8 @@ enum MenuValueRowMetrics {
 enum FormRowMetrics {
     /// How far a form `Toggle`'s switch is moved in from where the system
     /// puts it (18 pt from the row's edge) to the link chevron line. The
-    /// system's link chevron sits about 22.5 pt in on iOS 26 and later and
-    /// 20.67 pt in on iOS 18 (measured in CI's iOS 18 run of
-    /// `SettingsRowLayoutUITests`).
-    static var switchInset: CGFloat {
-        if #available(iOS 26, *) { return 4.5 }
-        return 8.0 / 3.0
-    }
+    /// system's link chevron sits about 22.5 pt in.
+    static let switchInset: CGFloat = 4.5
     /// Trimmed from the top and bottom of a segmented picker row so it is
     /// as tall as the other rows.
     static let segmentedTrim: CGFloat = 4.5

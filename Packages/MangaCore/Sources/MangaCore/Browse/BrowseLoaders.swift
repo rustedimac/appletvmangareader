@@ -1,7 +1,7 @@
 import Foundation
 
 /// One row of posters on the Home screen.
-public struct HomeRow: Identifiable, Sendable {
+public struct HomeRow: Identifiable, Equatable, Sendable {
     public var feed: HomeFeed
     public var series: [SeriesSummary]
     /// The server has more of this feed than `series` holds (it answered
@@ -51,11 +51,43 @@ public struct HomeSource: Sendable {
     /// The profile's own Continue Reading for this server, from local
     /// progress. Used when `includeContinueReading` is false.
     public var localContinueReading: [SeriesSummary]
+    /// Libraries and categories set to Not Tracked (`ContentRules`, with
+    /// its `wholeServerID` for the whole server): their series stay out of
+    /// the server's Continue Reading.
+    public var untrackedCategoryIDs: Set<String>
+    /// When this profile last read each series here (series id to date), so
+    /// Continue Reading orders by the app's own reading too, not only the
+    /// server's clock (`AppState.localReadDates`).
+    public var localReadDates: [String: Date]
 
-    public init(server: MangaServer, includeContinueReading: Bool = true, localContinueReading: [SeriesSummary] = []) {
+    public init(server: MangaServer, includeContinueReading: Bool = true, localContinueReading: [SeriesSummary] = [],
+                untrackedCategoryIDs: Set<String> = [], localReadDates: [String: Date] = [:]) {
         self.server = server
         self.includeContinueReading = includeContinueReading
         self.localContinueReading = localContinueReading
+        self.untrackedCategoryIDs = untrackedCategoryIDs
+        self.localReadDates = localReadDates
+    }
+
+    /// The server's list for `feed`, without Not Tracked series in
+    /// Continue Reading (the server keeps its own list from other apps and
+    /// its web page, so the app filters what comes back).
+    /// Each series dated by the later of the server's date and this
+    /// profile's own last read, newest first (`HomeMerge` expects that).
+    func tracked(_ series: [SeriesSummary], in feed: HomeFeed) -> [SeriesSummary] {
+        guard feed == .continueReading else { return series }
+        let kept = series.filter { !ContentRules.isUntracked(memberOf: $0.memberCategoryIDs, in: untrackedCategoryIDs) }
+        guard !localReadDates.isEmpty else { return kept }
+        return kept.enumerated().map { i, s -> (Int, SeriesSummary) in
+            var s = s
+            if let mine = localReadDates[s.ref.seriesID] { s.feedDate = max(s.feedDate ?? mine, mine) }
+            return (i, s)
+        }
+        .sorted { a, b in
+            let da = a.1.feedDate ?? .distantPast, db = b.1.feedDate ?? .distantPast
+            return da != db ? da > db : a.0 < b.0
+        }
+        .map(\.1)
     }
 }
 
@@ -157,7 +189,7 @@ public enum HomeLoader {
                     // One more than the row shows: says whether the server
                     // has more (the row's See All) without a second call.
                     let result: Result<[SeriesSummary], Error>
-                    do { result = .success(try await server.feed(feed, limit: limit + 1)) }
+                    do { result = .success(source.tracked(try await server.feed(feed, limit: limit + 1), in: feed)) }
                     catch { result = .failure(error) }
                     if let log, let start {
                         switch result {
@@ -240,7 +272,8 @@ public enum HomeRowGrid {
                         return (index, Array(source.localContinueReading.prefix(limit)))
                     }
                     let series = await Deadline.race(timeout) { () -> [SeriesSummary]? in
-                        try? await source.server.feed(feed, limit: limit)
+                        guard let list = try? await source.server.feed(feed, limit: limit) else { return nil }
+                        return source.tracked(list, in: feed)
                     }
                     return (index, series ?? nil)
                 }
@@ -310,6 +343,9 @@ public struct ServerSearchResults: Identifiable, Sendable {
     /// Search operators this server couldn't answer (a genre filter on a
     /// server that can't filter by genre), so its results ignore them.
     public var skippedFilters = 0
+    /// An Also Has or Without genre had more series than the app lists
+    /// (`GenreSearch.narrowLimit`), so the page was narrowed by its first ones.
+    public var narrowedPartly = false
     public var id: UUID { server.id }
 
     public init(server: ServerConfig, series: [SeriesSummary], errorMessage: String? = nil) {

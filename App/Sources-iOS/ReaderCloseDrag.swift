@@ -27,6 +27,17 @@ final class ReaderCloseDrag {
     private(set) var isLeaving = false
     /// The reader's size, for `progress`.
     @ObservationIgnored var size: CGSize = .zero
+    /// Whether closing now zooms the reader back into the On Deck bar it
+    /// came out of (`OnDeckZoom`): then a swipe that closes skips its slide
+    /// off the screen, and the system's zoom takes the reader from where the
+    /// finger left it while it settles back to full size. Set by the reader
+    /// once its session exists.
+    @ObservationIgnored var zoomsOnClose: (() -> Bool)?
+    /// Runs as a pull starts, with the reader still at rest: the reader
+    /// keeps its picture for the next zoom out of the bar (`OnDeckZoom`).
+    @ObservationIgnored var willPull: (() -> Void)?
+    /// Closed by a swipe into the bar: no more pulls.
+    private var zoomedHome = false
 
     /// 0 at rest, 1 a full screen away.
     var progress: CGFloat {
@@ -38,14 +49,15 @@ final class ReaderCloseDrag {
     /// Follows the finger (no animation). Only downward or rightward pulls
     /// move the reader; pass zero for the other axis.
     func pull(_ translation: CGSize) {
-        guard !isLeaving else { return }
+        guard !isLeaving, !zoomedHome else { return }
         let next = CGSize(width: max(0, translation.width), height: max(0, translation.height))
+        if offset == .zero, next != .zero { willPull?() }
         if next != offset { offset = next }
     }
 
     /// The swipe didn't close: the reader springs back.
     func cancel() {
-        guard !isLeaving, offset != .zero else { return }
+        guard !isLeaving, !zoomedHome, offset != .zero else { return }
         withAnimation(Self.settle) { offset = .zero }
     }
 
@@ -55,7 +67,17 @@ final class ReaderCloseDrag {
     /// runs with animations off (the system's slide down would otherwise
     /// play on top).
     func finish(close: @escaping () -> Void) {
-        guard !isLeaving else { return }
+        guard !isLeaving, !zoomedHome else { return }
+        if zoomsOnClose?() == true {
+            // Into the On Deck bar from here (John, 2026-12-09), with the
+            // system's zoom: the reader springs back to full size inside
+            // the shrinking card, its backdrop with it, so it lands on the
+            // bar as a whole reader, not a small page off to one side.
+            zoomedHome = true
+            close()
+            withAnimation(Self.settle) { offset = .zero }
+            return
+        }
         isLeaving = true
         let sideways = offset.width > offset.height
         // A screen and a bit past the finger, so the shrunken page's top
@@ -72,6 +94,23 @@ final class ReaderCloseDrag {
             instant.disablesAnimations = true
             withTransaction(instant) { close() }
         }
+    }
+
+    /// How small the reader is drawn at `progress`: 85% about a third of
+    /// the way down, full size with Reduce Motion.
+    static func scale(progress: CGFloat, reduceMotion: Bool) -> CGFloat {
+        reduceMotion ? 1 : 1 - min(0.15, progress * 0.4)
+    }
+
+    /// Where the page and bars are drawn now, for a reader filling `bounds`:
+    /// offset by the pull, then scaled about the middle
+    /// (`readerCloseDragEffect`).
+    func visualFrame(in bounds: CGRect, reduceMotion: Bool) -> CGRect {
+        let scale = Self.scale(progress: progress, reduceMotion: reduceMotion)
+        let width = bounds.width * scale, height = bounds.height * scale
+        return CGRect(x: bounds.midX - width / 2 + offset.width * scale,
+                      y: bounds.midY - height / 2 + offset.height * scale,
+                      width: width, height: height)
     }
 
     /// Quick, no bounce, like a page that didn't turn.
@@ -115,7 +154,7 @@ private struct ReaderCloseDragEffect: ViewModifier {
             // Shrinks to 85% about a third of the way (not with Reduce
             // Motion). With its own ground it also fades to half a screen
             // down; over a backdrop the page stays solid and slides out.
-            .scaleEffect(reduceMotion ? 1 : 1 - min(0.15, progress * 0.4))
+            .scaleEffect(ReaderCloseDrag.scale(progress: progress, reduceMotion: reduceMotion))
             .opacity(backdrop == nil ? 1 - min(0.5, Double(progress)) : 1)
             .background {
                 if let backdrop {

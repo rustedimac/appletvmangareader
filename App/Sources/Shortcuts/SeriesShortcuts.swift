@@ -1,7 +1,7 @@
 import AppIntents
 import MangaCore
 
-// A series by name (docs/SHORTCUTS.md): "Read <series> in Manga Reader".
+// A series by name (docs/SHORTCUTS.md): "Read <series> in Ato Reader".
 // English Siri hears Japanese titles loosely, so a series answers to every
 // name the app knows for it (the server's title, and the titles of its
 // AniList / MyAnimeList links, usually romaji or English), matched
@@ -47,7 +47,7 @@ struct SeriesEntityQuery: EntityStringQuery {
 
     func entities(for identifiers: [String]) async throws -> [SeriesEntity] {
         await MainActor.run {
-            guard let model = ShortcutRouter.shared.model else { return [] }
+            guard let model = ShortcutRouter.shared.model, !model.shortcutsLocked else { return [] }
             let known = Dictionary(model.shortcutSeries.map { (SeriesEntity($0, model: model).id, $0) },
                                    uniquingKeysWith: { a, _ in a })
             // A shortcut saved with a series that's no longer recent still
@@ -57,6 +57,8 @@ struct SeriesEntityQuery: EntityStringQuery {
                 guard let ref = SeriesEntity.ref(from: id), model.state.server(ref.serverID) != nil else { return nil }
                 let summary = model.state.knownSummary(ref, profile: model.activeProfile.id)
                     ?? SeriesSummary(ref: ref, title: "Series", coverURL: nil)
+                // Blurred since the shortcut was saved: Siri never says it.
+                guard !model.isBlurred(summary) else { return nil }
                 return SeriesEntity(summary, model: model)
             }
         }
@@ -64,7 +66,7 @@ struct SeriesEntityQuery: EntityStringQuery {
 
     func suggestedEntities() async throws -> [SeriesEntity] {
         await MainActor.run {
-            guard let model = ShortcutRouter.shared.model else { return [] }
+            guard let model = ShortcutRouter.shared.model, !model.shortcutsLocked else { return [] }
             return model.shortcutSeries.prefix(SeriesShortcutsLimits.suggested).map { SeriesEntity($0, model: model) }
         }
     }

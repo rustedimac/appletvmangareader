@@ -52,7 +52,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         if let username, !username.isEmpty {
             let auth = PasswordAuth(username: username, password: password ?? "")
             self.auth = auth
-            self.transport = PasswordAuthTransport(inner: transport, auth: auth, host: config.baseURL.host)
+            self.transport = PasswordAuthTransport(inner: transport, auth: auth, origins: config.addresses)
         } else {
             auth = nil
             self.transport = transport
@@ -162,6 +162,12 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         try await download(chapter).pages()
     }
 
+    /// The book's own cover from the library index, as for posters.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard let id = CalibreChapterID(chapter.id), let index = try? await index(id.library) else { return nil }
+        return coverURL(index.books[id.book])
+    }
+
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
         // Calibre's read positions are its viewer's; the app keeps progress.
     }
@@ -171,7 +177,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     public func markSeriesUnread(_ seriesID: String) async throws {}
 
     public func authorize(_ request: URLRequest) -> URLRequest {
-        guard let auth, let host = request.url?.host, host == config.baseURL.host else { return request }
+        guard let auth, request.url.map(config.isOwnAddress) == true else { return request }
         var r = request
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
         return r
@@ -214,14 +220,19 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     func loadIndex(_ library: String) async throws -> CalibreIndex {
         let path = "ajax/search/\(Self.segment(library))"
         var ids: [Int] = []
+        var seen = Set<Int>()
         var total = Int.max
         while ids.count < min(total, Self.maxBooks) {
             let page: CalibreSearchDTO = try await http.get(path, query: [
                 "num": "1000", "offset": String(ids.count), "sort": "timestamp", "sort_order": "desc",
             ])
             total = page.totalNum
-            if page.bookIDs.isEmpty { break }
-            ids += page.bookIDs
+            // Offsets shift when books are added meanwhile: skip repeats,
+            // and stop when a page brings nothing new.
+            let fresh = page.bookIDs.filter { !seen.contains($0) }
+            if fresh.isEmpty { break }
+            seen.formUnion(fresh)
+            ids += fresh
         }
         var books: [Int: CalibreBookDTO] = [:]
         let batches = stride(from: 0, to: ids.count, by: Self.batchSize).map { Array(ids[$0..<min(ids.count, $0 + Self.batchSize)]) }
@@ -265,6 +276,9 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
                               format: formats.count == 1 ? formats.first! : nil)
         var people = Set<String>()
         s.authors = group.books.flatMap(\.authors).filter { people.insert($0).inserted }
+        // A group is "added" with its first book and "updated" with its newest.
+        s.serverAddedAt = group.books.compactMap(\.added).min()
+        s.latestChapterAt = group.added
         return s
     }
 
@@ -356,6 +370,10 @@ extension CalibreClient: DownloadsBookFiles {
 
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         try await download(chapter).section(index)
+    }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        try await download(chapter).document(index)
     }
 }
 

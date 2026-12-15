@@ -9,9 +9,13 @@ import MangaCore
 /// - `-uiTestingSeed pins`: parental PIN 1111; "Me" asks for it on open,
 ///   "Kid" doesn't; Horror is hidden (for every profile).
 /// - `-uiTestingSeed blurred`: parental PIN 1111, the Horror genre Blurred
-///   (every fifth demo series) for every profile
+///   and Locked (every fifth demo series) for every profile
+/// - `-uiTestingSeed coverBlurred`: parental PIN 1111, the Horror genre
+///   Blurred (cover only, opens without the PIN) for every profile
 /// - `-uiTestingSeed filtered`: the Horror genre hidden for every profile
 ///   (use with `-demoServers`; Horror is every fifth demo series).
+/// - `-uiTestingSeed searchMergedList`: Search merges servers and the
+///   profile shows libraries as a List (SearchFlowUITests).
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
 /// - `-uiTestingSeed onlyMe`: "Test Kavita" for "Me" only, and "Test Suwayomi"
 ///   for all users, turned off for "Me".
@@ -19,10 +23,19 @@ import MangaCore
 /// - `-uiTestingNavigationResetDelay 2`: tabs return to their top screen
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
-/// - `-posterServerLabel onCover|off`: where posters name their server.
+/// - `-posterServerLabel off`: posters don't name their server (Under
+///   Title is the default; the old `onCover` reads as Under Title).
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-demoGoals`: a daily goal of 30 minutes and a yearly goal of 500
+///   chapters for the active profile.
+/// - `-demoHiddenStats`: with `-demoHistory`, one sitting over two hours
+///   45 days ago, so Marathon is unlocked under Hidden Stats.
+/// - `-demoPickUpAgain`: two demo series left 70 and 100 days ago, for
+///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
 ///   (series open in the vertical reader).
+/// - `-uiTestingLibrarySort recentlyAdded`: the libraries' default sort
+///   (a `LibrarySort` raw value).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
 ///   with these fields filled in, as if pasted (the tvOS simulator can't
 ///   paste from the Mac). Works in Debug builds even without `-uiTesting`,
@@ -30,8 +43,19 @@ import MangaCore
 /// - `-welcome`: let the first-run welcome show (it never does in UI tests
 ///   otherwise). Without `-freeLibrary` it starts from an empty install with
 ///   the offline Free Library client ready for "Start Reading".
+/// - `-chaptersNewestFirst`: series pages open newest first, the app's
+///   default. Without it UI tests open them oldest first (they look for a
+///   series' first chapters near the top); Chapter Order set to Oldest
+///   First, or the sort arrow, still works either way.
 enum UITestingSeed {
     static var arguments: [String] { ProcessInfo.processInfo.arguments }
+
+    /// UI tests open series pages oldest first unless they pass
+    /// `-chaptersNewestFirst` (above).
+    static let chaptersStartOldestFirst: Bool = {
+        let args = ProcessInfo.processInfo.arguments
+        return args.contains("-uiTesting") && !args.contains("-chaptersNewestFirst")
+    }()
 
     static func value(after flag: String) -> String? {
         guard let i = arguments.firstIndex(of: flag), i + 1 < arguments.count else { return nil }
@@ -53,6 +77,10 @@ enum UITestingSeed {
         guard isUITesting else { return nil }
         return value(after: "-uiTestingTab").flatMap(CollectionSection.init(rawValue:))
     }
+
+    /// Camera Look Up opens on the demo's code-drawn Japanese page in place
+    /// of a photo (`-cameraLookUpSample`): the simulator has no camera.
+    static var cameraLookUpSample: Bool { isUITesting && arguments.contains("-cameraLookUpSample") }
 
     static var navigationResetDelay: Duration? {
         guard isUITesting, let raw = value(after: "-uiTestingNavigationResetDelay"),
@@ -100,6 +128,8 @@ enum UITestingSeed {
             if let me = s.profiles.first { s.setRequiresPINToOpen(true, profile: me.id) }
         case "blurred":
             s.setContentRules(ContentRules(filter: ContentFilter(blurredGenres: ["Horror"])))
+        case "coverBlurred":
+            s.setContentRules(ContentRules(filter: ContentFilter(mildGenres: ["Horror": .coverBlurred])))
         case "filtered":
             s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
         case "onlyMe":
@@ -116,6 +146,10 @@ enum UITestingSeed {
                 $0.record(RecentSearch(kind: .tag, text: "Romance"))
                 $0.record(RecentSearch(kind: .query, text: "Lantern"))
             }
+        case "searchMergedList":
+            guard let me = s.activeProfileID else { return nil }
+            s.updateSearchPreferences(profile: me) { $0.mergesServers = true }
+            s.updateBrowse(profile: me) { $0.gridDensity = .list }
         case "multiAddress":
             s.addServer(ServerConfig(kind: .kavita, name: "Home Kavita", baseURL: URL(string: "http://kavita.test")!,
                                      alternateURLs: [URL(string: "https://kavita-remote.test")!]))
@@ -147,7 +181,7 @@ enum UITestingSeed {
     static func seedPINs(_ state: AppState, into pins: PINStore) {
         guard isUITesting else { return }
         switch value(after: "-uiTestingSeed") {
-        case "pins", "blurred": pins.setParentalPIN("1111")
+        case "pins", "blurred", "coverBlurred": pins.setParentalPIN("1111")
         case "buttonPIN": pins.setParentalPIN(buttonPIN, kind: .buttons)
         default: break
         }
@@ -190,6 +224,12 @@ extension AppModel {
                 state.setDefaultReaderSettings(settings, profile: profile)
             }
         }
+    }
+
+    /// `-uiTestingLibrarySort <sort>` (see `UITestingSeed`).
+    func applyUITestingLibrarySort() {
+        guard let sort = UITestingSeed.value(after: "-uiTestingLibrarySort").flatMap(LibrarySort.init(rawValue:)) else { return }
+        updateLibraryDefaults { $0.sort = sort }
     }
 
     /// `-homePerServer`, `-posterServerLabel <value>` and

@@ -10,6 +10,8 @@ import MangaCore
 ///   with the current chapter in the middle, and Previous / Next Chapter.
 /// - **Images** slides up a strip of the book's illustrations, like the
 ///   Pages strip; a tap opens the page a picture is on.
+/// - **Read Aloud** (a speaker) reads the book from the page in view and
+///   becomes Pause while it reads (`BookReadAloud`).
 /// - The **slider** runs over the whole book (`BookScrubber`). While a
 ///   finger is on it a label shows the chapter and percent it would open;
 ///   the book jumps on release.
@@ -38,6 +40,7 @@ struct BookPageBar: View {
             HStack(spacing: 0) {
                 panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
                 panelButton(.images, symbol: "photo.on.rectangle", label: "Images", id: "book.bar.images")
+                readAloudButton
             }
             .font(.body.weight(.semibold))
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
@@ -52,6 +55,8 @@ struct BookPageBar: View {
                     }
                 }
             }
+            // Fills from the right in a right-to-left book.
+            .environment(\.layoutDirection, session.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .accessibilityIdentifier("book.bar.slider")
             .accessibilityValue("\(BookScrubber.percent(position)) percent")
             BookPercentCounter(percent: BookScrubber.percent(position))
@@ -61,8 +66,7 @@ struct BookPageBar: View {
             }
         }
         .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset,
-                          fallback: EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
         // While the slider moves, the place it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -79,6 +83,23 @@ struct BookPageBar: View {
         .opacity(Self.shows(session) ? 1 : 0)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.bar")
+    }
+
+    private var readAloud: BookReadAloud { .shared }
+
+    /// Read Aloud from the page in view; Pause while it reads this book
+    /// (docs/READ_ALOUD.md).
+    private var readAloudButton: some View {
+        let playing = readAloud.isPlaying(chapter: session.chapter, series: session.series.ref)
+        return Button {
+            if playing { readAloud.pause() } else { readAloud.play(from: session) }
+        } label: {
+            Image(panelName: playing ? "pause.fill" : "speaker.wave.2")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(playing ? "Pause Read Aloud" : "Read Aloud")
+        .accessibilityIdentifier("book.bar.readAloud")
     }
 
     /// Tapping a panel's button again slides it back down, as Pages does.
@@ -172,6 +193,9 @@ struct BookBarPanel: View {
             case .images:
                 BookImageStrip(session: session, onHeaderDrag: { drag = max(0, $0) },
                                onHeaderDragEnd: { end($0, predicted: $1) })
+            case .search:
+                BookSearchPanel(session: session, onHeaderDrag: { drag = max(0, $0) },
+                                onHeaderDragEnd: { end($0, predicted: $1) })
             }
         }
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
@@ -179,7 +203,7 @@ struct BookBarPanel: View {
         .offset(y: drag)
         .accessibilityAction(.escape) { session.panel = nil }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(panel == .chapters ? "book.chaptersPanel" : "book.imagesPanel")
+        .accessibilityIdentifier(panel == .chapters ? "book.chaptersPanel" : panel == .images ? "book.imagesPanel" : "book.searchPanel")
     }
 
     private var dismissDrag: some Gesture {
@@ -198,8 +222,9 @@ struct BookBarPanel: View {
 }
 
 /// A panel's header: title over a detail line on the left, controls on the
-/// right; dragging it moves the panel (its grab area).
-private struct BookPanelHeader<Trailing: View>: View {
+/// right; dragging it moves the panel (its grab area). The image readers'
+/// search panel (`ReaderTextSearchPanel`) uses it too.
+struct BookPanelHeader<Trailing: View>: View {
     let title: String
     let detail: String
     let detailIdentifier: String
@@ -252,6 +277,14 @@ private struct BookChaptersList: View {
         VStack(spacing: 0) {
             BookPanelHeader(title: "Chapters", detail: detail(stops), detailIdentifier: "book.chapters.label",
                             onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) {
+                Button { session.panel = .search } label: {
+                    Image(panelName: "magnifyingglass")
+                        .font(.body.weight(.semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Search in Book")
+                .accessibilityIdentifier("book.chapters.search")
                 if session.hasChapterNav {
                     arrow(forward: false)
                     arrow(forward: true)
@@ -331,6 +364,28 @@ private struct BookChaptersList: View {
         .accessibilityLabel(forward ? "Next Chapter" : "Previous Chapter")
         .accessibilityValue(target?.entry.title ?? "")
         .accessibilityIdentifier(forward ? "book.chapter.next" : "book.chapter.previous")
+    }
+}
+
+/// Search in the book (`BookSearchPane`) above the bar; picking a place
+/// opens its page and closes the panel.
+private struct BookSearchPanel: View {
+    let session: BookReaderSession
+    var onHeaderDrag: (CGFloat) -> Void
+    var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BookPanelHeader(title: "Search", detail: session.chapter.title, detailIdentifier: "book.search.label",
+                            onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) { EmptyView() }
+            BookSearchPane(session: session) { session.panel = nil }
+                .frame(maxHeight: verticalSizeClass == .compact ? 160 : 340)
+                .padding(.horizontal, Space.l)
+                .padding(.bottom, Space.s)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("book.search")
     }
 }
 

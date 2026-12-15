@@ -113,6 +113,10 @@ enum Radius {
     static let poster: CGFloat = 8
     static let card: CGFloat = 12
     static let panel: CGFloat = 20
+    /// Cards and floating panels in the Look (docs/DESIGN_GUIDE.md §5
+    /// "Shapes and corner radii"): the reader's Pages panel and its
+    /// chapter-finished card.
+    static let group: CGFloat = 22
 }
 
 enum Size {
@@ -167,36 +171,70 @@ enum TextStyle {
     /// (12 pt) read too small under server names and in footers on iPad
     /// and iPhone.
     static var detail: Font {
-        #if os(tvOS)
-        .body
-        #else
-        .subheadline
-        #endif
+        AppFont.ui(Platform.isTV ? .body : .subheadline)
+    }
+
+    /// `detail` in a heavier weight. Use this, not `detail.weight(_:)`:
+    /// the UI font is a bundled face per weight (`AppFont`).
+    static func detail(weight: Font.Weight) -> Font {
+        AppFont.ui(Platform.isTV ? .body : .subheadline, weight: weight)
     }
 
     /// Like `detail` where iPhone and iPad need a slightly smaller line
     /// (a long hint under a big title). Apple TV 29 pt (body); touch
     /// footnote (13 pt). Nothing a person reads goes below this on touch.
     static var fineDetail: Font {
-        #if os(tvOS)
-        .body
-        #else
-        .footnote
-        #endif
+        AppFont.ui(Platform.isTV ? .body : .footnote)
+    }
+
+    /// `fineDetail` in a heavier weight (see `detail(weight:)`).
+    static func fineDetail(weight: Font.Weight) -> Font {
+        AppFont.ui(Platform.isTV ? .body : .footnote, weight: weight)
     }
 
     /// A row's trailing value or status, on the same line as its label
     /// ("john", "2 GB", "Can't connect"): body, like the system's trailing
     /// values in a Form. Apple TV 29 pt.
-    static let value: Font = .body
+    static var value: Font {
+        AppFont.ui(.body)
+    }
 
     /// Text that labels artwork or floats on the reader: a poster's title,
     /// page numbers, the reader's info pills. Apple TV 25 pt.
-    static let caption: Font = .caption
+    static var caption: Font {
+        AppFont.ui(.caption)
+    }
 
     /// The smallest text: badges and the lines under a poster title.
     /// Apple TV 23 pt, the HIG minimum. Never go below it.
-    static let badge: Font = .caption2
+    static var badge: Font {
+        AppFont.ui(.caption2)
+    }
+
+    /// `detail` for a number that changes in place (a character counter):
+    /// the system font with monospaced digits (`AppFont.numbers`).
+    static var detailNumbers: Font {
+        #if os(tvOS)
+        Font.body.monospacedDigit()
+        #else
+        AppFont.numbers(.subheadline)
+        #endif
+    }
+
+    /// The letters of the A-Z index beside a sorted grid: the system font
+    /// at caption2 (11 pt on iPhone and iPad, never smaller; 23 pt on Apple
+    /// TV), so the column keeps SF's even letter widths.
+    static func indexLetter(weight: Font.Weight) -> Font {
+        Font.caption2.weight(weight)
+    }
+
+    /// A page's title (Settings, Collection and the other pushed pages):
+    /// DM Serif Display at large-title size. For a title
+    /// that may be Korean, Japanese or Chinese, use
+    /// `AppFont.title(.largeTitle, for:)`, which falls back to the UI font.
+    static var pageTitle: Font {
+        AppFont.brandTitle(.largeTitle)
+    }
 }
 
 /// The large-canvas text step (docs/DESIGN_GUIDE.md "Text on large iPads").
@@ -228,46 +266,56 @@ enum LargeCanvas {
     }
 
     static func font(_ role: Role, large: Bool) -> Font {
-        #if os(tvOS)
+        AppFont.ui(Self.style(role, large: large))
+    }
+
+    /// The text style `role` uses (Apple TV is never a large canvas).
+    static func style(_ role: Role, large: Bool) -> Font.TextStyle {
         switch role {
-        case .caption: TextStyle.caption
-        case .badge: TextStyle.badge
-        case .readerTitle: .subheadline
-        case .readerSubtitle: .caption2
-        case .readerCounter: .footnote
-        }
-        #else
-        switch role {
-        case .caption: large ? .footnote : TextStyle.caption
-        case .badge: large ? .caption : TextStyle.badge
+        case .caption: large ? .footnote : .caption
+        case .badge: large ? .caption : .caption2
         case .readerTitle: large ? .headline : .subheadline
         case .readerSubtitle: large ? .caption : .caption2
         case .readerCounter: large ? .subheadline : .footnote
         }
-        #endif
+    }
+
+    /// `font(_:large:)` in `weight`, or in the system font with monospaced
+    /// digits when `digits` is set (numbers that change in place).
+    static func font(_ role: Role, large: Bool, weight: Font.Weight?, digits: Bool) -> Font {
+        let textStyle = Self.style(role, large: large)
+        return digits ? AppFont.numbers(textStyle, weight: weight) : AppFont.ui(textStyle, weight: weight)
     }
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// The window is a large canvas (`LargeCanvas.minWidth`), set by the iOS
     /// tab view from the window's width.
     @Entry var isLargeCanvas = false
+    /// The vertical reader's page column as a share of the window's width
+    /// (`ReaderSettings.webtoonWidth`, full width in portrait), so the
+    /// reader's bars can fit inside it; nil in the other readers.
+    @Entry var readerColumnFraction: CGFloat? = nil
 }
 
 extension View {
     /// The font for `role`, one step up on a large canvas
-    /// (`LargeCanvas`). `adjust` adds weight or digits to it.
-    func textStyle(_ role: LargeCanvas.Role, _ adjust: @escaping (Font) -> Font = { $0 }) -> some View {
-        modifier(LargeCanvasFont(role: role, adjust: adjust))
+    /// (`LargeCanvas`), in `weight`. `digits` draws it in the system font
+    /// with monospaced digits, for numbers that change in place.
+    func textStyle(_ role: LargeCanvas.Role, weight: Font.Weight? = nil, digits: Bool = false) -> some View {
+        modifier(LargeCanvasFont(role: role, weight: weight, digits: digits))
     }
 }
 
 private struct LargeCanvasFont: ViewModifier {
     @Environment(\.isLargeCanvas) private var isLargeCanvas
     let role: LargeCanvas.Role
-    let adjust: (Font) -> Font
+    let weight: Font.Weight?
+    let digits: Bool
 
     func body(content: Content) -> some View {
-        content.font(adjust(LargeCanvas.font(role, large: isLargeCanvas)))
+        content.font(LargeCanvas.font(role, large: isLargeCanvas, weight: weight, digits: digits))
     }
 }

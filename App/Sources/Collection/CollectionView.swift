@@ -59,6 +59,9 @@ struct CollectionView: View {
     #if os(iOS)
     /// Offline downloads: a sheet from the bar (docs/DOWNLOADS.md).
     @State private var showsDownloads = false
+    /// Camera Look Up (docs/LOOKUP.md): from the Word List's bar.
+    @State private var showsCameraLookUp = false
+    @Environment(\.featureAccess) private var featureAccess
     #endif
 
     var body: some View {
@@ -83,11 +86,20 @@ struct CollectionView: View {
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
             }
-            .screenMargins()
+            // iPad: the reading column, centered (the look update's iPad
+            // shell); iPhone: the screen margins.
+            .iPadReadingScrollColumn()
             .groupedPageBackground(section == .lists || section == .bookmarks || section == .wordList || section == .history)
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       showsActions: model.downloads?.canDownload == true) {
+                       showsActions: model.downloads?.canDownload == true || offersCameraLookUp) {
+                // Look Up on a photo of a printed page, beside the words it saves.
+                if offersCameraLookUp {
+                    Button { showsCameraLookUp = true } label: {
+                        Label("Look Up a Photo", panelImage: "camera")
+                    }
+                    .accessibilityIdentifier("collection.cameraLookUp")
+                }
                 // Offline downloads (docs/DOWNLOADS.md). Guests can't
                 // download, so they don't see it.
                 if model.downloads?.canDownload == true {
@@ -103,11 +115,15 @@ struct CollectionView: View {
                     // Escape on a keyboard or the Mac (CloseGestures.swift).
                     .closesOnEscape { showsDownloads = false }
             }
+            .fullScreenCover(isPresented: $showsCameraLookUp) {
+                CameraLookupView { showsCameraLookUp = false }
+            }
             #else
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
             .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id) }
+            .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id) }
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
         }
@@ -127,9 +143,13 @@ struct CollectionView: View {
                 ShortcutRouter.shared.collectionRequest = nil
             }
         }
-        // "Open Stats in Manga Reader" and the like (docs/SHORTCUTS.md).
+        // "Open Stats in Ato Reader" and the like (docs/SHORTCUTS.md).
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
     }
+
+    #if os(iOS)
+    private var offersCameraLookUp: Bool { section == .wordList && featureAccess.isUnlocked(.cameraLookUp) }
+    #endif
 
     /// A section a Siri or Shortcuts command asked for, at its top screen.
     /// Each request is carried out once per screen; a screen built later

@@ -48,7 +48,7 @@ final class LocalArchiveDownloadTests: XCTestCase {
         _ = try await AnswerReportingTransport(inner: inner, onAnswer: {}).download(request, to: file)
         let config = ServerConfig(kind: .opds, name: "OPDS", baseURL: URL(string: "http://books.test")!)
         _ = try await FailoverTransport(inner: inner, config: config).download(request, to: file)
-        _ = try await PasswordAuthTransport(inner: inner, auth: PasswordAuth(username: "u", password: "p"), host: "books.test")
+        _ = try await PasswordAuthTransport(inner: inner, auth: PasswordAuth(username: "u", password: "p"), origins: [URL(string: "http://books.test")!])
             .download(request, to: file)
         XCTAssertEqual(inner.downloads, 3)
         XCTAssertEqual(inner.sends, 0)

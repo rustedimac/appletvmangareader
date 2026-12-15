@@ -60,27 +60,47 @@ public protocol SyncPersistence: Sendable {
     func saveJournal(_ journal: SyncJournal)
 }
 
-/// The ledger goes in a Caches file (it can be large and is rebuildable);
-/// the journal goes in the `KeyValueStore` beside `AppState`, because the
-/// offline queue must survive.
+/// The ledger goes in a file (it can be large); the journal goes in the
+/// `KeyValueStore` beside `AppState`, because the offline queue must
+/// survive. iPhone and iPad keep the file in Application Support, not
+/// Caches: the system empties Caches when storage runs low, and a device
+/// without its ledger syncs as if new, so cloud values win over edits made
+/// here since the last sync.
+/// shortcut: tvOS lets apps write only to Caches, so there the ledger can
+/// still be purged; move it to the cloud or the key-value store if that
+/// shows up in practice.
 public final class DefaultSyncPersistence: SyncPersistence, @unchecked Sendable {
     public static let journalKey = "mangareader.sync.journal.v1"
     let ledgerURL: URL
+    /// Where builds before 2026-12-12 kept it (Caches); read when
+    /// `ledgerURL` has none, removed once the new file is written.
+    let oldLedgerURL: URL
     let keyValue: KeyValueStore
 
-    public init(keyValue: KeyValueStore, ledgerURL: URL? = nil) {
+    public init(keyValue: KeyValueStore, ledgerURL: URL? = nil, oldLedgerURL: URL? = nil) {
         self.keyValue = keyValue
-        self.ledgerURL = ledgerURL ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("iCloudSyncLedger.json")
+        let file = "iCloudSyncLedger.json"
+        #if os(tvOS)
+        let home = FileManager.SearchPathDirectory.cachesDirectory
+        #else
+        let home = FileManager.SearchPathDirectory.applicationSupportDirectory
+        #endif
+        self.ledgerURL = ledgerURL ?? FileManager.default.urls(for: home, in: .userDomainMask)[0]
+            .appendingPathComponent(file)
+        self.oldLedgerURL = oldLedgerURL ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(file)
     }
 
     public func loadLedger() -> SyncLedger {
-        (try? Data(contentsOf: ledgerURL)).flatMap { try? JSONDecoder().decode(SyncLedger.self, from: $0) } ?? SyncLedger()
+        let data = (try? Data(contentsOf: ledgerURL)) ?? (try? Data(contentsOf: oldLedgerURL))
+        return data.flatMap { try? JSONDecoder().decode(SyncLedger.self, from: $0) } ?? SyncLedger()
     }
 
     public func saveLedger(_ ledger: SyncLedger) {
         try? FileManager.default.createDirectory(at: ledgerURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(ledger).write(to: ledgerURL, options: .atomic)
+        guard (try? JSONEncoder().encode(ledger).write(to: ledgerURL, options: .atomic)) != nil,
+              oldLedgerURL.standardizedFileURL != ledgerURL.standardizedFileURL else { return }
+        try? FileManager.default.removeItem(at: oldLedgerURL)
     }
 
     public func loadJournal() -> SyncJournal? {
@@ -308,6 +328,7 @@ public actor SyncEngine {
             round += 1
             var retry: [String: SyncRecord] = [:]
             var conflictApply: [SyncRecord] = []
+            var uploaded: [String: SyncRecord] = [:]
             let sorted = queue.values.sorted { $0.key < $1.key }
             for start in stride(from: 0, to: sorted.count, by: Self.batchSize) {
                 let chunk = Array(sorted[start..<min(start + Self.batchSize, sorted.count)])
@@ -324,6 +345,7 @@ public actor SyncEngine {
                         if SyncMapper.canRead(server),
                            !SyncMapper.samePayload(merged.kind, merged.payload, record.payload) {
                             conflictApply.append(merged)
+                            uploaded[record.key] = record
                         }
                         if SyncMerge.sameContent(merged, server) {
                             ledger.synced[record.key] = server
@@ -339,13 +361,32 @@ public actor SyncEngine {
                 persist()
             }
             if !conflictApply.isEmpty {
-                report.effects.add(await host.apply(SyncPatch(records: conflictApply)))
+                let fresh = await freshened(conflictApply, snapshot: uploaded, host: host)
+                report.effects.add(await host.apply(SyncPatch(records: fresh)))
                 report.downloaded += conflictApply.count
             }
             queue = retry
         }
         report.pending = journal.pending.count
         return report
+    }
+
+    /// `records` merged again with this device's progress as it is now.
+    /// The upload waits on the network after the local snapshot was taken,
+    /// and reading goes on meanwhile: progress merged from that snapshot
+    /// would undo it (a chapter finished during the upload, unread again).
+    /// Anything newer here is uploaded by the next run. `snapshot` is what
+    /// this device sent: changes since then are dated now.
+    private func freshened(_ records: [SyncRecord], snapshot: [String: SyncRecord],
+                           host: SyncHost) async -> [SyncRecord] {
+        guard records.contains(where: { $0.kind == .progress }) else { return records }
+        let reference = ledger.synced.merging(snapshot) { _, sent in sent }
+        let current = SyncMerge.localRecords(state: await host.currentState(), reference: reference,
+                                             deviceID: journal.deviceID, now: now(), joining: false)
+        return records.map { record in
+            guard record.kind == .progress, let local = current[record.key] else { return record }
+            return SyncMerge.merge(local, record)
+        }
     }
 }
 

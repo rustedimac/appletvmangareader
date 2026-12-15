@@ -11,8 +11,8 @@ Usage:
 The free plan has 5 macOS runners for every open PR, so a PR only takes
 the macOS jobs its files can affect. The rules are conservative: a file no
 rule knows runs every job. Merges to main use it too, against the previous
-main (a docs-only merge takes no macOS runner); the nightly run and manual
-runs never call this and always run everything.
+main (a docs-only merge takes no macOS runner); manual runs never call
+this and always run every job.
 
 - Docs, Markdown and the Linux-only checks (tools/check_*.py) need no
   macOS job. UI lint still runs on every PR.
@@ -61,6 +61,8 @@ IOS_ONLY = (
     "App/Sources-iOS/",
     "App/UITests-iOS/",
     "App/iOS-Info.plist",
+    "App/Widgets-iOS/",
+    "App/Widgets-iOS-Info.plist",
     "tools/ios_device_install.sh",
     "tools/ios_ui_smoke_tests.txt",
 )

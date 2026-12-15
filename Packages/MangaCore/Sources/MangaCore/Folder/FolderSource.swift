@@ -195,7 +195,7 @@ public enum FolderSources {
                 return WebDAVSource(baseURL: url, transport: transport)
             }
             let auth = PasswordAuth(username: username, password: credential?.password ?? "")
-            return WebDAVSource(baseURL: url, transport: PasswordAuthTransport(inner: transport, auth: auth, host: url.host))
+            return WebDAVSource(baseURL: url, transport: PasswordAuthTransport(inner: transport, auth: auth, origins: [url]))
         case "file":
             guard let folder = LocalFolderAccess.resolve(config) else {
                 return UnavailableFolderSource(reason: "This folder isn't on this device. Folders picked in the Files app open only on the device they were picked on; pick it again in Settings → Servers if it moved.")
@@ -225,7 +225,7 @@ public enum FolderSources {
 /// with the server is just for showing its name.
 ///
 /// `onThisDeviceURL` stands for the app's own Documents folder ("On My
-/// iPhone → Manga Reader" in the Files app), whose real path changes when
+/// iPhone → ato。Reader" in the Files app), whose real path changes when
 /// the app is updated.
 public enum LocalFolderAccess {
     public static let onThisDeviceURL = URL(string: "file:///on-this-device/")!

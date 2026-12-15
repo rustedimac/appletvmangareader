@@ -39,6 +39,12 @@ extension View {
         background {
             if let session {
                 ReaderKeyCatcher { key, shift, covered in
+                    // A picture out of the page: Escape puts it back, and
+                    // nothing else turns or closes under it.
+                    if session.isPictureZoomed {
+                        if key == .escape { session.closePicture?() }
+                        return nil
+                    }
                     if covered, !(key == .escape && session.isMenuPresented) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, book: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)
@@ -87,11 +93,11 @@ enum ReaderKeyboard {
     static func perform(_ key: ReaderKey, shift: Bool, book session: BookReaderSession,
                         chromeVisible: Binding<Bool>, onClose: () -> Void) -> ReaderKeyAction? {
         guard let action = ReaderKeyMapping.action(for: key, shift: shift, mode: .paged,
-                                                   direction: .leftToRight,
+                                                   direction: session.readingDirection,
                                                    menuOpen: session.isMenuPresented || session.panel != nil) else { return nil }
         switch action {
-        case .turn(let direction):
-            Task { await session.turn(forward: direction == .right) }
+        case .turn(let side):
+            Task { await session.turn(toward: side) }
         case .back:
             // One layer at a time: the Chapters or Images panel, then the
             // options, then the book.

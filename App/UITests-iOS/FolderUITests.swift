@@ -35,7 +35,7 @@ final class FolderUITests: XCTestCase {
         XCTAssertTrue(app.buttons["serverEditor.useWebDAV"].exists)
         let name = app.textFields["serverEditor.name"]
         XCTAssertTrue((name.value as? String)?.hasPrefix("On This") == true, "name not filled in: \(String(describing: name.value))")
-        XCTAssertTrue(folder.label.contains("Manga Reader Folder"), "folder row: \(folder.label)")
+        XCTAssertTrue(folder.label.contains("Ato Reader Folder"), "folder row: \(folder.label)")
 
         // The app's folder is empty in a fresh simulator, which still connects.
         let test = app.buttons["serverEditor.test"]
@@ -81,6 +81,9 @@ final class FolderUITests: XCTestCase {
         // tree, and the Downloads group pushed Add Server below the fold.
         XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "Settings didn't open:\n\(app.debugDescription)")
+        let servers = app.descendants(matching: .any)["settings.servers"]
+        XCTAssertTrue(scrollTo(servers), "Servers row not reachable:\n\(app.debugDescription)")
+        servers.tap()
         XCTAssertTrue(scrollTo(add), "Add Server row not reachable:\n\(app.debugDescription)")
         add.tap()
         XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(slow: 5), "Add Server didn't open")

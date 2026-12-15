@@ -1,13 +1,12 @@
 import SwiftUI
 import UIKit
-import UIKit.UIGestureRecognizerSubclass
 import MangaCore
 
 /// A chapter row's download state, drawn on one ring so every state lines
 /// up the same (docs/DOWNLOADS.md §1): a download arrow, a dashed ring
 /// while queued, the progress ring with a stop square (a spinning arc for
 /// a one-file book, the still dashed ring under Reduce Motion), a check
-/// when it's on the device, an orange retry arrow when it failed.
+/// when it's on the device, a red retry arrow when it failed.
 struct DownloadStatusGlyph: View {
     enum Style {
         /// Series page: tapping a running download stops (deletes) it.
@@ -79,7 +78,7 @@ struct DownloadStatusGlyph: View {
         switch state {
         case .downloading(nil) where reduceMotion: return .secondary
         case .none, .downloading: return .accentColor
-        case .failed: return .orange
+        case .failed: return AppColor.errorText
         case .queued, .paused, .downloaded: return .secondary
         }
     }
@@ -146,6 +145,33 @@ struct ChapterDownloadButton: View {
     }
 }
 
+/// The series page's round download button beside Continue, like Apple
+/// Music's: a circle as tall as the button, with a download arrow, a
+/// spinner while chapters come in, or a check once they're on the device
+/// (John, 2026-12-04).
+struct SeriesDownloadGlyph: View {
+    let state: SeriesDownloadState
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.tint.opacity(0.16))
+            switch state {
+            case .downloading:
+                ProgressView()
+            case .downloaded:
+                Image(panelName: "checkmark")
+            case .ready, .idle:
+                Image(panelName: "arrow.down")
+            }
+        }
+        .font(.body.weight(.semibold))
+        .foregroundStyle(.tint)
+        .frame(width: Size.minTarget, height: Size.minTarget)
+        .contentShape(Circle())
+        .accessibilityHidden(true)
+    }
+}
+
 /// The line under the Chapters header: "12 chapters downloaded · 840 MB",
 /// and "Offline" while the page shows the saved copy.
 struct SeriesDownloadsLine: View {
@@ -170,126 +196,6 @@ struct SeriesDownloadsLine: View {
             .accessibilityIdentifier("series.downloads")
             .fullTextMenu(isOffline ? (summary.map { "Offline · \($0)" } ?? "Offline") : summary)
         }
-    }
-}
-
-/// Swipe a chapter row left to download it, or to delete its download
-/// (rows sit in a scroll view, not a List, so `.swipeActions` isn't
-/// there). The row slides with the finger over the action's color; past
-/// `threshold` letting go runs it, short of it the row slides back.
-///
-/// Vertical drags belong to the scroll view. The swipe is a UIKit pan
-/// (`LeftSwipeRecognizer`) that fails as soon as a drag turns out not to
-/// be a leftward swipe, so it never holds the scroll view back. A SwiftUI
-/// `DragGesture` here swallowed slow vertical drags on iOS 18 and later:
-/// the list only moved on about every other slow drag, while fast flicks
-/// worked (John, 2026-12-01).
-struct ChapterSwipeAction: ViewModifier {
-    let title: String
-    let systemImage: String
-    let tint: Color
-    let isEnabled: Bool
-    /// Set while a swipe runs and when it ends, so the row's own tap
-    /// (which fires when the finger lifts) doesn't also open the chapter.
-    @Binding var lastSwipe: Date
-    let action: () -> Void
-
-    @State private var offset: CGFloat = 0
-    static let threshold: CGFloat = 88
-
-    func body(content: Content) -> some View {
-        content
-            .offset(x: offset)
-            .background(alignment: .trailing) {
-                if offset < 0 {
-                    Label(title, panelImage: systemImage)
-                        .labelStyle(.iconOnly)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: max(0, -offset), alignment: .center)
-                        .frame(maxHeight: .infinity)
-                        .background(tint.opacity(-offset >= Self.threshold ? 1 : 0.75))
-                        .accessibilityHidden(true)
-                }
-            }
-            .clipped()
-            .gesture(LeftSwipeGesture(isEnabled: isEnabled, changed: { dx in
-                lastSwipe = Date()
-                offset = min(0, max(dx, -Self.threshold * 1.6))
-            }, ended: { finished in
-                let run = finished && -offset >= Self.threshold
-                lastSwipe = Date()
-                withAnimation(.spring(duration: 0.25)) { offset = 0 }
-                if run { action() }
-            }))
-            .accessibilityAction(named: Text(title), action)
-    }
-}
-
-/// The chapter row's swipe as a UIKit pan, so it can step aside for the
-/// scroll view (`ChapterSwipeAction`). `changed` gets the horizontal
-/// translation; `ended` gets true when the finger lifted, false when the
-/// swipe was cancelled.
-private struct LeftSwipeGesture: UIGestureRecognizerRepresentable {
-    let isEnabled: Bool
-    let changed: (CGFloat) -> Void
-    let ended: (Bool) -> Void
-
-    func makeUIGestureRecognizer(context: Context) -> LeftSwipeRecognizer {
-        LeftSwipeRecognizer()
-    }
-
-    func updateUIGestureRecognizer(_ recognizer: LeftSwipeRecognizer, context: Context) {
-        recognizer.isEnabled = isEnabled
-    }
-
-    func handleUIGestureRecognizerAction(_ recognizer: LeftSwipeRecognizer, context: Context) {
-        switch recognizer.state {
-        case .began, .changed: changed(recognizer.translation(in: nil).x)
-        case .ended: ended(true)
-        case .cancelled, .failed: ended(false)
-        default: break
-        }
-    }
-}
-
-/// A pan that only ever recognizes a leftward, mostly horizontal swipe.
-/// It decides within the first few points: a drag that goes up, down or
-/// right fails at once, leaving the touch to the scroll view (and, going
-/// right, to the system's swipe back).
-final class LeftSwipeRecognizer: UIPanGestureRecognizer {
-    /// How far the finger moves before the direction is judged.
-    static let decideDistance: CGFloat = 6
-    /// A swipe is horizontal when it moves this many times more across
-    /// than up or down (the same rule the SwiftUI version had).
-    static let horizontalRatio: CGFloat = 1.5
-
-    private var start: CGPoint?
-
-    /// Whether a movement of (dx, dy) from the touch-down point still could
-    /// be, or is, a leftward swipe. Pure, for tests.
-    static func allows(dx: CGFloat, dy: CGFloat) -> Bool {
-        guard hypot(dx, dy) >= decideDistance else { return true }
-        return dx < 0 && abs(dx) > abs(dy) * horizontalRatio
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        if start == nil { start = touches.first?.location(in: nil) }
-        super.touchesBegan(touches, with: event)
-    }
-
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        if state == .possible, let start, let point = touches.first?.location(in: nil),
-           !Self.allows(dx: point.x - start.x, dy: point.y - start.y) {
-            state = .failed
-            return
-        }
-        super.touchesMoved(touches, with: event)
-    }
-
-    override func reset() {
-        super.reset()
-        start = nil
     }
 }
 

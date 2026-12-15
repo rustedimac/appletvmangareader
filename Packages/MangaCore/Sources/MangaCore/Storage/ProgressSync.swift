@@ -72,7 +72,10 @@ public enum ProgressSync {
 }
 
 public extension AppState {
-    /// At most this many queued changes are kept per series.
+    /// At most this many queued page changes are kept per series. Finished
+    /// (read) marks don't count and are never dropped for room: an offline
+    /// Mark Previous as Read can queue many, and losing one would bring its
+    /// chapter back unread. There is still one entry per chapter at most.
     static let maxPendingPerSeries = 30
 
     /// Queues a change for the server. One entry per chapter, the newest.
@@ -82,8 +85,11 @@ public extension AppState {
                 ?? SeriesProgress(chapterID: change.chapterID, page: change.page, updatedAt: change.at)
             p.pending.removeAll { $0.chapterID == change.chapterID }
             p.pending.append(change)
-            if p.pending.count > Self.maxPendingPerSeries {
-                p.pending.removeFirst(p.pending.count - Self.maxPendingPerSeries)
+            var extra = p.pending.filter { !$0.completed }.count - Self.maxPendingPerSeries
+            // The oldest page changes go first.
+            while extra > 0, let i = p.pending.firstIndex(where: { !$0.completed }) {
+                p.pending.remove(at: i)
+                extra -= 1
             }
             data.progress[ref.storageKey] = p
         }
@@ -128,15 +134,33 @@ public extension AppState {
     }
 
     /// A Continue Reading row from this profile's own progress, newest
-    /// first, for servers it doesn't sync to.
+    /// first, for servers it doesn't sync to. Series in Not Tracked
+    /// libraries and categories are left out.
     func localContinueReading(server: UUID, profile: UUID, limit: Int = 20) -> [SeriesSummary] {
         let prefix = server.uuidString + "|"
+        let rules = self.rules
         return (profileData[profile.uuidString]?.progress ?? [:])
             .filter { $0.key.hasPrefix(prefix) && !$0.value.chapterID.isEmpty }
             .compactMap { _, p in p.series.map { (p.updatedAt, $0) } }
+            .filter { !rules.isUntracked($0.1) }
             .sorted { $0.0 > $1.0 }
             .prefix(limit)
-            .map(\.1)
+            .map { date, s in
+                var s = s
+                s.feedDate = date // merges with other servers by when it was read
+                return s
+            }
+    }
+
+    /// When `profile` last read each series on `server`, by series id.
+    func localReadDates(server: UUID, profile: UUID) -> [String: Date] {
+        let prefix = server.uuidString + "|"
+        var out: [String: Date] = [:]
+        for (key, p) in profileData[profile.uuidString]?.progress ?? [:] where key.hasPrefix(prefix) {
+            let id = String(key.dropFirst(prefix.count))
+            out[id] = max(out[id] ?? p.updatedAt, p.updatedAt)
+        }
+        return out
     }
 }
 

@@ -78,12 +78,15 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Closes a popover with a tap outside it, in the middle of the top
-    /// bar (taps on the page would draw).
+    /// Closes a popover with a tap outside it, on the top bar's row just
+    /// before Undo, above any popover (taps on the page would draw). Not
+    /// the bar's middle: on iPhone the annotating bar is three glass shapes
+    /// and its element's frame runs down the screen, so its middle landed
+    /// inside the Layers panel (on "Layers…").
     private func dismissPopover() {
-        let bar = element("reader.chrome").frame
+        let undo = element("reader.annotations.undo").frame
         window.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: bar.midX - window.frame.minX, dy: bar.midY - window.frame.minY)).tap()
+            .withOffset(CGVector(dx: undo.minX - 4 - window.frame.minX, dy: undo.midY - window.frame.minY)).tap()
         sleep(1)
     }
 
@@ -117,14 +120,45 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     /// Ink is for the page reader only for now; webtoon has no Annotate,
     /// and its options have no Annotations group.
-    func testWebtoonHasNoAnnotateButton() {
+    /// The vertical reader inks its pages too: while annotating one finger
+    /// draws instead of scrolling; with Annotate off it scrolls again and the
+    /// ink stays on its page.
+    func testWebtoonStrokeInksThePageWithoutScrolling() {
         launch(["-readerMode", "webtoon"])
-        XCTAssertTrue(element("reader.chrome.close").waitForExistence(slow: 5))
-        XCTAssertFalse(element("reader.chrome.annotate").exists)
-        openOptions()
-        XCTAssertTrue(element("reader.menu.picture").waitForExistence(slow: 3))
-        XCTAssertFalse(element("reader.menu.annotations").exists, "Webtoon options shouldn't offer annotations")
-        XCTAssertFalse(element("reader.menu.layers").exists)
+        let annotate = element("reader.chrome.annotate")
+        if !annotate.waitForExistence(slow: 5) { point(0.5, 0.5).tap() }
+        XCTAssertTrue(annotate.waitForExistence(slow: 5), "No Annotate button in webtoon:\n\(app.debugDescription)")
+        expectStatus(containing: "layers 0")
+        annotate.tap()
+        expectStatus(containing: "annotating on")
+        let before = stripOffset()
+        point(0.3, 0.6).press(forDuration: 0.1, thenDragTo: point(0.6, 0.35))
+        expectStatus(containing: "layers 1, active Layer 1, inked pages 1")
+        expectStatus(containing: "ink on screen 1")
+        XCTAssertEqual(stripOffset(), before, "A stroke while annotating mustn't scroll the strip")
+        // Nor do keys (Space, Down) or Play's auto-scroll (as in the page reader).
+        app.typeKey(" ", modifierFlags: [])
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        sleep(1)
+        XCTAssertEqual(stripOffset(), before, "A key while annotating mustn't scroll the strip")
+        snap("30-webtoon-ink")
+
+        annotate.tap()
+        expectStatus(containing: "annotating off")
+        point(0.5, 0.7).press(forDuration: 0.05, thenDragTo: point(0.5, 0.5))
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.stripOffset() != before },
+                                              object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 5 * ciSlow), .completed,
+                       "With Annotate off a drag should scroll the strip")
+        expectStatus(containing: "inked pages 1")
+    }
+
+    /// The strip's scroll position, from its accessibility value ("offset=N").
+    private func stripOffset() -> Int {
+        let value = element("reader.webtoon.strip").value as? String ?? ""
+        guard let part = value.split(separator: ";").first(where: { $0.contains("offset=") }),
+              let n = Int(part.split(separator: "=").last ?? "") else { return -1 }
+        return n
     }
 
     // MARK: Layers page and options
@@ -524,7 +558,8 @@ final class ReaderAnnotationsUITests: XCTestCase {
     }
 
     /// The demo shows on the first Annotate only (for a fresh profile with
-    /// `-annotationDemo`), Skip closes it, and the options row replays it.
+    /// `-annotationDemo`), pages with a sideways swipe, closes with a swipe
+    /// down, and the options row replays it; its last step has Got It.
     func testGestureDemoShowsOnceAndReplays() {
         launch(["-annotationDemo"])
         let annotate = element("reader.chrome.annotate")
@@ -533,10 +568,16 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let demo = element("reader.annotations.demo")
         XCTAssertTrue(demo.waitForExistence(slow: 5), "No demo on the first Annotate:\n\(app.debugDescription)")
         expectValue(demo, "draw")
-        app.buttons["reader.annotations.demo.next"].tap()
+        XCTAssertFalse(app.buttons["Skip"].exists, "No Skip button (John, 2026-12-05)")
+        XCTAssertFalse(app.buttons["Next"].exists, "No Next button: swipe")
+        XCTAssertTrue(app.pageIndicators.firstMatch.exists, "No page dots:\n\(app.debugDescription)")
+        snap("20-demo")
+        demo.swipeLeft()
         expectValue(demo, "undo")
-        app.buttons["reader.annotations.demo.skip"].tap()
-        XCTAssertTrue(demo.waitForNonExistence(timeout: 3), "Skip should close the demo")
+        demo.swipeRight()
+        expectValue(demo, "draw")
+        demo.swipeDown(velocity: .fast)
+        XCTAssertTrue(demo.waitForNonExistence(timeout: 3), "A swipe down should close the demo")
         annotate.tap()
         expectStatus(containing: "annotating off")
         annotate.tap()
@@ -546,10 +587,11 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
         openOptions(scrollTo: "reader.menu.annotationGestures").tap()
         XCTAssertTrue(demo.waitForExistence(slow: 5), "The options row should replay the demo")
-        let next = app.buttons["reader.annotations.demo.next"]
-        for _ in 0..<10 where next.label != "Got It" { next.tap() }
-        XCTAssertEqual(next.label, "Got It")
-        next.tap()
+        let close = app.buttons["reader.annotations.demo.close"]
+        for _ in 0..<10 where !close.isHittable { demo.swipeLeft() }
+        XCTAssertEqual(close.label, "Got It")
+        snap("21-demo-last")
+        close.tap()
         XCTAssertTrue(demo.waitForNonExistence(timeout: 3))
     }
 

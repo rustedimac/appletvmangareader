@@ -37,14 +37,22 @@ public struct BookManifest: Hashable, Sendable {
     /// The language the book declares (EPUB `dc:language`), if any. The
     /// reader picks fonts by it (`BookScript`), else by the text itself.
     public var language: String?
+    /// The way the book says its pages turn (EPUB
+    /// `page-progression-direction`), nil when it doesn't say.
+    public var pageProgression: ReadingDirection?
+    /// Each section's file inside the unpacked book ("OEBPS/ch1.xhtml"),
+    /// for an EPUB read from its files; empty otherwise. A link tapped on
+    /// a web page names its file this way (`BookLink.tapped`).
+    public var sectionPaths: [String] = []
 
     public init(title: String, sectionCount: Int, toc: [BookTOCEntry] = [], isImageOnly: Bool = false,
-                language: String? = nil) {
+                language: String? = nil, pageProgression: ReadingDirection? = nil) {
         self.title = title
         self.sectionCount = sectionCount
         self.toc = toc
         self.isImageOnly = isImageOnly
         self.language = language
+        self.pageProgression = pageProgression
     }
 }
 
@@ -355,4 +363,11 @@ public protocol BookProviding: MangaServer {
     /// Section `index` (zero-based) of a text chapter. Image URLs inside
     /// are absolute and load through `imageRequest(_:)`.
     func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection
+    /// Section `index` as its own page for a web engine (iPhone and iPad),
+    /// or nil when this server only gives parsed sections.
+    func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument?
+}
+
+extension BookProviding {
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? { nil }
 }

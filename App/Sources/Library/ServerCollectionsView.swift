@@ -2,27 +2,8 @@ import SwiftUI
 import MangaCore
 
 // Reading lists, collections and smart filters (Kavita), read-only.
-// Library shows a button for each kind the server supports beside its
-// libraries; it opens a grid of that kind's lists. A collection or smart
-// filter opens a series grid; a reading list opens its chapters in order.
-
-/// The Library bar buttons for a server's list kinds. Nothing for servers
-/// without any (Suwayomi, Komga, OPDS, Free Library).
-struct ServerCollectionLinks: View {
-    @Environment(AppModel.self) private var model
-    let server: ServerConfig
-
-    var body: some View {
-        ForEach(model.client(for: server).collectionSupport.kinds, id: \.self) { kind in
-            NavigationLink {
-                ServerCollectionsView(server: server, kind: kind)
-            } label: {
-                Label(kind.title, panelImage: kind.symbolName)
-            }
-            .accessibilityIdentifier("library.collections.\(kind.rawValue)")
-        }
-    }
-}
+// A grid of one kind's lists. A collection or smart filter opens a series
+// grid; a reading list opens its chapters in order.
 
 /// Every list of one kind on a server, as a grid of covers.
 struct ServerCollectionsView: View {
@@ -350,7 +331,7 @@ struct ReadingListView: View {
                         ProgressView()
                     } else if entry.isRead {
                         Image(panelName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(AppColor.successText)
                             .accessibilityHidden(true)
                     }
                 }
@@ -362,6 +343,8 @@ struct ReadingListView: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(entry.isRead ? "read" : entry.progress.map { "\(Int(($0 * 100).rounded())) percent read" } ?? "unread")
             .accessibilityIdentifier("readingList.entry.\(entry.itemID)")
+            // Apple TV: Play/Pause opens the chapter too, like Select.
+            .onPlayButton { open(entry) }
             .fullTextMenu(entry.title, entry.seriesTitle)
             // A destination link: this screen was pushed with one, and a
             // value link here doesn't reach the stack's SeriesSummary route.
@@ -386,6 +369,7 @@ struct ReadingListView: View {
             .padding(.trailing, -RowCardMetrics.inset)
             #endif
             .accessibilityIdentifier("readingList.series.\(entry.itemID)")
+            .onPlayButton { open(entry) }
         }
         #if os(iOS)
         // Lets the "…" target take the row's height. The row fills its card

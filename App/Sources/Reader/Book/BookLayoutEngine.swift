@@ -80,7 +80,7 @@ struct BookPageGeometry: Equatable {
 /// by side. Drawing goes through the same layout manager, so what is on
 /// screen is exactly what was paginated.
 @MainActor
-final class BookSectionLayout {
+final class BookSectionLayout: BookPages {
     let section: Int
     let storage: NSTextStorage
     let layoutManager: NSLayoutManager
@@ -129,6 +129,21 @@ final class BookSectionLayout {
     }
 
     /// The text on a screen page, for VoiceOver.
+    /// Searches the section's text as one string (a match may cross a
+    /// page break) and returns the page its first letter is on.
+    func page(ofMatch query: String, ordinal: Int) async -> Int? {
+        var whole = ""
+        var starts: [String.Index] = []
+        for page in 0..<pageCount {
+            starts.append(whole.endIndex)
+            whole += text(onPage: page)
+        }
+        let matches = BookSearch.ranges(of: query, in: whole)
+        guard ordinal < matches.count else { return nil }
+        let at = matches[ordinal].lowerBound
+        return starts.lastIndex { $0 <= at }
+    }
+
     func text(onPage page: Int) -> String {
         let indices = containerIndices(forPage: page)
         guard let first = indices.first, let last = indices.last else { return "" }
@@ -139,6 +154,35 @@ final class BookSectionLayout {
         return (storage.string as NSString).substring(with: chars)
             .replacingOccurrences(of: "\u{FFFC}", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The file a picture attachment came from.
+    static let pictureURLKey = NSAttributedString.Key("atoBookPictureURL")
+
+    /// A picture on a screen page: the image drawn and its file.
+    struct Picture {
+        let image: UIImage
+        let url: URL?
+    }
+
+    /// The pictures on a screen page in reading order, ornaments left out
+    /// (MangaCore `BookPictureZoom.isZoomable` on their drawn size): what
+    /// Apple TV's picture zoom steps through.
+    func pictures(onPage page: Int) -> [Picture] {
+        var found: [Picture] = []
+        for index in containerIndices(forPage: page) {
+            let glyphs = layoutManager.glyphRange(for: containers[index])
+            guard glyphs.length > 0 else { continue }
+            let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+            storage.enumerateAttribute(.attachment, in: chars) { value, range, _ in
+                guard let attachment = value as? NSTextAttachment, let image = attachment.image else { return }
+                let size = attachment.bounds.size
+                guard BookPictureZoom.isZoomable(width: Double(size.width), height: Double(size.height)) else { return }
+                found.append(Picture(image: image,
+                                     url: storage.attribute(Self.pictureURLKey, at: range.location, effectiveRange: nil) as? URL))
+            }
+        }
+        return found
     }
 
     /// Draws a screen page into the current graphics context.
@@ -178,7 +222,7 @@ enum BookLayoutEngine {
 
     static func layout(_ section: BookSection, settings: BookSettings, script: BookScript = .latin, viewport: CGSize,
                        images: [URL: UIImage]) -> BookSectionLayout {
-        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.clampedColumns)
+        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
         let (text, offsets) = attributedText(section, settings: settings, script: script, columnSize: geometry.columnSize,
                                              images: images)
         let storage = NSTextStorage(attributedString: text)
@@ -223,6 +267,7 @@ enum BookLayoutEngine {
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let textColor = settings.pageTextColor
         let secondaryColor = settings.pageSecondaryColor
+        let letterEm = CGFloat(settings.characterSpacing.letterEm)
         func baseFont(_ settings: BookSettings, size: CGFloat, bold: Bool = false, italic: Bool = false,
                       quote: Bool = false) -> UIFont {
             BookLayoutEngine.baseFont(settings, script: script, size: size, bold: bold, italic: italic, quote: quote)
@@ -269,6 +314,8 @@ enum BookLayoutEngine {
                     .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
                 ]
                 if baseline != 0 { attributes[.baselineOffset] = baseline }
+                // Character Spacing: points after every letter.
+                if letterEm > 0 { attributes[.kern] = runSize * letterEm }
                 if s.contains(.underline) { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
                 if s.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
                 let text = s.contains(.smallCaps) ? run.text.uppercased() : run.text
@@ -277,6 +324,7 @@ enum BookLayoutEngine {
                     // Furigana: small and raised right after its word
                     // (docs/EPUB3.md).
                     attributes[.font] = baseFont(settings, size: fontSize * 0.5)
+                    if letterEm > 0 { attributes[.kern] = fontSize * 0.5 * letterEm }
                     attributes[.foregroundColor] = color.withAlphaComponent(0.75)
                     attributes[.baselineOffset] = fontSize * 0.42
                     attributes[.underlineStyle] = nil
@@ -351,13 +399,16 @@ enum BookLayoutEngine {
             case .image(let url, let alt):
                 if let image = images[url], image.size.width > 0, image.size.height > 0 {
                     let attachment = NSTextAttachment()
-                    attachment.image = image
+                    attachment.image = image.dimmed(to: settings.pictureBrightness)
                     // Fit inside the column. Illustrations may be enlarged
                     // up to 2x; small ornaments stay their own size.
                     let w = image.size.width, h = image.size.height
                     let s = min(columnSize.width / w, columnSize.height * 0.92 / h, w < 200 ? 1 : 2)
                     attachment.bounds = CGRect(x: 0, y: 0, width: floor(w * s), height: floor(h * s))
                     let text = NSMutableAttributedString(attributedString: NSAttributedString(attachment: attachment))
+                    // Where the picture came from, for picture zoom.
+                    text.addAttribute(BookSectionLayout.pictureURLKey, value: url,
+                                      range: NSRange(location: 0, length: text.length))
                     text.addAttribute(.paragraphStyle,
                                       value: paragraphStyle(alignment: .center, spacingAfter: size * 0.6, lineMultiple: 1.0),
                                       range: NSRange(location: 0, length: text.length))
@@ -410,6 +461,7 @@ enum BookLayoutEngine {
                 // ends, so it doesn't change that line's height.
                 var attributes = out.attributes(at: out.length - 1, effectiveRange: nil)
                 attributes.removeValue(forKey: .attachment)
+                attributes.removeValue(forKey: BookSectionLayout.pictureURLKey)
                 out.append(NSAttributedString(string: "\n", attributes: attributes))
             }
             offsets.append(out.length)
@@ -418,6 +470,54 @@ enum BookLayoutEngine {
         if out.length > 0 {
             out.addAttribute(languageKey, value: script.languageTag, range: NSRange(location: 0, length: out.length))
         }
+        addWordSpacing(to: out, em: CGFloat(settings.wordSpacing.wordEm), fallbackSize: size)
         return (out, offsets)
+    }
+}
+
+extension BookLayoutEngine {
+    /// Word Spacing: TextKit has no word spacing of its own, so every space
+    /// gets `em` of its font's size as kerning, on top of any Character
+    /// Spacing already there. Justified lines still stretch their spaces.
+    static func addWordSpacing(to text: NSMutableAttributedString, em: CGFloat, fallbackSize: CGFloat) {
+        guard em > 0, text.length > 0 else { return }
+        let string = text.string as NSString
+        var search = NSRange(location: 0, length: string.length)
+        while search.length > 0 {
+            let space = string.range(of: " ", options: .literal, range: search)
+            guard space.location != NSNotFound else { break }
+            let font = text.attribute(.font, at: space.location, effectiveRange: nil) as? UIFont
+            let kern = text.attribute(.kern, at: space.location, effectiveRange: nil) as? CGFloat ?? 0
+            text.addAttribute(.kern, value: kern + (font?.pointSize ?? fallbackSize) * em, range: space)
+            let next = NSMaxRange(space)
+            search = NSRange(location: next, length: string.length - next)
+        }
+    }
+}
+
+/// What the reader needs from a laid-out section, whichever engine drew
+/// it: `BookSectionLayout` (TextKit, Apple TV) or `BookWebSection`
+/// (WebKit, iPhone and iPad).
+@MainActor
+protocol BookPages: AnyObject {
+    var section: Int { get }
+    /// Screen pages; zero for a section with nothing to show.
+    var pageCount: Int { get }
+    /// The page with the `ordinal`-th match of `query` (`BookSearch`).
+    func page(ofMatch query: String, ordinal: Int) async -> Int?
+}
+
+extension UIImage {
+    /// Darker by `1 - brightness` (Dim Pictures on the Dark theme);
+    /// transparent parts stay transparent.
+    func dimmed(to brightness: Double) -> UIImage {
+        guard brightness < 1 else { return self }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            draw(at: .zero)
+            UIColor.black.withAlphaComponent(1 - brightness).setFill()
+            context.fill(CGRect(origin: .zero, size: size), blendMode: .sourceAtop)
+        }
     }
 }

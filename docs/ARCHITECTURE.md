@@ -15,7 +15,7 @@
 | `MangaCore/OPDS` | `OPDSClient` (OPDS 1.2 Atom and 2.0 JSON), `OPDSParser`, `ZipArchive` and `LocalArchiveCache` for CBZ files. See `docs/SERVERS.md`. |
 | `MangaCore/FreeLibrary` | `FreeLibraryClient`, the built-in source of public-domain Internet Archive items (IIIF) and Pepper&Carrot, read from the curated `catalog.json`. See [FREE_LIBRARY.md](FREE_LIBRARY.md). |
 | `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, latest-wins merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
-| `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Blurred / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
+| `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Not on Home / Blurred / Blurred and Locked / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
 | `MangaCore/Trackers` | AniList and MyAnimeList: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
@@ -88,7 +88,7 @@ answers, as a safety net.
 
 ## Content filters and profile PINs
 
-Content is Visible, Blurred or Hidden by genre, tag, age rating, and by
+Content is Visible, Not on Home, Blurred, Blurred and Locked or Hidden by genre, tag, age rating, and by
 whole library or category. The levels are **one set for every profile**
 on the device: `AppState.contentRules` (`ContentRules`: a `ContentFilter`
 for genres, tags and age limit, plus `categoryLevels` per server), edited
@@ -103,6 +103,27 @@ saved before the shared set existed migrates to the strictest of the
 profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
 With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
 Each profile's own import ticks (Library tab) still apply on top.
+
+Libraries and categories can be marked **Adult**
+(`ContentRules.adultCategories`, the second section in `CategoryLevelsView`),
+for adult libraries whose books carry no age rating. `ContentRules.levels(server:under:)`
+gives each Adult one the profile's age-limit level when the limit is below
+X18+, so `AppState.contentFilter(profile:server:)` hides or blurs it like an
+X18+ series. `AppState.topShelfFilter` hides every Adult library or category
+whoever is active, even a profile with no limits.
+
+Libraries and categories can also be **Not Tracked**
+(`ContentRules.untrackedCategories`, a second section in
+`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+matches a series by `memberCategoryIDs`. The section's first switch sets a
+whole server Not Tracked (`ContentRules.isServerUntracked`, kept as
+`wholeServerID` in that server's set): every series there matches, one
+whose library isn't known too. `AppModel.recordLocalProgress`
+and `startRecordingProgress` then keep only the page: no reading log, no
+read mark from finishing, no server push (so no tracker update either).
+History (`AppState.history`), the local Continue Reading, the Top Shelf's
+and the server's Continue Reading (`HomeSource.untrackedCategoryIDs`, the
+server keeps its own list) leave those series out.
 
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
@@ -606,8 +627,9 @@ hold the accessors.
   libraries/categories' styles applied. The reader menu's "Reset to Default"
   goes back to that.
 - **Right-to-left grids.** `SeriesGrid(rightToLeft:)` flips the grid's layout
-  direction (posters keep left-to-right text). `GridOrder.automatic` is right
-  to left only when the library's style is Right to Left.
+  direction (posters keep left-to-right text). Shelf Direction defaults to
+  Left to Right (`LibraryDefaults.gridOrder`); `GridOrder.automatic` (Match
+  Reading) is right to left when the library reads right to left.
 - **Poster badges.** `PosterBadges(series:)`: Kavita gets a page progress
   bar and "N pages" (its `unreadCount` is pages, too big for a badge);
   Suwayomi grids get unread chapters, a progress bar and "N chapters"; a
@@ -630,7 +652,19 @@ hold the accessors.
   `HomeMerge` interleaves each server's list without reordering it, newest
   `SeriesSummary.feedDate` first (last read / added / new chapter, set by
   the Kavita, Suwayomi, Komga and Free Library feeds), else by rank on its
-  server. "Row per Server" brings back "Recently Updated · Server" rows.
+  server. In Continue Reading a series' date is the later of the server's
+  and this profile's own last read here (`HomeSource.localReadDates`,
+  re-sorted in `HomeSource.tracked`), and the local list for a server the
+  profile doesn't sync to is dated by its reads, so the row follows when
+  you read whatever a server's clock says. Kavita's `latestReadDate` comes
+  in the server's clock time with no zone; it is read in the server's
+  own time zone, worked out from the `lastChapterAdded` /
+  `lastChapterAddedUtc` pairs in the same response (each is the server's
+  offset on its date; the first zone matching all of them, this device's
+  tried first, `KavitaClient.serverZone`), so it is right wherever the
+  device is, across daylight-saving changes too. "Row per Server" brings back "Recently Updated · Server" rows;
+  Continue Reading stays one merged row whatever it says
+  (`HomeLayout.mergesServers`, John 2026-12-08).
   Home appears whole (John 2026-12-01): `HomeLoader.each` loads every
   server in parallel, each with `HomeLoader.serverTimeout` (8 s; a server
   that misses it comes back with a connection `ServerIssue`, which puts the
@@ -638,14 +672,35 @@ hold the accessors.
   `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
-  spinner (Favorites and Up to Date wait too); a background reload keeps
-  the old rows until the new set is in. `LaunchSplash` (RootView) covers
-  the first load at launch and after a profile is picked, starting as the
-  launch screen's `LaunchBackground` color; it never stays past the
-  timeout plus 3.5 s. When "Who's reading?" comes first at launch, the
-  splash covers it while `connectAllServers()` reaches every server saved
-  on the device (all profiles', at most one server timeout), so the order
-  is splash, picker, then the picked profile's Home. UI tests get it only with `-splash`;
+  spinner (Favorites, Pick Up Again and Up to Date wait too); a background reload keeps
+  the old rows until the new set is in. A key's last rows are kept between
+  launches (`HomeRowsStore`, `AppModel.homeRows`: `Caches/HomeRows/rows.json`,
+  `HomeRowsCache`, a disposable cache, not `AppState`; up to 12 entries,
+  unreadable parts dropped). `reloadHome` first puts them in as loaded
+  (`HomeSnapshot.restore`, only when nothing shows for the key yet), so a
+  cold launch has rows, no spinner and no splash wait, and the reload then
+  replaces them in place when every server is in; a server that doesn't
+  answer keeps its saved rows. They're keyed by `AppModel.homeRowsKey`
+  (profile, and per server the client key and whether progress syncs; no
+  hash values, unlike `contentKey`), saved after each finished reload, and
+  forgotten for a server whose login changes or that is removed. A guest's
+  rows are never kept, and UI tests start empty. On Apple TV
+  `TVLaunchSplashOverlay` (RootView) covers the first load at launch and
+  after a profile is picked: the launch screen's image (`TVLaunchFrame`)
+  holds until Home is ready, then the logo motion (`LaunchSplashMark`,
+  drawn from the logo masters in code) plays once per cold launch and the
+  splash fades, naming any server that didn't answer. On
+  iPhone and iPad `LaunchMotionSplash` (App/Sources-iOS/Launch) starts as
+  the launch screen (`LaunchScreen.storyboard`: the logo motion's first
+  frame, `LaunchMark` on `LaunchBackdrop`), holds while Home loads, plays
+  the logo motion (`LaunchSplashMark`) once per cold launch and lets the
+  app in; after a profile pick it shows the finished lockup, still.
+  `SlowServersBanner` then names any server Home stopped waiting for
+  (`SlowServersNotice`). Neither stays past the timeout plus 3.5 s. When
+  "Who's reading?" comes first at launch, the splash covers it while
+  `connectAllServers()` reaches every server saved on the device (all
+  profiles', at most one server timeout), so the order is splash, picker,
+  then the picked profile's Home. UI tests get it only with `-splash`;
   `-homeServerTimeout <s>` shortens the limit. A server whose feeds fail
   only in part (one row errors, the others load) gets no `ServerIssue`;
   the failed row is left out until the next reload. `HomeLoadLog` (MangaCore,
@@ -658,9 +713,14 @@ hold the accessors.
   (`HomeLoadLogView`) shows it on every platform. On Apple TV, `GridFocusLog` (MangaCore, in memory, newest 400 entries) records each focus move in a `SeriesGrid` with the rows its lazy grid had built at that moment (`GridBuiltItems`, from each poster's appear and disappear) and each time focus leaves its posters and each gap between frames of 50 ms or more (a display link), while Settings → Diagnostics → Grid Focus (`GridFocusLogView`) is set to Record or the app runs with `-gridFocusLog`; `GridFocusRecorder` writes each entry to the system log too (category GridFocus). Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
-  (`HomeLayout.serverLabel`: on the caption's line, a tag on the cover, or
-  off; the poster's VoiceOver label always says it). UI-test flags:
-  `-homePerServer`, `-posterServerLabel onCover|off`. Shelf ids: merged
+  (`HomeLayout.serverLabel`: on the caption's line or off; a saved
+  "onCover" from before 2026-12-08 reads as the caption's line; the
+  poster's VoiceOver label always says it). See All opens a row as a grid
+  in the profile's poster size (Normal or Large) or as a list, picked with
+  the switch in its top right corner and kept in
+  `HomeLayout.seeAllLayout`; a profile whose saved poster size was List
+  gets Normal and a List See All. UI-test flags: `-homePerServer`,
+  `-posterServerLabel off`. Shelf ids: merged
   `shelf.<feed>`, per server `shelf.<server>.<feed>`.
 - **Series location.** Series detail shows "server · library" under the meta
   line (`SeriesPlacement`): Kavita's `libraryName`, Komga's library, every
@@ -669,6 +729,20 @@ hold the accessors.
   looked up in `categories()` (`MangaServer.placement(for:detail:)`).
   Long-press a Continue Reading poster to remove it; it comes back once the
   profile reads it again (`dismissedContinueReading` vs local progress).
+  Finished series leave Continue Reading too
+  (`BrowsePreferences.filterContinueReading`): the listing says every
+  chapter is read (`SeriesSummary.isFinished`: Kavita pages, Suwayomi
+  unread and chapter counts; never Komga's, which leave out books in
+  progress), counted only where the profile syncs progress to that server,
+  or the series is in Up to Date and wasn't read after it got there. A new
+  chapter brings it back. Suwayomi's Continue Reading feed skips them
+  itself so they don't take the row's places.
+- **Pick Up Again.** `AppState.pickUpAgain`: series and books with saved
+  progress last read `PickUpAgain.days` (60) or more ago, most recently
+  read first, at most 30. Finished ones (the saved listing, or Up to Date),
+  ones removed from Continue Reading and not read since, and servers or
+  libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
+  keeps what is Visible on Home. Reading one again takes it out of the row.
 - **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with
@@ -875,17 +949,25 @@ server comes back on the next merge.
 ## Favorites sorting
 
 `FavoritesSort` (key + direction) is saved per profile in
-`ProfileData.favoritesSort`. Keys: date favorited, title, latest chapter
-("Updated"), last read (local progress time), unread chapters, server.
+`ProfileData.favoritesSort`. Keys: date favorited, title, author, latest
+chapter ("Newly Updated"), added to the server ("Newly Added"), last read
+(local progress time), unread chapters, server.
 Picking the selected key again, or the direction button, flips the order.
 Missing values sort last either way; ties go by title.
 
-"Updated" and "Unread" need server data, kept on `Favorite`
-(`latestChapterAt`, `unreadChapters`, `refreshedAt`). They refresh whenever
+Newly Updated, Newly Added and Unread need server data, kept on `Favorite`
+(`latestChapterAt`, `unreadChapters`, `refreshedAt`) and its series
+(`SeriesSummary.serverAddedAt` and `latestChapterAt`, which Kavita, Suwayomi,
+Komga and Calibre listings fill in). They refresh whenever
 series detail loads (`AppModel.didLoadSeriesDetail`) and, when the Favorites
 tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
-else the newest chapter date.
+else the newest chapter date; `serverAddedDate` is Kavita's `created` or
+Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
+listed series, so Lists sort by Newly Updated and Newly Added too; a list
+sorted by either reloads its series that aren't favorites when its page
+opens, at most once an hour each (`AppModel.refreshListDates`). The
+Library sort menu uses the same two names for the server's own sorts.
 
 UI tests: `-uiTesting -demoServers -demoFavorites` seeds four favorites with
 distinct sort values and two bookmarks (`AppModel+DemoBookmarks.swift`), used
@@ -933,8 +1015,8 @@ back up.
 `MangaReaderTopShelf` (an `app-extension` target, never XcodeGen's `tv-app-extension`, whose old TVML entry point exits before loading the content provider; sources in `TopShelf/`)
 shows two sections for the active profile: Continue Reading (the same series
 as Home's Continue Reading row: local progress merged by date with the
-syncing servers' Continue Reading feeds, minus series removed from the row
-on Home) and Favorites (favorites with new chapters first, labelled
+syncing servers' Continue Reading feeds, minus finished series and series
+removed from the row on Home) and Favorites (favorites with new chapters first, labelled
 "· N new"; series already in Continue Reading aren't repeated).
 
 - **Nothing behind a PIN.** A profile with "Ask for PIN to Open" publishes
@@ -982,8 +1064,8 @@ on Home) and Favorites (favorites with new chapters first, labelled
   Favorites' new-chapter counts are `Favorite.unreadChapters` (see Favorites
   sorting), refreshed by `refreshStaleFavorites()` when the app becomes
   active and when the Favorites tab opens.
-- Items link back with `DeepLink` (`mangareader://series?…` for select,
-  `mangareader://read?…&chapter=…&page=…` for Play). `RootView.onOpenURL`
+- Items link back with `DeepLink` (`atoreader://series?…` for select,
+  `atoreader://read?…&chapter=…&page=…` for Play). `RootView.onOpenURL`
   switches to the link's profile, closes "Who's reading?", and presents
   `DeepLinkView` over the tabs.
 - Without the App Group (unsigned CI simulator builds) and in UI tests the

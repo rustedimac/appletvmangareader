@@ -28,7 +28,8 @@ final class LookupLanguageTests: XCTestCase {
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "de-CH"), "ger")
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "en"), "eng")
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "sl"), "slv")
-        XCTAssertNil(LookupLanguage.jmdictCode(for: "ko"))
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "ko-KR"), "kor")
+        XCTAssertNil(LookupLanguage.jmdictCode(for: "zh-Hans"))
     }
 
     func testTargetsHaveNoJapaneseAndNoDuplicates() {
@@ -45,6 +46,20 @@ final class LookupLanguageTests: XCTestCase {
         for key in LookupText.Key.allCases {
             XCTAssertNotNil(LookupText.table[key.rawValue], "no row for \(key)")
         }
+    }
+
+    /// The ⓘ legend's title names the colouring in use, in every panel
+    /// language (it once said JLPT level over part-of-speech rows).
+    func testWordColorTitlesNameTheirColouring() {
+        for language in LookupText.languages {
+            let text = LookupText(language)
+            let jlpt = text(.wordColorsJLPT), kinds = text(.wordColorsPartOfSpeech), plain = text(.wordColors)
+            XCTAssertTrue(jlpt.contains("JLPT"), "\(language): \(jlpt)")
+            XCTAssertFalse(kinds.contains("JLPT"), "\(language): \(kinds)")
+            XCTAssertNotEqual(kinds, plain, language)
+            XCTAssertTrue(jlpt.hasPrefix(plain) && kinds.hasPrefix(plain), "\(language): \(plain) / \(jlpt) / \(kinds)")
+        }
+        XCTAssertEqual(LookupText("ko")(.wordColorsPartOfSpeech), "단어 색: 품사")
     }
 
     func testEveryPartOfSpeechAndNoteIsTranslated() {

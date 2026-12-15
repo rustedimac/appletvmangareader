@@ -24,6 +24,9 @@ final class SQLiteDatabase {
             sqlite3_close(handle)
             throw LookupDictionaryError.sqlite(message)
         }
+        // The file is downloaded: functions named in its schema (views,
+        // triggers) never run with the app's rights.
+        try? exec("PRAGMA trusted_schema=OFF")
     }
 
     deinit { sqlite3_close(handle) }
@@ -135,10 +138,28 @@ public struct KanjiInfo: Codable, Sendable, Equatable {
     /// Japanese school grade (1–6, 8 = secondary school).
     public var grade: Int?
     public var strokes: Int?
+    /// KANJIDIC2's meanings in other languages, by ISO 639-1 code ("fr",
+    /// "es", "pt"): only for some kanji, mostly the ones taught in school.
+    public var otherMeanings: [String: [String]]?
 
-    public init(literal: String, meanings: [String], on: [String], kun: [String], grade: Int? = nil, strokes: Int? = nil) {
+    public init(literal: String, meanings: [String], on: [String], kun: [String], grade: Int? = nil, strokes: Int? = nil,
+                otherMeanings: [String: [String]]? = nil) {
         self.literal = literal; self.meanings = meanings; self.on = on; self.kun = kun
-        self.grade = grade; self.strokes = strokes
+        self.grade = grade; self.strokes = strokes; self.otherMeanings = otherMeanings
+    }
+
+    enum CodingKeys: String, CodingKey { case literal, meanings, on, kun, grade, strokes, otherMeanings = "m" }
+
+    /// Whether KANJIDIC2 has this kanji's meanings in `language` ("fr-CA" counts as "fr").
+    public func hasMeanings(in language: String) -> Bool {
+        let code = LookupLanguage.normalized(language)
+        return code == "en" || !(otherMeanings?[code] ?? []).isEmpty
+    }
+
+    /// The meanings in `language` when KANJIDIC2 has them, else English.
+    public func meanings(in language: String) -> [String] {
+        let own = otherMeanings?[LookupLanguage.normalized(language)] ?? []
+        return own.isEmpty ? meanings : own
     }
 }
 

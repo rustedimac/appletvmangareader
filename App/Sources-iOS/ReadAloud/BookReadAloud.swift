@@ -1,0 +1,517 @@
+import ActivityKit
+import AVFoundation
+import MediaPlayer
+import NaturalLanguage
+import os
+import UIKit
+import MangaCore
+
+/// Read Aloud for books on iPhone and iPad (docs/READ_ALOUD.md): speaks an
+/// EPUB sentence by sentence from where the reader stopped, with the voice
+/// and speed Look Up uses (`LookupVoices`).
+///
+/// - It reads the parsed sections (`BookProviding.bookSection`), so it keeps
+///   going with the reader closed, from On Deck, the Lock Screen and Control
+///   Center, and in the background.
+/// - While the book's reader is open it follows along: the sentence is
+///   marked on the page and the page turns with it (`followReadAloud`).
+/// - It stops at the end of the chapter, as the reader stops at its end card.
+/// - Pause and play again starts the sentence over.
+@MainActor
+@Observable
+final class BookReadAloud: ReadAloudPlaying {
+    static let shared = BookReadAloud()
+
+    /// What's being read.
+    struct Book {
+        let server: BookProviding
+        let series: SeriesSummary
+        let chapter: Chapter
+        let sectionCount: Int
+        var language: String?
+    }
+
+    /// Where reading starts in a section.
+    enum Start {
+        /// The first words on the reader's page, and which time they appear.
+        case words(String, ordinal: Int)
+        /// A share of the section's text (a saved `BookPosition`).
+        case fraction(Double)
+    }
+
+    private(set) var book: Book?
+    private(set) var speaking = false
+    /// Waiting for a section or a book to load.
+    private(set) var isLoading = false
+
+    @ObservationIgnored weak var model: AppModel?
+    /// The open book reader; it follows along when it shows this chapter.
+    @ObservationIgnored weak var reader: BookReaderSession?
+    @ObservationIgnored private var section = 0
+    @ObservationIgnored private var index = 0
+    @ObservationIgnored private var sentences: [ReadAloudSentence] = []
+    /// The section's text without spaces (`ReadAloudText`).
+    @ObservationIgnored private var text = ""
+    @ObservationIgnored private var synthesizer = AVSpeechSynthesizer()
+    @ObservationIgnored private var utterance: AVSpeechUtterance?
+    @ObservationIgnored private lazy var events = ReadAloudSpeechEvents { [weak self] utterance in
+        guard let self, utterance === self.utterance else { return }
+        self.next()
+    }
+    /// The saved place when reading paused: if it's still the saved place
+    /// on play, reading picks up at the same sentence, else at the place.
+    @ObservationIgnored private var pausedAt: BookPosition?
+    @ObservationIgnored private var lastRecordedSection: Int?
+    @ObservationIgnored private var remoteReady = false
+    /// Bumped by every start and pause, so a load that finishes after
+    /// either doesn't start speaking.
+    @ObservationIgnored private var run = 0
+    @ObservationIgnored private var lastBack: Date?
+
+    /// iPhone/iPad app start: Read Aloud plugs into On Deck.
+    static func install(model: AppModel) {
+        // Left from a run that ended without stopping (the app was closed).
+        if shared.book == nil {
+            for activity in Activity<ReadAloudActivityAttributes>.activities {
+                Task { await activity.end(nil, dismissalPolicy: .immediate) }
+            }
+        }
+        shared.model = model
+        if ReadAloudSlot.shared.player == nil { ReadAloudSlot.shared.player = shared }
+    }
+
+    func isPlaying(chapter: Chapter, series: SeriesRef) -> Bool {
+        (speaking || isLoading) && book?.chapter.id == chapter.id && book?.series.ref == series
+    }
+
+    /// How far through the chapter, 0...1 (Now Playing, the Live Activity).
+    var progress: Double {
+        guard let book, book.sectionCount > 0, sentences.indices.contains(index) else { return 0 }
+        return (Double(section) + ReadAloudText.fraction(of: sentences[index], in: text)) / Double(book.sectionCount)
+    }
+
+    // MARK: Starting
+
+    /// The reader's speaker button: reads from the page in view.
+    func play(from reader: BookReaderSession) {
+        self.reader = reader
+        model = model ?? reader.model
+        let book = Book(server: reader.server, series: reader.series, chapter: reader.chapter,
+                        sectionCount: reader.sectionCount, language: reader.speechLanguage)
+        if resumes(book.chapter) { return speak() }
+        Task {
+            let start = await reader.readAloudStart()
+            await begin(book, section: start.section, start: start.start)
+        }
+    }
+
+    /// Starts again where it paused, if nobody moved the saved place since.
+    private func resumes(_ chapter: Chapter) -> Bool {
+        guard let book, book.chapter.id == chapter.id, let pausedAt, sentences.indices.contains(index),
+              let saved = savedPosition(book.chapter) else { return false }
+        return saved.section == pausedAt.section && abs(saved.fraction - pausedAt.fraction) < 0.0001
+    }
+
+    private func savedPosition(_ chapter: Chapter) -> BookPosition? {
+        guard let model else { return nil }
+        return model.bookPositionStore.position(profile: model.activeProfile.id, chapter: chapter)
+    }
+
+    private func begin(_ book: Book, section: Int, start: Start) async {
+        stopSpeaking()
+        reader?.clearReadAloud()
+        self.book = book
+        pausedAt = nil
+        lastRecordedSection = section
+        run += 1
+        let mine = run
+        isLoading = true
+        defer { if mine == run { isLoading = false } }
+        let loaded = await load(section: section)
+        guard mine == run, loaded else { return }
+        switch start {
+        case .words(let words, let ordinal):
+            index = ReadAloudText.offset(of: words, ordinal: ordinal, in: text)
+                .map { ReadAloudText.index(at: $0, in: sentences) } ?? 0
+        case .fraction(let fraction):
+            index = ReadAloudText.index(atFraction: fraction, in: sentences, text: text)
+        }
+        speak()
+    }
+
+    /// The section's sentences, or the next one with any text. False past
+    /// the chapter's last section, or when the section won't load.
+    private func load(section first: Int) async -> Bool {
+        guard let book else { return false }
+        var n = first
+        while n < book.sectionCount {
+            guard let parsed = try? await book.server.bookSection(n, of: book.chapter),
+                  self.book?.chapter.id == book.chapter.id else { return false }
+            let blocks = parsed.blocks.compactMap { block -> String? in
+                switch block {
+                case .image, .rule, .media: return nil
+                default: return block.plainText
+                }
+            }
+            if self.book?.language == nil {
+                self.book?.language = (parsed.language ?? BookScript.detect(in: parsed.sampleText())?.languageTag) ?? "en"
+            }
+            let found = ReadAloudText.sentences(in: blocks, split: Self.splitter(self.book?.language))
+            if !found.sentences.isEmpty {
+                section = n
+                sentences = found.sentences
+                text = found.text
+                index = 0
+                return true
+            }
+            n += 1
+        }
+        return false
+    }
+
+    private static func splitter(_ language: String?) -> (String) -> [String] {
+        { text in
+            let tokenizer = NLTokenizer(unit: .sentence)
+            tokenizer.string = text
+            if let language { tokenizer.setLanguage(NLLanguage(rawValue: language)) }
+            return tokenizer.tokens(for: text.startIndex..<text.endIndex).map { String(text[$0]) }
+        }
+    }
+
+    // MARK: Speaking
+
+    private func speak() {
+        guard let book, sentences.indices.contains(index) else { return }
+        stopSpeaking()
+        activateAudio()
+        let utterance = AVSpeechUtterance(string: sentences[index].text)
+        utterance.voice = LookupVoices.voice(for: book.language ?? "en")
+        utterance.rate = LookupVoices.rate
+        self.utterance = utterance
+        synthesizer.delegate = events
+        synthesizer.speak(utterance)
+        speaking = true
+        pausedAt = nil
+        follow()
+        updateNowPlaying()
+    }
+
+    private func next() {
+        utterance = nil
+        if index + 1 < sentences.count {
+            index += 1
+            return speak()
+        }
+        let following = section + 1
+        let mine = run
+        isLoading = true
+        Task {
+            defer { if mine == run { isLoading = false } }
+            let loaded = await load(section: following)
+            guard mine == run else { return }
+            if loaded {
+                save()
+                speak()
+            } else {
+                finish()
+            }
+        }
+    }
+
+    /// The chapter ended (or couldn't load): reading stops there.
+    private func finish() {
+        speaking = false
+        utterance = nil
+        if let book, reader?.chapter.id == book.chapter.id {
+            reader?.readAloudReachedEnd()
+        } else if let book, !sentences.isEmpty {
+            index = sentences.count - 1
+            save(completed: section + 1 >= book.sectionCount)
+        }
+        pausedAt = nil
+        releaseAudio()
+        endActivity()
+        updateNowPlaying()
+    }
+
+    /// Stops the sentence and swaps in a fresh synthesizer: one stopped
+    /// mid-sentence can drop the next utterance it's given.
+    private func stopSpeaking() {
+        guard utterance != nil else { return }
+        utterance = nil
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer = AVSpeechSynthesizer()
+    }
+
+    // MARK: ReadAloudPlaying (On Deck)
+
+    func canReadAloud(_ entry: OnDeckEntry) -> Bool {
+        guard let model else { return false }
+        return entry.isEPUB && !model.asksPIN(toOpen: entry.summary)
+    }
+
+    func isPlaying(_ entry: OnDeckEntry) -> Bool {
+        (speaking || isLoading) && book?.series.ref == entry.series && book?.chapter.id == entry.chapterID
+    }
+
+    /// On Deck's play: the book on deck from its saved place.
+    func play(_ entry: OnDeckEntry) {
+        if let book, book.series.ref == entry.series, resumes(book.chapter) { return speak() }
+        guard let model, let server = model.client(for: entry.series) as? BookProviding else { return }
+        run += 1
+        let mine = run
+        isLoading = true
+        Task {
+            defer { if mine == run { isLoading = false } }
+            guard let detail = try? await model.seriesDetail(entry.series),
+                  let chapter = detail.chapters.first(where: { $0.id == entry.chapterID }),
+                  let manifest = try? await server.bookManifest(for: chapter), manifest.sectionCount > 0,
+                  mine == run else { return }
+            let saved = BookPositionStore.resume(chapter: chapter, saved: savedPosition(chapter),
+                                                 sectionCount: manifest.sectionCount)
+            let book = Book(server: server, series: entry.summary, chapter: chapter,
+                            sectionCount: manifest.sectionCount, language: manifest.language)
+            await begin(book, section: saved.section, start: .fraction(saved.fraction))
+        }
+    }
+
+    func pause() {
+        guard book != nil else { return }
+        run += 1
+        isLoading = false
+        stopSpeaking()
+        speaking = false
+        if let reader, reader.chapter.id == book?.chapter.id {
+            reader.flushProgress()
+        } else {
+            save()
+        }
+        pausedAt = book.flatMap { savedPosition($0.chapter) }
+        releaseAudio()
+        updateNowPlaying()
+    }
+
+    func restartSentence(_ entry: OnDeckEntry) {
+        isPlaying(entry) || resumes(entry) ? speak() : play(entry)
+    }
+
+    func previousSentence(_ entry: OnDeckEntry) {
+        guard isPlaying(entry) || resumes(entry) else { return play(entry) }
+        index = max(0, index - 1)
+        speak()
+    }
+
+    /// The Live Activity's play button.
+    func togglePlayPause() {
+        if speaking { pause() } else { _ = resume() }
+    }
+
+    /// Back, as On Deck's (`ReadAloudBackRule`): the sentence again, or
+    /// pressed again within the window, the one before.
+    func back() {
+        guard book != nil, !sentences.isEmpty else { return }
+        let now = Date()
+        if ReadAloudBackRule.action(lastPress: lastBack, now: now) == .previousSentence {
+            index = max(0, index - 1)
+        }
+        lastBack = now
+        speak()
+    }
+
+    func nextSentence() {
+        guard book != nil, !sentences.isEmpty else { return }
+        stopSpeaking()
+        next()
+    }
+
+    private func resumes(_ entry: OnDeckEntry) -> Bool {
+        guard let book, book.series.ref == entry.series, book.chapter.id == entry.chapterID else { return false }
+        return resumes(book.chapter)
+    }
+
+    // MARK: Following the reader
+
+    private func follow() {
+        guard let reader, let book, reader.chapter.id == book.chapter.id, reader.series.ref == book.series.ref
+        else { return }
+        let sentence = sentences[index]
+        reader.followReadAloud(section: section, words: ReadAloudText.compact(sentence.text),
+                               ordinal: ReadAloudText.ordinal(of: sentence, in: text))
+    }
+
+    /// The reader closed: reading goes on without it.
+    func readerClosed(_ session: BookReaderSession) {
+        if reader === session { reader = nil }
+    }
+
+    // MARK: Saving the place
+
+    /// With the reader closed, Read Aloud keeps the book's place itself:
+    /// on this device every pause and section, on the server each section
+    /// (as the reader does).
+    private func save(completed: Bool = false) {
+        guard let book, let model, sentences.indices.contains(index),
+              reader?.chapter.id != book.chapter.id else { return }
+        let fraction = completed ? 1 : ReadAloudText.fraction(of: sentences[index], in: text)
+        model.bookPositionStore.setPosition(BookPosition(section: section, fraction: fraction),
+                                            profile: model.activeProfile.id, chapter: book.chapter)
+        guard lastRecordedSection != section || completed else { return }
+        lastRecordedSection = section
+        _ = model.startRecordingProgress(chapter: book.chapter, series: book.series, page: section, completed: completed)
+    }
+
+    // MARK: Lock Screen, Control Center, headphones
+
+    private func activateAudio() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .spokenAudio)
+        try? session.setActive(true)
+        guard !remoteReady else { return }
+        remoteReady = true
+        // shortcut: the player lives as long as the app, so these targets
+        // and observers are never removed.
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { _ in
+            MainActor.assumeIsolated { BookReadAloud.shared.resume() }
+        }
+        center.pauseCommand.addTarget { _ in
+            MainActor.assumeIsolated { BookReadAloud.shared.pause() }
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { _ in
+            MainActor.assumeIsolated {
+                let player = BookReadAloud.shared
+                if player.speaking { player.pause(); return .success }
+                return player.resume()
+            }
+        }
+        center.nextTrackCommand.addTarget { _ in
+            MainActor.assumeIsolated { BookReadAloud.shared.nextSentence() }
+            return .success
+        }
+        center.previousTrackCommand.addTarget { _ in
+            MainActor.assumeIsolated { BookReadAloud.shared.back() }
+            return .success
+        }
+        // Taking headphones out pauses (Apple's rule for spoken audio).
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil,
+                                               queue: .main) { note in
+            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
+                .flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
+            guard reason == .oldDeviceUnavailable else { return }
+            MainActor.assumeIsolated { BookReadAloud.shared.pause() }
+        }
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                               queue: .main) { note in
+            let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                .flatMap { AVAudioSession.InterruptionType(rawValue: $0) }
+            guard type == .began else { return }
+            MainActor.assumeIsolated { BookReadAloud.shared.pause() }
+        }
+    }
+
+    /// Back to the app's quiet session, so audio Read Aloud interrupted
+    /// (a podcast, Music) carries on.
+    private func releaseAudio() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        AudioSessionSetup.configure()
+    }
+
+    /// Play from the Lock Screen: the sentence it paused on.
+    private func resume() -> MPRemoteCommandHandlerStatus {
+        guard book != nil, sentences.indices.contains(index) else { return .noActionableNowPlayingItem }
+        speak()
+        return .success
+    }
+
+    @ObservationIgnored private var artwork: (url: URL, image: MPMediaItemArtwork)?
+
+    private func updateNowPlaying() {
+        guard let book else {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            return
+        }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: title(book),
+            MPMediaItemPropertyAlbumTitle: book.series.title,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyPlaybackRate: speaking ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyPlaybackProgress: progress,
+        ]
+        if let artwork, artwork.url == book.series.coverURL { info[MPMediaItemPropertyArtwork] = artwork.image }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = speaking ? .playing : .paused
+        loadArtwork(book)
+        updateActivity(book)
+    }
+
+    /// The chapter, or the book's own chapter while its reader is open.
+    private func title(_ book: Book) -> String {
+        reader?.chapter.id == book.chapter.id ? (reader?.currentTOCEntry?.title ?? book.chapter.title) : book.chapter.title
+    }
+
+    // MARK: Live Activity (Lock Screen, Dynamic Island)
+
+    @ObservationIgnored private var activity: Activity<ReadAloudActivityAttributes>?
+    @ObservationIgnored private var shownState: ReadAloudActivityAttributes.ContentState?
+
+    /// Starts the Live Activity when reading starts, updates it when the
+    /// percent, title or play state changes, and ends it with the chapter or
+    /// for a new book (`GatedFeature.readAloudLiveActivity`).
+    private func updateActivity(_ book: Book) {
+        guard AppFeatureAccess.current.isUnlocked(.readAloudLiveActivity) else { return }
+        let state = ReadAloudActivityAttributes.ContentState(title: title(book), progress: (progress * 100).rounded() / 100,
+                                                             isPlaying: speaking)
+        if activity?.attributes.chapterID != book.chapter.id { endActivity() }
+        if activity == nil {
+            guard speaking, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+            let attributes = ReadAloudActivityAttributes(seriesTitle: book.series.title, chapterID: book.chapter.id)
+            do {
+                activity = try Activity.request(attributes: attributes, content: .init(state: state, staleDate: nil))
+            } catch {
+                Logger(subsystem: "com.rustedimac.MangaReader", category: "ReadAloud")
+                    .error("Live Activity didn't start: \(error.localizedDescription, privacy: .public)")
+            }
+            shownState = state
+            return
+        }
+        guard let activity, state != shownState else { return }
+        shownState = state
+        Task { await activity.update(.init(state: state, staleDate: nil)) }
+    }
+
+    /// The chapter ended, or another one starts: its card goes.
+    private func endActivity() {
+        guard let current = activity else { return }
+        activity = nil
+        shownState = nil
+        Task { await current.end(nil, dismissalPolicy: .immediate) }
+    }
+
+    private func loadArtwork(_ book: Book) {
+        guard let url = book.series.coverURL, artwork?.url != url else { return }
+        Task {
+            guard let loaded = try? await ImagePipeline.shared.load(url, server: book.server,
+                                                                    targetSize: CGSize(width: 600, height: 600),
+                                                                    scaling: .fit) else { return }
+            let image = UIImage(cgImage: loaded.cgImage)
+            artwork = (url, MPMediaItemArtwork(boundsSize: image.size) { _ in image })
+            updateNowPlaying()
+        }
+    }
+}
+
+/// Tells Read Aloud when a sentence ends; a stopped one doesn't count
+/// (it isn't the current utterance any more).
+private final class ReadAloudSpeechEvents: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+    private let finished: @MainActor (AVSpeechUtterance) -> Void
+
+    init(finished: @escaping @MainActor (AVSpeechUtterance) -> Void) {
+        self.finished = finished
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        nonisolated(unsafe) let utterance = utterance
+        Task { @MainActor in self.finished(utterance) }
+    }
+}

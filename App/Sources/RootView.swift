@@ -16,6 +16,12 @@ struct RootView: View {
     @State private var splashPending = LaunchSplashPolicy.isEnabled
     /// Restarts the splash's time limit.
     @State private var splashRound = 0
+    #if os(iOS)
+    /// iPhone and iPad: the launch motion (`LaunchMotionSplash`) is up from
+    /// launch until it has played once. Never again in this run, so a
+    /// return from the background doesn't replay it.
+    @State private var launchMotionPending = LaunchSplashPolicy.isEnabled
+    #endif
     /// At launch, when "Who's reading?" comes first: the splash stays up
     /// while every server is reached, whichever profile is picked next
     /// (John 2026-12-08: splash first, then the picker). Then the picked
@@ -26,12 +32,32 @@ struct RootView: View {
     var body: some View {
         content
             .overlay {
+                #if os(tvOS)
+                // Plays on every cold launch once Home is ready, then
+                // names any server that didn't answer.
+                TVLaunchSplashOverlay(waiting: showsSplash, unreachableServers: { unreachableServerNames })
+                #elseif os(iOS)
+                if launchMotionPending {
+                    // Holds the launch screen's picture while Home loads
+                    // (or gives up), then plays.
+                    LaunchMotionSplash(ready: !showsSplash) { finishLaunchMotion() }
+                        .transition(.opacity)
+                } else if showsSplash {
+                    // After a profile is picked: the finished lockup, still.
+                    LaunchMotionSplash(mode: .mask)
+                        .transition(.opacity)
+                }
+                #else
                 if showsSplash {
                     LaunchSplash()
                         .transition(.opacity)
                 }
+                #endif
             }
             .animation(.easeOut(duration: 0.3), value: showsSplash)
+            #if os(iOS)
+            .animation(.easeOut(duration: 0.3), value: launchMotionPending)
+            #endif
             .onChange(of: homeReady, initial: true) { _, ready in
                 if ready { splashPending = false }
             }
@@ -51,13 +77,20 @@ struct RootView: View {
             }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    #if os(iOS)
+                    // The tabs' Undo notice sits under this cover: a linked
+                    // series page (a link, Siri) needs its own to undo Mark
+                    // Series or Volume as Unread.
+                    .undoBar()
+                    #endif
                     #if os(tvOS)
                     // tvOS gives a full-screen cover no background of its
                     // own, so the screen that was open (a series page, the
                     // tab bar) showed through the linked series page
-                    // (John, 2026-12-06). The tvOS app is dark only, and
-                    // iPhone and iPad covers already draw their background.
-                    .background(Color.black.ignoresSafeArea())
+                    // (John, 2026-12-06). It draws the app's own ground, so
+                    // Light keeps dark text on a light page. iPhone and iPad
+                    // covers already draw their background.
+                    .tvCoverGround()
                     #endif
             }
             .onOpenURL { url in
@@ -156,6 +189,37 @@ struct RootView: View {
         (splashPending && showsMainTabs && !homeReady) || (launchConnecting && model.isPickingProfile)
     }
 
+    #if os(tvOS)
+    /// The servers whose Home load didn't answer (a connection problem or
+    /// past `HomeLoader.serverTimeout`), for the notice after the splash.
+    /// A cut-off request says nothing about the server, so it isn't named.
+    private var unreachableServerNames: [String] {
+        guard showsMainTabs, tab == "home" else { return [] }
+        let key = model.contentKey
+        let sections = model.home.sections(for: key)
+        let loaded = model.home.isLoaded(key)
+        return model.servers.filter { server in
+            guard let issue = sections.first(where: { $0.id == server.id })?.issue else {
+                // Still nothing at the time limit: it didn't answer.
+                return !loaded
+            }
+            return issue.kind == .connection && !issue.interrupted
+        }
+        .map(\.name)
+    }
+    #endif
+
+    #if os(iOS)
+    /// The launch motion has played: the app comes in, with a note naming
+    /// any server Home stopped waiting for (John 2026-12-07).
+    private func finishLaunchMotion() {
+        launchMotionPending = false
+        guard showsMainTabs else { return }
+        // Shown above Home's tab bar (`IOSMainTabs`).
+        SlowServersNote.shared.names = SlowServersNotice.servers(in: model.home.sections(for: model.contentKey)).map(\.name)
+    }
+    #endif
+
     @ViewBuilder
     private var content: some View {
         if model.isPickingProfile {
@@ -169,6 +233,9 @@ struct RootView: View {
             mainTabs
                 .environment(navigationReset)
                 .onChange(of: tab) { old, new in navigationReset.tabChanged(from: old, to: new) }
+                // Apple TV: Play/Pause on a poster opens the reader over
+                // the screen it's on (docs/CONTROLS.md).
+                .playSeriesHost()
                 // Rebuild every tab for the newly picked profile.
                 .id(model.activeProfile.id)
                 // Which series the filter hides and blurs, for lists built
@@ -219,6 +286,11 @@ struct RootView: View {
             }
             // Library is the second tab.
             .background(TVTabBadge(index: 1, value: model.serversWithIssues.isEmpty ? nil : "!"))
+            // The ato。 mark beside the tab bar, on Home only.
+            .background(TVTabMark(shown: tab == "home"))
+            // Menu leaves the app only from Home in the tab bar; anywhere
+            // else that would leave, it goes to Home (`ExitOnlyFromHome`).
+            .background(ExitOnlyFromHome(isHome: tab == "home", goHome: { tab = "home" }))
     }
     #endif
 }

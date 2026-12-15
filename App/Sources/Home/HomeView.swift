@@ -4,10 +4,12 @@ import MangaCore
 /// Home rows in the profile's order (`HomeLayout`): Continue Reading,
 /// Favorites, Recently Updated, Newly Added and Up to Date by default.
 /// Server feeds are merged into one row each across servers (`HomeMerge`),
-/// or get one row per server if the profile picked that. Home appears
+/// or get one row per server if the profile picked that (Recently Updated
+/// and Newly Added only: Continue Reading is always one row). Home appears
 /// whole: every server is loaded (each gets a few seconds,
 /// `HomeLoader.serverTimeout`) before any row shows, and the splash
-/// (`LaunchSplash`) covers the first load. Rows can be reordered or
+/// (`LaunchSplash`) covers the first load. After a relaunch the rows saved
+/// last time show at once and are replaced in place (`HomeRowsStore`). Rows can be reordered or
 /// hidden in "Customize Home", and long-pressing a Continue Reading poster
 /// removes it from that row. Continue Reading is a row of posters, or of
 /// cards with the chapter, the pages left and Resume
@@ -15,10 +17,12 @@ import MangaCore
 /// more series than it shows has See All, which opens the row as a
 /// full-screen grid (`HomeRowGridView`): on its header on iPhone and iPad,
 /// as a poster-shaped tile after the 15th poster on Apple TV
-/// (`HomeRowCap`).
+/// (`HomeRowCap`). Apple TV builds every row at once (`HomeRowStack`).
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    /// The iPad menu's page-end room (0 without the menu).
+    @Environment(\.ipadTabMenuClearance) private var menuClearance
     @State private var path = NavigationPath()
     /// The reader a Continue Reading card's Resume opened.
     @State private var reader: ReaderRoute?
@@ -35,12 +39,12 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                HomeRowStack {
                     content
                     #if os(tvOS)
                     // Not while the rows load: as the only thing on Home it
                     // took focus (after switching profiles), then the rows
-                    // pushed it out of the lazy stack and focus was left on
+                    // pushed it off the screen and focus was left on
                     // nothing (John, 2026-12-08). With it gone focus stays
                     // in the tab bar, and Down reaches the first poster.
                     if !isLoading {
@@ -54,12 +58,15 @@ struct HomeView: View {
                     }
                     #endif
                 }
-                .padding(.bottom, 60)
+                // The iPad menu's page-end room already holds the end clear
+                // of the menu (`IPadShell.pageEndRoom`); 60 pt more left
+                // 96 pt of air above it, against 24 pt on Settings.
+                .padding(.bottom, menuClearance > 0 ? 0 : 60)
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
             }
             .screenMargins()
-            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
                     Label("Customize Home", panelImage: "rectangle.grid.1x2")
@@ -123,7 +130,9 @@ struct HomeView: View {
         false
         #endif
     }
-    private var mergesServers: Bool { model.homeServerRows == .merged }
+    /// Whether `kind`'s row merges every server's series: always for
+    /// Continue Reading, else Customize Home's Server Rows.
+    private func mergesServers(_ kind: HomeRowKind) -> Bool { model.homeLayout.mergesServers(kind) }
     /// Rows loaded for the current servers, libraries and profile. Rows
     /// from before a change in Settings aren't shown while the new ones
     /// load, so Home never mixes in a removed server or unticked library.
@@ -174,11 +183,20 @@ struct HomeView: View {
     private func rows(for kind: HomeRowKind) -> some View {
         switch kind {
         case .favorites:
-            // Blurred favorites stay in the Favorites tab, not on Home.
-            let favorites = model.favorites.map(\.series).filter { !model.isBlurred($0) }
+            // Only Visible favorites: the rest stay in the Favorites tab.
+            let favorites = model.favorites.map(\.series).filter { model.showsOnHome($0) }
             if !favorites.isEmpty {
                 let row = HomeRowCap.shelf(favorites, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "favorites", showsServer: isMultiServer,
+                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                    // Every poster here is a favorite: no heart.
+                    .environment(\.hidesFavoriteMark, true)
+            }
+        case .pickUpAgain:
+            let waiting = model.pickUpAgainSeries
+            if !waiting.isEmpty {
+                let row = HomeRowCap.shelf(waiting, hasMore: false, limit: rowLimit)
+                SeriesShelf(title: kind.title, series: row.shown, identifier: "pickUpAgain", showsServer: isMultiServer,
                             showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .caughtUp:
@@ -189,7 +207,7 @@ struct HomeView: View {
                             showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .continueReading, .recentlyUpdated, .newlyAdded:
-            if let feed = kind.feed, mergesServers {
+            if let feed = kind.feed, mergesServers(kind) {
                 let merged = HomeMerge.merge(currentSections.map { series(feed, in: $0) })
                 if !merged.isEmpty {
                     let row = HomeRowCap.shelf(merged, hasMore: currentSections.contains { hasMore(feed, in: $0) },
@@ -197,6 +215,12 @@ struct HomeView: View {
                     let onSeeAll = seeAll(kind, title: kind.title, if: row.seeAll)
                     if showsCards(feed) {
                         continueCards(title: kind.title, series: row.shown, identifier: feed.rawValue, onSeeAll: onSeeAll)
+                    } else if Platform.isTV, feed == .continueReading, let first = row.shown.first {
+                        // Apple TV: the first entry as the wide card, the
+                        // rest as posters (look job 12).
+                        SeriesShelf(title: kind.title, series: Array(row.shown.dropFirst()), identifier: feed.rawValue,
+                                    showsServer: isMultiServer, showsPlace: true, onRemove: removeFromContinueReading,
+                                    onSeeAll: onSeeAll, lead: AnyView(leadCard(first)))
                     } else {
                         SeriesShelf(title: kind.title, series: row.shown, identifier: feed.rawValue,
                                     showsServer: isMultiServer, showsPlace: true,
@@ -239,9 +263,24 @@ struct HomeView: View {
         feed == .continueReading && model.continueReadingStyle == .card
     }
 
+    /// Apple TV Home's first Continue Reading entry, as a card whose cover
+    /// lines up with the posters beside it.
+    private func leadCard(_ series: SeriesSummary) -> some View {
+        ContinueReadingCard(series: series, width: ContinueCardMetrics.tvWidth, showsServer: isMultiServer,
+                            onRemove: { removeFromContinueReading(series) },
+                            onOpenSeries: { path.append(series) },
+                            onResume: { route in
+                                lastRead = route.series.ref
+                                reader = route
+                            })
+            .padding(.top, -ContinueCardMetrics.padding)
+    }
+
     private func continueCards(title: String, series: [SeriesSummary], identifier: String,
                                onSeeAll: (() -> Void)?) -> some View {
-        ContinueReadingCards(title: title, series: series, identifier: identifier, showsServer: isMultiServer && mergesServers,
+        // Continue Reading is always one row for every server, so cards
+        // name their server whenever there is more than one.
+        ContinueReadingCards(title: title, series: series, identifier: identifier, showsServer: isMultiServer,
                              onRemove: removeFromContinueReading,
                              onOpenSeries: { path.append($0) },
                              onResume: { route in
@@ -276,6 +315,7 @@ struct HomeView: View {
         model.homeLayout.visibleRows.contains { kind in
             switch kind {
             case .favorites: return !model.favorites.isEmpty
+            case .pickUpAgain: return !model.pickUpAgainSeries.isEmpty
             case .caughtUp: return !model.caughtUpSeries.isEmpty
             case .continueReading, .recentlyUpdated, .newlyAdded:
                 guard let feed = kind.feed else { return false }
@@ -308,4 +348,22 @@ private struct HomePollKey: Hashable {
     var contentKey: String
     var isActive: Bool
     var isAtRoot: Bool
+}
+
+/// Home's rows, top to bottom. Apple TV builds every row at once in a
+/// plain stack: after a slow first load, a lazy stack built only the rows
+/// that fit on screen and never the ones below, so Down from the second
+/// row reached nothing, and the rest showed up only at the next reload
+/// (John, 2026-12-09). Home has about five rows, and each row's posters
+/// stay lazy (`SeriesShelf`). iPhone and iPad keep the lazy stack.
+private struct HomeRowStack<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        #if os(tvOS)
+        VStack(alignment: .leading, spacing: 40) { content }
+        #else
+        LazyVStack(alignment: .leading, spacing: Space.xl) { content }
+        #endif
+    }
 }

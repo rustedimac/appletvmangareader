@@ -1,0 +1,566 @@
+import UIKit
+import WebKit
+import MangaCore
+
+/// One section of a book drawn by WebKit: the page's own XHTML with its
+/// stylesheets, fonts, pictures, ruby, tables, SVG and MathML, cut into
+/// screen pages with CSS columns. iPhone and iPad read books this way
+/// (docs/BOOKS-AND-PDF.md, "Book engine"); Apple TV has no WebKit and
+/// uses `BookSectionLayout`.
+///
+/// - The book's scripts never run. The app's own script (in its own
+///   content world) sets the page style and measures the pages.
+/// - Everything the page loads comes through `BookWebResources`; web
+///   addresses are blocked (`BookWebRules`) and links don't navigate.
+/// - The reader's settings win over the book's styles where they must
+///   (text size, line spacing, colours, margins), as `!important` rules.
+///   The book keeps its fonts, ruby, emphasis, tables and pictures.
+/// - A screen page is one viewport wide: turning sets the scroll position.
+@MainActor
+final class BookWebSection: NSObject, BookPages {
+    let section: Int
+    let webView: WKWebView
+    let resources: BookWebResources
+    private(set) var pageCount = 0
+    private(set) var viewport: CGSize = .zero
+    /// The settings the pages were last cut for.
+    private(set) var settings: BookSettings?
+    /// The script the fonts were picked for.
+    private(set) var script: BookScript?
+    /// The start of the page's text, for telling its script.
+    private(set) var sampleText = ""
+    /// Screen page of each element `id` (TOC and link targets).
+    private var anchorPages: [String: Int] = [:]
+    /// Screen page of each picture, by `BookWebResources.key`.
+    private var imagePages: [String: Int] = [:]
+    /// The pictures on the page in view, where they are on screen
+    /// (`BookWebPicture`); measured each time a page is shown.
+    private(set) var pictures: [BookWebPicture] = []
+    /// The links on the page in view (`BookWebLink`), measured with it.
+    private(set) var links: [BookWebLink] = []
+    private var loaded: CheckedContinuation<Void, Error>?
+    /// This page's navigation; a reused web view may still report on the
+    /// one before it.
+    private var navigation: WKNavigation?
+    /// Called when WebKit's page process ends after the page loaded (iOS
+    /// may end it while the app is in the background), so the reader can
+    /// load the page again instead of showing a blank one.
+    var onProcessEnded: ((BookWebSection) -> Void)?
+    #if DEBUG
+    private var backgroundKill: NSObjectProtocol?
+    #endif
+
+    /// A web view from `BookWebPool`, its loader pointed at `origin`.
+    init(section: Int, entry: BookWebPool.Entry, origin: BookWebResources.Origin, background: UIColor) {
+        self.section = section
+        self.resources = entry.resources
+        webView = entry.webView
+        super.init()
+        resources.origin = origin
+        webView.navigationDelegate = self
+        webView.backgroundColor = background
+        webView.scrollView.backgroundColor = background
+        webView.scrollView.setContentOffset(.zero, animated: false)
+        #if DEBUG
+        // `BookWebProcessUITests`: ends the page process when the app goes
+        // to the background, as iOS may do to save memory.
+        if ProcessInfo.processInfo.arguments.contains("-bookWebKillInBackground") {
+            backgroundKill = NotificationCenter.default.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+            ) { [weak webView] _ in
+                MainActor.assumeIsolated {
+                    let kill = NSSelectorFromString("_killWebContentProcess")
+                    if let webView, webView.superview != nil, webView.responds(to: kill) { webView.perform(kill) }
+                }
+            }
+        }
+        #endif
+    }
+
+    // MARK: Loading and layout
+
+    /// Loads the document and cuts it into pages for this screen size.
+    func load(_ document: BookDocument, settings: BookSettings, script: BookScript, viewport: CGSize) async throws {
+        self.viewport = viewport
+        webView.frame = CGRect(origin: .zero, size: viewport)
+        switch document.source {
+        case .file(let url, _):
+            guard let address = resources.address(of: url) else { throw MangaError.notFound }
+            resources.htmlPage = nil
+            try await open { $0.load(URLRequest(url: address)) }
+            // A chapter that isn't well-formed XHTML (a bare `&nbsp;`, an
+            // unclosed `<br>`) stops at WebKit's error box; read as HTML it
+            // shows in full, as the native renderer showed it.
+            let broken = try? await webView.callAsyncJavaScript("return !!document.querySelector('parsererror')",
+                                                               in: nil, contentWorld: .defaultClient) as? Bool
+            if broken == true {
+                resources.htmlPage = address
+                try await open { $0.load(URLRequest(url: address)) }
+            }
+        case .html(let html, let base):
+            let address = resources.address(of: base)
+            try await open { $0.loadHTMLString(BookWebResources.withoutLookAheads(html), baseURL: address) }
+        }
+        BookOpenTiming.mark("loaded")
+        await layout(settings: settings, script: script, viewport: viewport)
+        BookOpenTiming.mark("measured")
+    }
+
+    /// Starts a navigation and waits for it to finish.
+    private func open(_ start: (WKWebView) -> WKNavigation?) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            loaded = continuation
+            navigation = start(webView)
+        }
+    }
+
+    /// The reader is done with this page before it finished loading: the
+    /// load ends instead of waiting for a web view that went back to the
+    /// pool (`BookWebPool.give`).
+    func cancel() {
+        loaded?.resume(throwing: CancellationError())
+        loaded = nil
+    }
+
+    /// Applies the reader's style for `settings` and measures the pages.
+    func layout(settings: BookSettings, script: BookScript, viewport: CGSize) async {
+        self.viewport = viewport
+        self.settings = settings
+        self.script = script
+        webView.frame = CGRect(origin: .zero, size: viewport)
+        webView.backgroundColor = settings.theme.backgroundColor
+        webView.scrollView.backgroundColor = settings.theme.backgroundColor
+        let result = try? await webView.callAsyncJavaScript(Self.layoutScript, arguments: [
+            "css": Self.css(settings, script: script, viewport: viewport),
+            "width": Double(viewport.width),
+            "lang": script.languageTag,
+        ], in: nil, contentWorld: .defaultClient)
+        let info = result as? [String: Any] ?? [:]
+        let width = (info["width"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? viewport.width
+        let empty = (info["empty"] as? NSNumber)?.boolValue ?? false
+        pageCount = empty ? 0 : max(1, Int((width / max(1, viewport.width) - 0.01).rounded(.up)))
+        anchorPages = (info["anchors"] as? [String: NSNumber])?.mapValues(\.intValue) ?? [:]
+        var pictures: [String: Int] = [:]
+        for case (let src, let page as NSNumber) in (info["images"] as? [String: Any]) ?? [:] {
+            if let url = URL(string: src) { pictures[BookWebResources.key(url)] = page.intValue }
+        }
+        imagePages = pictures
+        sampleText = info["sample"] as? String ?? ""
+    }
+
+    // MARK: BookPages
+
+    func page(forAnchor anchor: String) -> Int? {
+        anchorPages[anchor].map { min($0, max(0, pageCount - 1)) }
+    }
+
+    func page(forImage url: URL) -> Int? {
+        guard let address = resources.address(of: url) else { return nil }
+        return imagePages[BookWebResources.key(address)].map { min($0, max(0, pageCount - 1)) }
+    }
+
+    /// Shows a screen page. The scroll view moves at once; the page's own
+    /// scroll position follows in the script, which also reads the page's
+    /// text for VoiceOver.
+    @discardableResult
+    func show(page: Int) async -> String {
+        let x = CGFloat(max(0, page)) * viewport.width
+        webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
+        let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
+            "x": Double(x), "width": Double(viewport.width), "height": Double(viewport.height),
+            "minimum": BookPictureZoom.minimumSide,
+        ], in: nil, contentWorld: .defaultClient)
+        let info = result as? [String: Any] ?? [:]
+        pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
+        links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
+        return (info["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    func show(pageNow page: Int) {
+        webView.scrollView.setContentOffset(CGPoint(x: CGFloat(max(0, page)) * viewport.width, y: 0), animated: false)
+    }
+
+    // MARK: Page style
+
+    static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize) -> String {
+        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
+        let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
+        let left = geometry.origins.first?.x ?? 0
+        let top = geometry.origins.first?.y ?? 0
+        let gap = geometry.origins.count > 1 ? geometry.origins[1].x - left - geometry.columnSize.width : left * 2
+        let bottom = max(0, viewport.height - top - geometry.columnSize.height)
+        func hex(_ color: UIColor) -> String {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+        }
+        let rgb = settings.resolvedTextRGB
+        let text = String(format: "#%02x%02x%02x", Int((rgb.0 * 255).rounded()), Int((rgb.1 * 255).rounded()),
+                          Int((rgb.2 * 255).rounded()))
+        let family = BookWebFonts.family(for: script, settings: settings)
+        let quote = BookWebFonts.quoteFamily(for: script).map { "blockquote { font-family: \($0), inherit; }" } ?? ""
+        // Character and Word Spacing on top of the book's own; Normal
+        // leaves the book's spacing alone (a heading set wide stays so).
+        var spacing = ""
+        if settings.characterSpacing != .normal { spacing += "letter-spacing: \(settings.characterSpacing.letterEm)em !important; " }
+        if settings.wordSpacing != .normal { spacing += "word-spacing: \(settings.wordSpacing.wordEm)em !important; " }
+        let spacingRule = spacing.isEmpty ? "" : "body, body * { \(spacing)}"
+        // One screen is `origins.count` columns: column width plus gap
+        // repeats every (viewport width / columns), so one viewport of
+        // scroll lands on a column edge. Pages read across in this
+        // version, whatever the book's writing mode.
+        return """
+        \(BookWebFonts.fontFaces)
+        \(quote)
+        html { margin: 0 !important; padding: 0 !important; height: \(viewport.height)px !important;
+               width: auto !important; max-width: none !important; overflow: hidden !important;
+               background: \(hex(settings.theme.backgroundColor)) !important;
+               -webkit-text-size-adjust: none !important; text-size-adjust: none !important;
+               writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important; }
+        body { margin: 0 !important; box-sizing: border-box !important;
+               padding: \(top)px \(left)px \(bottom)px \(left)px !important;
+               height: \(viewport.height)px !important; width: auto !important; max-width: none !important;
+               min-height: 0 !important; overflow: visible !important;
+               column-width: \(geometry.columnSize.width)px !important; column-gap: \(gap)px !important;
+               column-fill: auto !important; column-count: auto !important;
+               font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
+               font-family: \(family);
+               color: \(text) !important; background: transparent !important;
+               writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important;
+               text-align: \(settings.justified ? "justify" : "start");
+               -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+        body * { color: inherit !important; background-color: transparent !important;
+                 writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important;
+                 max-width: 100% !important; }
+        p, li, blockquote, dd, dt, div { line-height: inherit !important; }
+        \(spacingRule)
+        img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
+               max-height: \(Int(geometry.columnSize.height * 0.96))px !important; height: auto;
+               object-fit: contain; break-inside: avoid; filter: brightness(\(settings.pictureBrightness)); }
+        svg { height: auto !important; }
+        a, a:visited { color: inherit !important; text-decoration: underline; text-decoration-color: \(text)66; }
+        table { border-collapse: collapse; }
+        td, th { border-color: \(text)55 !important; }
+        hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
+        ::highlight(ato-read) { background-color: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
+        """
+    }
+
+    /// Sets the style, waits for fonts, and measures: the content width,
+    /// whether there's anything to show, and the page of every `id` and
+    /// picture. Pages are viewport-wide slices of the column strip.
+    private static let layoutScript = """
+    let style = document.getElementById('ato-page');
+    if (!style) {
+        style = document.createElement('style');
+        style.id = 'ato-page';
+        (document.head || document.documentElement).appendChild(style);
+    }
+    style.textContent = css;
+    // Characters Chinese, Japanese and Korean share take the book's
+    // regional form; a page that names its language keeps it.
+    if (!document.documentElement.getAttribute('lang') && !document.documentElement.getAttribute('xml:lang')) {
+        document.documentElement.setAttribute('lang', lang);
+    }
+    if (!document.querySelector('meta[name=viewport]')) {
+        const meta = document.createElement('meta');
+        meta.setAttribute('name', 'viewport');
+        meta.setAttribute('content', 'width=device-width, initial-scale=1');
+        (document.head || document.documentElement).appendChild(meta);
+    }
+    // The book's fonts, at most a second: a font that never arrives
+    // mustn't hold the page back.
+    try {
+        await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1000))]);
+    } catch (e) {}
+    window.scrollTo(0, 0);
+    const root = document.documentElement;
+    const body = document.body;
+    const total = Math.max(root.scrollWidth, body ? body.scrollWidth : 0);
+    const pageOf = (el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0 && !el.firstChild) {
+            const next = el.nextElementSibling || el.parentElement;
+            if (next && next !== el) return pageOf(next);
+        }
+        return Math.max(0, Math.floor((r.left + window.scrollX + 1) / width));
+    };
+    const anchors = {};
+    let n = 0;
+    for (const el of document.querySelectorAll('[id]')) {
+        if (n++ > 6000) break;
+        anchors[el.id] = pageOf(el);
+    }
+    const images = {};
+    for (const el of document.querySelectorAll('img, image')) {
+        const src = el.currentSrc || el.src || (el.href && el.href.baseVal) || '';
+        if (src && !(src in images)) images[src] = pageOf(el);
+    }
+    const text = body ? (body.innerText || '').trim() : '';
+    const media = body ? body.querySelector('img, svg, video, audio, image, canvas, object, math, table') : null;
+    return { width: total, empty: text.length === 0 && !media, anchors: anchors, images: images,
+             sample: text.slice(0, 4000) };
+    """
+
+    /// The page with the `ordinal`-th match of `query`, found the way
+    /// `BookSearch` counts (case ignored, readings in `rt` skipped).
+    func page(ofMatch query: String, ordinal: Int) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.matchScript, arguments: [
+                  "query": query, "ordinal": ordinal,
+              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int(x / Double(viewport.width)))
+    }
+
+    /// The page's text as one string (so a word split by styling is one
+    /// match, as in `BookSearch`), then the n-th match back to its node.
+    private static let matchScript = """
+    const nodes = [], starts = [];
+    let all = '';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (parent && parent.closest('rt, rp, script, style')) continue;
+        nodes.push(node);
+        starts.push(all.length);
+        all += node.data;
+    }
+    const text = all.toLowerCase(), q = query.toLowerCase();
+    let seen = 0;
+    for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) {
+        if (seen === ordinal) {
+            let n = 0;
+            while (n + 1 < nodes.length && starts[n + 1] <= i) n += 1;
+            const r = document.createRange();
+            r.setStart(nodes[n], i - starts[n]);
+            r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + q.length));
+            return r.getBoundingClientRect().left + window.scrollX;
+        }
+        seen += 1;
+    }
+    return -1;
+    """
+
+    /// Moves to a page and returns the text on it, its links, and its
+    /// pictures: where each one is drawn in the viewport (for a picture
+    /// letterboxed by `object-fit: contain`, the picture itself, not its
+    /// box), its address and its description. Pictures smaller than
+    /// `minimum` on both sides are left out (ornaments).
+    private static let showScript = """
+    if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);
+    const pictures = [];
+    const seen = new Set();
+    const add = (el, src, alt) => {
+        const r = el.getBoundingClientRect();
+        let left = r.left, top = r.top, w = r.width, h = r.height;
+        if (el.tagName && el.tagName.toLowerCase() === 'img' && el.naturalWidth > 0 && el.naturalHeight > 0) {
+            const scale = Math.min(w / el.naturalWidth, h / el.naturalHeight);
+            const cw = el.naturalWidth * scale, ch = el.naturalHeight * scale;
+            left += (w - cw) / 2; top += (h - ch) / 2; w = cw; h = ch;
+        }
+        if (w < minimum || h < minimum) return;
+        if (left + w <= 0 || left >= width || top + h <= 0 || top >= height) return;
+        pictures.push({ x: left, y: top, width: w, height: h, src: src || '', alt: alt || '',
+                        naturalWidth: el.naturalWidth || 0, naturalHeight: el.naturalHeight || 0 });
+    };
+    for (const el of document.querySelectorAll('img, svg')) {
+        if (seen.has(el)) continue;
+        if (el.tagName.toLowerCase() === 'img') {
+            add(el, el.currentSrc || el.src, el.getAttribute('alt'));
+        } else {
+            // An svg inside another svg is part of it.
+            if (el.parentElement && el.parentElement.closest('svg')) continue;
+            const image = el.querySelector('image');
+            let src = '';
+            if (image) {
+                const href = image.getAttribute('href') || image.getAttribute('xlink:href') || '';
+                try { src = href ? new URL(href, document.baseURI).href : ''; } catch (e) {}
+            }
+            const title = el.querySelector('title');
+            add(el, src, el.getAttribute('aria-label') || (title ? title.textContent : ''));
+        }
+        seen.add(el);
+    }
+    // Links on the page, with every line box they cover. A link to an
+    // `id` that is a footnote reference (`epub:type="noteref"`, or a short
+    // superscript like "1" or "*") brings the note's own text along.
+    const links = [];
+    for (const el of document.querySelectorAll('a[href], a[kavita-page]')) {
+        if (links.length >= 300) break;
+        const rects = [];
+        for (const r of el.getClientRects()) {
+            if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+            rects.push({ x: r.left, y: r.top, width: r.width, height: r.height });
+        }
+        if (rects.length === 0) continue;
+        const raw = el.getAttribute('href') || '';
+        const types = (el.getAttributeNS('http://www.idpf.org/2007/ops', 'type') || el.getAttribute('epub:type') || '')
+            + ' ' + (el.getAttribute('role') || '');
+        const label = (el.textContent || '').trim();
+        const note = /noteref/.test(types)
+            || (raw.indexOf('#') >= 0 && label.length > 0 && label.length <= 4 && !!(el.closest('sup') || el.querySelector('sup')));
+        let noteText = '';
+        if (note && raw.startsWith('#')) {
+            let target = null;
+            try { target = document.getElementById(decodeURIComponent(raw.slice(1))); } catch (e) {}
+            if (target && !(target.textContent || '').trim()) target = target.parentElement;
+            if (target) noteText = (target.innerText || target.textContent || '').trim().slice(0, 4000);
+        }
+        links.push({ rects: rects, href: raw, address: el.href || '', page: el.getAttribute('kavita-page') || '',
+                     part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
+                     label: label.slice(0, 200) });
+    }
+    const a = document.caretRangeFromPoint(2, 2);
+    const b = document.caretRangeFromPoint(width - 2, height - 2);
+    let text = '';
+    if (a && b) {
+        const range = document.createRange();
+        range.setStart(a.startContainer, a.startOffset);
+        range.setEnd(b.endContainer, b.endOffset);
+        text = range.collapsed ? '' : range.toString();
+    }
+    return { text: text, pictures: pictures, links: links };
+    """
+}
+
+// MARK: - Read Aloud
+
+extension BookWebSection {
+    /// The first words on a screen page (16 characters, spaces left out)
+    /// and which time they appear in the page's text, so Read Aloud can
+    /// find the sentence they're in (`ReadAloudText`).
+    func readAloudFirstWords(page: Int) async -> (words: String, ordinal: Int)? {
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.firstWordsScript, arguments: [
+            "x": Double(max(0, page)) * Double(viewport.width),
+        ], in: nil, contentWorld: .defaultClient)
+        guard let found = result as? [String: Any], let words = found["words"] as? String,
+              let ordinal = (found["ordinal"] as? NSNumber)?.intValue else { return nil }
+        return (words, ordinal)
+    }
+
+    /// Marks the sentence Read Aloud is reading (the `ordinal`-th time its
+    /// spaceless text appears) and returns the screen page it starts on.
+    func markReadAloud(_ words: String, ordinal: Int) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.markScript, arguments: [
+                  "words": words, "ordinal": ordinal,
+              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
+    }
+
+    func clearReadAloud() {
+        webView.callAsyncJavaScript("if (window.CSS && CSS.highlights) CSS.highlights.delete('ato-read');",
+                                    in: nil, in: .defaultClient, completionHandler: nil)
+    }
+
+    /// The page's text with spaces left out, each character's text node and
+    /// offset beside it; readings (`rt`) skipped, as in search. Kept on the
+    /// page: its text doesn't change when the style does.
+    private static let readAloudIndex = """
+    const atoIndex = () => {
+        if (window.atoRead) return window.atoRead;
+        const nodes = [], offsets = [];
+        let text = '';
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+            const parent = node.parentElement;
+            if (parent && parent.closest('rt, rp, script, style')) continue;
+            const data = node.data;
+            for (let k = 0; k < data.length; k++) {
+                if (/\\s/.test(data[k])) continue;
+                text += data[k];
+                nodes.push(node);
+                offsets.push(k);
+            }
+        }
+        window.atoRead = { text: text, nodes: nodes, offsets: offsets };
+        return window.atoRead;
+    };
+    const atoRange = (R, start, end) => {
+        const r = document.createRange();
+        r.setStart(R.nodes[start], R.offsets[start]);
+        r.setEnd(R.nodes[end - 1], R.offsets[end - 1] + 1);
+        return r;
+    };
+
+    """
+
+    /// The first character on or after the page's left edge (characters
+    /// run along the page strip in order), then the words from there.
+    private static let firstWordsScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return null;
+    const left = (i) => {
+        const rect = atoRange(R, i, i + 1).getClientRects()[0];
+        return rect ? rect.left + window.scrollX : -1;
+    };
+    let lo = 0, hi = n;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (left(mid) + 1 < x) lo = mid + 1; else hi = mid;
+    }
+    if (lo >= n) return null;
+    const words = R.text.substr(lo, 16);
+    let ordinal = 0;
+    for (let at = R.text.indexOf(words); at >= 0 && at < lo; at = R.text.indexOf(words, at + words.length)) ordinal++;
+    return { words: words, ordinal: ordinal };
+    """
+
+    /// Marks the n-th match (the last one if the page has fewer) and
+    /// returns where it starts along the page strip.
+    private static let markScript = """
+    const R = atoIndex();
+    let found = -1, seen = 0;
+    for (let at = R.text.indexOf(words); at >= 0; at = R.text.indexOf(words, at + words.length)) {
+        found = at;
+        if (seen++ === ordinal) break;
+    }
+    if (found < 0 || !words.length) { CSS.highlights.delete('ato-read'); return -1; }
+    const range = atoRange(R, found, found + words.length);
+    CSS.highlights.set('ato-read', new Highlight(range));
+    const rect = range.getClientRects()[0] || range.getBoundingClientRect();
+    return rect.left + window.scrollX;
+    """
+}
+
+extension BookWebSection: @preconcurrency WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        // Only the section itself loads; a link or a redirect never takes
+        // the page anywhere.
+        let scheme = navigationAction.request.url?.scheme
+        let allowed = navigationAction.navigationType == .other
+            && (scheme == BookWebResources.scheme || scheme == "about")
+        decisionHandler(allowed ? .allow : .cancel)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard navigation === self.navigation else { return }
+        loaded?.resume()
+        loaded = nil
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        guard navigation === self.navigation else { return }
+        loaded?.resume(throwing: error)
+        loaded = nil
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard navigation === self.navigation else { return }
+        loaded?.resume(throwing: error)
+        loaded = nil
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if let loaded {
+            loaded.resume(throwing: MangaError.decoding("The page stopped loading."))
+            self.loaded = nil
+        } else {
+            onProcessEnded?(self)
+        }
+    }
+}

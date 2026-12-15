@@ -5,11 +5,14 @@ import MangaCore
 /// of Lewis Carroll's "Alice's Adventures in Wonderland" (1865) as two
 /// EPUB-style chapters (volumes), the first split into three sections with
 /// a table of contents. Launch with `-uiTesting -readerDemo -readerBook`.
+/// `-readerBookLong` makes the first section a long chapter (its text
+/// repeated), the size the open-time budget is measured on.
 ///
 /// `-readerBookJapanese` swaps Part One's text for the opening of Natsume
 /// Sōseki's "I Am a Cat" (吾輩は猫である, 1905, public domain; text as on
 /// Aozora Bunko), with no declared language, for the fonts-per-language
-/// checks (the reader tells it's Japanese from the text).
+/// checks (the reader tells it's Japanese from the text). It declares
+/// right-to-left pages, for Book Direction's Automatic.
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -91,14 +94,62 @@ struct DemoBookServer: MangaServer, BookProviding {
             BookTOCEntry(title: "The Pool of Tears", section: 1, anchor: "ch2",
                          children: [BookTOCEntry(title: "Nine Feet High", section: 1, anchor: "tears")]),
             BookTOCEntry(title: "A Caucus-Race", section: 2, anchor: "ch3"),
-        ])
+        ], pageProgression: Self.japanese ? .rightToLeft : nil)
+    }
+
+    static var isLong: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookLong") }
+
+    static var hasNotes: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookNotes") }
+
+    /// `-readerBookNotes`: the first section opens with a footnote
+    /// reference and a link to Chapter III, and keeps the note at its end
+    /// (link and note pop-up tests).
+    static let notesOpening = """
+    <p><a epub:type="noteref" href="#note1">*</a> <a kavita-page="2" kavita-part="ch3">To the Caucus-Race</a></p>
+    """
+    static let noteBody = """
+    <aside epub:type="footnote" id="note1"><p>First published in 1865.</p></aside>
+    """
+
+    /// Section `index`'s HTML; with `-readerBookLong` the first section's
+    /// paragraphs come 30 times (about 200,000 characters).
+    static func html(_ index: Int) -> String {
+        if index == 0, hasNotes {
+            return notesOpening + sections[0] + noteBody
+        }
+        guard index == 0, isLong else { return sections[index] }
+        let text = sections[0]
+        guard let start = text.range(of: "<p>"), let end = text.range(of: "</div>", options: .backwards) else { return text }
+        let paragraphs = String(text[start.lowerBound..<end.lowerBound])
+        return String(text[..<start.lowerBound]) + String(repeating: paragraphs, count: 30) + "</div>"
+    }
+
+    /// The page for WebKit (iPhone and iPad): the same HTML, with the
+    /// plates as pictures from the temporary folder.
+    func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        let folder = FileManager.default.temporaryDirectory
+        if chapter.id == "alice-2" { return .plainText(Self.partTwo, section: 0, base: folder) }
+        guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
+        var pictures = ""
+        for block in DemoBookPlates.blocks(forSection: index) {
+            if case .image(let url, let alt) = block {
+                pictures += "<p><img src=\"DemoBookPlates/\(url.lastPathComponent)\" alt=\"\(alt ?? "")\"/></p>\n"
+            }
+        }
+        let html = """
+        <!DOCTYPE html>
+        <html><head><meta charset="utf-8"/><title>Alice</title></head><body>
+        \(Self.japanese ? Self.japaneseSection : Self.html(index))
+        \(pictures)</body></html>
+        """
+        return BookDocument(section: index, source: .html(html, base: folder))
     }
 
     func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         if chapter.id == "alice-2" { return PlainTextBookParser.parse(Self.partTwo, section: 0) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
         if Self.japanese { return HTMLBookParser().parse(Self.japaneseSection, section: index) }
-        var section = HTMLBookParser().parse(Self.sections[index], section: index)
+        var section = HTMLBookParser().parse(Self.html(index), section: index)
         // `-readerBookImages`: code-drawn plates for the Images gallery.
         section.blocks.append(contentsOf: DemoBookPlates.blocks(forSection: index))
         return section

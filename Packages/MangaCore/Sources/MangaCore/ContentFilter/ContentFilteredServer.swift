@@ -7,10 +7,12 @@ import FoundationNetworking
 /// profile's `ContentFilter` hides: Home feeds, a library's series, search,
 /// and series detail (a hidden series reads as not found).
 ///
-/// Blurred series (`ContentLevel.blurred`) stay in Library lists, search
-/// and collections, marked `isBlurred` so the poster is blurred and the
-/// series page asks for the PIN; they're left out of Home feeds and
-/// reading lists (which open the reader without the series page).
+/// Series at a partial level (Not on Home, Blurred, Blurred and Locked)
+/// stay in Library lists, search and collections, marked with their
+/// `filterLevel` so the poster is blurred and the series page asks for the
+/// PIN where the level says so; they're left out of Home feeds. Reading
+/// lists (which open the reader without the series page) leave out the
+/// Blurred and Locked ones.
 ///
 /// The ids come from `seriesGate(for:)`, fetched once and cached for `ttl`
 /// seconds, so a feed costs one or two extra requests at most every few
@@ -20,20 +22,26 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     public let base: MangaServer
     public let filter: ContentFilter
     private let cache: HiddenSeriesCache<SeriesGate>
+    /// Names `people()` leaves out (everything they wrote is Hidden).
+    private let peopleCache: HiddenSeriesCache<Set<String>>
 
     /// Most extra pages fetched when a whole library page is hidden.
     static let maxSkippedPages = 10
 
     /// The client itself when the filter hides nothing, otherwise a wrapper.
-    public static func wrapping(_ server: MangaServer, filter: ContentFilter, ttl: TimeInterval = 300) -> MangaServer {
+    /// How long the hidden series are trusted before they're asked again.
+    public static let gateLifetime: TimeInterval = 300
+
+    public static func wrapping(_ server: MangaServer, filter: ContentFilter, ttl: TimeInterval = gateLifetime) -> MangaServer {
         guard filter.isActive else { return server }
         return ContentFilteredServer(base: server, filter: filter, ttl: ttl)
     }
 
-    public init(base: MangaServer, filter: ContentFilter, ttl: TimeInterval = 300) {
+    public init(base: MangaServer, filter: ContentFilter, ttl: TimeInterval = gateLifetime) {
         self.base = base
         self.filter = filter
         self.cache = HiddenSeriesCache(ttl: ttl)
+        self.peopleCache = HiddenSeriesCache(ttl: ttl)
     }
 
     public var config: ServerConfig { base.config }
@@ -54,21 +62,23 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         max(gate.level(of: series.ref.seriesID), filter.categoryLevel(of: series))
     }
 
-    /// Library-style lists: Hidden series left out, Blurred ones marked.
+    /// Library-style lists: Hidden series left out, the others marked
+    /// with their level.
     func visible(_ series: [SeriesSummary], gate: SeriesGate) -> [SeriesSummary] {
         series.compactMap { s in
-            switch level(of: s, gate: gate) {
+            let level = level(of: s, gate: gate)
+            switch level {
             case .hidden: return nil
-            case .blurred:
-                var s = s
-                s.isBlurred = true
-                return s
             case .visible: return s
+            case .offHome, .coverBlurred, .blurred:
+                var s = s
+                s.filterLevel = level
+                return s
             }
         }
     }
 
-    /// Home-style lists: Hidden and Blurred series both left out.
+    /// Home-style lists: only Visible series.
     func onHome(_ series: [SeriesSummary], gate: SeriesGate) -> [SeriesSummary] {
         series.filter { level(of: $0, gate: gate) == .visible }
     }
@@ -96,6 +106,8 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     }
 
     public var libraryFilterSupport: LibraryFilterSupport { base.libraryFilterSupport }
+
+    public var loadsPagesInParallel: Bool { base.loadsPagesInParallel }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -163,12 +175,12 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         }
     }
 
-    /// A reading list's chapters, leaving out those from hidden and
-    /// blurred series (an entry opens the reader without the series page,
-    /// so it couldn't ask for the PIN first).
+    /// A reading list's chapters, leaving out those from Hidden and
+    /// Blurred and Locked series (an entry opens the reader without the
+    /// series page, so it couldn't ask for the PIN first).
     public func readingListEntries(_ list: ServerCollection) async throws -> [ReadingListEntry] {
         let gate = try await gate()
-        return try await base.readingListEntries(list).filter { level(of: $0.seriesSummary, gate: gate) == .visible }
+        return try await base.readingListEntries(list).filter { level(of: $0.seriesSummary, gate: gate) <= .strictestOpen }
     }
 
     /// With nothing hidden, the server's own count. Otherwise the
@@ -192,10 +204,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public var countsServerTotal: Bool { base.countsServerTotal }
 
-    /// Home rows: neither Hidden nor Blurred series.
+    /// Home rows: only Visible series.
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
         let gate = try await gate()
-        let out = gate.notOnHome.count + (filter.hiddenCategoryIDs.isEmpty && filter.blurredCategoryIDs.isEmpty ? 0 : limit)
+        let out = gate.notOnHome.count + (filter.hasCategoryLevels ? limit : 0)
         // Ask for a few more so left-out series don't leave the row short.
         let fetch = out == 0 ? limit : limit + min(out, limit)
         return Array(onHome(try await base.feed(feed, limit: fetch), gate: gate).prefix(limit))
@@ -206,15 +218,16 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         visible(try await base.search(query), gate: try await gate())
     }
 
-    /// A Blurred series loads, marked `isBlurred` (the series page asks for
-    /// the PIN before it shows any of it); a Hidden one reads as not found.
+    /// A series at a partial level loads, marked with it (for Blurred and
+    /// Locked the series page asks for the PIN before it shows any of it);
+    /// a Hidden one reads as not found.
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail {
         let gate = try await gate()
         if gate.level(of: seriesID) == .hidden { throw MangaError.notFound }
         var detail = try await base.seriesDetail(seriesID)
         let level = level(of: detail.summary, gate: gate)
         if level == .hidden { throw MangaError.notFound }
-        detail.summary.isBlurred = level == .blurred
+        detail.summary.filterLevel = level
         return detail
     }
 
@@ -229,6 +242,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         try await base.pages(for: chapter)
+    }
+
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        await base.chapterCoverURL(for: chapter)
     }
 
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
@@ -246,10 +263,62 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     public func authorize(_ request: URLRequest) -> URLRequest { base.authorize(request) }
 
     public func contentFacets() async throws -> ContentFacets { try await base.contentFacets() }
+    /// The base list, less anyone whose every series is Hidden: the
+    /// writers of hidden series are looked up and kept only if a search
+    /// for them finds a series this profile sees. The dropped names are
+    /// cached like the gate.
+    public func people() async throws -> [Person] {
+        let all = try await base.people()
+        let hidden = try await gate().hidden
+        guard !hidden.isEmpty, !all.isEmpty else { return all }
+        let base = self.base, listed = Set(all.map(\.id))
+        let dropped = try await peopleCache.get {
+            await Self.hiddenOnlyPeople(listed: listed, hidden: hidden, on: base)
+        }
+        return all.filter { !dropped.contains($0.id) }
+    }
+
+    /// Hidden series whose writers `people()` looks up, at most.
+    // shortcut: past 200 hidden series, writers of the rest stay listed;
+    // fine while a filter hides a few hundred series at most.
+    static let maxPeopleChecks = 200
+    /// Requests `people()` runs at once.
+    static let peopleWidth = 8
+
+    static func hiddenOnlyPeople(listed: Set<String>, hidden: Set<String>, on base: MangaServer) async -> Set<String> {
+        let ids = Array(hidden.sorted().prefix(maxPeopleChecks))
+        let credits = await inBatches(ids) { id in (try? await base.seriesDetail(id))?.authors ?? [] }
+        let suspects = Set(credits.joined().flatMap(Person.names(inCredit:)).map(LibraryFilter.fold)).intersection(listed)
+        let seen = await inBatches(Array(suspects)) { name -> String? in
+            let found = (try? await base.search(name)) ?? []
+            let visible = found.contains { s in
+                !hidden.contains(s.ref.seriesID) && (s.authors.map { $0.contains { LibraryFilter.fold($0).contains(name) } } ?? true)
+            }
+            return visible ? name : nil
+        }
+        return suspects.subtracting(seen.compactMap { $0 })
+    }
+
+    /// `work` over `items`, `peopleWidth` at a time.
+    static func inBatches<T: Sendable, R: Sendable>(_ items: [T], _ work: @escaping @Sendable (T) async -> R) async -> [R] {
+        var out: [R] = []
+        for start in stride(from: 0, to: items.count, by: peopleWidth) {
+            let batch = items[start..<min(start + peopleWidth, items.count)]
+            out += await withTaskGroup(of: R.self) { group in
+                for item in batch { group.addTask { await work(item) } }
+                var rs: [R] = []
+                for await r in group { rs.append(r) }
+                return rs
+            }
+        }
+        return out
+    }
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         if filter == self.filter.hidingPart { return try await hiddenIDs() }
-        if filter == self.filter.blurringPart { return try await gate().blurred }
+        for level in ContentLevel.partial where self.filter.usesByMetadata(level) && filter == self.filter.part(level) {
+            return try await gate().ids(at: level)
+        }
         return try await base.hiddenSeriesIDs(for: filter)
     }
 

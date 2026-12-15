@@ -5,6 +5,8 @@ private struct ImagePipelineKey: EnvironmentKey {
     static let defaultValue: any ImageLoading = ImagePipeline.shared
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// The image loader views use. Defaults to `ImagePipeline.shared`;
     /// override it in previews or tests with `.environment(\.imagePipeline, …)`.

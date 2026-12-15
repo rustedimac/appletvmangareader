@@ -13,6 +13,19 @@ struct ProfilePickerView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: platformValue(tv: 70, touch: Space.xxl)) {
+                #if os(iOS)
+                // The Look update's frame: the title in the title face, the
+                // profiles two to a row, the current one ringed in the tint.
+                Text("Who's reading?")
+                    .font(AppFont.title(.title, for: "Who's reading?"))
+                    .accessibilityAddTraits(.isHeader)
+                // Centered when the profiles fit; scrolls when they don't.
+                ViewThatFits(in: .vertical) {
+                    profileGrid
+                    ScrollView { profileGrid }
+                }
+                .frame(maxWidth: .infinity)
+                #else
                 Text("Who's reading?")
                     .font(.largeTitle.weight(.semibold))
 
@@ -23,6 +36,7 @@ struct ProfilePickerView: View {
                         .scrollClipDisabled()
                 }
                 .frame(maxWidth: .infinity)
+                #endif
 
                 NavigationLink {
                     ProfilesListView()
@@ -38,8 +52,8 @@ struct ProfilePickerView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .screenMargins()
             .onAppear { focused = model.activeProfile.id }
-            // Opened from Settings or Home, Back goes back there instead of
-            // leaving the app; at launch it leaves as before.
+            // Opened from Settings or Home, Back goes back there; at launch
+            // it does nothing, so Back never leaves the app from here.
             .onRemoteExit(perform: backAction)
             .navigationDestination(item: $unlocking) { profile in
                 ParentalPINEntry(message: "\(profile.name) asks for the parental PIN to open.", opening: profile.id) {
@@ -52,6 +66,20 @@ struct ProfilePickerView: View {
 
     private var profileRow: some View {
         HStack(spacing: platformValue(tv: 60, touch: Space.xl)) {
+            profileTiles
+        }
+        .tvPadding(.horizontal, 80)
+        .padding(.vertical, platformValue(tv: 40, touch: Space.l))
+    }
+
+    #if os(iOS)
+    private var profileGrid: some View {
+        Grid2(tiles: profileTiles)
+    }
+    #endif
+
+    @ViewBuilder
+    private var profileTiles: some View {
             ForEach(model.state.profiles) { profile in
                 Button {
                     if model.needsPINToOpen(profile.id) {
@@ -62,6 +90,9 @@ struct ProfilePickerView: View {
                 } label: {
                     VStack(spacing: ProfileTileMetrics.labelSpacing) {
                         ProfileAvatarView(profile: profile, size: ProfileTileMetrics.avatar)
+                            #if os(iOS)
+                            .currentProfileRing(profile.id == model.activeProfile.id)
+                            #endif
                             .overlay(alignment: .bottomTrailing) {
                                 if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
                                     Image(panelName: "lock.fill")
@@ -99,14 +130,12 @@ struct ProfilePickerView: View {
                 .buttonStyle(ProfileTileButtonStyle())
                 .accessibilityIdentifier("profilePicker.guest")
             }
-        }
-        .tvPadding(.horizontal, 80)
-        .padding(.vertical, platformValue(tv: 40, touch: Space.l))
     }
 
     private var backAction: (() -> Void)? {
         switch model.profilePickerBack {
-        case .leave: return nil
+        // Taken and ignored: a nil action would let tvOS leave the app.
+        case .stay: return {}
         case .close: return { model.cancelProfilePicker() }
         case .askPIN(let profile): return { unlocking = profile }
         }
@@ -123,4 +152,51 @@ enum ProfileTileMetrics {
     static let avatar: CGFloat = platformValue(tv: 220, touch: 96)
     static let nameWidth: CGFloat = platformValue(tv: 260, touch: 112)
     static let labelSpacing: CGFloat = platformValue(tv: 24, touch: Space.s)
+    /// iPhone and iPad grid (mockup "Who's reading?"): 40 pt between the
+    /// two columns, 28 pt between rows.
+    static let columnGap: CGFloat = 40
+    static let rowGap: CGFloat = 28
+    /// The ring around the current profile: a gap in the page colour, then
+    /// the tint (3 pt each).
+    static let ringGap: CGFloat = 3
+    static let ringWidth: CGFloat = 3
+    static var ringOutset: CGFloat { ringGap + ringWidth }
 }
+
+#if os(iOS)
+/// Two columns of profile tiles.
+private struct Grid2<Tiles: View>: View {
+    let tiles: Tiles
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(ProfileTileMetrics.nameWidth + Space.s),
+                                                     spacing: ProfileTileMetrics.columnGap),
+                                 count: 2),
+                  spacing: ProfileTileMetrics.rowGap) {
+            tiles
+        }
+        .padding(.vertical, Space.s)
+    }
+}
+
+extension View {
+    /// The violet ring around the profile that's reading now.
+    @ViewBuilder func currentProfileRing(_ isCurrent: Bool) -> some View {
+        if isCurrent {
+            // The ring sits outside the avatar: a gap in the page colour,
+            // then the tint, the gap the same all round.
+            padding(ProfileTileMetrics.ringOutset)
+                .overlay {
+                    RoundedRectangle(cornerRadius: ProfileTileMetrics.avatar * ProfileAvatarView.cornerFraction
+                                        + ProfileTileMetrics.ringOutset,
+                                     style: .continuous)
+                        .strokeBorder(.tint, lineWidth: ProfileTileMetrics.ringWidth)
+                }
+                .padding(-ProfileTileMetrics.ringOutset)
+                .accessibilityAddTraits(.isSelected)
+        } else {
+            self
+        }
+    }
+}
+#endif

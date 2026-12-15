@@ -8,15 +8,23 @@ extension AppModel {
     /// Removes a series from History until it's read again.
     func hideFromHistory(_ ref: SeriesRef) {
         let profile = activeProfile.id
+        let old = state.hiddenFromHistory(ref, profile: profile)
         update { $0.hideFromHistory(ref, profile: profile) }
+        offerUndo("Removed from History") { [weak self] in
+            self?.update { $0.setHiddenFromHistory(ref, at: old, profile: profile) }
+        }
     }
 
-    /// Settings > Clear History & Stats.
-    func clearHistoryAndStats() {
+    /// Settings > Clear History & Stats: clears what `choices` picks.
+    func clearHistoryAndStats(_ choices: ClearChoices) {
+        guard !choices.isEmpty else { return }
         let profile = activeProfile.id
-        readingClock = ReadingClock()
-        pendingReading = .zero
-        update { $0.clearHistoryAndStats(profile: profile) }
+        if choices.readingTime {
+            // Time counted but not yet logged goes with the log.
+            readingClock = ReadingClock()
+            pendingReading = .zero
+        }
+        update { $0.clearHistoryAndStats(profile: profile, choices: choices) }
     }
 }
 
@@ -27,8 +35,23 @@ extension AppModel {
 struct HistorySection: View {
     @Environment(AppModel.self) private var model
     @Binding var path: NavigationPath
+    /// Apple TV asks before Remove from History (John 2026-12-13); iPhone
+    /// and iPad remove at once and offer Undo.
+    @State private var confirmsRemove: HistoryEntry?
 
     var body: some View {
+        list
+            .confirmDestructive("Remove \u{201C}\(confirmsRemove?.series.title ?? "")\u{201D} from History?",
+                                isPresented: Binding(get: { confirmsRemove != nil },
+                                                     set: { if !$0 { confirmsRemove = nil } }),
+                                action: "Remove", actionID: "history.confirmRemove",
+                                message: "Its progress stays. It comes back when you read it again.") {
+                if let entry = confirmsRemove { model.hideFromHistory(entry.series.ref) }
+            }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         let groups = HistoryGroup.make(model.history)
         if groups.isEmpty {
             BrowseMessage(title: "Nothing read yet",
@@ -59,7 +82,7 @@ struct HistorySection: View {
         } label: {
             HStack(spacing: Space.m) {
                 PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
-                            title: entry.series.title)
+                            title: entry.series.title, blurred: model.isBlurred(entry.series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .accessibilityHidden(true)
@@ -68,14 +91,14 @@ struct HistorySection: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
                     Text(detail(entry))
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .fullTextOnFocus(HistoryMetrics.textLines)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: Space.s)
                 Text(when(entry.readAt))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()
@@ -85,10 +108,14 @@ struct HistorySection: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
+        // Apple TV: Play/Pause opens the reader, Select the series page.
+        .playOpensReader(entry.series)
         .contextMenu {
             FullTextSection(entry.series.title, detail(entry))
             Button("Go to Series") { path.append(entry.series) }
-            Button("Remove from History", role: .destructive) { model.hideFromHistory(entry.series.ref) }
+            Button("Remove from History", role: .destructive) {
+                if Platform.isTV { confirmsRemove = entry } else { model.hideFromHistory(entry.series.ref) }
+            }
         }
     }
 

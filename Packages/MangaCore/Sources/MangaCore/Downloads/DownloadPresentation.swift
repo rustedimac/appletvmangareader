@@ -32,6 +32,14 @@ public enum DownloadRowState: Equatable, Sendable {
     /// or is fetching) rather than Download.
     public var isOnDevice: Bool { self != .none }
 
+    /// The line a failed download's row shows in place of its details:
+    /// "Download failed: The server didn't answer", or just "Download
+    /// failed" when there's no reason to give.
+    public static func failureLine(_ message: String?) -> String {
+        let reason = message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return reason.isEmpty ? "Download failed" : "Download failed: \(reason)"
+    }
+
     /// Short words for VoiceOver and UI tests.
     public var accessibilityValue: String {
         switch self {
@@ -80,5 +88,64 @@ public enum DownloadSize {
         if b >= 1_000_000 { return "\(Int((b / 1_000_000).rounded())) MB" }
         if b >= 1_000 { return "\(Int((b / 1_000).rounded())) KB" }
         return bytes > 0 ? "1 KB" : "0 KB"
+    }
+}
+
+/// What the series page's round download button shows
+/// (docs/DOWNLOADS.md §1). A tap always opens the choices (John,
+/// 2026-12-14); the glyph says whether the next unread chapters
+/// (`nextChoice`) are on the device.
+public enum SeriesDownloadState: Equatable, Sendable {
+    /// Some of the next unread chapters aren't on the device: a download
+    /// arrow.
+    case ready
+    /// Chapters of the series are coming in or about to: a spinner.
+    case downloading
+    /// The next unread chapters are on the device: a check mark.
+    case downloaded
+    /// Nothing to fetch (all read, offline, or a download that needs
+    /// attention in the rows below): the arrow.
+    case idle
+
+    /// The chapters the check mark stands for.
+    public static let nextChoice = DownloadChoice.nextUnread(5)
+
+    /// - Parameters:
+    ///   - offline: the page shows the saved copy, so nothing can download.
+    ///   - downloadable: false for chapters this server can't hand out as
+    ///     files (books on some servers).
+    public init(detail: SeriesDetail, offline: Bool,
+                downloadable: (Chapter) -> Bool = { _ in true },
+                rowState: (Chapter) -> DownloadRowState) {
+        let states = detail.chapters.map(rowState)
+        let nextPicks = Self.nextChoice.chapters(in: detail).filter(downloadable)
+        let isActive: (DownloadRowState) -> Bool = {
+            switch $0 {
+            case .queued(waitingFor: nil), .downloading: return true
+            default: return false
+            }
+        }
+        if states.contains(where: isActive) {
+            self = .downloading
+        } else if !offline, nextPicks.contains(where: { rowState($0) == .none }) {
+            self = .ready
+        } else if states.contains(.downloaded), states.allSatisfy({ $0 == .downloaded || $0 == .none }),
+                  // Offline the step above is skipped: the check only once
+                  // the next unread are on the device too.
+                  !nextPicks.contains(where: { rowState($0) == .none }) {
+            self = .downloaded
+        } else {
+            self = .idle
+        }
+    }
+
+    /// For VoiceOver and UI tests.
+    public var accessibilityValue: String {
+        switch self {
+        case .ready: return "not downloaded"
+        case .downloading: return "downloading"
+        case .downloaded: return "downloaded"
+        case .idle: return "nothing to download"
+        }
     }
 }

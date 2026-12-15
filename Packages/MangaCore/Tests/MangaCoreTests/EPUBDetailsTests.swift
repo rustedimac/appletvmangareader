@@ -398,4 +398,82 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertNil(SMILClock.seconds("-3s"))
         XCTAssertNil(SMILClock.seconds("1:2:3:4"))
     }
+
+    // MARK: Pages for the web engine (BookDocument)
+
+    func testDocumentIsTheSpineItemsOwnFile() throws {
+        let book = try package(manifestExtra: #"<item id="pic" href="img/plate.jpg" media-type="image/jpeg"/>"#,
+                               itemrefs: ["", ""])
+        let doc = try book.document(1)
+        XCTAssertEqual(doc.section, 1)
+        guard case .file(let url, let root) = doc.source else { return XCTFail("file") }
+        XCTAssertEqual(url.lastPathComponent, "p2.xhtml")
+        XCTAssertEqual(root.standardizedFileURL, folder.standardizedFileURL)
+        XCTAssertThrowsError(try book.document(5))
+    }
+
+    func testTappedLinksFindTheirSection() throws {
+        let book = try package(itemrefs: ["", "", ""])
+        let paths = book.manifest.sectionPaths
+        XCTAssertEqual(paths, ["EPUB/p1.xhtml", "EPUB/p2.xhtml", "EPUB/p3.xhtml"])
+        func tap(_ href: String, _ address: String?, note: Bool = false) -> BookLink? {
+            BookLink.tapped(href: href, address: address.flatMap(URL.init(string:)), isNote: note, section: 0,
+                            sectionPaths: paths)
+        }
+        XCTAssertEqual(tap("#fn%201", "atobook://book/EPUB/p1.xhtml#fn%201", note: true),
+                       BookLink(.place(section: nil, anchor: "fn 1"), isNote: true))
+        XCTAssertEqual(tap("p3.xhtml#s3", "atobook://book/EPUB/p3.xhtml#s3"), BookLink(.place(section: 2, anchor: "s3")))
+        XCTAssertEqual(tap("p1.xhtml", "atobook://book/EPUB/p1.xhtml"), BookLink(.place(section: nil, anchor: nil)))
+        XCTAssertEqual(tap("https://example.org", "https://example.org"), BookLink(.web(URL(string: "https://example.org")!)))
+        XCTAssertNil(tap("style.css", "atobook://book/EPUB/style.css"))
+        XCTAssertEqual(BookLink.tapped(href: "", address: nil, kavitaPage: 4, kavitaPart: "", isNote: false, section: 0,
+                                       sectionPaths: []), BookLink(.place(section: 4, anchor: nil)))
+    }
+
+    func testNoteTextIsTheNoteOrItsParagraph() {
+        let section = HTMLBookParser().parse("""
+        <p id="a">Text<a epub:type="noteref" href="#n1">1</a>.</p>
+        <aside epub:type="footnote" id="n1"><p>The note itself.</p></aside>
+        """)
+        XCTAssertEqual(section.noteText("n1"), "The note itself.")
+        XCTAssertEqual(section.noteText("a"), "Text1.")
+        XCTAssertNil(section.noteText("missing"))
+    }
+
+    func testPlainTextBecomesEscapedParagraphs() {
+        let doc = BookDocument.plainText("One <b> & two.\n\nRoses are red\nViolets blue\n\n***", section: 3,
+                                         base: URL(fileURLWithPath: "/tmp"))
+        guard case .html(let html, _) = doc.source else { return XCTFail("html") }
+        XCTAssertTrue(html.contains("<p>One &lt;b&gt; &amp; two.</p>"))
+        XCTAssertTrue(html.contains("<p>Roses are red<br/>Violets blue</p>"))
+        XCTAssertTrue(html.contains("<hr/>"))
+        XCTAssertEqual(doc.section, 3)
+    }
+
+    func testPictureSectionIsAPageWithTheImage() {
+        let url = URL(fileURLWithPath: "/books/b/EPUB/img/a \"b\".jpg")
+        let doc = BookDocument.picture(url, section: 0, root: URL(fileURLWithPath: "/books/b"))
+        guard case .html(let html, let base) = doc.source else { return XCTFail("html") }
+        XCTAssertTrue(html.contains(#"src="a &quot;b&quot;.jpg""#))
+        XCTAssertEqual(base.path, "/books/b/EPUB/img")
+    }
+
+    /// A page's pictures come only from inside the book: not from the
+    /// internet (it would learn what's being read), not from elsewhere on
+    /// the device, and not from a sibling folder whose name starts the same.
+    func testImagesStayInsideTheBook() throws {
+        write("EPUB/p1.xhtml", page("""
+        <p>Words enough to make this a text page and not a picture page.</p>
+        <img src="pic.png"/><img src="https://tracker.example/pixel.gif"/>
+        <img src="file:///etc/hosts"/><img src="../../\(folder.lastPathComponent)-other/x.png"/>
+        """))
+        let book = try package(itemrefs: [""])
+        let images = try book.section(0).blocks.compactMap { block -> URL? in
+            if case .image(let url, _) = block { return url }
+            return nil
+        }
+        XCTAssertEqual(images.map(\.lastPathComponent), ["pic.png"])
+        XCTAssertFalse(EPUBPackage.isInside(URL(fileURLWithPath: folder.path + "-other/x.png"), folder))
+        XCTAssertTrue(EPUBPackage.isInside(folder.appendingPathComponent("EPUB/pic.png"), folder))
+    }
 }
