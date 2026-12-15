@@ -92,12 +92,12 @@ struct StatsGoals: View {
     private func text(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(value)
-                .font(.title2.weight(.semibold))
+                .font(AppFont.ui(.title2, weight: .semibold))
                 .monospacedDigit()
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .lineLimit(2) // full-text: fixed label
         }

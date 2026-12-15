@@ -64,9 +64,9 @@ struct BookmarksSection: View {
     private func section(_ group: BookmarkGroup) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 16) {
-                Text(group.series.title).font(.headline)
+                Text(group.series.title).font(AppFont.ui(.headline))
                 if model.servers.count > 1, let server = model.state.server(group.series.ref.serverID) {
-                    Text(server.name).font(.callout).foregroundStyle(.secondary)
+                    Text(server.name).font(AppFont.ui(.callout)).foregroundStyle(.secondary)
                 }
             }
             #if os(iOS)
@@ -127,7 +127,7 @@ struct BookmarksSection: View {
                     // so the chapter and note keep the row's width.
                     if stacksDetails {
                         Text("\(bookmark.pageLabel) · \(bookmark.createdAt.formatted(.dateTime.year().month(.abbreviated).day()))")
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: fixed label
                     }
@@ -137,9 +137,9 @@ struct BookmarksSection: View {
                 Spacer(minLength: BookmarkRowMetrics.spacing)
                 if opening == bookmark.id { ProgressView() }
                 if !stacksDetails {
-                    Text(bookmark.pageLabel).font(.callout).foregroundStyle(.secondary).fixedSize()
+                    Text(bookmark.pageLabel).font(AppFont.ui(.callout)).foregroundStyle(.secondary).fixedSize()
                     Text(bookmark.createdAt, format: .dateTime.year().month(.abbreviated).day())
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .fixedSize()
                 }

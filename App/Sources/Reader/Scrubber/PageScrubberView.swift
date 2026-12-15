@@ -68,11 +68,11 @@ struct PageScrubberView: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.l) {
                     Text(PageScrubber.label(page: shownPage, pageCount: pageCount))
-                        .font(.headline)
+                        .font(AppFont.ui(.headline))
                         .monospacedDigit()
                         .accessibilityIdentifier("reader.scrubber.label")
                     Text(session.chapter.title)
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: the reader menu header shows the chapter whole
                     Spacer(minLength: Space.l)
@@ -237,7 +237,7 @@ struct ScrubberThumbnail: View {
                     .aspectRatio(contentMode: .fit)
             } else {
                 Text("\(page + 1)")
-                    .font(.title3)
+                    .font(AppFont.ui(.title3))
                     .foregroundStyle(.secondary)
             }
         }

@@ -148,7 +148,7 @@ struct BrowseListView: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                     #if os(tvOS)
-                    Text(page.title).font(.title3.bold())
+                    Text(page.title).font(AppFont.ui(.title3, weight: .bold))
                     #endif
                     // The page title already says Genres.
                     genreSection(nil, all.filter { $0.kind == .genre })
@@ -310,7 +310,7 @@ struct FacetOptionsBar: View {
                     also = []
                     without = []
                 }
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .accessibilityIdentifier("facet.reset")
             }
             Spacer(minLength: 0)
@@ -354,7 +354,7 @@ struct FacetOptionsBar: View {
 
     private func barLabel(_ text: String, icon: String) -> some View {
         Label(text, panelImage: icon)
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .lineLimit(1) // full-text: the same words are in the menu
             #if os(iOS)
             .frame(minHeight: Size.minTarget)

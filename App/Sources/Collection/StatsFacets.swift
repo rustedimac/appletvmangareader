@@ -65,7 +65,7 @@ struct StatsFacets: View {
                 }
             }
             Text("A series counts toward each of its genres and tags.")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stats.facets.footnote")
@@ -87,7 +87,7 @@ struct StatsFacets: View {
         if let longest = rows.first?.reading.seconds {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title)
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {
@@ -124,12 +124,12 @@ struct StatsBarRow: View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                 Text(name)
-                    .font(.body)
+                    .font(AppFont.ui(.body))
                     .fullTextWraps(1)
                     .fullTextMenu(name)
                 Spacer(minLength: Space.s)
                 Text(StatsSection.duration(seconds))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label

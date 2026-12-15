@@ -395,15 +395,11 @@ struct PagedReaderView: View {
         switch item {
         case .transition(let edge):
             #if os(iOS)
-            if edge == .end {
-                // The chapter-finished card; its ring plays once the card is
-                // the page on screen, not while it waits beside it.
-                ReaderFinishedCard(session: session, isOnScreen: session.edge == .end)
-                    .frame(width: size.width, height: size.height)
-            } else {
-                ChapterTransitionCard(session: session, edge: edge)
-                    .frame(width: size.width, height: size.height)
-            }
+            // One card at both ends of the chapter; the end card's ring
+            // plays once the card is the page on screen, not while it waits
+            // beside it.
+            ReaderChapterCard(session: session, edge: edge, isOnScreen: session.edge == edge)
+                .frame(width: size.width, height: size.height)
             #else
             ChapterTransitionCard(session: session, edge: edge)
                 .frame(width: size.width, height: size.height)
@@ -1722,7 +1718,8 @@ private struct HalfMap: View {
     }
 }
 
-/// Shown between chapters. Names where the next press goes, Mihon style.
+/// Apple TV: shown between chapters. Names where the next press goes.
+/// (iPhone and iPad use `ReaderChapterCard`.)
 struct ChapterTransitionCard: View {
     let session: ReaderSession
     let edge: ChapterEdge
