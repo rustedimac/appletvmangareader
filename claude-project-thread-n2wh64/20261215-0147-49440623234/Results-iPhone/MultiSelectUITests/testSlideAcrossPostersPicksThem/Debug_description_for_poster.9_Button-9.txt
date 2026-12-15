@@ -1,0 +1,29 @@
+Attributes: Button, 0x1089fbc00, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: Not Selected
+Element subtree:
+ →Button, 0x1089fbc00, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: Not Selected
+Path to element:
+ →Application, 0x1089abc00, pid: 19494, label: 'Ato Reader'
+  ↳Window (Main), 0x1089abd40, {{0.0, 0.0}, {402.0, 874.0}}
+   ↳Other, 0x1089abe80, {{0.0, 0.0}, {402.0, 874.0}}
+    ↳Other, 0x1089bfc00, {{0.0, 0.0}, {402.0, 874.0}}
+     ↳Other, 0x1089bfd40, {{0.0, 0.0}, {402.0, 874.0}}
+      ↳Other, 0x1089bfe80, {{0.0, 0.0}, {402.0, 874.0}}
+       ↳Other, 0x10899fc00, {{inf, inf}, {0.0, 0.0}}
+        ↳Other, 0x10899fd40, {{inf, inf}, {0.0, 0.0}}
+         ↳Other, 0x10899fe80, {{inf, inf}, {0.0, 0.0}}
+          ↳Other, 0x10898bc00, {{inf, inf}, {0.0, 0.0}}
+           ↳Other, 0x10898bd40, {{inf, inf}, {0.0, 0.0}}
+            ↳Other, 0x10898be80, {{inf, inf}, {0.0, 0.0}}
+             ↳Other, 0x1089ffc00, {{inf, inf}, {0.0, 0.0}}
+              ↳Other, 0x1089ffd40, {{inf, inf}, {0.0, 0.0}}
+               ↳Other, 0x1089ffe80, {{inf, inf}, {0.0, 0.0}}
+                ↳Other, 0x109e4fe80, {{inf, inf}, {0.0, 0.0}}
+                 ↳Other, 0x109e4c500, {{inf, inf}, {0.0, 0.0}}
+                  ↳ScrollView, 0x109e4fd40, {{inf, inf}, {0.0, 0.0}}
+                   ↳Other, 0x109e4c640, {{inf, inf}, {0.0, 0.0}}
+                    ↳Other, 0x109e4c280, {{inf, inf}, {0.0, 0.0}}
+                     ↳Button, 0x1089fbc00, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: Not Selected
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"poster.9" IN identifiers'
