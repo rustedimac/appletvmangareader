@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SeriesPageControlsUITests
+Commit: e0716e7bebb79c8e91aa5cde9077b070a7c05910
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49449909254
+Tests passed: yes
