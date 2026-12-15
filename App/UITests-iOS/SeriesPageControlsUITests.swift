@@ -48,6 +48,13 @@ final class SeriesPageControlsUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, title)).firstMatch
     }
 
+    /// A picker inside a menu: iOS 27 puts its current choice after the
+    /// title in the label ("Remove After Reading, Default (Never)").
+    private func pickerItem(_ identifier: String, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
+    }
+
     /// Collapsed, the description shows its last line half cut with the
     /// down arrow centred under it; a tap on the arrow opens the rest in
     /// place (the top doesn't move) and the arrow turns up under the last
@@ -62,7 +69,9 @@ final class SeriesPageControlsUITests: XCTestCase {
         XCTAssertEqual(arrow.label, "Show More")
         sleep(1)
         let closed: CGRect = synopsis.frame
-        XCTAssertEqual(arrow.frame.midX, closed.midX, accuracy: 2, "The arrow isn't centred under the text")
+        // The arrow is centred on the column; the text's frame is only as
+        // wide as its longest line, a few points short of the column's edge.
+        XCTAssertEqual(arrow.frame.midX, closed.midX, accuracy: 12, "The arrow isn't centred under the text")
         XCTAssertGreaterThanOrEqual(arrow.frame.minY, closed.maxY - 1, "The arrow sits on the text")
         snapshot("description-collapsed-dark")
 
@@ -73,7 +82,7 @@ final class SeriesPageControlsUITests: XCTestCase {
         XCTAssertEqual(open.minY, closed.minY, accuracy: 1, "Opening moved the text")
         XCTAssertGreaterThan(open.height, closed.height + 10, "The arrow didn't open the description")
         XCTAssertEqual(arrow.label, "Show Less")
-        XCTAssertEqual(arrow.frame.midX, open.midX, accuracy: 2, "The arrow isn't centred under the open text")
+        XCTAssertEqual(arrow.frame.midX, open.midX, accuracy: 12, "The arrow isn't centred under the open text")
         XCTAssertGreaterThanOrEqual(arrow.frame.minY, open.maxY - 1, "The arrow isn't under the last line")
         snapshot("description-expanded-dark")
 
@@ -153,7 +162,8 @@ final class SeriesPageControlsUITests: XCTestCase {
         let arrow = app.buttons["series.synopsis.more"]
         XCTAssertTrue(synopsis.waitForExistence(slow: 10), "No description")
         if arrow.exists {
-            XCTAssertEqual(arrow.frame.midX, synopsis.frame.midX, accuracy: 2, "The arrow isn't centred under the text")
+            // Centred on the column; the text's frame is its longest line.
+            XCTAssertEqual(arrow.frame.midX, synopsis.frame.midX, accuracy: 12, "The arrow isn't centred under the text")
         }
         snapshot("series-sideways-dark")
         let sort = app.buttons["series.sort"]
@@ -171,9 +181,11 @@ final class SeriesPageControlsUITests: XCTestCase {
         XCTAssertTrue(delete.waitForExistence(slow: 5), "No Delete Downloads in the menu")
         XCTAssertTrue(delete.isHittable, "Delete Downloads is cut off")
         snapshot("download-menu-dark")
-        menuItem("series.download.settings", "Download Settings").tap()
-        XCTAssertTrue(menuItem("series.download.removeAfterReading", "Remove After Reading").waitForExistence(slow: 5),
-                      "No Remove After Reading under Download Settings")
+        let settings = menuItem("series.download.settings", "Download Settings")
+        XCTAssertTrue(settings.waitForExistence(slow: 5), "No Download Settings in the menu")
+        settings.tap()
+        XCTAssertTrue(pickerItem("series.download.removeAfterReading", "Remove After Reading").waitForExistence(slow: 5),
+                      "No Remove After Reading under Download Settings:\n\(app.debugDescription)")
         snapshot("download-settings-dark")
     }
 }

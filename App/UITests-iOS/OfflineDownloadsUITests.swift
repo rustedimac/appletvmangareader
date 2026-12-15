@@ -36,6 +36,13 @@ final class OfflineDownloadsUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, title)).firstMatch
     }
 
+    /// A picker inside a menu: iOS 27 puts its current choice after the
+    /// title in the label ("Remove After Reading, Default (Never)").
+    private func pickerItem(_ identifier: String, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
+    }
+
     /// The download controls in list order, and their chapter ids.
     private var downloadControls: XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
@@ -133,16 +140,16 @@ final class OfflineDownloadsUITests: XCTestCase {
         let delete = menuItem("series.download.delete", "Delete Downloads")
         XCTAssertTrue(delete.waitForExistence(slow: 5), "No Delete Downloads in the menu")
         XCTAssertTrue(delete.isHittable, "Delete Downloads is cut off: the menu scrolls")
-        XCTAssertTrue(menuItem("series.download.settings", "Download Settings").exists,
-                      "No Download Settings submenu")
+        let settings = menuItem("series.download.settings", "Download Settings")
+        XCTAssertTrue(settings.exists, "No Download Settings submenu")
         // Nothing started: the tap only opened the menu.
         let started = NSPredicate(format: "value != 'not downloaded'")
         XCTAssertEqual(downloadControls.matching(started).count, 0, "A tap on the button started a download")
 
         // The series' settings are one level down.
-        menuItem("series.download.settings", "Download Settings").tap()
-        XCTAssertTrue(menuItem("series.download.removeAfterReading", "Remove After Reading").waitForExistence(slow: 5),
-                      "No Remove After Reading under Download Settings")
+        settings.tap()
+        XCTAssertTrue(pickerItem("series.download.removeAfterReading", "Remove After Reading").waitForExistence(slow: 5),
+                      "No Remove After Reading under Download Settings:\n\(app.debugDescription)")
         XCTAssertEqual(downloadControls.matching(started).count, 0, "Opening the settings started a download")
     }
 
