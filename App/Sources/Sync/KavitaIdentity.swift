@@ -22,7 +22,8 @@ enum KavitaIdentity {
         default: kind = "Desktop"
         }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        return KavitaClientIdentity(version: version, system: "\(device.systemName) \(device.systemVersion)",
-                                    model: device.model, kind: kind, deviceID: id)
+        let screen = UIScreen.main.bounds.size
+        return KavitaClientIdentity(version: version, kind: kind, screenWidth: Int(screen.width),
+                                    screenHeight: Int(screen.height), deviceID: id)
     }
 }
