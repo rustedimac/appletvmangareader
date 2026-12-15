@@ -34,7 +34,9 @@ final class SeriesLookUITests: XCTestCase {
             let here = app.buttons["chapter.1-3"]
             XCTAssertTrue(here.scrolledIntoView(in: app), "Chapter 3 never came on screen")
             XCTAssertEqual(here.value as? String, "in progress")
-            XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
+            let next = app.buttons["chapter.1-4"]
+            XCTAssertTrue(next.scrolledIntoView(in: app), "Chapter 4 never came on screen")
+            XCTAssertEqual(next.value as? String, "unread")
             snapshot("series-\(name)-\(appearance)-chapters")
         }
     }
