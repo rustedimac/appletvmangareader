@@ -12,8 +12,11 @@ import MangaCore
 @MainActor
 final class FrameMeter {
     nonisolated static let defaultsKey = "diagnostics.frameMeter"
+    /// Off in App Store installs (their receipt is "receipt"); Xcode,
+    /// device-script and TestFlight ("sandboxReceipt") builds keep it.
+    nonisolated static let isAvailable = Bundle.main.appStoreReceiptURL?.lastPathComponent != "receipt"
     static var isEnabled: Bool {
-        UserDefaults.standard.bool(forKey: defaultsKey) || ProcessInfo.processInfo.arguments.contains("-frameMeter")
+        isAvailable && (UserDefaults.standard.bool(forKey: defaultsKey) || ProcessInfo.processInfo.arguments.contains("-frameMeter"))
     }
 
     private(set) var stats = FrameStats()

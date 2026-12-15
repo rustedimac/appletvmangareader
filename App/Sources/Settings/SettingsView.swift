@@ -118,8 +118,10 @@ struct SettingsView: View {
                 Section {
                     #if os(iOS)
                     // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
-                    Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
-                        .accessibilityIdentifier("settings.frameMeter")
+                    if FrameMeter.isAvailable {
+                        Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
+                            .accessibilityIdentifier("settings.frameMeter")
+                    }
                     #endif
                     // Each step of loading Home, timed (`HomeLoadLogView`).
                     NavigationLink {
@@ -141,7 +143,11 @@ struct SettingsView: View {
                     SettingsHeader("Diagnostics")
                 } footer: {
                     #if os(iOS)
-                    SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    if FrameMeter.isAvailable {
+                        SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    } else {
+                        SettingsFooter("Home Loading lists how long each server and row took to load.")
+                    }
                     #else
                     SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
                     #endif
