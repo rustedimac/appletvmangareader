@@ -475,7 +475,7 @@ final class WebtoonEndView: UIView {
         label.font = AppFont.uiFont(.title3)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
-        nextButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        nextButton.titleLabel?.font = AppFont.uiFont(.headline)
         nextButton.titleLabel?.numberOfLines = 2
         nextButton.titleLabel?.textAlignment = .center
         nextButton.isHidden = true
