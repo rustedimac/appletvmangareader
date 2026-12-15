@@ -77,6 +77,8 @@ private struct SeriesDetailContent: View {
     /// The chapters picked after Select in a chapter's menu (docs/IOS.md,
     /// "Selecting several").
     @State private var chapterSelection = SelectionSession<Chapter>()
+    /// Share Book… from a chapter's hold menu.
+    @State private var bookShare: BookShareRequest?
     #endif
     #if os(iOS)
     @Environment(\.openURL) private var openURL
@@ -247,6 +249,7 @@ private struct SeriesDetailContent: View {
                             message: "They can be downloaded again.") {
             model.downloads?.deleteAll(of: series.ref)
         }
+        .bookShare($bookShare)
         #endif
         .task { await load() }
         .fullScreenCover(item: $reader, onDismiss: {
@@ -1398,6 +1401,7 @@ private struct SeriesDetailContent: View {
         let offline = downloads.isShowingSavedCopy(series.ref)
         // Books download as one file, from servers that hand them out.
         let canDownload = downloads.canDownload && (!(chapter.format?.isText ?? false) || model.offersBookFiles(series.ref))
+        let title = series.title
         return ChapterDownloadContext(
             state: downloads.rowState(for: chapter),
             canDownload: canDownload && !offline,
@@ -1406,7 +1410,8 @@ private struct SeriesDetailContent: View {
             isAvailable: !offline || downloads.isReadableOffline(chapter),
             download: { downloads.download([chapter], of: detail) },
             delete: { downloads.delete([chapter]) },
-            retry: { downloads.retry(chapter) })
+            retry: { downloads.retry(chapter) },
+            shareBook: model.offersBookShare(chapter) ? { bookShare = model.bookShare(chapter, seriesTitle: title) } : nil)
     }
 
     private var deleteDownloadsTitle: String {
@@ -2197,13 +2202,25 @@ struct ChapterMenuItems: View {
                     Button(action: download.download) { Label("Download", panelImage: "arrow.down.circle") }
                         .accessibilityIdentifier("\(prefix).download")
                 }
+                shareBookItem(prefix: prefix, download: download)
             case .failed, .paused:
                 Button(action: download.retry) { Label("Retry Download", panelImage: "arrow.clockwise") }
                     .accessibilityIdentifier("\(prefix).retryDownload")
+                shareBookItem(prefix: prefix, download: download)
                 deleteDownloadItem(prefix: prefix, download: download)
             case .queued, .downloading, .downloaded:
+                shareBookItem(prefix: prefix, download: download)
                 deleteDownloadItem(prefix: prefix, download: download)
             }
+        }
+    }
+
+    /// Share Book…: the original EPUB or PDF, to Books or anywhere else.
+    @ViewBuilder
+    private func shareBookItem(prefix: String, download: ChapterDownloadContext) -> some View {
+        if let share = download.shareBook {
+            Button(action: share) { Label("Share Book…", panelImage: "square.and.arrow.up") }
+                .accessibilityIdentifier("\(prefix).shareBook")
         }
     }
 

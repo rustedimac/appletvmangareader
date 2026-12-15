@@ -552,6 +552,42 @@ Progress for these books is kept on the device (none of these servers
 take EPUB positions from other apps); the section index and the position
 inside it are saved like Kavita books.
 
+## Share Book… (iPhone and iPad)
+
+A book chapter's original EPUB or PDF goes to the system share sheet, so
+Books, Files, Mail or AirDrop can take it. It is the server's own file,
+byte for byte: not the pages the reader drew from a PDF and not the
+unpacked EPUB.
+
+| Where | What |
+|---|---|
+| Chapter hold menu | Share Book…, between Download and Delete Download (`ChapterMenuItems`, `ChapterDownloadContext.shareBook`). |
+| Book reader options | The share button at the header's trailing end (`BookShareButton`), where the image reader has Share Page. |
+| Image reader options, a PDF | The share button opens a menu: Share Page and Share Book… (`ReaderShareButton`). Picture chapters keep the one-tap Share Page. |
+
+Which servers: those whose `unfiltered` client is `BookExporting`
+(MangaCore `BookExport.swift`): Folder sources, OPDS catalogs and Calibre
+(EPUB and PDF), Komga (EPUB and PDF, its `api/v1/books/{id}/file`), Kavita
+(PDF only, `api/Reader/pdf`; its EPUBs are read section by section, with
+no whole file here) and the demo server under `-downloadsDemoBooks`.
+Picture chapters, comic archives and text books have no Share Book…;
+Apple TV has none.
+
+Where the file comes from (`BookExport.write`), the first that applies:
+
+1. A downloaded EPUB's `book.epub` (`DownloadStore.offlineBookFile`).
+2. A PDF the reader already holds whole (`LocalArchiveCache.keptPDF`).
+3. The server, streamed to disk with the sign-in, while the sheet shows
+   "Getting the Book" with a bar and "34 of 120 MB" for a big file, and
+   Cancel.
+
+The copy goes in a temporary folder as "Series – Chapter.epub" (just
+"Series.pdf" when the chapter has the series' name; slashes, colons and
+line breaks become spaces) and is deleted when the share sheet closes.
+A file that isn't an EPUB ("PK") or a PDF ("%PDF") isn't shared: the sheet
+says "Couldn't Share the Book" with the reason, like any failed download.
+A PDF that Downloads saved is page pictures only, so it is fetched again.
+
 ## Later
 
 - Send `bookScrollId` to Kavita for paragraph-exact cross-device resume.
