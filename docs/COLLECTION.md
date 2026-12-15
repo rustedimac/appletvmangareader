@@ -62,7 +62,9 @@ profile first reads after the update.
   `days[day][deviceID]`. Each device only writes its own entry, so iCloud sync
   (`readingDay` records, one per profile, day and device) and backups add
   devices up instead of overwriting each other. `deviceID` itself never syncs.
-- Book reader (EPUB/text) time isn't timed yet; its chapters count.
+- The book reader (EPUB and text) is timed the same way, a
+  screen of the book counting as a page (`BookReaderSession.noteScreenShown`):
+  every change of screen, a jump or Read Aloud moving the page included.
 
 ### Sittings: what was read, and when
 

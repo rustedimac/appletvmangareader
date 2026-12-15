@@ -116,6 +116,7 @@ struct LibraryOptionsSheet: View {
             } footer: {
                 Text(filter.statuses.isEmpty ? "Tick one or more to show only those."
                                              : "Series without a status are hidden.")
+                    .font(TextStyle.fineDetail)
             }
         }
         if support.contains(.readProgress) {
@@ -182,6 +183,7 @@ struct LibraryOptionsSheet: View {
                  ? "Random shuffles the whole library once, so the order stays put while you scroll. Tap Random again, or the shuffle button, for a new order."
                  : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter."
                  : sort == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
+                .font(TextStyle.fineDetail)
         }
     }
 
@@ -213,6 +215,7 @@ struct LibraryOptionsSheet: View {
             SettingsHeader("This Library")
         } footer: {
             Text("Series in \(category.name) open in this reading direction unless a series has its own settings.")
+                .font(TextStyle.fineDetail)
         }
         Section {
             Toggle("Show Percentage Read", isOn: Binding(
@@ -227,6 +230,7 @@ struct LibraryOptionsSheet: View {
             SettingsHeader("Every Library")
         } footer: {
             Text("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title.")
+                .font(TextStyle.fineDetail)
         }
     }
 
@@ -282,14 +286,14 @@ struct LibraryOptionsSheet: View {
         } header: {
             HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Text(scope.isOwn ? scope.own : scope.usingDefaults)
-                    .font(.footnote)
+                    .font(AppFont.ui(.footnote))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if scope.isOwn {
                     Button("Reset to Default") {
                         model.updateLibraryOptions(server, category, scope.reset)
                     }
-                    .font(.footnote.weight(.semibold))
+                    .font(AppFont.ui(.footnote, weight: .semibold))
                     .buttonStyle(.borderless)
                     .frame(minHeight: Size.minTarget)
                     .accessibilityIdentifier("libraryOptions.reset.\(scope.identifier)")
@@ -303,6 +307,7 @@ struct LibraryOptionsSheet: View {
             .textCase(nil)
         } footer: {
             Text("What every library without its own settings uses.")
+                .font(TextStyle.fineDetail)
         }
     }
 }
@@ -350,7 +355,7 @@ struct OptionRow: View {
             // link rows of the sheet; the target reaches into its padding.
             HStack(spacing: Space.m) {
                 Image(panelName: symbol)
-                    .font(.title3)
+                    .font(AppFont.ui(.title3))
                     .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
                     // No height of its own: the title sets the row's height
                     // (the larger symbol made these rows 53 pt beside 52).

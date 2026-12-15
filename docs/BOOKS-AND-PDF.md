@@ -80,8 +80,16 @@ the manga readers already use).
 All of these need the user's JWT (`Authorization: Bearer`), except that
 resource URLs carry their own key. Progress uses the same
 `POST api/Reader/progress` as images: `pageNum` is the spine index, and
-`bookScrollId` (optional) is an XPath-like id Kavita's web reader uses to
-return to the exact paragraph.
+`bookScrollId` (optional) is an XPath Kavita's web reader uses to
+return to the exact paragraph, such as `id("wrap")/p[1]` (read back with
+`GET api/Reader/get-progress?chapterId=`, often null).
+
+The whole EPUB comes from `GET api/Download/chapter?chapterId=`
+(`DownloadController`), which Share Book… uses. Kavita lets only users with
+its Download role (or admins) call it: the rest get 403 from the controller's
+`RequireDownloadRole` policy or 400 "You do not have permission". It sends
+the chapter's one file as it is on disk; a chapter of several files comes as
+one ZIP of them.
 
 ### Suwayomi
 
@@ -276,6 +284,12 @@ Suwayomi goes through the image readers; format labels don't apply.
     Kavita clients pick up the right chapter; the position inside the
     section is kept locally (as a fraction of the section), so reopening a
     book lands on the same screen page even after the font size changes.
+    When Kavita's own web reader saved a paragraph (`bookScrollId`) in the
+    section the book reopens in, and the app has no place there or an
+    older one, the book opens on the screen page holding that paragraph
+    (`BookScrollMark`): iPhone and iPad find the path's element in the
+    page; Apple TV goes to the `id("…")` the path starts from. Downloaded
+    books skip it. The app sends no `bookScrollId` of its own.
 
 ## Book engine
 
@@ -568,10 +582,17 @@ unpacked EPUB.
 Which servers: those whose `unfiltered` client is `BookExporting`
 (MangaCore `BookExport.swift`): Folder sources, OPDS catalogs and Calibre
 (EPUB and PDF), Komga (EPUB and PDF, its `api/v1/books/{id}/file`), Kavita
-(PDF only, `api/Reader/pdf`; its EPUBs are read section by section, with
-no whole file here) and the demo server under `-downloadsDemoBooks`.
-Picture chapters, comic archives and text books have no Share Book…;
-Apple TV has none.
+(PDF through `api/Reader/pdf`, EPUB through `api/Download/chapter`; the
+reader still reads its EPUBs section by section) and the demo server under
+`-downloadsDemoBooks`. Picture chapters, comic archives and text books have
+no Share Book…; Apple TV has none.
+
+Kavita turns `api/Download/chapter` down for an account without its
+Download role. Its 400 or 403 there isn't a failed sign-in: the sheet says
+"Your Kavita account isn't allowed to download files. A Kavita admin can
+turn on the Download role for your user." (`DownloadError.kavitaDownloadNotAllowed`),
+and the app doesn't sign in again. A 401 signs in again as every Kavita
+call does.
 
 Where the file comes from (`BookExport.write`), the first that applies:
 
@@ -584,8 +605,10 @@ Where the file comes from (`BookExport.write`), the first that applies:
 The copy goes in a temporary folder as "Series – Chapter.epub" (just
 "Series.pdf" when the chapter has the series' name; slashes, colons and
 line breaks become spaces) and is deleted when the share sheet closes.
-A file that isn't an EPUB ("PK") or a PDF ("%PDF") isn't shared: the sheet
-says "Couldn't Share the Book" with the reason, like any failed download.
+A file that isn't an EPUB (a ZIP with `META-INF/container.xml`) or a PDF
+("%PDF") isn't shared: the sheet says "Couldn't Share the Book" with the
+reason, like any failed download. A ZIP of several EPUBs (Kavita's answer
+for a chapter of several files) says so.
 A PDF that Downloads saved is page pictures only, so it is fetched again.
 
 ## Later
