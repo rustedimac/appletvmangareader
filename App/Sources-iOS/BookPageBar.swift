@@ -41,6 +41,7 @@ struct BookPageBar: View {
                 panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
                 panelButton(.images, symbol: "photo.on.rectangle", label: "Images", id: "book.bar.images")
                 readAloudButton
+                wordByWordButton
             }
             .font(.body.weight(.semibold))
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
@@ -100,6 +101,22 @@ struct BookPageBar: View {
         }
         .accessibilityLabel(playing ? "Pause Read Aloud" : "Read Aloud")
         .accessibilityIdentifier("book.bar.readAloud")
+    }
+
+    /// Word by Word from the page in view (docs/WORD_BY_WORD.md).
+    private var wordByWordButton: some View {
+        Button {
+            let player = BookWordByWord(session: session)
+            session.panel = nil
+            session.wordByWord = player
+            Task { await player.start() }
+        } label: {
+            Image(panelName: "text.word.spacing")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Word by Word")
+        .accessibilityIdentifier("book.bar.wordByWord")
     }
 
     /// Tapping a panel's button again slides it back down, as Pages does.

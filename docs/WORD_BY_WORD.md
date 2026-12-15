@@ -1,0 +1,59 @@
+# Word by Word (books, iPhone and iPad)
+
+Word by Word is a speed-reading mode (rapid serial visual presentation):
+instead of the page, the book shows one word at a time in large type at a
+set speed. It works in EPUB and text books on iPhone and iPad.
+
+## Using it
+
+- **Start:** the Word by Word button on the book bar (`book.bar.wordByWord`,
+  beside Read Aloud). It starts from the sentence holding the first words
+  on the page in view, the same start point Read Aloud uses. A playing Read
+  Aloud pauses.
+- **Screen:** the page's own ground (Light, Sepia, Dark) covers it; the word
+  is in the reader's font for the book's language and its text colour, 44 pt
+  on iPhone and 64 pt on iPad, smaller when a long word wouldn't fit. Each
+  word is pinned on its focus letter (accent colour, a tick above and
+  below) in the middle of the screen, so the eye stays still.
+- **Bar:** Close, Back a Sentence, Play/Pause, − / speed / +. A tap on the
+  word plays or pauses. The line above the bar shows how far through the
+  chapter.
+- **Speed:** words a minute, 100 to 1000. − and + step by 25; the speed
+  menu has "Default" (resets the series) and steps of 50. A speed changed
+  here is kept for the series (`BookSettings.seriesWordsPerMinute`); the
+  default is Settings > Default Reader Settings > Word by Word Speed (300).
+- **Pictures:** reading pauses on a picture and shows it; Play goes on.
+- **End:** at the chapter's end it closes and the reader shows the end
+  card. Close leaves the reader on the page of the last sentence shown.
+
+## Timing (`WordByWord`, MangaCore)
+
+- A word's time is `60 / words a minute`.
+- **Timing by Word Length** (default On, Settings > Default Reader
+  Settings): times that by `0.6 + 0.08 × letters`, kept between 0.8 and 2,
+  so a five-letter word gets the plain time. A Japanese or Chinese
+  character counts as 2.5 letters.
+- Pauses, always: half a word more after a comma, semicolon, colon or 、;
+  1.2 after a sentence end; 1.5 at a paragraph's end.
+
+## Words in each language
+
+Each text block is cut into words with `NLTokenizer(unit: .word)` in the
+book's language (`BookReaderSession.speechLanguage`). A word keeps the
+punctuation after it ("said,"); opening quotes and brackets move to the
+word after them. Japanese and Chinese have no spaces, and the tokenizer
+gives short pieces (吾輩 / は / 猫 / で / ある), so pieces with no space
+between them are joined: a Japanese chunk ends where hiragana gives way to
+kanji or katakana (吾輩は / 猫である。), any chunk after punctuation, and
+Chinese runs at about 4 characters. Korean words are spaced, so each shows
+as written. Readings (`rt`) are left out, as in Read Aloud and search.
+
+## Following the page
+
+`BookWordByWord` (App/Sources-iOS/WordByWord) reads the parsed sections
+like Read Aloud. At each new sentence it calls the reader's
+`followReadAloud` with the sentence's first 16 characters (spaces left out)
+and which time they appear in the section, so the reader turns to that
+page behind the cover. The saved place, the server's progress and the
+Stats reading time (`noteScreenShown`) all move as they do when turning
+pages by hand.

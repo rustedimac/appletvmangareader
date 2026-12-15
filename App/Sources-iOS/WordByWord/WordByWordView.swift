@@ -1,0 +1,176 @@
+import SwiftUI
+import MangaCore
+
+/// Word by Word over the book page (docs/WORD_BY_WORD.md): one word at a
+/// time in large type on the page's own ground, pinned on its focus letter,
+/// with the controls in a glass bar at the bottom like the reader's.
+struct WordByWordView: View {
+    let player: BookWordByWord
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    private var settings: BookSettings { player.session.settings }
+
+    var body: some View {
+        ZStack {
+            Color(uiColor: settings.theme.backgroundColor).ignoresSafeArea()
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { player.togglePlay() }
+                .accessibilityHidden(true)
+            stage
+                .allowsHitTesting(false)
+            VStack(spacing: Space.s) {
+                Spacer(minLength: 0)
+                progress
+                controls
+            }
+            .padding(.bottom, ReaderBarMetrics.homeIndicatorClearance)
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
+        .environment(\.colorScheme, settings.theme == .dark ? .dark : .light)
+        .onDisappear { player.pause() }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("wordByWord")
+    }
+
+    // MARK: The word
+
+    @ViewBuilder
+    private var stage: some View {
+        switch player.item {
+        case .word(let card, _):
+            GeometryReader { geo in
+                word(card, width: geo.size.width - 2 * Space.l)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding(.horizontal, Space.l)
+        case .picture:
+            VStack(spacing: Space.m) {
+                if let picture = player.picture {
+                    Image(uiImage: picture)
+                        .resizable()
+                        .scaledToFit()
+                        .opacity(settings.pictureBrightness)
+                } else {
+                    ProgressView()
+                }
+                Text("Picture · Play to go on")
+                    .font(.subheadline)
+                    .foregroundStyle(Color(uiColor: settings.pageTextColor).opacity(0.7))
+            }
+            .padding(.horizontal, Space.l)
+            .padding(.top, Space.xl)
+            .padding(.bottom, 120)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("wordByWord.picture")
+        case nil:
+            ProgressView()
+        }
+    }
+
+    /// The word split around its focus letter: the focus sits on the
+    /// screen's middle, marked by a tick above and below it.
+    private func word(_ card: WordCard, width: CGFloat) -> some View {
+        let chars = Array(card.text)
+        let focus = min(card.focus, max(0, chars.count - 1))
+        let before = String(chars[..<focus]), letter = chars.isEmpty ? "" : String(chars[focus])
+        let after = chars.isEmpty ? "" : String(chars[(focus + 1)...])
+        let font = fittingFont(before: before, letter: letter, after: after, half: width / 2)
+        let ink = Color(uiColor: settings.pageTextColor)
+        let tick = Rectangle().fill(ink.opacity(0.35)).frame(width: 2, height: font.lineHeight * 0.35)
+        return VStack(spacing: font.lineHeight * 0.15) {
+            tick
+            HStack(spacing: 0) {
+                Text(before).frame(maxWidth: .infinity, alignment: .trailing)
+                Text(letter).foregroundStyle(Color.accentColor)
+                Text(after).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // Both sides get the same room, so the focus letter sits on
+            // the middle.
+            .font(Font(font))
+            .foregroundStyle(ink)
+            .lineLimit(1) // full-text: one word, sized to fit
+            .fixedSize(horizontal: false, vertical: true)
+            tick
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(card.text)
+        .accessibilityIdentifier("wordByWord.word")
+    }
+
+    /// The reader's font for the book's language, 44 pt on iPhone and 64 pt
+    /// on iPad, smaller for a word too long for its half of the screen.
+    private func fittingFont(before: String, letter: String, after: String, half: CGFloat) -> UIFont {
+        let base: CGFloat = sizeClass == .regular ? 64 : 44
+        let font = BookFontLibrary.shared.font(for: player.session.script, settings: settings, size: base)
+        func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
+        let side = max(width(before), width(after)) + width(letter) / 2
+        guard side > half, side > 0 else { return font }
+        return font.withSize(max(18, base * half / side))
+    }
+
+    // MARK: Controls
+
+    private var progress: some View {
+        HStack(spacing: Space.s) {
+            ProgressView(value: player.progress)
+                .tint(Color(uiColor: settings.pageTextColor).opacity(0.6))
+            Text(verbatim: "\(Int((player.progress * 100).rounded()))%")
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(Color(uiColor: settings.pageTextColor).opacity(0.7))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Int((player.progress * 100).rounded())) percent of the chapter")
+        .accessibilityIdentifier("wordByWord.progress")
+        .modifier(ReaderBarSideInset())
+        .padding(.horizontal, Space.l)
+    }
+
+    private var controls: some View {
+        let speed = player.speed
+        let series = settings.seriesWordsPerMinute(for: player.session.series.ref)
+        return HStack(spacing: 0) {
+            button("xmark", label: "Close Word by Word", id: "wordByWord.close") { player.close() }
+            Spacer(minLength: 0)
+            button("gobackward", label: "Back a Sentence", id: "wordByWord.back") { player.back() }
+            button(player.playing ? "pause.fill" : "play.fill", label: player.playing ? "Pause" : "Play",
+                   id: "wordByWord.play") { player.togglePlay() }
+            Spacer(minLength: 0)
+            button("minus", label: "Slower", id: "wordByWord.slower") { step(-1) }
+            Menu {
+                Button("Default: \(settings.wordsPerMinute) wpm") { player.setSpeed(nil) }
+                Picker("Speed", selection: Binding(get: { series ?? -1 }, set: { player.setSpeed($0) })) {
+                    ForEach(stride(from: 100, through: 1000, by: 50).map { $0 }, id: \.self) { Text("\($0) wpm").tag($0) }
+                }
+            } label: {
+                Text(verbatim: "\(speed) wpm")
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .frame(minWidth: 76, minHeight: Size.minTarget)
+            }
+            .accessibilityLabel("Speed")
+            .accessibilityValue("\(speed) words a minute")
+            .accessibilityIdentifier("wordByWord.speed")
+            button("plus", label: "Faster", id: "wordByWord.faster") { step(1) }
+        }
+        .font(.body.weight(.semibold))
+        .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+        .readerBarSurface(leading: ReaderBarMetrics.inset, trailing: ReaderBarMetrics.inset)
+    }
+
+    /// Steps of 25 words a minute, kept for this series.
+    private func step(_ direction: Int) {
+        let speeds = WordByWord.speeds
+        let at = speeds.firstIndex { $0 >= player.speed } ?? speeds.count - 1
+        player.setSpeed(speeds[min(max(0, at + direction), speeds.count - 1)])
+    }
+
+    private func button(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(panelName: symbol)
+                .frame(width: Size.minTarget, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+}
