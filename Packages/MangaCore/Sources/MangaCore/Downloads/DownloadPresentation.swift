@@ -91,23 +91,24 @@ public enum DownloadSize {
     }
 }
 
-/// What the series page's round download button shows and does
-/// (docs/DOWNLOADS.md §1). A tap downloads `tapChoice` while there is
-/// something of it to fetch; otherwise a tap opens the choices.
+/// What the series page's round download button shows
+/// (docs/DOWNLOADS.md §1). A tap always opens the choices (John,
+/// 2026-12-14); the glyph says whether the next unread chapters
+/// (`nextChoice`) are on the device.
 public enum SeriesDownloadState: Equatable, Sendable {
-    /// A tap downloads the next unread chapters: a download arrow.
+    /// Some of the next unread chapters aren't on the device: a download
+    /// arrow.
     case ready
     /// Chapters of the series are coming in or about to: a spinner.
     case downloading
-    /// Everything a tap would fetch is on the device: a check mark.
+    /// The next unread chapters are on the device: a check mark.
     case downloaded
-    /// Nothing for a tap to fetch (all read, offline, or a download that
-    /// needs attention in the rows below): the arrow, and a tap opens the
-    /// choices.
+    /// Nothing to fetch (all read, offline, or a download that needs
+    /// attention in the rows below): the arrow.
     case idle
 
-    /// What a tap downloads.
-    public static let tapChoice = DownloadChoice.nextUnread(5)
+    /// The chapters the check mark stands for.
+    public static let nextChoice = DownloadChoice.nextUnread(5)
 
     /// - Parameters:
     ///   - offline: the page shows the saved copy, so nothing can download.
@@ -117,7 +118,7 @@ public enum SeriesDownloadState: Equatable, Sendable {
                 downloadable: (Chapter) -> Bool = { _ in true },
                 rowState: (Chapter) -> DownloadRowState) {
         let states = detail.chapters.map(rowState)
-        let tapPicks = Self.tapChoice.chapters(in: detail).filter(downloadable)
+        let nextPicks = Self.nextChoice.chapters(in: detail).filter(downloadable)
         let isActive: (DownloadRowState) -> Bool = {
             switch $0 {
             case .queued(waitingFor: nil), .downloading: return true
@@ -126,12 +127,12 @@ public enum SeriesDownloadState: Equatable, Sendable {
         }
         if states.contains(where: isActive) {
             self = .downloading
-        } else if !offline, tapPicks.contains(where: { rowState($0) == .none }) {
+        } else if !offline, nextPicks.contains(where: { rowState($0) == .none }) {
             self = .ready
         } else if states.contains(.downloaded), states.allSatisfy({ $0 == .downloaded || $0 == .none }),
                   // Offline the step above is skipped: the check only once
                   // the next unread are on the device too.
-                  !tapPicks.contains(where: { rowState($0) == .none }) {
+                  !nextPicks.contains(where: { rowState($0) == .none }) {
             self = .downloaded
         } else {
             self = .idle
@@ -141,7 +142,7 @@ public enum SeriesDownloadState: Equatable, Sendable {
     /// For VoiceOver and UI tests.
     public var accessibilityValue: String {
         switch self {
-        case .ready: return Self.tapChoice.title
+        case .ready: return "not downloaded"
         case .downloading: return "downloading"
         case .downloaded: return "downloaded"
         case .idle: return "nothing to download"

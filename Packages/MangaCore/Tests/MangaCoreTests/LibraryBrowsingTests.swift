@@ -789,4 +789,19 @@ final class DemoFinishedSeriesTests: XCTestCase {
         XCTAssertEqual(back.chapterLayout(for: two), .list)
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(BrowsePreferences()), as: UTF8.self), "{}")
     }
+
+    /// Chapter Order: newest first by default, saved only when set to
+    /// oldest first (John, 2026-12-14).
+    func testChapterOrderDefaultsToNewestFirst() throws {
+        var prefs = BrowsePreferences()
+        XCTAssertFalse(prefs.chaptersOldestFirst)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), "{}")
+        prefs.chaptersOldestFirst = true
+        let json = String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self)
+        XCTAssertEqual(json, #"{"chaptersOldestFirst":true}"#)
+        let back = try JSONDecoder().decode(BrowsePreferences.self, from: Data(json.utf8))
+        XCTAssertTrue(back.chaptersOldestFirst)
+        let odd = try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"chaptersOldestFirst":"yes"}"#.utf8))
+        XCTAssertFalse(odd.chaptersOldestFirst, "an unreadable value falls back to newest first")
+    }
 }

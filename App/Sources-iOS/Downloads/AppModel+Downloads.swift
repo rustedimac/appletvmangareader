@@ -54,7 +54,7 @@ extension AppModel {
         if syncsProgress(to: ref.serverID) {
             resolved = ProgressSync.reconcile(saved, pending: state.pending(ref, profile: profile)).detail
         } else {
-            let base = guestSession == nil ? saved : GuestSession.withoutServerProgress(saved)
+            let base = hidesServerProgress(ref.serverID) ? GuestSession.withoutServerProgress(saved) : saved
             resolved = state.applyingLocalProgress(to: base, profile: profile)
         }
         downloads.noteSavedCopy(ref, shown: true)

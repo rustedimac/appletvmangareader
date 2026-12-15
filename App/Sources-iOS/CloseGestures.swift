@@ -7,7 +7,8 @@ import MangaCore
 //
 // - Pushed pages: the system back button and the swipe from the left edge
 //   (anywhere on the page on iOS 26). The app never hides the system back
-//   button, so the swipe always works.
+//   button, so the swipe always works, except while picking items with
+//   Select (MultiSelectBars.swift), where Done is the way out.
 // - Slide-up sheets and panels: drag down, or tap outside
 //   (`slideUpSheet()`, `TapOutsideToClose` in SlideUpSheet.swift).
 // - Things over the page that aren't sheets: swipe down. The readers move

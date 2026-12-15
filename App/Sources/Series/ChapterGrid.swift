@@ -39,6 +39,8 @@ struct ChapterGrid<Tile: View>: View {
 /// moves down out of its way, as under posters.
 struct ChapterTile: View {
     @Environment(\.posterWidth) private var width
+    /// The series page's selection (iPhone and iPad; nil on Apple TV).
+    @Environment(\.chapterSelection) private var selection
     let chapter: Chapter
     let server: MangaServer?
     /// The series' content level blurs its covers (`ContentLevel.blursCover`).
@@ -84,7 +86,7 @@ struct ChapterTile: View {
             #endif
             .accessibilityLabel(chapter.title)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
-            .accessibilityIdentifier("chapter.\(chapter.id)")
+            .selectableIdentifier("chapter.\(chapter.id)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton(perform: open)
             .contextMenu {
@@ -100,6 +102,14 @@ struct ChapterTile: View {
             .overlay(alignment: .topTrailing) {
                 if chapter.isRead { FinishedTag() }
             }
+            // While selecting, a checkbox in the top-left corner, as on
+            // series posters (John, 2026-12-14).
+            .overlay(alignment: .topLeading) {
+                if let selection, selection.isActive {
+                    SelectionCheckbox(isSelected: selection.isSelected(chapter.id))
+                        .padding(PosterTagStyle.inset)
+                }
+            }
             .overlay(alignment: .bottom) {
                 if let fraction { ProgressBadge(fraction: fraction) }
             }
@@ -109,6 +119,7 @@ struct ChapterTile: View {
                     .padding(.bottom, PosterTagStyle.inset + (fraction == nil ? 0 : ProgressBadge.height))
             }
             .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+            .selectionRing(selection?.isSelected(chapter.id) == true)
     }
 
     /// Two lines tall whatever the title, so every row of tiles lines up.
