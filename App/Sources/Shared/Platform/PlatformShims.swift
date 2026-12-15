@@ -309,7 +309,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
                     if center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
-                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil, showsMark: showsMark)
+                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, showsMark: showsMark)
                     }
                     if let center {
                         ToolbarItem(placement: .principal) { center }
@@ -362,30 +362,15 @@ private struct BarActionGroup<Actions: View>: View {
 }
 
 /// An icon in `BarActionGroup`: the whole 44 pt square takes the touch.
-/// Primary on iOS 26's glass and tinted before, like the system's bar
-/// buttons.
+/// Primary on the glass bar, like the system's bar buttons.
 private struct BarIconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .imageScale(.large)
-            .foregroundStyle(Self.iconStyle)
+            .foregroundStyle(.primary)
             .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.4 : 1)
-    }
-
-    private static var iconStyle: AnyShapeStyle {
-        if #available(iOS 26.0, *) { AnyShapeStyle(.primary) } else { AnyShapeStyle(.tint) }
-    }
-}
-
-/// Before iOS 26, `.toolbar(removing: .title)` left the system's centered
-/// inline title drawn on a pushed page, so the name showed twice (CI,
-/// iOS 18). An empty principal item takes the title's place in the bar;
-/// `navigationTitle` still names the page for Back and VoiceOver.
-private struct HiddenSystemTitle: View {
-    var body: some View {
-        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
     }
 }
 
@@ -440,7 +425,7 @@ enum BrowseBarMetrics {
 }
 
 /// A page's title as the bar's leading item: bold, one line. No glass
-/// platter behind it on iOS 26 and later (it's a title, not a button).
+/// platter behind it (it's a title, not a button).
 private struct BarTitle: ToolbarContent {
     let title: String
     let isLarge: Bool
@@ -448,28 +433,11 @@ private struct BarTitle: ToolbarContent {
     /// (`BrowseBarMetrics.titleRoom`), zero while unknown; a tab root's
     /// title is one short word and is never capped (`.infinity`).
     let room: CGFloat
-    /// The bar has its own principal item, which hides the system title
-    /// on iOS 18 already.
-    var hasCenter = false
     var showsMark = false
 
     var body: some ToolbarContent {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .topBarLeading) { label }
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { label }
-            if !hasCenter {
-                ToolbarItem(placement: .principal) { HiddenSystemTitle() }
-            }
-        }
-        #else
         ToolbarItem(placement: .topBarLeading) { label }
-        if !hasCenter {
-            ToolbarItem(placement: .principal) { HiddenSystemTitle() }
-        }
-        #endif
+            .sharedBackgroundVisibility(.hidden)
     }
 
     private var label: some View {

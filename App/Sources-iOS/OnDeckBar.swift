@@ -57,7 +57,6 @@ struct OnDeckBar: View {
         .frame(maxWidth: .infinity)
         .contentShape(Capsule())
         .glassChrome(in: Capsule())
-        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Where a closing reader morphs to (before the swipe's offset).
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { morph.reportBar(morphID, frame: $0) }

@@ -41,7 +41,6 @@ struct IPadTabMenu: View {
         HStack(spacing: 0) { ForEach(items) { item in button(item) } }
         .padding(IPadTabMenuMetrics.inset)
         .glassChrome(in: RoundedRectangle(cornerRadius: IPadTabMenuMetrics.groupRadius, style: .continuous))
-        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ipadMenu.tabs")
     }
@@ -96,7 +95,6 @@ struct IPadTabMenu: View {
         }
         .buttonStyle(.plain)
         .glassChrome(in: Circle())
-        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityLabel(search.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("ipadMenu.tab.\(search.value)")

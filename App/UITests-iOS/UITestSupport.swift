@@ -41,9 +41,7 @@ extension XCUIElement {
     }
 }
 
-/// Lookups that differ between the iOS versions the UI tests run on: the
-/// newest iOS on the Mac and on GitHub's Xcode 27 runner, iOS 18 on the
-/// nightly run (Xcode 16). The app's deployment target is iOS 18.
+/// Shared element lookups for the iOS UI tests.
 extension XCUIApplication {
     /// Opens the series page's download choices: a touch and hold while
     /// the round button would download on a tap ("Next 5 Unread"), a tap
@@ -58,25 +56,16 @@ extension XCUIApplication {
         }
     }
 
-    /// The navigation bar's back button. Newer iOS names it "BackButton".
-    /// On iOS 18 it has no identifier here, only the previous page's title
-    /// (or "Back") as its label: the bar's first button, at its leading
-    /// edge.
+    /// The navigation bar's back button ("BackButton"), after waiting up to
+    /// `timeout` for it.
     func backButton(timeout: TimeInterval = 5) -> XCUIElement {
         let named = navigationBars.buttons.matching(identifier: "BackButton").firstMatch
-        if named.waitForExistence(slow: timeout) { return named }
-        let first = navigationBars.buttons.element(boundBy: 0)
-        if first.exists {
-            let frame: CGRect = first.frame
-            let bar: CGRect = navigationBars.firstMatch.frame
-            if frame.minX - bar.minX <= 20 { return first }
-        }
+        _ = named.waitForExistence(slow: timeout)
         return named
     }
 
-    /// The frame of the drawn element named `identifier`. A sheet's
-    /// identifier also lands on the invisible Escape-key button inside it
-    /// on iOS 18, which comes first and has no size.
+    /// The frame of the first element named `identifier` that is drawn
+    /// (has a size).
     func drawnFrame(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) -> CGRect {
         let frames: [CGRect] = descendants(matching: .any).matching(identifier: identifier)
             .allElementsBoundByIndex.map(\.frame)

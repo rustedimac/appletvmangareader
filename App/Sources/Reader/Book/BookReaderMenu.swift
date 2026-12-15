@@ -52,7 +52,7 @@ struct BookReaderMenu: View {
             panel
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .glassChromePanel(fallback: .thickMaterial)
+                .glassChromePanel()
                 // Light and Sepia pages would show through the glass and
                 // wash out the rows: a dark ground under it (John, 2026-12-04).
                 // (tvOS has no systemBackground; this is its dark ground.)

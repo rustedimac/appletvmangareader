@@ -2008,15 +2008,10 @@ extension View {
     }
 }
 
-/// The page's cards reach the page margins, like the header above them
-/// (iOS 26 and later; earlier versions keep the list's own inset).
+/// The page's cards reach the page margins, like the header above them.
 private struct NoListSectionSideMargins: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.listSectionMargins(.horizontal, 0)
-        } else {
-            content
-        }
+        content.listSectionMargins(.horizontal, 0)
     }
 }
 
