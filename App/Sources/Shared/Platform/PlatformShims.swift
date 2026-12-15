@@ -484,7 +484,7 @@ private struct BarTitleLabel: View {
     /// stays 26 pt at every text size, like the logo elsewhere.
     private var mark: some View {
         let width = Self.markHeight * AtoMark.aspect
-        return Text(title).font(.largeTitle.bold()).fixedSize().hidden()
+        return Text(title).font(Self.font(title, isLarge: true)).fixedSize().hidden()
             .frame(width: width)
             // The mark fills the title's slot (so VoiceOver and the bar
             // see a title-sized element); its width keeps it 26 pt tall,
@@ -500,7 +500,7 @@ private struct BarTitleLabel: View {
     private var text: some View {
         let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
         return Text(title)
-            .font(isLarge ? .largeTitle.bold() : .title3.bold())
+            .font(Self.font(title, isLarge: isLarge))
             .lineLimit(1) // full-text: long-press menu
             .truncationMode(.tail) // full-text: long-press menu
             .accessibilityAddTraits(.isHeader)
@@ -537,10 +537,21 @@ private struct BarTitleLabel: View {
     }
 
     /// The title's width in the bold font of `style`, rounded up.
+    /// A tab root's large title in the title face (DM Serif Display, or the
+    /// UI font semibold for a CJK title); a pushed page's in the UI font, bold.
+    static func font(_ title: String, isLarge: Bool) -> Font {
+        isLarge ? AppFont.title(.largeTitle, for: title) : AppFont.ui(.title3, weight: .bold)
+    }
+
+    /// The width `font(_:isLarge:)` draws `title` at, at the current text size.
     static func textWidth(_ title: String, style: UIFont.TextStyle) -> CGFloat {
-        let base = UIFont.preferredFont(forTextStyle: style)
-        let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
-                          size: base.pointSize)
+        let isLarge = style == .largeTitle
+        let name = isLarge && AppFont.isLatin(title)
+            ? AppFont.faceName(.dmSerifDisplay, .regular)
+            : AppFont.faceName(AppFont.uiFamily, isLarge ? .semibold : .bold)
+        let size = AppFont.pointSize(isLarge ? .largeTitle : .title3)
+        let base = UIFont(name: name, size: size) ?? .boldSystemFont(ofSize: size)
+        let font = UIFontMetrics(forTextStyle: style).scaledFont(for: base)
         return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
     }
 }
