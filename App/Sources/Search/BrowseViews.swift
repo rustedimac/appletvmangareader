@@ -56,8 +56,12 @@ extension AppModel {
     }
 }
 
-/// The Browse tiles under the search field.
+/// The Browse tiles under the search field. Buttons, not links: on Apple
+/// TV the page sits in `TVSearchField`'s own hosting controller, where a
+/// link can't reach the NavigationStack.
 struct BrowseTiles: View {
+    let open: (BrowsePage) -> Void
+
     var body: some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             SettingsHeader("Browse")
@@ -65,7 +69,7 @@ struct BrowseTiles: View {
                                          spacing: platformValue(tv: 40, touch: Space.m))],
                       alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
                 ForEach(BrowsePage.allCases) { page in
-                    NavigationLink(value: page) {
+                    Button { open(page) } label: {
                         Label(page.tileTitle, panelImage: page.symbol)
                             .lineLimit(1) // full-text: fixed label
                             .frame(maxWidth: .infinity, alignment: .leading)

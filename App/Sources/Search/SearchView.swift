@@ -145,7 +145,7 @@ struct SearchView: View {
             scrolling {
                 // Not kept as recent searches: nothing was searched.
                 DiscoverSections(recents: { tvRecents }, openTag: { path.append(SeriesQuery.tag($0)) },
-                                 openSeries: { path.append($0) })
+                                 openSeries: { path.append($0) }, openBrowse: { path.append($0) })
                 if showsHint { hint }
             }
             .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
