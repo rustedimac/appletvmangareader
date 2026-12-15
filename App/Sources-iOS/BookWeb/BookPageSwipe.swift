@@ -36,11 +36,12 @@ private struct BookSwipeToTurn: ViewModifier {
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .simultaneousGesture(drag, including: isEnabled ? .all : .subviews)
             .onChange(of: sideways) { old, new in
-                guard old == true, new == nil else { return }
+                guard new == nil else { return }
                 // After this pass, `onEnded` has run if it's going to;
-                // without it the drag was cancelled: the page slides back.
+                // a sideways drag without it was cancelled: the page
+                // slides back.
                 DispatchQueue.main.async {
-                    if !released { Task { await session.endSlide(nil) } }
+                    if old == true, !released { Task { await session.endSlide(nil) } }
                     released = false
                 }
             }
