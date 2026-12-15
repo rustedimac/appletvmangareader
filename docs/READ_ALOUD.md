@@ -81,4 +81,4 @@ and the chapter as read when it ends.
 ## Tests
 
 `ReadAloudTextTests` (MangaCore); iOS `ReadAloudUITests` reads the demo book
-(TESTING_GUIDE IOS-84).
+(TESTING_GUIDE IOS-85).
