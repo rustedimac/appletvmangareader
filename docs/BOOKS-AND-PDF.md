@@ -604,6 +604,55 @@ reason, like any failed download. A ZIP of several EPUBs (Kavita's answer
 for a chapter of several files) says so.
 A PDF that Downloads saved is page pictures only, so it is fetched again.
 
+## Books (iPhone and iPad)
+
+An EPUB, PDF or comic archive (CBZ, CBR, CB7) that another app opens in
+the app (Open in ato。Reader from a share sheet, or from Files) is copied
+into Books, a library only the app manages, and opens in the reader. The
+original stays where it was.
+
+| Part | What it does |
+|---|---|
+| File types | `project.yml` lists EPUB (`org.idpf.epub-container`), PDF (`com.adobe.pdf`) and three imported comic types (`com.rustedimac.MangaReader.cbz`, `.cbr`, `.cb7`, by extension and MIME type) in `CFBundleDocumentTypes`, with `LSHandlerRank` Alternate, so the app is offered but never becomes the default app for them. |
+| Opening | `RootView.onOpenURL` hands a file URL to `AppModel.openBook(from:)` (`App/Sources-iOS/AppModel+Books.swift`). It reads the file with its security scope through `NSFileCoordinator` (so a book in iCloud Drive is downloaded first), copies it with `BooksStore.importBook`, adds Books on the first book, and opens the reader through the same route as a Top Shelf link (`DeepLink.read`, `DeepLinkGate`). A copy the system put in Documents/Inbox is deleted. |
+| The folder | Application Support/Books (`BooksLibrary.folder`), not Documents, so the Files app doesn't show it. `.books.json` lists each book with its SHA-256: opening the same book again opens the copy already there. |
+| The library | A Folder server with a fixed id (`BooksLibrary.serverID`), read by `FolderLibraryClient` as one library named Books, its series as folders. It isn't synced (`SyncMapper` leaves it out of the servers it sends and takes): its books stay on the iPhone or iPad they were opened on. Where the folder doesn't exist (Apple TV) it says "Books are kept on the iPhone or iPad they were opened on." |
+
+Where a book goes (MangaCore `BooksLibrary.swift`, `BookInspection`):
+
+- EPUB: into a folder named after its series, from EPUB 3
+  `belongs-to-collection` (type series, or no type) or calibre's
+  `calibre:series`, as "Vol. 2 - Title.epub". The number is left off when
+  the title already has it. A collection of type set isn't a series.
+- CBZ, CBR, CB7: into its ComicInfo.xml series.
+- A PDF, and any book without a series: loose in Books, a series of its own.
+- A name that's taken gets " (2)". Names lose `/`, `:` and a leading dot.
+
+Refused, with one line in an alert, and nothing copied
+(`BookImportError`):
+
+- A copy-protected EPUB: `META-INF/rights.xml` or `sinf.xml`, or an
+  `encryption.xml` that encrypts more than fonts (font obfuscation is fine).
+- A PDF locked with a password.
+- A RAR or 7z whose pages can't be read (a 7z packed with LZMA).
+- Anything that isn't an EPUB, PDF or comic archive, and a damaged EPUB.
+- Anything during a guest session: "End the guest session to add books
+  to Books."
+
+Inside the app:
+
+- A Books series has no Download: no round button, no Download in a
+  chapter's hold menu or the selection bar, and `DownloadManager` and the
+  Look-Ahead Cache skip it.
+- Delete Book, in a chapter's hold menu beside Share Book…, asks "Delete
+  “Title”?" and deletes the copy. When it was its series' last book, the
+  series page closes.
+- Settings → Folders lists Books as "In ato。Reader" and opens
+  `BooksSettingsView`: what Books is, how many books it holds, and Remove
+  Books, which asks first and deletes its books from the device. The next
+  book opened adds Books back.
+- Apple TV has no Books.
+
 ## Later
 
 - Send `bookScrollId` to Kavita for paragraph-exact cross-device resume.
