@@ -163,6 +163,9 @@ final class BookReaderSession {
     @ObservationIgnored private var webLoads: [Int: Task<WebLoad, Never>] = [:]
     @ObservationIgnored private var webRelayout: Task<Void, Never>?
     @ObservationIgnored private var webShowToken = 0
+    /// Read Aloud's latest sentence, and the section its mark is in.
+    @ObservationIgnored var readAloudToken = 0
+    @ObservationIgnored var readAloudSection: Int?
     private enum WebLoad { case section(BookWebSection), noDocument, failed }
     #endif
     /// The text on the web page in view, for VoiceOver (iPhone and iPad).
@@ -992,6 +995,8 @@ final class BookReaderSession {
         // The pages stay on screen while the reader slides away.
         for task in webLoads.values { task.cancel() }
         webRelayout?.cancel()
+        // Read Aloud goes on without the reader (On Deck, Lock Screen).
+        BookReadAloud.shared.readerClosed(self)
         #endif
     }
 
@@ -1186,6 +1191,62 @@ extension BookReaderSession {
             self.webLinks = web.links
             BookOpenTiming.shown(engine: "webkit")
         }
+    }
+}
+
+// MARK: - Read Aloud (iPhone and iPad)
+
+extension BookReaderSession {
+    /// The language Read Aloud speaks: the book's, else its script's.
+    var speechLanguage: String { manifest?.language ?? script.languageTag }
+
+    /// Where Read Aloud starts: the first words on the page in view, or
+    /// the page's share of its section when the page isn't a web page.
+    func readAloudStart() async -> (section: Int, start: BookReadAloud.Start) {
+        let section = cursor.section
+        if let web = currentLayout as? BookWebSection, let first = await web.readAloudFirstWords(page: cursor.page) {
+            return (section, .words(first.words, ordinal: first.ordinal))
+        }
+        return (section, .fraction(cursor.fraction(pageCount: pageCount)))
+    }
+
+    /// Read Aloud started a sentence: it's marked on its page, and the
+    /// reader turns to that page (another section's too).
+    func followReadAloud(section: Int, words: String, ordinal: Int) {
+        guard loadState == .loaded else { return }
+        readAloudToken += 1
+        let token = readAloudToken
+        Task { [weak self] in
+            guard let self, await self.ensureLayout(section), token == self.readAloudToken,
+                  let web = self.layouts[section] as? BookWebSection else { return }
+            if let marked = self.readAloudSection, marked != section {
+                (self.layouts[marked] as? BookWebSection)?.clearReadAloud()
+            }
+            self.readAloudSection = section
+            let page = await web.markReadAloud(words, ordinal: ordinal)
+            guard token == self.readAloudToken else { return }
+            let target = BookCursor(section: section, page: page ?? (self.cursor.section == section ? self.cursor.page : 0))
+            self.edge = nil
+            guard target != self.cursor else { return }
+            self.cursor = target
+            self.scheduleSave()
+            self.prefetchNeighbors()
+        }
+    }
+
+    /// Read Aloud stopped reading this book: the mark comes off.
+    func clearReadAloud() {
+        readAloudToken += 1
+        if let marked = readAloudSection { (layouts[marked] as? BookWebSection)?.clearReadAloud() }
+        readAloudSection = nil
+    }
+
+    /// Read Aloud finished the chapter: the end card, as turning past the
+    /// last page shows it.
+    func readAloudReachedEnd() {
+        clearReadAloud()
+        edge = .end
+        scheduleSave()
     }
 }
 #endif
