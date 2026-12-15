@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: MultiSelectUITests
+Commit: f976f512d8f82e883933265b51f50132a9aba71e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49445006646
+Tests passed: no (exit 65)
