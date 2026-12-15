@@ -50,8 +50,10 @@ final class BookReaderSession {
     private(set) var settings: BookSettings
     private(set) var cursor = BookCursor() {
         didSet {
+            guard cursor != oldValue else { return }
+            noteScreenShown()
             #if os(iOS)
-            if cursor != oldValue { showWebPage() }
+            showWebPage()
             #endif
         }
     }
@@ -508,6 +510,9 @@ final class BookReaderSession {
                 cursor = BookCursor(section: section, page: 0)
                 pendingStart = (fraction, start == .end)
             }
+            // Starts the reading clock when the book opens where the
+            // cursor already was.
+            noteScreenShown()
             #if os(iOS)
             if currentLayout is BookWebSection {
                 showWebPage()
@@ -977,11 +982,22 @@ final class BookReaderSession {
                                      page: progress.section, completed: progress.completed)
     }
 
+    /// A screen of the book is showing: times it for Stats the way the
+    /// page reader times a page (`AppModel.notePageShown`, `ReadingClock`),
+    /// so a screen counts as a page read and for at most
+    /// `ReadingClock.idleLimit`.
+    private func noteScreenShown() {
+        guard loadState == .loaded else { return }
+        model.notePageShown(chapter: chapter, series: series, page: cursor.section * 100_000 + cursor.page)
+    }
+
     @ObservationIgnored private var refreshedOnClose = false
 
     func close() {
         flushProgress()
         savePace()
+        // Counts the screen that was showing (`AppModel.stopReadingClock`).
+        model.stopReadingClock()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose {
             refreshedOnClose = true
