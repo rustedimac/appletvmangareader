@@ -40,10 +40,14 @@ final class CollectionSwipeUITests: XCTestCase {
             shot("collection-swipe-bookmarks-\(appearance)")
             pages.swipeRight()
             expectOpen("lists")
-            // A tapped tab turns the pages, and a swipe goes on from there.
-            app.descendants(matching: .any)["collection.section.history"].firstMatch.tap()
-            expectOpen("history")
-            pages.swipeRight()
+            // A tapped tab turns the pages, and a swipe right after it goes
+            // on from there.
+            app.descendants(matching: .any)["collection.section.favorites"].firstMatch.tap()
+            expectOpen("favorites")
+            pages.swipeLeft()
+            expectOpen("lists")
+            pages.swipeLeft()
+            pages.swipeLeft()
             expectOpen("wordList")
             shot("collection-swipe-wordlist-\(appearance)")
             // Tapping Collection's tab again goes back to Favorites.

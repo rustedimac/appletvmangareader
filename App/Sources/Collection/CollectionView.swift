@@ -68,6 +68,8 @@ struct CollectionView: View {
     /// and a swipe picks the section only while the finger (or the fling
     /// after it) moves the pages.
     @State private var pagerPhase: ScrollPhase = .idle
+    /// The page nearest the pager's middle, from its scroll offset.
+    @State private var pagerIndex = 0
     #endif
 
     var body: some View {
@@ -128,7 +130,7 @@ struct CollectionView: View {
             // A tapped tab (or a command) turns the pages; a swipe already has.
             if page == nil {
                 page = new
-            } else if pagerPhase == .idle, page != new {
+            } else if !isSwiping, page != new {
                 withAnimation(.snappy) { page = new }
             }
             #endif
@@ -209,19 +211,27 @@ struct CollectionView: View {
             .accessibilityIdentifier("collection.pages")
             .onScrollPhaseChange { _, phase in
                 pagerPhase = phase
-                if phase == .idle, let page, page != section { section = page }
+                // Settled: the page in view wins, also over a tapped tab's
+                // scroll that a swipe cut short.
+                guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
+                let settled = sections[pagerIndex]
+                if page != settled { page = settled }
+                if section != settled { section = settled }
             }
             .onScrollGeometryChange(for: Int.self) { geometry in
                 let width = max(geometry.containerSize.width, 1)
                 return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
             } action: { _, index in
-                guard pagerPhase == .interacting || pagerPhase == .decelerating,
-                      sections.indices.contains(index) else { return }
+                pagerIndex = index
+                guard isSwiping, sections.indices.contains(index) else { return }
                 section = sections[index]
             }
         }
         .onAppear { if page == nil { page = section } }
     }
+
+    /// A finger moves the pages, or the fling after it.
+    private var isSwiping: Bool { pagerPhase == .interacting || pagerPhase == .decelerating }
 
     private var offersCameraLookUp: Bool { section == .wordList && featureAccess.isUnlocked(.cameraLookUp) }
     #endif
