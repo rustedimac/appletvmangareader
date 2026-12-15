@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: OnDeckZoomUITests
+Commit: df30835b7fe9b9b39f3ad1a71e6c58dafddfd8b1
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49538699979
+Tests passed: yes
