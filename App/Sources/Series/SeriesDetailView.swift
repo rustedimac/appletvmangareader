@@ -331,8 +331,9 @@ private struct SeriesDetailContent: View {
         .environment(\.chapterSelection, chapterSelection)
         // While selecting, a sideways slide that starts on a chapter picks
         // the chapters it passes; a slide up or down still scrolls.
-        // Rows may also start on their checkbox and go up or down.
-        .gesture(chapterSelection.slideRecognizer(
+        // Rows may also start on their checkbox and go up or down. (A pan
+        // on the window, `SlideSelectRecognizer`.)
+        .background(chapterSelection.slideRecognizer(
             checkboxColumn: model.browsePreferences.chapterLayout(for: series.ref) == .grid ? 0 : Size.icon + Space.m))
     }
 

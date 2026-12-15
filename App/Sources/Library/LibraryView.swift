@@ -229,8 +229,9 @@ struct ServerLibraryView: View {
                 .environment(\.seriesSelection, selection)
                 // While selecting, a sideways slide that starts on a series
                 // picks the series it passes; list rows may also start on
-                // their checkbox and go up or down.
-                .gesture(selection.slideRecognizer(checkboxColumn: showsList ? Size.minTarget : 0))
+                // their checkbox and go up or down. (A pan on the window,
+                // `SlideSelectRecognizer`.)
+                .background(selection.slideRecognizer(checkboxColumn: showsList ? Size.minTarget : 0))
                 .screenMargins()
                 .coordinateSpace(.named(LibraryLayout.page))
                 .overlay(alignment: .trailing) {
