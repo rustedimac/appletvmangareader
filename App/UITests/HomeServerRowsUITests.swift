@@ -85,7 +85,8 @@ final class HomeServerRowsUITests: XCTestCase {
         let tab = app.tabBars.buttons[name]
         XCTAssertTrue(tab.waitForExistence(timeout: 10))
         let anyTab = app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
-        for _ in 0..<8 where !anyTab.exists {
+        // Customize Home's Server Name row sits below a dozen rows.
+        for _ in 0..<20 where !anyTab.exists {
             remote.press(.up)
             Thread.sleep(forTimeInterval: 0.35)
         }
