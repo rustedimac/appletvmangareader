@@ -380,6 +380,17 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   (`excerpt`). Book bookmarks stay in the app: Kavita and Suwayomi
   bookmark sync never sends or drops them. Apple TV's TextKit pages don't
   take bookmarks yet.
+- **Highlights** (`BookWebHighlights.swift`, `BookHighlightCard.swift`;
+  MangaCore `BookHighlight`). Highlight in the text menu marks the pick in
+  the colour used last in the chapter (yellow at first: five colours,
+  `BookHighlightColor`) and opens its card at the bottom: colours, Add a
+  Note, Copy, Remove (with Undo). A tap on a mark opens its card. A
+  highlight is saved per profile as the section and a range counted like
+  a bookmark's place, plus the words as they read, so it stays on the
+  same words at any text size, orientation or theme. The page draws the
+  marks with CSS Custom Highlights (`::highlight(ato-hl-<colour>)`), so
+  they follow the text through every new layout. Highlights stay in the
+  app (no server sync yet) and Apple TV doesn't show them yet.
 - **Keeping the place.** A new text size, setting or screen size goes back
   to the first character that was on screen before the first of those
   changes (not to the same share of the section), so turning sideways and

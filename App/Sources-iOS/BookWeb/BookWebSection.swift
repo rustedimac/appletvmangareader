@@ -242,6 +242,10 @@ final class BookWebSection: NSObject, BookPages {
         table { border-collapse: collapse; }
         td, th { border-color: \(text)55 !important; }
         hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
+        \(BookHighlightColor.allCases.map { color in
+            let (r, g, b) = color.rgb
+            return "::highlight(ato-hl-\(color.rawValue)) { background-color: rgba(\(r),\(g),\(b),\(settings.theme == .dark ? 0.38 : 0.42)); }"
+        }.joined(separator: "\n"))
         ::highlight(ato-read) { background-color: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
         """
     }
@@ -499,7 +503,7 @@ extension BookWebSection {
     /// The page's text with spaces left out, each character's text node and
     /// offset beside it; readings (`rt`) skipped, as in search. Kept on the
     /// page: its text doesn't change when the style does.
-    private static let readAloudIndex = """
+    static let readAloudIndex = """
     const atoIndex = () => {
         if (window.atoRead) return window.atoRead;
         const nodes = [], offsets = [];

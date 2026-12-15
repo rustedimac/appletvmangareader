@@ -4,7 +4,8 @@ import MangaCore
 
 /// What a hold on book text picked: the lines tinted, and once the finger
 /// lifts, a small glass menu above them (below when they're near the top):
-/// Copy, Look Up (the app's own panel, as from the Word List) and Share. A tap anywhere else,
+/// Highlight (opens the mark's card), Copy, Look Up (the app's own panel,
+/// as from the Word List) and Share. A tap anywhere else,
 /// a page turn or a new hold drops the pick.
 struct BookSelectionOverlay: View {
     let session: BookReaderSession
@@ -12,6 +13,8 @@ struct BookSelectionOverlay: View {
     /// The reader's size.
     let size: CGSize
     @State private var lookUp: String?
+    /// Half the menu's width, measured, to keep it on screen.
+    @State private var menuHalfWidth: CGFloat = 120
 
     var body: some View {
         ZStack {
@@ -26,6 +29,7 @@ struct BookSelectionOverlay: View {
             if !session.isSelectingText {
                 menu
                     .fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width / 2 } action: { menuHalfWidth = $0 }
                     .position(menuCenter)
                     .transition(.opacity)
             }
@@ -38,6 +42,10 @@ struct BookSelectionOverlay: View {
 
     private var menu: some View {
         HStack(spacing: 0) {
+            if selection.start != nil {
+                button("Highlight", id: "book.selection.highlight") { session.highlightSelection() }
+                Divider().frame(height: Size.minTarget / 2)
+            }
             button("Copy", id: "book.selection.copy") {
                 UIPasteboard.general.string = selection.text
                 session.clearTextSelection()
@@ -75,7 +83,8 @@ struct BookSelectionOverlay: View {
         let gap = Space.s + half
         let above = bounds.minY - gap
         let y = above - half > Space.xl ? above : bounds.maxY + gap
-        let x = min(max(bounds.midX, 120), max(120, size.width - 120))
+        let edge = menuHalfWidth + Space.s
+        let x = min(max(bounds.midX, edge), max(edge, size.width - edge))
         return CGPoint(x: x, y: min(y, size.height - Space.xl - half))
     }
 }

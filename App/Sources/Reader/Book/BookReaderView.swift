@@ -60,7 +60,8 @@ struct BookReaderView: View {
     /// picture first waits for a second tap, which opens the picture (not
     /// with Double Tap to Zoom off, where every tap acts at once).
     private func tapped(_ location: TapLocation, session: BookReaderSession) {
-        guard !session.isMenuPresented, session.panel == nil, session.note == nil, !session.isPictureZoomed else { return }
+        guard !session.isMenuPresented, session.panel == nil, session.note == nil, session.openHighlightID == nil,
+              !session.isPictureZoomed else { return }
         // The finger lifting off a hold isn't a tap; the next tap drops the pick.
         if session.isSelectingText || Date.now.timeIntervalSince(session.selectionEndedAt) < 0.4 { return }
         if session.textSelection != nil {
@@ -71,6 +72,11 @@ struct BookReaderView: View {
         // The tap is a fraction of the reader; the viewer covers it all.
         let size = pictureViewer.bounds.size
         let point = CGPoint(x: location.x * size.width, y: location.y * size.height)
+        // A tap on a highlight opens its card.
+        if let mark = session.highlight(at: point, in: pictureViewer) {
+            session.openHighlightID = mark.id
+            return
+        }
         // A link goes where it points, whatever the Tap Zones.
         if let (found, link) = session.link(at: point, in: pictureViewer) {
             Task {
@@ -155,18 +161,21 @@ struct BookReaderView: View {
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
                     .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
-                                                && session.note == nil && !session.isPictureZoomed
+                                                && session.note == nil && session.openHighlightID == nil
+                                                && !session.isPictureZoomed
                                                 && !session.isSelectingText) { closeBook() }
                     // Sideways swipes turn, the page sliding with the finger.
                     .bookSwipeToTurn(session: session, isEnabled: !session.isMenuPresented && session.panel == nil
-                                                && session.note == nil && !session.isPictureZoomed
+                                                && session.note == nil && session.openHighlightID == nil
+                                                && !session.isPictureZoomed
                                                 && !session.isSelectingText)
                     .ignoresSafeArea()
                     #endif
                 #if os(iOS)
                 // A hold on text picks it (Copy, Look Up, Share).
                 BookTextHoldLayer(session: session,
-                                  canStart: !session.isMenuPresented && session.panel == nil && session.note == nil,
+                                  canStart: !session.isMenuPresented && session.panel == nil && session.note == nil
+                                      && session.openHighlightID == nil,
                                   pictureAt: { point, view in session.picture(at: point, in: view) != nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(false)
@@ -234,6 +243,18 @@ struct BookReaderView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            if let session, let highlight = session.openHighlight {
+                // A tap anywhere else closes the card (the note is kept).
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { session.openHighlightID = nil }
+                    .accessibilityHidden(true)
+                BookHighlightCard(session: session, highlight: highlight)
+                    .id(highlight.id)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             #endif
         }
         #if os(iOS)
@@ -246,6 +267,9 @@ struct BookReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
         .animation(.easeOut(duration: 0.2), value: session?.note)
+        .animation(.easeOut(duration: 0.2), value: session?.openHighlightID)
+        // A highlight added, recoloured, removed or put back: the marks follow.
+        .onChange(of: session?.chapterHighlights) { _, _ in session?.paintHighlights() }
         // After following a link, the bars bring the way back (↩ above the bar).
         .onChange(of: session?.linkReturn) { _, back in if back != nil { chromeVisible = true } }
         .confirmationDialog("Open this link?",

@@ -260,6 +260,10 @@ enum SavedFormats {
         // text). Built on the book-dim-off fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-15-book-bookmarks",
+        // Adds a profile's `bookHighlights` (a passage marked in a book, with
+        // its colour and note). Built on the book-bookmarks fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-15-book-highlights",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
