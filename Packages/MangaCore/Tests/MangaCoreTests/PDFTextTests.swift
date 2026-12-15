@@ -171,6 +171,13 @@ final class PDFTextTests: XCTestCase {
         XCTAssertNil(map.map[PDFFontMap.key(6, length: 2)])
     }
 
+    /// An array range ending at the last code reads its one item and
+    /// doesn't overflow on the extra ones.
+    func testArrayRangeAtTheLastCode() {
+        let map = PDFCMap.parse(Data("1 beginbfrange <FFFFFFFF> <FFFFFFFF> [<0041> <0042>] endbfrange".utf8))
+        XCTAssertEqual(map.map[PDFFontMap.key(0xFFFF_FFFF, length: 4)], "A")
+    }
+
     /// A font program's own cmap (format 4), read for composite fonts that
     /// come without a ToUnicode map.
     func testEmbeddedFontCmap() {

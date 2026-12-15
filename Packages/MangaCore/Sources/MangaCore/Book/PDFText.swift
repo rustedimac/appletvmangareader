@@ -1141,13 +1141,14 @@ struct PDFCMap {
                     }
                     if tokens[i + 2] == .open {
                         // <lo> <hi> [<d1> <d2> …]: one destination per code.
+                        // Counted from `start` (never past `end`), so a range ending at
+                        // FFFFFFFF can't overflow.
                         var j = i + 3
-                        var code = start
                         while j < tokens.count, tokens[j] != .close {
-                            if code <= end, let text = characters(tokens[j]) {
-                                cmap.map[PDFFontMap.key(code, length: low.count)] = text
+                            let n = UInt32(j - i - 3)
+                            if n <= end - start, let text = characters(tokens[j]) {
+                                cmap.map[PDFFontMap.key(start + n, length: low.count)] = text
                             }
-                            code += 1
                             j += 1
                         }
                         i = j + 1
