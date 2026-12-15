@@ -762,7 +762,11 @@ struct ReaderPanelSlot: View {
     @State private var closing = false
     @State private var height: CGFloat = 0
 
-    private final class Box { var panel: AnyView? }
+    private final class Box {
+        var panel: AnyView?
+        /// Bumped on every close and reopen, so only the latest close clears.
+        var change = 0
+    }
 
     /// How far the panel rises as it opens: about the gap and half the
     /// page bar under it.
@@ -793,6 +797,7 @@ struct ReaderPanelSlot: View {
                     }
                     .opacity(closing ? 0 : 1)
                     .allowsHitTesting(panel != nil)
+                    .accessibilityHidden(panel == nil)
                     // The animation rides on the transition only: an
                     // .animation on the bars also animated the strip's
                     // first layout, so it opened a few pages off and
@@ -804,9 +809,12 @@ struct ReaderPanelSlot: View {
             }
         }
         .onChange(of: panel == nil) { _, isClosed in
+            last.change += 1
+            let change = last.change
             if isClosed {
                 withAnimation(animation) { closing = true } completion: {
-                    // Reopened meanwhile: the new panel shows either way.
+                    // Reopened (or closed again) meanwhile: leave it.
+                    guard last.change == change else { return }
                     last.panel = nil
                     closing = false
                 }
