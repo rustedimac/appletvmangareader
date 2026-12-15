@@ -209,6 +209,14 @@ never saved, so guests leave no history or stats behind.
     has a small info mark, and tapping the tile shows one line on how its
     number is counted in a popover. Apple TV's tiles take no focus and
     have no notes.
+  - Share (iPhone and iPad; `StatsShareButton`, `StatsShareCard`): the
+    button under the range's tiles makes a picture of the open range (its
+    days, Time Read, and the range's other tiles) with the ato。 mark and
+    opens the system share sheet. Numbers only: no series, covers or
+    servers are on it. No button while the range has no reading. Drawn
+    only when the `statsShareCard` gate is open, which it is in every
+    build. UI tests pass `-statsShareCardPreview` to show the card on
+    screen in place of the share sheet.
   - Export Reading Log (iPhone and iPad, the same section;
     `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
     through the system's export sheet, one line per sitting, oldest

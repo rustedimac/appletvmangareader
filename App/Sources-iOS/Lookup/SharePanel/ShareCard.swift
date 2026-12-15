@@ -82,11 +82,14 @@ struct ShareCard: View {
 
     /// The card as a PNG file to share, named so it saves sensibly.
     @MainActor
-    func file() -> URL? {
-        guard let data = image()?.pngData() else { return nil }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SharePanel", isDirectory: true)
+    func file() -> URL? { Self.write(image(), folder: "SharePanel", name: "Panel.png") }
+
+    /// Writes a card's picture as the only file of a temporary folder.
+    static func write(_ image: UIImage?, folder: String, name: String) -> URL? {
+        guard let data = image?.pngData() else { return nil }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(folder, isDirectory: true)
         try? FileManager.default.removeItem(at: folder)
-        let url = folder.appendingPathComponent("Panel.png")
+        let url = folder.appendingPathComponent(name)
         guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil,
               (try? data.write(to: url)) != nil else { return nil }
         return url
