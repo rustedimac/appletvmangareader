@@ -163,7 +163,8 @@ the options are open. With Reduce Motion it steps every half second.
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
 | Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
-| Menu (Back) | Close the options, then close the book |
+| Hold Select (page with a picture) | Zoom the page's first picture: fitted to the screen (a small one at its own size). Click: 1.5x, 2x, back. Left / right: the page's other pictures. Swipe: pan when it's bigger than the screen. Menu: back to the book |
+| Menu (Back) | Close the zoomed picture or the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
 book (its Contents entries). On iPhone and iPad the bottom bar is the

@@ -117,6 +117,13 @@ final class BookReaderSession {
     /// False when the drawer is closed, so the caller closes the reader.
     @discardableResult
     func back() -> Bool {
+        #if os(tvOS)
+        // A picture zoomed out of the page goes first, back to the book.
+        if pictureZoom != nil {
+            closePictureZoom()
+            return true
+        }
+        #endif
         if panel != nil {
             panel = nil
             return true
@@ -129,6 +136,13 @@ final class BookReaderSession {
         }
         return true
     }
+
+    #if os(tvOS)
+    /// Apple TV picture zoom (`BookTVPictureZoom`): a picture of the page in
+    /// view, shown over it. Nil while reading.
+    var pictureZoom: BookTVPictureZoom?
+    @ObservationIgnored var pictureZoomTask: Task<Void, Never>?
+    #endif
 
     #if os(iOS)
     /// Holds the web pages (`BookWebSection`); the reader shows it.
@@ -158,10 +172,13 @@ final class BookReaderSession {
     var isPictureZoomed = false
 
     @ObservationIgnored let model: AppModel
-    @ObservationIgnored private let pipeline: any ImageLoading
+    @ObservationIgnored let pipeline: any ImageLoading
     @ObservationIgnored private var viewport: CGSize = .zero
     @ObservationIgnored private var sections: [Int: BookSection] = [:]
     @ObservationIgnored private var images: [URL: UIImage] = [:]
+    /// The pictures' files' own sizes in pixels (`images` are downsampled
+    /// copies), for Apple TV's picture zoom.
+    @ObservationIgnored private(set) var pictureSizes: [URL: CGSize] = [:]
     @ObservationIgnored private var fetches: [Int: Task<BookSection?, Never>] = [:]
     @ObservationIgnored private var turning = false
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -334,6 +351,10 @@ final class BookReaderSession {
     /// A game controller button (`GamepadMapping`, as in the page reader):
     /// L1/R1 previous and next chapter in the book, Menu the options.
     func handleController(_ button: GamepadButton) {
+        #if os(tvOS)
+        // A zoomed picture takes the remote's presses only; Back closes it.
+        guard pictureZoom == nil else { return }
+        #endif
         guard let action = GamepadMapping.action(for: button, mode: .paged, menuOpen: isMenuPresented) else { return }
         switch action {
         case .toggleMenu: isMenuPresented.toggle()
@@ -523,21 +544,22 @@ final class BookReaderSession {
         return true
     }
 
-    private func store(images loaded: [URL: UIImage]) {
-        images.merge(loaded) { a, _ in a }
+    private func store(images loaded: [URL: LoadedImage]) {
+        images.merge(loaded.mapValues(\.image)) { a, _ in a }
+        pictureSizes.merge(loaded.mapValues { CGSize(width: $0.pixelSize.width, height: $0.pixelSize.height) }) { a, _ in a }
     }
 
-    private static func loadImages(_ urls: [URL], server: MangaServer, pipeline: any ImageLoading) async -> [URL: UIImage] {
+    private static func loadImages(_ urls: [URL], server: MangaServer, pipeline: any ImageLoading) async -> [URL: LoadedImage] {
         guard !urls.isEmpty else { return [:] }
-        return await withTaskGroup(of: (URL, UIImage?).self) { group in
+        return await withTaskGroup(of: (URL, LoadedImage?).self) { group in
             for url in Set(urls) {
                 group.addTask {
                     let image = try? await pipeline.load(url, server: server, targetSize: CGSize(width: 1600, height: 1600),
-                                                         scaling: .fit).image
+                                                         scaling: .fit)
                     return (url, image)
                 }
             }
-            var result: [URL: UIImage] = [:]
+            var result: [URL: LoadedImage] = [:]
             for await (url, image) in group { if let image { result[url] = image } }
             return result
         }
