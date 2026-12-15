@@ -165,6 +165,12 @@ private struct SeriesDetailContent: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
+    /// Apple TV: the focused chapter row, by id; the chapter list's fast
+    /// navigation (`ChapterHold`) moves it.
+    @FocusState private var chapterFocus: String?
+    #if os(tvOS)
+    @State private var chapterHold = ChapterHoldState()
+    #endif
 
     fileprivate enum Field: Hashable {
         case primary
@@ -195,6 +201,9 @@ private struct SeriesDetailContent: View {
         .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref)))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        #endif
+        #if os(tvOS)
+        .overlay(alignment: .bottom) { ChapterJumpBadge(state: chapterHold) }
         #endif
         .defaultFocus($focus, .primary)
         #if os(tvOS)
@@ -1218,6 +1227,11 @@ private struct SeriesDetailContent: View {
                 }
             }
             .tvFocusSection()
+            #if os(tvOS)
+            .background(ChapterHoldCatchers(state: chapterHold,
+                                            chapters: volumeSections(chapters)?.flatMap(\.chapters) ?? chapters,
+                                            focus: $chapterFocus))
+            #endif
         }
     }
     #endif
@@ -1300,7 +1314,8 @@ private struct SeriesDetailContent: View {
                              open: { open(chapter) },
                              markRead: { markOne(chapter, read: true) },
                              markUnread: { markOne(chapter, read: false) },
-                             markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
+                             markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
+                             listFocus: $chapterFocus)
         #if os(iOS)
         let picked = chapterSelection.isSelected(chapter.id)
         return row
@@ -1580,7 +1595,8 @@ private struct SeriesDetailContent: View {
     /// leaves the page.
     private var backToContinue: (() -> Void)? {
         guard hasContinue, focus != .primary else { return nil }
-        return { focus = .primary }
+        // A jump still walking would pull focus back into the list.
+        return { chapterHold.stopJumping(); focus = .primary }
     }
 
     /// Where focus lands moving Down from the buttons into the bookmarks
@@ -1623,6 +1639,9 @@ private struct SeriesDetailContent: View {
 
     private func open(_ chapter: Chapter, page: Int? = nil) {
         guard let detail else { return }
+        #if os(tvOS)
+        chapterHold.stopJumping()
+        #endif
         #if os(iOS)
         if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref), !downloads.isReadableOffline(chapter) {
             return
@@ -1794,6 +1813,9 @@ private struct ChapterRow: View {
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
+    /// Apple TV: the chapter list's focus, by chapter id, for its fast
+    /// navigation (`ChapterHold`). Unused on touch screens.
+    var listFocus: FocusState<String?>.Binding? = nil
     /// The series page's selection (iPhone and iPad; nil on Apple TV).
     @Environment(\.chapterSelection) private var selection
     #if os(iOS)
@@ -1930,6 +1952,9 @@ private struct ChapterRow: View {
                 FullTextSection(chapter.title, chapter.detailLine(group: group))
                 items(prefix: "chapter.menu")
             }
+            #if os(tvOS)
+            .modifier(OptionalFocus(binding: listFocus, value: chapter.id))
+            #endif
         }
     }
 
