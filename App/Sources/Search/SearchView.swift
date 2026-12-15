@@ -138,8 +138,8 @@ struct SearchView: View {
         switch step {
         case .noServers:
             scrolling {
-                BrowseMessage(title: "No servers yet", message: "Add a server in Settings to search it.",
-                              systemImage: "server.rack")
+                BrowseMessage(title: "No servers yet", message: "Add a server to search it.",
+                              systemImage: "server.rack", offersAddServer: true)
             }
         case .idle:
             scrolling {

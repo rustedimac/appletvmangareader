@@ -80,7 +80,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | LCH-01 | A | Launch the app | Tab bar shows Home, Library, Collection, Search, Settings (five, all fit); no crash | `SmokeUITests`, `TabBarVisibilityUITests` |
-| LCH-02 | A | Empty install | Welcome offers Free Library collections, Add a server, Restore a backup; picking collections lands on Home with them; removing every source brings Welcome back; the intro at the top is plain text (no platter, never focused); with a parental PIN, Add a server and Restore a backup ask for it first; on Apple TV Back on the welcome page does nothing and the app stays open | `WelcomeUITests`, `WelcomeTests` |
+| LCH-02 | A | Empty install | Welcome offers Free Library collections, Add a server, Restore a backup; picking collections lands on Home with them; removing every source brings Welcome back; the intro at the top is plain text (no platter, never focused); on Apple TV focus starts on Start Reading, never a collection switch; with a parental PIN, Add a server and Restore a backup ask for it first; on Apple TV Back on the welcome page does nothing and the app stays open | `WelcomeUITests`, `WelcomeTests` |
 | LCH-03 | A | Install with servers | Welcome never shows | `WelcomeUITests` |
 | LCH-04 | A | Welcome, Add a server instead of Start Reading | Only that server is added; the Free Library is left out (also when it was installed at launch), stays out after relaunch, and Settings offers Add the Free Library | `WelcomeUITests`, `WelcomeTests` |
 | LCH-05 | A | Version line | The bottom of Settings (Apple TV, iPhone, iPad) reads "Version 0.1.0 (build) · commit": the real bundle version and build, and the short git commit stamped by the "Stamp git commit" build phase ("+" when built with uncommitted changes); plain text, selectable on iPhone/iPad | `AppVersionLabelTests`, then a look on each device |
@@ -248,7 +248,7 @@ server behaviour is worth a look.
 | WTN-02 | A | Scrolling | Click scrolls one step, hold scrolls continuously; click right snaps to the next page | `WebtoonReaderUITests`, `ReaderInputTests` |
 | WTN-03 | A | Chapter end | Scrolling past the end joins the next chapter seamlessly; end-of-series footer shows | `WebtoonReaderUITests` |
 | WTN-04 | A | Resume and memory | Resume stays put while unknown page sizes arrive; far pages are recycled | `WebtoonReaderUITests`, `ImageCachingTests` |
-| WTN-05 | A | Auto-scroll | Play/Pause starts it; up/down change the speed while it runs; the menu shows and changes the speed | `WebtoonAutoScrollUITests` |
+| WTN-05 | A | Auto-scroll | Play/Pause starts it; up/down change the speed while it runs, for this reading only (the next reader starts at the saved speed); the menu shows and changes the speed and saves it for the profile | `WebtoonAutoScrollUITests` |
 | WTN-06 | A | Page load failures | Same as PGR-07; a page that never loads doesn't block reading past it | `WebtoonPageRetryUITests`, iOS `PageRetryTouchUITests` |
 | WTN-07 | S | Live webtoon | A Suwayomi webtoon chapter: no seams while pages load, divider into the next chapter | manual |
 | WTN-08 | D | Long chapter | 100+ pages stays smooth, no memory warning or crash after 5 minutes; swipe scrolling feels smooth | manual |
