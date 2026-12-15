@@ -382,6 +382,14 @@ final class BookmarksUITests: XCTestCase {
         attachScreenshot("reading-goals")
     }
 
+    /// Settings > History and Stats has Show Stats and Pause Stats (FAV-17).
+    func testStatsSwitchesAreInSettings() {
+        launchLibrary(tab: "settings")
+        focus(element("settings.pauseStats"), .down, maxPresses: 40)
+        XCTAssertTrue(element("settings.showStats").exists, "No Show Stats row")
+        attachScreenshot("settings-history-stats")
+    }
+
     /// Settings > Clear History & Stats: the page opens with its range and
     /// two switches, Clear asks first, and confirming goes back to Settings.
     func testClearHistoryAsksFirst() {

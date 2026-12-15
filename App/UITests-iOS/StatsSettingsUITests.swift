@@ -1,0 +1,62 @@
+import XCTest
+
+/// iPhone and iPad: Settings > History and Stats (docs/COLLECTION.md,
+/// TESTING_GUIDE FAV-17). Show Stats is on and Pause Stats off until
+/// changed; with Show Stats off, Collection has no Stats section.
+final class StatsSettingsUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Scrolls Settings until `id` is on screen.
+    private func show(_ id: String) -> XCUIElement {
+        let row = element(id)
+        var swipes = 0
+        while !(row.exists && row.isHittable), swipes < 12 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(row.exists && row.isHittable, "No \(id) in Settings:\n\(app.debugDescription)")
+        return row
+    }
+
+    private func tab(_ title: String) {
+        // iPhone tab bar, or the iPad tab menu.
+        let label = NSPredicate(format: "label == %@", title)
+        let inBar = app.tabBars.buttons[title]
+        let button = app.buttons.matching(label).firstMatch
+        let cell = app.cells.matching(label).firstMatch
+        _ = inBar.waitForExistence(slow: 5) || button.exists || cell.waitForExistence(slow: 2)
+        if inBar.exists { inBar.tap() } else if button.exists { button.tap() } else { cell.tap() }
+    }
+
+    func testShowStatsOffRemovesTheStatsSection() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "settings"]
+        app.launch()
+        XCTAssertTrue(element("settings.readerDefaults").waitForExistence(slow: 15),
+                      "Settings never showed:\n\(app.debugDescription)")
+        let shows = show("settings.showStats")
+        XCTAssertEqual(shows.value as? String, "1", "Show Stats is on until turned off")
+        XCTAssertEqual(element("settings.pauseStats").value as? String, "0", "Pause Stats is off until turned on")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "settings-history-stats"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        shows.switches.firstMatch.exists ? shows.switches.firstMatch.tap() : shows.tap()
+        let off = NSPredicate(format: "value == '0'")
+        wait(for: [expectation(for: off, evaluatedWith: element("settings.showStats"))], timeout: 5 * ciSlow)
+
+        tab("Collection")
+        XCTAssertTrue(element("collection.section.history").waitForExistence(slow: 10),
+                      "Collection never showed:\n\(app.debugDescription)")
+        XCTAssertFalse(element("collection.section.stats").exists, "Stats is still a Collection section")
+    }
+}

@@ -135,7 +135,9 @@ struct CollectionView: View {
                 section = UITestingSeed.initialCollectionSection ?? model.collectionSection
             }
             showRequestedSection()
+            leaveHiddenSection()
         }
+        .onChange(of: model.statsPreferences.hidesSection) { _, _ in leaveHiddenSection() }
         .onChange(of: section) { _, new in
             model.setCollectionSection(new)
             // Picking another section ends a command's request.
@@ -161,6 +163,7 @@ struct CollectionView: View {
         // request can land before onAppear's restore, which would undo it.
         restored = true
         section = request.section
+        leaveHiddenSection()
         path = NavigationPath()
     }
 
@@ -183,7 +186,7 @@ struct CollectionView: View {
     private var barSections: some View {
         _ = Self.segmentsFitTheirNames
         return Picker("Section", selection: $section) {
-            ForEach(CollectionSection.available) { s in
+            ForEach(sections) { s in
                 Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
             }
         }
@@ -207,8 +210,19 @@ struct CollectionView: View {
         focus = "section.\(section.rawValue)"
     }
 
+    /// The sections shown: without Stats when the profile turned Show Stats
+    /// off (Settings > History and Stats).
+    private var sections: [CollectionSection] {
+        CollectionSection.available.filter { $0 != .stats || !model.statsPreferences.hidesSection }
+    }
+
+    /// A section that isn't shown (Stats, once hidden) opens Favorites.
+    private func leaveHiddenSection() {
+        if !sections.contains(section) { section = .favorites }
+    }
+
     private var tabs: some View {
-        SectionTabBar(tabs: CollectionSection.available, selection: $section, title: \.title,
+        SectionTabBar(tabs: sections, selection: $section, title: \.title,
                       identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
     }

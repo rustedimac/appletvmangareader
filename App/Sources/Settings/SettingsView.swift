@@ -493,13 +493,15 @@ private struct ServerRow: View {
 
 /// Settings > History and Stats: opens Clear History & Stats
 /// (`ClearHistoryView`) and Reading Goals (`ReadingGoalsView`, behind the
-/// `statsGoals` gate) for this profile. Not offered to a guest (whose
+/// `statsGoals` gate), then Show Stats and Pause Stats
+/// (`StatsPreferences`) for this profile. Not offered to a guest (whose
 /// reading is never kept anyway).
 private struct HistorySettingsSection: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
 
     var body: some View {
-        Section(settingsHeader: "History and Stats") {
+        Section {
             NavigationLink {
                 ClearHistoryView()
             } label: {
@@ -514,6 +516,16 @@ private struct HistorySettingsSection: View {
                 }
                 .accessibilityIdentifier("settings.readingGoals")
             }
+            Toggle("Show Stats", isOn: Binding(get: { !model.statsPreferences.hidesSection },
+                                               set: { model.statsPreferences.hidesSection = !$0 }))
+                .accessibilityIdentifier("settings.showStats")
+            Toggle("Pause Stats", isOn: Binding(get: { model.statsPreferences.pausesRecording },
+                                                set: { model.statsPreferences.pausesRecording = $0 }))
+                .accessibilityIdentifier("settings.pauseStats")
+        } header: {
+            SettingsHeader("History and Stats")
+        } footer: {
+            SettingsFooter("With Show Stats off, Collection has no Stats section; nothing is deleted. While Pause Stats is on, reading time, pages and chapters aren't counted. Your place in each series is saved either way.")
         }
     }
 }

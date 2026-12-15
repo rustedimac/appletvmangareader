@@ -193,6 +193,15 @@ never saved, so guests leave no history or stats behind.
     stay on the device they were set on. Drawn only when the `statsGoals`
     gate is open, which it is in every build. Plain: nothing takes focus
     on Apple TV.
+  - Show Stats and Pause Stats (`StatsPreferences`, Settings > History
+    and Stats, saved per profile in `ProfileData.stats`, on the device they
+    were set on): with Show Stats off, Collection has no Stats section and
+    a profile that was on it lands on Favorites; nothing is deleted and
+    reading is still logged. While Pause Stats is on,
+    `AppState.recordReading` adds nothing to the reading log (no time,
+    pages, sittings or chapters per day), so those days count as not read
+    in streaks and goals; progress is saved as always, and Stats' footnote
+    says it is paused.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
     Read and above the calendar, four tiles that stay locked (a grey
     lock and a hint) until the whole reading log reaches their

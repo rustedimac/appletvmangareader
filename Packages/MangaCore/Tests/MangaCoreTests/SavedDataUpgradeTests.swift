@@ -249,6 +249,9 @@ enum SavedFormats {
         // (Character and Word Spacing). Built on the chapter-order fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-14-book-text-spacing",
+        // Adds a profile's `stats` (Pause Stats and Show Stats). Built on
+        // the book-text-spacing fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-stats-preferences",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -606,6 +609,16 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(old.profileData[me.uuidString]?.browse?.chaptersOldestFirst, false)
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-chapter-order"))
         XCTAssertEqual(new.profileData[me.uuidString]?.browse?.chaptersOldestFirst, true)
+    }
+
+    /// Stats are counted and shown for state saved before Pause Stats and
+    /// Show Stats existed; saved choices stay.
+    func testStatsPreferencesLoad() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-text-spacing"))
+        XCTAssertEqual(old.statsPreferences(profile: me), StatsPreferences())
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-15-stats-preferences"))
+        XCTAssertEqual(new.statsPreferences(profile: me), StatsPreferences(hidesSection: true))
     }
 
     /// A field added after this build saved its state is simply absent. Each
