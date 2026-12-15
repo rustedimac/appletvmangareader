@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: LookupUITests/testWordChipColorsPage
+Commit: 1e2ec508de44a06642f0abfe3896fb81ce0aeed4
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49543607729
+Tests passed: no (exit 65)
