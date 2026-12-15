@@ -106,6 +106,33 @@ final class PDFTextTests: XCTestCase {
         XCTAssertEqual(text(pdf), ["日本語 ab"])
     }
 
+    /// Identity-H codes are two bytes even when the ToUnicode map was
+    /// written with one-byte codes.
+    func testToUnicodeWithShortCodes() {
+        var pdf = PDFBuilder()
+        let map = pdf.stream("""
+        begincmap
+        1 begincodespacerange
+        <00> <FF>
+        endcodespacerange
+        2 beginbfchar
+        <01> <65E5>
+        <02> <672C>
+        endbfchar
+        endcmap
+        """)
+        let cid = pdf.add("""
+        << /Type /Font /Subtype /CIDFontType2 /BaseFont /Test /DW 1000
+           /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>
+        """)
+        let font = pdf.add("""
+        << /Type /Font /Subtype /Type0 /BaseFont /Test /Encoding /Identity-H
+           /DescendantFonts [\(cid) 0 R] /ToUnicode \(map) 0 R >>
+        """)
+        pdf.page("BT /F2 20 Tf 72 700 Td <00010002> Tj ET", resources: "/Font << /F2 \(font) 0 R >>")
+        XCTAssertEqual(text(pdf), ["日本"])
+    }
+
     /// Vertical writing: columns right to left, read down.
     func testVerticalColumns() {
         var pdf = PDFBuilder()

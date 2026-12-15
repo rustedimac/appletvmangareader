@@ -625,7 +625,7 @@ final class PDFFontMap {
             var code: UInt32 = 0
             for j in i..<min(i + length, bytes.count) { code = code << 8 | UInt32(bytes[j]) }
             let text: String
-            if let mapped = toUnicode[Self.key(code, length: length)] {
+            if let mapped = toUnicode[Self.key(code, length: length)] ?? otherLength(code, length) {
                 text = mapped
             } else if let mapped = embedded[code] {
                 text = mapped
@@ -639,6 +639,16 @@ final class PDFFontMap {
             i += length
         }
         return out
+    }
+
+    /// A ToUnicode map written with codes of another length than the
+    /// font's own (`<01>` for the two-byte code 0001): the same number.
+    private func otherLength(_ code: UInt32, _ length: Int) -> String? {
+        guard !toUnicode.isEmpty else { return nil }
+        for other in 1...4 where other != length && (other == 4 || code < UInt32(1) << UInt32(other * 8)) {
+            if let text = toUnicode[Self.key(code, length: other)] { return text }
+        }
+        return nil
     }
 
     /// How many bytes the code at `i` takes: the codespace it falls in,
