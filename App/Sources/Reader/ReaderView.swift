@@ -805,7 +805,7 @@ struct ReaderHUD: View {
         ZStack {
             if session.isHUDVisible, !session.isMenuPresented {
                 Text("\(session.series.title) · \(session.chapter.title)")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .lineLimit(1) // full-text: brief HUD; the reader menu header shows series and chapter whole
                     .padding(.horizontal, 28)
                     .padding(.vertical, 12)
@@ -819,7 +819,7 @@ struct ReaderHUD: View {
                     Image(panelName: "playpause.fill")
                     Text(ReaderControls.hudHint)
                 }
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .padding(.horizontal, 22)
                 .padding(.vertical, 12)
                 .infoPlate(in: Capsule())
@@ -863,7 +863,7 @@ struct ReaderClock: View {
             TimelineView(.everyMinute) { context in
                 Text(context.date, format: .dateTime.hour().minute())
                     .monospacedDigit()
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .padding(.horizontal, 22)
                     .padding(.vertical, 12)
                     .infoPlate(in: Capsule())
@@ -948,7 +948,7 @@ struct ReaderBookmarkOverlay: View {
             // iPhone/iPad: `ReaderNoticeBanner`, placed against the bars.
             if Platform.isTV, let notice = session.notice {
                 Label(notice.text, panelImage: notice.systemImage)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .padding(.horizontal, 28)
                     .padding(.vertical, 14)
                     .background(.regularMaterial, in: Capsule())
@@ -980,7 +980,7 @@ struct ReaderNoticeBanner: View {
 
     var body: some View {
         Label(notice.text, panelImage: notice.systemImage)
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             // full-text: wraps (a short notice; never cut)
             .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.center)
@@ -1042,7 +1042,7 @@ struct ReaderControlsHint: View {
             // Remote hints; touch screens show their controls at open instead.
             if Platform.isTV, visible, !session.isMenuPresented, session.notice == nil {
                 Label(ReaderControls.hint(for: session.settings.mode), systemImage: "appletvremote.gen4") // system-symbol: hardware keeps Apple's glyph
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .padding(.horizontal, 28)
                     .padding(.vertical, 14)
                     .background(.regularMaterial, in: Capsule())
@@ -1108,7 +1108,7 @@ struct ReaderLoadStateView: View {
             }
         case .failed(let message):
             VStack(spacing: 24) {
-                Text("Couldn't load \(session.chapter.title)").font(.title3)
+                Text("Couldn't load \(session.chapter.title)").font(AppFont.ui(.title3))
                 Text(message).foregroundStyle(.secondary)
                 Button("Try Again") { Task { await session.retry() } }
             }
@@ -1155,7 +1155,7 @@ struct ReaderDownloadCard: View {
     var body: some View {
         VStack(spacing: Space.m) {
             Text(isPDF ? "Downloading PDF" : "Downloading Book")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
             Group {
                 if let fraction = download.fraction {
                     ProgressView(value: fraction)

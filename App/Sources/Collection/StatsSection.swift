@@ -88,7 +88,7 @@ struct StatsSection: View {
                            yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
             }
             Text(footnote)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stats.footnote")
@@ -102,7 +102,7 @@ struct StatsSection: View {
             tileGrid(tiles(summary), prefix: "stats.range")
             if summary.days.isEmpty {
                 Text("Days you read show up here.")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("stats.empty")
                 hiddenStats
@@ -151,7 +151,7 @@ struct StatsSection: View {
         if !series.isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Most Read")
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 RowCard(tvSpacing: 12, separatorLeading: HistoryMetrics.coverWidth + Space.m) {
@@ -177,7 +177,7 @@ struct StatsSection: View {
         if featureAccess.isUnlocked(.statsHidden) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Hidden Stats")
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 tileGrid(model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates).map(tile),
@@ -264,7 +264,7 @@ struct StatsSection: View {
             : (summary.range == .week ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
         return VStack(alignment: .leading, spacing: Space.xs) {
             Text(monthly ? "Minutes Read per Month" : "Minutes Read per Day")
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
             Chart(points) { point in
                 BarMark(x: .value("Day", point.day, unit: monthly ? .month : .day),
@@ -359,20 +359,20 @@ private struct StatTile: View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             // A locked tile keeps the value's line, so it is as tall as the rest.
             Text(locked ? " " : value)
-                .font(.title2.weight(.semibold))
+                .font(AppFont.ui(.title2, weight: .semibold))
                 .monospacedDigit()
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
                 .overlay(alignment: .leading) {
                     if locked {
                         Image(panelName: "lock.fill")
-                            .font(.title3.weight(.semibold))
+                            .font(AppFont.ui(.title3, weight: .semibold))
                             .foregroundStyle(.secondary)
                             .accessibilityLabel("Locked")
                     }
                 }
             Text(label)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .lineLimit(1) // full-text: fixed label
         }
