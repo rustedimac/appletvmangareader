@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: MultiSelectUITests
+Commit: b2d0016f11f48cef856371e814a3a73bce54c44b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49441282582
+Tests passed: yes
