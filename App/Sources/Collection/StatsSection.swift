@@ -41,6 +41,15 @@ extension AppModel {
         state.seriesStates(profile: activeProfile.id, gates: contentGates)
     }
 
+    /// Pause Stats and Show Stats (Settings > History and Stats).
+    var statsPreferences: StatsPreferences {
+        get { state.statsPreferences(profile: activeProfile.id) }
+        set {
+            let profile = activeProfile.id
+            update { $0.setStatsPreferences(newValue, profile: profile) }
+        }
+    }
+
     /// The first day in the profile's reading log, if any.
     var readingLogStart: Date? {
         state.profileData[activeProfile.id.uuidString]?.activity?.days.keys
@@ -305,6 +314,9 @@ struct StatsSection: View {
 
     private var footnote: String {
         let counts = "Chapters, series and Up to Date come from each series' read state."
+        if model.statsPreferences.pausesRecording {
+            return "Stats are paused in Settings, so reading time and pages aren't being counted. " + counts
+        }
         guard let start = model.readingLogStart else {
             return "Reading time and pages start counting the next time you read. " + counts
         }

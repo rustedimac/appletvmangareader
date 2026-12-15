@@ -55,6 +55,9 @@ final class SyncCoverageTests: XCTestCase {
         // Reading goals belong to the profile on every device; they have
         // no SyncMapper domain, so a goal stays on the device it was set on.
         "goals",
+        // Pause Stats and Show Stats are this device's choices for the
+        // profile; they have no SyncMapper domain.
+        "stats",
     ]
 
     /// `AppState` top-level fields.
@@ -266,6 +269,7 @@ final class SyncCoverageTests: XCTestCase {
             defaultSort: ReadingListSort(key: .title, ascending: true),
             skipsFinished: false)
         data.goals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
+        data.stats = StatsPreferences(hidesSection: true)
         return data
     }
 
