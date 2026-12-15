@@ -73,6 +73,10 @@ struct StatsSection: View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
             tileGrid(tiles(stats) + (featureAccess.isUnlocked(.statsBreakdowns) ? tiles(model.seriesStates) : []),
                      prefix: "stats")
+            if featureAccess.isUnlocked(.statsGoals) {
+                StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
+                           yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
+            }
             Text(footnote)
                 .font(.callout)
                 .foregroundStyle(.secondary)

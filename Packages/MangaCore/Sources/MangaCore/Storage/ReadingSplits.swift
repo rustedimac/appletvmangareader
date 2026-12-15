@@ -7,6 +7,9 @@ public struct SeriesStates: Hashable, Sendable {
     /// Not finished and not read for `pausedAfterDays`.
     public var paused = 0
     /// Every chapter read, as far as the app knows.
+    /// A caught-up series that still
+    /// publishes counts here until a new chapter arrives: the listings
+    /// don't say whether a series has ended.
     public var finished = 0
 
     /// John, 2026-12-05: a series counts as paused after 90 days.

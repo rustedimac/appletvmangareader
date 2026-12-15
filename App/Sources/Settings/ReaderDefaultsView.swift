@@ -49,10 +49,12 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.background")
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
                     .accessibilityIdentifier("readerDefaults.directionCue")
+                Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
+                    .accessibilityIdentifier("readerDefaults.progressStrip")
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the page number is hidden. Series you change in the reader keep their own setting.")
             }
 
             Section {

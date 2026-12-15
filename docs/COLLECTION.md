@@ -183,6 +183,16 @@ never saved, so guests leave no history or stats behind.
     adds up only series the profile can see by name, so a Hidden or
     Blurred series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
+  - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
+    today's minutes against the daily goal as a ring, and this calendar
+    year's chapters against the yearly goal as a bar with a mark where an
+    even pace would be today and how many chapters a week reach it. Each
+    card shows only when its goal is set in Settings > History and Stats >
+    Reading Goals (`ReadingGoalsView`); both are Off until the profile
+    picks one. The goals are saved per profile (`ProfileData.goals`) and
+    stay on the device they were set on. Drawn only when the `statsGoals`
+    gate is open, which it is in every build. Plain: nothing takes focus
+    on Apple TV.
   - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`): the
     range's time by day of the week (from the day totals, in the
     calendar's week order) and by part of the day (Morning from 5,
@@ -195,7 +205,8 @@ never saved, so guests leave no history or stats behind.
     which it is in every build. Plain: nothing takes focus on Apple TV.
   - What You Read (`StatsSplits`, `AppState.readingSplits` and
     `seriesStates`): Reading, Paused (not read for 90 days) and Finished
-    tiles with the first tiles, each only when it counts a series; under
+    (every chapter read, so a caught-up series that still publishes counts
+    until a new chapter arrives) tiles with the first tiles, each only when it counts a series; under
     Reading Patterns the range's time by format (with more than one read),
     by server (with more than one) and by author (five at most; a series
     counts in full for each of its authors), as bars against the longest.

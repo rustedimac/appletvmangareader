@@ -17,6 +17,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats, What You Read: Reading, Paused and Finished
     /// tiles and the time by format, server and author.
     case statsBreakdowns
+    /// Reading goals: Settings > History and Stats > Reading Goals and
+    /// their cards on Collection > Stats.
+    case statsGoals
 }
 
 /// Answers whether a gated feature can be used. Views get it from their
