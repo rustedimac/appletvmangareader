@@ -135,7 +135,9 @@ public struct BookSettings: Codable, Hashable, Sendable {
     /// book's declared language, or its text, decides.
     public var seriesLanguages: [String: String]
     /// Pictures a little darker on the Dark theme, so a bright
-    /// illustration doesn't glare out of a dark page (on by default).
+    /// illustration doesn't glare out of a dark page. Off by default
+    /// (John 2026-12-15: pictures looked dimmed next to the zoomed one);
+    /// saved under a new key so the old default-on value doesn't carry.
     public var dimsPictures: Bool
     /// The profile's default direction for books.
     public var direction: BookDirection
@@ -151,7 +153,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
                 theme: BookTheme = .dark, columns: Int = BookSettings.automaticColumns, justified: Bool = true,
                 fonts: [String: String] = [:], textColors: [String: String] = [:],
                 seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
-                seriesDirections: [String: String] = [:], dimsPictures: Bool = true,
+                seriesDirections: [String: String] = [:], dimsPictures: Bool = false,
                 automaticTheme: Bool = true, lightTheme: BookTheme = .light,
                 characterSpacing: BookTextSpacing = .normal, wordSpacing: BookTextSpacing = .normal) {
         self.fontSize = fontSize
@@ -323,7 +325,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
-        case direction, seriesDirections, dimsPictures
+        case direction, seriesDirections
+        case dimsPictures = "dimsPicturesOnDark"
         case automaticTheme, lightTheme
         case characterSpacing, wordSpacing
     }

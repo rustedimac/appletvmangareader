@@ -252,6 +252,10 @@ enum SavedFormats {
         // Adds a profile's `stats` (Pause Stats and Show Stats). Built on
         // the book-text-spacing fixture, so the newest covers everything.
         "appstate-v1-2026-12-15-stats-preferences",
+        // Dim Pictures on Dark is off by default and saved as
+        // `dimsPicturesOnDark` (the old `dimsPictures` is ignored). Built on
+        // the stats-preferences fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-book-dim-off",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
