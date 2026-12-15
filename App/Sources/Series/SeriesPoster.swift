@@ -588,6 +588,9 @@ struct SeriesShelf: View {
     /// the header (iPhone, iPad) or as a poster-shaped tile after the last
     /// poster (Apple TV).
     var onSeeAll: (() -> Void)? = nil
+    /// Drawn before the posters: Apple TV Home's first Continue Reading
+    /// entry as a card.
+    var lead: AnyView? = nil
 
     @Environment(\.isLargeCanvas) private var isLargeCanvas
     #if os(iOS)
@@ -606,6 +609,7 @@ struct SeriesShelf: View {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                    lead
                     ForEach(series) { item in
                         SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                                      onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },

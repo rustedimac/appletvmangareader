@@ -102,6 +102,9 @@ private struct AppAppearanceModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             #if os(tvOS)
+            // Text with no font of its own reads in Pretendard; every tvOS
+            // text style is body size or larger, so body is a safe default.
+            .font(AppFont.ui(.body))
             .background { AppColor.background.ignoresSafeArea() }
             #endif
             .background(WindowStyleSetter(style: appearance.interfaceStyle))
@@ -113,7 +116,7 @@ extension View {
     /// An opaque page ground for a full-screen cover, which tvOS draws with
     /// no background of its own: the same brand ground as the app's root.
     func tvCoverGround() -> some View {
-        background { AppColor.background.ignoresSafeArea() }
+        font(AppFont.ui(.body)).background { AppColor.background.ignoresSafeArea() }
     }
 }
 #endif
