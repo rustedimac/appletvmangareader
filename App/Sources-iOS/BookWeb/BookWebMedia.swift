@@ -40,7 +40,8 @@ extension BookReaderSession {
     /// once it's downloaded signed in. Read Aloud pauses for it.
     func play(_ media: BookWebMedia) async {
         guard let web = currentWebSection, var file = web.resources.target(of: media.address) else { return }
-        if !file.isFileURL {
+        let downloaded = !file.isFileURL
+        if downloaded {
             let request = server.authorize(URLRequest(url: file))
             guard let download = try? await URLSession.shared.download(for: request).0 else { return }
             let named = download.deletingPathExtension().appendingPathExtension(file.pathExtension)
@@ -48,7 +49,7 @@ extension BookReaderSession {
             file = named
         }
         if BookReadAloud.shared.speaking { BookReadAloud.shared.pause() }
-        BookMediaPlayer.present(file)
+        BookMediaPlayer.present(file, deleteAfter: downloaded)
     }
 }
 
@@ -56,7 +57,10 @@ extension BookReaderSession {
 /// plays like a video app (through the silent switch, as Books does), and
 /// gives the quiet session back when it closes.
 final class BookMediaPlayer: AVPlayerViewController {
-    static func present(_ file: URL) {
+    /// A downloaded copy, removed when the player closes.
+    private var download: URL?
+
+    static func present(_ file: URL, deleteAfter: Bool) {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive }
         guard var top = scene?.keyWindow?.rootViewController else { return }
@@ -64,6 +68,7 @@ final class BookMediaPlayer: AVPlayerViewController {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         let controller = BookMediaPlayer()
         controller.player = AVPlayer(url: file)
+        controller.download = deleteAfter ? file : nil
         controller.view.accessibilityIdentifier = "book.media.player"
         top.present(controller, animated: true) { controller.player?.play() }
     }
@@ -74,5 +79,6 @@ final class BookMediaPlayer: AVPlayerViewController {
         player?.pause()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         AudioSessionSetup.configure()
+        if let download { try? FileManager.default.removeItem(at: download) }
     }
 }
