@@ -13,3 +13,4 @@ OnDeckMorphUITests
 BrowseBarUITests
 BookPictureZoomUITests
 BookLinksUITests
+MultiSelectUITests

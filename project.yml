@@ -2,8 +2,8 @@ name: MangaReader
 options:
   bundleIdPrefix: com.rustedimac
   deploymentTarget:
-    tvOS: "17.0"
-    iOS: "18.0"
+    tvOS: "26.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 packages:
   MangaCore:

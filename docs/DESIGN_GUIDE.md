@@ -657,6 +657,13 @@ Posters (`SeriesPoster`):
   (`hidesFavoriteMark`): every poster there is one.
   Settings › Posters → Show Favorite Mark (on by default) turns it off.
   `FavoriteMarkUITests` checks it.
+- While selecting (iPhone and iPad, docs/IOS.md "Selecting several"), a
+  checkbox takes the top-left corner instead: the tag's size and inset, a
+  white outline on the dark plate when unpicked, filled with
+  `AppColor.tintFill` and a check when picked (`SelectionCheckbox`). A
+  picked cover also gets a 3 pt ring in the tint inside its corners. Chapter
+  tiles do the same; chapter and List rows put the checkbox where the read
+  mark or cover starts the row, outlined in the secondary color.
 
 With Show Percentage Read on, a started poster carries its percentage
 ("40%", from `PosterBadges.percentText`, never "0%" once something is read or
@@ -912,9 +919,11 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 - **Series page actions (iPhone and iPad; John, 2026-12-04)**: Favorite (a
   heart) and the "…" menu (Mark Series as Read / Unread, Tracking) sit in
   the top bar, not on the page. Under the cover: Continue, taking the line
-  on a phone, and the round download button. The chapter order is a menu at
-  the trailing end of the Chapters line, its glyph over the rows' download
-  marks. Shapes drawn by hand follow the one radius rule: buttons and tags
+  on a phone, and the round download button, whose tap always opens its
+  choices. The chapter order is an up/down arrow at the trailing end of the
+  Chapters line, its glyph over the rows' download marks, that flips the
+  order at a tap like the Chapter Layout switch beside it (John,
+  2026-12-14). Shapes drawn by hand follow the one radius rule: buttons and tags
   are capsules or circles, cover art keeps `Radius.poster`.
 - **Series page backdrop** (`SeriesBackdrop`; John, 2026-12-04): the cover,
   zoomed in and blurred past recognition, sits behind the top of the page
@@ -942,10 +951,14 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   give its framed label `.contentShape(Rectangle())`.
 - **Chapter rows** (series page, iPhone and iPad): no "…"; every chapter
   action is in the long-press menu (John, 2026-12-01: the row was cramped).
-  The title is `.subheadline`, at most two lines, the details `.caption`
+  The title is `AppFont.ui(.subheadline)`, at most two lines, the details `TextStyle.detail`
   under it, with `Space.m` (12 pt) above and below so the text never sits on
   the separators. The download control holds the trailing end; a row with no
-  download control gives the title the full width.
+  download control gives the title the full width. The leading mark is the
+  read state: an 8 pt orange dot on an unread chapter, the open 。 ring
+  (`ProgressRing`, 14 pt, line 14/72 of its width) filled to your page on
+  the chapter you are in (its title semibold), and a quiet secondary check
+  on a read one. The ring is a status, never a button, and never pulses.
 - **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
@@ -1011,6 +1024,10 @@ per platform:
   cut to n lines on iPhone and iPad (with a long-press menu), never cut on
   Apple TV.
 - **Long passages** (a synopsis, a collection summary): `ExpandableText`.
+  On iPhone and iPad the last line shown is half cut and fades under a
+  down arrow at its centre, which turns up once the text is open; the
+  whole text is laid out either way, so opening it never moves a word
+  (John, 2026-12-14).
 - **Something that opens the whole text** needs nothing more: a poster or a
   Continue Reading card opens the series page, a value row opens its
   choices, a tag opens results headed with the whole tag.

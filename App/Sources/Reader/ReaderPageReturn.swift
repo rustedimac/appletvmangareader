@@ -159,7 +159,7 @@ struct ReaderReturnCapsule: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .glassChrome(in: Capsule(), fallback: .ultraThinMaterial)
+            .glassChrome(in: Capsule())
             // Its own glass group: in the bars' group, glass 10 pt from
             // the page bar melted into it.
             .glassGroup(spacing: 0)

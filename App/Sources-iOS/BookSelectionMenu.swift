@@ -50,7 +50,7 @@ struct BookSelectionOverlay: View {
         }
         .font(.subheadline.weight(.semibold))
         .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-        .glassChrome(in: Capsule(), fallback: .ultraThinMaterial)
+        .glassChrome(in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.selection.menu")
     }

@@ -49,14 +49,9 @@ private struct ScrollDistance: ViewModifier {
     @Binding var distance: CGFloat
 
     func body(content: Content) -> some View {
-        if #available(iOS 18.0, tvOS 18.0, *) {
-            content.onScrollGeometryChange(for: CGFloat.self,
-                                           of: { ($0.contentOffset.y + $0.contentInsets.top).rounded() },
-                                           action: { _, new in distance = new })
-        } else {
-            // tvOS 17: the backdrop stays behind the top of the screen.
-            content
-        }
+        content.onScrollGeometryChange(for: CGFloat.self,
+                                       of: { ($0.contentOffset.y + $0.contentInsets.top).rounded() },
+                                       action: { _, new in distance = new })
     }
 }
 
