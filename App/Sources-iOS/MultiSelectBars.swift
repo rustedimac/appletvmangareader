@@ -21,7 +21,10 @@ private struct SelectionChromeLink: ViewModifier {
     func body(content: Content) -> some View {
         content
             .toolbar(isActive || usesIPadTabMenu ? .hidden : .automatic, for: .tabBar)
-            // Leaving the screen mid-selection would strand the bar.
+            // No back button while selecting, which also turns off the
+            // back swipe (on iOS 26, from anywhere on the page), so a
+            // sideways slide picks items instead of going back. Done is
+            // the way out (docs/CONTROLS.md, "Closing and going back").
             .navigationBarBackButtonHidden(isActive)
             .onChange(of: isActive, initial: true) { _, now in chrome?.isSelecting = now }
             .onDisappear {
