@@ -607,8 +607,8 @@ final class AppModel {
         readingClockUntracked = untracked
     }
 
-    /// Whether reading `series` goes untracked: it's in a library or
-    /// category set to Not Tracked in Content & PIN (`ContentRules`).
+    /// Whether reading `series` goes untracked: its server, library or
+    /// category is set to Not Tracked in Content & PIN (`ContentRules`).
     func isUntracked(_ series: SeriesSummary) -> Bool {
         state.rules.isUntracked(series)
     }

@@ -16,7 +16,8 @@ import MangaCore
 /// never marks a chapter read on its own, sends no progress to the server
 /// and stays out of Continue Reading; the page is still kept on this
 /// device. Separate from the level, so a library can be Blurred and Not
-/// Tracked.
+/// Tracked. Its first switch sets the whole server Not Tracked
+/// (`ContentRules.isServerUntracked`) and hides the others while it's on.
 ///
 /// Opened from Content & PIN, so it's behind the parental PIN. Each
 /// profile's own choice of what to import (Library tab) still applies on
@@ -84,19 +85,27 @@ struct CategoryLevelsView: View {
                 } footer: {
                     SettingsFooter(adultFooter)
                 }
+            }
 
-                Section {
+            // Shown before the list loads too: the whole-server switch
+            // needs no list. Its rows come and go below it.
+            Section {
+                Toggle("Everything on This Server", isOn: Binding(
+                    get: { rules.isServerUntracked(server.id) },
+                    set: { on in change { $0.setServerUntracked(on, server: server.id) } }))
+                    .accessibilityIdentifier("content.untracked.server")
+                if !rules.isServerUntracked(server.id), let categories {
                     ForEach(categories) { category in
                         Toggle(category.name, isOn: Binding(
                             get: { rules.isUntracked(category: category.id, server: server.id) },
                             set: { on in change { $0.setUntracked(on, category: category.id, server: server.id) } }))
                             .accessibilityIdentifier("content.untracked.\(category.id)")
                     }
-                } header: {
-                    SettingsHeader("Not Tracked")
-                } footer: {
-                    SettingsFooter(untrackedFooter)
                 }
+            } header: {
+                SettingsHeader("Not Tracked")
+            } footer: {
+                SettingsFooter(untrackedFooter)
             }
         }
         .settingsPage("\(server.name) \(server.kind.categoryNoun)", systemImage: "eye")
@@ -116,7 +125,7 @@ struct CategoryLevelsView: View {
     }
 
     private var untrackedFooter: String {
-        "Reading in these \(noun) isn't counted in Stats or History, never marks a chapter read unless you mark it, doesn't send progress to the server and stays out of Continue Reading. The page you're on is still kept on this device."
+        "Reading on this server, or only in the \(noun) you switch on, isn't counted in Stats or History, never marks a chapter read unless you mark it, doesn't send progress to the server and stays out of Continue Reading. The page you're on is still kept on this device."
     }
 
     private func load() async {
@@ -142,8 +151,9 @@ extension ContentRules {
         if offHome > 0 { parts.append("\(offHome) not on Home") }
         let adult = adultCategoryIDs(server: server).count
         if adult > 0 { parts.append("\(adult) adult") }
-        let untracked = untrackedCategoryIDs(server: server).count
-        if untracked > 0 { parts.append("\(untracked) not tracked") }
+        let untracked = untrackedCategoryIDs(server: server).subtracting([Self.wholeServerID]).count
+        if isServerUntracked(server) { parts.append("server not tracked") }
+        else if untracked > 0 { parts.append("\(untracked) not tracked") }
         return parts.isEmpty ? "All Visible" : parts.joined(separator: ", ")
     }
 }
