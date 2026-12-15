@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: SeriesFocusUITests/testLightAndDarkScreenshots
+Commit: e7f720ec56fc7f936fc4788872a5f0b0c6c4ee2d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49484615262
+Tests passed: yes
