@@ -53,8 +53,16 @@ final class WordByWordUITests: XCTestCase {
 
         let speed = element("wordByWord.speed")
         let before = speed.value as? String
-        element("wordByWord.faster").tap()
-        XCTAssertNotEqual(speed.value as? String, before, "Faster didn't change the speed")
+        speed.tap()
+        let fast = app.buttons["700 wpm"]
+        XCTAssertTrue(fast.waitForExistence(slow: 5), "No speeds in the menu")
+        fast.tap()
+        XCTAssertNotEqual(speed.value as? String, before, "Picking a speed didn't change it")
+        // Back and Play sit on the bar's centre line.
+        let bar = element("wordByWord.close").frame.midY
+        let pair = (element("wordByWord.back").frame.minX + element("wordByWord.play").frame.maxX) / 2
+        XCTAssertEqual(pair, app.windows.firstMatch.frame.midX, accuracy: 2, "Back and Play aren't centred")
+        XCTAssertEqual(element("wordByWord.play").frame.midY, bar, accuracy: 1)
 
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(word.waitForExistence(slow: 5))

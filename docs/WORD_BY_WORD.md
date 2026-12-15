@@ -15,11 +15,12 @@ set speed. It works in EPUB and text books on iPhone and iPad.
   on iPhone and 64 pt on iPad, smaller when a long word wouldn't fit. Each
   word is pinned on its focus letter (accent colour, a tick above and
   below) in the middle of the screen, so the eye stays still.
-- **Bar:** Close, Back a Sentence, Play/Pause, − / speed / +. A tap on the
-  word plays or pauses. The line above the bar shows how far through the
+- **Bar:** Close at the start, Back a Sentence and Play/Pause on the
+  centre line, the speed at the end (iPad adds − and + beside it). A tap
+  on the word plays or pauses. The line above the bar shows how far through the
   chapter.
-- **Speed:** words a minute, 100 to 1000. − and + step by 25; the speed
-  menu has "Default" (resets the series) and steps of 50. A speed changed
+- **Speed:** words a minute, 100 to 1000 in steps of 25 (the speed menu,
+  and − / + on iPad); the menu's "Default" resets the series. A speed changed
   here is kept for the series (`BookSettings.seriesWordsPerMinute`); the
   default is Settings > Default Reader Settings > Word by Word Speed (300).
 - **Pictures:** reading pauses on a picture and shows it; Play goes on.

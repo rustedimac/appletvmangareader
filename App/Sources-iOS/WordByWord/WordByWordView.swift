@@ -132,11 +132,11 @@ struct WordByWordView: View {
         return HStack(spacing: 0) {
             button("xmark", label: "Close Word by Word", id: "wordByWord.close") { player.close() }
             Spacer(minLength: 0)
-            button("gobackward", label: "Back a Sentence", id: "wordByWord.back") { player.back() }
-            button(player.playing ? "pause.fill" : "play.fill", label: player.playing ? "Pause" : "Play",
-                   id: "wordByWord.play") { player.togglePlay() }
-            Spacer(minLength: 0)
-            button("minus", label: "Slower", id: "wordByWord.slower") { step(-1) }
+            // − and + only where the bar has room for them beside the
+            // centred pair (iPad); the menu has every speed.
+            if sizeClass == .regular {
+                button("minus", label: "Slower", id: "wordByWord.slower") { step(-1) }
+            }
             Menu {
                 Button("Default: \(settings.wordsPerMinute) wpm") { player.setSpeed(nil) }
                 Picker("Speed", selection: Binding(get: { series ?? -1 }, set: { player.setSpeed($0) })) {
@@ -150,7 +150,17 @@ struct WordByWordView: View {
             .accessibilityLabel("Speed")
             .accessibilityValue("\(speed) words a minute")
             .accessibilityIdentifier("wordByWord.speed")
-            button("plus", label: "Faster", id: "wordByWord.faster") { step(1) }
+            if sizeClass == .regular {
+                button("plus", label: "Faster", id: "wordByWord.faster") { step(1) }
+            }
+        }
+        // Back and Play sit on the bar's centre line.
+        .overlay {
+            HStack(spacing: 0) {
+                button("gobackward", label: "Back a Sentence", id: "wordByWord.back") { player.back() }
+                button(player.playing ? "pause.fill" : "play.fill", label: player.playing ? "Pause" : "Play",
+                       id: "wordByWord.play") { player.togglePlay() }
+            }
         }
         .font(.body.weight(.semibold))
         .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
