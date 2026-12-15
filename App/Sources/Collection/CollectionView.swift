@@ -70,6 +70,9 @@ struct CollectionView: View {
     @State private var pagerPhase: ScrollPhase = .idle
     /// The page nearest the pager's middle, from its scroll offset.
     @State private var pagerIndex = 0
+    /// The window's side safe areas (an iPhone in landscape), measured
+    /// outside the pager.
+    @State private var sideInsets = EdgeInsets()
     #endif
 
     var body: some View {
@@ -198,6 +201,11 @@ struct CollectionView: View {
                         // iPad: the reading column, centered (the look
                         // update's iPad shell); iPhone: the screen margins.
                         .iPadReadingScrollColumn()
+                        // The pager runs under the side safe areas, so each
+                        // page gets them back: its margin rule sees them
+                        // and lines up with the title.
+                        .safeAreaPadding(.leading, sideInsets.leading)
+                        .safeAreaPadding(.trailing, sideInsets.trailing)
                         .groupedPageBackground(Self.isGrouped(s))
                         .containerRelativeFrame(.horizontal)
                         .id(s)
@@ -205,6 +213,7 @@ struct CollectionView: View {
                 }
                 .scrollTargetLayout()
             }
+            .ignoresSafeArea(.container, edges: .horizontal)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $page)
             .scrollIndicators(.hidden)
@@ -227,6 +236,7 @@ struct CollectionView: View {
                 section = sections[index]
             }
         }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
         .onAppear { if page == nil { page = section } }
     }
 
