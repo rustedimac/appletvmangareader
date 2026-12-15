@@ -151,6 +151,21 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 - The app follows the system's light or dark setting unless Settings > Display > Appearance says Light or Dark (DESIGN_GUIDE "Light and dark"). The reader stays dark-backed.
 - Profiles: hidden unless Settings → Advanced → Shared Device is on (`SharedDevice`, `AppModel.showsProfiles`); with it on, in-app profiles with `SingleUserDevice` (from step 1) and "Who's reading?" only with several profiles. Content Filters (age limit, libraries, genres, tags) work the same either way: the levels are one set for the device, and the age limit belongs to the profile that's open. UI tests that use profiles on iPhone/iPad seed two profiles (which turns it on) or pass `-sharedDevice`.
 
+### Selecting several (2026-12-14)
+
+John asked to pick many series or chapters at once and act on them together. iPhone and iPad only; Apple TV has no Select.
+
+- Where: a server's library (grid and List layouts) selects series; a series page (rows and the chapter grid) selects chapters. Home, Collection and Search offer no Select.
+- Starting: the long-press menu's first item is Select, in a section of its own (`SelectMenuItem`). It picks that item and turns selecting on. There is no Select button in the top bar.
+- While selecting (`SelectionSession`, App/Sources/Shared/Selection/MultiSelect.swift): a tap picks or unpicks instead of opening; the item's own menu and swipe actions are off. A cover's top-left mark (the favorite heart) gives way to a checkbox (`SelectionCheckbox`) and a picked cover gets a ring in the tint; a chapter row's read mark gives way to the checkbox and the row takes the selection color. VoiceOver reads each item as Selected or Not Selected under its usual identifier.
+- Slide to select (`SlideSelectRecognizer`, App/Sources-iOS): a finger that starts on an item and moves sideways picks every item from there to the one under it, in the page's order, like Photos; a slide that starts on a picked item unpicks. Rows may also start on their checkbox and go up or down. A slide that starts by going up or down anywhere else scrolls.
+- Top bar: the title says how many are picked ("3 Selected"); Select All (Deselect All once all are picked) and Done take the place of the page's own buttons, and the back button hides.
+- Bottom: the tab bar (and on iPad the floating tab menu and On Deck) gives its place to an action bar, as in Photos and Files (`LibrarySelectionBar`, `ChapterSelectionBar`, App/Sources-iOS/MultiSelectBars.swift):
+  - Library: Download (Next 5 Unread, Next 10 Unread, Unread Chapters, All Chapters, for each picked series), Favorite (Unfavorite when every picked series is one already, with Undo), Add to List (the profile's lists, and New List…), and More: Mark as Unread (asks first) and Delete Downloads (asks first, when any picked series has downloads).
+  - Chapters: Download, and More: Mark as Read and Mark as Unread (with Undo, as one chapter's) and Delete Downloads (asks first, when any picked chapter is downloaded or queued).
+- Every action ends the selection. So do Done, leaving the page and picking another library.
+- `MultiSelectUITests` (TESTING_GUIDE IOS-80, IOS-81) checks it.
+
 ## 5. Files and local content
 
 - **Open from Files** (phase 2, after the release build): CBZ / ZIP / PDF / EPUB picked with `fileImporter` or opened from the share sheet go into an on-device "On This iPhone" source, read with the existing `ZipArchive`, PDF and book readers. Not needed for the first device build.

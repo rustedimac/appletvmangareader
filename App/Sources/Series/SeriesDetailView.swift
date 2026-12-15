@@ -72,6 +72,9 @@ private struct SeriesDetailContent: View {
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
+    /// The chapters picked after Select in a chapter's menu (docs/IOS.md,
+    /// "Selecting several").
+    @State private var chapterSelection = SelectionSession<Chapter>()
     #endif
     #if os(iOS)
     @Environment(\.openURL) private var openURL
@@ -204,9 +207,29 @@ private struct SeriesDetailContent: View {
         // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                favoriteButton
-                moreMenu
+                // While selecting: Select All and Done in their place.
+                if chapterSelection.isActive {
+                    SelectionBarButtons(session: chapterSelection)
+                } else {
+                    favoriteButton
+                    moreMenu
+                }
             }
+            if chapterSelection.isActive {
+                ToolbarItem(placement: .principal) {
+                    Text(chapterSelection.title)
+                        .font(.headline)
+                        .accessibilityIdentifier("select.title")
+                }
+            }
+        }
+        .modifier(ChapterSelectionBar(session: chapterSelection, detail: detail,
+                                      isOffline: model.downloads?.isShowingSavedCopy(series.ref) ?? false,
+                                      mark: { markSelected($0, read: $1) }))
+        // The chapters a tap or a slide can pick, in the page's order.
+        .onChange(of: selectableChapterIDs, initial: true) {
+            chapterSelection.items = selectableChapters
+            chapterSelection.keepOnly(chapterSelection.items)
         }
         .confirmDestructive(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads,
                             action: "Delete Downloads", actionID: "series.download.deleteConfirm",
@@ -308,6 +331,38 @@ private struct SeriesDetailContent: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 0, for: .scrollContent) // margin-ok: top, not a side; the header starts under the bar as before
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
+        .environment(\.chapterSelection, chapterSelection)
+        // While selecting, a sideways slide that starts on a chapter picks
+        // the chapters it passes; a slide up or down still scrolls.
+        // Rows may also start on their checkbox and go up or down. (A pan
+        // on the window, `SlideSelectRecognizer`.)
+        .slideToSelect(chapterSelection,
+            checkboxColumn: model.browsePreferences.chapterLayout(for: series.ref) == .grid ? 0 : Size.icon + Space.m)
+    }
+
+    /// The chapters the page shows, in its order, for the selection.
+    private var selectableChapters: [Chapter] {
+        guard let detail else { return [] }
+        return shown(detail).displayChapters(newestFirst: newestFirst)
+    }
+
+    private var selectableChapterIDs: [Chapter.ID] { selectableChapters.map(\.id) }
+
+    /// The selection's Mark as Read or Unread: done at once, with Undo, like
+    /// one chapter's (`markOne`).
+    private func markSelected(_ chapters: [Chapter], read: Bool) {
+        let changed = read ? chapters.filter { !$0.isRead } : chapters.filter { $0.isRead || $0.lastPageRead > 0 }
+        guard !changed.isEmpty else { return }
+        let snapshot = model.progressSnapshot(series.ref)
+        if read { markRead(changed) } else { markUnread(changed) }
+        let libraryID = summary.libraryID
+        let what = changed.count == 1 ? "the chapter" : "\(changed.count) chapters"
+        model.offerUndo("Marked \(what) \(read ? "read" : "unread")") { [model] in
+            Task {
+                await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
+                await load()
+            }
+        }
     }
     #else
     private var page: some View {
@@ -1183,9 +1238,12 @@ private struct SeriesDetailContent: View {
                                                markRead: { markOne(chapter, read: true) },
                                                markUnread: { markOne(chapter, read: false) },
                                                markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
-                                               prefix: "chapter.menu"))
+                                               prefix: "chapter.menu",
+                                               select: selectAction(chapter)))
                 #if os(iOS)
                 .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
+                .selectable(in: chapterSelection, item: chapter, label: chapter.title,
+                            identifier: "chapter.\(chapter.id)")
                 #endif
         }
         #if os(iOS)
@@ -1234,20 +1292,27 @@ private struct SeriesDetailContent: View {
                              markUnread: { markOne(chapter, read: false) },
                              markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) })
         #if os(iOS)
+        let picked = chapterSelection.isSelected(chapter.id)
         return row
             .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
+            // While selecting, a tap picks the chapter (`selectable`).
+            .selectable(in: chapterSelection, item: chapter, label: chapter.title,
+                        identifier: "chapter.\(chapter.id)")
             .listRowInsets(EdgeInsets(top: 0, leading: RowCardMetrics.inset, bottom: 0, trailing: RowCardMetrics.inset))
-            .listRowBackground(Color(uiColor: .secondarySystemBackground))
+            .listRowBackground(picked ? AppColor.selection : Color(uiColor: .secondarySystemBackground))
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Size.icon + Space.m }
             // Swipe right all the way: Mark as Read, or Mark as Unread on a
             // read chapter (John, 2026-12-13), like Mail's read swipe.
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                let read = chapter.readState == .read
-                Button { markOne(chapter, read: !read) } label: {
-                    Label(read ? "Mark as Unread" : "Mark as Read", panelImage: read ? "circle" : "checkmark.circle")
+                // None while selecting: a slide picks chapters then.
+                if !chapterSelection.isActive {
+                    let read = chapter.readState == .read
+                    Button { markOne(chapter, read: !read) } label: {
+                        Label(read ? "Mark as Unread" : "Mark as Read", panelImage: read ? "circle" : "checkmark.circle")
+                    }
+                    .tint(AppColor.tintFill)
+                    .accessibilityIdentifier(read ? "chapter.swipe.unread" : "chapter.swipe.read")
                 }
-                .tint(AppColor.tintFill)
-                .accessibilityIdentifier(read ? "chapter.swipe.unread" : "chapter.swipe.read")
             }
         #else
         return row
@@ -1544,6 +1609,18 @@ private struct SeriesDetailContent: View {
     }
     #endif
 
+    /// A chapter tile's Select (`ChapterMenuItems`): picks it and starts
+    /// selecting. None while selecting, and none on Apple TV.
+    private func selectAction(_ chapter: Chapter) -> (() -> Void)? {
+        #if os(iOS)
+        guard !chapterSelection.isActive else { return nil }
+        let selection = chapterSelection
+        return { selection.begin(with: chapter.id) }
+        #else
+        return nil
+        #endif
+    }
+
     private func open(_ chapter: Chapter, page: Int? = nil) {
         guard let detail else { return }
         #if os(iOS)
@@ -1716,6 +1793,8 @@ private struct ChapterRow: View {
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
+    /// The series page's selection (iPhone and iPad; nil on Apple TV).
+    @Environment(\.chapterSelection) private var selection
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -1791,6 +1870,14 @@ private struct ChapterRow: View {
                 HStack(spacing: Space.m) {
                     readMark
                         .frame(width: Size.icon)
+                        // While selecting, the checkbox takes the read
+                        // mark's place (John, 2026-12-14).
+                        .opacity(selection?.isActive == true ? 0 : 1)
+                        .overlay {
+                            if let selection, selection.isActive {
+                                SelectionCheckbox(isSelected: selection.isSelected(chapter.id), onCover: false)
+                            }
+                        }
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         // One size down from body, so a long title fits
                         // more often on one line (John, 2026-12-01). The
@@ -1833,7 +1920,7 @@ private struct ChapterRow: View {
             .disabled(download?.isAvailable == false)
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             #endif
-            .accessibilityIdentifier("chapter.\(chapter.id)")
+            .selectableIdentifier("chapter.\(chapter.id)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton(perform: open)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
@@ -1888,7 +1975,15 @@ private struct ChapterRow: View {
 
     private func items(prefix: String) -> some View {
         ChapterMenuItems(chapter: chapter, hasUnreadBefore: hasUnreadBefore, markRead: markRead,
-                         markUnread: markUnread, markPreviousRead: markPreviousRead, prefix: prefix)
+                         markUnread: markUnread, markPreviousRead: markPreviousRead, prefix: prefix,
+                         select: selectAction)
+    }
+
+    /// The long-press menu's Select, where the page offers it.
+    private var selectAction: (() -> Void)? {
+        guard let selection, !selection.isActive else { return nil }
+        let id = chapter.id
+        return { selection.begin(with: id) }
     }
 
     #if os(iOS)
@@ -2026,12 +2121,17 @@ struct ChapterMenuItems: View {
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
     let prefix: String
+    /// Select: this chapter, then more (iPhone and iPad); nil for none.
+    var select: (() -> Void)? = nil
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     #endif
 
     @ViewBuilder
     var body: some View {
+        if let select {
+            SelectMenuItem(identifier: "\(prefix).select", select: select)
+        }
         if chapter.readState != .read {
             Button(action: markRead) {
                 Label("Mark as Read", panelImage: "checkmark.circle")

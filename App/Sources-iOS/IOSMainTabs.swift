@@ -49,6 +49,9 @@ struct IOSMainTabs: View {
     /// screen redraws when it changes.
     @State private var bottom = BottomChrome()
     @State private var width: CGFloat = 0
+    /// A page is selecting: the iPad menu and On Deck step aside for its
+    /// actions, as the tab bar does (`SelectionChrome`).
+    @State private var selectionChrome = SelectionChrome()
 
     /// iPad in a regular-width window: the floating menu instead of a tab bar.
     private var usesMenu: Bool {
@@ -59,12 +62,14 @@ struct IOSMainTabs: View {
         tabs
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
+            .environment(\.selectionChrome, selectionChrome)
             // Text that labels artwork and the reader's chrome goes one step
             // up on a 13-inch iPad and an iPad mini in landscape.
             .environment(\.isLargeCanvas, width >= LargeCanvas.minWidth)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay {
-                if usesMenu {
+                // Not while a page selects: its actions take the bottom.
+                if usesMenu, !selectionChrome.isSelecting {
                     // A full-size layer that ignores the keyboard, so the
                     // menu stays at the bottom (under the keyboard) instead
                     // of riding up over Search's results.
@@ -77,7 +82,7 @@ struct IOSMainTabs: View {
                 }
             }
             .overlay {
-                if usesMenu, let entry = onDeckShown {
+                if usesMenu, !selectionChrome.isSelecting, let entry = onDeckShown {
                     padOnDeck(entry)
                 }
             }
@@ -298,9 +303,14 @@ private struct TabScreen<Content: View>: View {
     let content: Content
 
     @Environment(AppModel.self) private var model
+    @Environment(\.selectionChrome) private var selectionChrome
     @State private var insetFrame: CGRect = .zero
 
-    private var entry: OnDeckEntry? { bottom.keyboardShown ? nil : model.onDeckEntry }
+    /// None over the keyboard, or while a page selects (its actions take
+    /// the tab bar's place).
+    private var entry: OnDeckEntry? {
+        bottom.keyboardShown || selectionChrome?.isSelecting == true ? nil : model.onDeckEntry
+    }
 
     /// The room at each page's end: the iPad menu's, or on iPhone the On
     /// Deck bar's height above the safe area's bottom plus some air.
@@ -321,7 +331,11 @@ private struct TabScreen<Content: View>: View {
         content
             .environment(\.horizontalSizeClass, sizeClass)
             .environment(\.ipadTabMenuClearance, clearance)
-            .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
+            // No system tab bar with the iPad menu, nor while a page
+            // selects: its action bar takes the bar's place (iPhone). Said
+            // here, at the tab's root: the pushed page's own `.hidden`
+            // (`SelectionChromeLink`) lost to this modifier on iPhone.
+            .toolbar(usesMenu || selectionChrome?.isSelecting == true ? .hidden : .automatic, for: .tabBar)
             .background { if !usesMenu { TabBarProbe { bottom.reportTabBar($0, layout: $1, settled: $2) } } }
             // An overlay, with the page's room from `clearance` (applied by
             // each page's margin rule, inside its NavigationStack): a

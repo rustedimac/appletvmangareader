@@ -657,6 +657,13 @@ Posters (`SeriesPoster`):
   (`hidesFavoriteMark`): every poster there is one.
   Settings › Posters → Show Favorite Mark (on by default) turns it off.
   `FavoriteMarkUITests` checks it.
+- While selecting (iPhone and iPad, docs/IOS.md "Selecting several"), a
+  checkbox takes the top-left corner instead: the tag's size and inset, a
+  white outline on the dark plate when unpicked, filled with
+  `AppColor.tintFill` and a check when picked (`SelectionCheckbox`). A
+  picked cover also gets a 3 pt ring in the tint inside its corners. Chapter
+  tiles do the same; chapter and List rows put the checkbox where the read
+  mark or cover starts the row, outlined in the secondary color.
 
 With Show Percentage Read on, a started poster carries its percentage
 ("40%", from `PosterBadges.percentText`, never "0%" once something is read or
