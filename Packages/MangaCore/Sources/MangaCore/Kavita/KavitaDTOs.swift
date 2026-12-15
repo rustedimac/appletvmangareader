@@ -193,6 +193,8 @@ struct KavitaProgressDTO: Encodable {
     var pageNum: Int
     var seriesId: Int
     var libraryId: Int
+    /// The web reader's place in the section; left out when nil.
+    var bookScrollId: String?
 }
 
 /// `MarkReadDto`, for `api/Reader/mark-unread`.

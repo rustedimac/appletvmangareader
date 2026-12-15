@@ -26,6 +26,15 @@ public struct BookScrollMark: Hashable, Sendable {
         return id.isEmpty ? nil : id
     }
 
+    /// A path in the form Kavita's web reader writes and reads back:
+    /// `id("wrap")/p[1]`, the nearest element with an id, then each child
+    /// step down as a lower-case tag and its place among same-tag
+    /// siblings (from 1). Nil when the id can't be quoted.
+    public static func kavitaPath(id: String, steps: [(tag: String, index: Int)]) -> String? {
+        guard !id.isEmpty, !id.contains("\""), steps.allSatisfy({ !$0.tag.isEmpty && $0.index >= 1 }) else { return nil }
+        return "id(\"\(id)\")" + steps.map { "/\($0.tag.lowercased())[\($0.index)]" }.joined()
+    }
+
     /// Whether to open at this mark rather than the app's own place:
     /// only in the section the book resumes in, and only when the app has
     /// no place there or this one was saved later.
@@ -49,4 +58,10 @@ public struct BookScrollMark: Hashable, Sendable {
         formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
         return formatter
     }()
+}
+
+/// A server that keeps a book's place inside a section (Kavita), saved
+/// with the section through its usual progress call.
+public protocol BookScrollSaving: MangaServer {
+    func saveBookPlace(chapter: Chapter, libraryID: String?, section: Int, path: String) async throws
 }

@@ -312,6 +312,50 @@ final class BookWebSection: NSObject, BookPages {
         return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
     }
 
+    /// The paragraph at the top of a screen page as Kavita's path
+    /// (`BookScrollMark.kavitaPath`): the first text block with any part
+    /// on the page, from the nearest element with an id down.
+    func scrollPath(page: Int) async -> String? {
+        guard viewport.width > 0,
+              let found = try? await webView.callAsyncJavaScript(Self.placeScript, arguments: [
+                  "x": Double(max(0, page)) * Double(viewport.width), "width": Double(viewport.width),
+              ], in: nil, contentWorld: .defaultClient) as? [String: Any],
+              let id = found["id"] as? String, let steps = found["steps"] as? [[Any]] else { return nil }
+        let pairs = steps.compactMap { step -> (tag: String, index: Int)? in
+            guard step.count == 2, let tag = step[0] as? String, let index = (step[1] as? NSNumber)?.intValue else { return nil }
+            return (tag, index)
+        }
+        guard pairs.count == steps.count else { return nil }
+        return BookScrollMark.kavitaPath(id: id, steps: pairs)
+    }
+
+    private static let placeScript = """
+    const left = x - window.scrollX, right = left + width;
+    const blocks = document.body ? document.body.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figure, img, table, dt, dd') : [];
+    let el = null;
+    for (const b of blocks) {
+        for (const r of b.getClientRects()) {
+            if (r.width > 0 && r.right > left + 1 && r.left < right - 1) { el = b; break; }
+        }
+        if (el) break;
+    }
+    if (!el) return null;
+    const steps = [];
+    let node = el;
+    while (node && node !== document.body && !node.id) {
+        const parent = node.parentElement;
+        if (!parent) return null;
+        let index = 1;
+        for (let s = node.previousElementSibling; s; s = s.previousElementSibling) {
+            if (s.tagName === node.tagName) index++;
+        }
+        steps.unshift([node.tagName.toLowerCase(), index]);
+        node = parent;
+    }
+    if (!node || !node.id) return null;
+    return { id: node.id, steps: steps };
+    """
+
     private static let pathScript = """
     let el = null;
     try {
