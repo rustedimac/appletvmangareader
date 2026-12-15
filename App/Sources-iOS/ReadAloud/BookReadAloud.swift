@@ -289,7 +289,14 @@ final class BookReadAloud: ReadAloudPlaying {
         pausedAt = book.flatMap { savedPosition($0.chapter) }
         // The audio session stays active while paused, as a music app's
         // does: given up, it can't be taken back from the background, so
-        // Play on the Lock Screen or Dynamic Island stayed silent.
+        // Play on the Lock Screen or Dynamic Island stayed silent. A long
+        // pause gives it back (as Podcasts does); speak() takes it again.
+        let mine = run
+        Task {
+            try? await Task.sleep(for: .seconds(600))
+            guard mine == run, !speaking else { return }
+            releaseAudio()
+        }
         updateNowPlaying()
     }
 

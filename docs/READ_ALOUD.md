@@ -20,7 +20,7 @@ outside service.
   the series, the cover and how far through the chapter; play, pause, next
   and previous track (next and previous sentence) work. Taking headphones
   out, a call or Voice Search pauses it. A pause keeps the audio session
-  (as a music app does), so Play from the Lock Screen or Dynamic Island
+  (as a music app does; ten minutes paused gives it back), so Play from the Lock Screen or Dynamic Island
   works with the app in the background; the chapter's end hands the audio
   back, so a podcast it interrupted carries on. The `audio` background mode
   keeps it speaking with the screen locked.
