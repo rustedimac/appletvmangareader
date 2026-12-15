@@ -14,6 +14,8 @@ import MangaCore
 ///   Blurred (cover only, opens without the PIN) for every profile
 /// - `-uiTestingSeed filtered`: the Horror genre hidden for every profile
 ///   (use with `-demoServers`; Horror is every fifth demo series).
+/// - `-uiTestingSeed searchMergedList`: Search merges servers and the
+///   profile shows libraries as a List (SearchFlowUITests).
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
 /// - `-uiTestingSeed onlyMe`: "Test Kavita" for "Me" only, and "Test Suwayomi"
 ///   for all users, turned off for "Me".
@@ -144,6 +146,10 @@ enum UITestingSeed {
                 $0.record(RecentSearch(kind: .tag, text: "Romance"))
                 $0.record(RecentSearch(kind: .query, text: "Lantern"))
             }
+        case "searchMergedList":
+            guard let me = s.activeProfileID else { return nil }
+            s.updateSearchPreferences(profile: me) { $0.mergesServers = true }
+            s.updateBrowse(profile: me) { $0.gridDensity = .list }
         case "multiAddress":
             s.addServer(ServerConfig(kind: .kavita, name: "Home Kavita", baseURL: URL(string: "http://kavita.test")!,
                                      alternateURLs: [URL(string: "https://kavita-remote.test")!]))

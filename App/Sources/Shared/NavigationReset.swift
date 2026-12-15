@@ -71,6 +71,8 @@ private struct NavigationResetTabKey: EnvironmentKey {
     static let defaultValue: String? = nil
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// The tab a view lives in, for `NavigationReset`.
     var navigationResetTab: String? {

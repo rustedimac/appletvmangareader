@@ -59,6 +59,7 @@ struct DiscoverSections<Recents: View>: View {
     @ViewBuilder let recents: () -> Recents
     let openTag: (String) -> Void
     let openSeries: (SeriesSummary) -> Void
+    let openBrowse: (BrowsePage) -> Void
 
     @State private var chips: [BrowseFacet] = []
     @State private var suggestions = DiscoverSuggestions()
@@ -68,7 +69,7 @@ struct DiscoverSections<Recents: View>: View {
     var body: some View {
         Group {
             recents()
-            BrowseTiles()
+            BrowseTiles(open: openBrowse)
             if !chips.isEmpty { genreChips }
             surprise
             if !suggestions.authorsRow.isEmpty {
