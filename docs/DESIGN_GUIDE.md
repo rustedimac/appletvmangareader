@@ -868,17 +868,32 @@ A drawer or settings page has two leading lines and no others (John,
   that takes focus draws its highlight as a platter on the edge, with the
   text on the text line, like a row.
 
-iPhone and iPad reader options are the exception: their rows have no
-platter, so row titles sit on the edge and the text line is the edge too
-(`PanelFootnote(_:leading:)` with `MenuMetrics.footnoteLeading`, 0 on
-touch). Help text there starts where the titles and the Page Timer note do.
+iPhone and iPad reader options follow the same two lines. Their rows have
+no platter, so the always-open rows (Reading) sit on the edge with their
+help text. A group that opens in place (Page Display, Taps and Zoom,
+Annotations, Picture) shows where it starts and ends (John, 2026-12-15):
+
+- **Header**: a Panel icon on the edge (`ReaderMenuGroup.icon`), the
+  semibold title on the text line, `SettingsGroupMetrics.textLeading`
+  (30 pt) in, the chevron on the trailing line.
+- **Open rows** (`SettingsGroupRows`): titles and help text on that text
+  line, values and chevrons still on the rows' one trailing line, one row
+  height. A 2 pt rail in the system separator colour (opaque separator
+  under Increase Contrast) runs under the header's icon from the first row
+  to the last; VoiceOver skips it.
+- **Help text** hugs the row it explains: 4 pt under it, 14 pt above the
+  next row (`helpTextSpacing()`), still `TextStyle.detail`.
+
+Only groups that open in place outside a `Form` get the rail: a form's
+cards already hold each group, and Apple TV rows keep their focus platters.
 
 Never use another inset (16, 24) for text between rows, and don't use a
 leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
 ink starts about 3 pt inside its frame, so the caption looks indented. Put
 the symbol after the text. Rows in one column also share one trailing line: no
 fixed-width rows beside full-width ones. Checked by
-`ReaderMenuUITests.testSettingsTabLeadingLines` and
+`ReaderMenuUITests.testSettingsTabLeadingLines` (Apple TV),
+`ReaderOptionsLayoutUITests.testGroupRowsOnTheTextLine` (iPhone and iPad) and
 `LibraryBrowsingUITests.testHomeRowsSpanTheRowLines`.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)

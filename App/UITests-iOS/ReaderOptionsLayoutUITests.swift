@@ -86,6 +86,39 @@ final class ReaderOptionsLayoutUITests: XCTestCase {
         point(start).press(forDuration: 0.05, thenDragTo: point(end), withVelocity: .fast, thenHoldForDuration: 0.2)
     }
 
+    /// A group that opens in place (Page Display, Taps and Zoom) has its
+    /// icon on the edge and its title, rows and help text on one text line
+    /// 30 pt in; the rows still end on the header's trailing line, and the
+    /// always-open Reading rows stay on the edge (DESIGN_GUIDE, "Two
+    /// leading lines"; John, 2026-12-15).
+    func testGroupRowsOnTheTextLine() {
+        _ = openOptions([], panel: "reader.menu")
+        let edges = app.descendants(matching: .any)["reader.options.panel"]
+        func reveal(_ id: String) -> XCUIElement {
+            let element = app.descendants(matching: .any)[id]
+            let window: CGRect = app.windows.firstMatch.frame
+            for _ in 0..<12 {
+                if element.exists, window.intersection(element.frame).height >= element.frame.height { return element }
+                scrollUp(inside: edges)
+                sleep(1)
+            }
+            XCTFail("\(id) never came into view")
+            return element
+        }
+        let readingX: CGFloat = reveal("reader.menu.section.reading").frame.minX
+        let header: CGRect = reveal("reader.menu.section.display").frame
+        let edge: CGFloat = header.minX
+        XCTAssertEqual(readingX, edge, accuracy: 1, "Reading's title starts on the edge")
+        // The text line is 30 pt in; an upright iPhone draws its medium
+        // sheet a little smaller (about 96%), so allow 28 to 31 on screen.
+        let row: CGRect = reveal("reader.menu.cropBorders").frame
+        let textLine: CGFloat = row.minX - edge
+        XCTAssertTrue((28...31).contains(textLine), "a group's rows start \(textLine) pt in, not on the 30 pt text line")
+        XCTAssertEqual(row.maxX, header.maxX, accuracy: 1, "a group's rows end on the header's trailing line")
+        let hint = reveal("reader.menu.doubleTapZoom.hint")
+        XCTAssertEqual(hint.frame.minX, edge + textLine, accuracy: 1, "help text in a group starts on the rows' text line")
+    }
+
     func testPagedOptionsLayout() {
         checkLayout(of: openOptions([], panel: "reader.menu"))
     }
