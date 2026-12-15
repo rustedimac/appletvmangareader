@@ -1050,7 +1050,10 @@ final class BookReaderSession {
         let series = self.series
         let model = self.model
         Task {
-            guard let path = await web.scrollPath(page: place.page) else { return }
+            guard let path = await web.scrollPath(page: place.page) else {
+                Logger(subsystem: "com.rustedimac.MangaReader", category: "Book").notice("No place found to send to the server")
+                return
+            }
             model.saveBookPlace(chapter: chapter, series: series, section: place.section, path: path)
         }
         #endif

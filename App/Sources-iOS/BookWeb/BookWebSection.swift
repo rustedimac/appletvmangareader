@@ -314,19 +314,19 @@ final class BookWebSection: NSObject, BookPages {
 
     /// The paragraph at the top of a screen page as Kavita's path
     /// (`BookScrollMark.kavitaPath`): the first text block with any part
-    /// on the page, from the nearest element with an id down.
+    /// on the page, from the nearest element with an id (or the body) down.
     func scrollPath(page: Int) async -> String? {
         guard viewport.width > 0,
               let found = try? await webView.callAsyncJavaScript(Self.placeScript, arguments: [
                   "x": Double(max(0, page)) * Double(viewport.width), "width": Double(viewport.width),
               ], in: nil, contentWorld: .defaultClient) as? [String: Any],
-              let id = found["id"] as? String, let steps = found["steps"] as? [[Any]] else { return nil }
+              let steps = found["steps"] as? [[Any]] else { return nil }
         let pairs = steps.compactMap { step -> (tag: String, index: Int)? in
             guard step.count == 2, let tag = step[0] as? String, let index = (step[1] as? NSNumber)?.intValue else { return nil }
             return (tag, index)
         }
         guard pairs.count == steps.count else { return nil }
-        return BookScrollMark.kavitaPath(id: id, steps: pairs)
+        return BookScrollMark.kavitaPath(id: found["id"] as? String, steps: pairs)
     }
 
     private static let placeScript = """
@@ -352,8 +352,8 @@ final class BookWebSection: NSObject, BookPages {
         steps.unshift([node.tagName.toLowerCase(), index]);
         node = parent;
     }
-    if (!node || !node.id) return null;
-    return { id: node.id, steps: steps };
+    if (!node) return null;
+    return { id: node.id || null, steps: steps };
     """
 
     private static let pathScript = """

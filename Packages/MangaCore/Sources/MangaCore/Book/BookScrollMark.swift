@@ -29,10 +29,14 @@ public struct BookScrollMark: Hashable, Sendable {
     /// A path in the form Kavita's web reader writes and reads back:
     /// `id("wrap")/p[1]`, the nearest element with an id, then each child
     /// step down as a lower-case tag and its place among same-tag
-    /// siblings (from 1). Nil when the id can't be quoted.
-    public static func kavitaPath(id: String, steps: [(tag: String, index: Int)]) -> String? {
-        guard !id.isEmpty, !id.contains("\""), steps.allSatisfy({ !$0.tag.isEmpty && $0.index >= 1 }) else { return nil }
-        return "id(\"\(id)\")" + steps.map { "/\($0.tag.lowercased())[\($0.index)]" }.joined()
+    /// siblings (from 1). With no id on the way up it starts from the page
+    /// (`//body/div[2]/p[1]`), the form Kavita saves for those and scopes
+    /// to its own container on load. Nil when the id can't be quoted.
+    public static func kavitaPath(id: String?, steps: [(tag: String, index: Int)]) -> String? {
+        guard id.map({ !$0.isEmpty && !$0.contains("\"") }) ?? !steps.isEmpty,
+              steps.allSatisfy({ !$0.tag.isEmpty && $0.index >= 1 }) else { return nil }
+        let start = id.map { "id(\"\($0)\")" } ?? "//body"
+        return start + steps.map { "/\($0.tag.lowercased())[\($0.index)]" }.joined()
     }
 
     /// Whether to open at this mark rather than the app's own place:

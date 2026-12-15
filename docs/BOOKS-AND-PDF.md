@@ -290,8 +290,9 @@ Suwayomi goes through the image readers; format labels don't apply.
     (`BookScrollMark`): iPhone and iPad find the path's element in the
     page; Apple TV goes to the `id("…")` the path starts from. Downloaded
     books skip it. On iPhone and iPad, closing a book also sends the
-    paragraph at the top of the screen in the same form (`id("…")` then
-    `/tag[n]` steps, `BookScrollMark.kavitaPath`) with the section,
+    paragraph at the top of the screen in the same form (`id("…")`, or `//body`
+    when no element above it has an id, then `/tag[n]` steps,
+    `BookScrollMark.kavitaPath`) with the section,
     through the usual `api/Reader/progress` call (`BookScrollSaving`),
     once and only if the place moved; nothing waits for it.
 

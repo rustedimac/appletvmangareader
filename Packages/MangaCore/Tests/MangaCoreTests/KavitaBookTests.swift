@@ -120,6 +120,12 @@ final class KavitaBookTests: XCTestCase {
         XCTAssertEqual(BookScrollMark(section: 2, path: path).anchorID, "wrap")
         XCTAssertNil(BookScrollMark.kavitaPath(id: #"a"b"#, steps: []))
         XCTAssertNil(BookScrollMark.kavitaPath(id: "", steps: [("p", 1)]))
+        // No id on the way up: Kavita's descoped form, which only the web
+        // page can find (no id for Apple TV).
+        let bodyPath = try XCTUnwrap(BookScrollMark.kavitaPath(id: nil, steps: [("div", 2), ("p", 1)]))
+        XCTAssertEqual(bodyPath, "//body/div[2]/p[1]")
+        XCTAssertNil(BookScrollMark(section: 0, path: bodyPath).anchorID)
+        XCTAssertNil(BookScrollMark.kavitaPath(id: nil, steps: []))
         XCTAssertNil(BookScrollMark.kavitaPath(id: "wrap", steps: [("p", 0)]))
 
         mock.on("POST", "api/Reader/progress", body: "")
