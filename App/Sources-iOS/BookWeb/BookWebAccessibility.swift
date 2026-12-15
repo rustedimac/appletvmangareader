@@ -37,7 +37,9 @@ final class BookAccessibilityPage: UIView {
     /// Said after a turn VoiceOver asked for.
     var announcement = ""
     private var key: [AnyHashable] = []
-    private var announcePending = false
+    /// A turn VoiceOver asked for is said if the page changes within 3 s;
+    /// a swipe that turned nothing (first page, Read Aloud on) is forgotten.
+    private var announceUntil = Date.distantPast
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -88,8 +90,8 @@ final class BookAccessibilityPage: UIView {
         elements.last?.accessibilityTraits.insert(.causesPageTurn)
         accessibilityElements = silent ? [] : elements
         accessibilityCustomRotors = [pictureRotor(elements.filter { $0.accessibilityTraits.contains(.image) })]
-        if announcePending, !silent, !elements.isEmpty {
-            announcePending = false
+        if announceUntil > .now, !silent, !elements.isEmpty {
+            announceUntil = .distantPast
             UIAccessibility.post(notification: .pageScrolled, argument: announcement)
         }
     }
@@ -112,7 +114,7 @@ final class BookAccessibilityPage: UIView {
 
     override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
         guard [.left, .right, .next, .previous].contains(direction), let turn else { return false }
-        announcePending = true
+        announceUntil = .now + 3
         turn(direction)
         return true
     }
