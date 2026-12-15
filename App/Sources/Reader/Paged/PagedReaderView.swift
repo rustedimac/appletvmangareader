@@ -1559,12 +1559,12 @@ struct PageFailureCard: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(panelName: "exclamationmark.triangle")
-                .font(.title2)
+                .font(AppFont.ui(.title2))
                 .foregroundStyle(.secondary)
             Text("Page \(page) didn't load")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
             Text(message)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fullTextWraps(3)
@@ -1590,7 +1590,7 @@ struct PageFailureCard: View {
 
     private var pill: some View {
         Text("Try Again")
-            .font(.headline)
+            .font(AppFont.ui(.headline))
             .foregroundStyle(.black)
             .padding(.horizontal, 36)
             .padding(.vertical, 10)
@@ -1751,38 +1751,38 @@ struct ChapterTransitionCard: View {
             }
             #endif
             Text(edge == .end ? "Finished" : "Current")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .foregroundStyle(.secondary)
             Text(session.chapter.title)
-                .font(.title2)
+                .font(AppFont.ui(.title2))
                 .fullTextWraps(2)
                 .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
             if let other {
                 Text(edge == .end ? "Next" : "Previous")
-                    .font(.headline)
+                    .font(AppFont.ui(.headline))
                     .foregroundStyle(.secondary)
                 Text(other.title)
-                    .font(.title2)
+                    .font(AppFont.ui(.title2))
                     .fullTextWraps(2)
                     .fullTextMenu(other.title)
                     .accessibilityIdentifier("reader.transition.target")
                 // Leaving (or coming back to) the picked release.
                 if edge == .end, let note = session.releaseNote {
                     Label(note, panelImage: "person.2")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.tint)
                         .accessibilityIdentifier("reader.transition.release")
                 }
                 Text("Press \(edge == .end ? forwardKey : backKey) again to continue")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             } else {
                 Text(edge == .end ? "No more chapters" : "This is the first chapter")
-                    .font(.title3)
+                    .font(AppFont.ui(.title3))
                     .accessibilityIdentifier("reader.transition.none")
                 Text(Platform.isTV ? "Press Menu to close the reader" : "Tap Close at the top to leave the reader")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             }
         }
