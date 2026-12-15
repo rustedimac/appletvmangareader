@@ -872,6 +872,43 @@ final class LookupUITests: XCTestCase {
         }
     }
 
+    /// Settings > Default Reader Settings > Japanese Look Up > Word Chip
+    /// Colors (Look mockup): three choices with sample chips; a tap picks one
+    /// at once and the row behind says it. Shot in both orientations, Light
+    /// and Dark.
+    func testWordChipColorsPage() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            defer { XCUIDevice.shared.orientation = .portrait }
+            for appearance in ["light", "dark"] {
+                app = XCUIApplication()
+                app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance, "-lookup.chipColors", "partOfSpeech"]
+                app.launch()
+                let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
+                XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
+                tab.tap()
+                let readerDefaults = element("settings.readerDefaults")
+                XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
+                readerDefaults.tap()
+                let row = element("readerDefaults.lookUpChipColors")
+                XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 10), "No Word Chip Colors row")
+                XCTAssertTrue(row.label.contains("Part of Speech"), "Row reads: \(row.label)")
+                row.tap()
+                let jlpt = element("chipColors.jlpt")
+                XCTAssertTrue(jlpt.waitForExistence(slow: 5), "No JLPT Level choice")
+                XCTAssertTrue(element("chipColors.partOfSpeech").isSelected, "Part of Speech isn't the one picked")
+                attachScreenshot("word-chip-colors-\(orientation == .portrait ? "portrait" : "landscape")-\(appearance)")
+                jlpt.tap()
+                XCTAssertTrue(jlpt.isSelected, "JLPT Level didn't take")
+                XCTAssertFalse(element("chipColors.partOfSpeech").isSelected)
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(row.waitForExistence(slow: 5))
+                XCTAssertTrue(row.label.contains("JLPT Level"), "Row reads: \(row.label)")
+                app.terminate()
+            }
+        }
+    }
+
     // MARK: Helpers
 
     /// Longer than Look Up's hold (`LookupHold.standard`, 0.5 s; up to 1.0 s).

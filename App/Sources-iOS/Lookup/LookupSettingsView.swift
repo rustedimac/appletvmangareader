@@ -212,3 +212,60 @@ struct LookupVoiceSettingsView: View {
         }
     }
 }
+
+/// Settings > Default Reader Settings > Japanese Look Up > Word Chip Colors
+/// (Look mockup, John 2026-12-07): each colouring with sample chips under
+/// it, so you see what you pick. A tap applies it at once.
+struct LookupChipColorsPage: View {
+    @AppStorage(LookupChipColors.key) private var chipColors = LookupChipColors.standard
+
+    /// Sample words and what colours them in each choice.
+    private static let samples: [LookupChipColors: [(String, Color?)]] = [
+        .partOfSpeech: [("枕元", LookupWordColors.color(.noun)), ("坐って", LookupWordColors.color(.verb)),
+                        ("静か", LookupWordColors.color(.adjective)), ("もう", LookupWordColors.color(.adverb))],
+        .jlpt: [("枕元", LookupWordColors.color(2)), ("坐って", LookupWordColors.color(3)),
+                ("いる", LookupWordColors.color(5)), ("静か", LookupWordColors.color(4))],
+        .none: [("枕元", nil), ("坐って", nil), ("静か", nil), ("と", nil)],
+    ]
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach([LookupChipColors.partOfSpeech, .jlpt, .none]) { option in
+                    Button { chipColors = option } label: { row(option) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("chipColors.\(option.rawValue)")
+                        .accessibilityAddTraits(chipColors == option ? .isSelected : [])
+                }
+            } footer: {
+                SettingsFooter("Color never carries the meaning alone: the ⓘ after the chips names what each color means, and VoiceOver reads it with the word. The colours are cool hues, so orange stays reading progress and red stays problems.")
+            }
+        }
+        .settingsPage("Word Chip Colors", systemImage: "paintpalette")
+    }
+
+    private func row(_ option: LookupChipColors) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack {
+                Text(option.title)
+                Spacer(minLength: Space.m)
+                if chipColors == option {
+                    Image(panelName: "checkmark").checkMarkStyle(true)
+                        .accessibilityHidden(true)
+                }
+            }
+            Text(option.subtitle)
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+            LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+                ForEach(Self.samples[option] ?? [], id: \.0) { word, tint in
+                    Text(word).chipFace(tint: tint)
+                }
+            }
+            .padding(.top, Space.xs)
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, Space.xs)
+        .contentShape(Rectangle())
+    }
+}
