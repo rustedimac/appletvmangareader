@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: MultiSelectUITests/testSlideAcrossPostersPicksThem MultiSelectUITests/testSlideDownTheCheckboxesPicksRows
+Commit: 313057551b21b59a271d4818ca35ea7a70a81865
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49458170430
+Tests passed: no (exit 65)
