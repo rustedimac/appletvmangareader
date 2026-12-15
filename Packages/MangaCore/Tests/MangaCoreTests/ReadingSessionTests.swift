@@ -256,6 +256,26 @@ final class ReadingSessionTests: XCTestCase {
         XCTAssertEqual(day.map(\.session.start), [10 * 60 - 30, 11 * 60 - 50, 12 * 60 - 10])
     }
 
+    /// The CSV export: a line per sitting of a series that may be named,
+    /// none at all for a hidden or blurred one.
+    func testCSVListsOnlySittingsThatMayBeNamed() {
+        var (state, me) = stateWithReading()
+        XCTAssertEqual(state.readingLogCSV(profile: me, gates: [:]), """
+            Date,Start,End,Minutes,Pages,Chapters,Series,Server
+            2026-12-05,09:30,10:00,30.0,5,0,Series 1,Shelf
+            2026-12-05,10:10,11:00,50.0,5,0,Series 2,Shelf
+            2026-12-05,11:50,12:00,10.0,5,0,Series 3,Shelf
+
+            """)
+        state.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"], blurredGenres: ["Romance"])))
+        let csv = state.readingLogCSV(profile: me, gates: [server.id: SeriesGate(hidden: ["2"], blurred: ["3"])])
+        XCTAssertEqual(csv.split(separator: "\n").count, 2, "only the header and series 1: \(csv)")
+        XCTAssertTrue(csv.contains("Series 1") && !csv.contains("Series 2") && !csv.contains("Series 3"))
+
+        XCTAssertEqual(AppState.csvField("One, \"Two\""), "\"One, \"\"Two\"\"\"")
+        XCTAssertEqual(AppState.csvField("=SUM(A1)"), "'=SUM(A1)")
+    }
+
     func testASeriesWithNoSavedTitleIsUnnamed() {
         var state = AppState.initial()
         let me = state.activeProfile!.id

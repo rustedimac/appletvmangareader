@@ -203,6 +203,15 @@ never saved, so guests leave no history or stats behind.
     in streaks and goals; progress is saved as always, History still
     lists what was read, and Stats' footnote says it is paused. On iPhone
     and iPad the section is on Settings > History and Privacy.
+  - Export Reading Log (iPhone and iPad, the same section;
+    `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
+    through the system's export sheet, one line per sitting, oldest
+    first: `Date,Start,End,Minutes,Pages,Chapters,Series,Server`. Only
+    sittings of series the profile can see by name are written
+    (`nameableSeries`), so a Hidden or locked series leaves no line at
+    all. Days kept only as totals have none. A title that starts with
+    `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
+    it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
     Read and above the calendar, up to four tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,

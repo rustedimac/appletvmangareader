@@ -446,12 +446,19 @@ private struct ServerRow: View {
 
 /// Settings > History and Stats: opens Clear History & Stats
 /// (`ClearHistoryView`) and Reading Goals (`ReadingGoalsView`, behind the
-/// `statsGoals` gate), then Show Stats and Pause Stats
+/// `statsGoals` gate), on iPhone and iPad Export Reading Log
+/// (`ReadingLogExportRow`), then Show Stats and Pause Stats
 /// (`StatsPreferences`) for this profile. Not offered to a guest (whose
 /// reading is never kept anyway).
 struct HistorySettingsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
+
+    #if os(iOS)
+    private static let exportNote = " Export Reading Log saves a CSV file with a line for each sitting: its day, times, minutes, pages, chapters and series."
+    #else
+    private static let exportNote = ""
+    #endif
 
     var body: some View {
         Section {
@@ -469,6 +476,10 @@ struct HistorySettingsSection: View {
                 }
                 .accessibilityIdentifier("settings.readingGoals")
             }
+            #if os(iOS)
+            // A CSV file through the export sheet; Apple TV has none.
+            ReadingLogExportRow()
+            #endif
             Toggle("Show Stats", isOn: Binding(get: { !model.statsPreferences.hidesSection },
                                                set: { model.statsPreferences.hidesSection = !$0 }))
                 .accessibilityIdentifier("settings.showStats")
@@ -478,7 +489,7 @@ struct HistorySettingsSection: View {
         } header: {
             SettingsHeader("History and Stats")
         } footer: {
-            SettingsFooter("With Show Stats off, Collection has no Stats section; nothing is deleted. While Pause Stats is on, reading time, pages and chapters aren't counted. Your place in each series is saved either way. Both apply on this \(Platform.deviceName) only.")
+            SettingsFooter("With Show Stats off, Collection has no Stats section; nothing is deleted. While Pause Stats is on, reading time, pages and chapters aren't counted. Your place in each series is saved either way. Both apply on this \(Platform.deviceName) only.\(Self.exportNote)")
         }
     }
 }
