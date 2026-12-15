@@ -254,7 +254,8 @@ struct ContinueReadingCard: View {
     }
 
     /// The card's look: cover, title, where the profile is, the bar, and
-    /// what's left beside the action capsule (`action` nil: no capsule).
+    /// what's left (beside the action capsule on iPhone and iPad, above the
+    /// bar on Apple TV; `action` nil: no capsule).
     private func face(_ card: ContinueCard?, action: String?) -> some View {
         HStack(alignment: .top, spacing: ContinueCardMetrics.gap) {
             PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: "",
@@ -283,22 +284,18 @@ struct ContinueReadingCard: View {
                         .accessibilityIdentifier("continueCard.server.\(series.ref.seriesID)")
                 }
                 Spacer(minLength: Space.s)
+                #if os(tvOS)
+                // Pages left above the bar: beside Resume it didn't fit.
+                remainingText(card)
+                    .padding(.bottom, Space.xs)
+                #endif
                 TitleProgressBar(fraction: card?.fraction ?? 0)
                     .padding(.bottom, Space.s)
                 HStack(spacing: Space.s) {
-                    Text(card?.remaining ?? " ")
-                        .font(Self.remainingFont)
-                        #if os(tvOS)
-                        // Pages left is reading progress: orange.
-                        .foregroundStyle(AppColor.accentText)
-                        #else
-                        .foregroundStyle(.secondary)
-                        #endif
-                        .lineLimit(1) // full-text: fixed label
-                        // "12 chapters left" beside Read Again on a narrow card.
-                        .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
-                        .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
+                    #if os(iOS)
+                    remainingText(card)
                     Spacer(minLength: 0)
+                    #endif
                     if let action {
                         ActionCapsule(title: action)
                             #if os(iOS)
@@ -391,6 +388,21 @@ struct ContinueReadingCard: View {
         #else
         .callout
         #endif
+    }
+
+    private func remainingText(_ card: ContinueCard?) -> some View {
+        Text(card?.remaining ?? " ")
+            .font(Self.remainingFont)
+            #if os(tvOS)
+            // Pages left is reading progress: orange.
+            .foregroundStyle(AppColor.accentText)
+            #else
+            .foregroundStyle(.secondary)
+            #endif
+            .lineLimit(1) // full-text: fixed label
+            // "12 chapters left" beside Read Again on a narrow card.
+            .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
+            .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
     }
 
     private static var remainingFont: Font {
