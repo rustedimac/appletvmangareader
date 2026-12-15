@@ -69,9 +69,7 @@ final class SeriesPageControlsUITests: XCTestCase {
         XCTAssertEqual(arrow.label, "Show More")
         sleep(1)
         let closed: CGRect = synopsis.frame
-        // The arrow is centred on the column; the text's frame is only as
-        // wide as its longest line, a few points short of the column's edge.
-        XCTAssertEqual(arrow.frame.midX, closed.midX, accuracy: 12, "The arrow isn't centred under the text")
+        XCTAssertEqual(arrow.frame.midX, closed.midX, accuracy: 2, "The arrow isn't centred under the text")
         XCTAssertGreaterThanOrEqual(arrow.frame.minY, closed.maxY - 1, "The arrow sits on the text")
         snapshot("description-collapsed-dark")
 
@@ -82,7 +80,7 @@ final class SeriesPageControlsUITests: XCTestCase {
         XCTAssertEqual(open.minY, closed.minY, accuracy: 1, "Opening moved the text")
         XCTAssertGreaterThan(open.height, closed.height + 10, "The arrow didn't open the description")
         XCTAssertEqual(arrow.label, "Show Less")
-        XCTAssertEqual(arrow.frame.midX, open.midX, accuracy: 12, "The arrow isn't centred under the open text")
+        XCTAssertEqual(arrow.frame.midX, open.midX, accuracy: 2, "The arrow isn't centred under the open text")
         XCTAssertGreaterThanOrEqual(arrow.frame.minY, open.maxY - 1, "The arrow isn't under the last line")
         snapshot("description-expanded-dark")
 
@@ -162,8 +160,7 @@ final class SeriesPageControlsUITests: XCTestCase {
         let arrow = app.buttons["series.synopsis.more"]
         XCTAssertTrue(synopsis.waitForExistence(slow: 10), "No description")
         if arrow.exists {
-            // Centred on the column; the text's frame is its longest line.
-            XCTAssertEqual(arrow.frame.midX, synopsis.frame.midX, accuracy: 12, "The arrow isn't centred under the text")
+            XCTAssertEqual(arrow.frame.midX, synopsis.frame.midX, accuracy: 2, "The arrow isn't centred under the text")
         }
         snapshot("series-sideways-dark")
         let sort = app.buttons["series.sort"]

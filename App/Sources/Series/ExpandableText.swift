@@ -89,21 +89,28 @@ struct ExpandableText: View {
     @ViewBuilder
     private var touchBody: some View {
         if truncates {
-            Text(text)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: expanded ? nil : max(0, collapsedHeight - lineHeight / 2), alignment: .top)
-                .clipped()
-                .mask { fade }
-                .background { measurements }
-                // One element the size of what shows (the laid-out text
-                // runs past the cut), keeping the text's identifier; the
-                // arrow below has its own.
-                .accessibilityElement(children: .ignore)
+            // VoiceOver's element is a clear block the size of what shows,
+            // with the text drawn over it: an element built on the text
+            // itself took the whole laid-out text's frame, past the cut and
+            // over the Chapters line. The arrow below has its own element.
+            Rectangle()
+                .fill(.clear)
+                .frame(maxWidth: .infinity)
+                .frame(height: expanded ? fullHeight : max(0, collapsedHeight - lineHeight / 2))
+                .accessibilityElement()
                 .accessibilityLabel(text)
                 .accessibilityAddTraits(.isStaticText)
                 .accessibilityValue(expanded ? "expanded" : "collapsed")
                 .accessibilityIdentifier(identifier)
+                .overlay(alignment: .top) {
+                    Text(text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityHidden(true)
+                }
+                .clipped()
+                .mask { fade }
+                .background { measurements }
                 .padding(.bottom, lineHeight / 2)
                 .overlay(alignment: .bottom) { arrow }
                 .contentShape(Rectangle())
