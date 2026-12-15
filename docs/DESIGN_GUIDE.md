@@ -85,7 +85,7 @@ literal number to line them up; both come from this rule.
 | Screen | Modifier |
 | --- | --- |
 | Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
-| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge Settings has no large title to line up with: the tab root has none and every page pushed from it has the small title in the bar beside Back (John 2026-12-08). |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
 | The series page (iPhone and iPad) | An inset-grouped `List` on `iPadReadingScrollColumn()`, its side content margins the List's whole side safe area, so the chapter cards sit on the page margin with the list's own corners and separators (on iPad the reading column keeps them at most 700 pt); header, bookmarks and Chapters line are clear rows |
@@ -1470,6 +1470,10 @@ Transparency, Increase Contrast and Reduce Motion.
   the rest follow as posters. The Card style shows every entry as a card.
 - **Apple TV default font.** The app root and full-screen covers set
   `AppFont.ui(.body)`, so text without a font of its own is Pretendard.
+- **Apple TV series page.** The title is DM Serif Display at `.title` (title1 on Apple TV)
+  (`AppFont.title`); chapter rows carry the same marks as touch (orange
+  unread dot, the 。 ring filled to your page, a quiet check when read),
+  sized up (`SeriesPageMetrics`), and row details are Pretendard.
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
   "Light and dark" below. The reader's bars follow its page (white or

@@ -259,10 +259,19 @@ private struct SeriesDetailContent: View {
         }) { route in
             ReaderHost(route: route)
         }
+        #if os(tvOS)
+        // Full screen, like every other Apple TV page: a tvOS sheet sizes
+        // to its content, and the Form inside has none, so the sheet showed
+        // only the title with nothing to pick (John, 2026-12-09).
+        .fullScreenCover(isPresented: $showsTracking) {
+            SeriesTrackingView(series: summary)
+        }
+        #else
         .sheet(isPresented: $showsTracking) {
             SeriesTrackingView(series: summary)
                 .outsideTabMenu()
         }
+        #endif
         .listNamePrompt($listPrompt)
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -478,11 +487,15 @@ private struct SeriesDetailContent: View {
                 VStack(alignment: .leading, spacing: Space.s) {
                     // At least the cover's height, Continue at its foot,
                     // so their bottoms share a line; a taller title block
-                    // just pushes it down.
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        titleBlock
-                        tagLine
-                        Spacer(minLength: 0)
+                    // just pushes it down. One 8 pt gap above Continue at
+                    // least, not one each side of the spacer, so the
+                    // demo's block fits the cover in the UI font.
+                    VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: Space.s) {
+                            titleBlock
+                            tagLine
+                        }
+                        Spacer(minLength: Space.s)
                         actions
                     }
                     .frame(minHeight: coverWidth * 1.5, alignment: .top)
@@ -615,7 +628,7 @@ private struct SeriesDetailContent: View {
         // web search since 2026-12-04). Plain text until it has focus.
         Button { searchInApp(summary.title) } label: {
             Text(summary.title)
-                .font(.title2.bold())
+                .font(AppFont.title(.title, for: summary.title))
                 .fullTextOnFocus(2)
         }
         .buttonStyle(LookupTextStyle())
@@ -1768,10 +1781,10 @@ enum SeriesPageMetrics {
     /// Synopsis lines when closed; the last shows only its top half, over
     /// the down arrow (`ExpandableText`).
     static let synopsisLines = 3
-    /// Chapter row marks on iPhone and iPad (the Look mockup): the unread
-    /// dot and the you-are-here ring.
-    static let unreadDot: CGFloat = 8
-    static let hereRing: CGFloat = 14
+    /// Chapter row marks (the Look mockup): the unread dot and the
+    /// you-are-here ring.
+    static let unreadDot = platformValue(tv: 14, touch: 8)
+    static let hereRing = platformValue(tv: 28, touch: 14)
 }
 
 #if os(iOS)
@@ -1854,8 +1867,7 @@ private struct ChapterRow: View {
             Button(action: open) {
                 #if os(tvOS)
                 HStack(spacing: 24) {
-                    Image(panelName: icon)
-                        .checkMarkStyle(!chapter.isRead)
+                    readMark
                         .frame(width: 40)
                     Text(chapter.title)
                         .fullTextOnFocus(1)
@@ -1868,19 +1880,19 @@ private struct ChapterRow: View {
                     // 2026-12-08): the group is the one that gives way.
                     if let date = chapter.updatedAt {
                         Text(date, format: .dateTime.year().month().day())
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .fixedSize()
                             .layoutPriority(2)
                     }
                     Text(chapter.rowDetail)
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .fixedSize()
                         .layoutPriority(2)
                     if let group {
                         Text(group)
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .fullTextOnFocus(1)
                             .accessibilityIdentifier("chapter.group")
@@ -2018,6 +2030,7 @@ private struct ChapterRow: View {
         guard case .failed(let message)? = download?.state else { return nil }
         return DownloadRowState.failureLine(message)
     }
+    #endif
 
     /// "Nov 15, 2023 · 20 pages · Kizen Manga" (`Chapter.detailLine`): the
     /// date first, the group last, so the group is what gets cut.
@@ -2044,15 +2057,6 @@ private struct ChapterRow: View {
             Image(panelName: "checkmark")
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(.secondary)
-        }
-    }
-    #endif
-
-    private var icon: String {
-        switch chapter.readState {
-        case .read: return "checkmark.circle.fill"
-        case .inProgress: return "circle.lefthalf.filled"
-        case .unread: return "circle"
         }
     }
 }

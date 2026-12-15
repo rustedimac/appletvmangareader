@@ -77,6 +77,9 @@ enum SeriesListMetrics {
 /// One series in the List layout.
 struct SeriesListRow: View {
     @Environment(AppModel.self) private var model
+    #if os(tvOS)
+    @Environment(\.openSeriesFromPoster) private var openSeries
+    #endif
     let series: SeriesSummary
     var showsServer = false
     /// Lets the library move focus to this row (A–Z jump).
@@ -110,6 +113,17 @@ struct SeriesListRow: View {
     }
 
     #if os(tvOS)
+    /// A link to the series, or a button where a link can't reach the
+    /// stack (Search's `TVSearchField`), as `SeriesPoster` does.
+    @ViewBuilder
+    private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        if let openSeries {
+            Button(action: { openSeries(series) }, label: label)
+        } else {
+            NavigationLink(value: series, label: label)
+        }
+    }
+
     /// A focus platter like a settings row: cover, title over the detail
     /// line, and the unread count or finished check at the trailing end.
     /// Both text lines are always there (an empty detail keeps its line),
@@ -119,7 +133,7 @@ struct SeriesListRow: View {
         let badges = PosterBadges(series: badgeSeries, caption: style)
         let blurred = model.isBlurred(series)
         let detail = tvDetail(badges)
-        return NavigationLink(value: series) {
+        return opener {
             HStack(spacing: Space.m) {
                 // No title card on a cover this small (it showed "…"); the
                 // title is right beside it.

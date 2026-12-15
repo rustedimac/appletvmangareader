@@ -2,13 +2,20 @@ import SwiftUI
 import MangaCore
 
 /// Settings tab: who's reading, their servers, and their reader defaults.
+/// iPhone and iPad have their own root (`IOSSettingsRoot`, the Look
+/// update's groups); Apple TV keeps the form below.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    #if os(iOS)
-    @AppStorage(FrameMeter.defaultsKey) private var showsFrameMeter = false
-    #endif
 
     var body: some View {
+        #if os(iOS)
+        IOSSettingsRoot()
+        #else
+        tvBody
+        #endif
+    }
+
+    private var tvBody: some View {
         NavigationStack {
             Form {
                 if model.isGuest {
@@ -77,20 +84,6 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.libraryDefaults")
 
-                    #if os(iOS)
-                    // Offline downloads (iPhone and iPad), on their own page;
-                    // guests can't download.
-                    if !model.isGuest {
-                        DownloadSettingsRow()
-                    }
-                    #endif
-
-                    #if os(iOS)
-                    // The annotation gesture demo again (the remote's help
-                    // page below is Apple TV only).
-                    AnnotationGesturesRow()
-                    #endif
-
                     // The remote's help page; touch controls are on screen.
                     #if os(tvOS)
                     NavigationLink {
@@ -110,19 +103,7 @@ struct SettingsView: View {
                 // This device's look; guests may change it too.
                 DisplaySection()
 
-                #if os(iOS)
-                if !model.isGuest {
-                    advancedSection
-                }
-                #endif
                 Section {
-                    #if os(iOS)
-                    // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
-                    if FrameMeter.isAvailable {
-                        Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
-                            .accessibilityIdentifier("settings.frameMeter")
-                    }
-                    #endif
                     // Each step of loading Home, timed (`HomeLoadLogView`).
                     NavigationLink {
                         HomeLoadLogView()
@@ -142,15 +123,7 @@ struct SettingsView: View {
                 } header: {
                     SettingsHeader("Diagnostics")
                 } footer: {
-                    #if os(iOS)
-                    if FrameMeter.isAvailable {
-                        SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
-                    } else {
-                        SettingsFooter("Home Loading lists how long each server and row took to load.")
-                    }
-                    #else
                     SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
-                    #endif
                 }
 
                 // Credits for everything the app uses from others
@@ -259,35 +232,6 @@ struct SettingsView: View {
         }
         .accessibilityIdentifier("settings.manageProfiles")
     }
-
-    #if os(iOS)
-    /// iPhone, iPad and Mac: profiles are for a device several people share,
-    /// so they're off until this is on (docs/IOS.md, "Profiles"). What it
-    /// brings comes in under the switch, never above it, so the page
-    /// doesn't jump (docs/DESIGN_GUIDE.md, "Switches add rows below
-    /// themselves").
-    @ViewBuilder
-    private var advancedSection: some View {
-        Section {
-            Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
-                Label("Shared Device", panelImage: "person.2")
-            }
-            .accessibilityIdentifier("settings.sharedDevice")
-            if showsInAppProfiles {
-                profileRows
-            }
-        } header: {
-            SettingsHeader("Advanced")
-        } footer: {
-            Text(model.sharedDevice
-                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Each profile keeps its own server logins. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
-                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites, settings and server logins, and visitors can read as a guest. Profiles you already have come back.")
-        }
-        if model.showsProfiles {
-            GuestStartSection()
-        }
-    }
-    #endif
 
     /// In-app profiles are the fallback when there are no Apple TV users.
     /// With Apple TV users they only show for older state that already has
@@ -496,7 +440,7 @@ private struct ServerRow: View {
 /// `statsGoals` gate), then Show Stats and Pause Stats
 /// (`StatsPreferences`) for this profile. Not offered to a guest (whose
 /// reading is never kept anyway).
-private struct HistorySettingsSection: View {
+struct HistorySettingsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
 
@@ -534,7 +478,7 @@ private struct HistorySettingsSection: View {
 /// server, the default) or Merged (one list), and whether the recent
 /// searches are kept (off also clears them). Not offered to a guest, who
 /// keeps no recents.
-private struct SearchSettingsSection: View {
+struct SearchSettingsSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -558,7 +502,7 @@ private struct SearchSettingsSection: View {
 /// their own (Sort, then Order for a sort with a direction) and whether
 /// Start Reading passes over finished series. A list's page overrides
 /// each (its Sort menu and More > Start Reading, both with Use Default).
-private struct ListsSettingsSection: View {
+struct ListsSettingsSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -596,7 +540,7 @@ private struct ListsSettingsSection: View {
 /// Dark setting; Light and Dark keep the app on one. Moving Backdrop: the
 /// series page's blurred cover drifts slowly (`SeriesBackdropMotion`).
 /// Settings of this device (not per profile), so guests may change them too.
-private struct DisplaySection: View {
+struct DisplaySection: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
     @AppStorage(SeriesBackdropMotion.storageKey) private var backdropMoves = SeriesBackdropMotion.standard
 
@@ -635,14 +579,26 @@ private struct DisplaySection: View {
 #if os(iOS)
 /// Settings > Annotation Gestures: replays the demo shown on the first
 /// Annotate (`AnnotationGestureDemo`).
-private struct AnnotationGesturesRow: View {
+struct AnnotationGesturesRow: View {
     @State private var showing = false
 
     var body: some View {
         Button {
             showing = true
         } label: {
-            Label("Annotation Gestures", panelImage: "pencil.tip.crop.circle")
+            // Reads as a row that opens a page (mockup frame "Settings"):
+            // primary text and a chevron, not a tinted action.
+            HStack {
+                Label {
+                    Text("Annotation Gestures").foregroundStyle(Color(uiColor: .label))
+                } icon: {
+                    Image(panelName: "pencil.tip.crop.circle").foregroundStyle(.tint)
+                }
+                Spacer(minLength: Space.m)
+                // A button tints its label: the chevron keeps the
+                // disclosure grey of every other row.
+                SettingsChevron(inButton: true)
+            }
         }
         .accessibilityIdentifier("settings.annotationGestures")
         .fullScreenCover(isPresented: $showing) {

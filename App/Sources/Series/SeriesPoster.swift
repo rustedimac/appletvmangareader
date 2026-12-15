@@ -22,6 +22,8 @@ private struct PosterWidthKey: EnvironmentKey {
     static let defaultValue: CGFloat = PosterMetrics.width
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// The Favorites grid, where every poster is a favorite, leaves out the
     /// favorite heart (2026-12-13).
@@ -33,6 +35,11 @@ extension EnvironmentValues {
         get { self[PosterWidthKey.self] }
         set { self[PosterWidthKey.self] = newValue }
     }
+
+    /// Opens a poster's series in place of its `NavigationLink`, for
+    /// posters hosted outside the NavigationStack's own view tree, where a
+    /// link can't reach the stack (Apple TV Search, `TVSearchField`).
+    @Entry var openSeriesFromPoster: ((SeriesSummary) -> Void)? = nil
 }
 
 /// A focusable poster that opens series detail. Lifts on focus (card
@@ -42,6 +49,7 @@ extension EnvironmentValues {
 struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
+    @Environment(\.openSeriesFromPoster) private var openSeries
     @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
     /// The Library grid's selection; nil where the page offers no Select.
     @Environment(\.seriesSelection) private var selection
@@ -347,10 +355,21 @@ struct SeriesPoster: View {
         return lines.isEmpty ? nil : lines.joined(separator: ", ")
     }
 
+    /// A link to the series, or a button that opens it where a link
+    /// can't reach the stack (`openSeriesFromPoster`).
+    @ViewBuilder
+    private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        if let openSeries {
+            Button(action: { openSeries(series) }, label: label)
+        } else {
+            NavigationLink(value: series, label: label)
+        }
+    }
+
     @ViewBuilder
     private func link<Content: View>(_ badges: PosterBadges, @ViewBuilder label: () -> Content) -> some View {
         let blurNote = model.blurNote(series)
-        let base = NavigationLink(value: series, label: label)
+        let base = opener(label: label)
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
