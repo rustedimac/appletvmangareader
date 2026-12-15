@@ -611,14 +611,14 @@ struct LookupCardView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(sense.explanations, id: \.self) { explanation in
                         Text(explanation)
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let via = sense.via {
                         Text(text(.viaKorean, via))
-                            .font(.caption)
+                            .font(AppFont.ui(.caption))
                             .foregroundStyle(.secondary)
                     }
                 }
