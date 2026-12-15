@@ -211,7 +211,7 @@ struct ReaderPageStrip: View {
         .padding(.top, Space.xs)
         .padding(.bottom, Space.s)
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 6)
+        .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { onHeaderDrag($0.translation.height) }
             .onEnded { onHeaderDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
     }
@@ -347,7 +347,7 @@ struct ReaderPagePanel: View {
     }
 
     private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: 6)
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { drag = max(0, $0.translation.height) }
             .onEnded { end($0.translation.height, predicted: $0.predictedEndTranslation.height) }
     }

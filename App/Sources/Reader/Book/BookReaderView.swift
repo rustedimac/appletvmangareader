@@ -218,16 +218,17 @@ struct BookReaderView: View {
                                   // Light and Sepia pages wash out glass.
                                   opaqueOptions: session.settings.theme != .dark)
             }
-            if let session, let note = session.note {
+            if let session, session.note != nil {
                 // A tap anywhere else closes the note.
                 Color.clear
                     .contentShape(Rectangle())
                     .ignoresSafeArea()
                     .onTapGesture { session.note = nil }
                     .accessibilityHidden(true)
-                BookNoteCard(session: session, note: note)
+            }
+            if let session {
+                ReaderPanelSlot(panel: session.note.map { AnyView(BookNoteCard(session: session, note: $0)) })
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             #endif
         }

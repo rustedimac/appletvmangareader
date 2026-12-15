@@ -34,7 +34,6 @@ struct BookNoteCard: View {
         .padding(.top, Space.xs)
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
         .modifier(ReaderBarSideInset())
-        .padding(.bottom, Space.s)
         .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { session.note = nil } })
         .accessibilityAction(.escape) { session.note = nil }
         .accessibilityElement(children: .contain)
