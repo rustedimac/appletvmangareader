@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testWordChipColorsPage
+Commit: 9013f10866ab394acc8f74e2326e2533ae6f0b9a
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49527985335
+Tests passed: no (exit 65)
