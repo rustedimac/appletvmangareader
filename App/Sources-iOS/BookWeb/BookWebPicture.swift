@@ -40,10 +40,16 @@ extension BookReaderSession {
     /// view (`BookPictureZoom` rules: ornaments never, a little slop at
     /// the edges), and the page it's on.
     func picture(at point: CGPoint, in view: UIView) -> (BookWebSection, BookWebPicture)? {
-        guard let web = currentWebSection, !webPictures.isEmpty else { return nil }
-        let local = view.convert(point, to: web.webView)
-        let pictures = webPictures
-        return BookPictureZoom.picture(atX: local.x, y: local.y, in: pictures.map(\.zoomFrame)).map { (web, pictures[$0]) }
+        guard !webPictures.isEmpty else { return nil }
+        // Both pages of a fixed-layout spread.
+        for web in shownWebSections {
+            let local = view.convert(point, to: web.webView)
+            let pictures = web.pictures
+            if let hit = BookPictureZoom.picture(atX: local.x, y: local.y, in: pictures.map(\.zoomFrame)) {
+                return (web, pictures[hit])
+            }
+        }
+        return nil
     }
 }
 

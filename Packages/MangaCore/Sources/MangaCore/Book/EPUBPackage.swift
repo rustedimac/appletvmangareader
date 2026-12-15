@@ -41,6 +41,7 @@ public struct EPUBPackage: Hashable, Sendable {
             let path = item.url.standardizedFileURL.resolvingSymlinksInPath().path
             return path.hasPrefix(root) ? String(path.dropFirst(root.count).drop { $0 == "/" }) : ""
         }
+        manifest.fixedPages = fixedPages
         return manifest
     }
 

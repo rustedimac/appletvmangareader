@@ -44,6 +44,9 @@ public struct BookManifest: Hashable, Sendable {
     /// for an EPUB read from its files; empty otherwise. A link tapped on
     /// a web page names its file this way (`BookLink.tapped`).
     public var sectionPaths: [String] = []
+    /// Each section's fixed-layout page, nil for a reflowable section;
+    /// empty when the book has no fixed pages (`BookFixedLayout`).
+    public var fixedPages: [BookFixedLayout.Page?] = []
 
     public init(title: String, sectionCount: Int, toc: [BookTOCEntry] = [], isImageOnly: Bool = false,
                 language: String? = nil, pageProgression: ReadingDirection? = nil) {

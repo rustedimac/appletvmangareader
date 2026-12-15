@@ -20,11 +20,16 @@ final class BookWebStage: UIView {
         insertSubview(page, at: 0)
     }
 
-    func show(_ page: UIView) {
-        if page.superview !== self { addSubview(page) }
-        bringSubviewToFront(page)
-        page.alpha = 1
-        for other in subviews where other !== page { other.alpha = 0 }
+    /// Shows `page`, and `others` beside it (the other half of a
+    /// fixed-layout spread).
+    func show(_ page: UIView, beside others: [UIView] = []) {
+        let shown = [page] + others
+        for view in shown {
+            if view.superview !== self { addSubview(view) }
+            bringSubviewToFront(view)
+            view.alpha = 1
+        }
+        for other in subviews where !shown.contains(other) { other.alpha = 0 }
     }
 
     func removeAll() {
