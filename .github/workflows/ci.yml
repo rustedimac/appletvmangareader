@@ -48,6 +48,7 @@ jobs:
     # GitHub's runners (tools/ci_route.py).
     permissions:
       actions: read
+      checks: read  # tools/ci_route.py reads why a GitHub job ended with no runner
       contents: read
     outputs:
       core: ${{ steps.pick.outputs.core }}

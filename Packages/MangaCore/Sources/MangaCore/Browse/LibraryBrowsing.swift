@@ -144,10 +144,10 @@ public enum LibraryReadingStyle: String, Codable, CaseIterable, Sendable, Identi
 
 /// Which way a poster grid fills.
 public enum GridOrder: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// Right to left when the library reads right to left.
-    case automatic
     case leftToRight
     case rightToLeft
+    /// Right to left when the library reads right to left.
+    case automatic
 
     public var id: String { rawValue }
 
@@ -208,12 +208,12 @@ public struct LibraryOptions: Codable, Hashable, Sendable {
     /// The effective filter (`.empty` when unset and not resolved).
     public var activeFilter: LibraryFilter { filter ?? .empty }
 
-    /// Whether the grid fills right to left: when asked to, or
-    /// automatically when the library reads right to left. A library on My
-    /// Default reads the way the profile default does (`defaultDirection`),
-    /// so "Match Reading" follows it (overlap audit O-21).
+    /// Whether the grid fills right to left: when asked to, or with Match
+    /// Reading when the library reads right to left. Unset is Left to Right.
+    /// A library on My Default reads the way the profile default does
+    /// (`defaultDirection`), so "Match Reading" follows it (overlap audit O-21).
     public func gridIsRightToLeft(defaultDirection: ReadingDirection) -> Bool {
-        switch gridOrder ?? .automatic {
+        switch gridOrder ?? LibraryDefaults.default.gridOrder {
         case .automatic:
             switch readingStyle {
             case .rightToLeft?: return true

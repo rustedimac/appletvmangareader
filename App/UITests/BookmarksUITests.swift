@@ -274,6 +274,14 @@ final class BookmarksUITests: XCTestCase {
     /// Most Read to the calendar's days, past Genres and Tags; a day opens
     /// what was read on it, each title opening its series. -demoHistory
     /// reads series 1 and then 2 today.
+    /// With the feature gate locked (only a test can lock it), Reading
+    /// Patterns isn't drawn and the rest of Stats is.
+    func testStatsPatternsHideWhenLocked() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-featureGate", "locked"])
+        XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 15), "Stats didn't load")
+        XCTAssertFalse(element("stats.weekdays").exists, "Reading Patterns shows while locked")
+    }
+
     func testStatsRangeAndDayOpen() {
         launchLibrary(tab: "stats", extra: ["-demoHistory"])
         let week = element("stats.range.week")
@@ -289,6 +297,12 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("stats.facet.tag.demo").exists, "Demo isn't under Tags")
         XCTAssertLessThan(element("stats.mostRead").frame.maxY, element("stats.genres").frame.minY,
                           "Genres should be under Most Read")
+        // Reading Patterns under them: the demo reading is at 9 and 12.
+        let weekdays = element("stats.weekdays"), dayParts = element("stats.dayParts")
+        XCTAssertTrue(weekdays.exists, "No Days of the Week under Genres")
+        XCTAssertLessThan(element("stats.genres").frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
+        XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
+        XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         choose(week)
         wait(week, "isSelected == true")
 

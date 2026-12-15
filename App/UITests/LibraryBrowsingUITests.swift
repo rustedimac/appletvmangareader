@@ -307,8 +307,8 @@ final class LibraryBrowsingUITests: XCTestCase {
         let poster = app.buttons["poster.1"]
         XCTAssertTrue(poster.exists)
         // The grid's left side stays in view. Which end the first series
-        // sits at follows Shelf Direction (right to left by default, #354),
-        // so look at the leftmost poster, not poster 1.
+        // sits at follows Shelf Direction, so look at the leftmost poster,
+        // not poster 1.
         let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
             .map(\.frame).filter { $0.width > 0 }
         let leftmost = posters.min { $0.minX < $1.minX } ?? .zero
@@ -410,23 +410,44 @@ final class LibraryBrowsingUITests: XCTestCase {
         openKavitaLibrary()
         let first = app.buttons["poster.1"], second = app.buttons["poster.9"]
         XCTAssertTrue(second.waitForExistence(timeout: 10))
-        // Match Reading by default, and the profile reads right to left
-        // (#354, overlap audit O-21).
-        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "right to left by default, like the reader")
+        // Left to Right by default, though the profile reads right to left
+        // (John, 2026-12-13).
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series at the top left by default")
         let standardWidth = first.frame.width
-
-        pickOption("libraryOptions.gridOrder.leftToRight")
-        XCTAssertTrue(second.waitForExistence(timeout: 10))
-        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series at the top left")
 
         pickOption("libraryOptions.gridOrder.rightToLeft")
         XCTAssertTrue(second.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series at the top right")
 
+        // Match Reading follows the profile, which reads right to left.
+        pickOption("libraryOptions.gridOrder.automatic")
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "Match Reading reads right to left here")
+
+        pickOption("libraryOptions.gridOrder.leftToRight")
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series at the top left")
+
         // Grid is the smallest poster size now (Small became List).
         pickOption("libraryOptions.density.large")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.width, standardWidth * 1.1, "large posters")
+    }
+
+    /// A short last row starts in the first column, not the last
+    /// (John, 2026-12-13). Eleven series never fill a whole number of rows.
+    func testShortLastRowStartsOnTheLeft() {
+        launch(["-demoSeriesCount", "11"])
+        openKavitaLibrary()
+        XCTAssertTrue(app.buttons["poster.11"].waitForExistence(timeout: 10))
+        let frames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .map(\.frame).filter { $0.height > 0 }
+        let rows = Dictionary(grouping: frames) { Int($0.minY.rounded()) }.sorted { $0.key < $1.key }.map(\.value)
+        XCTAssertGreaterThan(rows.count, 1, "eleven posters in one row: \(frames)")
+        guard let top = rows.first, let last = rows.last else { return }
+        XCTAssertLessThan(last.count, top.count, "the last row isn't short: \(frames)")
+        XCTAssertEqual(last.map(\.minX).min()!, top.map(\.minX).min()!, accuracy: 2,
+                       "the short last row doesn't start in the first column")
     }
 
     // MARK: Shuffle button and List layout
@@ -531,11 +552,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
         XCTAssertEqual(leftColumn[0].minY, rightColumn[0].minY, accuracy: 1, "columns start at different heights")
 
-        // Read across, then down. Shelf Direction is Match Reading by
-        // default, and the profile reads right to left, so the list starts
-        // in the right column (#354, overlap audit O-21).
+        // Read across, then down, from the left column by default
+        // (John, 2026-12-13).
         XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 1)
-        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "right to left by default, like the reader")
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series in the left column by default")
 
         // The A–Z bar keeps its place in the margin.
         let letter = app.buttons["library.jump.M"]
@@ -550,11 +570,11 @@ final class LibraryBrowsingUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(first.waitForExistence(timeout: 10))
 
-        // Left-to-right grid order starts the list at the top left.
-        pickOption("libraryOptions.gridOrder.leftToRight")
+        // Right-to-left grid order starts the list in the right column.
+        pickOption("libraryOptions.gridOrder.rightToLeft")
         XCTAssertTrue(second.waitForExistence(timeout: 10))
-        XCTAssertLessThan(first.frame.minX, second.frame.minX, "first series in the left column")
-        XCTAssertEqual(first.frame.minX, left, accuracy: 2, "left column moved")
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series in the right column")
+        XCTAssertEqual(second.frame.minX, left, accuracy: 2, "left column moved")
     }
 
     // MARK: Under the posters
