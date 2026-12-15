@@ -3,7 +3,7 @@ import XCTest
 /// iPhone and iPad: a swipe left or right on Collection's content turns to
 /// the next or previous section, and the section tabs follow
 /// (docs/COLLECTION.md). A tapped tab still turns the pages. Screenshots in
-/// Light and Dark.
+/// Light and Dark. Tapping Collection's tab again goes back to Favorites.
 final class CollectionSwipeUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -46,6 +46,10 @@ final class CollectionSwipeUITests: XCTestCase {
             pages.swipeRight()
             expectOpen("wordList")
             shot("collection-swipe-wordlist-\(appearance)")
+            // Tapping Collection's tab again goes back to Favorites.
+            let menuTab = app.buttons["ipadMenu.tab.collection"]
+            (menuTab.exists ? menuTab : app.tabBars.buttons["Collection"]).tap()
+            expectOpen("favorites")
         }
     }
 

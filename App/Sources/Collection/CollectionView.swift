@@ -137,6 +137,11 @@ struct CollectionView: View {
                 ShortcutRouter.shared.collectionRequest = nil
             }
         }
+        // Tapping Collection's tab again goes back to Favorites, from any
+        // section (John, 2026-12-15).
+        .onChange(of: navigationReset?.reselection(for: CollectionSection.tab) ?? 0) { _, _ in
+            section = .favorites
+        }
         // "Open Stats in Ato Reader" and the like (docs/SHORTCUTS.md).
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
     }
@@ -234,6 +239,8 @@ struct CollectionView: View {
         leaveHiddenSection()
         path = NavigationPath()
     }
+
+    @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
 
     #if os(iOS)
     @Environment(\.usesIPadTabMenu) private var usesIPadTabMenu

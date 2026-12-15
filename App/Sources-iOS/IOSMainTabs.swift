@@ -192,7 +192,13 @@ struct IOSMainTabs: View {
     }
 
     private var tabs: some View {
-        TabView(selection: $tab) {
+        // A tap on the open tab's own button counts as a reselect here too
+        // (Collection goes back to Favorites on it); the system's pop and
+        // scroll to the top still happen.
+        TabView(selection: Binding(get: { tab }, set: { new in
+            if new == tab { navigationReset?.reselect(new) }
+            tab = new
+        })) {
             Tab(value: "home") {
                 screen("home") { HomeView() }
                     // After the launch splash: the servers Home stopped

@@ -28,6 +28,10 @@ Settings > History and Stats > Clear History & Stats.
   scroll away with the content); each page scrolls on its own, on its own
   background. No row or poster in a section reacts to a sideways drag, so
   the swipe takes nothing away. Apple TV keeps one page and the tabs.
+- Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
+  Favorites from any section.
+- Favorites sort by Newly Updated, newest first, until the profile picks
+  another sort; Home's Favorites row follows the same sort.
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
   tests). Tests open a section with `-uiTestingTab favorites|lists|bookmarks`.
