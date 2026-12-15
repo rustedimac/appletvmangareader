@@ -41,6 +41,10 @@ targets:
     sources:
       - App/Sources
       - App/Resources
+      # Pretendard, Zen Kaku Gothic New and DM Serif Display, with their
+      # OFL licence texts (docs/DESIGN_GUIDE.md "Typefaces").
+      - path: App/Fonts
+        buildPhase: resources
     dependencies:
       - package: MangaCore
       - target: MangaReaderTopShelf
@@ -74,6 +78,16 @@ targets:
           UIImageName: TVLaunchFrame
           UIImageRespectsSafeAreaInsets: false
         UIRequiredDeviceCapabilities: [arm64]
+        # The bundled fonts (App/Fonts, AppFont in Shared/Design/AppType.swift).
+        UIAppFonts:
+          - Pretendard-Regular.otf
+          - Pretendard-Medium.otf
+          - Pretendard-SemiBold.otf
+          - Pretendard-Bold.otf
+          - ZenKakuGothicNew-Regular.ttf
+          - ZenKakuGothicNew-Medium.ttf
+          - ZenKakuGothicNew-Bold.ttf
+          - DMSerifDisplay-Regular.ttf
         # No UIUserInterfaceStyle: the app follows Settings > Display >
         # Appearance (Automatic, Light, Dark), set on the window
         # (Shared/Design/Appearance.swift). It was locked to Dark from
@@ -145,10 +159,16 @@ targets:
       # icon lives in App/Sources-iOS/Assets.xcassets.
       - path: App/Resources
         excludes: [Assets.xcassets]
-      - App/Sources-iOS
+      - path: App/Sources-iOS
+        excludes: [AppIcon.icon]
+      # Icon Composer icon (light, dark, tinted, clear looks) for iOS 26+.
+      # Same name as the asset catalog's AppIcon, which older iOS keeps.
+      # One file, not a folder of resources.
+      - path: App/Sources-iOS/AppIcon.icon
+        type: file
+        buildPhase: resources
       # Pretendard, Zen Kaku Gothic New and DM Serif Display, with their
-      # OFL licence texts (docs/DESIGN_GUIDE.md "Typefaces"). iPhone and
-      # iPad only for now; Apple TV keeps the system font.
+      # OFL licence texts (docs/DESIGN_GUIDE.md "Typefaces").
       - path: App/Fonts
         buildPhase: resources
     dependencies:

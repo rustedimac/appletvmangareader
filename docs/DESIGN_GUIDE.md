@@ -66,10 +66,10 @@ Pro) and 20 pt in wider ones (Plus and Pro Max phones) and in regular width
 (iPad, Split View, Stage Manager). It follows the window's width and size
 class, so an iPad in a narrow Split View gets the iPhone margin. One
 exception follows the device: an iPhone in landscape beside the Dynamic
-Island or notch has 16 pt from the side safe area, as system forms do (78 pt
-from the window edge on an iPhone 17 Pro and Pro Max) on iOS 26 and later;
-before iOS 26 system forms keep 20 pt there, and so does content. An iPhone SE in
-landscape has no side safe area and keeps 20 pt.
+Island or notch is as far from the side safe area as system forms are: 8 pt
+on iOS 27 (70 pt from the window edge on an iPhone 17 Pro), 16 pt on iOS 26
+(78 pt); before iOS 26 system forms keep 20 pt there, and so does content. An
+iPhone SE in landscape has no side safe area and keeps 20 pt.
 
 `browseBar` draws a tab root's title on the content line
 (`Layout.contentLine(in:)`: the leading edge and safe-area inset of the
@@ -386,12 +386,15 @@ still scales with a text style: `.custom(name, size:, relativeTo: .headline)`. t
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
 
-### Typefaces (iPhone and iPad)
+### Typefaces
 
 The app bundles three fonts (`App/Fonts/`, registered by `UIAppFonts` in
 `project.yml`) and reaches them through `AppFont` in
 `Shared/Design/AppType.swift`. Each is `Font.custom(_:size:relativeTo:)`
 at the system size for its text style, so Dynamic Type still scales it.
+On Apple TV each style takes the system's own size and weight (body 29 pt
+Medium, caption2 23 pt and so on), read from UIKit; a large title there is
+title 1.
 
 | Font | Used for | Call |
 | --- | --- | --- |
@@ -412,13 +415,11 @@ at the system size for its text style, so Dynamic Type still scales it.
   jitter; Zen Kaku has no tabular figures. The A-Z index stays SF caption2
   (11 pt, never smaller).
 - Every `TextStyle` token and `.textStyle(_:)` role is Pretendard on
-  iPhone and iPad. There is no app-wide default font: a root `.font()`
+  every platform. There is no app-wide default font: a root `.font()`
   also reached bare `Text` section footers and drew them at body size, so
   text without a font of its own stays SF until its screen sets one.
   Screens move their system styles (`.font(.headline)`, plain row labels
   and the like) to `AppFont` as each look job reworks them.
-- Apple TV keeps the system font for now; every `AppFont` call returns the
-  system style there.
 - Debug builds stop at launch if a bundled face fails to register
   (`AppFont.assertRegistered()`).
 
@@ -567,6 +568,11 @@ vertical) gives seven columns of 217 pt across the 1,760 pt safe width. We use
 that for shelves and library grids: `Grid.posterWidth` 217, height 1.5×,
 `Grid.columnSpacing` 40, `Grid.rowSpacing` 100 (poster bottom to next poster
 top, caption included).
+
+Every poster grid fills from the top left, and a short last row starts in
+the first column (John, 2026-12-13). Library Shelf Direction defaults to Left
+to Right even when the profile reads right to left; Right to Left and Match
+Reading are the profile's own choice.
 
 Apple TV library grids: a Down press moves the focused row to the middle of
 the screen (the last two rows: the bottom row to the bottom edge), the way
@@ -917,7 +923,12 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   the grey lines under the title go 50 % toward the title color, so text keeps its
   contrast on a bright cover) and fades out before the
   chapter list. It scrolls away with the page. Reduce Transparency, or no
-  cover, shows the plain page.
+  cover, shows the plain page. The art drifts along a circle (radius 4 % of
+  the page width, one turn in 40 s, redrawn 30 times a second); only the
+  finished blurred layer moves, never the blur. Settings > Display > Moving
+  Backdrop (on by default, this device) turns it off; Reduce Motion keeps it
+  still, Low Power Mode and the app leaving the foreground pause it where it
+  is. Any change to the drift re-checks 4.5:1 at every point of the circle.
 - **Tags on the series page**: one line, as many as fit and three at most,
   then "+N" (tint text on iPhone and iPad, a chip on Apple TV) that brings
   in the rest with "Less" after them. On iPhone the line sits beside the
@@ -1433,9 +1444,13 @@ Transparency, Increase Contrast and Reduce Motion.
   - Rule 9 (colour) in `tools/check_design_tokens.py` rejects literal
     colours, system blue and orange, a bare `.borderedProminent` and a
     literal hue as a tint.
-- **Focus.** The system focus engine (lift, scale) stays. On Apple TV a
-  focused cover also gets a violet ring (`focusRing(_:in:)`,
-  `AppColor.focus`); system buttons keep the system's focused platter.
+- **Focus.** The system focus engine (lift, scale) stays. On Apple TV
+  focused artwork (a poster, the series cover, a Continue Reading card, a
+  See All tile) also gets a violet ring (`focusRing(_:in:)` or, inside a
+  card button's label, `focusRing(in:)`; `AppColor.focus`); system
+  buttons keep the system's focused platter.
+- **The mark.** Apple TV Home shows the ato。 mark at the leading edge of
+  the tab bar (`TVTabMark`); the other tabs don't.
 - **Light and dark.** Settings > Display > Appearance: Automatic (the
   device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
   "Light and dark" below. The reader's bars follow its page (white or
@@ -1514,9 +1529,11 @@ of the device, not of a profile. The Apple TV app was locked to Dark from
   iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance
   light|dark`; unpinned tests follow the simulator (an Apple TV simulator
   is Dark and can't be switched).
-- **Apple TV draws the page ground itself**, from the Apple TV's own
-  setting. A pinned Light or Dark draws its own flat ground behind the app
-  (`PinnedPageGround`); don't assume the system's gradient is there.
+- **Apple TV page ground is the brand's** (Brand surfaces): midnight
+  #191023 in Dark, #FFFBF7 in Light (`AppColor.background`), drawn flat
+  behind the whole app by `followsAppAppearance()` and behind full-screen
+  covers by `tvCoverGround()`, whatever the Appearance setting. Pages stay
+  transparent so it shows through; don't draw another page ground.
 
 ### Glass and transparency (`Shared/Design/Glass.swift`)
 

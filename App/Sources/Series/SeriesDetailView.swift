@@ -464,6 +464,7 @@ private struct SeriesDetailContent: View {
             PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
                 .frame(width: width, height: width * 1.5)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
         .focused($focus, equals: .cover)
@@ -951,9 +952,7 @@ private struct SeriesDetailContent: View {
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
-                #if os(iOS)
                 groupByVolumeSection(detail)
-                #endif
             } label: {
                 Label("More", panelImage: "ellipsis")
             }
@@ -1140,8 +1139,18 @@ private struct SeriesDetailContent: View {
                     chapterLayoutSwitch
                 }
                 let showsGroups = all.showsChapterGroups
-                chapterBlock(chapters, grid: model.browsePreferences.chapterLayout(for: series.ref) == .grid,
-                             detail: detail, showsGroups: showsGroups)
+                let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
+                if let sections = volumeSections(chapters) {
+                    // Group by Volume: the volume's header, then its chapters.
+                    ForEach(sections) { section in
+                        VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
+                                     markRead: { bulk(.volume(section, read: true)) },
+                                     markUnread: { bulk(.volume(section, read: false)) })
+                        chapterBlock(section.chapters, grid: showsGrid, detail: detail, showsGroups: showsGroups)
+                    }
+                } else {
+                    chapterBlock(chapters, grid: showsGrid, detail: detail, showsGroups: showsGroups)
+                }
             }
             .tvFocusSection()
         }
@@ -1245,7 +1254,6 @@ private struct SeriesDetailContent: View {
         #endif
     }
 
-    #if os(iOS)
     /// The chapters cut into volumes when Group by Volume is on for the
     /// series and its files carry volumes; nil for one list.
     private func volumeSections(_ chapters: [Chapter]) -> [VolumeSection]? {
@@ -1279,7 +1287,6 @@ private struct SeriesDetailContent: View {
             }
         }
     }
-    #endif
 
     #if os(iOS)
     /// What the row needs for its download control.

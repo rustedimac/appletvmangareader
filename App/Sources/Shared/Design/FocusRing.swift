@@ -22,4 +22,19 @@ extension View {
         }
         .animation(.easeOut(duration: 0.15), value: isFocused)
     }
+
+    /// `focusRing(_:in:)` for the label of a `.card` button, which knows
+    /// its focus only through the environment.
+    func focusRing<S: InsettableShape>(in shape: S) -> some View {
+        modifier(EnvironmentFocusRing(shape: shape))
+    }
+}
+
+private struct EnvironmentFocusRing<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.isFocused) private var isFocused
+
+    func body(content: Content) -> some View {
+        content.focusRing(isFocused, in: shape)
+    }
 }

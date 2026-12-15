@@ -7,13 +7,13 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let tv = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .double))
         XCTAssertEqual(tv.everyday, [.mode, .layout, .direction, .firstPageAlone, .fit])
         XCTAssertEqual(tv.groups.map(\.group), [.display, .touch])
-        XCTAssertEqual(tv.groups[0].items, [.cropBorders, .background, .directionCue, .pageTimerBorder])
+        XCTAssertEqual(tv.groups[0].items, [.cropBorders, .background, .directionCue, .progressStrip, .pageTimerBorder])
         XCTAssertEqual(tv.groups[1].items, [.zoom, .keepZoom, .naturalScrolling])
 
         let single = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single))
         XCTAssertEqual(single.everyday, [.mode, .layout, .direction, .fit])
         XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .background, .directionCue,
-                                                 .pageTimerBorder])
+                                                 .progressStrip, .pageTimerBorder])
 
         let touch = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single), touch: true)
         XCTAssertEqual(touch.everyday, [.mode, .layout, .direction, .fit])
@@ -54,7 +54,7 @@ final class ReaderMenuOptionsTests: XCTestCase {
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .firstPageAlone,
                         .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling, .background, .directionCue,
-                        .pageTimerBorder])
+                        .progressStrip, .pageTimerBorder])
     }
 
     func testPagedSingleHidesPairingRows() {
@@ -62,12 +62,13 @@ final class ReaderMenuOptionsTests: XCTestCase {
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling,
                         .splitWidePages,
-                        .background, .directionCue, .pageTimerBorder])
+                        .background, .directionCue, .progressStrip, .pageTimerBorder])
     }
 
     func testWebtoonShowsWidthAndHidesPagedRows() {
         let s = ReaderSettings(mode: .webtoon, layout: .double)
-        XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background, .directionCue])
+        XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background, .directionCue,
+                                                         .progressStrip])
     }
 
     /// The page timer's border: Apple TV's page reader only (the vertical

@@ -59,7 +59,8 @@ moves.
 
 ## Measuring
 
-**On a device:** Settings > Diagnostics > Frame Rate Meter. The vertical
+**On a device:** Settings > Diagnostics > Frame Rate Meter (not in App
+Store installs; Xcode, device-script and TestFlight builds have it). The vertical
 reader then shows, at the top, the refresh rate it actually ran at, frames
 per second while moving, the *hitch time ratio* (milliseconds of late
 frames per second of motion) and dropped frames, counted since the reader

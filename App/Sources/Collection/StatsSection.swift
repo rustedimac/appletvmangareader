@@ -39,13 +39,15 @@ extension AppModel {
 /// state), then one stretch of the reading log picked with the range tabs:
 /// its tiles, minutes per day (per month for Year and All), the series
 /// read longest (Most Read), the genres and tags the reading went to
-/// (`StatsFacets`), and a calendar whose days open what was read that day
+/// (`StatsFacets`), when the reading happened (`StatsPatterns`, behind the
+/// `statsPatterns` gate), and a calendar whose days open what was read that day
 /// (`StatsDayView`).
 ///
 /// On Apple TV the range tabs, the Most Read rows and the days with
 /// reading take focus; days without reading and everything else are plain.
 struct StatsSection: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
     @Binding var path: NavigationPath
     @State private var range: ReadingRange = .month
     @FocusState private var focus: String?
@@ -55,6 +57,10 @@ struct StatsSection: View {
         let summary = model.readingSummary(range)
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
             tileGrid(tiles(stats), prefix: "stats")
+            if featureAccess.isUnlocked(.statsGoals) {
+                StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
+                           yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
+            }
             Text(footnote)
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -81,6 +87,13 @@ struct StatsSection: View {
                 let tally = model.readingFacets(summary)
                 if StatsPart.genres.isOpen, !tally.isEmpty {
                     StatsFacets(tally: tally)
+                }
+                if featureAccess.isUnlocked(.statsPatterns) {
+                    let patterns = model.state.readingPatterns(profile: model.activeProfile.id, days: summary.days)
+                    if !patterns.isEmpty {
+                        StatsPatterns(patterns: patterns)
+                        tileGrid(tiles(patterns), prefix: "stats.patterns")
+                    }
                 }
                 // Last: under Year and All it is the longest part.
                 if StatsPart.calendar.isOpen {
@@ -220,6 +233,21 @@ struct StatsSection: View {
             let step = max(Int((Double(days.count) / 7).rounded(.up)), 1)
             return stride(from: 0, to: days.count, by: step).map { days[$0] }
         }
+    }
+
+    /// How the range's sittings went.
+    private func tiles(_ p: ReadingPatterns) -> [Tile] {
+        let longest = p.longestSittingDay.map { "Longest, \($0.formatted(.dateTime.month(.abbreviated).day()))" }
+            ?? "Longest Sitting"
+        var tiles = [
+            Tile(id: "sittings", value: p.sittings.formatted(), label: "Sittings"),
+            Tile(id: "average", value: Self.duration(p.averageSitting), label: "Average Sitting"),
+            Tile(id: "longest", value: Self.duration(p.longestSitting), label: longest),
+        ]
+        if let pace = p.pagesPerMinute {
+            tiles.append(Tile(id: "pace", value: pace.formatted(.number.precision(.fractionLength(1))), label: "Pages a Minute"))
+        }
+        return tiles
     }
 
     private var footnote: String {
