@@ -238,7 +238,7 @@ struct SeriesListRow: View {
         // Same as the poster: a Blurred cover says so (content levels).
         .accessibilityValue([model.blurNote(series), badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", "))
-        .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
         // The whole title and detail line, then Favorite, Add to List and,
         // on a list's page, Remove from List.
         .contextMenu {

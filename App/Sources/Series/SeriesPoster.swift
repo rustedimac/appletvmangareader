@@ -355,7 +355,7 @@ struct SeriesPoster: View {
             .accessibilityLabel(accessibilityTitle)
             .accessibilityValue([showsFavoriteMark ? "Favorite" : "", blurNote, badges.accessibilityValue]
                 .filter { !$0.isEmpty }.joined(separator: ", "))
-            .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+            .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the reader, Select the series page.
             .playOpensReader(series)
             .contextMenu {

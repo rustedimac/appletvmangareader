@@ -211,6 +211,17 @@ extension View {
                                         identifier: String) -> some View {
         modifier(SelectableItem(session: session, item: item, label: label, identifier: identifier))
     }
+
+    /// The identifier of an item's own button (the one that opens it),
+    /// which steps aside while selecting: hidden from VoiceOver and
+    /// renamed `<identifier>.item`, so only the layer that picks the item
+    /// (`selectable`) answers to `identifier`. Put it on the button itself,
+    /// before its long-press menu: hidden from outside the menu, UI tests
+    /// still found the button (2026-12-15).
+    func selectableIdentifier(_ identifier: String, selecting: Bool) -> some View {
+        accessibilityIdentifier(selecting ? "\(identifier).item" : identifier)
+            .accessibilityHidden(selecting)
+    }
 }
 
 private struct SelectableItem<Item: Identifiable>: ViewModifier {
@@ -238,8 +249,9 @@ private struct SelectableItem<Item: Identifiable>: ViewModifier {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(label)
+                        // The value alone: with the Selected trait too,
+                        // the value read "Selected, Selected".
                         .accessibilityValue(picked ? "Selected" : "Not Selected")
-                        .accessibilityAddTraits(picked ? .isSelected : [])
                         .accessibilityIdentifier(identifier)
                     }
                 }

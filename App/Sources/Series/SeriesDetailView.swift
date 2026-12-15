@@ -1901,7 +1901,7 @@ private struct ChapterRow: View {
             .disabled(download?.isAvailable == false)
             .opacity(download?.isAvailable == false ? 0.45 : 1)
             #endif
-            .accessibilityIdentifier("chapter.\(chapter.id)")
+            .selectableIdentifier("chapter.\(chapter.id)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton(perform: open)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")

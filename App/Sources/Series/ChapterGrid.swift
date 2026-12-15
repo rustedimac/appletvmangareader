@@ -86,7 +86,7 @@ struct ChapterTile: View {
             #endif
             .accessibilityLabel(chapter.title)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
-            .accessibilityIdentifier("chapter.\(chapter.id)")
+            .selectableIdentifier("chapter.\(chapter.id)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton(perform: open)
             .contextMenu {
