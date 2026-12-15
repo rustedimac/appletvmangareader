@@ -52,8 +52,10 @@ final class ScrollFeelUITests: XCTestCase {
 
     private func launchLibrary(log: String, extra: [String] = []) {
         app = XCUIApplication()
+        // `TEST_RUNNER_MR_APPEARANCE=light|dark` pins the look (screenshots).
+        let look = ProcessInfo.processInfo.environment["MR_APPEARANCE"].map { ["-uiTestingAppearance", $0] } ?? []
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoOneServer", "-demoSeriesCount", "400",
-                               "-demoLatency", "20", "-frameTimingLog", log] + extra
+                               "-demoLatency", "20", "-frameTimingLog", log] + look + extra
         app.launch()
         openLibraryGrid()
         Thread.sleep(forTimeInterval: 2)
