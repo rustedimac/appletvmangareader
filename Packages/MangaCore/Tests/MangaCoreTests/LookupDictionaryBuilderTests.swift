@@ -78,7 +78,7 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         // No sense of its own carries parts of speech: the English ones all agree, so they're borrowed.
         XCTAssertTrue(germanCard.senses[0].partsOfSpeech.contains("ichidan verb"))
         // Korean meanings from KRDict (testdata/krdict.json): its Korean words name these entries as their
-        // Japanese equivalents; one sense per Korean word, KRDict's Korean explanations as its notes.
+        // Japanese equivalents; one sense per Korean word, KRDict's Korean explanations under it.
         let koreanManifest = try LookupDictionaryFiles.decodeManifest(
             Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("kor"))), schema: LookupGlossSchema.version)
         XCTAssertEqual(koreanManifest.file, "learner-gloss-kor.sqlite.gz")
@@ -91,12 +91,38 @@ final class LookupDictionaryBuilderTests: XCTestCase {
                                     glosses: korean)
         XCTAssertEqual(koreanCard.meaningSource, .target)
         XCTAssertEqual(koreanCard.senses.map(\.glosses), [["모으다"]])
-        XCTAssertEqual(koreanCard.senses.first?.notes, ["따로 있는 것을 한데 합치다.", "특별한 물건을 구하여 갖추어 가지다."])
+        XCTAssertEqual(koreanCard.senses.first?.explanations, ["따로 있는 것을 한데 합치다.", "특별한 물건을 구하여 갖추어 가지다."])
         // 明日 is named with three readings: one sense, the explanations of all three KRDict senses.
-        XCTAssertEqual(korean.senses(ashita.entry.id)?.first?.info?.count, 3)
+        XCTAssertEqual(korean.senses(ashita.entry.id)?.first?.explanations?.count, 3)
         // A reading alone that fits two entries is left out, not guessed: 猫 (ねこ) is matched by its kanji
         // and reading, so the other 猫 entry (ねこま) gets nothing.
         XCTAssertNil(korean.senses(2698030))
+        // Vietnamese through Korean: KRDict's Vietnamese for the same Korean word, which each sense names.
+        let vietnameseManifest = try LookupDictionaryFiles.decodeManifest(
+            Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("vie"))), schema: LookupGlossSchema.version)
+        XCTAssertEqual(vietnameseManifest.entries, 4)
+        let vietnameseFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .glosses("vie"))
+        try vietnameseFiles.install(compressed: out.appendingPathComponent(vietnameseManifest.file), manifest: vietnameseManifest)
+        let vietnamese = try LookupGlossDictionary(path: vietnameseFiles.database.path)
+        let vietnameseCard = LookupCard(match: match, dictionary: dictionary, meaningLanguage: LookupLanguage.jmdictCode(for: "vi") ?? "",
+                                        glosses: vietnamese)
+        XCTAssertEqual(vietnameseCard.meaningSource, .target)
+        XCTAssertEqual(vietnameseCard.senses.map(\.glosses), [["gom", "gộp", "chắp", "chụm"], ["sưu tập", "gom góp"]])
+        XCTAssertEqual(vietnameseCard.senses.map(\.via), ["모으다", "모으다"])
+        XCTAssertEqual(vietnameseCard.senses.first?.explanations, ["Gộp cái riêng lẻ lại một chỗ."])
+        // Arabic splits on the Arabic comma: "قط، هر" is two meanings.
+        let arabicManifest = try LookupDictionaryFiles.decodeManifest(
+            Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("ara"))), schema: LookupGlossSchema.version)
+        let arabicFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .glosses("ara"))
+        try arabicFiles.install(compressed: out.appendingPathComponent(arabicManifest.file), manifest: arabicManifest)
+        let arabic = try LookupGlossDictionary(path: arabicFiles.database.path)
+        XCTAssertEqual(arabic.senses(1467640)?.first?.glosses, ["قط", "هر"])
+        // The Korean dictionary's files are built too (read by no app code yet): base ko1, one kg1 file per language.
+        let koreanBase = try JSONSerialization.jsonObject(with: Data(contentsOf: out.appendingPathComponent("learner-ko.json"))) as? [String: Any]
+        XCTAssertEqual(koreanBase?["schema"] as? String, "ko1")
+        XCTAssertEqual(koreanBase?["entries"] as? Int, 12)
+        let koreanEnglish = try JSONSerialization.jsonObject(with: Data(contentsOf: out.appendingPathComponent("learner-ko-eng.json"))) as? [String: Any]
+        XCTAssertEqual(koreanEnglish?["schema"] as? String, "kg1")
 
         // Languages with no meanings in the input get no file.
         XCTAssertFalse(FileManager.default.fileExists(atPath: out.appendingPathComponent(LookupGlossRelease.manifestName("swe")).path))

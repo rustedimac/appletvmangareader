@@ -105,12 +105,12 @@ struct PanelChoiceList: View {
         VStack(alignment: .leading, spacing: Space.s) {
             if let systemImage {
                 Image(panelName: systemImage)
-                    .font(.title2)
+                    .font(AppFont.ui(.title2))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
             Text(title)
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
@@ -127,7 +127,7 @@ struct PanelChoiceList: View {
                         Spacer(minLength: 0)
                         if isSelected {
                             Image(panelName: "checkmark")
-                                .font(.body.weight(.semibold))
+                                .font(AppFont.ui(.body, weight: .semibold))
                                 .accessibilityHidden(true)
                         }
                     }
@@ -252,6 +252,55 @@ struct PanelFootnote: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, leading)
             .padding(.trailing, RowMetrics.textLeading)
+    }
+}
+
+/// iPhone and iPad: an open group of rows outside a form (the reader
+/// options' Page Display, Taps and Zoom, Annotations, Picture). The group's
+/// header has a Panel icon on the edge and its title on the text line; the
+/// rows and their help text start on that text line too, beside a thin rail
+/// under the header's icon, so it's clear where the group ends (John,
+/// 2026-12-15). Values still end on the rows' trailing line. Forms don't
+/// need it: their cards already hold each group. Apple TV keeps its rows as
+/// they are. See docs/DESIGN_GUIDE.md, "Two leading lines".
+enum SettingsGroupMetrics {
+    /// The header icon's frame, on the edge.
+    static let iconWidth: CGFloat = 22
+    /// Where the header's title, the rows' titles and their help text start.
+    static let textLeading: CGFloat = iconWidth + Space.s
+    static let railWidth: CGFloat = 2
+}
+
+/// The rows of an open group: on the group's text line with the rail
+/// beside them on iPhone and iPad, unchanged on Apple TV.
+struct SettingsGroupRows<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) { content }
+        #if os(iOS)
+            .padding(.leading, SettingsGroupMetrics.textLeading)
+            .background(alignment: .leading) {
+                Rectangle()
+                    .fill(Color(uiColor: contrast == .increased ? .opaqueSeparator : .separator))
+                    .frame(width: SettingsGroupMetrics.railWidth)
+                    .padding(.leading, (SettingsGroupMetrics.iconWidth - SettingsGroupMetrics.railWidth) / 2)
+                    .accessibilityHidden(true)
+            }
+        #endif
+    }
+}
+
+extension View {
+    /// iPhone and iPad: help text hugs the row it explains, 4 pt under it
+    /// and 14 pt above the next row (rows are `Space.s` apart).
+    func helpTextSpacing() -> some View {
+        #if os(iOS)
+        padding(.top, 4 - Space.s).padding(.bottom, 14 - Space.s)
+        #else
+        self
+        #endif
     }
 }
 

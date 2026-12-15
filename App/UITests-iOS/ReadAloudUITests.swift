@@ -87,7 +87,8 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(slow: 5), "No Highlight row:\n\(app.debugDescription)")
         XCTAssertTrue(app.buttons["book.menu.voice"].exists, "No Voice row")
         XCTAssertTrue(app.buttons["book.menu.speechRate"].exists, "No Speaking Rate row")
-        if !row.isHittable { element("book.menu").swipeUp() }
+        // iPad: the options are a popover, so swipe a row inside it.
+        if !row.isHittable { app.buttons["book.menu.voice"].swipeUp() }
         row.tap()
         app.buttons["Words"].firstMatch.tap()
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
