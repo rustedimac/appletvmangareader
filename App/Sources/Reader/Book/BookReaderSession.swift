@@ -170,10 +170,8 @@ final class BookReaderSession {
     @ObservationIgnored var readAloudToken = 0
     @ObservationIgnored var readAloudSection: Int?
     private enum WebLoad { case section(BookWebSection), noDocument, failed }
-    #endif
-    /// The text on the web page in view, for VoiceOver (iPhone and iPad).
-    private(set) var webPageText = ""
-    #if os(iOS)
+    /// The text blocks on the WebKit page in view, for VoiceOver.
+    private(set) var webBlocks: [BookWebBlock] = []
     /// The pictures on the WebKit page in view (picture zoom, VoiceOver's
     /// "View picture" actions); empty until the page has been measured.
     private(set) var webPictures: [BookWebPicture] = []
@@ -1094,7 +1092,7 @@ extension BookReaderSession {
         webRelayout = nil
         for page in webStage.subviews.compactMap({ $0 as? WKWebView }) { BookWebPool.shared.give(page) }
         usesWeb = nil
-        webPageText = ""
+        webBlocks = []
         webPictures = []
         webLinks = []
     }
@@ -1240,9 +1238,9 @@ extension BookReaderSession {
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
-            let text = await web.show(page: page)
+            await web.show(page: page)
             guard let self, token == self.webShowToken else { return }
-            self.webPageText = text
+            self.webBlocks = web.blocks
             self.webPictures = web.pictures
             self.webLinks = web.links
             BookOpenTiming.shown(engine: "webkit")

@@ -1,0 +1,80 @@
+import XCTest
+
+/// BOK-26 on iPhone and iPad: VoiceOver in the WebKit book reader
+/// (App/Sources-iOS/BookWeb/BookWebAccessibility.swift). The page reads as
+/// its own blocks of text in the book's order (the chapter title a
+/// heading), each link right after the paragraph it sits in; the bars and
+/// Reader Options pass Xcode's accessibility audit in Light and Dark, both
+/// orientations. The book is the demo Alice with `-readerBookNotes` (a "*"
+/// note reference and a link to Chapter III on the first page).
+/// XCUITest can't do VoiceOver's three-finger swipe, Read All or the magic
+/// tap: those are checked by hand (BOK-26 in docs/TESTING_GUIDE.md).
+final class BookVoiceOverUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+        super.tearDown()
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    private var page: XCUIElement { element("book.page") }
+
+    private func launch(_ appearance: String) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookNotes",
+                               "-uiTestingAppearance", appearance]
+        app.launch()
+        XCTAssertTrue(element("book.block.0").waitForExistence(slow: 15), "The page has no text:\n\(app.debugDescription)")
+    }
+
+    func testPageReadsInBlocksInTheBooksOrder() {
+        launch("light")
+        // The note reference's paragraph, its two links, then the title.
+        let order = page.children(matching: .any).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(Array(order.prefix(4)), ["book.block.0", "book.link.0", "book.link.1", "book.block.1"],
+                       "Reading order: \(order)")
+        XCTAssertEqual(element("book.block.0").label, "* To the Caucus-Race")
+        XCTAssertEqual(element("book.block.1").label, "Chapter I. Down the Rabbit-Hole")
+        XCTAssertEqual(element("book.link.0").elementType, .link)
+    }
+
+    func testReaderPassesTheAccessibilityAuditInLightAndDark() throws {
+        for appearance in ["light", "dark"] {
+            launch(appearance)
+            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                XCUIDevice.shared.orientation = orientation
+                XCTAssertTrue(element("book.block.0").waitForExistence(slow: 10), "No text after turning to \(orientation.rawValue)")
+                XCTAssertTrue(element("book.bar").waitForExistence(slow: 5), "The bars aren't up")
+                try audit("page, \(appearance), \(orientation.rawValue)")
+                let options = element("reader.chrome.options")
+                options.tap()
+                XCTAssertTrue(element("book.menu").waitForExistence(slow: 5), "Reader Options didn't open")
+                try audit("options, \(appearance), \(orientation.rawValue)")
+                options.tap()
+                XCTAssertTrue(element("book.menu").waitForNonExistence(timeout: 5 * ciSlow), "Reader Options didn't close")
+            }
+            XCUIDevice.shared.orientation = .portrait
+            app.terminate()
+        }
+    }
+
+    /// Element descriptions, traits, hit regions, clipped text and Dynamic
+    /// Type; not contrast, which the page themes set on purpose. Links in
+    /// running text are as small as the words: VoiceOver reaches them by
+    /// the rotor, not by size.
+    private func audit(_ name: String) throws {
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion,
+                                                .textClipped, .dynamicType]) { issue in
+            let id = issue.element?.identifier ?? ""
+            let known = issue.auditType == .hitRegion && id.hasPrefix("book.link.")
+            if !known { print("audit (\(name)): \(issue.auditType) \(id) \(issue.compactDescription)") }
+            return known
+        }
+    }
+}

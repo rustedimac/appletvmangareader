@@ -13,4 +13,5 @@ OnDeckZoomUITests
 BrowseBarUITests
 BookPictureZoomUITests
 BookLinksUITests
+BookVoiceOverUITests
 MultiSelectUITests

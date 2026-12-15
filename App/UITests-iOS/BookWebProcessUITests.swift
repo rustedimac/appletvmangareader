@@ -29,15 +29,17 @@ final class BookWebProcessUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookLong", "-bookWebKillInBackground"]
         app.launch()
         let page = element("book.page")
+        // The page's first block of text, as VoiceOver reads it.
+        let first = element("book.block.0")
         XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
-        wait(page, "label != ''")
+        wait(first, "label != ''")
         // Move a few pages in, so the place in the section is checked too.
         for _ in 0..<6 where (page.value as? String) != "1.3" {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
             Thread.sleep(forTimeInterval: 0.6)
         }
         let value = page.value as? String
-        let text = page.label
+        let text = first.label
         XCTAssertFalse(text.isEmpty, "No page text before the background")
 
         XCUIDevice.shared.press(.home)
@@ -46,9 +48,9 @@ final class BookWebProcessUITests: XCTestCase {
 
         // A new page process starts first: seconds on a busy test Mac.
         XCTAssertTrue(page.waitForExistence(slow: 30), "The page didn't come back:\n\(app.debugDescription)")
-        wait(page, "label != ''", timeout: 15)
+        wait(first, "label != ''", timeout: 15)
         XCTAssertEqual(page.value as? String, value, "The page moved after its process ended")
-        XCTAssertEqual(page.label, text, "A different page came back after its process ended")
+        XCTAssertEqual(first.label, text, "A different page came back after its process ended")
     }
 
     func testBookOpensNativelyWithoutWebRules() {
@@ -62,8 +64,10 @@ final class BookWebProcessUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-bookWebRulesMissing", "-turnTimingLog", log]
         app.launch()
         let page = element("book.page")
+        // The page's first block of text, as VoiceOver reads it.
+        let first = element("book.block.0")
         XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
-        wait(page, "label != ''")
+        wait(first, "label != ''")
         let text = (try? String(contentsOfFile: log, encoding: .utf8)) ?? ""
         XCTAssertTrue(text.contains("book-open engine=native"), "The book didn't open natively:\n\(text)")
         XCTAssertFalse(text.contains("engine=webkit"), "The book opened in WebKit without the rules:\n\(text)")

@@ -43,6 +43,7 @@ final class BookPictureZoomUITests: XCTestCase {
         wait(page, "value BEGINSWITH '3.'")
         wait(element("book.imagesPanel"), "exists == false")
         XCTAssertTrue(picture.waitForExistence(slow: 10), "The plate isn't listed on its page:\n\(app.debugDescription)")
+        XCTAssertEqual(picture.elementType, .image, "VoiceOver doesn't read it as a picture")
     }
 
     private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 8,
