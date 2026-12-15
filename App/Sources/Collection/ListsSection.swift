@@ -98,7 +98,7 @@ struct ListsSection: View {
         } label: {
             HStack(spacing: Space.m) {
                 ListCover(series: cover, smart: list.isSmart)
-                Text(list.name)
+                SmartListName(name: list.name, smart: list.isSmart)
                     .fullTextOnFocus(ListRowMetrics.nameLines)
                     .layoutPriority(1)
                 Spacer(minLength: Space.s)
@@ -114,7 +114,7 @@ struct ListsSection: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("lists.list.\(list.name)")
-        .accessibilityLabel(list.name)
+        .accessibilityLabel(list.isSmart ? "\(list.name), smart list" : list.name)
         .accessibilityValue(count == 1 ? "1 series" : "\(count) series")
         .contextMenu {
             // The whole name, which the row can cut.
@@ -149,6 +149,25 @@ enum ListRowMetrics {
     #else
     static let nameLines = 2
     #endif
+}
+
+/// A list's name, and after a smart list's the smart list symbol (the one
+/// on New Smart List) in the secondary colour, on the name's last line, so
+/// a smart list reads as one wherever its name shows (John, 2026-12-15).
+/// VoiceOver hears the name alone; the row says "smart list".
+struct SmartListName: View {
+    let name: String
+    let smart: Bool
+
+    var body: some View {
+        if smart {
+            Text("\(name) \(Text(Image(panelName: "line.3.horizontal.decrease")).foregroundStyle(.secondary))")
+                .accessibilityLabel(name)
+                .accessibilityValue("Smart list")
+        } else {
+            Text(name)
+        }
+    }
 }
 
 /// The small cover that stands for a list: the first series the profile
@@ -218,7 +237,7 @@ struct ListPage: View {
         // Newly Updated and Newly Added need fresh server dates.
         .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
         .fullScreenCover(item: $starting) { request in
-            PlayReaderView(series: request.series)
+            PlayReaderView(series: request.series, queue: request.queue)
                 // Dark like the reader it opens; black, because tvOS gives
                 // a full-screen cover no background of its own.
                 .background(Color.black.ignoresSafeArea())
@@ -263,10 +282,13 @@ struct ListPage: View {
     /// Start Reading: the first series in the list's sort, at the chapter
     /// its Continue button would open, like a playlist's Play.
     @ViewBuilder private var startRow: some View {
-        if let first = model.listStartSeries(id) {
+        if let queue = model.listPlayQueue(id) {
+            let first = queue.first
             ActionRow {
                 Button {
-                    starting = PlayRequest(series: first)
+                    // The order as it is now, kept for the whole session.
+                    let now = model.listPlayQueue(id) ?? queue
+                    starting = PlayRequest(series: now.first, queue: now)
                 } label: {
                     Label("Start Reading", panelImage: "play.fill")
                         .actionButtonSizing()
@@ -282,7 +304,7 @@ struct ListPage: View {
         let count = model.listCount(id)
         return HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(list.name)
+                SmartListName(name: list.name, smart: list.isSmart)
                     .font(AppFont.ui(.title3, weight: .bold))
                     .fullTextWraps(2)
                     .fullTextMenu(list.name)

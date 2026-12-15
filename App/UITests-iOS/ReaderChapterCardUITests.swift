@@ -22,13 +22,15 @@ final class ReaderChapterCardUITests: XCTestCase {
 
     /// `cover`: the reader in a full-screen cover, as the app shows it, so
     /// Close Reader has somewhere to go back to.
-    private func launch(chapter: Int, page: Int, rightToLeft: Bool = false, cover: Bool = false) {
+    private func launch(chapter: Int, page: Int, rightToLeft: Bool = false, cover: Bool = false,
+                        upNext: String? = nil) {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-completionSeed", "7",
                                "-readerLayout", "single",
                                "-readerDirection", rightToLeft ? "rightToLeft" : "leftToRight",
                                "-readerStartChapter", "\(chapter)", "-readerStartPage", "\(page)"]
             + (cover ? ["-readerDemoCover"] : [])
+            + (upNext.map { ["-readerDemoUpNext", $0] } ?? [])
         app.launch()
         if cover {
             // As the chapter-open speed tests do: open the cover by hand.
@@ -174,6 +176,27 @@ final class ReaderChapterCardUITests: XCTestCase {
         expectFirstPage()
         XCTAssertTrue(element("reader.paged.pageTimer").exists || element("reader.chrome.play").label == "Pause",
                       "the timer should carry on in the next chapter")
+    }
+
+    /// A list's Start Reading: after the series' last chapter the card names
+    /// the list's next series, and turning past it opens that series at its
+    /// first chapter (John, 2026-12-15).
+    func testLastChapterInAListMovesOnToTheNextSeries() {
+        launch(chapter: 3, page: 99, upNext: "Second Series")
+        tap(left: false)
+        XCTAssertTrue(card.waitForExistence(slow: 5), "No card after the last chapter:\n\(app.debugDescription)")
+        XCTAssertEqual(element("reader.finished.title").label, "Chapter 3 finished")
+        XCTAssertEqual(element("reader.transition.target").label, "Next Series: Second Series")
+        XCTAssertFalse(element("reader.transition.none").exists)
+        XCTAssertFalse(element("reader.finished.close").exists)
+        expectCardPlacement()
+        sleep(2)
+        shot("next-series")
+        tap(left: false)
+        XCTAssertTrue(card.waitForNonExistence(timeout: 8 * ciSlow), "Turning past the card didn't open the next series")
+        expectFirstPage()
+        XCTAssertTrue(app.staticTexts["Second Series"].firstMatch.waitForExistence(slow: 5),
+                      "Not the next series:\n\(app.debugDescription)")
     }
 
     /// After the last chapter, and before the first: nothing to turn onto,

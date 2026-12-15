@@ -1739,6 +1739,8 @@ struct ChapterTransitionCard: View {
         let other = session.chapter(across: edge)
         let forwardKey = session.settings.direction == .rightToLeft ? "left" : "right"
         let backKey = session.settings.direction == .rightToLeft ? "right" : "left"
+        // After a series' last chapter in a list's Start Reading.
+        let nextSeries = edge == .end && other == nil ? session.upNextSeries : nil
         VStack(spacing: 28) {
             #if os(tvOS)
             // Apple TV: the same 。 ring and motion as the iPhone and iPad
@@ -1775,6 +1777,18 @@ struct ChapterTransitionCard: View {
                         .accessibilityIdentifier("reader.transition.release")
                 }
                 Text("Press \(edge == .end ? forwardKey : backKey) again to continue")
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+            } else if let nextSeries {
+                Text("Next Series")
+                    .font(AppFont.ui(.headline))
+                    .foregroundStyle(.secondary)
+                Text(nextSeries.title)
+                    .font(AppFont.ui(.title2))
+                    .fullTextWraps(2)
+                    .fullTextMenu(nextSeries.title)
+                    .accessibilityIdentifier("reader.transition.target")
+                Text("Press \(forwardKey) again to continue")
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             } else {

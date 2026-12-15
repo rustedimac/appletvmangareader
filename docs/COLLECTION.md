@@ -324,8 +324,19 @@ Library.
   button would (`PlayReaderView`, asking for the parental PIN first on a
   Blurred series), passing over finished series (every chapter read) unless
   the list says otherwise; when every series is finished it opens the first
-  (`AppState.readingListStart`). More > Start Reading picks Skip or Include
-  Finished Series for one list, or Use Default.
+  (`AppState.readingListStart`). A series counts as finished as its poster
+  shows it, so reading done since the list saved its counts decides
+  (`AppModel.listSeriesIsFinished`). Reading then moves through the list in
+  the order Start Reading saw (`ListPlayQueue`): after a series' last
+  chapter, the end card names the list's next series ("Next Series", with
+  the same Skip or Include choice) and turning past it, or Select on Apple
+  TV, opens that series at its Continue chapter (`ReaderUpNext`,
+  `AppState.readingListNext`); the webtoon strip's footer offers it as a
+  button. After the list's last series the card says "No more chapters".
+  More > Start Reading picks Skip or Include Finished Series for one list,
+  or Use Default.
+- A smart list's name carries the smart list symbol after it, on its row
+  and its page (`SmartListName`).
 - **Settings > Lists** (`ListsSettingsSection`, per profile): the default
   Sort and Order of lists that don't pick their own, and Start Reading Skips
   Finished Series (on unless turned off). Both sync (`readingListSort`,

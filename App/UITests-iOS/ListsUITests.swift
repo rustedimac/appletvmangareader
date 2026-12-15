@@ -45,8 +45,11 @@ final class ListsUITests: XCTestCase {
         let row = app.buttons["lists.list.Long Unread"]
         XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
         XCTAssertEqual(row.value as? String, "2 series")
+        XCTAssertEqual(row.label, "Long Unread, smart list", "The row doesn't say it's a smart list")
+        XCTAssertEqual(app.buttons["lists.list.Weekend Reads"].label, "Weekend Reads")
         row.tap()
         XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
+        XCTAssertEqual(element("list.title").value as? String, "Smart list")
         XCTAssertEqual(element("list.grid").value as? String, "4,3", "Not newest favorite first")
         XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "dateAdded")

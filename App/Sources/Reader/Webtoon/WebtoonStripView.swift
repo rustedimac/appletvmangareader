@@ -461,9 +461,13 @@ final class WebtoonBreakView: UIView {
     }
 }
 
-/// Footer after the series' last chapter.
+/// Footer after the series' last chapter: "No more chapters", or in a
+/// list's Start Reading the list's next series, which a tap (Select on
+/// Apple TV) opens.
 final class WebtoonEndView: UIView {
     private let label = UILabel()
+    private let nextButton = UIButton(type: .system)
+    private var onNext: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -471,15 +475,33 @@ final class WebtoonEndView: UIView {
         label.font = .preferredFont(forTextStyle: .title3)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
-        label.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(label)
+        nextButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        nextButton.titleLabel?.numberOfLines = 2
+        nextButton.titleLabel?.textAlignment = .center
+        nextButton.isHidden = true
+        nextButton.accessibilityIdentifier = "reader.webtoon.nextSeries"
+        nextButton.addAction(UIAction { [weak self] _ in self?.onNext?() }, for: .primaryActionTriggered)
+        let stack = UIStackView(arrangedSubviews: [label, nextButton])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 12
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
         NSLayoutConstraint.activate([
-            label.centerXAnchor.constraint(equalTo: centerXAnchor),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stack.centerXAnchor.constraint(equalTo: centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 20),
         ])
-        isAccessibilityElement = true
-        accessibilityIdentifier = "reader.webtoon.end"
-        accessibilityLabel = "No more chapters"
+        label.isAccessibilityElement = true
+        label.accessibilityIdentifier = "reader.webtoon.end"
+    }
+
+    /// `nextSeries`: the list's next series, nil when there is none.
+    func configure(nextSeries: String?, onNext: (() -> Void)?) {
+        self.onNext = onNext
+        label.text = nextSeries == nil ? "No more chapters" : "Series finished"
+        nextButton.setTitle(nextSeries.map { "Next Series: \($0)" }, for: .normal)
+        nextButton.isHidden = nextSeries == nil
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }

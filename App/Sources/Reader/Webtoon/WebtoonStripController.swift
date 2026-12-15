@@ -455,6 +455,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                     endView = v
                     return v
                 }()
+                view.configure(nextSeries: session.upNextSeries?.title) { [weak self] in
+                    self?.session.openUpNext()
+                }
                 view.frame = CGRect(x: 0, y: points(item.y), width: viewport.width, height: points(item.height))
             }
         }
