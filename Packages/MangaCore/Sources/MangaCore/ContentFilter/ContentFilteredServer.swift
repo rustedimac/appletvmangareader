@@ -263,6 +263,9 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     public func authorize(_ request: URLRequest) -> URLRequest { base.authorize(request) }
 
     public func contentFacets() async throws -> ContentFacets { try await base.contentFacets() }
+    public func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? {
+        await base.readingStyle(for: series)
+    }
     /// The base list, less anyone whose every series is Hidden: the
     /// writers of hidden series are looked up and kept only if a search
     /// for them finds a series this profile sees. The dropped names are
