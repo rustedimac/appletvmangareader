@@ -44,11 +44,13 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .formStyle(.grouped)
             .formRowTrailingLine()
             .iPadReadingFormColumn()
+            // Before the title mode: an identifier set after it also
+            // renamed the tab root's VoiceOver heading overlay.
+            .accessibilityIdentifier("settingsPage.form")
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
             // iPad: the title sits on the reading column's edge.
             .onIPadReadingColumn()
-            .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
     }
