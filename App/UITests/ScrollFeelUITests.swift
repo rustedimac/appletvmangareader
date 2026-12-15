@@ -41,7 +41,9 @@ final class ScrollFeelUITests: XCTestCase {
             remote.press(focused.frame.midX < tab.frame.midX ? .right : .left)
             Thread.sleep(forTimeInterval: 0.35)
         }
-        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 15), "No poster.1:\n\(app.debugDescription)")
+        // Any poster: a sort other than by title starts elsewhere than poster.1.
+        let firstPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(firstPoster.waitForExistence(timeout: 15), "No posters:\n\(app.debugDescription)")
         let anyPoster = app.buttons.matching(NSPredicate(format: "hasFocus == true AND identifier BEGINSWITH 'poster.'")).firstMatch
         for _ in 0..<6 where !anyPoster.exists {
             remote.press(.down)
@@ -183,8 +185,12 @@ final class ScrollFeelUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         remote.press(.up, forDuration: 2)
         Thread.sleep(forTimeInterval: 1.5)
+        // The meter plate carries the report as its value; the strip's value
+        // repeats it after "meter: " where the platform exposes it.
+        let plate = app.descendants(matching: .any)["reader.frameMeter"]
         let value = strip.value as? String ?? ""
-        let report = value.range(of: "meter: ").map { String(value[$0.upperBound...]) } ?? ""
+        let report = (plate.exists ? plate.value as? String : nil).flatMap { $0.isEmpty ? nil : $0 }
+            ?? value.range(of: "meter: ").map { String(value[$0.upperBound...]) } ?? ""
         print("FRAME METER (tv remote): \(report)")
         let attachment = XCTAttachment(string: report)
         attachment.name = "Frame meter, remote"
@@ -192,6 +198,6 @@ final class ScrollFeelUITests: XCTestCase {
         add(attachment)
         let frames = report.split(separator: " ").first { $0.hasPrefix("frames=") }
             .flatMap { Int($0.dropFirst("frames=".count)) } ?? 0
-        XCTAssertGreaterThan(frames, 30, "The meter measured nothing: \(report)")
+        XCTAssertGreaterThan(frames, 30, "The meter measured nothing: \(report)\n\(app.debugDescription)")
     }
 }
