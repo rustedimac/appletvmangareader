@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: DesignLayoutUITests/testReader BookmarksUITests/testStatsGoalsShowWhenSet PagedReaderUITests/testFinishedCardsShowTheRing
+Commit: dd0c6ece5f598b7cec6f7aa7afd7116235f4ce1e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49529041523
+Tests passed: yes
