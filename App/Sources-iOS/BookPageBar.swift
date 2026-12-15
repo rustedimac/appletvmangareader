@@ -196,6 +196,9 @@ struct BookBarPanel: View {
             case .search:
                 BookSearchPanel(session: session, onHeaderDrag: { drag = max(0, $0) },
                                 onHeaderDragEnd: { end($0, predicted: $1) })
+            case .marks:
+                BookMarksList(session: session, onHeaderDrag: { drag = max(0, $0) },
+                              onHeaderDragEnd: { end($0, predicted: $1) })
             }
         }
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
@@ -203,7 +206,8 @@ struct BookBarPanel: View {
         .offset(y: drag)
         .accessibilityAction(.escape) { session.panel = nil }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(panel == .chapters ? "book.chaptersPanel" : panel == .images ? "book.imagesPanel" : "book.searchPanel")
+        .accessibilityIdentifier(panel == .chapters ? "book.chaptersPanel" : panel == .images ? "book.imagesPanel"
+                                     : panel == .search ? "book.searchPanel" : "book.marksPanel")
     }
 
     private var dismissDrag: some Gesture {
@@ -285,6 +289,14 @@ private struct BookChaptersList: View {
                 }
                 .accessibilityLabel("Search in Book")
                 .accessibilityIdentifier("book.chapters.search")
+                Button { session.panel = .marks } label: {
+                    Image(panelName: "bookmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Bookmarks and Highlights")
+                .accessibilityIdentifier("book.chapters.marks")
                 if session.hasChapterNav {
                     arrow(forward: false)
                     arrow(forward: true)

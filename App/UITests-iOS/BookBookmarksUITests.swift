@@ -63,4 +63,31 @@ final class BookBookmarksUITests: XCTestCase {
         bookmark.tap()
         wait(bookmark, "label == 'Bookmark This Page'")
     }
+
+    /// BOK-28: the Chapters panel's bookmark button lists the book's
+    /// bookmarks and highlights; a row opens its page.
+    func testListOpensABookmark() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
+        app.launch()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '1.2'")
+        let bookmark = element("reader.chrome.bookmark")
+        XCTAssertTrue(bookmark.waitForExistence(slow: 10))
+        bookmark.tap()
+        wait(bookmark, "label == 'Remove Bookmark'")
+        page.swipeRight()
+        wait(page, "value BEGINSWITH '1.1'")
+
+        element("book.bar.chapters").tap()
+        element("book.chapters.marks").tap()
+        XCTAssertTrue(element("book.marksPanel").waitForExistence(slow: 5), "The list didn't open")
+        wait(element("book.marks.label"), "label == '1 bookmark · 0 highlights'")
+        element("book.marks.0").tap()
+        wait(page, "value BEGINSWITH '1.2'")
+        wait(element("book.marksPanel"), "exists == false")
+        wait(bookmark, "label == 'Remove Bookmark'")
+    }
 }

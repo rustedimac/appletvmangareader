@@ -80,7 +80,7 @@ final class BookReaderSession {
     var positionLineCovered = false
 
     /// iPhone/iPad: the panel open above the bottom bar (`BookPageBar`).
-    enum Panel: Equatable { case chapters, images, search }
+    enum Panel: Equatable { case chapters, images, search, marks }
     var panel: Panel? {
         didSet {
             if panel == .images { loadGallery() }
@@ -1322,6 +1322,20 @@ extension BookReaderSession {
             for bookmark in existing { model.removeBookmark(bookmark) }
         }
         Haptics.stateChanged()
+    }
+
+    /// Opens the page holding a place in the text (a bookmark or a
+    /// highlight from the list).
+    func jump(to place: BookTextPlace) async {
+        dwell.reset()
+        guard loadState == .loaded, await ensureLayout(place.section),
+              let web = layouts[place.section] as? BookWebSection,
+              let page = await web.page(forTextOffset: place.offset) else { return }
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: place.section, page: page)
+        scheduleSave()
+        prefetchNeighbors()
     }
 
     /// The page's first words, cut at a word under 40 characters.
