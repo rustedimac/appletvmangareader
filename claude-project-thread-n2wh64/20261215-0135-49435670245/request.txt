@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: MultiSelectUITests/testSelectAllThenAddToList
+Commit: 3fc6fb0b1abd23e8edc20f00b8b77d5a81cea098
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49435670245
+Tests passed: yes
