@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ReaderControlsUITests/testTheWholeLegendCanBeReached
+Commit: 41309e4169e8c395394f9250640e1d33ba66aa39
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49497352632
+Tests passed: yes
