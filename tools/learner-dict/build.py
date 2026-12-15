@@ -333,6 +333,14 @@ KRDICT_PIVOT_LICENCE = ("CC BY-SA 2.0 KR. 한국어기초사전 (Basic Korean Di
                         "matched to each JMdict entry (via Korean).")
 
 
+KRDICT_TAG_RE = re.compile(r"<[^<>]{0,20}>")
+
+
+def krdict_text(value):
+    """KRDict text without its stray markup: "&apos;" → "'", "<BR/>" → " "."""
+    return " ".join(html.unescape(KRDICT_TAG_RE.sub(" ", value or "")).split())
+
+
 def parse_krdict(path):
     """KRDict's words (lexicalUnit 단어) as plain dicts: id, word, homonym,
     part of speech, level, origin, pronunciation, forms, and senses with
@@ -357,13 +365,13 @@ def parse_krdict(path):
                 item = feats(equivalent)
                 code = KRDICT_LANGS.get(item.get("language", ""))
                 if code and code not in equivalents:
-                    equivalents[code] = (item.get("lemma", ""), item.get("definition", ""))
+                    equivalents[code] = (krdict_text(item.get("lemma")), krdict_text(item.get("definition")))
             examples = []
             for example in nodes(sense.get("SenseExample")):
                 item = feats(example)
                 if item.get("type") in ("구", "문장") and item.get("example"):
-                    examples.append(item["example"])
-            senses.append({"d": feats(sense).get("definition", ""), "x": examples, "eq": equivalents})
+                    examples.append(krdict_text(item["example"]))
+            senses.append({"d": krdict_text(feats(sense).get("definition")), "x": examples, "eq": equivalents})
         try:
             homonym = int(info.get("homonym_number") or 0)
         except ValueError:
@@ -482,12 +490,12 @@ def build_krdict(args, version, words, matches):
                     continue
                 by_word[word] = {"p": [], "g": [word]}
                 senses.append(by_word[word])
-            notes = by_word[word].setdefault("i", [])
+            notes = by_word[word].setdefault("e", [])
             if definition and definition not in notes:
                 notes.append(definition)
         for item in senses:
-            if not item.get("i"):
-                item.pop("i", None)
+            if not item.get("e"):
+                item.pop("e", None)
         db.execute("INSERT INTO gloss VALUES (?,?)", (entry, dumps(senses)))
     count = len(found)
     db.executemany("INSERT INTO meta VALUES (?,?)", {
@@ -589,7 +597,7 @@ def build_pivot(args, version, words, matches):
                 seen.update(glosses)
                 item = {"p": [], "g": glosses, "v": words[w]["word"]}
                 if definition:
-                    item["i"] = [definition]
+                    item["e"] = [definition]
                 senses.append(item)
                 if len(senses) == KRDICT_MAX_SENSES:
                     break

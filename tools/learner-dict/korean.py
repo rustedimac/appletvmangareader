@@ -57,7 +57,7 @@ def lemmas(text):
     if not text or (text[0] in "(（" and text[-1] in ")）"):
         return []
     out = []
-    for item in text.replace("；", ";").replace("，", ",").replace("、", ",").split(";"):
+    for item in text.replace("；", ";").replace("，", ",").replace("、", ",").replace("،", ",").split(";"):
         out.extend(part.strip() for part in item.split(",") if part.strip())
     return out
 
