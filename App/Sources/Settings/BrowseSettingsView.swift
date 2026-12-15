@@ -3,7 +3,7 @@ import MangaCore
 
 /// "Customize Home": the order of Home rows, which are shown, whether
 /// Continue Reading is posters or cards, whether server rows are merged, where posters name their server, the poster
-/// size for grids, and what posters show under the title. Opened from the
+/// size (Normal or Large), and what posters show under the title. Opened from the
 /// bottom of Home and from Settings.
 struct BrowseSettingsView: View {
     @Environment(AppModel.self) private var model
@@ -77,7 +77,7 @@ struct BrowseSettingsView: View {
             } footer: {
                 SettingsFooter(layout.serverRows == .merged
                      ? "Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first."
-                     : "Continue Reading, Recently Updated and Newly Added get a row for each server.")
+                     : "Recently Updated and Newly Added get a row for each server. Continue Reading stays one row with every server's series.")
             }
 
             Section {
@@ -85,16 +85,18 @@ struct BrowseSettingsView: View {
                                options: PosterServerLabel.allCases) { $0.title }
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.allCases) { $0.title }
+                               options: GridDensity.posterSizes) { $0.sizeTitle }
                     .accessibilityIdentifier("browse.density")
                 Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
                     .accessibilityIdentifier("browse.showsPercent")
                 Toggle("Show Author", isOn: binding(\.showsAuthor))
                     .accessibilityIdentifier("browse.showsAuthor")
+                Toggle("Show Favorite Mark", isOn: binding(\.showsFavoriteMark))
+                    .accessibilityIdentifier("browse.showsFavoriteMark")
             } header: {
                 SettingsHeader("Posters")
             } footer: {
-                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
+                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection. Show Favorite Mark puts a heart in the top left corner of your favorites' posters.")
             }
 
             Section {
@@ -123,10 +125,22 @@ struct BrowseSettingsView: View {
                 .disabled(overrides == 0)
                 .accessibilityIdentifier("browse.bookmarksSection.reset")
                 .accessibilityValue(overrides == 0 ? "" : "\(overrides) series")
+                Toggle("Group by Volume", isOn: Binding(
+                    get: { model.browsePreferences.groupsByVolume },
+                    set: { value in model.updateBrowse { $0.groupsByVolume = value } }))
+                    .accessibilityIdentifier("browse.groupByVolume")
+                let grouping = model.browsePreferences.seriesGroupsByVolume.count
+                Button("Reset Series Grouping") {
+                    model.updateBrowse { $0.seriesGroupsByVolume = [:] }
+                }
+                .disabled(grouping == 0)
+                .accessibilityIdentifier("browse.groupByVolume.reset")
+                .accessibilityValue(grouping == 0 ? "" : "\(grouping) series")
+                chapterLayoutRows
             } header: {
                 SettingsHeader("Series Pages")
             } footer: {
-                SettingsFooter(Self.releasesFootnote + " Bookmarks sets whether a series page shows its bookmarks or only the Bookmarks header. Tap the header on a series page to change it for that series; Reset Series Bookmarks puts every series back on it.")
+                SettingsFooter(Self.releasesFootnote + " Bookmarks sets whether a series page shows its bookmarks or only the Bookmarks header. Tap the header on a series page to change it for that series; Reset Series Bookmarks puts every series back on it. " + Self.volumesFootnote + " " + Self.chapterLayoutFootnote)
             }
 
             Section {
@@ -194,7 +208,7 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("homeLayout.serverRows")
                 PanelFootnote(layout.serverRows == .merged
                               ? "Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first."
-                              : "Continue Reading, Recently Updated and Newly Added get a row for each server.")
+                              : "Recently Updated and Newly Added get a row for each server. Continue Reading stays one row with every server's series.")
 
                 Text("Posters")
                     .sectionLabelStyle()
@@ -204,9 +218,8 @@ struct BrowseSettingsView: View {
                                footnote: "Shows which server a series is from in rows and grids that mix servers.") { $0.title }
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.allCases, systemImage: "square.grid.3x2",
-                               footnote: Platform.isTV ? "List shows rows with a small cover, in Library and Favorites."
-                                                     : "List fits more series on screen.") { $0.title }
+                               options: GridDensity.posterSizes, systemImage: "square.grid.3x2",
+                               footnote: "Large posters show more of each cover. A library's Sort & View can show it as a list.") { $0.sizeTitle }
                     .accessibilityIdentifier("browse.density")
                 let showsPercent = model.browsePreferences.showsProgressPercent
                 PanelValueRow(title: "Show Percentage Read", isOn: showsPercent) {
@@ -217,7 +230,11 @@ struct BrowseSettingsView: View {
                     model.updateBrowse { $0.showsAuthor.toggle() }
                 }
                 .accessibilityIdentifier("browse.showsAuthor")
-                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
+                PanelValueRow(title: "Show Favorite Mark", isOn: model.browsePreferences.showsFavoriteMark) {
+                    model.updateBrowse { $0.showsFavoriteMark.toggle() }
+                }
+                .accessibilityIdentifier("browse.showsFavoriteMark")
+                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear; See All on a Home row also has a switch for a list. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection. Show Favorite Mark puts a heart in the top left corner of your favorites' posters.")
 
                 Text("Series Pages")
                     .sectionLabelStyle()
@@ -232,6 +249,18 @@ struct BrowseSettingsView: View {
                 .disabled(model.seriesReleaseChoiceCount == 0)
                 .accessibilityIdentifier("browse.releases.reset")
                 PanelFootnote(Self.releasesFootnote)
+                PanelValueRow(title: "Group by Volume", isOn: model.browsePreferences.groupsByVolume) {
+                    model.updateBrowse { $0.groupsByVolume.toggle() }
+                }
+                .accessibilityIdentifier("browse.groupByVolume")
+                Button("Reset Series Grouping") {
+                    model.updateBrowse { $0.seriesGroupsByVolume = [:] }
+                }
+                .disabled(model.browsePreferences.seriesGroupsByVolume.isEmpty)
+                .accessibilityIdentifier("browse.groupByVolume.reset")
+                PanelFootnote(Self.volumesFootnote)
+                chapterLayoutRows
+                PanelFootnote(Self.chapterLayoutFootnote)
 
                 Text("Libraries")
                     .sectionLabelStyle()
@@ -256,6 +285,28 @@ struct BrowseSettingsView: View {
 
     /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
     static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Release Gaps reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
+
+    /// Chapter Layout and its reset (`ChapterGrid`), in Series Pages.
+    @ViewBuilder private var chapterLayoutRows: some View {
+        SettingsPicker("Chapter Layout", selection: Binding(
+            get: { model.browsePreferences.chapterLayout },
+            set: { value in model.updateBrowse { $0.setChapterLayoutDefault(value) } }),
+                       options: [HomeGridLayout.list, .grid], systemImage: "square.grid.2x2") { $0.title }
+            .accessibilityIdentifier("browse.chapterLayout")
+        let layouts = model.browsePreferences.seriesChapterLayout.count
+        Button("Reset Series Chapter Layouts") {
+            model.updateBrowse { $0.seriesChapterLayout = [:] }
+        }
+        .disabled(layouts == 0)
+        .accessibilityIdentifier("browse.chapterLayout.reset")
+        .accessibilityValue(layouts == 0 ? "" : "\(layouts) series")
+    }
+
+    /// Under Chapter Layout.
+    static let chapterLayoutFootnote = "Chapter Layout shows a series' chapters as rows or as a grid of their covers. Switch it for one series with the button on its Chapters line; Reset Series Chapter Layouts puts every series back on this setting."
+
+    /// Under the Series Pages settings (`VolumeSections`).
+    static let volumesFootnote = "Group by Volume lists a series' chapters under their volumes when its files say which volume each chapter is in. Change it for one series in its \u{2026} menu; Reset Series Grouping puts every series back on this setting."
 
     /// Under Continue Reading (`ContinueReadingStyle`).
     static var continueStyleFootnote: String {

@@ -1,0 +1,51 @@
+import Foundation
+
+/// Features that ask a gate before they show. Every build answers the
+/// gate with `AlwaysUnlocked`, so every feature here is available to
+/// everyone; `AlwaysLocked` exists only so UI tests can see the locked state.
+public enum GatedFeature: String, CaseIterable, Sendable {
+    /// Look Up's Share Panel: a crop of the page around a bubble, on a card.
+    case sharePanel
+    /// Collection > Stats, Reading Patterns: weekdays, time of day,
+    /// sittings and pace.
+    case statsPatterns
+    /// Camera Look Up: Look Up on a photo of a printed page.
+    case cameraLookUp
+    /// Making and editing smart lists (New Smart List, Edit Rules). Smart
+    /// lists already made stay readable either way; plain lists aren't gated.
+    case smartLists
+}
+
+/// Answers whether a gated feature can be used. Views get it from their
+/// environment and never decide access themselves.
+public protocol FeatureAccess: Sendable {
+    func isUnlocked(_ feature: GatedFeature) -> Bool
+}
+
+/// Every feature unlocked: the access every build uses.
+public struct AlwaysUnlocked: FeatureAccess {
+    public init() {}
+    public func isUnlocked(_ feature: GatedFeature) -> Bool { true }
+}
+
+/// Every feature locked. Only for UI tests (`-featureGate locked`), so the
+/// locked state can be seen and checked.
+public struct AlwaysLocked: FeatureAccess {
+    public init() {}
+    public func isUnlocked(_ feature: GatedFeature) -> Bool { false }
+}
+
+public enum FeatureAccessChoice {
+    /// What a locked feature shows in its place: one quiet line, no button.
+    public static let lockedLabel = "Not available"
+
+    /// The access a build uses: always unlocked, unless a UI test passes
+    /// `-featureGate locked`.
+    public static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> any FeatureAccess {
+        if let flag = arguments.firstIndex(of: "-featureGate"), arguments.indices.contains(flag + 1),
+           arguments[flag + 1] == "locked" {
+            return AlwaysLocked()
+        }
+        return AlwaysUnlocked()
+    }
+}

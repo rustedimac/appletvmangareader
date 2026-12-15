@@ -92,12 +92,15 @@ struct StatsFacets: View {
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {
                     ForEach(rows) { row in
-                        StatsFacetRow(row: row, share: longest > 0 ? row.reading.seconds / longest : 0)
+                        StatsBarRow(name: row.name, seconds: row.reading.seconds,
+                                    share: longest > 0 ? row.reading.seconds / longest : 0,
+                                    spokenDetail: row.series == 1 ? "1 series" : "\(row.series) series",
+                                    identifier: "stats.facet.\(row.id)")
                     }
                 }
                 .padding(StatsMetrics.tilePadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.card))
+                .cardBackground()
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .contain)
@@ -106,21 +109,26 @@ struct StatsFacets: View {
     }
 }
 
-/// One genre or tag: its name and time on a line, its bar under them.
-private struct StatsFacetRow: View {
-    let row: FacetReading
+/// One bar of a Stats list (a genre, a tag, a weekday, a part of the day):
+/// its name and time on a line, its bar under them.
+struct StatsBarRow: View {
+    let name: String
+    let seconds: Double
     /// Its time against the list's longest, 0...1.
     let share: Double
+    /// Said after the time by VoiceOver, if anything.
+    var spokenDetail: String?
+    let identifier: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                Text(row.name)
+                Text(name)
                     .font(.body)
                     .fullTextWraps(1)
-                    .fullTextMenu(row.name)
+                    .fullTextMenu(name)
                 Spacer(minLength: Space.s)
-                Text(StatsSection.duration(row.reading.seconds))
+                Text(StatsSection.duration(seconds))
                     .font(.callout)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -134,13 +142,13 @@ private struct StatsFacetRow: View {
                     GeometryReader { proxy in
                         Capsule()
                             .fill(.tint)
-                            .frame(width: max(proxy.size.width * share, StatsMetrics.facetBarHeight))
+                            .frame(width: share > 0 ? max(proxy.size.width * share, StatsMetrics.facetBarHeight) : 0)
                     }
                 }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.name)
-        .accessibilityValue("\(StatsSection.spokenDuration(row.reading.seconds)), \(row.series == 1 ? "1 series" : "\(row.series) series")")
-        .accessibilityIdentifier("stats.facet.\(row.id)")
+        .accessibilityLabel(name)
+        .accessibilityValue([StatsSection.spokenDuration(seconds), spokenDetail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityIdentifier(identifier)
     }
 }

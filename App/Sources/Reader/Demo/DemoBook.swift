@@ -11,7 +11,8 @@ import MangaCore
 /// `-readerBookJapanese` swaps Part One's text for the opening of Natsume
 /// Sōseki's "I Am a Cat" (吾輩は猫である, 1905, public domain; text as on
 /// Aozora Bunko), with no declared language, for the fonts-per-language
-/// checks (the reader tells it's Japanese from the text).
+/// checks (the reader tells it's Japanese from the text). It declares
+/// right-to-left pages, for Book Direction's Automatic.
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -93,7 +94,7 @@ struct DemoBookServer: MangaServer, BookProviding {
             BookTOCEntry(title: "The Pool of Tears", section: 1, anchor: "ch2",
                          children: [BookTOCEntry(title: "Nine Feet High", section: 1, anchor: "tears")]),
             BookTOCEntry(title: "A Caucus-Race", section: 2, anchor: "ch3"),
-        ])
+        ], pageProgression: Self.japanese ? .rightToLeft : nil)
     }
 
     static var isLong: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookLong") }

@@ -274,6 +274,14 @@ final class BookmarksUITests: XCTestCase {
     /// Most Read to the calendar's days, past Genres and Tags; a day opens
     /// what was read on it, each title opening its series. -demoHistory
     /// reads series 1 and then 2 today.
+    /// With the feature gate locked (only a test can lock it), Reading
+    /// Patterns isn't drawn and the rest of Stats is.
+    func testStatsPatternsHideWhenLocked() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-featureGate", "locked"])
+        XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 15), "Stats didn't load")
+        XCTAssertFalse(element("stats.weekdays").exists, "Reading Patterns shows while locked")
+    }
+
     func testStatsRangeAndDayOpen() {
         launchLibrary(tab: "stats", extra: ["-demoHistory"])
         let week = element("stats.range.week")
@@ -289,6 +297,12 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("stats.facet.tag.demo").exists, "Demo isn't under Tags")
         XCTAssertLessThan(element("stats.mostRead").frame.maxY, element("stats.genres").frame.minY,
                           "Genres should be under Most Read")
+        // Reading Patterns under them: the demo reading is at 9 and 12.
+        let weekdays = element("stats.weekdays"), dayParts = element("stats.dayParts")
+        XCTAssertTrue(weekdays.exists, "No Days of the Week under Genres")
+        XCTAssertLessThan(element("stats.genres").frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
+        XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
+        XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         choose(week)
         wait(week, "isSelected == true")
 
@@ -325,6 +339,39 @@ final class BookmarksUITests: XCTestCase {
         attachScreenshot("stats-day")
         choose(first)
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "The title didn't open its series")
+    }
+
+    /// Settings > Clear History & Stats: the page opens with its range and
+    /// two switches, Clear asks first, and confirming goes back to Settings.
+    func testClearHistoryAsksFirst() {
+        launchLibrary(tab: "settings", extra: ["-demoHistory"])
+        // Straight down the form: a sideways press in the tab bar would
+        // change tabs.
+        let row = element("settings.clearHistory")
+        focus(row, .down, maxPresses: 40)
+        remote.press(.select)
+        let clear = element("clearHistory.clear")
+        XCTAssertTrue(clear.waitForExistence(timeout: 10), "Clear History & Stats didn't open")
+        XCTAssertTrue(element("clearHistory.range").exists, "No Time Range row")
+        XCTAssertTrue(element("clearHistory.history").exists, "No History List switch")
+        XCTAssertTrue(element("clearHistory.readingTime").exists, "No Reading Time switch")
+        attachScreenshot("clear-history")
+        focus(clear, .down)
+        remote.press(.select)
+        let confirm = element("clearHistory.confirm")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 8), "Clear didn't ask first")
+        attachScreenshot("clear-history-confirm")
+        // The dialog opens on Cancel; where Clear sits beside it is the
+        // system's choice, so try every side.
+        let sides: [XCUIRemote.Button] = [.right, .left, .up, .down]
+        for step in 0..<8 where !isFocused(confirm) {
+            remote.press(sides[step % sides.count])
+            Thread.sleep(forTimeInterval: 0.35)
+        }
+        XCTAssertTrue(isFocused(confirm), "Couldn't focus Clear in the dialog. Focus: \(focusedDescription())")
+        remote.press(.select)
+        wait(clear, "exists == false")
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on Settings after clearing")
     }
 
     /// With History open, coming down from the tab bar lands on the open

@@ -33,17 +33,23 @@ public struct ContentRules: Codable, Hashable, Sendable {
     /// Server id (uuidString) to the library or category ids set to Not
     /// Tracked. Empty sets aren't stored.
     public var untrackedCategories: [String: Set<String>]
+    /// Server id (uuidString) to the library or category ids marked Adult:
+    /// every series there counts as rated X18+, whatever its own rating
+    /// (or none), and none of them is ever on the Top Shelf. Empty sets
+    /// aren't stored.
+    public var adultCategories: [String: Set<String>]
 
     public init(filter: ContentFilter = .none, categoryLevels: [String: [String: ContentLevel]] = [:],
-                untrackedCategories: [String: Set<String>] = [:]) {
+                untrackedCategories: [String: Set<String>] = [:], adultCategories: [String: Set<String>] = [:]) {
         self.filter = filter
         self.categoryLevels = categoryLevels.mapValues { $0.filter { $0.value != .visible } }.filter { !$0.value.isEmpty }
         self.untrackedCategories = untrackedCategories.filter { !$0.value.isEmpty }
+        self.adultCategories = adultCategories.filter { !$0.value.isEmpty }
     }
 
     public static let none = ContentRules()
 
-    private enum CodingKeys: String, CodingKey { case filter, categoryLevels, untrackedCategories }
+    private enum CodingKeys: String, CodingKey { case filter, categoryLevels, untrackedCategories, adultCategories }
 
     /// Tolerant: an unreadable filter becomes "nothing hidden" only if
     /// it's missing; one that's there but damaged keeps what it can (see
@@ -66,6 +72,9 @@ public struct ContentRules: Codable, Hashable, Sendable {
         // Missing (saved before Not Tracked existed) or unreadable: tracked.
         let untracked: [String: [String]] = c.tolerant(.untrackedCategories) ?? [:]
         untrackedCategories = untracked.mapValues(Set.init).filter { !$0.value.isEmpty }
+        // Missing (saved before Adult existed) or unreadable: none marked.
+        let adult: [String: [String]] = c.tolerant(.adultCategories) ?? [:]
+        adultCategories = adult.mapValues(Set.init).filter { !$0.value.isEmpty }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -76,6 +85,9 @@ public struct ContentRules: Codable, Hashable, Sendable {
         }
         if !untrackedCategories.isEmpty {
             try c.encode(untrackedCategories.mapValues { $0.sorted() }, forKey: .untrackedCategories)
+        }
+        if !adultCategories.isEmpty {
+            try c.encode(adultCategories.mapValues { $0.sorted() }, forKey: .adultCategories)
         }
     }
 
@@ -101,6 +113,36 @@ public struct ContentRules: Codable, Hashable, Sendable {
     public mutating func removeServer(_ id: UUID) {
         categoryLevels[id.uuidString] = nil
         untrackedCategories[id.uuidString] = nil
+        adultCategories[id.uuidString] = nil
+    }
+
+    // MARK: Adult
+
+    /// One server's libraries or categories marked Adult.
+    public func adultCategoryIDs(server: UUID) -> Set<String> {
+        adultCategories[server.uuidString] ?? []
+    }
+
+    public func isAdult(category id: String, server: UUID) -> Bool {
+        adultCategoryIDs(server: server).contains(id)
+    }
+
+    public mutating func setAdult(_ adult: Bool, category id: String, server: UUID) {
+        var ids = adultCategoryIDs(server: server)
+        if adult { ids.insert(id) } else { ids.remove(id) }
+        adultCategories[server.uuidString] = ids.isEmpty ? nil : ids
+    }
+
+    /// `levels` for a profile whose filter is `filter`: each Adult library
+    /// or category gets the filter's age-limit level when the limit is
+    /// below X18+ (the stricter of that and its own level).
+    public func levels(server: UUID, under filter: ContentFilter) -> [String: ContentLevel] {
+        var out = levels(server: server)
+        guard filter.hidesRating(.x18Plus) else { return out }
+        for id in adultCategoryIDs(server: server) {
+            out[id] = max(out[id] ?? .visible, filter.ageLimitLevel)
+        }
+        return out
     }
 
     // MARK: Not Tracked
@@ -142,6 +184,10 @@ public struct ContentRules: Codable, Hashable, Sendable {
             // Not tracking is the stricter choice.
             for (server, ids) in rules.untrackedCategories {
                 out.untrackedCategories[server, default: []].formUnion(ids)
+            }
+            // Marking Adult is the stricter choice.
+            for (server, ids) in rules.adultCategories {
+                out.adultCategories[server, default: []].formUnion(ids)
             }
         }
         return out

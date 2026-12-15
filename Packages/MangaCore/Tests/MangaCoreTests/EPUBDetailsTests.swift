@@ -457,4 +457,23 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertTrue(html.contains(#"src="a &quot;b&quot;.jpg""#))
         XCTAssertEqual(base.path, "/books/b/EPUB/img")
     }
+
+    /// A page's pictures come only from inside the book: not from the
+    /// internet (it would learn what's being read), not from elsewhere on
+    /// the device, and not from a sibling folder whose name starts the same.
+    func testImagesStayInsideTheBook() throws {
+        write("EPUB/p1.xhtml", page("""
+        <p>Words enough to make this a text page and not a picture page.</p>
+        <img src="pic.png"/><img src="https://tracker.example/pixel.gif"/>
+        <img src="file:///etc/hosts"/><img src="../../\(folder.lastPathComponent)-other/x.png"/>
+        """))
+        let book = try package(itemrefs: [""])
+        let images = try book.section(0).blocks.compactMap { block -> URL? in
+            if case .image(let url, _) = block { return url }
+            return nil
+        }
+        XCTAssertEqual(images.map(\.lastPathComponent), ["pic.png"])
+        XCTAssertFalse(EPUBPackage.isInside(URL(fileURLWithPath: folder.path + "-other/x.png"), folder))
+        XCTAssertTrue(EPUBPackage.isInside(folder.appendingPathComponent("EPUB/pic.png"), folder))
+    }
 }

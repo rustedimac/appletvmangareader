@@ -2,27 +2,8 @@ import SwiftUI
 import MangaCore
 
 // Reading lists, collections and smart filters (Kavita), read-only.
-// Library shows a button for each kind the server supports beside its
-// libraries; it opens a grid of that kind's lists. A collection or smart
-// filter opens a series grid; a reading list opens its chapters in order.
-
-/// The Library bar buttons for a server's list kinds. Nothing for servers
-/// without any (Suwayomi, Komga, OPDS, Free Library).
-struct ServerCollectionLinks: View {
-    @Environment(AppModel.self) private var model
-    let server: ServerConfig
-
-    var body: some View {
-        ForEach(model.client(for: server).collectionSupport.kinds, id: \.self) { kind in
-            NavigationLink {
-                ServerCollectionsView(server: server, kind: kind)
-            } label: {
-                Label(kind.title, panelImage: kind.symbolName)
-            }
-            .accessibilityIdentifier("library.collections.\(kind.rawValue)")
-        }
-    }
-}
+// A grid of one kind's lists. A collection or smart filter opens a series
+// grid; a reading list opens its chapters in order.
 
 /// Every list of one kind on a server, as a grid of covers.
 struct ServerCollectionsView: View {
@@ -350,7 +331,7 @@ struct ReadingListView: View {
                         ProgressView()
                     } else if entry.isRead {
                         Image(panelName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(AppColor.successText)
                             .accessibilityHidden(true)
                     }
                 }

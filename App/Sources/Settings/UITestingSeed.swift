@@ -21,8 +21,11 @@ import MangaCore
 /// - `-uiTestingNavigationResetDelay 2`: tabs return to their top screen
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
-/// - `-posterServerLabel onCover|off`: where posters name their server.
+/// - `-posterServerLabel off`: posters don't name their server (Under
+///   Title is the default; the old `onCover` reads as Under Title).
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-demoPickUpAgain`: two demo series left 70 and 100 days ago, for
+///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
 ///   (series open in the vertical reader).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
@@ -55,6 +58,10 @@ enum UITestingSeed {
         guard isUITesting else { return nil }
         return value(after: "-uiTestingTab").flatMap(CollectionSection.init(rawValue:))
     }
+
+    /// Camera Look Up opens on the demo's code-drawn Japanese page in place
+    /// of a photo (`-cameraLookUpSample`): the simulator has no camera.
+    static var cameraLookUpSample: Bool { isUITesting && arguments.contains("-cameraLookUpSample") }
 
     static var navigationResetDelay: Duration? {
         guard isUITesting, let raw = value(after: "-uiTestingNavigationResetDelay"),

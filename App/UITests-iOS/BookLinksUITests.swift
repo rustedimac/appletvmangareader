@@ -1,6 +1,6 @@
 import XCTest
 
-/// BOK-21 on iPhone and iPad: links in the WebKit book reader
+/// BOK-22 on iPhone and iPad: links in the WebKit book reader
 /// (App/Sources-iOS/BookWeb/BookWebLink.swift). A footnote reference opens
 /// its note over the page; Go to Note and a link to another chapter open
 /// that place, and ↩ above the bar returns. The book is the demo Alice with

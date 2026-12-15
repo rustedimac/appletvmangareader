@@ -37,18 +37,22 @@ public struct BookManifest: Hashable, Sendable {
     /// The language the book declares (EPUB `dc:language`), if any. The
     /// reader picks fonts by it (`BookScript`), else by the text itself.
     public var language: String?
+    /// The way the book says its pages turn (EPUB
+    /// `page-progression-direction`), nil when it doesn't say.
+    public var pageProgression: ReadingDirection?
     /// Each section's file inside the unpacked book ("OEBPS/ch1.xhtml"),
     /// for an EPUB read from its files; empty otherwise. A link tapped on
     /// a web page names its file this way (`BookLink.tapped`).
     public var sectionPaths: [String] = []
 
     public init(title: String, sectionCount: Int, toc: [BookTOCEntry] = [], isImageOnly: Bool = false,
-                language: String? = nil) {
+                language: String? = nil, pageProgression: ReadingDirection? = nil) {
         self.title = title
         self.sectionCount = sectionCount
         self.toc = toc
         self.isImageOnly = isImageOnly
         self.language = language
+        self.pageProgression = pageProgression
     }
 }
 

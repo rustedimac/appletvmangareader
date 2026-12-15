@@ -26,6 +26,15 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
         return try await base.pages(for: chapter)
     }
 
+    /// A downloaded chapter's first page, so its tile shows offline;
+    /// otherwise the server's cover.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        if let first = offlinePages(chapter)?.first, chapter.format != .pdf, !(chapter.format?.isText ?? false) {
+            return first.url
+        }
+        return await base.chapterCoverURL(for: chapter)
+    }
+
     // MARK: Forwarded
 
     public var config: ServerConfig { base.config }
@@ -76,6 +85,7 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
     }
     public func authorize(_ request: URLRequest) -> URLRequest { base.authorize(request) }
     public func contentFacets() async throws -> ContentFacets { try await base.contentFacets() }
+    public func people() async throws -> [Person] { try await base.people() }
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         try await base.hiddenSeriesIDs(for: filter)
     }

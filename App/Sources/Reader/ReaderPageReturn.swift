@@ -150,7 +150,7 @@ struct ReaderReturnCapsule: View {
             Button(action: action) {
                 HStack(spacing: Space.xs + Space.xxs) {
                     Image(panelName: "arrow.uturn.backward")
-                        .font(TextStyle.detail.weight(.semibold))
+                        .font(TextStyle.detail(weight: .semibold))
                     Text(verbatim: text)
                         .font(TextStyle.detail.monospacedDigit().weight(.semibold))
                 }

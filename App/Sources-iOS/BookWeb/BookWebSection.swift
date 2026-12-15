@@ -83,23 +83,43 @@ final class BookWebSection: NSObject, BookPages {
     func load(_ document: BookDocument, settings: BookSettings, script: BookScript, viewport: CGSize) async throws {
         self.viewport = viewport
         webView.frame = CGRect(origin: .zero, size: viewport)
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            loaded = continuation
-            switch document.source {
-            case .file(let url, _):
-                guard let address = resources.address(of: url) else {
-                    loaded = nil
-                    continuation.resume(throwing: MangaError.notFound)
-                    return
-                }
-                navigation = webView.load(URLRequest(url: address))
-            case .html(let html, let base):
-                navigation = webView.loadHTMLString(html, baseURL: resources.address(of: base))
+        switch document.source {
+        case .file(let url, _):
+            guard let address = resources.address(of: url) else { throw MangaError.notFound }
+            resources.htmlPage = nil
+            try await open { $0.load(URLRequest(url: address)) }
+            // A chapter that isn't well-formed XHTML (a bare `&nbsp;`, an
+            // unclosed `<br>`) stops at WebKit's error box; read as HTML it
+            // shows in full, as the native renderer showed it.
+            let broken = try? await webView.callAsyncJavaScript("return !!document.querySelector('parsererror')",
+                                                               in: nil, contentWorld: .defaultClient) as? Bool
+            if broken == true {
+                resources.htmlPage = address
+                try await open { $0.load(URLRequest(url: address)) }
             }
+        case .html(let html, let base):
+            let address = resources.address(of: base)
+            try await open { $0.loadHTMLString(BookWebResources.withoutLookAheads(html), baseURL: address) }
         }
         BookOpenTiming.mark("loaded")
         await layout(settings: settings, script: script, viewport: viewport)
         BookOpenTiming.mark("measured")
+    }
+
+    /// Starts a navigation and waits for it to finish.
+    private func open(_ start: (WKWebView) -> WKNavigation?) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            loaded = continuation
+            navigation = start(webView)
+        }
+    }
+
+    /// The reader is done with this page before it finished loading: the
+    /// load ends instead of waiting for a web view that went back to the
+    /// pool (`BookWebPool.give`).
+    func cancel() {
+        loaded?.resume(throwing: CancellationError())
+        loaded = nil
     }
 
     /// Applies the reader's style for `settings` and measures the pages.
@@ -163,7 +183,7 @@ final class BookWebSection: NSObject, BookPages {
     // MARK: Page style
 
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize) -> String {
-        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.clampedColumns)
+        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
         let top = geometry.origins.first?.y ?? 0
@@ -209,7 +229,7 @@ final class BookWebSection: NSObject, BookPages {
         p, li, blockquote, dd, dt, div { line-height: inherit !important; }
         img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
                max-height: \(Int(geometry.columnSize.height * 0.96))px !important; height: auto;
-               object-fit: contain; break-inside: avoid; }
+               object-fit: contain; break-inside: avoid; filter: brightness(\(settings.pictureBrightness)); }
         svg { height: auto !important; }
         a, a:visited { color: inherit !important; text-decoration: underline; text-decoration-color: \(text)66; }
         table { border-collapse: collapse; }
@@ -272,6 +292,46 @@ final class BookWebSection: NSObject, BookPages {
     const media = body ? body.querySelector('img, svg, video, audio, image, canvas, object, math, table') : null;
     return { width: total, empty: text.length === 0 && !media, anchors: anchors, images: images,
              sample: text.slice(0, 4000) };
+    """
+
+    /// The page with the `ordinal`-th match of `query`, found the way
+    /// `BookSearch` counts (case ignored, readings in `rt` skipped).
+    func page(ofMatch query: String, ordinal: Int) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.matchScript, arguments: [
+                  "query": query, "ordinal": ordinal,
+              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int(x / Double(viewport.width)))
+    }
+
+    /// The page's text as one string (so a word split by styling is one
+    /// match, as in `BookSearch`), then the n-th match back to its node.
+    private static let matchScript = """
+    const nodes = [], starts = [];
+    let all = '';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (parent && parent.closest('rt, rp, script, style')) continue;
+        nodes.push(node);
+        starts.push(all.length);
+        all += node.data;
+    }
+    const text = all.toLowerCase(), q = query.toLowerCase();
+    let seen = 0;
+    for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) {
+        if (seen === ordinal) {
+            let n = 0;
+            while (n + 1 < nodes.length && starts[n + 1] <= i) n += 1;
+            const r = document.createRange();
+            r.setStart(nodes[n], i - starts[n]);
+            r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + q.length));
+            return r.getBoundingClientRect().left + window.scrollX;
+        }
+        seen += 1;
+    }
+    return -1;
     """
 
     /// Moves to a page and returns the text on it, its links, and its

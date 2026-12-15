@@ -129,6 +129,21 @@ final class BookSectionLayout: BookPages {
     }
 
     /// The text on a screen page, for VoiceOver.
+    /// Searches the section's text as one string (a match may cross a
+    /// page break) and returns the page its first letter is on.
+    func page(ofMatch query: String, ordinal: Int) async -> Int? {
+        var whole = ""
+        var starts: [String.Index] = []
+        for page in 0..<pageCount {
+            starts.append(whole.endIndex)
+            whole += text(onPage: page)
+        }
+        let matches = BookSearch.ranges(of: query, in: whole)
+        guard ordinal < matches.count else { return nil }
+        let at = matches[ordinal].lowerBound
+        return starts.lastIndex { $0 <= at }
+    }
+
     func text(onPage page: Int) -> String {
         let indices = containerIndices(forPage: page)
         guard let first = indices.first, let last = indices.last else { return "" }
@@ -207,7 +222,7 @@ enum BookLayoutEngine {
 
     static func layout(_ section: BookSection, settings: BookSettings, script: BookScript = .latin, viewport: CGSize,
                        images: [URL: UIImage]) -> BookSectionLayout {
-        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.clampedColumns)
+        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
         let (text, offsets) = attributedText(section, settings: settings, script: script, columnSize: geometry.columnSize,
                                              images: images)
         let storage = NSTextStorage(attributedString: text)
@@ -380,7 +395,7 @@ enum BookLayoutEngine {
             case .image(let url, let alt):
                 if let image = images[url], image.size.width > 0, image.size.height > 0 {
                     let attachment = NSTextAttachment()
-                    attachment.image = image
+                    attachment.image = image.dimmed(to: settings.pictureBrightness)
                     // Fit inside the column. Illustrations may be enlarged
                     // up to 2x; small ornaments stay their own size.
                     let w = image.size.width, h = image.size.height
@@ -463,4 +478,21 @@ protocol BookPages: AnyObject {
     var section: Int { get }
     /// Screen pages; zero for a section with nothing to show.
     var pageCount: Int { get }
+    /// The page with the `ordinal`-th match of `query` (`BookSearch`).
+    func page(ofMatch query: String, ordinal: Int) async -> Int?
+}
+
+extension UIImage {
+    /// Darker by `1 - brightness` (Dim Pictures on the Dark theme);
+    /// transparent parts stay transparent.
+    func dimmed(to brightness: Double) -> UIImage {
+        guard brightness < 1 else { return self }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            draw(at: .zero)
+            UIColor.black.withAlphaComponent(1 - brightness).setFill()
+            context.fill(CGRect(origin: .zero, size: size), blendMode: .sourceAtop)
+        }
+    }
 }

@@ -30,6 +30,7 @@ struct BookReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appIsDark) private var appIsDark
     @State private var session: BookReaderSession?
     @State private var unsupported = false
     #if os(iOS)
@@ -90,13 +91,13 @@ struct BookReaderView: View {
     }
 
     private func act(on location: TapLocation, session: BookReaderSession) {
-        // Books read left to right; the profile's reader Tap Zones apply.
+        // The profile's reader Tap Zones apply, mirrored for a right-to-left book.
         let reader = model.defaultReaderSettings
         switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
-                               mode: .paged, direction: .leftToRight) {
-        case .turn(let direction):
+                               mode: .paged, direction: session.readingDirection) {
+        case .turn(let side):
             // The bars stay as they are (docs/CONTROLS.md).
-            Task { await session.turn(forward: direction == .right) }
+            Task { await session.turn(toward: side) }
         case .toggleChrome: chromeVisible.toggle()
         case .scroll, .none: break
         }
@@ -106,13 +107,25 @@ struct BookReaderView: View {
     private func pageLabel(_ session: BookReaderSession) -> String? {
         let count = session.pageCount
         guard session.loadState == .loaded, session.edge == nil, count > 0 else { return nil }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        let page = "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Close, swipe down or ⌘W. Left On Deck, the book closes into the bar
+    /// (docs/ON_DECK.md).
+    private func closeBook() {
+        session?.close()
+        if OnDeckMorph.shared.closeReader(series: series.ref, model: model, drag: closeDrag,
+                                          reduceMotion: reduceMotion, dismiss: { dismiss() }) { return }
+        dismiss()
     }
     #endif
 
     var body: some View {
         ZStack {
-            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme).backgroundColor)
+            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme(appIsDark: appIsDark)).backgroundColor)
                 .ignoresSafeArea()
             if let session {
                 BookReaderContent(session: session)
@@ -123,7 +136,7 @@ struct BookReaderView: View {
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
                     .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
-                                                && session.note == nil && !session.isPictureZoomed) { session.close(); dismiss() }
+                                                && session.note == nil && !session.isPictureZoomed) { closeBook() }
                     .ignoresSafeArea()
                     #endif
                 #if os(iOS)
@@ -148,7 +161,7 @@ struct BookReaderView: View {
                 ReaderTouchChrome(title: session.currentTOCEntry?.title ?? session.chapter.title,
                                   subtitle: series.title,
                                   subtitleDetail: pageLabel(session),
-                                  onClose: { session.close(); dismiss() },
+                                  onClose: { closeBook() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: {
                                                                 if $0 { session.panel = nil }
@@ -207,7 +220,7 @@ struct BookReaderView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: session?.isPictureZoomed)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
-                                     onClose: { session?.close(); dismiss() })
+                                     onClose: { closeBook() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
@@ -246,10 +259,12 @@ struct BookReaderView: View {
             BookOpenTiming.begin()
             var client = server ?? model.client(for: series.ref)
             #if os(iOS)
-            // A downloaded book reads from the device (docs/DOWNLOADS.md §7).
-            if let base = client, model.downloads?.isDownloaded(start) == true {
+            // A downloaded or Look-Ahead Cache book reads from the device
+            // (docs/DOWNLOADS.md §7, §6f).
+            if let base = client, model.downloads?.isReadableOffline(start) == true {
                 client = model.downloads?.offlineBookServer(base) ?? base
             }
+            model.noteReadingForLookAhead(series.ref)
             #endif
             guard let books = client?.unfiltered as? BookProviding else {
                 unsupported = true
@@ -260,8 +275,15 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
-            let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start)
+            let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
+                                      appIsDark: appIsDark)
             session = s
+            #if os(iOS)
+            // A swipe that closes into On Deck skips its slide off the screen.
+            closeDrag.morphsOnClose = { [weak s, model = self.model] in
+                s?.goesOnDeckOnClose == true && OnDeckMorph.shared.canMorph(model: model)
+            }
+            #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
             }, onStick: { _, _ in })
@@ -274,9 +296,11 @@ struct BookReaderView: View {
             #endif
             if let session { GameControllerHub.shared.remove(owner: session) }
         }
+        // An Automatic theme follows the app turning light or dark.
+        .onChange(of: appIsDark) { _, dark in session?.setAppIsDark(dark) }
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { session?.flushProgress() }
+            if phase != .active { session?.flushProgress(); session?.savePace() }
         }
     }
 }
@@ -362,8 +386,8 @@ private struct BookReaderContent: View {
         }
         #endif
         switch direction {
-        case .left: Task { await session.turn(forward: false) }
-        case .right: Task { await session.turn(forward: true) }
+        case .left: Task { await session.turn(toward: .left) }
+        case .right: Task { await session.turn(toward: .right) }
         case .down:
             #if os(tvOS)
             // Contents, like page thumbnails in the page reader: a press of
@@ -536,7 +560,8 @@ private struct BookPositionLine: View {
     private var label: String {
         let count = session.pageCount
         guard count > 0 else { return "\(session.percent)%" }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        let line = "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }
 

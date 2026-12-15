@@ -4,7 +4,8 @@ import MangaCore
 /// Home rows in the profile's order (`HomeLayout`): Continue Reading,
 /// Favorites, Recently Updated, Newly Added and Up to Date by default.
 /// Server feeds are merged into one row each across servers (`HomeMerge`),
-/// or get one row per server if the profile picked that. Home appears
+/// or get one row per server if the profile picked that (Recently Updated
+/// and Newly Added only: Continue Reading is always one row). Home appears
 /// whole: every server is loaded (each gets a few seconds,
 /// `HomeLoader.serverTimeout`) before any row shows, and the splash
 /// (`LaunchSplash`) covers the first load. After a relaunch the rows saved
@@ -65,7 +66,7 @@ struct HomeView: View {
                 .backScrollsToTop()
             }
             .screenMargins()
-            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
                     Label("Customize Home", panelImage: "rectangle.grid.1x2")
@@ -129,7 +130,9 @@ struct HomeView: View {
         false
         #endif
     }
-    private var mergesServers: Bool { model.homeServerRows == .merged }
+    /// Whether `kind`'s row merges every server's series: always for
+    /// Continue Reading, else Customize Home's Server Rows.
+    private func mergesServers(_ kind: HomeRowKind) -> Bool { model.homeLayout.mergesServers(kind) }
     /// Rows loaded for the current servers, libraries and profile. Rows
     /// from before a change in Settings aren't shown while the new ones
     /// load, so Home never mixes in a removed server or unticked library.
@@ -186,6 +189,15 @@ struct HomeView: View {
                 let row = HomeRowCap.shelf(favorites, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "favorites", showsServer: isMultiServer,
                             showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                    // Every poster here is a favorite: no heart.
+                    .environment(\.hidesFavoriteMark, true)
+            }
+        case .pickUpAgain:
+            let waiting = model.pickUpAgainSeries
+            if !waiting.isEmpty {
+                let row = HomeRowCap.shelf(waiting, hasMore: false, limit: rowLimit)
+                SeriesShelf(title: kind.title, series: row.shown, identifier: "pickUpAgain", showsServer: isMultiServer,
+                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
@@ -195,7 +207,7 @@ struct HomeView: View {
                             showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .continueReading, .recentlyUpdated, .newlyAdded:
-            if let feed = kind.feed, mergesServers {
+            if let feed = kind.feed, mergesServers(kind) {
                 let merged = HomeMerge.merge(currentSections.map { series(feed, in: $0) })
                 if !merged.isEmpty {
                     let row = HomeRowCap.shelf(merged, hasMore: currentSections.contains { hasMore(feed, in: $0) },
@@ -247,7 +259,9 @@ struct HomeView: View {
 
     private func continueCards(title: String, series: [SeriesSummary], identifier: String,
                                onSeeAll: (() -> Void)?) -> some View {
-        ContinueReadingCards(title: title, series: series, identifier: identifier, showsServer: isMultiServer && mergesServers,
+        // Continue Reading is always one row for every server, so cards
+        // name their server whenever there is more than one.
+        ContinueReadingCards(title: title, series: series, identifier: identifier, showsServer: isMultiServer,
                              onRemove: removeFromContinueReading,
                              onOpenSeries: { path.append($0) },
                              onResume: { route in
@@ -282,6 +296,7 @@ struct HomeView: View {
         model.homeLayout.visibleRows.contains { kind in
             switch kind {
             case .favorites: return !model.favorites.isEmpty
+            case .pickUpAgain: return !model.pickUpAgainSeries.isEmpty
             case .caughtUp: return !model.caughtUpSeries.isEmpty
             case .continueReading, .recentlyUpdated, .newlyAdded:
                 guard let feed = kind.feed else { return false }

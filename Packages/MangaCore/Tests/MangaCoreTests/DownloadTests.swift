@@ -227,6 +227,40 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(reopened.index[key]?.state, .complete)
     }
 
+    /// Folders the index doesn't name (a crash between deleting the entry
+    /// and its files, an old build's leftovers) go at launch; a damaged
+    /// index never sweeps anything.
+    func testLaunchSweepsFoldersTheIndexDoesntName() throws {
+        let (store, dir) = makeStore()
+        let kept = chapter(1, pages: 1)
+        store.mutate { $0.enqueue([kept], seriesTitle: "Harbor Lights", owner: alice, now: now) }
+        let page = try store.writePage(jpeg, index: 0, size: nil, for: DownloadKey(kept))
+        try store.saveManifest(DownloadedChapter(chapter: kept, pages: [page]), for: DownloadKey(kept))
+        let fm = FileManager.default
+        let strayChapter = store.seriesDirectory(kept.seriesRef).appendingPathComponent("stray", isDirectory: true)
+        let strayServer = dir.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        for folder in [strayChapter, strayServer] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
+
+        _ = DownloadStore(directory: dir)
+        XCTAssertFalse(fm.fileExists(atPath: strayChapter.path))
+        XCTAssertFalse(fm.fileExists(atPath: strayServer.path))
+        XCTAssertEqual(store.pagesOnDisk(DownloadKey(kept)).count, 1, "named downloads stay")
+
+        // An index that can't be read whole deletes nothing: not JSON, valid
+        // JSON with no entries, or entries this build can't read.
+        let indexFile = dir.appendingPathComponent("index.json")
+        let good = try Data(contentsOf: indexFile)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: good) as? [String: Any])
+        var entries = try XCTUnwrap(object["entries"] as? [Any])
+        entries.append(["from": "a newer build"])
+        object["entries"] = entries
+        for damaged in [Data("not json".utf8), Data("{}".utf8), try JSONSerialization.data(withJSONObject: object)] {
+            try damaged.write(to: indexFile)
+            _ = DownloadStore(directory: dir)
+            XCTAssertEqual(store.pagesOnDisk(DownloadKey(kept)).count, 1, "a partly read index deleted downloads")
+        }
+    }
+
     func testRelaunchRequeuesInterruptedDownloads() {
         let (store, dir) = makeStore()
         let key = DownloadKey(chapter(1))

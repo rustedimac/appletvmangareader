@@ -46,7 +46,7 @@ struct LookupSettingsView: View {
         .task { model.refreshAvailable() }
         .confirmDestructive("Delete the dictionary?", isPresented: $confirmingDelete,
                             action: "Delete", actionID: "lookupSettings.confirmDelete",
-                            message: "Look Up stops working until the dictionary is downloaded again.") {
+                            message: "Look Up stops working until the dictionary is downloaded again. Meanings in other languages are deleted too.") {
             model.delete()
         }
     }
@@ -100,6 +100,10 @@ struct LookupSourcesView: View {
                text: "Stroke order drawings come from KanjiVG, copyright Ulrich Apel, released under the Creative Commons Attribution-ShareAlike 3.0 licence. They are a separate download that keeps that licence.",
                links: [("KanjiVG", "https://kanjivg.tagaini.net"),
                        ("CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/")]),
+        Source(id: "krdict", title: "Korean meanings",
+               text: "Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. Its Korean words list their Japanese equivalents, which are matched to JMdict's words here. They are a separate download that keeps that licence.",
+               links: [("한국어기초사전", "https://krdict.korean.go.kr"),
+                       ("CC BY-SA 2.0 KR", "https://creativecommons.org/licenses/by-sa/2.0/kr/")]),
         Source(id: "database", title: "The dictionary file",
                text: "The dictionary file this app downloads is built from the sources above and is distributed under CC BY-SA 4.0. The files were converted to JSON by the jmdict-simplified project.",
                links: [("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
@@ -109,17 +113,22 @@ struct LookupSourcesView: View {
 
     var body: some View {
         Form {
+            // Each source's words are its section's header, text on the
+            // page, so its links are one rounded card under them
+            // (`SettingsInfoHeader`).
             ForEach(Self.sources) { source in
-                Section(settingsHeader: source.title) {
-                    Text(source.text)
-                        .settingsInfoText()
-                        .accessibilityIdentifier("lookupSources.\(source.id)")
+                Section {
                     ForEach(source.links, id: \.1) { title, address in
                         if let url = URL(string: address) {
                             Link(destination: url) {
-                                Label(title, panelImage: "arrow.up.right.square")
+                                RowActionLabel(title, systemImage: "arrow.up.right.square")
                             }
                         }
+                    }
+                } header: {
+                    SettingsInfoHeader(source.title) {
+                        Text(source.text)
+                            .accessibilityIdentifier("lookupSources.\(source.id)")
                     }
                 }
             }
