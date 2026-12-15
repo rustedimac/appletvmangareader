@@ -77,6 +77,12 @@ struct RootView: View {
             }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    #if os(iOS)
+                    // The tabs' Undo notice sits under this cover: a linked
+                    // series page (a link, Siri) needs its own to undo Mark
+                    // Series or Volume as Unread.
+                    .undoBar()
+                    #endif
                     #if os(tvOS)
                     // tvOS gives a full-screen cover no background of its
                     // own, so the screen that was open (a series page, the
@@ -280,6 +286,8 @@ struct RootView: View {
             }
             // Library is the second tab.
             .background(TVTabBadge(index: 1, value: model.serversWithIssues.isEmpty ? nil : "!"))
+            // The ato。 mark beside the tab bar, on Home only.
+            .background(TVTabMark(shown: tab == "home"))
             // Menu leaves the app only from Home in the tab bar; anywhere
             // else that would leave, it goes to Home (`ExitOnlyFromHome`).
             .background(ExitOnlyFromHome(isHome: tab == "home", goHome: { tab = "home" }))

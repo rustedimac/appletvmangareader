@@ -168,6 +168,7 @@ final class OnDeckUITests: XCTestCase {
         let to = bar.coordinate(withNormalizedOffset: CGVector(dx: 1.3, dy: 0.5))
         from.press(forDuration: 0.05, thenDragTo: to)
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "A sideways swipe didn't put the bar away")
+        XCTAssertFalse(app.buttons["undo.button"].waitForExistence(timeout: 2), "Swiping On Deck away offers no Undo (John 2026-12-14)")
     }
 
     /// Launched in each orientation: after a rotation the bar is drawn in

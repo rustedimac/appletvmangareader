@@ -63,8 +63,7 @@ struct BookPageBar: View {
             }
         }
         .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset,
-                          fallback: EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
         // While the slider moves, the place it would open.
         .overlay(alignment: .top) {
             if let dragging {

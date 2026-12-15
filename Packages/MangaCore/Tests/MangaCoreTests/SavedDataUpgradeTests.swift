@@ -221,6 +221,26 @@ enum SavedFormats {
         // to bookSettings. Built on the background-automatic fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-14-book-theme-automatic",
+        // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
+        // by Volume on series pages). Built on the book-theme-automatic
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-group-by-volume",
+        // Adds `chapterLayout` and `seriesChapterLayout` to browse (Chapter
+        // Layout: chapters as a grid of covers). Built on the group-by-volume
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-chapter-layout",
+        // Adds `showsProgressStrip` to reader settings (iPhone/iPad: the
+        // always-on chapter progress bar). Built on the chapter-layout
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-progress-strip",
+        // Shelf Direction defaults to Left to Right (John 2026-12-13); Match
+        // Reading is now written out ("automatic"). Built on the
+        // progress-strip fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-shelf-direction",
+        // Adds a profile's `goals` (reading goals: minutes a day, chapters
+        // a year). Built on the shelf-direction fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-14-goals",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -281,6 +301,9 @@ enum SavedFormats {
         // dropped: the series follows the default again (a view choice,
         // not data).
         "profileData.*.browse.seriesBookmarksSection.*",
+        // Likewise a series' chapter layout (Grid or List) this build doesn't
+        // know: the series shows the default layout again.
+        "profileData.*.browse.seriesChapterLayout.*",
         // A recent search of a kind this build doesn't know is skipped: the
         // list is a convenience, and the rest of it stays.
         "profileData.*.search.recents[].kind",
@@ -473,6 +496,27 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.readingListIDs(containing: orchard, profile: me), Set(lists.map(\.id)))
     }
 
+    /// A profile that never picked a Shelf Direction (saved before
+    /// 2026-12-13 with nothing, which was Match Reading) loads as Left to
+    /// Right; a Match Reading the new build writes out stays.
+    func testShelfDirectionLoads() throws {
+        let me = UUID(uuidString: F.meID)!.uuidString, kid = UUID(uuidString: F.kidID)!.uuidString
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-see-all-list"))
+        XCTAssertNil(old.profileData[kid]?.browse, "the kid profile saved no browse settings")
+        XCTAssertEqual(old.profileData[me]?.browse?.libraryDefaults.gridOrder, .leftToRight)
+        let kidBrowse = old.profileData[kid]?.browse ?? BrowsePreferences()
+        let anyLibrary = LibraryKey(serverID: UUID(uuidString: F.kavitaID)!, categoryID: "1")
+        XCTAssertFalse(kidBrowse.options(for: anyLibrary).resolved(with: kidBrowse.libraryDefaults)
+            .gridIsRightToLeft(defaultDirection: .rightToLeft), "a right-to-left reader's grid starts at the left")
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-shelf-direction"))
+        let browse = try XCTUnwrap(new.profileData[me]?.browse)
+        XCTAssertEqual(browse.libraryDefaults.gridOrder, .automatic)
+        // A library's own Right to Left stays.
+        let own = browse.options(for: anyLibrary)
+        XCTAssertEqual(own.gridOrder, .rightToLeft)
+        XCTAssertTrue(own.resolved(with: browse.libraryDefaults).gridIsRightToLeft(defaultDirection: .leftToRight))
+    }
+
     /// Tap zones saved before the Mihon-style layouts keep what they did.
     func testOldTapZonesMapToLayouts() throws {
         let (s, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-27-orientation"))
@@ -531,6 +575,19 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (later, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-04-bookmarks-section"))
         XCTAssertEqual(later.profileData["0E5B8C3A-2222-4A7B-9C3D-000000000002"]?.defaultReaderSettings.brightnessSlide, true)
         XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?["brightnessSlide"], .bool(true))
+    }
+
+    /// The chapter progress bar is on for state saved before it existed
+    /// (its default); a saved off, as a profile default, stays off, and a
+    /// series' own on loads.
+    func testProgressStripLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-09-content-levels"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, true)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-progress-strip"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, false)
+        XCTAssertTrue(new.readerSettings(for: lantern, profile: me).showsProgressStrip)
     }
 
     /// A field added after this build saved its state is simply absent. Each

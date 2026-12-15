@@ -41,6 +41,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var books = false
         var releases = false
         var longText = false
+        var volumes = false
         var pageBase: URL?
     }
 
@@ -60,6 +61,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public var usesLongText: Bool {
         get { store.lock.withLock { store.longText } }
         set { store.lock.withLock { store.longText = newValue } }
+    }
+
+    /// Group by Volume checks (`-demoVolumes`): every chapter but the last
+    /// is in a volume of two ("Vol 1": chapters 1 and 2, "Vol 2": 3 and
+    /// 4, …), and the last is in none yet, as a running series' newest
+    /// chapter is. Shared by every scoped copy.
+    public var groupsVolumes: Bool {
+        get { store.lock.withLock { store.volumes } }
+        set { store.lock.withLock { store.volumes = newValue } }
     }
 
     /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
@@ -251,12 +261,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                                updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), group: group, chapterNumber: Double(c))
             }
         }
-        return (1...Self.chapterCount(for: n)).map { c in
+        let count = Self.chapterCount(for: n)
+        let volumes = groupsVolumes
+        return (1...count).map { c in
             let id = "\(n)-\(c)"
             let p = store.lock.withLock { store.progress[id] }
             return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
                            lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
-                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil)
+                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil,
+                           volume: volumes && c < count ? Double((c + 1) / 2) : nil)
         }
     }
 
@@ -370,6 +383,13 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                                 + "before a real server is set up.",
                             authors: Self.authors(for: n), genres: Self.genres(for: n),
                             status: Self.status(for: n).title, chapters: chapters(n))
+    }
+
+    /// The first page when a real server serves the pages (`pageBase`);
+    /// otherwise none, so tiles show their titles rather than a failed
+    /// picture (the demo address answers nothing).
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        pageBase?.appendingPathComponent("page/\(chapter.id)/0.png")
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {

@@ -125,10 +125,22 @@ struct BrowseSettingsView: View {
                 .disabled(overrides == 0)
                 .accessibilityIdentifier("browse.bookmarksSection.reset")
                 .accessibilityValue(overrides == 0 ? "" : "\(overrides) series")
+                Toggle("Group by Volume", isOn: Binding(
+                    get: { model.browsePreferences.groupsByVolume },
+                    set: { value in model.updateBrowse { $0.groupsByVolume = value } }))
+                    .accessibilityIdentifier("browse.groupByVolume")
+                let grouping = model.browsePreferences.seriesGroupsByVolume.count
+                Button("Reset Series Grouping") {
+                    model.updateBrowse { $0.seriesGroupsByVolume = [:] }
+                }
+                .disabled(grouping == 0)
+                .accessibilityIdentifier("browse.groupByVolume.reset")
+                .accessibilityValue(grouping == 0 ? "" : "\(grouping) series")
+                chapterLayoutRows
             } header: {
                 SettingsHeader("Series Pages")
             } footer: {
-                SettingsFooter(Self.releasesFootnote + " Bookmarks sets whether a series page shows its bookmarks or only the Bookmarks header. Tap the header on a series page to change it for that series; Reset Series Bookmarks puts every series back on it.")
+                SettingsFooter(Self.releasesFootnote + " Bookmarks sets whether a series page shows its bookmarks or only the Bookmarks header. Tap the header on a series page to change it for that series; Reset Series Bookmarks puts every series back on it. " + Self.volumesFootnote + " " + Self.chapterLayoutFootnote)
             }
 
             Section {
@@ -237,6 +249,18 @@ struct BrowseSettingsView: View {
                 .disabled(model.seriesReleaseChoiceCount == 0)
                 .accessibilityIdentifier("browse.releases.reset")
                 PanelFootnote(Self.releasesFootnote)
+                PanelValueRow(title: "Group by Volume", isOn: model.browsePreferences.groupsByVolume) {
+                    model.updateBrowse { $0.groupsByVolume.toggle() }
+                }
+                .accessibilityIdentifier("browse.groupByVolume")
+                Button("Reset Series Grouping") {
+                    model.updateBrowse { $0.seriesGroupsByVolume = [:] }
+                }
+                .disabled(model.browsePreferences.seriesGroupsByVolume.isEmpty)
+                .accessibilityIdentifier("browse.groupByVolume.reset")
+                PanelFootnote(Self.volumesFootnote)
+                chapterLayoutRows
+                PanelFootnote(Self.chapterLayoutFootnote)
 
                 Text("Libraries")
                     .sectionLabelStyle()
@@ -261,6 +285,28 @@ struct BrowseSettingsView: View {
 
     /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
     static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Release Gaps reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
+
+    /// Chapter Layout and its reset (`ChapterGrid`), in Series Pages.
+    @ViewBuilder private var chapterLayoutRows: some View {
+        SettingsPicker("Chapter Layout", selection: Binding(
+            get: { model.browsePreferences.chapterLayout },
+            set: { value in model.updateBrowse { $0.setChapterLayoutDefault(value) } }),
+                       options: [HomeGridLayout.list, .grid], systemImage: "square.grid.2x2") { $0.title }
+            .accessibilityIdentifier("browse.chapterLayout")
+        let layouts = model.browsePreferences.seriesChapterLayout.count
+        Button("Reset Series Chapter Layouts") {
+            model.updateBrowse { $0.seriesChapterLayout = [:] }
+        }
+        .disabled(layouts == 0)
+        .accessibilityIdentifier("browse.chapterLayout.reset")
+        .accessibilityValue(layouts == 0 ? "" : "\(layouts) series")
+    }
+
+    /// Under Chapter Layout.
+    static let chapterLayoutFootnote = "Chapter Layout shows a series' chapters as rows or as a grid of their covers. Switch it for one series with the button on its Chapters line; Reset Series Chapter Layouts puts every series back on this setting."
+
+    /// Under the Series Pages settings (`VolumeSections`).
+    static let volumesFootnote = "Group by Volume lists a series' chapters under their volumes when its files say which volume each chapter is in. Change it for one series in its \u{2026} menu; Reset Series Grouping puts every series back on this setting."
 
     /// Under Continue Reading (`ContinueReadingStyle`).
     static var continueStyleFootnote: String {

@@ -154,6 +154,9 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
             if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
+            if ProcessInfo.processInfo.arguments.contains("-demoGoals") {
+                model.readingGoals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
+            }
             if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
@@ -540,6 +543,7 @@ final class AppModel {
         let favorite = !state.isFavorite(series.ref, profile: profile)
         let old = state.favorites(profile: profile).first { $0.series.ref == series.ref }
         update { $0.setFavorite(series, favorite, profile: profile) }
+        Haptics.stateChanged()
         if let old, !favorite {
             offerUndo("Removed from Favorites") { [weak self] in
                 self?.update { $0.restoreFavorite(old, profile: profile) }

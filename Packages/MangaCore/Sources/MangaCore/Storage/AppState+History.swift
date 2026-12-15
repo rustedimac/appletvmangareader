@@ -108,18 +108,24 @@ public extension AppState {
         }
     }
 
+    /// Every series the profile has read and can see: `history` without
+    /// History's own hides and clear.
+    func readSeries(profile: UUID, gates: [UUID: SeriesGate], calendar: Calendar = .current) -> [HistoryEntry] {
+        var visible = self
+        visible.mutateData(profile) { data in
+            data.activity?.hiddenFromHistory = [:]
+            data.activity?.historyClearedAt = nil
+        }
+        return visible.history(profile: profile, gates: gates, calendar: calendar)
+    }
+
     /// Collection > Stats for the profile. Read-state counts cover what the
     /// profile can see (`history`'s rules, without History's own hides and
     /// clear); favorites and bookmarks are the visible ones the caller passes.
     func readingStats(profile: UUID, gates: [UUID: SeriesGate], favorites: Int, bookmarks: Int,
                       today: Date = Date(), calendar: Calendar = .current) -> ReadingStats {
         let activity = profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: "")
-        var visible = self
-        visible.mutateData(profile) { data in
-            data.activity?.hiddenFromHistory = [:]
-            data.activity?.historyClearedAt = nil
-        }
-        let entries = visible.history(profile: profile, gates: gates, calendar: calendar)
+        let entries = readSeries(profile: profile, gates: gates, calendar: calendar)
         let recent = activity.recentDays(ReadingStats.recentDayCount, today: today, calendar: calendar).map { $0.reading }
         return ReadingStats(
             today: recent.last ?? .zero,

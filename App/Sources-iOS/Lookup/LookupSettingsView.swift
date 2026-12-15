@@ -113,17 +113,22 @@ struct LookupSourcesView: View {
 
     var body: some View {
         Form {
+            // Each source's words are its section's header, text on the
+            // page, so its links are one rounded card under them
+            // (`SettingsInfoHeader`).
             ForEach(Self.sources) { source in
-                Section(settingsHeader: source.title) {
-                    Text(source.text)
-                        .settingsInfoText()
-                        .accessibilityIdentifier("lookupSources.\(source.id)")
+                Section {
                     ForEach(source.links, id: \.1) { title, address in
                         if let url = URL(string: address) {
                             Link(destination: url) {
-                                Label(title, panelImage: "arrow.up.right.square")
+                                RowActionLabel(title, systemImage: "arrow.up.right.square")
                             }
                         }
+                    }
+                } header: {
+                    SettingsInfoHeader(source.title) {
+                        Text(source.text)
+                            .accessibilityIdentifier("lookupSources.\(source.id)")
                     }
                 }
             }

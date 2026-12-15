@@ -274,6 +274,16 @@ final class BookmarksUITests: XCTestCase {
     /// Most Read to the calendar's days, past Genres and Tags; a day opens
     /// what was read on it, each title opening its series. -demoHistory
     /// reads series 1 and then 2 today.
+    /// With the feature gate locked (only a test can lock it), Reading
+    /// Patterns isn't drawn and the rest of Stats is.
+    func testStatsPatternsHideWhenLocked() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-featureGate", "locked"])
+        XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 15), "Stats didn't load")
+        XCTAssertFalse(element("stats.weekdays").exists, "Reading Patterns shows while locked")
+        XCTAssertFalse(element("stats.authors").exists, "Authors shows while locked")
+        XCTAssertFalse(element("stats.reading").exists, "The Reading tile shows while locked")
+    }
+
     func testStatsRangeAndDayOpen() {
         launchLibrary(tab: "stats", extra: ["-demoHistory"])
         let week = element("stats.range.week")
@@ -289,6 +299,18 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("stats.facet.tag.demo").exists, "Demo isn't under Tags")
         XCTAssertLessThan(element("stats.mostRead").frame.maxY, element("stats.genres").frame.minY,
                           "Genres should be under Most Read")
+        // Reading Patterns under them: the demo reading is at 9 and 12.
+        let weekdays = element("stats.weekdays"), dayParts = element("stats.dayParts")
+        XCTAssertTrue(weekdays.exists, "No Days of the Week under Genres")
+        XCTAssertLessThan(element("stats.genres").frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
+        XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
+        // What You Read under them: one server and one format, so only Authors.
+        let authors = element("stats.authors")
+        XCTAssertTrue(authors.exists, "No Authors under Reading Patterns")
+        XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
+        XCTAssertFalse(element("stats.formats").exists, "Formats shows with one format")
+        XCTAssertFalse(element("stats.servers").exists, "Servers shows with one server")
+        XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         choose(week)
         wait(week, "isSelected == true")
 
@@ -325,6 +347,35 @@ final class BookmarksUITests: XCTestCase {
         attachScreenshot("stats-day")
         choose(first)
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "The title didn't open its series")
+    }
+
+    /// Reading goals (FAV-15): with goals set, today's ring and the year's
+    /// bar sit side by side under the first tiles; locked, neither shows.
+    func testStatsGoalsShowWhenSet() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoGoals"])
+        let daily = element("stats.goals.daily"), yearly = element("stats.goals.yearly")
+        XCTAssertTrue(daily.waitForExistence(timeout: 15), "No daily goal card on Stats")
+        XCTAssertTrue(yearly.exists, "No yearly goal card on Stats")
+        XCTAssertEqual(daily.frame.minY, yearly.frame.minY, accuracy: 1, "The goal cards should sit side by side")
+        XCTAssertLessThan(daily.frame.maxY, element("stats.range.week").frame.minY, "Goals should be above the range tabs")
+        attachScreenshot("stats-goals")
+    }
+
+    func testStatsGoalsHideWhenLocked() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoGoals", "-featureGate", "locked"])
+        XCTAssertTrue(element("stats.range.week").waitForExistence(timeout: 15), "Stats didn't load")
+        XCTAssertFalse(element("stats.goals.daily").exists, "The daily goal shows while locked")
+        XCTAssertFalse(element("stats.goals.yearly").exists, "The yearly goal shows while locked")
+    }
+
+    func testReadingGoalsPageOpensFromSettings() {
+        launchLibrary(tab: "settings")
+        let row = element("settings.readingGoals")
+        focus(row, .down, maxPresses: 40)
+        remote.press(.select)
+        XCTAssertTrue(element("goals.daily").waitForExistence(timeout: 10), "Reading Goals didn't open")
+        XCTAssertTrue(element("goals.yearly").exists, "No Yearly Goal row")
+        attachScreenshot("reading-goals")
     }
 
     /// Settings > Clear History & Stats: the page opens with its range and

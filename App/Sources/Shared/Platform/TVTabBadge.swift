@@ -69,7 +69,7 @@ struct TVTabBadge: UIViewControllerRepresentable {
             return Self.find(in: root)
         }
 
-        private static func find(in controller: UIViewController) -> UITabBarController? {
+        static func find(in controller: UIViewController) -> UITabBarController? {
             if let tabs = controller as? UITabBarController { return tabs }
             for child in controller.children {
                 if let tabs = find(in: child) { return tabs }

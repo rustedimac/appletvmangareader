@@ -126,11 +126,11 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
-        let synopsis = app.descendants(matching: .any)["series.synopsis"]
+        let synopsis = app.staticTexts["series.synopsis"]
         XCTAssertTrue(synopsis.waitForExistence(slow: 10), "No description:\n\(app.debugDescription)")
         sleep(1)
-        let cover: CGRect = app.buttons["series.cover"].frame
-        let start: CGRect = app.buttons["series.continue"].frame
+        let cover: CGRect = app.buttons.matching(identifier: "series.cover").firstMatch.frame
+        let start: CGRect = app.buttons.matching(identifier: "series.continue").firstMatch.frame
         let text: CGRect = synopsis.frame
         XCTAssertGreaterThan(start.minX, cover.maxX, "Continue should be beside the cover in landscape")
         XCTAssertEqual(start.maxY, cover.maxY, accuracy: 1, "Continue should end on the cover's bottom line")
@@ -215,12 +215,11 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
         poster.tap()
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(slow: 10), "No chapter rows:\n\(app.debugDescription)")
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.scrolledIntoView(in: app), "No chapter rows:\n\(app.debugDescription)")
         let chapterID = String(row.identifier.dropFirst("chapter.".count))
         XCTAssertFalse(app.descendants(matching: .any)["chapterOptions.\(chapterID)"].exists,
                        "Chapter rows still have a \"…\" button")
-        let download = app.descendants(matching: .any)["chapterDownload.\(chapterID)"]
+        let download = app.descendants(matching: .any).matching(identifier: "chapterDownload.\(chapterID)").firstMatch
         XCTAssertTrue(download.exists, "No download control for \(chapterID):\n\(app.debugDescription)")
         let rowFrame: CGRect = row.frame
         let target: CGRect = download.frame
@@ -681,6 +680,65 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let read = any["stats.range.time"]
         XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
         XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
+    }
+
+    /// Reading goals (FAV-15): the cards sit under the first tiles on
+    /// their leading line, in both orientations.
+    func testStatsGoals() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-demoGoals", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let daily = any["stats.goals.daily"], yearly = any["stats.goals.yearly"]
+        XCTAssertTrue(daily.waitForExistence(slow: 15), "No daily goal card on Stats:\n\(app.debugDescription)")
+        XCTAssertTrue(yearly.exists, "No yearly goal card")
+        XCTAssertEqual(daily.frame.minX, any["stats.footnote"].frame.minX, accuracy: 1, "Goals off the page's leading line")
+        XCTAssertLessThan(daily.frame.maxY, any["stats.range.week"].frame.minY, "Goals should be above the range tabs")
+        keep("stats-goals-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("stats-goals-landscape")
+    }
+
+    /// Reading Patterns under Genres and Tags, on their leading line: Days
+    /// of the Week and Time of Day (the demo reading is at 9 and 12).
+    func testStatsReadingPatterns() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let weekdays = any["stats.weekdays"], genres = any["stats.genres"]
+        XCTAssertTrue(weekdays.waitForExistence(timeout: 15), "No Days of the Week on Stats:\n\(app.debugDescription)")
+        XCTAssertEqual(weekdays.frame.minX, genres.frame.minX, accuracy: 1, "Days of the Week off Genres' leading line")
+        XCTAssertLessThan(genres.frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
+        XCTAssertTrue(any["stats.dayParts"].exists, "No Time of Day")
+        XCTAssertTrue(any["stats.pattern.morning"].exists, "No Morning bar")
+        // Up until the lists are in the upper half, for the screenshots.
+        for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        keep("stats-patterns-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        keep("stats-patterns-landscape")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// What You Read (FAV-14): Authors under Reading Patterns on the same
+    /// leading line, most time first, and the Reading tile with the others.
+    func testStatsWhatYouRead() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-demoAuthors", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let authors = any["stats.authors"], weekdays = any["stats.weekdays"]
+        XCTAssertTrue(authors.waitForExistence(slow: 15), "No Authors on Stats:\n\(app.debugDescription)")
+        XCTAssertEqual(authors.frame.minX, weekdays.frame.minX, accuracy: 1, "Authors off Reading Patterns' leading line")
+        XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
+        // Up until the list is in the upper half, for the screenshots.
+        for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        keep("stats-what-you-read-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        keep("stats-what-you-read-landscape")
+        XCUIDevice.shared.orientation = .portrait
     }
 
     /// The same screens in Dark, for the screenshots; the year's months
