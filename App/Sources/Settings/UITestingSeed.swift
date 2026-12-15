@@ -39,8 +39,19 @@ import MangaCore
 /// - `-welcome`: let the first-run welcome show (it never does in UI tests
 ///   otherwise). Without `-freeLibrary` it starts from an empty install with
 ///   the offline Free Library client ready for "Start Reading".
+/// - `-chaptersNewestFirst`: series pages open newest first, the app's
+///   default. Without it UI tests open them oldest first (they look for a
+///   series' first chapters near the top); Chapter Order set to Oldest
+///   First, or the sort arrow, still works either way.
 enum UITestingSeed {
     static var arguments: [String] { ProcessInfo.processInfo.arguments }
+
+    /// UI tests open series pages oldest first unless they pass
+    /// `-chaptersNewestFirst` (above).
+    static let chaptersStartOldestFirst: Bool = {
+        let args = ProcessInfo.processInfo.arguments
+        return args.contains("-uiTesting") && !args.contains("-chaptersNewestFirst")
+    }()
 
     static func value(after flag: String) -> String? {
         guard let i = arguments.firstIndex(of: flag), i + 1 < arguments.count else { return nil }

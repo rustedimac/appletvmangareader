@@ -999,7 +999,7 @@ final class BookReaderSession {
 
     /// Whether closing now leaves the book On Deck (`noteOnDeck`). The swipe
     /// to close asks before it moves the reader, so the book can close into
-    /// the bar instead of sliding off (`OnDeckMorph`).
+    /// the bar instead of sliding off (`OnDeckZoom`).
     var goesOnDeckOnClose: Bool {
         loadState == .loaded && sectionCount > 0
             && OnDeckRule.keeps(chapterFinished: isAtEnd || edge == .end, isLastChapter: isLastChapter)

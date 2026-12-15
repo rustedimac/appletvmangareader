@@ -14,7 +14,15 @@ final class FrameMeter {
     nonisolated static let defaultsKey = "diagnostics.frameMeter"
     /// Off in App Store installs (their receipt is "receipt"); Xcode,
     /// device-script and TestFlight ("sandboxReceipt") builds keep it.
-    nonisolated static let isAvailable = Bundle.main.appStoreReceiptURL?.lastPathComponent != "receipt"
+    /// Simulators always keep it: their receipt path also ends in "receipt",
+    /// which hid the meter from UI tests.
+    nonisolated static let isAvailable: Bool = {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent != "receipt"
+        #endif
+    }()
     static var isEnabled: Bool {
         isAvailable && (UserDefaults.standard.bool(forKey: defaultsKey) || ProcessInfo.processInfo.arguments.contains("-frameMeter"))
     }

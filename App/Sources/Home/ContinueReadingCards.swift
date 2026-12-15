@@ -4,20 +4,21 @@ import MangaCore
 /// Sizes of a Continue Reading card. The corner radii are concentric: the
 /// cover's radius is the card's minus the padding between them.
 enum ContinueCardMetrics {
-    /// Card edge to the cover and the text.
-    static let padding: CGFloat = Space.m
+    /// Card edge to the cover and the text. Apple TV: a thin frame round
+    /// the cover (the mockup's Home card, look job 12).
+    static let padding: CGFloat = platformValue(tv: Space.xs, touch: Space.m)
     /// The card's corners (iPhone, iPad). Apple TV's card button draws its
     /// own.
     static let radius: CGFloat = Radius.panel
-    static var coverRadius: CGFloat { platformValue(tv: Radius.small, touch: radius - padding) }
-    static let coverWidth: CGFloat = platformValue(tv: 150, touch: 76)
+    static var coverRadius: CGFloat { platformValue(tv: Radius.poster, touch: radius - padding) }
+    /// Apple TV: a full poster, as wide as the posters beside it.
+    static let coverWidth: CGFloat = platformValue(tv: Grid.posterWidth, touch: 76)
     static var coverHeight: CGFloat { coverWidth * 1.5 }
     /// Cover to the text column.
     static let gap: CGFloat = Space.m
-    /// Apple TV: two cards across, and the third card's cover peeking in
-    /// up to the start of its text (760 cut the third card through its
-    /// title: the row runs on past the 80 pt margin to the screen edge).
-    static let tvWidth: CGFloat = 784
+    /// Apple TV: the mockup's 640 pt card (look job 12); with Card picked,
+    /// two cards and part of a third fit across.
+    static let tvWidth: CGFloat = 640
     /// iPhone and iPad: a card is never narrower than this (the text column
     /// needs it) nor wider than `maxWidth`.
     static let minWidth: CGFloat = 320
@@ -29,7 +30,7 @@ enum ContinueCardMetrics {
     static let spacing: CGFloat = platformValue(tv: Space.l, touch: Space.m)
     /// The Resume capsule's height (iPhone, iPad); its touch area is
     /// `Size.minTarget`.
-    static let actionHeight: CGFloat = platformValue(tv: 50, touch: 32)
+    static let actionHeight: CGFloat = platformValue(tv: 60, touch: 32)
 
     /// A card's width in a row `available` points wide. iPhone and iPad:
     /// as many whole cards as fit at `minWidth` or wider, sized so that
@@ -253,7 +254,8 @@ struct ContinueReadingCard: View {
     }
 
     /// The card's look: cover, title, where the profile is, the bar, and
-    /// what's left beside the action capsule (`action` nil: no capsule).
+    /// what's left (beside the action capsule on iPhone and iPad, above the
+    /// bar on Apple TV; `action` nil: no capsule).
     private func face(_ card: ContinueCard?, action: String?) -> some View {
         HStack(alignment: .top, spacing: ContinueCardMetrics.gap) {
             PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: "",
@@ -282,17 +284,18 @@ struct ContinueReadingCard: View {
                         .accessibilityIdentifier("continueCard.server.\(series.ref.seriesID)")
                 }
                 Spacer(minLength: Space.s)
+                #if os(tvOS)
+                // Pages left above the bar: beside Resume it didn't fit.
+                remainingText(card)
+                    .padding(.bottom, Space.xs)
+                #endif
                 TitleProgressBar(fraction: card?.fraction ?? 0)
                     .padding(.bottom, Space.s)
                 HStack(spacing: Space.s) {
-                    Text(card?.remaining ?? " ")
-                        .font(Self.remainingFont)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixed label
-                        // "12 chapters left" beside Read Again on a narrow card.
-                        .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
-                        .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
+                    #if os(iOS)
+                    remainingText(card)
                     Spacer(minLength: 0)
+                    #endif
                     if let action {
                         ActionCapsule(title: action)
                             #if os(iOS)
@@ -305,6 +308,11 @@ struct ContinueReadingCard: View {
                 .frame(minHeight: ContinueCardMetrics.actionHeight)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            #if os(tvOS)
+            // The mockup's text inset inside the card's frame.
+            .padding(.vertical, Space.s)
+            .padding(.trailing, Space.s)
+            #endif
         }
         // The cover's height, so the capsule row ends on the cover's bottom
         // edge; taller only when large text needs it.
@@ -368,7 +376,7 @@ struct ContinueReadingCard: View {
 
     private static var titleFont: Font {
         #if os(tvOS)
-        .body.weight(.semibold)
+        AppFont.ui(.headline, weight: .semibold)
         #else
         .headline
         #endif
@@ -382,9 +390,24 @@ struct ContinueReadingCard: View {
         #endif
     }
 
+    private func remainingText(_ card: ContinueCard?) -> some View {
+        Text(card?.remaining ?? " ")
+            .font(Self.remainingFont)
+            #if os(tvOS)
+            // Pages left is reading progress: orange.
+            .foregroundStyle(AppColor.accentText)
+            #else
+            .foregroundStyle(.secondary)
+            #endif
+            .lineLimit(1) // full-text: fixed label
+            // "12 chapters left" beside Read Again on a narrow card.
+            .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
+            .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
+    }
+
     private static var remainingFont: Font {
         #if os(tvOS)
-        TextStyle.detail
+        TextStyle.detail(weight: .semibold)
         #else
         .caption.weight(.semibold)
         #endif
@@ -416,7 +439,7 @@ private struct CardLoad: Hashable {
 
 /// "▶ Resume" in a filled capsule. iPhone and iPad: the Resume button's
 /// label, in the app's tint. Apple TV: a label on the card, which is the
-/// button; flat, so it doesn't read as a second control.
+/// button, in the filled-button colours (the mockup's Home card).
 private struct ActionCapsule: View {
     let title: String
 
@@ -429,8 +452,8 @@ private struct ActionCapsule: View {
             .padding(.horizontal, platformValue(tv: Space.m, touch: Space.m)) // margin-ok: inside a capsule
             .frame(height: ContinueCardMetrics.actionHeight)
             #if os(tvOS)
-            .foregroundStyle(.primary)
-            .background(.quaternary, in: Capsule())
+            .foregroundStyle(AppColor.onTintFill)
+            .background(AppColor.tintFill, in: Capsule())
             #else
             .foregroundStyle(.white)
             .background(.tint, in: Capsule())

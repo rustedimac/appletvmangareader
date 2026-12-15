@@ -43,6 +43,8 @@ struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
     @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
+    /// The Library grid's selection; nil where the page offers no Select.
+    @Environment(\.seriesSelection) private var selection
     let series: SeriesSummary
     var showsServer = false
     /// Home: a line under the title says where the series lives, the
@@ -72,6 +74,9 @@ struct SeriesPoster: View {
         let badges = PosterBadges(series: badgeSeries, caption: .off)
         let showsPercent = model.browsePreferences.showsProgressPercent
         cell(badges, showsPercent: showsPercent)
+            // While selecting, a tap picks the series (`selectable`).
+            .selectable(in: selection, item: series, label: accessibilityTitle,
+                        identifier: "poster.\(series.ref.seriesID)")
             .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -274,11 +279,17 @@ struct SeriesPoster: View {
                 // Favorites carry a heart in the top-left corner, opposite
                 // the unread count (John, 2026-12-13). Drawn over the cover,
                 // blurred or not, so it shows nothing of a blurred one.
-                if showsFavoriteMark {
+                // While selecting, the checkbox takes the corner instead
+                // (John, 2026-12-14).
+                if let selection, selection.isActive {
+                    SelectionCheckbox(isSelected: selection.isSelected(series.id))
+                        .padding(PosterTagStyle.inset)
+                } else if showsFavoriteMark {
                     CornerIcon(name: "heart.fill")
                         .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
                 }
             }
+            .selectionRing(selection?.isSelected(series.id) == true)
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
@@ -344,12 +355,16 @@ struct SeriesPoster: View {
             .accessibilityLabel(accessibilityTitle)
             .accessibilityValue([showsFavoriteMark ? "Favorite" : "", blurNote, badges.accessibilityValue]
                 .filter { !$0.isEmpty }.joined(separator: ", "))
-            .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+            .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the reader, Select the series page.
             .playOpensReader(series)
             .contextMenu {
                 // The whole title and lines, which the poster can cut.
                 FullTextSection(lines: fullTextLines)
+                // Select: this series, then more (Library grids).
+                if let selection, !selection.isActive {
+                    SelectMenuItem(identifier: "poster.menu.select") { selection.begin(with: series.id) }
+                }
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
                         Label("Remove from Continue Reading", panelImage: "minus.circle")
@@ -588,6 +603,9 @@ struct SeriesShelf: View {
     /// the header (iPhone, iPad) or as a poster-shaped tile after the last
     /// poster (Apple TV).
     var onSeeAll: (() -> Void)? = nil
+    /// Drawn before the posters: Apple TV Home's first Continue Reading
+    /// entry as a card.
+    var lead: AnyView? = nil
 
     @Environment(\.isLargeCanvas) private var isLargeCanvas
     #if os(iOS)
@@ -606,6 +624,7 @@ struct SeriesShelf: View {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                    lead
                     ForEach(series) { item in
                         SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                                      onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
@@ -805,8 +824,6 @@ struct SeriesGrid: View {
     /// (`GridFocusFollower`).
     var scrollProxy: ScrollViewProxy? = nil
     var onShow: (Int) -> Void = { _ in }
-    /// The number of columns, whenever it changes (Apple TV fast slide).
-    var onColumns: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
     @Environment(\.isLargeCanvas) private var isLargeCanvas
@@ -822,9 +839,6 @@ struct SeriesGrid: View {
         if density.isList {
             SeriesList(series: series, showsServer: showsServer, rightToLeft: rightToLeft, focus: focus,
                        onShow: onShow)
-                #if os(tvOS)
-                .onAppear { onColumns(SeriesListMetrics.columns) }
-                #endif
         } else {
             grid(density)
         }
@@ -860,7 +874,6 @@ struct SeriesGrid: View {
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
-        .onChange(of: fit.columns.count, initial: true) { _, count in onColumns(count) }
         #if os(tvOS)
         .background {
             if let focus, recordsFocus || GridFocusRecording.isOn {

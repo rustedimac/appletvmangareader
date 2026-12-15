@@ -84,24 +84,6 @@ final class ScrollMotionTests: XCTestCase {
         XCTAssertEqual(end.travel, 100, accuracy: 10)
     }
 
-    func testFastSlideSpeedRamps() {
-        XCTAssertEqual(LibraryFastSlide.rowsPerSecond(slidingFor: 0), LibraryFastSlide.startRate)
-        XCTAssertEqual(LibraryFastSlide.rowsPerSecond(slidingFor: 99), LibraryFastSlide.topRate)
-        XCTAssertLessThan(LibraryFastSlide.rowsPerSecond(slidingFor: 1), LibraryFastSlide.rowsPerSecond(slidingFor: 2))
-    }
-
-    func testFastSlideIndexKeepsTheColumn() {
-        XCTAssertEqual(LibraryFastSlide.index(from: 2, rows: 1, columns: 6, count: 100), 8)
-        XCTAssertEqual(LibraryFastSlide.index(from: 14, rows: -2, columns: 6, count: 100), 2)
-        XCTAssertEqual(LibraryFastSlide.index(from: 3, rows: -1, columns: 6, count: 100), nil)
-        XCTAssertEqual(LibraryFastSlide.index(from: 8, rows: -3, columns: 6, count: 100), 2)
-        // Into a shorter last row: its last item.
-        XCTAssertEqual(LibraryFastSlide.index(from: 5, rows: 1, columns: 6, count: 9), 8)
-        // Already on the last row.
-        XCTAssertEqual(LibraryFastSlide.index(from: 7, rows: 1, columns: 6, count: 9), nil)
-        XCTAssertFalse(LibraryFastSlide.isOffered(titleOrder: true))
-    }
-
     func testMeterJumpsIgnoreStartAndStop() {
         var stats = FrameStats()
         [0, 10, 25, 33, 34, 34, 0, 0, 8, 20, 22].forEach { stats.addMotion(step: Double($0)) }

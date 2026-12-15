@@ -14,4 +14,13 @@ enum Haptics {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         #endif
     }
+
+    /// A light tick as an item is picked or unpicked while selecting
+    /// several (`SelectionSession`), like Photos.
+    @MainActor
+    static func selectionChanged() {
+        #if os(iOS)
+        UISelectionFeedbackGenerator().selectionChanged()
+        #endif
+    }
 }

@@ -386,7 +386,7 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 
 | What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
 | --- | --- | --- | --- |
-| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar; from Library, Collection, Search or Settings there it goes to Home, and only Menu on Home leaves the app (below). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
+| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works, except while picking items with Select: then the back button hides, so a sideways slide picks items instead of going back, and Done ends the selection (docs/IOS.md, "Selecting several") | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar; from Library, Collection, Search or Settings there it goes to Home, and only Menu on Home leaves the app (below). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
 | A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
 | A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
 | Collection's Downloads sheet | Drag down | Escape | – |
@@ -476,13 +476,6 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 | Drag the sheet down, or tap the panel's X | Closes the panel |
 
 Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
-
-## Library grid (Apple TV)
-
-| Siri Remote | Does |
-| --- | --- |
-| Up / down / left / right | Move between posters |
-| Hold down (or up) for 3 seconds | **Fast Scroll**: focus slides row after row in its column, faster the longer you hold, with the row kept in the middle of the screen and a "Fast Scroll" plate at the bottom. Let go to stop on that poster. Not when the library is sorted by title, which has the A–Z bar instead |
 
 ## Play on posters and chapters (Apple TV)
 

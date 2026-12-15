@@ -141,29 +141,28 @@ final class ScrollFeelUITests: XCTestCase {
         return abs(last.index - from) / max(1, last.cols)
     }
 
-    /// Holding Down for a few seconds starts the fast slide on a sort that
-    /// isn't by title (John, 2026-12-08, "similar to how Plex does"); in
-    /// title order (which has the A–Z bar) a hold moves as it always did.
-    func testHoldingDownSlidesFastExceptInTitleOrder() {
-        let fastLog = logPath("grid-hold-fast")
-        launchLibrary(log: fastLog, extra: ["-uiTestingLibrarySort", "recentlyAdded"])
-        let fast = holdDown(seconds: 6, log: fastLog)
-        let badgeGone = !app.descendants(matching: .any)["library.fastSlide"].exists
+    /// Holding Down for 6 s, in a Recently Added sort and in title order:
+    /// how many rows it covers (`GRID-HOLD`, measuring only). After about
+    /// 2.5 s the system slides the grid with focus suspended and lands it
+    /// where Down is let go.
+    func testHoldingDownMovesThroughTheGrid() {
+        let addedLog = logPath("grid-hold-added")
+        launchLibrary(log: addedLog, extra: ["-uiTestingLibrarySort", "recentlyAdded"])
+        let added = holdDown(seconds: 6, log: addedLog)
         app.terminate()
 
         let titleLog = logPath("grid-hold-title")
         launchLibrary(log: titleLog)
-        let plain = holdDown(seconds: 6, log: titleLog)
+        let title = holdDown(seconds: 6, log: titleLog)
         app.terminate()
 
-        let report = "GRID-HOLD tvOS 6 s: recentlyAdded rows=\(fast) title rows=\(plain)"
+        let report = "GRID-HOLD tvOS 6 s: recentlyAdded rows=\(added) title rows=\(title)"
         print(report)
         let attachment = XCTAttachment(string: report)
         attachment.name = "grid hold"
         attachment.lifetime = .keepAlways
         add(attachment)
-        XCTAssertTrue(badgeGone, "The Fast Scroll badge stayed after letting go")
-        XCTAssertGreaterThan(fast, plain + 8, "The fast slide didn't go faster than a plain hold:\n\(report)")
+        XCTAssertGreaterThan(min(added, title), 10, "A 6 s hold barely moved:\n\(report)")
     }
 
     /// The vertical reader under the remote: quick clicks (each one lands
