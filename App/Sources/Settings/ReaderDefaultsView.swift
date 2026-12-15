@@ -162,10 +162,15 @@ struct ReaderDefaultsView: View {
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
                 bookDirectionRow
+                SettingsPicker("Book Writing",
+                               selection: Binding(get: { model.bookSettings.writing },
+                                                  set: { var s = model.bookSettings; s.writing = $0; model.setBookSettings(s) }),
+                               options: BookWriting.allCases, systemImage: "character.textbox") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookWriting")
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Series you change in the reader keep their own settings.")
+                SettingsFooter("Book Direction and Book Writing are for EPUB and text books; Automatic follows a Japanese book's own direction and vertical text, which turns right to left. Series you change in the reader keep their own settings.")
             }
 
             Section {

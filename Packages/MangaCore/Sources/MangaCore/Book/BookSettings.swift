@@ -96,6 +96,34 @@ public enum BookDirection: String, Codable, CaseIterable, Sendable, Identifiable
     }
 }
 
+/// Which way a book's lines run on iPhone and iPad: across (horizontal) or
+/// down the page in columns read right to left (vertical, `vertical-rl`).
+/// Automatic sets a section vertically when the book reads as Japanese and
+/// the section's own style says vertical. Apple TV draws books across.
+public enum BookWriting: String, Codable, CaseIterable, Sendable, Identifiable {
+    case automatic
+    case horizontal
+    case vertical
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .automatic: return "Automatic"
+        case .horizontal: return "Horizontal"
+        case .vertical: return "Vertical"
+        }
+    }
+
+    /// Whether a section is set vertically when its style `declared` it.
+    public func isVertical(declared: Bool, script: BookScript) -> Bool {
+        switch self {
+        case .automatic: return script == .japanese && declared
+        case .horizontal: return false
+        case .vertical: return true
+        }
+    }
+}
+
 /// Book reader settings. Saved per profile, not per book, the way Kindle
 /// and Apple Books work: people pick a comfortable size and theme once.
 public struct BookSettings: Codable, Hashable, Sendable {
@@ -142,6 +170,10 @@ public struct BookSettings: Codable, Hashable, Sendable {
     /// A series' own direction (`seriesKey` → `BookDirection.rawValue`);
     /// none means the default above.
     public var seriesDirections: [String: String]
+    /// The profile's default writing (iPhone and iPad).
+    public var writing: BookWriting
+    /// A series' own writing (`seriesKey` → `BookWriting.rawValue`).
+    public var seriesWritings: [String: String]
 
     /// Sizes the menu steps through. TV text is read from across a room,
     /// so the smallest is still large.
@@ -153,7 +185,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
                 seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
                 seriesDirections: [String: String] = [:], dimsPictures: Bool = true,
                 automaticTheme: Bool = true, lightTheme: BookTheme = .light,
-                characterSpacing: BookTextSpacing = .normal, wordSpacing: BookTextSpacing = .normal) {
+                characterSpacing: BookTextSpacing = .normal, wordSpacing: BookTextSpacing = .normal,
+                writing: BookWriting = .automatic, seriesWritings: [String: String] = [:]) {
         self.fontSize = fontSize
         self.font = font
         self.lineSpacing = lineSpacing
@@ -167,6 +200,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
         self.seriesLanguages = seriesLanguages
         self.direction = direction
         self.seriesDirections = seriesDirections
+        self.writing = writing
+        self.seriesWritings = seriesWritings
         self.dimsPictures = dimsPictures
         self.automaticTheme = automaticTheme
         self.lightTheme = BookTheme.lightThemes.contains(lightTheme) ? lightTheme : .light
@@ -321,9 +356,28 @@ public struct BookSettings: Codable, Hashable, Sendable {
         return s
     }
 
+    // MARK: Writing per series
+
+    /// The series' own writing, nil when it follows the default.
+    public func seriesWriting(for series: SeriesRef) -> BookWriting? {
+        seriesWritings[Self.seriesKey(series)].flatMap(BookWriting.init(rawValue:))
+    }
+
+    public func writing(for series: SeriesRef) -> BookWriting {
+        seriesWriting(for: series) ?? writing
+    }
+
+    /// nil resets the series to the default.
+    public func withWriting(_ writing: BookWriting?, for series: SeriesRef) -> BookSettings {
+        var s = self
+        s.seriesWritings[Self.seriesKey(series)] = writing?.rawValue
+        return s
+    }
+
     enum CodingKeys: String, CodingKey {
         case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
         case direction, seriesDirections, dimsPictures
+        case writing, seriesWritings
         case automaticTheme, lightTheme
         case characterSpacing, wordSpacing
     }
@@ -347,6 +401,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
         direction = (try? c.decodeIfPresent(BookDirection.self, forKey: .direction)) ?? d.direction
         seriesDirections = (try? c.decodeIfPresent([String: String].self, forKey: .seriesDirections)) ?? d.seriesDirections
         dimsPictures = (try? c.decodeIfPresent(Bool.self, forKey: .dimsPictures)) ?? d.dimsPictures
+        writing = (try? c.decodeIfPresent(BookWriting.self, forKey: .writing)) ?? d.writing
+        seriesWritings = (try? c.decodeIfPresent([String: String].self, forKey: .seriesWritings)) ?? d.seriesWritings
         // Saved before Automatic: keep the theme that was picked.
         automaticTheme = (try? c.decodeIfPresent(Bool.self, forKey: .automaticTheme)) ?? false
         let light = (try? c.decodeIfPresent(BookTheme.self, forKey: .lightTheme)) ?? d.lightTheme

@@ -311,9 +311,27 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 - **Pages.** The app's own script sets a style on the page: CSS columns as
   wide as `BookPageGeometry`'s, the reader's text size, line spacing,
   theme colours and margins (`!important`, so they win over the book's),
-  horizontal writing. It waits for the book's fonts, then measures the
-  page count (content width over screen width), the page of every `id`
+  and the writing (below). It waits for the book's fonts, then measures the
+  page count (strip length over screen size), the page of every `id`
   (Contents entries) and of every picture (Images).
+- **Vertical writing** (Book Writing, `BookWriting`). Settings > Default
+  Reader Settings > Book Writing (Automatic default, Horizontal, Vertical)
+  and the reader's Writing row for one series (`seriesWritings`; Default
+  goes back). Automatic sets a section vertically when the book reads as
+  Japanese and the section's own style is `vertical-rl` (on `html`,
+  `body` or its first child, read before the reader's style goes on), so
+  it needs no package file. Vertical: `writing-mode: vertical-rl` on the page, one column a
+  screen, its lines as tall as the text area; the columns stack down, so
+  a screen page is one viewport tall and turning scrolls down
+  (`BookWebSection.step`, `offset(ofPage:)`; every page-finding script
+  measures with `atoAlong`). The book keeps its own writing inside
+  (upright digits with `text-combine-upright`, sideways tables); WebKit
+  sets ruby beside the line. A book with a vertical section turns right to
+  left whatever Book Direction says (`BookReaderSession.readingDirection`),
+  so tap zones, swipe, keys and the bar's slider follow. Places are kept as
+  a share of the section's pages, as before. Apple TV draws books across
+  (TextKit); the Writing rows are iPhone/iPad only. Not built: two
+  vertical pages side by side on a wide screen.
 - **Fonts.** The page's font is the one picked for the book's script
   (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
   block quotes use the quote face. WebKit can't see fonts the app

@@ -16,6 +16,8 @@ import MangaCore
 ///   (text size, line spacing, colours, margins), as `!important` rules.
 ///   The book keeps its fonts, ruby, emphasis, tables and pictures.
 /// - A screen page is one viewport wide: turning sets the scroll position.
+///   Set vertically (`vertical-rl`, Book Writing) the columns stack down
+///   the page instead, and a screen page is one viewport tall.
 @MainActor
 final class BookWebSection: NSObject, BookPages {
     let section: Int
@@ -29,6 +31,12 @@ final class BookWebSection: NSObject, BookPages {
     private(set) var script: BookScript?
     /// The start of the page's text, for telling its script.
     private(set) var sampleText = ""
+    /// Lines run down, right to left (Book Writing); the page strip runs
+    /// down too.
+    private(set) var isVertical = false
+    /// The section's own style sets it vertically (Automatic follows it in
+    /// a Japanese book).
+    private(set) var declaresVertical = false
     /// Screen page of each element `id` (TOC and link targets).
     private var anchorPages: [String: Int] = [:]
     /// Screen page of each picture, by `BookWebResources.key`.
@@ -80,7 +88,8 @@ final class BookWebSection: NSObject, BookPages {
     // MARK: Loading and layout
 
     /// Loads the document and cuts it into pages for this screen size.
-    func load(_ document: BookDocument, settings: BookSettings, script: BookScript, viewport: CGSize) async throws {
+    func load(_ document: BookDocument, settings: BookSettings, script: BookScript, writing: BookWriting,
+              viewport: CGSize) async throws {
         self.viewport = viewport
         webView.frame = CGRect(origin: .zero, size: viewport)
         switch document.source {
@@ -102,7 +111,7 @@ final class BookWebSection: NSObject, BookPages {
             try await open { $0.loadHTMLString(BookWebResources.withoutLookAheads(html), baseURL: address) }
         }
         BookOpenTiming.mark("loaded")
-        await layout(settings: settings, script: script, viewport: viewport)
+        await layout(settings: settings, script: script, writing: writing, viewport: viewport)
         BookOpenTiming.mark("measured")
     }
 
@@ -123,22 +132,30 @@ final class BookWebSection: NSObject, BookPages {
     }
 
     /// Applies the reader's style for `settings` and measures the pages.
-    func layout(settings: BookSettings, script: BookScript, viewport: CGSize) async {
+    func layout(settings: BookSettings, script: BookScript, writing: BookWriting, viewport: CGSize) async {
         self.viewport = viewport
         self.settings = settings
         self.script = script
         webView.frame = CGRect(origin: .zero, size: viewport)
         webView.backgroundColor = settings.theme.backgroundColor
         webView.scrollView.backgroundColor = settings.theme.backgroundColor
+        // The page says whether its style is vertical (`BookWriting`), so
+        // Automatic gets both styles to pick from.
+        let either = writing.isVertical(declared: true, script: script) != writing.isVertical(declared: false, script: script)
         let result = try? await webView.callAsyncJavaScript(Self.layoutScript, arguments: [
-            "css": Self.css(settings, script: script, viewport: viewport),
+            "css": Self.css(settings, script: script, viewport: viewport, vertical: false),
+            "verticalCSS": Self.css(settings, script: script, viewport: viewport, vertical: true),
+            "writing": either ? "auto" : writing.isVertical(declared: false, script: script) ? "vertical" : "horizontal",
             "width": Double(viewport.width),
+            "height": Double(viewport.height),
             "lang": script.languageTag,
         ], in: nil, contentWorld: .defaultClient)
         let info = result as? [String: Any] ?? [:]
-        let width = (info["width"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? viewport.width
+        isVertical = (info["vertical"] as? NSNumber)?.boolValue ?? false
+        declaresVertical = (info["declared"] as? NSNumber)?.boolValue ?? false
+        let length = (info["length"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? step
         let empty = (info["empty"] as? NSNumber)?.boolValue ?? false
-        pageCount = empty ? 0 : max(1, Int((width / max(1, viewport.width) - 0.01).rounded(.up)))
+        pageCount = empty ? 0 : max(1, Int((length / max(1, step) - 0.01).rounded(.up)))
         anchorPages = (info["anchors"] as? [String: NSNumber])?.mapValues(\.intValue) ?? [:]
         var pictures: [String: Int] = [:]
         for case (let src, let page as NSNumber) in (info["images"] as? [String: Any]) ?? [:] {
@@ -146,6 +163,21 @@ final class BookWebSection: NSObject, BookPages {
         }
         imagePages = pictures
         sampleText = info["sample"] as? String ?? ""
+    }
+
+    /// One screen page along the page strip: a viewport across, or down
+    /// when the section is vertical.
+    var step: CGFloat { isVertical ? viewport.height : viewport.width }
+
+    /// The scroll position of a screen page.
+    func offset(ofPage page: Int) -> CGPoint {
+        let along = CGFloat(max(0, page)) * step
+        return isVertical ? CGPoint(x: 0, y: along) : CGPoint(x: along, y: 0)
+    }
+
+    /// The page a distance along the strip (as `atoAlong` measures) is on.
+    private func page(along: Double) -> Int {
+        min(max(0, pageCount - 1), Int((along + 1) / Double(max(1, step))))
     }
 
     // MARK: BookPages
@@ -164,10 +196,10 @@ final class BookWebSection: NSObject, BookPages {
     /// text for VoiceOver.
     @discardableResult
     func show(page: Int) async -> String {
-        let x = CGFloat(max(0, page)) * viewport.width
-        webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
+        let start = offset(ofPage: page)
+        webView.scrollView.setContentOffset(start, animated: false)
         let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
-            "x": Double(x), "width": Double(viewport.width), "height": Double(viewport.height),
+            "x": Double(start.x), "y": Double(start.y), "width": Double(viewport.width), "height": Double(viewport.height),
             "minimum": BookPictureZoom.minimumSide,
         ], in: nil, contentWorld: .defaultClient)
         let info = result as? [String: Any] ?? [:]
@@ -177,13 +209,14 @@ final class BookWebSection: NSObject, BookPages {
     }
 
     func show(pageNow page: Int) {
-        webView.scrollView.setContentOffset(CGPoint(x: CGFloat(max(0, page)) * viewport.width, y: 0), animated: false)
+        webView.scrollView.setContentOffset(offset(ofPage: page), animated: false)
     }
 
     // MARK: Page style
 
-    static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize) -> String {
-        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
+    static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false) -> String {
+        let geometry = BookPageGeometry.make(viewport: viewport,
+                                             columns: vertical ? 1 : settings.columns(width: viewport.width, height: viewport.height))
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
         let top = geometry.origins.first?.y ?? 0
@@ -205,33 +238,59 @@ final class BookWebSection: NSObject, BookPages {
         if settings.characterSpacing != .normal { spacing += "letter-spacing: \(settings.characterSpacing.letterEm)em !important; " }
         if settings.wordSpacing != .normal { spacing += "word-spacing: \(settings.wordSpacing.wordEm)em !important; " }
         let spacingRule = spacing.isEmpty ? "" : "body, body * { \(spacing)}"
+        // Vertical: one column a screen, its lines running down and read
+        // right to left. In `vertical-rl` columns stack down the page: a
+        // column as tall as the text area plus a gap of the top and bottom
+        // margins repeats every viewport height. The text spans the screen
+        // between the side margins; the book's own writing modes inside
+        // (a sideways table, upright digits) stay.
+        let page: String
+        if vertical {
+            let side = max(28, (viewport.width * 0.09).rounded())
+            page = """
+            html { margin: 0 !important; padding: 0 !important; width: \(viewport.width)px !important;
+                   height: \(viewport.height)px !important; max-height: none !important; overflow: hidden !important;
+                   background: \(hex(settings.theme.backgroundColor)) !important;
+                   -webkit-text-size-adjust: none !important; text-size-adjust: none !important;
+                   writing-mode: vertical-rl !important; -webkit-writing-mode: vertical-rl !important; }
+            body { margin: 0 !important; box-sizing: border-box !important;
+                   padding: \(top)px \(side)px \(bottom)px \(side)px !important;
+                   width: \(viewport.width)px !important; height: auto !important; max-width: none !important;
+                   max-height: none !important; min-width: 0 !important; overflow: visible !important;
+                   column-width: \(geometry.columnSize.height)px !important; column-gap: \(top + bottom)px !important;
+                   column-fill: auto !important; column-count: auto !important;
+                   writing-mode: vertical-rl !important; -webkit-writing-mode: vertical-rl !important; }
+            """
+        } else {
+            page = """
+            html { margin: 0 !important; padding: 0 !important; height: \(viewport.height)px !important;
+                   width: auto !important; max-width: none !important; overflow: hidden !important;
+                   background: \(hex(settings.theme.backgroundColor)) !important;
+                   -webkit-text-size-adjust: none !important; text-size-adjust: none !important;
+                   writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important; }
+            body { margin: 0 !important; box-sizing: border-box !important;
+                   padding: \(top)px \(left)px \(bottom)px \(left)px !important;
+                   height: \(viewport.height)px !important; width: auto !important; max-width: none !important;
+                   min-height: 0 !important; overflow: visible !important;
+                   column-width: \(geometry.columnSize.width)px !important; column-gap: \(gap)px !important;
+                   column-fill: auto !important; column-count: auto !important;
+                   writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important; }
+            body * { writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important; }
+            """
+        }
         // One screen is `origins.count` columns: column width plus gap
         // repeats every (viewport width / columns), so one viewport of
-        // scroll lands on a column edge. Pages read across in this
-        // version, whatever the book's writing mode.
+        // scroll lands on a column edge.
         return """
         \(BookWebFonts.fontFaces)
         \(quote)
-        html { margin: 0 !important; padding: 0 !important; height: \(viewport.height)px !important;
-               width: auto !important; max-width: none !important; overflow: hidden !important;
-               background: \(hex(settings.theme.backgroundColor)) !important;
-               -webkit-text-size-adjust: none !important; text-size-adjust: none !important;
-               writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important; }
-        body { margin: 0 !important; box-sizing: border-box !important;
-               padding: \(top)px \(left)px \(bottom)px \(left)px !important;
-               height: \(viewport.height)px !important; width: auto !important; max-width: none !important;
-               min-height: 0 !important; overflow: visible !important;
-               column-width: \(geometry.columnSize.width)px !important; column-gap: \(gap)px !important;
-               column-fill: auto !important; column-count: auto !important;
-               font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
+        \(page)
+        body { font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
                font-family: \(family);
                color: \(text) !important; background: transparent !important;
-               writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important;
                text-align: \(settings.justified ? "justify" : "start");
                -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
-        body * { color: inherit !important; background-color: transparent !important;
-                 writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important;
-                 max-width: 100% !important; }
+        body * { color: inherit !important; background-color: transparent !important; max-width: 100% !important; }
         p, li, blockquote, dd, dt, div { line-height: inherit !important; }
         \(spacingRule)
         img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
@@ -246,17 +305,37 @@ final class BookWebSection: NSObject, BookPages {
         """
     }
 
-    /// Sets the style, waits for fonts, and measures: the content width,
+    /// Where a box starts along the page strip: from the left, or from the
+    /// top when the section is vertical. Every script that finds a page
+    /// measures with it.
+    static let alongScript = """
+    const atoAlong = (r) => window.atoVertical ? r.top + window.scrollY : r.left + window.scrollX;
+
+    """
+
+    /// Sets the style, waits for fonts, and measures: the strip's length,
     /// whether there's anything to show, and the page of every `id` and
-    /// picture. Pages are viewport-wide slices of the column strip.
-    private static let layoutScript = """
+    /// picture. Pages are viewport-sized slices of the column strip.
+    /// `writing` is "horizontal", "vertical", or "auto": vertical when the
+    /// section's own style is (read before the reader's style goes on).
+    private static let layoutScript = alongScript + """
+    if (window.atoDeclared === undefined) {
+        const said = (el) => {
+            const mode = el ? getComputedStyle(el).writingMode || '' : '';
+            return mode.startsWith('vertical-rl') || mode === 'tb-rl' || mode === 'tb';
+        };
+        const body = document.body;
+        window.atoDeclared = said(document.documentElement) || said(body) || said(body && body.firstElementChild);
+    }
+    const vertical = writing === 'vertical' || (writing === 'auto' && window.atoDeclared);
+    window.atoVertical = vertical;
     let style = document.getElementById('ato-page');
     if (!style) {
         style = document.createElement('style');
         style.id = 'ato-page';
         (document.head || document.documentElement).appendChild(style);
     }
-    style.textContent = css;
+    style.textContent = vertical ? verticalCSS : css;
     // Characters Chinese, Japanese and Korean share take the book's
     // regional form; a page that names its language keeps it.
     if (!document.documentElement.getAttribute('lang') && !document.documentElement.getAttribute('xml:lang')) {
@@ -276,14 +355,16 @@ final class BookWebSection: NSObject, BookPages {
     window.scrollTo(0, 0);
     const root = document.documentElement;
     const body = document.body;
-    const total = Math.max(root.scrollWidth, body ? body.scrollWidth : 0);
+    const total = vertical ? Math.max(root.scrollHeight, body ? body.scrollHeight : 0)
+                           : Math.max(root.scrollWidth, body ? body.scrollWidth : 0);
+    const step = vertical ? height : width;
     const pageOf = (el) => {
         const r = el.getBoundingClientRect();
         if (r.width === 0 && r.height === 0 && !el.firstChild) {
             const next = el.nextElementSibling || el.parentElement;
             if (next && next !== el) return pageOf(next);
         }
-        return Math.max(0, Math.floor((r.left + window.scrollX + 1) / width));
+        return Math.max(0, Math.floor((atoAlong(r) + 1) / step));
     };
     const anchors = {};
     let n = 0;
@@ -298,44 +379,43 @@ final class BookWebSection: NSObject, BookPages {
     }
     const text = body ? (body.innerText || '').trim() : '';
     const media = body ? body.querySelector('img, svg, video, audio, image, canvas, object, math, table') : null;
-    return { width: total, empty: text.length === 0 && !media, anchors: anchors, images: images,
-             sample: text.slice(0, 4000) };
+    return { length: total, empty: text.length === 0 && !media, anchors: anchors, images: images,
+             sample: text.slice(0, 4000), vertical: vertical, declared: window.atoDeclared };
     """
 
     /// The page holding the element an XPath names (Kavita's
     /// `bookScrollId`), or nil when the path finds nothing here.
     func page(forPath path: String) async -> Int? {
         guard viewport.width > 0,
-              let x = try? await webView.callAsyncJavaScript(Self.pathScript, arguments: ["path": path],
-                                                             in: nil, contentWorld: .defaultClient) as? Double,
-              x >= 0 else { return nil }
-        return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
+              let along = try? await webView.callAsyncJavaScript(Self.pathScript, arguments: ["path": path],
+                                                                 in: nil, contentWorld: .defaultClient) as? Double,
+              along >= 0 else { return nil }
+        return page(along: along)
     }
 
-    private static let pathScript = """
+    private static let pathScript = alongScript + """
     let el = null;
     try {
         el = document.evaluate(path, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
     } catch (e) {}
     if (el && el.nodeType !== 1) el = el.parentElement;
     if (!el) return -1;
-    const r = el.getBoundingClientRect();
-    return r.left + window.scrollX;
+    return atoAlong(el.getBoundingClientRect());
     """
 
     /// The page with the `ordinal`-th match of `query`, found the way
     /// `BookSearch` counts (case ignored, readings in `rt` skipped).
     func page(ofMatch query: String, ordinal: Int) async -> Int? {
         guard viewport.width > 0,
-              let x = try? await webView.callAsyncJavaScript(Self.matchScript, arguments: [
+              let along = try? await webView.callAsyncJavaScript(Self.matchScript, arguments: [
                   "query": query, "ordinal": ordinal,
-              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
-        return min(max(0, pageCount - 1), Int(x / Double(viewport.width)))
+              ], in: nil, contentWorld: .defaultClient) as? Double, along >= 0 else { return nil }
+        return page(along: along)
     }
 
     /// The page's text as one string (so a word split by styling is one
     /// match, as in `BookSearch`), then the n-th match back to its node.
-    private static let matchScript = """
+    private static let matchScript = alongScript + """
     const nodes = [], starts = [];
     let all = '';
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -356,7 +436,7 @@ final class BookWebSection: NSObject, BookPages {
             const r = document.createRange();
             r.setStart(nodes[n], i - starts[n]);
             r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + q.length));
-            return r.getBoundingClientRect().left + window.scrollX;
+            return atoAlong(r.getBoundingClientRect());
         }
         seen += 1;
     }
@@ -369,7 +449,7 @@ final class BookWebSection: NSObject, BookPages {
     /// box), its address and its description. Pictures smaller than
     /// `minimum` on both sides are left out (ornaments).
     private static let showScript = """
-    if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);
+    if (Math.abs(window.scrollX - x) > 1 || Math.abs(window.scrollY - y) > 1) window.scrollTo(x, y);
     const pictures = [];
     const seen = new Set();
     const add = (el, src, alt) => {
@@ -432,8 +512,9 @@ final class BookWebSection: NSObject, BookPages {
                      part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
                      label: label.slice(0, 200) });
     }
-    const a = document.caretRangeFromPoint(2, 2);
-    const b = document.caretRangeFromPoint(width - 2, height - 2);
+    // Text starts top left, or top right when the lines run down.
+    const a = window.atoVertical ? document.caretRangeFromPoint(width - 2, 2) : document.caretRangeFromPoint(2, 2);
+    const b = window.atoVertical ? document.caretRangeFromPoint(2, height - 2) : document.caretRangeFromPoint(width - 2, height - 2);
     let text = '';
     if (a && b) {
         const range = document.createRange();
@@ -453,7 +534,7 @@ extension BookWebSection {
     /// find the sentence they're in (`ReadAloudText`).
     func readAloudFirstWords(page: Int) async -> (words: String, ordinal: Int)? {
         let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.firstWordsScript, arguments: [
-            "x": Double(max(0, page)) * Double(viewport.width),
+            "x": Double(max(0, page)) * Double(step),
         ], in: nil, contentWorld: .defaultClient)
         guard let found = result as? [String: Any], let words = found["words"] as? String,
               let ordinal = (found["ordinal"] as? NSNumber)?.intValue else { return nil }
@@ -464,10 +545,10 @@ extension BookWebSection {
     /// spaceless text appears) and returns the screen page it starts on.
     func markReadAloud(_ words: String, ordinal: Int) async -> Int? {
         guard viewport.width > 0,
-              let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.markScript, arguments: [
+              let along = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.markScript, arguments: [
                   "words": words, "ordinal": ordinal,
-              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
-        return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
+              ], in: nil, contentWorld: .defaultClient) as? Double, along >= 0 else { return nil }
+        return page(along: along)
     }
 
     func clearReadAloud() {
@@ -478,7 +559,7 @@ extension BookWebSection {
     /// The page's text with spaces left out, each character's text node and
     /// offset beside it; readings (`rt`) skipped, as in search. Kept on the
     /// page: its text doesn't change when the style does.
-    private static let readAloudIndex = """
+    private static let readAloudIndex = alongScript + """
     const atoIndex = () => {
         if (window.atoRead) return window.atoRead;
         const nodes = [], offsets = [];
@@ -508,15 +589,16 @@ extension BookWebSection {
 
     """
 
-    /// The first character on or after the page's left edge (characters
-    /// run along the page strip in order), then the words from there.
+    /// The first character on or after the page's start (characters run
+    /// along the page strip in order; `x` is the page's start along it),
+    /// then the words from there.
     private static let firstWordsScript = """
     const R = atoIndex();
     const n = R.text.length;
     if (!n) return null;
     const left = (i) => {
         const rect = atoRange(R, i, i + 1).getClientRects()[0];
-        return rect ? rect.left + window.scrollX : -1;
+        return rect ? atoAlong(rect) : -1;
     };
     let lo = 0, hi = n;
     while (lo < hi) {
@@ -542,8 +624,7 @@ extension BookWebSection {
     if (found < 0 || !words.length) { CSS.highlights.delete('ato-read'); return -1; }
     const range = atoRange(R, found, found + words.length);
     CSS.highlights.set('ato-read', new Highlight(range));
-    const rect = range.getClientRects()[0] || range.getBoundingClientRect();
-    return rect.left + window.scrollX;
+    return atoAlong(range.getClientRects()[0] || range.getBoundingClientRect());
     """
 }
 
