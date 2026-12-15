@@ -88,15 +88,22 @@ public struct LookupSense: Codable, Sendable, Equatable {
     public var misc: [String]?
     public var fields: [String]?
     public var info: [String]?
+    /// A dictionary's own explanation of the meaning (KRDict's, in the
+    /// meaning's language), shown under it.
+    public var explanations: [String]?
+    /// The Korean word a meaning came through ("via Korean"), for languages
+    /// JMdict lacks.
+    public var via: String?
 
     public init(partsOfSpeech: [String], glosses: [String], misc: [String]? = nil,
-                fields: [String]? = nil, info: [String]? = nil) {
+                fields: [String]? = nil, info: [String]? = nil, explanations: [String]? = nil, via: String? = nil) {
         self.partsOfSpeech = partsOfSpeech; self.glosses = glosses
         self.misc = misc; self.fields = fields; self.info = info
+        self.explanations = explanations; self.via = via
     }
 
     enum CodingKeys: String, CodingKey {
-        case partsOfSpeech = "p", glosses = "g", misc = "m", fields = "f", info = "i"
+        case partsOfSpeech = "p", glosses = "g", misc = "m", fields = "f", info = "i", explanations = "e", via = "v"
     }
 }
 

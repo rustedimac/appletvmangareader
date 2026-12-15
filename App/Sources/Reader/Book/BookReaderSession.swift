@@ -1365,8 +1365,16 @@ extension BookReaderSession {
         return (currentLayout as? BookSectionLayout)?.textRange(page: cursor.page)
     }
 
-    /// Whether the page in view can take a bookmark.
-    var canBookmark: Bool { loadState == .loaded && pageTextRange != nil }
+    /// Whether the page in view can take a bookmark. iPhone/iPad: the
+    /// button stays while a turned web page is measured, so the bar never
+    /// jumps; a tap waits for `webPageRange`.
+    var canBookmark: Bool {
+        guard loadState == .loaded, edge == nil else { return false }
+        #if os(iOS)
+        if currentLayout is BookWebSection { return true }
+        #endif
+        return currentLayout is BookSectionLayout
+    }
 
     /// This series' book bookmarks, in reading order.
     var seriesBookmarks: [Bookmark] { model.bookmarks(for: series.ref).filter { $0.bookOffset != nil } }
@@ -1386,7 +1394,22 @@ extension BookReaderSession {
     /// Bookmarks the page in view, or removes its bookmarks. Apple TV says
     /// so in a notice; a press of Up again undoes it.
     func toggleBookmark() {
-        guard canBookmark, let range = pageTextRange else { return }
+        guard canBookmark else { return }
+        guard let range = pageTextRange else {
+            #if os(iOS)
+            // Tapped before the turned page was measured: measure it now.
+            guard let web = layouts[cursor.section] as? BookWebSection else { return }
+            let token = webShowToken
+            let page = min(cursor.page, max(0, web.pageCount - 1))
+            Task { [weak self] in
+                let range = await web.textRange(page: page)
+                guard let self, token == self.webShowToken, let range else { return }
+                self.webPageRange = range
+                self.toggleBookmark()
+            }
+            #endif
+            return
+        }
         let existing = visibleBookmarks
         if existing.isEmpty {
             model.addBookBookmark(series: series, chapter: chapter, section: cursor.section, offset: range.lowerBound,
