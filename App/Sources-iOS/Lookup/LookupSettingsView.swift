@@ -231,7 +231,7 @@ struct LookupChipColorsPage: View {
     var body: some View {
         Form {
             Section {
-                // The mockup's order, default first (allCases keeps JLPT first for saved data).
+                // The mockup's order, default first (allCases lists JLPT first).
                 ForEach([LookupChipColors.partOfSpeech, .jlpt, .none]) { option in
                     Button { chipColors = option } label: { row(option) }
                         .buttonStyle(.plain)
