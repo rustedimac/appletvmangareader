@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ListsUITests/testClosingOnTheFirstPageLeavesTheSeriesOnDeck
+Commit: 76d5b1bb7369d4e4535af04ef79d6b443e8435a6
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49646956252
+Tests passed: yes
