@@ -334,12 +334,7 @@ final class LookupUITests: XCTestCase {
 
     /// Vertical Japanese and a conjugated verb: the card shows the
     /// dictionary form, how the printed form is built and a hiragana reading.
-    /// The system's text recognition reads vertical lines from iOS 26; on
-    /// iOS 18 it returns nothing for them (docs/LOOKUP.md, "Which iOS").
     func testVerticalBubbleShowsTheDictionaryForm() throws {
-        guard #available(iOS 26, *) else {
-            throw XCTSkip("iOS 18's text recognition doesn't read vertical Japanese; Look Up reads it from iOS 26")
-        }
         launchReader(["-readerLookUp", "1"])
         waitForPage()
         open(spot(.vertical))
@@ -848,12 +843,16 @@ final class LookupUITests: XCTestCase {
         let readerDefaults = element("settings.readerDefaults")
         XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
         readerDefaults.tap()
-        let dictionary = element("readerDefaults.lookUpDictionary")
-        for _ in 0..<8 where !(dictionary.exists && dictionary.isHittable) { app.swipeUp() }
-        XCTAssertTrue(element("readerDefaults.lookUp").exists, "No Look Up switch")
-        for id in ["readerDefaults.lookUpLanguage", "readerDefaults.lookUpHold", "readerDefaults.lookUpVoice"] {
-            XCTAssertTrue(element(id).exists, "No \(id) row")
+        // Each row is checked as it comes on screen, top to bottom: the form
+        // drops rows that scroll away, so the switch can be gone by the time
+        // the Dictionary row shows (the form grew a row above it).
+        for id in ["readerDefaults.lookUp", "readerDefaults.lookUpLanguage", "readerDefaults.lookUpHold",
+                   "readerDefaults.lookUpVoice", "readerDefaults.lookUpDictionary"] {
+            let row = element(id)
+            for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
+            XCTAssertTrue(row.exists, id == "readerDefaults.lookUp" ? "No Look Up switch" : "No \(id) row")
         }
+        let dictionary = element("readerDefaults.lookUpDictionary")
         dictionary.tap()
         XCTAssertTrue(element("lookupSettings.installed").waitForExistence(slow: 5), "Test dictionary not shown as installed")
         // The test file can't be deleted.

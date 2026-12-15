@@ -64,11 +64,8 @@ enum LookupTranslation {
     static func translateInstalled(_ text: String) async -> String? {
         guard !isSimulator else { return nil }
         if let high = await translateHighFidelity(text, from: japanese, to: english) { return high }
-        if #available(iOS 26, *) {
-            guard await LanguageAvailability().status(from: japanese, to: english) == .installed else { return nil }
-            return try? await TranslationSession(installedSource: japanese, target: english).translate(text).targetText
-        }
-        return nil
+        guard await LanguageAvailability().status(from: japanese, to: english) == .installed else { return nil }
+        return try? await TranslationSession(installedSource: japanese, target: english).translate(text).targetText
     }
 
     /// Translates with the high-fidelity model when it is installed; nil
@@ -85,7 +82,7 @@ enum LookupTranslation {
 }
 
 /// Runs the panel's translation requests: the sentence (Japanese to the
-/// target) or the card's meanings (English to the target). The iOS 18 route
+/// target) or the card's meanings (English to the target). This route
 /// needs a view: `translationTask` lets the system show its own language
 /// download sheet.
 struct LookupTranslationTask: ViewModifier {

@@ -28,6 +28,19 @@ extension AppModel {
         return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
     }
 
+    /// The summary's reading by format, server and author.
+    func readingSplits(_ summary: ReadingRangeSummary) -> ReadingSplits {
+        guard let first = summary.days.first?.day, let last = summary.days.last?.day else {
+            return ReadingSplits(formats: [], servers: [], authors: [])
+        }
+        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
+    }
+
+    /// Reading, paused and finished series among those read.
+    var seriesStates: SeriesStates {
+        state.seriesStates(profile: activeProfile.id, gates: contentGates)
+    }
+
     /// The first day in the profile's reading log, if any.
     var readingLogStart: Date? {
         state.profileData[activeProfile.id.uuidString]?.activity?.days.keys
@@ -39,13 +52,18 @@ extension AppModel {
 /// state), then one stretch of the reading log picked with the range tabs:
 /// its tiles, minutes per day (per month for Year and All), the series
 /// read longest (Most Read), the genres and tags the reading went to
-/// (`StatsFacets`), and a calendar whose days open what was read that day
+/// (`StatsFacets`), when the reading happened (`StatsPatterns`, behind the
+/// `statsPatterns` gate), what kind of reading it was (`StatsSplits`, behind
+/// `statsBreakdowns`, which also adds the Reading, Paused and Finished
+/// tiles), the hidden stats (all time, behind the `statsHidden` gate), and
+/// a calendar whose days open what was read that day
 /// (`StatsDayView`).
 ///
 /// On Apple TV the range tabs, the Most Read rows and the days with
 /// reading take focus; days without reading and everything else are plain.
 struct StatsSection: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
     @Binding var path: NavigationPath
     @State private var range: ReadingRange = .month
     @FocusState private var focus: String?
@@ -54,7 +72,12 @@ struct StatsSection: View {
         let stats = model.readingStats
         let summary = model.readingSummary(range)
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
-            tileGrid(tiles(stats), prefix: "stats")
+            tileGrid(tiles(stats) + (featureAccess.isUnlocked(.statsBreakdowns) ? tiles(model.seriesStates) : []),
+                     prefix: "stats")
+            if featureAccess.isUnlocked(.statsGoals) {
+                StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
+                           yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
+            }
             Text(footnote)
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -73,6 +96,7 @@ struct StatsSection: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("stats.empty")
+                hiddenStats
             } else {
                 chart(summary)
                 if StatsPart.mostRead.isOpen {
@@ -82,6 +106,17 @@ struct StatsSection: View {
                 if StatsPart.genres.isOpen, !tally.isEmpty {
                     StatsFacets(tally: tally)
                 }
+                if featureAccess.isUnlocked(.statsPatterns) {
+                    let patterns = model.state.readingPatterns(profile: model.activeProfile.id, days: summary.days)
+                    if !patterns.isEmpty {
+                        StatsPatterns(patterns: patterns)
+                        tileGrid(tiles(patterns), prefix: "stats.patterns")
+                    }
+                }
+                if featureAccess.isUnlocked(.statsBreakdowns) {
+                    StatsSplits(splits: model.readingSplits(summary))
+                }
+                hiddenStats
                 // Last: under Year and All it is the longest part.
                 if StatsPart.calendar.isOpen {
                     StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
@@ -126,6 +161,30 @@ struct StatsSection: View {
         }
     }
 
+    /// Stats that unlock at milestones, over the whole log whatever range
+    /// is open: a locked one shows a grey lock and a hint.
+    @ViewBuilder
+    private var hiddenStats: some View {
+        if featureAccess.isUnlocked(.statsHidden) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("Hidden Stats")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                tileGrid(model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates).map(tile),
+                         prefix: "stats.hidden")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("stats.hiddenStats")
+        }
+    }
+
+    private func tile(_ p: HiddenStatProgress) -> Tile {
+        guard p.isUnlocked else { return Tile(id: p.stat.rawValue, value: "", label: p.stat.hint, locked: true) }
+        let value = p.stat == .bingeDay ? Int(p.value).formatted() : Self.duration(p.value)
+        return Tile(id: p.stat.rawValue, value: value, label: p.stat.title)
+    }
+
     /// "120 pages", with the server when there are several.
     private func detail(_ entry: SeriesReading) -> String {
         var parts = [entry.reading.pages == 1 ? "1 page" : "\(entry.reading.pages.formatted()) pages"]
@@ -135,7 +194,7 @@ struct StatsSection: View {
         return parts.joined(separator: " · ")
     }
 
-    private struct Tile { let id: String; let value: String; let label: String }
+    private struct Tile { let id: String; let value: String; let label: String; var locked = false }
 
     private struct ChartPoint: Identifiable {
         let day: Date
@@ -148,7 +207,7 @@ struct StatsSection: View {
                                      alignment: .leading)],
                   alignment: .leading, spacing: StatsMetrics.gap) {
             ForEach(tiles, id: \.id) { tile in
-                StatTile(value: tile.value, label: tile.label)
+                StatTile(value: tile.value, label: tile.label, locked: tile.locked)
                     .accessibilityIdentifier("\(prefix).\(tile.id)")
             }
         }
@@ -165,6 +224,13 @@ struct StatsSection: View {
             Tile(id: "favorites", value: s.favorites.formatted(), label: "Favorites"),
             Tile(id: "bookmarks", value: s.bookmarks.formatted(), label: "Bookmarks"),
         ]
+    }
+
+    /// Where the series read stand now; a kind with none has no tile.
+    private func tiles(_ s: SeriesStates) -> [Tile] {
+        [("reading", s.reading, "Reading"), ("paused", s.paused, "Paused"), ("finished", s.finished, "Finished")]
+            .filter { $0.1 > 0 }
+            .map { Tile(id: $0.0, value: $0.1.formatted(), label: $0.2) }
     }
 
     /// The open range of the reading log.
@@ -222,6 +288,21 @@ struct StatsSection: View {
         }
     }
 
+    /// How the range's sittings went.
+    private func tiles(_ p: ReadingPatterns) -> [Tile] {
+        let longest = p.longestSittingDay.map { "Longest, \($0.formatted(.dateTime.month(.abbreviated).day()))" }
+            ?? "Longest Sitting"
+        var tiles = [
+            Tile(id: "sittings", value: p.sittings.formatted(), label: "Sittings"),
+            Tile(id: "average", value: Self.duration(p.averageSitting), label: "Average Sitting"),
+            Tile(id: "longest", value: Self.duration(p.longestSitting), label: longest),
+        ]
+        if let pace = p.pagesPerMinute {
+            tiles.append(Tile(id: "pace", value: pace.formatted(.number.precision(.fractionLength(1))), label: "Pages a Minute"))
+        }
+        return tiles
+    }
+
     private var footnote: String {
         let counts = "Chapters, series and Up to Date come from each series' read state."
         guard let start = model.readingLogStart else {
@@ -258,14 +339,26 @@ private extension String {
 private struct StatTile: View {
     let value: String
     let label: String
+    /// A hidden stat not reached yet: a grey lock for the value. The hint
+    /// keeps the label's color, so it reads in Light and on Apple TV.
+    var locked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(value)
+            // A locked tile keeps the value's line, so it is as tall as the rest.
+            Text(locked ? " " : value)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
+                .overlay(alignment: .leading) {
+                    if locked {
+                        Image(panelName: "lock.fill")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Locked")
+                    }
+                }
             Text(label)
                 .font(.callout)
                 .foregroundStyle(.secondary)

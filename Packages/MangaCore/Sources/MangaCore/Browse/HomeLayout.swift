@@ -338,6 +338,10 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// `SeriesRef.storageKey`. Only differences are kept, at most
     /// `seriesSectionLimit`.
     public var seriesChapterLayout: [String: HomeGridLayout]
+    /// Series pages list chapters oldest first when they open; off, newest
+    /// first (the default; John, 2026-12-14). The arrow on a page's
+    /// Chapters line flips it for that visit.
+    public var chaptersOldestFirst: Bool
 
     /// Keeps AppState small (tvOS UserDefaults is about 1 MB).
     public static let caughtUpLimit = 30
@@ -350,8 +354,10 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
                 bookmarksSection: SectionDisclosure = .collapsed,
                 seriesBookmarksSection: [String: SectionDisclosure] = [:],
                 groupsByVolume: Bool = true, seriesGroupsByVolume: [String: Bool] = [:],
-                chapterLayout: HomeGridLayout = .list, seriesChapterLayout: [String: HomeGridLayout] = [:]) {
+                chapterLayout: HomeGridLayout = .list, seriesChapterLayout: [String: HomeGridLayout] = [:],
+                chaptersOldestFirst: Bool = false) {
         self.home = home
+        self.chaptersOldestFirst = chaptersOldestFirst
         self.chapterLayout = chapterLayout
         self.seriesChapterLayout = seriesChapterLayout
         self.groupsByVolume = groupsByVolume
@@ -371,7 +377,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection, groupsByVolume, seriesGroupsByVolume, chapterLayout, seriesChapterLayout }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, showsFavoriteMark, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection, groupsByVolume, seriesGroupsByVolume, chapterLayout, seriesChapterLayout, chaptersOldestFirst }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -404,6 +410,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         seriesGroupsByVolume = c.tolerantDictionary(.seriesGroupsByVolume)
         chapterLayout = (try? c.decodeIfPresent(HomeGridLayout.self, forKey: .chapterLayout)) ?? .list
         seriesChapterLayout = c.tolerantDictionary(.seriesChapterLayout)
+        chaptersOldestFirst = (try? c.decodeIfPresent(Bool.self, forKey: .chaptersOldestFirst)) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -426,6 +433,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if !seriesGroupsByVolume.isEmpty { try c.encode(seriesGroupsByVolume, forKey: .seriesGroupsByVolume) }
         if chapterLayout != .list { try c.encode(chapterLayout, forKey: .chapterLayout) }
         if !seriesChapterLayout.isEmpty { try c.encode(seriesChapterLayout, forKey: .seriesChapterLayout) }
+        if chaptersOldestFirst { try c.encode(chaptersOldestFirst, forKey: .chaptersOldestFirst) }
     }
 
     /// The series page's Bookmarks section for `series`: its own choice,

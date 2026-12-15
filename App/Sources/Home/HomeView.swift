@@ -66,7 +66,7 @@ struct HomeView: View {
                 .backScrollsToTop()
             }
             .screenMargins()
-            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
                     Label("Customize Home", panelImage: "rectangle.grid.1x2")
@@ -215,6 +215,12 @@ struct HomeView: View {
                     let onSeeAll = seeAll(kind, title: kind.title, if: row.seeAll)
                     if showsCards(feed) {
                         continueCards(title: kind.title, series: row.shown, identifier: feed.rawValue, onSeeAll: onSeeAll)
+                    } else if Platform.isTV, feed == .continueReading, let first = row.shown.first {
+                        // Apple TV: the first entry as the wide card, the
+                        // rest as posters (look job 12).
+                        SeriesShelf(title: kind.title, series: Array(row.shown.dropFirst()), identifier: feed.rawValue,
+                                    showsServer: isMultiServer, showsPlace: true, onRemove: removeFromContinueReading,
+                                    onSeeAll: onSeeAll, lead: AnyView(leadCard(first)))
                     } else {
                         SeriesShelf(title: kind.title, series: row.shown, identifier: feed.rawValue,
                                     showsServer: isMultiServer, showsPlace: true,
@@ -255,6 +261,19 @@ struct HomeView: View {
     /// Continue Reading drawn as cards (Customize Home > Continue Reading).
     private func showsCards(_ feed: HomeFeed) -> Bool {
         feed == .continueReading && model.continueReadingStyle == .card
+    }
+
+    /// Apple TV Home's first Continue Reading entry, as a card whose cover
+    /// lines up with the posters beside it.
+    private func leadCard(_ series: SeriesSummary) -> some View {
+        ContinueReadingCard(series: series, width: ContinueCardMetrics.tvWidth, showsServer: isMultiServer,
+                            onRemove: { removeFromContinueReading(series) },
+                            onOpenSeries: { path.append(series) },
+                            onResume: { route in
+                                lastRead = route.series.ref
+                                reader = route
+                            })
+            .padding(.top, -ContinueCardMetrics.padding)
     }
 
     private func continueCards(title: String, series: [SeriesSummary], identifier: String,

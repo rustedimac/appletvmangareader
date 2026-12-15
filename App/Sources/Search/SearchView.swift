@@ -48,18 +48,7 @@ struct SearchView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            page
-                .background { SearchFieldReader(changed: fieldSelectionChanged) }
-                #if os(iOS)
-                // Always shown under the title: the default drawer stays hidden
-                // until the content is pulled down, and an empty Search page
-                // has nothing to pull (John, 2026-11-28).
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
-                .searchPresentationToolbarBehavior(Self.toolbarBehavior)
-                #else
-                .searchable(text: $query, prompt: Self.prompt)
-                #endif
-                .onSubmit(of: .search) { submit(query) }
+            searchPage
                 .characterLimit(.search, text: $query)
                 #if os(iOS)
                 .browseBar("Search") { microphone }
@@ -81,6 +70,28 @@ struct SearchView: View {
         #endif
         .resetsNavigationWhenLeft(path: $path)
         .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
+    }
+
+    /// The page under the search field.
+    @ViewBuilder
+    private var searchPage: some View {
+        #if os(tvOS)
+        // UIKit's search field, not `.searchable`, which broke Korean
+        // syllables as they were typed (`TVSearchField`, John 2026-12-09).
+        TVSearchField(text: $query, prompt: Self.prompt, onSubmit: { submit(query) }) {
+            page.environment(\.openSeriesFromPoster, { path.append($0) })
+        }
+        .ignoresSafeArea()
+        #else
+        page
+            .background { SearchFieldReader(changed: fieldSelectionChanged) }
+            // Always shown under the title: the default drawer stays hidden
+            // until the content is pulled down, and an empty Search page
+            // has nothing to pull (John, 2026-11-28).
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
+            .searchPresentationToolbarBehavior(Self.toolbarBehavior)
+            .onSubmit(of: .search) { submit(query) }
+        #endif
     }
 
     // MARK: Steps
@@ -134,7 +145,7 @@ struct SearchView: View {
             scrolling {
                 // Not kept as recent searches: nothing was searched.
                 DiscoverSections(recents: { tvRecents }, openTag: { path.append(SeriesQuery.tag($0)) },
-                                 openSeries: { path.append($0) })
+                                 openSeries: { path.append($0) }, openBrowse: { path.append($0) })
                 if showsHint { hint }
             }
             .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
@@ -409,8 +420,10 @@ struct SearchView: View {
     }
 }
 
+#if os(iOS)
 /// Reports whether the search field above is selected: `isSearching` can
-/// only be read below `.searchable`.
+/// only be read below `.searchable`. Apple TV's keyboard is always on
+/// screen, so its field counts as selected (`step`).
 private struct SearchFieldReader: View {
     @Environment(\.isSearching) private var isSearching
     let changed: (Bool) -> Void
@@ -420,6 +433,7 @@ private struct SearchFieldReader: View {
             .onChange(of: isSearching, initial: true) { _, value in changed(value) }
     }
 }
+#endif
 
 /// The recent list, shown while the search field is selected and empty.
 private struct SearchRecentsList: View {

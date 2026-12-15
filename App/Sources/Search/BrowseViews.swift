@@ -56,8 +56,12 @@ extension AppModel {
     }
 }
 
-/// The Browse tiles under the search field.
+/// The Browse tiles under the search field. Buttons, not links: on Apple
+/// TV the page sits in `TVSearchField`'s own hosting controller, where a
+/// link can't reach the NavigationStack.
 struct BrowseTiles: View {
+    let open: (BrowsePage) -> Void
+
     var body: some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             SettingsHeader("Browse")
@@ -65,7 +69,7 @@ struct BrowseTiles: View {
                                          spacing: platformValue(tv: 40, touch: Space.m))],
                       alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
                 ForEach(BrowsePage.allCases) { page in
-                    NavigationLink(value: page) {
+                    Button { open(page) } label: {
                         Label(page.tileTitle, panelImage: page.symbol)
                             .lineLimit(1) // full-text: fixed label
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -259,6 +263,13 @@ struct FacetOptionsBar: View {
     @Binding var sort: LibrarySort
     @Binding var filter: LibraryFilter
     let defaults: (sort: LibrarySort, filter: LibraryFilter)
+    /// Other genres the page's series must also carry, or must not (D8).
+    @Binding var also: Set<String>
+    @Binding var without: Set<String>
+    /// The genres offered for Also Has and Without.
+    let genres: [String]
+    let saveAsSmartList: () -> Void
+    @Environment(\.featureAccess) private var featureAccess
 
     var body: some View {
         HStack(spacing: Space.m) {
@@ -279,15 +290,25 @@ struct FacetOptionsBar: View {
                 Picker("Read", selection: $filter.readProgress) {
                     ForEach(ReadProgressFilter.allCases) { Text($0 == .any ? "Read or Not" : $0.title).tag($0) }
                 }
+                if !genres.isEmpty {
+                    genreMenu("Also Has", $also, other: $without)
+                    genreMenu("Without", $without, other: $also)
+                }
+                if featureAccess.isUnlocked(.smartLists) {
+                    Button { saveAsSmartList() } label: { Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle") }
+                        .accessibilityIdentifier("facet.saveSmartList")
+                }
             } label: {
-                barLabel(filter.isEmpty ? "Filter" : filter.summary, icon: "line.3.horizontal.decrease")
+                barLabel(filterLabel, icon: "line.3.horizontal.decrease")
             }
             .accessibilityIdentifier("facet.filter")
             .accessibilityValue(filter.key)
-            if sort != defaults.sort || filter != defaults.filter {
+            if sort != defaults.sort || filter != defaults.filter || !also.isEmpty || !without.isEmpty {
                 Button("Reset") {
                     sort = defaults.sort
                     filter = defaults.filter
+                    also = []
+                    without = []
                 }
                 .font(.callout)
                 .accessibilityIdentifier("facet.reset")
@@ -299,6 +320,30 @@ struct FacetOptionsBar: View {
         #endif
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("facet.options")
+    }
+
+    private var filterLabel: String {
+        var parts = filter.isEmpty ? [] : [filter.summary]
+        if !also.isEmpty { parts.append("+ " + also.sorted().joined(separator: ", ")) }
+        if !without.isEmpty { parts.append("− " + without.sorted().joined(separator: ", ")) }
+        return parts.isEmpty ? "Filter" : parts.joined(separator: ", ")
+    }
+
+    /// A submenu of genres to tick; ticking one here unticks it in `other`.
+    private func genreMenu(_ title: String, _ picked: Binding<Set<String>>, other: Binding<Set<String>>) -> some View {
+        Menu(picked.wrappedValue.isEmpty ? title : "\(title) (\(picked.wrappedValue.count))") {
+            ForEach(genres, id: \.self) { name in
+                Toggle(name, isOn: Binding(get: { picked.wrappedValue.contains(name) }, set: { on in
+                    if on {
+                        picked.wrappedValue.insert(name)
+                        other.wrappedValue.remove(name)
+                    } else {
+                        picked.wrappedValue.remove(name)
+                    }
+                }))
+            }
+        }
+        .accessibilityIdentifier("facet.\(title == "Without" ? "without" : "also")")
     }
 
     /// One status at a time: a page is narrowed, not built up.

@@ -63,8 +63,7 @@ struct BookPageBar: View {
             }
         }
         .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset,
-                          fallback: EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
         // While the slider moves, the place it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -203,8 +202,9 @@ struct BookBarPanel: View {
 }
 
 /// A panel's header: title over a detail line on the left, controls on the
-/// right; dragging it moves the panel (its grab area).
-private struct BookPanelHeader<Trailing: View>: View {
+/// right; dragging it moves the panel (its grab area). The image readers'
+/// search panel (`ReaderTextSearchPanel`) uses it too.
+struct BookPanelHeader<Trailing: View>: View {
     let title: String
     let detail: String
     let detailIdentifier: String

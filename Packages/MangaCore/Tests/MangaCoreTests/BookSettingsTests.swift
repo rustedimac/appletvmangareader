@@ -21,6 +21,32 @@ final class BookSettingsTests: XCTestCase {
         XCTAssertEqual(s.columns, BookSettings.default.columns)
     }
 
+    /// Character and Word Spacing: settings saved before they existed, or
+    /// with a value a later version removed, read as Normal; set ones
+    /// round-trip. Normal adds nothing, and each step adds more.
+    func testTextSpacingDecodesAndRoundTrips() throws {
+        let old = try JSONDecoder().decode(BookSettings.self, from: Data(#"{"fontSize":44,"justified":false}"#.utf8))
+        XCTAssertEqual(old.characterSpacing, .normal)
+        XCTAssertEqual(old.wordSpacing, .normal)
+        XCTAssertFalse(old.justified)
+        let unknown = try JSONDecoder().decode(
+            BookSettings.self, from: Data(#"{"characterSpacing":"huge","wordSpacing":"wider"}"#.utf8))
+        XCTAssertEqual(unknown.characterSpacing, .normal)
+        XCTAssertEqual(unknown.wordSpacing, .wider)
+
+        let set = BookSettings(characterSpacing: .wide, wordSpacing: .wider)
+        let back = try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(set))
+        XCTAssertEqual(back, set)
+        XCTAssertEqual(BookSettings.default.characterSpacing, .normal)
+        XCTAssertEqual(BookSettings.default.wordSpacing, .normal)
+
+        XCTAssertEqual(BookTextSpacing.normal.letterEm, 0)
+        XCTAssertEqual(BookTextSpacing.normal.wordEm, 0)
+        XCTAssertLessThan(BookTextSpacing.wide.letterEm, BookTextSpacing.wider.letterEm)
+        XCTAssertLessThan(BookTextSpacing.wide.wordEm, BookTextSpacing.wider.wordEm)
+        XCTAssertEqual(BookTextSpacing.allCases.map(\.title), ["Normal", "Wide", "Wider"])
+    }
+
     func testSettingsArePerProfileAndOldStateStillDecodes() throws {
         var state = AppState.initial()
         let profile = try XCTUnwrap(state.activeProfileID)
@@ -89,6 +115,15 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertEqual(BookScript(languageTag: "en-US"), .latin)
         XCTAssertNil(BookScript(languageTag: " "))
         XCTAssertNil(BookScript(languageTag: "und"))
+    }
+
+    /// Word Spacing only shows for scripts that put spaces between words.
+    func testWhichScriptsSpaceWords() {
+        XCTAssertTrue(BookScript.latin.spacesWords)
+        XCTAssertTrue(BookScript.korean.spacesWords)
+        XCTAssertFalse(BookScript.japanese.spacesWords)
+        XCTAssertFalse(BookScript.chineseSimplified.spacesWords)
+        XCTAssertFalse(BookScript.chineseTraditional.spacesWords)
     }
 
     func testDetectsScriptFromText() {

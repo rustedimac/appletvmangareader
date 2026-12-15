@@ -37,6 +37,37 @@ public enum BookLineSpacing: String, Codable, CaseIterable, Sendable, Identifiab
     }
 }
 
+/// Extra room between letters (Character Spacing) or between words (Word
+/// Spacing), added to the book's own.
+/// Normal leaves the book's spacing as it is.
+public enum BookTextSpacing: String, Codable, CaseIterable, Sendable, Identifiable {
+    case normal
+    case wide
+    case wider
+
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+
+    /// Added between letters, in ems. Wider is close to the 0.12 em that
+    /// WCAG 1.4.12 (Text Spacing) asks a page to stand.
+    public var letterEm: Double {
+        switch self {
+        case .normal: return 0
+        case .wide: return 0.05
+        case .wider: return 0.1
+        }
+    }
+
+    /// Added between words, in ems. Wider is past WCAG 1.4.12's 0.16 em.
+    public var wordEm: Double {
+        switch self {
+        case .normal: return 0
+        case .wide: return 0.1
+        case .wider: return 0.2
+        }
+    }
+}
+
 /// Which way a book's pages turn. Left to Right is the default (PR #247);
 /// Automatic follows the book's own `page-progression-direction` only when
 /// the book reads as Japanese (John, 2026-12-04, plan decision 3).
@@ -86,6 +117,11 @@ public struct BookSettings: Codable, Hashable, Sendable {
     /// Page Layout rule; an Apple TV is always wide).
     public var columns: Int
     public var justified: Bool
+    /// Extra room between letters, on top of the book's own.
+    public var characterSpacing: BookTextSpacing
+    /// Extra room between words. Japanese and Chinese have no spaces
+    /// between words, so it changes nothing there (`BookScript.spacesWords`).
+    public var wordSpacing: BookTextSpacing
     /// The font picked for each script (`BookScript.rawValue` →
     /// `BookTypeface.id`). A script with nothing picked uses its first
     /// choice the device has; Latin falls back to `font`.
@@ -116,13 +152,16 @@ public struct BookSettings: Codable, Hashable, Sendable {
                 fonts: [String: String] = [:], textColors: [String: String] = [:],
                 seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
                 seriesDirections: [String: String] = [:], dimsPictures: Bool = true,
-                automaticTheme: Bool = true, lightTheme: BookTheme = .light) {
+                automaticTheme: Bool = true, lightTheme: BookTheme = .light,
+                characterSpacing: BookTextSpacing = .normal, wordSpacing: BookTextSpacing = .normal) {
         self.fontSize = fontSize
         self.font = font
         self.lineSpacing = lineSpacing
         self.theme = theme
         self.columns = columns
         self.justified = justified
+        self.characterSpacing = characterSpacing
+        self.wordSpacing = wordSpacing
         self.fonts = fonts
         self.textColors = textColors
         self.seriesLanguages = seriesLanguages
@@ -286,6 +325,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
         case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
         case direction, seriesDirections, dimsPictures
         case automaticTheme, lightTheme
+        case characterSpacing, wordSpacing
     }
 
     /// Missing or unknown values fall back to defaults, so adding a setting
@@ -299,6 +339,8 @@ public struct BookSettings: Codable, Hashable, Sendable {
         theme = (try? c.decodeIfPresent(BookTheme.self, forKey: .theme)) ?? d.theme
         columns = (try? c.decodeIfPresent(Int.self, forKey: .columns)) ?? d.columns
         justified = (try? c.decodeIfPresent(Bool.self, forKey: .justified)) ?? d.justified
+        characterSpacing = (try? c.decodeIfPresent(BookTextSpacing.self, forKey: .characterSpacing)) ?? d.characterSpacing
+        wordSpacing = (try? c.decodeIfPresent(BookTextSpacing.self, forKey: .wordSpacing)) ?? d.wordSpacing
         fonts = (try? c.decodeIfPresent([String: String].self, forKey: .fonts)) ?? d.fonts
         textColors = (try? c.decodeIfPresent([String: String].self, forKey: .textColors)) ?? d.textColors
         seriesLanguages = (try? c.decodeIfPresent([String: String].self, forKey: .seriesLanguages)) ?? d.seriesLanguages

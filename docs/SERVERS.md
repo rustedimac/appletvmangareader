@@ -10,7 +10,7 @@ worth supporting, with a rough effort and value for each.
 | Type | How | Progress | Notes |
 | --- | --- | --- | --- |
 | **Kavita** | Native REST client | Synced per Kavita user | Page sizes up front, so spreads pair before loading. |
-| **Suwayomi** (Tachiyomi/Mihon server) | Native GraphQL client | One progress per server (per-user only in previews) | Library only, no source browsing. |
+| **Suwayomi** (Tachiyomi/Mihon server) | Native GraphQL client | One progress per server, synced with one profile picked in its editor (Sync Progress With); the others keep their own (per-user only in previews) | Library only, no source browsing. |
 | **Komga** | Native REST client (`KomgaClient`, Komga 1.19+) | Synced per Komga user | API key or email + password. Libraries, series, books, page sizes, new/updated rows, Continue Reading from books in progress. |
 | **Calibre** (content server) | Native JSON client (`CalibreClient`, `ajax/…`) | Kept on the device | Libraries are categories; books in a Calibre series group into one series in series order. CBZ, EPUB, PDF and TXT open (downloaded and read on device, `docs/BOOKS-AND-PDF.md`). Optional login, Basic or Digest. Tags work as genres for content filters. |
 | **OPDS 1.2 / 2.0** | Generic client (`OPDSClient`) | Kept on the Apple TV | Covers every server below that has an OPDS feed. Page streaming via OPDS-PSE or OPDS 2 DiViNa manifests; otherwise the file is downloaded: CBZ and PDF read as pages, EPUB and TXT in the book reader. |

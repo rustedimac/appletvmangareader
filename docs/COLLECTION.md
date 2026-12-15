@@ -183,6 +183,52 @@ never saved, so guests leave no history or stats behind.
     adds up only series the profile can see by name, so a Hidden or
     Blurred series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
+  - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
+    today's minutes against the daily goal as a ring, and this calendar
+    year's chapters against the yearly goal as a bar with a mark where an
+    even pace would be today and how many chapters a week reach it. Each
+    card shows only when its goal is set in Settings > History and Stats >
+    Reading Goals (`ReadingGoalsView`); both are Off until the profile
+    picks one. The goals are saved per profile (`ProfileData.goals`) and
+    stay on the device they were set on. Drawn only when the `statsGoals`
+    gate is open, which it is in every build. Plain: nothing takes focus
+    on Apple TV.
+  - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
+    Read and above the calendar, four tiles that stay locked (a grey
+    lock and a hint) until the whole reading log reaches their
+    milestone, whatever range is open: Night Owl (5 hours in sittings
+    begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
+    5 to 7 AM), Marathon (one sitting of 2 hours) and Binge Day (20
+    chapters in one day). Unlocked, a tile shows its number: the time, the
+    longest sitting, the most chapters in a day. Nothing extra is saved:
+    the tiles follow the log, so clearing reading time locks them again.
+    Only sittings of series the profile can see by name count
+    (`nameableSeries`), so a tile never unlocks from a Hidden or locked
+    series. A tile locks again if the series that opened it is later
+    hidden or locked. Reading logged before sittings were kept (day
+    totals only) counts toward none. Drawn only when the `statsHidden` gate is open, which it is
+    in every build. Plain: nothing takes focus on Apple TV.
+  - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`): the
+    range's time by day of the week (from the day totals, in the
+    calendar's week order) and by part of the day (Morning from 5,
+    Afternoon from 12, Evening from 17, Night from 22; a sitting counts
+    where it began), as bars against the longest; side by side on Apple TV
+    and iPad, one over the other on iPhone. Under them tiles for the
+    sittings: how many, the average, the longest with its date, and pages
+    a minute. It names no series, so it counts all of the range's reading.
+    Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
+    which it is in every build. Plain: nothing takes focus on Apple TV.
+  - What You Read (`StatsSplits`, `AppState.readingSplits` and
+    `seriesStates`): Reading, Paused (not read for 90 days) and Finished
+    (every chapter read, so a caught-up series that still publishes counts
+    until a new chapter arrives) tiles with the first tiles, each only when it counts a series; under
+    Reading Patterns the range's time by format (with more than one read),
+    by server (with more than one) and by author (five at most; a series
+    counts in full for each of its authors), as bars against the longest.
+    Built from the series the profile can be shown by name, so a Hidden or
+    Blurred series is in no bar, and neither is a removed server's reading.
+    Drawn only when the `statsBreakdowns` gate is open, which it is in
+    every build. Plain: nothing takes focus on Apple TV.
   - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
     its seven days, Month one block of calendar weeks, Year and All one
     block per month, newest month first. Each week is its own focus area

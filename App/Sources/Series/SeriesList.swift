@@ -77,6 +77,9 @@ enum SeriesListMetrics {
 /// One series in the List layout.
 struct SeriesListRow: View {
     @Environment(AppModel.self) private var model
+    #if os(tvOS)
+    @Environment(\.openSeriesFromPoster) private var openSeries
+    #endif
     let series: SeriesSummary
     var showsServer = false
     /// Lets the library move focus to this row (A–Z jump).
@@ -88,6 +91,10 @@ struct SeriesListRow: View {
     #endif
     /// Asks for a new list's name (Add to List > New List).
     @State private var listPrompt: ListNamePrompt?
+    #if os(iOS)
+    /// The Library list's selection; nil where the page offers no Select.
+    @Environment(\.seriesSelection) private var selection
+    #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
     /// height (the two text lines need 72), so every row is the same.
@@ -106,6 +113,17 @@ struct SeriesListRow: View {
     }
 
     #if os(tvOS)
+    /// A link to the series, or a button where a link can't reach the
+    /// stack (Search's `TVSearchField`), as `SeriesPoster` does.
+    @ViewBuilder
+    private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        if let openSeries {
+            Button(action: { openSeries(series) }, label: label)
+        } else {
+            NavigationLink(value: series, label: label)
+        }
+    }
+
     /// A focus platter like a settings row: cover, title over the detail
     /// line, and the unread count or finished check at the trailing end.
     /// Both text lines are always there (an empty detail keeps its line),
@@ -115,7 +133,7 @@ struct SeriesListRow: View {
         let badges = PosterBadges(series: badgeSeries, caption: style)
         let blurred = model.isBlurred(series)
         let detail = tvDetail(badges)
-        return NavigationLink(value: series) {
+        return opener {
             HStack(spacing: Space.m) {
                 // No title card on a cover this small (it showed "…"); the
                 // title is right beside it.
@@ -195,6 +213,11 @@ struct SeriesListRow: View {
         let blurred = model.isBlurred(series)
         return NavigationLink(value: series) {
             HStack(spacing: Space.m) {
+                // While selecting, the checkbox leads the row (John,
+                // 2026-12-14).
+                if let selection, selection.isActive {
+                    SelectionCheckbox(isSelected: selection.isSelected(series.id), onCover: false)
+                }
                 // No title card on a cover this small (it showed "…"); the
                 // title is right beside it.
                 PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
@@ -229,13 +252,19 @@ struct SeriesListRow: View {
         // Same as the poster: a Blurred cover says so (content levels).
         .accessibilityValue([model.blurNote(series), badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", "))
-        .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
         // The whole title and detail line, then Favorite, Add to List and,
         // on a list's page, Remove from List.
         .contextMenu {
             FullTextSection(series.title, detail(badges))
+            if let selection, !selection.isActive {
+                SelectMenuItem(identifier: "poster.menu.select") { selection.begin(with: series.id) }
+            }
             CollectionMenuItems(series: series, prompt: $listPrompt)
         }
+        // While selecting, a tap picks the series (`selectable`).
+        .selectable(in: selection, item: series, label: serverName.map { "\(series.title), \($0)" } ?? series.title,
+                    identifier: "poster.\(series.ref.seriesID)")
         .listNamePrompt($listPrompt)
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
@@ -279,7 +308,8 @@ struct SeriesListRow: View {
     /// Same as the poster: current progress, guests without the owner's.
     private var badgeSeries: SeriesSummary {
         let counted = series.withCount(model.seriesCounts.count(for: series.ref))
-        return model.withCurrentProgress(model.isGuest ? GuestSession.withoutServerProgress(counted) : counted)
+        return model.withCurrentProgress(model.hidesServerProgress(counted.ref.serverID)
+                                       ? GuestSession.withoutServerProgress(counted) : counted)
     }
 
     private func requestCountIfNeeded(_ style: PosterCaption) {
