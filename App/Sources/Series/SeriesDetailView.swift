@@ -606,7 +606,7 @@ private struct SeriesDetailContent: View {
         // web search since 2026-12-04). Plain text until it has focus.
         Button { searchInApp(summary.title) } label: {
             Text(summary.title)
-                .font(AppFont.title(.title1, for: summary.title))
+                .font(AppFont.title(.title, for: summary.title))
                 .fullTextOnFocus(2)
         }
         .buttonStyle(LookupTextStyle())

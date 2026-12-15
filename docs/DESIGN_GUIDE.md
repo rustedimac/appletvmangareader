@@ -1470,7 +1470,7 @@ Transparency, Increase Contrast and Reduce Motion.
   the rest follow as posters. The Card style shows every entry as a card.
 - **Apple TV default font.** The app root and full-screen covers set
   `AppFont.ui(.body)`, so text without a font of its own is Pretendard.
-- **Apple TV series page.** The title is DM Serif Display at title1
+- **Apple TV series page.** The title is DM Serif Display at `.title` (title1 on Apple TV)
   (`AppFont.title`); chapter rows carry the same marks as touch (orange
   unread dot, the 。 ring filled to your page, a quiet check when read),
   sized up (`SeriesPageMetrics`), and row details are Pretendard.
