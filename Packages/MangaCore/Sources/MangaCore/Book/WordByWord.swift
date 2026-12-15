@@ -124,14 +124,6 @@ public enum WordByWord {
         return base * (scale + pause)
     }
 
-    /// Back a Sentence from card `index`: the start of the sentence the card
-    /// before it is in (the one before, when `index` starts a sentence).
-    public static func sentenceStart(before index: Int, in cards: [WordCard]) -> Int {
-        var i = min(index, cards.count) - 1
-        while i > 0, cards[i - 1].pause < .sentence { i -= 1 }
-        return max(0, i)
-    }
-
     static let opening: Set<Character> = ["「", "『", "（", "(", "“", "‘", "\"", "[", "¿", "¡", "《", "〈", "【"]
 
     static func isCJK(_ c: Character) -> Bool {

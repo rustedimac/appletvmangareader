@@ -23,8 +23,9 @@ final class BookWordByWord {
         case picture(URL)
     }
 
-    /// The session keeps this while it's up (`wordByWord`).
-    unowned let session: BookReaderSession
+    /// Held both ways while it's up; `close()` (also on the view's
+    /// disappearing) lets go.
+    let session: BookReaderSession
     private(set) var items: [Item] = []
     private(set) var index = 0
     private(set) var section = 0

@@ -28,7 +28,7 @@ struct WordByWordView: View {
             .ignoresSafeArea(.container, edges: .bottom)
         }
         .environment(\.colorScheme, settings.theme == .dark ? .dark : .light)
-        .onDisappear { player.pause() }
+        .onDisappear { player.close() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wordByWord")
     }
@@ -140,7 +140,7 @@ struct WordByWordView: View {
             Menu {
                 Button("Default: \(settings.wordsPerMinute) wpm") { player.setSpeed(nil) }
                 Picker("Speed", selection: Binding(get: { series ?? -1 }, set: { player.setSpeed($0) })) {
-                    ForEach(stride(from: 100, through: 1000, by: 50).map { $0 }, id: \.self) { Text("\($0) wpm").tag($0) }
+                    ForEach(WordByWord.speeds, id: \.self) { Text("\($0) wpm").tag($0) }
                 }
             } label: {
                 Text(verbatim: "\(speed) wpm")

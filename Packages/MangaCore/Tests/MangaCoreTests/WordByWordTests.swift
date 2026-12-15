@@ -54,14 +54,6 @@ final class WordByWordTests: XCTestCase {
         XCTAssertGreaterThan(WordByWord.duration(of: end, speed: 300, byLength: false), 0.4)
     }
 
-    func testBackGoesToTheSentenceStart() {
-        let cards = ["One", "two.", "Three", "four", "five."].map {
-            WordCard(text: $0, focus: 0, weight: 3, pause: WordByWord.pauseAfter($0))
-        }
-        XCTAssertEqual(WordByWord.sentenceStart(before: 4, in: cards), 2)
-        XCTAssertEqual(WordByWord.sentenceStart(before: 2, in: cards), 0)
-    }
-
     func testSpeedPerSeriesFallsBackToTheDefault() throws {
         let series = SeriesRef(serverID: UUID(), seriesID: "7")
         var s = BookSettings()
