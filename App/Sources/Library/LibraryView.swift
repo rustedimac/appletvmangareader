@@ -231,7 +231,7 @@ struct ServerLibraryView: View {
                 // picks the series it passes; list rows may also start on
                 // their checkbox and go up or down. (A pan on the window,
                 // `SlideSelectRecognizer`.)
-                .background(selection.slideRecognizer(checkboxColumn: showsList ? Size.minTarget : 0))
+                .slideToSelect(selection, checkboxColumn: showsList ? Size.minTarget : 0)
                 .screenMargins()
                 .coordinateSpace(.named(LibraryLayout.page))
                 .overlay(alignment: .trailing) {

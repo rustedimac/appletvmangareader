@@ -333,8 +333,8 @@ private struct SeriesDetailContent: View {
         // the chapters it passes; a slide up or down still scrolls.
         // Rows may also start on their checkbox and go up or down. (A pan
         // on the window, `SlideSelectRecognizer`.)
-        .background(chapterSelection.slideRecognizer(
-            checkboxColumn: model.browsePreferences.chapterLayout(for: series.ref) == .grid ? 0 : Size.icon + Space.m))
+        .slideToSelect(chapterSelection,
+            checkboxColumn: model.browsePreferences.chapterLayout(for: series.ref) == .grid ? 0 : Size.icon + Space.m)
     }
 
     /// The chapters the page shows, in its order, for the selection.

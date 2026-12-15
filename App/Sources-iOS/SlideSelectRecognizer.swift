@@ -13,15 +13,17 @@ import UIKit
 // The pan sits on the window, outside SwiftUI's gestures (as the Apple TV
 // touch-surface pan does, `TouchSurfacePan`). Given to SwiftUI with
 // `.gesture`, it waited for the items' own gestures under the finger and
-// never started on iPhone (2026-12-15).
+// never started on iPhone (2026-12-15). It reports positions in its host
+// view, which is the page's background, so they are in the page's
+// `SelectionSlide.space`, where the items note their frames.
 
-/// A one-finger pan on the window that reports window positions to a
+/// A one-finger pan on the window that reports positions on the page to a
 /// `SelectionSession`. On the window only while the page is selecting.
-/// Place it anywhere on the page (`.background`).
+/// Put it on the page with `slideToSelect`.
 struct SlideSelectRecognizer: UIViewRepresentable {
     var isEnabled: Bool
-    /// Whether a slide from this window point, going sideways or not, may
-    /// pick.
+    /// Whether a slide from this point on the page, going sideways or not,
+    /// may pick.
     var canBegin: (_ start: CGPoint, _ sideways: Bool) -> Bool
     var began: (_ start: CGPoint) -> Void
     var moved: (_ point: CGPoint) -> Void
@@ -34,6 +36,7 @@ struct SlideSelectRecognizer: UIViewRepresentable {
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = false
         view.coordinator = context.coordinator
+        context.coordinator.page = view
         return view
     }
 
@@ -59,6 +62,8 @@ struct SlideSelectRecognizer: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var parent: SlideSelectRecognizer
         let recognizer = UIPanGestureRecognizer()
+        /// The page's background: positions are reported in it.
+        weak var page: UIView?
         private weak var host: UIView?
 
         init(_ parent: SlideSelectRecognizer) {
@@ -78,10 +83,11 @@ struct SlideSelectRecognizer: UIViewRepresentable {
         }
 
         @objc private func handle(_ pan: UIPanGestureRecognizer) {
-            let point = pan.location(in: nil)
+            guard let page else { return }
+            let point = pan.location(in: page)
             switch pan.state {
             case .began:
-                parent.began(Self.start(of: pan))
+                parent.began(Self.start(of: pan, in: page))
                 parent.moved(point)
             case .changed:
                 parent.moved(point)
@@ -94,16 +100,16 @@ struct SlideSelectRecognizer: UIViewRepresentable {
 
         /// Where the finger touched down: the pan reports only once it has
         /// moved a little.
-        static func start(of pan: UIPanGestureRecognizer) -> CGPoint {
-            let point = pan.location(in: nil)
-            let moved = pan.translation(in: nil)
+        static func start(of pan: UIPanGestureRecognizer, in page: UIView) -> CGPoint {
+            let point = pan.location(in: page)
+            let moved = pan.translation(in: page)
             return CGPoint(x: point.x - moved.x, y: point.y - moved.y)
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard parent.isEnabled, let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
-            let moved = pan.translation(in: nil)
-            return parent.canBegin(Self.start(of: pan), abs(moved.x) > abs(moved.y))
+            guard parent.isEnabled, let page, let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let moved = pan.translation(in: page)
+            return parent.canBegin(Self.start(of: pan, in: page), abs(moved.x) > abs(moved.y))
         }
 
         /// The page's scroll views wait for this pan to give up before they
@@ -117,10 +123,21 @@ struct SlideSelectRecognizer: UIViewRepresentable {
     }
 }
 
+extension View {
+    /// Slide to select on this page, for `session`'s items: the pan, as the
+    /// page's background, and the page's `SelectionSlide.space`, which the
+    /// items' frames are in. `checkboxColumn`: rows may also start a slide
+    /// up or down this far from a row's leading edge, on its checkbox.
+    @MainActor
+    func slideToSelect<Item: Identifiable>(_ session: SelectionSession<Item>,
+                                           checkboxColumn: CGFloat = 0) -> some View {
+        background(session.slideRecognizer(checkboxColumn: checkboxColumn))
+            .coordinateSpace(.named(SelectionSlide.space))
+    }
+}
+
 extension SelectionSession {
-    /// Slide to select for this session's items. `checkboxColumn`: rows
-    /// may also start a slide up or down this far from a row's leading
-    /// edge, on its checkbox.
+    /// Slide to select for this session's items (`slideToSelect`).
     func slideRecognizer(checkboxColumn: CGFloat = 0) -> SlideSelectRecognizer {
         SlideSelectRecognizer(
             isEnabled: isActive,

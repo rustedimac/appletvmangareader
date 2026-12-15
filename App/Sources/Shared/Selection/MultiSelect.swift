@@ -10,6 +10,15 @@ import MangaCore
 // Library grids and lists select series; a series page selects chapters.
 // Apple TV has no Select.
 
+/// The coordinate space slide to select works in: the page that slides
+/// sets it on the view that carries the slide's pan, and items note their
+/// frames in it, so the finger and the items agree wherever the page is
+/// (pushed, in a full-screen cover). With items in window coordinates,
+/// a slide never started on iPhone (2026-12-15).
+enum SelectionSlide {
+    static let space = "SelectionSlide"
+}
+
 /// One page's selection: whether it's on, what's picked, and where each
 /// item on screen is, for slide to select. The page that offers Select
 /// owns one and hands it down (`seriesSelection`, `chapterSelection`);
@@ -25,8 +34,8 @@ final class SelectionSession<Item: Identifiable> {
     /// current. Select All picks these, and a slide picks the run of them
     /// between where it started and where the finger is.
     @ObservationIgnored var items: [Item] = []
-    /// Where each item on screen is, in window coordinates (slide to
-    /// select). Items report their own frame (`selectable`).
+    /// Where each item on screen is, in the page's `SelectionSlide.space`
+    /// (slide to select). Items report their own frame (`selectable`).
     @ObservationIgnored var frames: [Item.ID: CGRect] = [:]
 
     /// The slide under way: the item it started on, whether it picks or
@@ -272,7 +281,7 @@ private struct SelectableItem<Item: Identifiable>: ViewModifier {
                             }
                     }
                 }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { session.frames[id] = $0 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SelectionSlide.space)) } action: { session.frames[id] = $0 }
                 .onDisappear { session.frames[id] = nil }
         } else {
             content
