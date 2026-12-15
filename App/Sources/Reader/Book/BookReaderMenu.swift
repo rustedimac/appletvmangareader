@@ -104,14 +104,7 @@ struct BookReaderMenu: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.sectionSpacing) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(session.series.title).font(.headline).fullTextWraps(1)
-                Text(session.manifest?.title ?? session.chapter.title)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fullTextWraps(1)
-            }
-            .fullTextMenu(session.series.title, session.manifest?.title ?? session.chapter.title)
+            header
             #if os(tvOS)
             SectionTabBar(tabs: Tab.allCases, selection: Binding(get: { tab }, set: { tab = $0 }), title: \.title,
                           identifier: { "book.menu.tab.\($0.rawValue)" },
@@ -128,6 +121,31 @@ struct BookReaderMenu: View {
         }
         .padding(.horizontal, platformValue(tv: 60, touch: 20))
         .padding(.top, platformValue(tv: 60, touch: Space.m))
+    }
+
+    private var header: some View {
+        #if os(iOS)
+        // Share Book… at the header's trailing end, where the image reader
+        // has Share Page.
+        HStack(alignment: .top, spacing: Space.s) {
+            headerText
+            Spacer(minLength: 0)
+            BookShareButton(chapter: session.chapter, seriesTitle: session.series.title)
+        }
+        #else
+        headerText
+        #endif
+    }
+
+    private var headerText: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(session.series.title).font(.headline).fullTextWraps(1)
+            Text(session.manifest?.title ?? session.chapter.title)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fullTextWraps(1)
+        }
+        .fullTextMenu(session.series.title, session.manifest?.title ?? session.chapter.title)
     }
 
     /// Text size keeps its stepper; every other setting is one row (name

@@ -264,6 +264,14 @@ public final class DownloadStore: @unchecked Sendable {
         return localBook(book, key: key)
     }
 
+    /// A complete EPUB download's original file (`book.epub`), for Share
+    /// Book…. Nil for text books, picture chapters and anything incomplete.
+    public func offlineBookFile(_ key: DownloadKey) -> URL? {
+        guard index[key]?.state == .complete, let book = manifest(key)?.book, book.isEPUB else { return nil }
+        let file = chapterDirectory(key).appendingPathComponent(book.file)
+        return fm.fileExists(atPath: file.path) ? file : nil
+    }
+
     func localBook(_ book: DownloadedBookFile, key: DownloadKey) -> LocalBook? {
         let folder = chapterDirectory(key)
         if book.isEPUB {

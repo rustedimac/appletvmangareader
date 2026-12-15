@@ -351,7 +351,8 @@ while the finger is still down. The only hold on a page is Look Up's, on
 Japanese text (below); a hold anywhere else does nothing
 (John, 2026-12-02: no hold to bookmark; bookmark with the top bar's
 button). **Share Page** is the share button at the top
-right of the reader options. Lifting the finger afterwards does nothing
+right of the reader options; for a PDF it opens a menu with Share Page and
+Share Book… (the whole PDF, docs/BOOKS-AND-PDF.md). Lifting the finger afterwards does nothing
 more: it doesn't turn the page or show the bars. Long-press menus
 elsewhere (posters, chapters, bookmarks) are the system's context menus,
 which work the same way.

@@ -219,34 +219,59 @@ private struct ReaderPageMenu: ViewModifier {
 /// With annotations shown and ink on the page, the shared picture carries
 /// the visible layers drawn on top (`AnnotatedPageRenderer`); otherwise
 /// it is the plain page. In a two-page spread it is the current page only.
+///
+/// A PDF read as pages also offers Share Book… (the whole original PDF):
+/// the button opens a menu with both.
 struct ReaderShareButton: View {
     let session: ReaderSession
     @Environment(\.imagePipeline) private var pipeline
+    @Environment(AppModel.self) private var model
     /// The open chapter's ink; nil in the book reader.
     @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     @State private var sharing: SharedPage?
+    @State private var bookShare: BookShareRequest?
     @State private var loading = false
 
+    private var pageUnavailable: Bool { loading || session.loadState != .loaded || session.pageCount == 0 }
+
     var body: some View {
-        Button {
-            Task { await share() }
-        } label: {
-            Image(panelName: "square.and.arrow.up")
-                .font(.body.weight(.semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                // The glyph's trailing edge on the rows' trailing line; the
-                // whole 44 pt square is the target.
-                .frame(width: Size.minTarget, height: Size.minTarget, alignment: .trailing)
-                .contentShape(Rectangle())
+        Group {
+            if session.chapter.format == .pdf, model.offersBookShare(session.chapter) {
+                Menu {
+                    Button {
+                        Task { await share() }
+                    } label: {
+                        Label("Share Page", panelImage: "photo.on.rectangle")
+                    }
+                    .disabled(pageUnavailable)
+                    .accessibilityIdentifier("reader.menu.sharePage")
+                    Button {
+                        bookShare = model.bookShare(session.chapter, seriesTitle: session.series.title)
+                    } label: {
+                        Label("Share Book…", panelImage: "book")
+                    }
+                    .accessibilityIdentifier("reader.menu.shareBook")
+                } label: {
+                    ReaderHeaderShareGlyph()
+                }
+                .accessibilityLabel("Share")
+            } else {
+                Button {
+                    Task { await share() }
+                } label: {
+                    ReaderHeaderShareGlyph()
+                }
+                .disabled(pageUnavailable)
+                .accessibilityLabel("Share Page")
+            }
         }
         .buttonStyle(.plain)
-        .disabled(loading || session.loadState != .loaded || session.pageCount == 0)
-        .accessibilityLabel("Share Page")
         .accessibilityIdentifier("reader.menu.share")
         .sheet(item: $sharing) { page in
             ActivitySheet(items: page.items)
                 .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
         }
+        .bookShare($bookShare)
     }
 
     private func share() async {

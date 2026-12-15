@@ -211,6 +211,9 @@ struct ChapterDownloadContext {
     var download: () -> Void
     var delete: () -> Void
     var retry: () -> Void
+    /// Share Book… for an EPUB or PDF the server hands out whole; nil
+    /// where there's no book file to share.
+    var shareBook: (() -> Void)? = nil
 }
 
 private struct ChapterDownloadKey: EnvironmentKey {

@@ -187,6 +187,15 @@ final class DownloadManager {
         }
     }
 
+    /// A downloaded EPUB's original file, for Share Book…: shared from the
+    /// device instead of fetched again.
+    func bookFile(for chapter: Chapter) -> URL? {
+        guard let owner else { return nil }
+        let key = DownloadKey(chapter)
+        guard store.index.isReadable(key, for: owner) else { return nil }
+        return store.offlineBookFile(key)
+    }
+
     /// The reader's client: downloaded chapters read from the device.
     func offlineWrapped(_ client: MangaServer) -> MangaServer {
         guard let owner else { return client }
