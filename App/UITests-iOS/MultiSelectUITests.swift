@@ -92,8 +92,10 @@ final class MultiSelectUITests: XCTestCase {
             .press(forDuration: 0.05,
                    thenDragTo: app.buttons[row[end]].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        let trace = slideTrace()
+        print("SLIDE TRACE posters: \(trace)")
         for id in row[start...end] + ["poster.1"] {
-            expectValue(app.buttons[id], "Selected")
+            expectValue(app.buttons[id], "Selected", note: trace)
         }
         app.buttons["select.done"].tap()
         XCTAssertTrue(app.buttons["select.done"].waitForNonExistence(timeout: 5 * ciSlow), "Done didn't end the selection")
@@ -137,8 +139,10 @@ final class MultiSelectUITests: XCTestCase {
         two.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: four.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)),
                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        let trace = slideTrace()
+        print("SLIDE TRACE chapters: \(trace)")
         for id in ["chapter.7-1", "chapter.7-2", "chapter.7-3", "chapter.7-4"] {
-            expectValue(app.buttons[id], "Selected")
+            expectValue(app.buttons[id], "Selected", note: trace)
         }
         XCTAssertNotEqual(app.buttons["chapter.7-5"].value as? String, "Selected", "The slide went past chapter 4")
     }
@@ -184,11 +188,18 @@ final class MultiSelectUITests: XCTestCase {
                       file: file, line: line)
     }
 
-    private func expectValue(_ item: XCUIElement, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func expectValue(_ item: XCUIElement, _ value: String, note: String = "",
+                             file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: item)
         XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
-                       "\(item.identifier): expected \"\(value)\", got \"\(String(describing: item.value ?? ""))\"",
+                       "\(item.identifier): expected \"\(value)\", got \"\(String(describing: item.value ?? ""))\" \(note)",
                        file: file, line: line)
+    }
+
+    /// TEMPORARY (2026-12-15): the slide's trace (`SlideSelectRecognizer`).
+    private func slideTrace() -> String {
+        let element = app.descendants(matching: .any).matching(identifier: "slide.trace").firstMatch
+        return element.exists ? String(describing: element.value ?? "no value") : "no trace element"
     }
 
     /// The posters on series 1's row, left to right, from one snapshot.

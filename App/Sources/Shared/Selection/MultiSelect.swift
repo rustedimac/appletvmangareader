@@ -144,6 +144,17 @@ final class SelectionSession<Item: Identifiable> {
         }
     }
 
+    /// TEMPORARY trace for UI tests (2026-12-15): what a slide sees at
+    /// `point`.
+    func slideTrace(at point: CGPoint) -> String {
+        let hit = frames.first { $0.value.contains(point) }.map { "\($0.key)" } ?? "nil"
+        func gap(_ r: CGRect) -> CGFloat { hypot(r.midX - point.x, r.midY - point.y) }
+        let near = frames.min { gap($0.value) < gap($1.value) }.map {
+            "\($0.key)@\(Int($0.value.minX)),\(Int($0.value.minY)) \(Int($0.value.width))x\(Int($0.value.height))"
+        } ?? "nil"
+        return "[active \(isActive) frames \(frames.count) items \(items.count) anchor \(slideAnchor.map { "\($0)" } ?? "nil") hit \(hit) near \(near)]"
+    }
+
     func slideEnded() {
         if slideAnchor != nil { slideEndedAt = Date() }
         slideAnchor = nil

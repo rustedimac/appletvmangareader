@@ -28,6 +28,9 @@ struct SlideSelectRecognizer: UIViewRepresentable {
     var began: (_ start: CGPoint) -> Void
     var moved: (_ point: CGPoint) -> Void
     var ended: () -> Void
+    /// TEMPORARY trace for UI tests (2026-12-15): what the session sees at
+    /// a point.
+    var describe: ((CGPoint) -> String)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -80,6 +83,55 @@ struct SlideSelectRecognizer: UIViewRepresentable {
             host?.removeGestureRecognizer(recognizer)
             window?.addGestureRecognizer(recognizer)
             host = window
+            note("attach \(window.map { "\(type(of: $0))" } ?? "nil")")
+        }
+
+        // TEMPORARY trace for UI tests (2026-12-15): why a slide doesn't
+        // start on iPhone. Read by MultiSelectUITests as "slide.trace".
+        private static let tracing = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+        private var trace: [String] = []
+        private var seen: Set<String> = []
+
+        private func note(_ line: String) {
+            guard Self.tracing else { return }
+            trace.append(line)
+            if trace.count > 40 { trace.removeFirst(trace.count - 40) }
+            guard let page else { return }
+            page.isAccessibilityElement = true
+            page.accessibilityIdentifier = "slide.trace"
+            page.accessibilityLabel = "slide trace"
+            page.accessibilityValue = trace.joined(separator: " | ")
+        }
+
+        private func noteOnce(_ line: String) {
+            guard Self.tracing, !seen.contains(line) else { return }
+            seen.insert(line)
+            note(line)
+        }
+
+        private static func name(_ other: UIGestureRecognizer) -> String {
+            "\(type(of: other))@\(other.view.map { "\(type(of: $0))" } ?? "nil")"
+        }
+
+        private static func text(_ p: CGPoint) -> String { "\(Int(p.x)),\(Int(p.y))" }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if let page {
+                note("touch \(Self.text(touch.location(in: page))) win \(Self.text(touch.location(in: nil))) on \(touch.view.map { "\(type(of: $0))" } ?? "nil")")
+            }
+            return true
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            noteOnce("simul? \(Self.name(otherGestureRecognizer))")
+            return false
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            noteOnce("waits? \(Self.name(otherGestureRecognizer))")
+            return false
         }
 
         @objc private func handle(_ pan: UIPanGestureRecognizer) {
@@ -87,11 +139,13 @@ struct SlideSelectRecognizer: UIViewRepresentable {
             let point = pan.location(in: page)
             switch pan.state {
             case .began:
+                note("began \(Self.text(point))")
                 parent.began(Self.start(of: pan, in: page))
                 parent.moved(point)
             case .changed:
                 parent.moved(point)
             case .ended, .cancelled, .failed:
+                note("end \(pan.state.rawValue) \(Self.text(point)) \(parent.describe?(point) ?? "")")
                 parent.ended()
             default:
                 break
@@ -109,7 +163,10 @@ struct SlideSelectRecognizer: UIViewRepresentable {
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard parent.isEnabled, let page, let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
             let moved = pan.translation(in: page)
-            return parent.canBegin(Self.start(of: pan, in: page), abs(moved.x) > abs(moved.y))
+            let start = Self.start(of: pan, in: page)
+            let ok = parent.canBegin(start, abs(moved.x) > abs(moved.y))
+            note("begin? \(Self.text(start)) moved \(Self.text(CGPoint(x: moved.x, y: moved.y))) -> \(ok) \(parent.describe?(start) ?? "")")
+            return ok
         }
 
         /// The page's scroll views wait for this pan to give up before they
@@ -118,7 +175,9 @@ struct SlideSelectRecognizer: UIViewRepresentable {
         /// (`SelectionSession.tap` also ignores the lift that ends a slide).
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer.view is UIScrollView
+            let waits = otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer.view is UIScrollView
+            noteOnce("blocks? \(Self.name(otherGestureRecognizer)) \(waits)")
+            return waits
         }
     }
 }
@@ -146,6 +205,7 @@ extension SelectionSession {
             },
             began: { [weak self] in self?.slideBegan(at: $0) },
             moved: { [weak self] in self?.slideMoved(to: $0) },
-            ended: { [weak self] in self?.slideEnded() })
+            ended: { [weak self] in self?.slideEnded() },
+            describe: { [weak self] in self?.slideTrace(at: $0) ?? "no session" })
     }
 }
