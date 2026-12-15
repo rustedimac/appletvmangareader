@@ -47,7 +47,18 @@ final class BookBookmarksUITests: XCTestCase {
         XCTAssertTrue(larger.waitForExistence(slow: 5), "The options didn't open")
         larger.tap()
         larger.tap()
-        element("reader.chrome.options").tap()
+        // iPhone: a sheet, pulled down; iPad: a popover, closed by a tap beside it.
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
+        } else {
+            // Pulled down from just above its first row.
+            let top = max(window.frame.minY + 60, larger.frame.minY - 40)
+            origin.withOffset(CGVector(dx: window.frame.midX, dy: top))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: window.frame.midX, dy: window.frame.maxY - 10)))
+        }
+        wait(larger, "exists == false")
         wait(bookmark, "label == 'Remove Bookmark'", timeout: 15)
 
         // Sideways and back.
