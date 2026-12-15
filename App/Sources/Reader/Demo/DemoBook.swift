@@ -99,9 +99,24 @@ struct DemoBookServer: MangaServer, BookProviding {
 
     static var isLong: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookLong") }
 
+    static var hasNotes: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookNotes") }
+
+    /// `-readerBookNotes`: the first section opens with a footnote
+    /// reference and a link to Chapter III, and keeps the note at its end
+    /// (link and note pop-up tests).
+    static let notesOpening = """
+    <p><a epub:type="noteref" href="#note1">*</a> <a kavita-page="2" kavita-part="ch3">To the Caucus-Race</a></p>
+    """
+    static let noteBody = """
+    <aside epub:type="footnote" id="note1"><p>First published in 1865.</p></aside>
+    """
+
     /// Section `index`'s HTML; with `-readerBookLong` the first section's
     /// paragraphs come 30 times (about 200,000 characters).
     static func html(_ index: Int) -> String {
+        if index == 0, hasNotes {
+            return notesOpening + sections[0] + noteBody
+        }
         guard index == 0, isLong else { return sections[index] }
         let text = sections[0]
         guard let start = text.range(of: "<p>"), let end = text.range(of: "</div>", options: .backwards) else { return text }
