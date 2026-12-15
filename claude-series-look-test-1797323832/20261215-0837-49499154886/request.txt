@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SeriesLookUITests
+Commit: b22bb710f5dadceff11e9126fde610098faa5b66
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49499154886
+Tests passed: yes
