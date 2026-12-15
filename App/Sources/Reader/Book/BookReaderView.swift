@@ -59,6 +59,12 @@ struct BookReaderView: View {
     /// with Double Tap to Zoom off, where every tap acts at once).
     private func tapped(_ location: TapLocation, session: BookReaderSession) {
         guard !session.isMenuPresented, session.panel == nil, session.note == nil, !session.isPictureZoomed else { return }
+        // The finger lifting off a hold isn't a tap; the next tap drops the pick.
+        if session.isSelectingText || Date.now.timeIntervalSince(session.selectionEndedAt) < 0.4 { return }
+        if session.textSelection != nil {
+            session.clearTextSelection()
+            return
+        }
         let reader = model.defaultReaderSettings
         // The tap is a fraction of the reader; the viewer covers it all.
         let size = pictureViewer.bounds.size
@@ -136,10 +142,22 @@ struct BookReaderView: View {
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
                     .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
-                                                && session.note == nil && !session.isPictureZoomed) { closeBook() }
+                                                && session.note == nil && !session.isPictureZoomed
+                                                && !session.isSelectingText) { closeBook() }
+                    // Sideways swipes turn, the page sliding with the finger.
+                    .bookSwipeToTurn(session: session, isEnabled: !session.isMenuPresented && session.panel == nil
+                                                && session.note == nil && !session.isPictureZoomed
+                                                && !session.isSelectingText)
                     .ignoresSafeArea()
                     #endif
                 #if os(iOS)
+                // A hold on text picks it (Copy, Look Up, Share).
+                BookTextHoldLayer(session: session,
+                                  canStart: !session.isMenuPresented && session.panel == nil && session.note == nil,
+                                  pictureAt: { point, view in session.picture(at: point, in: view) != nil })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea()
                 // Pictures lift out of the page over everything, bars too.
                 BookPictureViewerLayer(viewer: pictureViewer, session: session,
                                        canStart: !session.isMenuPresented && session.panel == nil)
@@ -459,6 +477,9 @@ private struct BookReaderSurface: View {
                                 .accessibilityIdentifier("book.link.\(index)")
                                 .accessibilityAction { Task { await session.activate(link, target: target) } }
                         }
+                    }
+                    if let selection = session.textSelection {
+                        BookSelectionOverlay(session: session, selection: selection, size: geo.size)
                     }
                 }
                 #endif
