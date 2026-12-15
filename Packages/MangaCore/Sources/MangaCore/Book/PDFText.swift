@@ -467,34 +467,49 @@ final class PDFFontMap {
         // Some writers leave ToUnicode out of a composite font and count on
         // the font program's own cmap: read that instead. Apple's PDF writer
         // saves a stand-in font (Japanese drawn in a Latin font) as a bare
-        // CFF with neither, its CIDs being the glyph ids of the font it
-        // names: read those through that font as installed here.
+        // CFF with neither, its CIDs being those of the font it names (an
+        // Adobe-Korea1 number for each character of AppleSDGothicNeo):
+        // read those through that font as installed here.
         if composite, identity, toUnicode.isEmpty, let cidFont {
             embedded = Self.embeddedCharacters(cidFont)
-            if embedded.isEmpty, Self.cidsAreGlyphs(cidFont), let name = Self.fontName(font, cidFont) {
-                embedded = InstalledFontGlyphs.characters(postScriptName: name)
+            if embedded.isEmpty, Self.isBareCFF(cidFont), let name = Self.fontName(font, cidFont) {
+                embedded = InstalledFontGlyphs.characters(postScriptName: name, collection: Self.collection(cidFont))
             }
         }
     }
 
-    /// Whether a CIDFont's CIDs can be glyph ids of the font it names: a
-    /// CFF CIDFont (TrueType subsets may renumber their glyphs) with an
-    /// Identity ordering (not a character collection like Adobe-Japan1)
-    /// and no CIDToGIDMap stream.
-    static func cidsAreGlyphs(_ cidFont: CGPDFDictionaryRef) -> Bool {
+    /// A CFF CIDFont (TrueType subsets may renumber their glyphs) with no
+    /// CIDToGIDMap stream: its CIDs are the ones of the font it was cut
+    /// from, so that font can say what they stand for.
+    static func isBareCFF(_ cidFont: CGPDFDictionaryRef) -> Bool {
         var subtype: UnsafePointer<CChar>?
         guard CGPDFDictionaryGetName(cidFont, "Subtype", &subtype), let subtype,
               String(cString: subtype) == "CIDFontType0" else { return false }
         var map: CGPDFStreamRef?
-        if CGPDFDictionaryGetStream(cidFont, "CIDToGIDMap", &map) { return false }
-        var info: CGPDFDictionaryRef?
-        var ordering: CGPDFStringRef?
-        if CGPDFDictionaryGetDictionary(cidFont, "CIDSystemInfo", &info), let info,
-           CGPDFDictionaryGetString(info, "Ordering", &ordering), let ordering,
-           let text = CGPDFStringCopyTextString(ordering) as String? {
-            return text == "Identity"
+        return !CGPDFDictionaryGetStream(cidFont, "CIDToGIDMap", &map)
+    }
+
+    /// Whose numbering a CIDFont's CIDs follow: the embedded CFF program's
+    /// own (it decides), else the CIDSystemInfo; nil when neither says.
+    static func collection(_ cidFont: CGPDFDictionaryRef) -> CIDCollection? {
+        var descriptor: CGPDFDictionaryRef?
+        var file: CGPDFStreamRef?
+        var format = CGPDFDataFormat.raw
+        if CGPDFDictionaryGetDictionary(cidFont, "FontDescriptor", &descriptor), let descriptor,
+           CGPDFDictionaryGetStream(descriptor, "FontFile3", &file), let file,
+           let data = CGPDFStreamCopyData(file, &format) as Data?, format == .raw,
+           let own = CFFCharset.collection(of: [UInt8](data)) {
+            return own
         }
-        return true
+        var info: CGPDFDictionaryRef?
+        var registry: CGPDFStringRef?
+        var ordering: CGPDFStringRef?
+        guard CGPDFDictionaryGetDictionary(cidFont, "CIDSystemInfo", &info), let info,
+              CGPDFDictionaryGetString(info, "Registry", &registry), let registry,
+              CGPDFDictionaryGetString(info, "Ordering", &ordering), let ordering,
+              let r = CGPDFStringCopyTextString(registry) as String?,
+              let o = CGPDFStringCopyTextString(ordering) as String? else { return nil }
+        return CIDCollection(registry: r, ordering: o)
     }
 
     /// The PostScript name a composite font was made from: the CIDFont's
@@ -718,11 +733,14 @@ final class PDFFontMap {
 
 // MARK: - Installed fonts
 
-/// Glyph id → character of a font installed on this device, found by its
-/// PostScript name, for composite fonts whose CIDs are that font's glyph
-/// ids and whose file has no way back to characters. Nothing when the
-/// device doesn't have that exact font (no stand-in guesses). Kept per
-/// name for the app's life: a font's cmap doesn't change while it runs.
+/// CID → character for a composite font cut from a font installed on this
+/// device, found by its PostScript name, when the PDF has no way back to
+/// characters. A CID-keyed font (its CFF has a character collection, such
+/// as Adobe-Korea1) keeps its own CIDs in the PDF: those lead to the
+/// installed font's glyphs through its CFF charset. Any other font's CIDs
+/// are its glyph ids. Nothing when the device doesn't have that exact
+/// font, or the PDF names another collection (no stand-in guesses). Kept
+/// for the app's life: a font's tables don't change while it runs.
 enum InstalledFontGlyphs {
     private final class Store {
         let lock = NSLock()
@@ -731,15 +749,16 @@ enum InstalledFontGlyphs {
 
     private static let store = Store()
 
-    static func characters(postScriptName name: String) -> [UInt32: String] {
+    static func characters(postScriptName name: String, collection: CIDCollection? = nil) -> [UInt32: String] {
         #if canImport(CoreText)
+        let key = name + "\u{0}" + (collection.map { $0.registry + "-" + $0.ordering } ?? "")
         store.lock.lock()
-        let known = store.fonts[name]
+        let known = store.fonts[key]
         store.lock.unlock()
         if let known { return known }
-        let map = read(name)
+        let map = read(name, collection: collection)
         store.lock.lock()
-        store.fonts[name] = map
+        store.fonts[key] = map
         store.lock.unlock()
         return map
         #else
@@ -748,12 +767,42 @@ enum InstalledFontGlyphs {
     }
 
     #if canImport(CoreText)
+    /// The installed font's CFF charset, when it is CID-keyed.
+    static func charset(postScriptName name: String) -> CFFCharset? {
+        let font = CTFontCreateWithName(name as CFString, 12, nil)
+        guard CTFontCopyPostScriptName(font) as String == name else { return nil }
+        return charset(font)
+    }
+
+    private static func charset(_ font: CTFont) -> CFFCharset? {
+        let cff: CTFontTableTag = 0x4346_4620 // 'CFF '
+        guard let table = CTFontCopyTable(font, cff, []) as Data? else { return nil }
+        return CFFCharset.read([UInt8](table), glyphCount: CTFontGetGlyphCount(font))
+    }
+
+    private static func read(_ name: String, collection: CIDCollection?) -> [UInt32: String] {
+        let font = CTFontCreateWithName(name as CFString, 12, nil)
+        guard CTFontCopyPostScriptName(font) as String == name else { return [:] }
+        let byGlyph = characters(font)
+        guard !byGlyph.isEmpty else { return [:] }
+        if let charset = charset(font) {
+            // CID-keyed: the PDF's CIDs are this font's own, unless it says
+            // they follow some other collection.
+            if let collection, !collection.isIdentity, collection != charset.collection { return [:] }
+            var out: [UInt32: String] = [:]
+            for (glyph, text) in byGlyph where Int(glyph) < charset.cids.count {
+                out[charset.cids[Int(glyph)]] = text
+            }
+            return out
+        }
+        if let collection, !collection.isIdentity { return [:] }
+        return byGlyph
+    }
+
     /// The Basic Multilingual Plane's characters the font has, each with
     /// its glyph. Where several share a glyph, the lowest wins, but never
     /// over a main character by one of its second spellings.
-    private static func read(_ name: String) -> [UInt32: String] {
-        let font = CTFontCreateWithName(name as CFString, 12, nil)
-        guard CTFontCopyPostScriptName(font) as String == name else { return [:] }
+    private static func characters(_ font: CTFont) -> [UInt32: String] {
         let set = CTFontCopyCharacterSet(font)
         var units: [UniChar] = []
         for v in UInt32(0x20)...UInt32(0xFFFF) where !(0xD800...0xDFFF).contains(v) {
@@ -781,6 +830,172 @@ enum InstalledFontGlyphs {
     /// they stand for (⼀ and 一).
     static func isAlias(_ value: UInt32) -> Bool {
         (0x2E80...0x2FDF).contains(value) || (0x3300...0x33FF).contains(value) || (0xF900...0xFAFF).contains(value)
+    }
+}
+
+// MARK: - CFF character collections
+
+/// A CIDFont's character collection: whose numbering its CIDs follow
+/// (Adobe-Korea1, Adobe-Japan1, …, or Identity for plain glyph ids).
+struct CIDCollection: Hashable {
+    var registry: String
+    var ordering: String
+    var isIdentity: Bool { ordering == "Identity" }
+}
+
+/// A CID-keyed CFF font's collection (its Top DICT's ROS) and each glyph's
+/// CID (its charset), from the bare `CFF ` table or an embedded
+/// CIDFontType0C program. Nil for a name-keyed font, which has no ROS.
+struct CFFCharset: Equatable {
+    var collection: CIDCollection
+    /// Glyph id → CID; glyph 0 is .notdef, CID 0.
+    var cids: [UInt32]
+
+    /// Only the collection, for a PDF's embedded program.
+    static func collection(of b: [UInt8]) -> CIDCollection? {
+        top(b)?.collection
+    }
+
+    static func read(_ b: [UInt8], glyphCount: Int) -> CFFCharset? {
+        guard let head = top(b), let collection = head.collection,
+              (1...0x10000).contains(glyphCount),
+              let offset = head.dict[15]?.first, offset >= 3, offset < b.count else { return nil }
+        var cids = [UInt32](repeating: 0, count: glyphCount)
+        let format = b[offset]
+        var at = offset + 1
+        var glyph = 1
+        while glyph < glyphCount {
+            switch format {
+            case 0:
+                guard let cid = u16(b, at) else { return nil }
+                cids[glyph] = UInt32(cid)
+                glyph += 1
+                at += 2
+            case 1, 2:
+                guard let first = u16(b, at) else { return nil }
+                let left: Int
+                if format == 1 {
+                    guard at + 2 < b.count else { return nil }
+                    left = Int(b[at + 2])
+                    at += 3
+                } else {
+                    guard let count = u16(b, at + 2) else { return nil }
+                    left = Int(count)
+                    at += 4
+                }
+                for k in 0...left where glyph < glyphCount {
+                    cids[glyph] = UInt32(first) + UInt32(k)
+                    glyph += 1
+                }
+            default:
+                return nil
+            }
+        }
+        return CFFCharset(collection: collection, cids: cids)
+    }
+
+    /// The first font's Top DICT and its ROS strings.
+    private static func top(_ b: [UInt8]) -> (dict: [Int: [Int]], collection: CIDCollection?)? {
+        guard b.count > 4, b[0] == 1 else { return nil }
+        guard let names = index(b, at: Int(b[2])),
+              let tops = index(b, at: names.end), let first = tops.items.first,
+              let strings = index(b, at: tops.end) else { return nil }
+        let dict = self.dict(b, first)
+        func string(_ sid: Int) -> String? {
+            // Below 391 are CFF's standard strings, never a registry name.
+            let i = sid - 391
+            guard i >= 0, i < strings.items.count else { return nil }
+            return String(decoding: b[strings.items[i]], as: UTF8.self)
+        }
+        guard let ros = dict[1230], ros.count >= 2,
+              let registry = string(ros[0]), let ordering = string(ros[1]) else { return (dict, nil) }
+        return (dict, CIDCollection(registry: registry, ordering: ordering))
+    }
+
+    /// An INDEX: its items' byte ranges and where it ends.
+    private static func index(_ b: [UInt8], at start: Int) -> (items: [Range<Int>], end: Int)? {
+        guard let count = u16(b, start) else { return nil }
+        if count == 0 { return ([], start + 2) }
+        guard start + 2 < b.count else { return nil }
+        let size = Int(b[start + 2])
+        guard (1...4).contains(size) else { return nil }
+        let offsets = start + 3
+        let base = offsets + (Int(count) + 1) * size - 1
+        func offset(_ i: Int) -> Int? {
+            let at = offsets + i * size
+            guard at + size <= b.count else { return nil }
+            var v = 0
+            for k in 0..<size { v = v << 8 | Int(b[at + k]) }
+            return base + v
+        }
+        var items: [Range<Int>] = []
+        guard var previous = offset(0) else { return nil }
+        for i in 1...Int(count) {
+            guard let next = offset(i), next >= previous, next <= b.count else { return nil }
+            items.append(previous..<next)
+            previous = next
+        }
+        return (items, previous)
+    }
+
+    /// A DICT's operators (two-byte ones as 1200 + the second byte), each
+    /// with its operands; real numbers count as 0 (none needed here).
+    private static func dict(_ b: [UInt8], _ range: Range<Int>) -> [Int: [Int]] {
+        var out: [Int: [Int]] = [:]
+        var operands: [Int] = []
+        var i = range.lowerBound
+        let end = min(range.upperBound, b.count)
+        while i < end {
+            let b0 = Int(b[i])
+            switch b0 {
+            case 0...21:
+                var op = b0
+                if b0 == 12 {
+                    guard i + 1 < end else { return out }
+                    op = 1200 + Int(b[i + 1])
+                    i += 1
+                }
+                out[op] = operands
+                operands = []
+                i += 1
+            case 28:
+                guard i + 2 < end else { return out }
+                operands.append(Int(Int16(bitPattern: UInt16(b[i + 1]) << 8 | UInt16(b[i + 2]))))
+                i += 3
+            case 29:
+                guard i + 4 < end else { return out }
+                let v = UInt32(b[i + 1]) << 24 | UInt32(b[i + 2]) << 16 | UInt32(b[i + 3]) << 8 | UInt32(b[i + 4])
+                operands.append(Int(Int32(bitPattern: v)))
+                i += 5
+            case 30:
+                i += 1
+                while i < end {
+                    let v = b[i]
+                    i += 1
+                    if v >> 4 == 0x0F || v & 0x0F == 0x0F { break }
+                }
+                operands.append(0)
+            case 32...246:
+                operands.append(b0 - 139)
+                i += 1
+            case 247...250:
+                guard i + 1 < end else { return out }
+                operands.append((b0 - 247) * 256 + Int(b[i + 1]) + 108)
+                i += 2
+            case 251...254:
+                guard i + 1 < end else { return out }
+                operands.append(-(b0 - 251) * 256 - Int(b[i + 1]) - 108)
+                i += 2
+            default:
+                i += 1
+            }
+        }
+        return out
+    }
+
+    private static func u16(_ b: [UInt8], _ i: Int) -> UInt16? {
+        guard i >= 0, i + 2 <= b.count else { return nil }
+        return UInt16(b[i]) << 8 | UInt16(b[i + 1])
     }
 }
 

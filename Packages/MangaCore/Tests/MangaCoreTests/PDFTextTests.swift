@@ -204,6 +204,40 @@ final class PDFTextTests: XCTestCase {
         XCTAssertEqual(SFNTCmap.characters(byGlyph: Array(font.prefix(20))), [:])
     }
 
+    /// A CID-keyed CFF's collection and charset, which lead from the CIDs
+    /// a PDF keeps (Adobe-Korea1 numbers) to the installed font's glyphs.
+    func testCFFCharset() {
+        /// Header, Name INDEX, Top DICT (ROS, charset offset), String
+        /// INDEX, empty Global Subr INDEX, then the charset.
+        func cff(_ charset: [UInt8], longOffset: Bool = false, ros: Bool = true) -> [UInt8] {
+            let registry = Array("Adobe".utf8), ordering = Array("Korea1".utf8)
+            let rosBytes: [UInt8] = ros ? [248, 27, 248, 28, 139, 12, 30] : []
+            let dictLength = rosBytes.count + (longOffset ? 5 : 3) + 1
+            let start = 4 + 9 + (5 + dictLength) + (6 + registry.count + ordering.count) + 2
+            let offset: [UInt8] = longOffset
+                ? [29, 0, 0, UInt8(start >> 8), UInt8(start & 0xFF)]
+                : [28, UInt8(start >> 8), UInt8(start & 0xFF)]
+            var b: [UInt8] = [1, 0, 4, 1]
+            b += [0, 1, 1, 1, 5] + Array("Test".utf8)
+            b += [0, 1, 1, 1, UInt8(1 + dictLength)] + rosBytes + offset + [15]
+            b += [0, 2, 1, 1, UInt8(1 + registry.count), UInt8(1 + registry.count + ordering.count)] + registry + ordering
+            b += [0, 0]
+            XCTAssertEqual(b.count, start)
+            return b + charset
+        }
+        let korea1 = CIDCollection(registry: "Adobe", ordering: "Korea1")
+        XCTAssertEqual(CFFCharset.collection(of: cff([2, 0x03, 0x65, 0, 2])), korea1)
+        XCTAssertEqual(CFFCharset.read(cff([2, 0x03, 0x65, 0, 2]), glyphCount: 4),
+                       CFFCharset(collection: korea1, cids: [0, 869, 870, 871]))
+        XCTAssertEqual(CFFCharset.read(cff([0, 0x00, 0x05, 0x15, 0x74]), glyphCount: 3)?.cids, [0, 5, 5492])
+        XCTAssertEqual(CFFCharset.read(cff([1, 0x0E, 0x85, 1], longOffset: true), glyphCount: 3)?.cids, [0, 3717, 3718])
+        // Name-keyed (no ROS), a charset cut short, a broken header.
+        XCTAssertNil(CFFCharset.collection(of: cff([2, 0, 1, 0, 2], ros: false)))
+        XCTAssertNil(CFFCharset.read(cff([0, 0x00, 0x05]), glyphCount: 3))
+        XCTAssertNil(CFFCharset.read([1, 0, 4], glyphCount: 2))
+        XCTAssertFalse(korea1.isIdentity)
+    }
+
     #if canImport(CoreText)
     /// A composite font with no way back to characters in the file, whose
     /// CIDs are the glyph ids of a font this machine has (how Apple's PDF
@@ -341,6 +375,28 @@ final class PDFTextTests: XCTestCase {
                 parts.append("CIDToGIDMap=stream")
             }
             parts.append("embedded cmap entries=\(PDFFontMap.embeddedCharacters(cidFont).count)")
+            var info: CGPDFDictionaryRef?
+            var ordering: CGPDFStringRef?
+            if CGPDFDictionaryGetDictionary(cidFont, "CIDSystemInfo", &info), let info,
+               CGPDFDictionaryGetString(info, "Ordering", &ordering), let ordering {
+                parts.append("CIDSystemInfo Ordering=\((CGPDFStringCopyTextString(ordering) as String?) ?? "?")")
+            }
+            let collection = PDFFontMap.collection(cidFont)
+            let collectionName = collection.map { $0.registry + "-" + $0.ordering } ?? "none"
+            parts.append("collection=" + collectionName)
+            parts.append("bare CFF=\(PDFFontMap.isBareCFF(cidFont))")
+            if let name = PDFFontMap.fontName(font, cidFont) {
+                parts.append("font name=" + name)
+                #if canImport(CoreText)
+                var installedCFF = "none"
+                if let charset = InstalledFontGlyphs.charset(postScriptName: name) {
+                    installedCFF = charset.collection.registry + "-" + charset.collection.ordering + ", \(charset.cids.count) glyphs"
+                }
+                parts.append("installed CFF=" + installedCFF)
+                let installed = InstalledFontGlyphs.characters(postScriptName: name, collection: collection)
+                parts.append("installed entries=\(installed.count), CID 869=" + (installed[869] ?? "none"))
+                #endif
+            }
             owner = cidFont
         }
         var descriptor: CGPDFDictionaryRef?
