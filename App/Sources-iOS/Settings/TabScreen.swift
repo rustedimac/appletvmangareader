@@ -53,13 +53,16 @@ private struct UntitledTabRoot: ViewModifier {
             // The screen's heading: nothing visible says "Settings", so
             // VoiceOver gets it here, first in reading order.
             .overlay(alignment: .topLeading) {
-                // An element of its own with a label: a clear-coloured
-                // Text was left out of the accessibility tree.
-                Color.clear
+                // Real text in a 1 pt clipped frame and 1 % ink, so it can't be seen:
+                // SwiftUI leaves clear (or fully transparent) views out of
+                // the accessibility tree, so `.clear` text and an empty
+                // `Color.clear` element were both missing from it.
+                Text(title)
+                    .font(TextStyle.fineDetail)
+                    .foregroundStyle(Color.primary.opacity(0.01))
                     .frame(width: 1, height: 1)
+                    .clipped()
                     .allowsHitTesting(false)
-                    .accessibilityElement()
-                    .accessibilityLabel(title)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("tabScreen.heading")
             }
