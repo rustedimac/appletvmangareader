@@ -36,6 +36,13 @@ final class OfflineDownloadsUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, title)).firstMatch
     }
 
+    /// A picker inside a menu: iOS 27 puts its current choice after the
+    /// title in the label ("Remove After Reading, Default (Never)").
+    private func pickerItem(_ identifier: String, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
+    }
+
     /// The download controls in list order, and their chapter ids.
     private var downloadControls: XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
@@ -118,28 +125,32 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertFalse(element("series.downloads").exists, "The downloaded line stayed after deleting")
     }
 
-    /// A tap on the round download button downloads the next unread
-    /// chapters; it then shows the check and a tap opens the choices
-    /// (John, 2026-12-04).
-    func testDownloadButtonTapDownloadsNextUnread() {
+    /// A tap on the round download button always opens the choices and
+    /// downloads nothing (John, 2026-12-14); the whole menu fits, Delete
+    /// Downloads included, with the series' settings in one submenu.
+    func testDownloadButtonTapOpensTheChoices() {
         launch()
         XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
-        let total = downloadControls.count
         let button = app.buttons["series.download"]
         XCTAssertTrue(button.waitForExistence(slow: 10), "No download button beside Continue")
-        XCTAssertEqual(button.value as? String, "Next 5 Unread")
+        XCTAssertEqual(button.value as? String, "not downloaded")
         button.tap()
-        let wanted = min(5, total)
-        let downloaded = NSPredicate(format: "value == 'downloaded'")
-        let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            self.downloadControls.matching(downloaded).count == wanted
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 60), .completed,
-                       "Expected \(wanted) downloaded, got \(downloadControls.matching(downloaded).count)")
-        expectValue(button, "downloaded")
-        button.tap()
-        XCTAssertTrue(menuItem("series.download.delete", "Delete Downloads").waitForExistence(slow: 5),
-                      "A tap on the check didn't open the choices")
+        let next5 = menuItem("series.download.next5", "Next 5 Unread")
+        XCTAssertTrue(next5.waitForExistence(slow: 5), "A tap didn't open the choices")
+        let delete = menuItem("series.download.delete", "Delete Downloads")
+        XCTAssertTrue(delete.waitForExistence(slow: 5), "No Delete Downloads in the menu")
+        XCTAssertTrue(delete.isHittable, "Delete Downloads is cut off: the menu scrolls")
+        let settings = menuItem("series.download.settings", "Download Settings")
+        XCTAssertTrue(settings.exists, "No Download Settings submenu")
+        // Nothing started: the tap only opened the menu.
+        let started = NSPredicate(format: "value != 'not downloaded'")
+        XCTAssertEqual(downloadControls.matching(started).count, 0, "A tap on the button started a download")
+
+        // The series' settings are one level down.
+        settings.tap()
+        XCTAssertTrue(pickerItem("series.download.removeAfterReading", "Remove After Reading").waitForExistence(slow: 5),
+                      "No Remove After Reading under Download Settings:\n\(app.debugDescription)")
+        XCTAssertEqual(downloadControls.matching(started).count, 0, "Opening the settings started a download")
     }
 
     /// The series page's download button: Next 5 Unread queues five chapters;

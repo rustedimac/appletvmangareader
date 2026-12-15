@@ -1,7 +1,7 @@
 import XCTest
 @testable import MangaCore
 
-/// The series page's round download button (`SeriesDownloadState`): one
+/// The series page's round download button's glyph (`SeriesDownloadState`): one
 /// case per outcome, in the order the type checks them, plus the
 /// chapters a server can't hand out as files (docs/DOWNLOADS.md).
 final class SeriesDownloadStateTests: XCTestCase {
@@ -24,12 +24,12 @@ final class SeriesDownloadStateTests: XCTestCase {
                             rowState: { rows[$0.id] ?? .none })
     }
 
-    func testTapDownloadsTheNextFiveUnread() {
-        XCTAssertEqual(SeriesDownloadState.tapChoice, .nextUnread(5))
-        XCTAssertEqual(SeriesDownloadState.ready.accessibilityValue, "Next 5 Unread")
+    func testTheCheckStandsForTheNextFiveUnread() {
+        XCTAssertEqual(SeriesDownloadState.nextChoice, .nextUnread(5))
+        XCTAssertEqual(SeriesDownloadState.ready.accessibilityValue, "not downloaded")
     }
 
-    func testReadyWhileATapHasSomethingToFetch() {
+    func testReadyWhileTheNextUnreadAreMissing() {
         let d = detail([chapter(1, read: true), chapter(2), chapter(3)])
         XCTAssertEqual(state(d), .ready)
         // One of the next unread still missing is enough.
@@ -57,7 +57,7 @@ final class SeriesDownloadStateTests: XCTestCase {
         XCTAssertEqual(state(detail([chapter(1, read: true), chapter(2)]), ["c2": .downloaded]), .downloaded)
     }
 
-    func testIdleWithNothingForATapToFetch() {
+    func testIdleWithNothingToFetch() {
         // Everything read, nothing downloaded.
         XCTAssertEqual(state(detail([chapter(1, read: true), chapter(2, read: true)])), .idle)
         // Offline: nothing can download.
@@ -73,8 +73,8 @@ final class SeriesDownloadStateTests: XCTestCase {
         XCTAssertEqual(state(d, ["c1": .paused, "c2": .downloaded]), .idle)
     }
 
-    /// Books on a server that doesn't offer the files: a tap would fetch
-    /// nothing, so the button opens the choices instead of looking ready.
+    /// Books on a server that doesn't offer the files: nothing to fetch,
+    /// so the button doesn't look ready.
     func testBooksTheServerCantHandOutAreNotReady() {
         let d = detail([chapter(1, format: .epub), chapter(2, format: .text)])
         let noBooks: (Chapter) -> Bool = { !($0.format?.isText ?? false) }

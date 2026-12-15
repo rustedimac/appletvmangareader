@@ -155,7 +155,15 @@ Suwayomi goes through the image readers; format labels don't apply.
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
     brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
-    columns, Justify).
+    Character Spacing, Word Spacing, columns, Justify).
+  - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
+    or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
+    Word Spacing 0.1 or 0.2 em to every space (Wider is about the WCAG
+    1.4.12 text-spacing level). WebKit sets `letter-spacing` and
+    `word-spacing`; TextKit kerns the letters and the spaces. Word Spacing
+    shows only for scripts that put spaces between words (Western and
+    Korean, `BookScript.spacesWords`). Saved with the other book settings;
+    older settings read as Normal.
   - Theme Automatic (the default) follows the app's look: Dark while the
     app is dark, and the Light Theme row's pick (Light or Sepia, under
     Theme while Automatic is on) while it's light. The page redraws in
@@ -187,7 +195,8 @@ Suwayomi goes through the image readers; format labels don't apply.
     text) whose package declares `page-progression-direction="rtl"`
     (`BookDirection.resolved`). Kavita serves no package file, so there
     Automatic reads left to right. Right to left mirrors the tap zones,
-    the remote's and keyboard's left/right, and the iPhone/iPad slider.
+    the remote's and keyboard's left/right, the iPhone/iPad slider and
+    the sideways swipe.
   - Fonts per language (2026-12-04, John: "serif, sans serif only works on
     english"). A Latin serif has no CJK characters, so Japanese, Korean and
     Chinese text used to fall back to the system gothic. Now the book's
@@ -310,11 +319,115 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   WebKit's page process in the background, the page loads again at the
   same place. The page takes no touches:
   taps, swipes and holds go to the reader's own controls.
-- **VoiceOver.** `book.page` reads the text on the screen page.
+- **Links** (`BookWebLink`). The page script lists the links on the screen
+  page with their line boxes; a tap within 10 pt of one follows it,
+  whatever the Tap Zones. `BookLink.tapped` reads it as the parser does
+  (Kavita's `kavita-page`, `#id`, another file of the book by its path in
+  `BookManifest.sectionPaths`, web and mail addresses).
+  - A **footnote reference** (`epub:type="noteref"`, or a short superscript
+    link such as "1" or "*" to an `id`) opens the note over the page in a
+    glass card (`BookNoteCard`): the note's text from the page, or from the
+    parsed section for a note in another file (`BookSection.noteText`).
+    Go to Note opens it in the book; a tap outside, a swipe down or Escape
+    closes it. Notes stay on the page too, as the book places them.
+  - A **place in the book** opens there and shows the bars, with ↩ and the
+    percent it came from above the bar's leading end (`ReaderReturnCapsule`,
+    the image readers' Return to page). It goes after three page turns or
+    another jump.
+  - A **web or mail address** asks first: Open, Copy Link, Cancel.
+  - VoiceOver lists each link as its own element (`book.link.<n>`).
+  - The Apple TV and TextKit pages don't follow links.
+- **Swipe to turn** (`BookPageSwipe.swift`). A sideways swipe turns by the
+  image readers' rules (`ReaderTouch.swipeTurn`): left for the next page,
+  right for the previous one, mirrored in a book read right to left. The
+  page slides with the finger (the neighbouring screen pages are the same
+  web view's columns); past the chapter's first or last page it moves a
+  third as far, and the turn opens the next section or the end card.
+  TextKit pages and right-to-left books turn on release.
+  The direction is decided at the first move, so a swipe down still
+  closes the book.
+- **Hold to pick text** (`BookTextSelection.swift`, `BookSelectionMenu.swift`).
+  A hold on text (0.45 s; a recognizer on the window, like the picture
+  zoom's, that never begins on a picture) picks the word under the finger
+  with WebKit's word breaking; dragging on stretches the pick from that
+  word. The page script returns the text and its line boxes, which the
+  reader tints itself. On lift a glass menu sits above the lines: Copy,
+  Look Up (the app's Look Up panel, as from the Word List) and Share. A
+  tap, a page turn or a new
+  hold drops the pick; while a finger holds text, swipes don't turn or
+  close.
+- **VoiceOver.** `book.page` reads the text on the screen page. Each
+  picture on it is its own element over the page (`book.picture.<n>`, the
+  book's description or "Picture"); activating it opens the picture viewer.
 - **Open time** is measured from the reader appearing to the first page on
   screen (`BookOpenTiming`, `-turnTimingLog`). `BookOpenSpeedUITests` opens
   a long chapter (about 200,000 characters) three times and fails if the
   first open takes 1.5 s or more, or the faster reopen 0.8 s or more. It first waits for the web view the app makes a second after launch (`book-web-warm` in the log), as a person opens a book later than that.
+
+## Picture zoom
+
+### iPhone and iPad
+
+Pictures zoom; text never does (John, 2026-12-08: the text size is a
+setting, and a pinch on text does nothing). The rules are MangaCore
+`BookPictureZoom` (`BookPictureZoomTests`); `BookPictureViewer`
+(`App/Sources-iOS/BookWeb/`) draws them.
+
+- **Which pictures.** Each time a page is shown, the page script lists the
+  pictures on it (`img` and top-level `svg`) with where they're drawn (for
+  a letterboxed `img`, the picture itself, not its box), their file and
+  their `alt` or SVG title (`BookWebPicture`). Pictures under 44 pt on both
+  sides are ornaments and don't zoom. A touch within 12 pt of a picture's
+  edge counts as on it.
+- **Pinch.** A pinch that starts on a picture lifts it out of the page, no
+  tap first; it follows the fingers like Photos, and a patch of page colour
+  covers its place. Below its own size it gives a little, then stops. Let
+  go under 1.25x (or closing quickly) and it settles back into the page;
+  let go bigger (or spreading quickly) and it stays as the viewer, as big
+  as it was (up to 4x of fit), slid inside the screen.
+- **Hold, double tap.** Holding a finger on a picture (0.45 s) opens the
+  viewer, and so does a double tap, unless Double Tap to Zoom is Off. A
+  single tap on a picture then waits 0.3 s for the second tap before it
+  turns the page or shows the bars; taps elsewhere act at once.
+- **The viewer** covers the reader, bars and status bar included, on the
+  page's colour. The picture opens fitted to the screen; pinch and pan up
+  to 4x, double tap zooms to 2.5x and back. A tap, a swipe down at fit,
+  a pinch to under 0.8x of fit, or Esc puts it back into the page. Turned
+  sideways, the viewer fits the picture to the new screen, and putting it
+  back fades instead of flying to a place the page no longer has. With
+  Reduce Motion it fades in and out.
+- **Detail.** The lifted picture starts as the page drew it, then the
+  viewer swaps in the picture's own file, read the way the page read it
+  (`BookWebResources.data(at:)`) and decoded to at most 4,096 pixels. An
+  SVG drawing, or a file the device can't decode, is drawn again by the
+  page at up to four times its size.
+- **The recognizers** are on the window, as in the paged reader
+  (`WindowPinch`), and begin only on a picture, so a pinch or hold on text
+  leaves the reader's taps and swipes alone. While a picture is out, the
+  reader's taps, swipe down to close and keys wait.
+
+### Apple TV
+
+The TextKit page lists its pictures in reading order
+(`BookSectionLayout.pictures(onPage:)`, ornaments under 44 pt left out;
+each picture's file rides on its attachment), and `BookTVPictureZoom`
+shows one over the page on the page's colour (John, 2026-12-08):
+
+- **Press and hold Select** (0.5 s, while still held: `SelectHoldCatcher`)
+  on a page with a picture: its first picture shows in its first view,
+  fitted to the screen by whichever side reaches the edge first, or at its
+  own size when it's smaller (never enlarged). On a page without
+  pictures, Select is left alone.
+- **Clicks** step 1.5x, 2x of the first view, then back to it, and round.
+- **Left and right** (clicks) move to the page's other pictures, each in
+  its first view; "2 of 3" shows at the bottom when there are several.
+  Zoomed past the screen, a swipe on the touch surface pans instead.
+- **Back** returns to the book on the same page. Hold Play/Pause (the
+  options) and Down (Contents) wait while a picture is up.
+- **Detail.** The picture starts as the page drew it, then its own file
+  loads at up to 3,840 pixels. Its own size is the file's pixels, known
+  from the page's own load, so the first view never changes size when the
+  detail arrives.
 
 ## PDF chapters (the outline)
 
@@ -350,6 +463,63 @@ that file.
   move between the PDF's chapters, then on to the next or previous book.
 - Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
   offline they show the outline only if it was read before.
+
+## PDF text search
+
+A PDF with text (an ebook, a paper, a comic with a text layer) can be
+searched in the image readers, on Apple TV too. tvOS has no PDFKit, so the
+words are read with CoreGraphics' content-stream scanner.
+
+- `PDFText` / `PDFTextReader` (MangaCore) read each page's text with
+  `CGPDFScanner`: text operators (`Tj`, `TJ`, `'`, `"`), text and line
+  matrices, `cm` and the graphics-state stack, and form XObjects (`Do`,
+  up to 8 deep). `PDFFontMap` turns a font's codes into text: the
+  `ToUnicode` CMap first (`PDFCMap`: code space, `bfchar`, `bfrange`), then
+  the encoding (WinAnsi, MacRoman, Standard, with `Differences` read by
+  glyph name in `PDFEncoding`), then the `-UCS2`/`-UTF16` Unicode CMaps.
+  A composite `Identity-H`/`-V` font with no `ToUnicode` map is read
+  through its embedded TrueType or OpenType program's own `cmap` table
+  (`SFNTCmap`, via `CIDToGIDMap`). A bare CFF program has no `cmap`,
+  as in the stand-in font Apple's PDF writer saves for Japanese drawn in
+  a Latin font (AppleSDGothicNeo, whose CIDs are Adobe-Korea1 numbers):
+  its CIDs are read through the font of the same PostScript name
+  installed on the device (`InstalledFontGlyphs`), via that font's CFF
+  charset when it is CID-keyed in the same collection (`CFFCharset`),
+  else as its glyph ids when the PDF says `Identity`. A device without
+  that font can't read that text. Widths from `Widths` or a composite font's `W`/`DW`, and vertical CMaps
+  (`-V`, `WMode 1`) advance down the column. Gaps wider than a fifth of the
+  font size become spaces, a new line becomes a space (none between two
+  Chinese or Japanese characters), a hyphen at a line's end joins the word,
+  and ligatures (fi, fl) are spelled out.
+- `PDFTextLoader` finds the file where `PDFOutlineLoader` does: a PDF drawn
+  on the device (Kavita, OPDS, Calibre, folders) is read in place, finished
+  or still downloading; a `PDFFileSource` server (Komga) has its file
+  streamed to a temporary file once, read and deleted (files over
+  `PDFOutlineLoader.maxDownloadBytes` are skipped). Pages are read one at a
+  time on a dispatch queue and handed back as they're done; once the whole
+  file has been read the text is kept in Caches/PDFText by server and
+  chapter, so a second search is instant.
+- `ReaderTextSearch` (the open chapter's search, on `ReaderSession`)
+  matches the way the book reader does (`BookSearch`: case ignored,
+  up to 300 places) over the pages read so far, so places show
+  while the rest is read ("Searching… page 12 of 40"). A PDF with no text
+  at all (scanned pages) says "This PDF has no text to search"; one that
+  can't be opened says so.
+- Where: Apple TV, a Search tab in the drawer for a PDF chapter (other
+  chapters keep three tabs); iPhone and iPad, the magnifier in the Pages
+  panel's header, which turns the panel into Search, as the book reader's
+  Chapters panel does (the Pages button brings the strip back). Both use
+  the book reader's search view (`TextSearchPane`): the field, the status
+  line, then each place under its page ("The Storm · Page 3" when the PDF
+  has chapters of its own), the match in bold. Picking one opens that page
+  and closes the drawer or panel.
+- Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
+  offline they can be searched only if they were searched before.
+- Tests: `PDFTextTests` (simple and composite fonts, `ToUnicode`,
+  `Differences`, kerning gaps, hyphens, vertical columns, forms, a PDF
+  CoreText drew, the cache); UI tests `BookPageBarUITests.testPDFSearchOpensAPage`
+  (iPhone/iPad) and `ReaderMenuUITests.testPDFHasASearchTab` (Apple TV) on
+  the demo PDF (`-readerDemoPDF 1`, "lighthouse" on pages 4 and 6).
 
 ## Downloaded books (OPDS, Calibre, Komga EPUBs)
 

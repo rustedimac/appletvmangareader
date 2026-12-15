@@ -65,4 +65,56 @@ public enum GenreSearch {
         wanted.genres = Set(GenreVocabulary.spellings(name))
         return await run(filter: wanted.limited(to: server.libraryFilterSupport), on: server, limit: limit, sort: sort)
     }
+
+    /// A Browse page narrowed further (D8): series that also carry every
+    /// name in `also` and none in `without`. Each extra name is one more
+    /// genre listing on the server, matched by series, so it works the same
+    /// on every server that filters by genre; others ignore them.
+    public static func facet(_ name: String, on server: MangaServer, also: Set<String>, without: Set<String>,
+                             filter: LibraryFilter = .empty, sort: LibrarySort = .titleAscending,
+                             limit: Int = 180, cache: GenreRefCache? = nil) async -> ServerSearchResults {
+        var found = await facet(name, on: server, filter: filter, sort: sort, limit: limit)
+        guard found.errorMessage == nil, !found.series.isEmpty,
+              server.libraryFilterSupport.contains(.genres) else { return found }
+        for other in also.union(without) {
+            let key = "\(server.config.id)|\(LibraryFilter.fold(other))"
+            let listed: (refs: Set<SeriesRef>, capped: Bool)
+            if let cached = await cache?.get(key) {
+                listed = cached
+            } else {
+                let series = await facet(other, on: server, limit: narrowLimit + 1).series
+                listed = (Set(series.prefix(narrowLimit).map(\.ref)), series.count > narrowLimit)
+                await cache?.set(key, listed)
+            }
+            if listed.capped { found.narrowedPartly = true }
+            found.series.removeAll { listed.refs.contains($0.ref) != also.contains(other) }
+        }
+        return found
+    }
+
+    /// Series per extra name when narrowing a page.
+    public static let narrowLimit = 600
+}
+
+public extension SmartListRules {
+    /// A Browse page as smart list rules: every name in `including` (one
+    /// rule each, so all must match) and none in `excluding`. Names on the
+    /// app's genre list are Genre rules, the rest Tag rules.
+    static func browsePage(including: [String], excluding: [String]) -> SmartListRules {
+        func field(_ name: String) -> SmartListField { GenreVocabulary.kind(of: name) == .tag ? .tag : .genre }
+        var rules = including.map { SmartListRule(field: field($0), comparison: .isAny, values: [$0]) }
+        for (f, names) in Dictionary(grouping: excluding, by: field).sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            rules.append(SmartListRule(field: f, comparison: .isNone, values: names.sorted()))
+        }
+        return SmartListRules(match: .all, rules: rules)
+    }
+}
+
+/// Each extra genre's series per server, kept while a page is open, so
+/// changing its Sort or Filter doesn't list them again.
+public actor GenreRefCache {
+    private var sets: [String: (refs: Set<SeriesRef>, capped: Bool)] = [:]
+    public init() {}
+    func get(_ key: String) -> (refs: Set<SeriesRef>, capped: Bool)? { sets[key] }
+    func set(_ key: String, _ value: (refs: Set<SeriesRef>, capped: Bool)) { sets[key] = value }
 }

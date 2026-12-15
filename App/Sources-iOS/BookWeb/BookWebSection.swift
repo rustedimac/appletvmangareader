@@ -20,7 +20,7 @@ import MangaCore
 final class BookWebSection: NSObject, BookPages {
     let section: Int
     let webView: WKWebView
-    private let resources: BookWebResources
+    let resources: BookWebResources
     private(set) var pageCount = 0
     private(set) var viewport: CGSize = .zero
     /// The settings the pages were last cut for.
@@ -33,6 +33,11 @@ final class BookWebSection: NSObject, BookPages {
     private var anchorPages: [String: Int] = [:]
     /// Screen page of each picture, by `BookWebResources.key`.
     private var imagePages: [String: Int] = [:]
+    /// The pictures on the page in view, where they are on screen
+    /// (`BookWebPicture`); measured each time a page is shown.
+    private(set) var pictures: [BookWebPicture] = []
+    /// The links on the page in view (`BookWebLink`), measured with it.
+    private(set) var links: [BookWebLink] = []
     private var loaded: CheckedContinuation<Void, Error>?
     /// This page's navigation; a reused web view may still report on the
     /// one before it.
@@ -161,10 +166,14 @@ final class BookWebSection: NSObject, BookPages {
     func show(page: Int) async -> String {
         let x = CGFloat(max(0, page)) * viewport.width
         webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
-        let text = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
+        let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
             "x": Double(x), "width": Double(viewport.width), "height": Double(viewport.height),
+            "minimum": BookPictureZoom.minimumSide,
         ], in: nil, contentWorld: .defaultClient)
-        return (text as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let info = result as? [String: Any] ?? [:]
+        pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
+        links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
+        return (info["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
     func show(pageNow page: Int) {
@@ -190,6 +199,12 @@ final class BookWebSection: NSObject, BookPages {
                           Int((rgb.2 * 255).rounded()))
         let family = BookWebFonts.family(for: script, settings: settings)
         let quote = BookWebFonts.quoteFamily(for: script).map { "blockquote { font-family: \($0), inherit; }" } ?? ""
+        // Character and Word Spacing on top of the book's own; Normal
+        // leaves the book's spacing alone (a heading set wide stays so).
+        var spacing = ""
+        if settings.characterSpacing != .normal { spacing += "letter-spacing: \(settings.characterSpacing.letterEm)em !important; " }
+        if settings.wordSpacing != .normal { spacing += "word-spacing: \(settings.wordSpacing.wordEm)em !important; " }
+        let spacingRule = spacing.isEmpty ? "" : "body, body * { \(spacing)}"
         // One screen is `origins.count` columns: column width plus gap
         // repeats every (viewport width / columns), so one viewport of
         // scroll lands on a column edge. Pages read across in this
@@ -218,6 +233,7 @@ final class BookWebSection: NSObject, BookPages {
                  writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important;
                  max-width: 100% !important; }
         p, li, blockquote, dd, dt, div { line-height: inherit !important; }
+        \(spacingRule)
         img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
                max-height: \(Int(geometry.columnSize.height * 0.96))px !important; height: auto;
                object-fit: contain; break-inside: avoid; filter: brightness(\(settings.pictureBrightness)); }
@@ -326,16 +342,85 @@ final class BookWebSection: NSObject, BookPages {
     return -1;
     """
 
-    /// Moves to a page and returns the text on it.
+    /// Moves to a page and returns the text on it, its links, and its
+    /// pictures: where each one is drawn in the viewport (for a picture
+    /// letterboxed by `object-fit: contain`, the picture itself, not its
+    /// box), its address and its description. Pictures smaller than
+    /// `minimum` on both sides are left out (ornaments).
     private static let showScript = """
     if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);
+    const pictures = [];
+    const seen = new Set();
+    const add = (el, src, alt) => {
+        const r = el.getBoundingClientRect();
+        let left = r.left, top = r.top, w = r.width, h = r.height;
+        if (el.tagName && el.tagName.toLowerCase() === 'img' && el.naturalWidth > 0 && el.naturalHeight > 0) {
+            const scale = Math.min(w / el.naturalWidth, h / el.naturalHeight);
+            const cw = el.naturalWidth * scale, ch = el.naturalHeight * scale;
+            left += (w - cw) / 2; top += (h - ch) / 2; w = cw; h = ch;
+        }
+        if (w < minimum || h < minimum) return;
+        if (left + w <= 0 || left >= width || top + h <= 0 || top >= height) return;
+        pictures.push({ x: left, y: top, width: w, height: h, src: src || '', alt: alt || '',
+                        naturalWidth: el.naturalWidth || 0, naturalHeight: el.naturalHeight || 0 });
+    };
+    for (const el of document.querySelectorAll('img, svg')) {
+        if (seen.has(el)) continue;
+        if (el.tagName.toLowerCase() === 'img') {
+            add(el, el.currentSrc || el.src, el.getAttribute('alt'));
+        } else {
+            // An svg inside another svg is part of it.
+            if (el.parentElement && el.parentElement.closest('svg')) continue;
+            const image = el.querySelector('image');
+            let src = '';
+            if (image) {
+                const href = image.getAttribute('href') || image.getAttribute('xlink:href') || '';
+                try { src = href ? new URL(href, document.baseURI).href : ''; } catch (e) {}
+            }
+            const title = el.querySelector('title');
+            add(el, src, el.getAttribute('aria-label') || (title ? title.textContent : ''));
+        }
+        seen.add(el);
+    }
+    // Links on the page, with every line box they cover. A link to an
+    // `id` that is a footnote reference (`epub:type="noteref"`, or a short
+    // superscript like "1" or "*") brings the note's own text along.
+    const links = [];
+    for (const el of document.querySelectorAll('a[href], a[kavita-page]')) {
+        if (links.length >= 300) break;
+        const rects = [];
+        for (const r of el.getClientRects()) {
+            if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+            rects.push({ x: r.left, y: r.top, width: r.width, height: r.height });
+        }
+        if (rects.length === 0) continue;
+        const raw = el.getAttribute('href') || '';
+        const types = (el.getAttributeNS('http://www.idpf.org/2007/ops', 'type') || el.getAttribute('epub:type') || '')
+            + ' ' + (el.getAttribute('role') || '');
+        const label = (el.textContent || '').trim();
+        const note = /noteref/.test(types)
+            || (raw.indexOf('#') >= 0 && label.length > 0 && label.length <= 4 && !!(el.closest('sup') || el.querySelector('sup')));
+        let noteText = '';
+        if (note && raw.startsWith('#')) {
+            let target = null;
+            try { target = document.getElementById(decodeURIComponent(raw.slice(1))); } catch (e) {}
+            if (target && !(target.textContent || '').trim()) target = target.parentElement;
+            if (target) noteText = (target.innerText || target.textContent || '').trim().slice(0, 4000);
+        }
+        links.push({ rects: rects, href: raw, address: el.href || '', page: el.getAttribute('kavita-page') || '',
+                     part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
+                     label: label.slice(0, 200) });
+    }
     const a = document.caretRangeFromPoint(2, 2);
     const b = document.caretRangeFromPoint(width - 2, height - 2);
-    if (!a || !b) return '';
-    const range = document.createRange();
-    range.setStart(a.startContainer, a.startOffset);
-    range.setEnd(b.endContainer, b.endOffset);
-    return range.collapsed ? '' : range.toString();
+    let text = '';
+    if (a && b) {
+        const range = document.createRange();
+        range.setStart(a.startContainer, a.startOffset);
+        range.setEnd(b.endContainer, b.endOffset);
+        text = range.collapsed ? '' : range.toString();
+    }
+    return { text: text, pictures: pictures, links: links };
     """
 }
 

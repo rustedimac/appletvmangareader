@@ -104,6 +104,7 @@ final class ReaderSession {
                 scrubberFromMenu = false
                 menuPicker = nil
                 menuTab = nil
+                showsTextSearch = false
                 note(.closeOptions)
             }
         }
@@ -114,6 +115,12 @@ final class ReaderSession {
     /// The open PDF's outline (`PDFOutlineLoader`), empty while it loads,
     /// for PDFs without one and for everything that isn't a PDF.
     private(set) var pdfOutline: [PDFOutlineEntry] = []
+    /// Search in the open PDF's words (`ReaderTextSearch`), kept while the
+    /// chapter is open.
+    @ObservationIgnored let textSearch = ReaderTextSearch()
+    /// iPhone/iPad: the Pages panel shows search in the PDF instead of the
+    /// strip (its magnifier). Cleared when the panel closes.
+    var showsTextSearch = false
     /// The reader menu row whose choices are open in the drawer, if any.
     /// Menu (Back) closes it before it closes the drawer.
     var menuPicker: ReaderMenuPicker?
@@ -189,6 +196,19 @@ final class ReaderSession {
     /// Paged reader: pages of this chapter whose image didn't load after
     /// the automatic retries, with a short reason. Turning pages still works.
     private(set) var pageFailures: [Int: String] = [:]
+    /// Paged reader: a page's image has drawn, or failed, since the chapter
+    /// opened.
+    private(set) var pageSettled = false
+    /// Something real is on screen: the page's image (paged reader), the
+    /// chapter (other readers), an end card or why the chapter can't open.
+    /// The On Deck zoom's picture lifts then (`OnDeckZoom`).
+    var showsFirstPage: Bool {
+        switch loadState {
+        case .loading: false
+        case .failed: true
+        case .loaded: settings.mode != .paged || pageSettled || edge != nil
+        }
+    }
     /// Bumped per page by `retryVisibleFailedPages`; page views reload on a change.
     private(set) var pageRetryTokens: [Int: Int] = [:]
     /// The "Page turn" timing marker (docs/MEASURING.md).
@@ -376,10 +396,12 @@ final class ReaderSession {
 
     func reportPageFailure(_ message: String, forPage page: Int) {
         pageFailures[page] = message
+        if !pageSettled { pageSettled = true }
     }
 
     func reportPageLoaded(_ page: Int) {
         if pageFailures[page] != nil { pageFailures[page] = nil }
+        if !pageSettled { pageSettled = true }
         turnTiming.shown(page)
         openTiming.shown(page)
     }
@@ -469,6 +491,7 @@ final class ReaderSession {
         lastSaved = nil
         lastLocal = nil
         pdfOutline = []
+        textSearch.reset()
         let prefetched = preloader?.pageList(for: chapter.id)
         openTiming.mark("load")
         let task = Task { [server] in
@@ -649,6 +672,25 @@ final class ReaderSession {
         overlay = .menu
         menuTab = "chapters"
         isMenuPresented = true
+    }
+
+    // MARK: PDF text search
+
+    /// A PDF chapter is open, so its words can be searched (scanned PDFs
+    /// say they have none once read).
+    var canSearchText: Bool { chapter.format == .pdf && !isTutorial && loadState == .loaded && pageCount > 0 }
+
+    /// Searches the open PDF (`ReaderTextSearch`). A hit's section is its
+    /// page index: `jump(toPage:)` opens it.
+    func searchText(_ query: String) {
+        guard canSearchText else { return }
+        textSearch.search(query, chapter: chapter, pages: pages, server: server)
+    }
+
+    /// "Page 12", or with the PDF's own chapter: "The Storm · Page 12".
+    func textSearchHeading(_ hit: BookSearchHit) -> String {
+        let chapter = hasOutline ? PDFOutlineNav.current(in: outlineStops, page: hit.section)?.title : nil
+        return ReaderTextSearch.heading(page: hit.section, chapter: chapter)
     }
 
     func jumpChapter(forward: Bool) {
@@ -1238,6 +1280,7 @@ final class ReaderSession {
         holdFlipTask?.cancel()
         returnOfferTask?.cancel()
         directionCueTask?.cancel()
+        textSearch.reset()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {
             refreshedOnClose = true
@@ -1249,7 +1292,7 @@ final class ReaderSession {
     /// Whether closing now leaves the series On Deck: the chapter loaded and
     /// this isn't the end of the last chapter (`noteOnDeck`). The swipe to
     /// close asks before it moves the reader, so the reader can close into
-    /// the bar instead of sliding off (`OnDeckMorph`).
+    /// the bar instead of sliding off (`OnDeckZoom`).
     var goesOnDeckOnClose: Bool {
         guard !isTutorial, let progress = pendingProgress else { return false }
         return OnDeckRule.keeps(chapterFinished: progress.completed, isLastChapter: nextChapterInList == nil)

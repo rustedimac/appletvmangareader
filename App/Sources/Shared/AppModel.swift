@@ -144,6 +144,8 @@ final class AppModel {
                                  deviceSettings: device)
             if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
             if ProcessInfo.processInfo.arguments.contains("-demoAuthors") { SampleLibraryServer.variedAuthors = true }
+            // `-demoLongSeries <count>`: every demo series has that many chapters.
+            SampleLibraryServer.longSeriesChapters = UserDefaults.standard.integer(forKey: "demoLongSeries")
             // `-demoCoverTags`: "EPUB"/"PDF" on every demo cover, beside the
             // percentage read (turned on), for the cover-tag layout checks.
             if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { SampleLibraryServer.formatTags = true }
@@ -152,6 +154,9 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
             if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
+            if ProcessInfo.processInfo.arguments.contains("-demoGoals") {
+                model.readingGoals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
+            }
             if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
@@ -164,6 +169,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { model.updateBrowse { $0.showsProgressPercent = true } }
             model.applyUITestingHomeLayout()
             model.applyUITestingReaderMode()
+            model.applyUITestingLibrarySort()
             #if os(iOS)
             model.installDownloads(uiTesting: true)
             #endif
@@ -476,6 +482,14 @@ final class AppModel {
             return nil
         }
         return await client.currentUser()
+    }
+
+    /// Whether the server's own read marks and counts are someone else's
+    /// reading: a guest's, or a Suwayomi server (one progress for everyone)
+    /// this profile doesn't sync with. They're cleared, and the profile's
+    /// own progress goes on top (`AppState.applyingLocalProgress`).
+    func hidesServerProgress(_ server: UUID) -> Bool {
+        isGuest || (state.server(server)?.kind == .suwayomi && !syncsProgress(to: server))
     }
 
     func serverSettings(for server: ServerConfig) -> ProfileServerSettings {
@@ -950,8 +964,9 @@ final class AppModel {
         noteFacets(of: detail, for: ref)
         let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
-            // What the server says is the owner's reading, not the guest's.
-            let base = guestSession == nil ? detail : GuestSession.withoutServerProgress(detail)
+            // What the server says is the owner's reading (a guest, or a
+            // Suwayomi profile that doesn't sync), not this profile's.
+            let base = hidesServerProgress(ref.serverID) ? GuestSession.withoutServerProgress(detail) : detail
             return state.applyingLocalProgress(to: base, profile: profile)
         }
         let pending = state.pending(ref, profile: profile)

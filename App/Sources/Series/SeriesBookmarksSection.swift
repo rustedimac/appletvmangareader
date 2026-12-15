@@ -91,7 +91,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
                     .rotationEffect(.degrees(collapsed ? 0 : 90))
                 Spacer(minLength: 0)
             }
-            .font(.callout.weight(.semibold))
+            .font(AppFont.ui(.callout, weight: .semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, RowCardMetrics.inset)
             .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
@@ -122,7 +122,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
                 }
                 .fullTextOnFocus(1)
                 Text(bookmark.pageLabel)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             }
             .frame(width: platformValue(tv: 380, touch: 180), alignment: .leading)

@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "MangaCore",
-    platforms: [.tvOS(.v17), .macOS(.v14), .iOS(.v17)],
+    platforms: [.tvOS("26.0"), .macOS(.v14), .iOS("26.0")],
     products: [
         .library(name: "MangaCore", targets: ["MangaCore"]),
     ],

@@ -545,11 +545,12 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderMenuItem.doubleTapZoom.touchTitle, "Double Tap to Zoom")
     }
 
-    /// Apple TV's rows are as they were: no touch rows, same order.
+    /// Apple TV's rows are as they were: no touch rows, same order (plus
+    /// the chapter progress bar after the arrow).
     func testAppleTVRowsUnchanged() {
         XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
                        [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,
-                        .naturalScrolling, .background, .directionCue, .pageTimerBorder])
+                        .naturalScrolling, .background, .directionCue, .progressStrip, .pageTimerBorder])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
         XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }

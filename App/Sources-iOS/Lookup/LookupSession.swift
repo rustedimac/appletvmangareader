@@ -620,7 +620,7 @@ final class LookupSession {
         let tokens = finder.segment(text, furigana: bubble.furigana ?? [])
         var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
         next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
-        if LookupModelPick.isOn, #available(iOS 26, *) { OnDeviceSensePicker.prewarm() }
+        if LookupModelPick.isOn { OnDeviceSensePicker.prewarm() }
         if contextTranslations[text] == nil, !LookupTranslation.isSimulator { translating.insert(text) }
         apply(next)
         translateForContext(text)
@@ -667,6 +667,26 @@ final class LookupSession {
         translateForContext(next.bubble.text)
     }
 
+    /// Opens the panel on text picked in a book (a hold on its text): its
+    /// words, the first one picked, as a Word List phrase shows.
+    func show(text: String) {
+        stopSpeaking()
+        translation = .none
+        meaningTranslation = .none
+        savedAppearance = nil
+        guard let finder = model.finder else {
+            needsDictionary = true
+            return
+        }
+        needsDictionary = false
+        selectionFrame = nil
+        let tokens = finder.segment(text)
+        var next = Self.selection(text: text, tokens: tokens, key: "book")
+        next.tokenIndex = tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
+        apply(next)
+        translateForContext(text)
+    }
+
     /// The saved word inside `text`: the token whose entries hold its
     /// dictionary entry (or, without one, its written form), that entry picked.
     private static func selection(of entry: WordListEntry, in text: String, finder: WordFinder) -> Selection? {
@@ -690,7 +710,7 @@ final class LookupSession {
     }
 
     /// A selection on text that isn't on a page on screen (a Word List
-    /// entry): one line, no boxes.
+    /// entry, book text): one line, no boxes.
     private static func selection(text: String, tokens: [LookupToken], key: String) -> Selection {
         let box = TextBox(x: 0, y: 0, width: 0, height: 0)
         let line = PageTextLine(text: text, box: box, characterBoxes: Array(repeating: nil, count: text.count), isVertical: false)
@@ -742,7 +762,7 @@ final class LookupSession {
                 guard !Task.isCancelled else { return }
                 let key = Self.modelKey(word)
                 guard !modelDone.contains(key) else { continue }
-                guard #available(iOS 26, *), let plan = modelPlan(word), let token = word.token else {
+                guard let plan = modelPlan(word), let token = word.token else {
                     modelDone.insert(key)
                     continue
                 }
@@ -876,14 +896,13 @@ final class LookupSession {
     /// The translation or the model is still working on this word.
     private func isSettling(_ selection: Selection) -> Bool {
         if translating.contains(selection.bubble.text) { return true }
-        guard #available(iOS 26, *), modelPlan(selection) != nil else { return false }
+        guard modelPlan(selection) != nil else { return false }
         return !modelDone.contains(Self.modelKey(selection))
     }
 
     /// What Apple's on-device model is asked for a word (iOS 26, Apple
     /// Intelligence on, `LookupModelPick` on): the entries the sentence
     /// can't choose between and their meanings. Nil when there's nothing to ask.
-    @available(iOS 26, *)
     private func modelPlan(_ selection: Selection) -> (options: [ModelPick.Option], group: [Int])? {
         guard LookupModelPick.isOn, OnDeviceSensePicker.isAvailable, let token = selection.token else { return nil }
         let matches = selection.candidates
@@ -903,7 +922,7 @@ final class LookupSession {
            let better = TranslationMatch.betterCandidate(selection.candidates, translation: english) {
             candidate = better
         }
-        if let picked = modelPicks[Self.modelKey(selection)], #available(iOS 26, *),
+        if let picked = modelPicks[Self.modelKey(selection)],
            let plan = modelPlan(selection), plan.group.contains(candidate), selection.candidates.indices.contains(picked.candidate) {
             candidate = picked.candidate
         }

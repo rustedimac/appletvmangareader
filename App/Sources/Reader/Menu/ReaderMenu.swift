@@ -46,6 +46,8 @@ struct ReaderMenu: View {
         case settings
         case chapters
         case bookmarks
+        /// Apple TV, PDF chapters: search in the PDF's words.
+        case search
 
         var id: String { rawValue }
         var title: String {
@@ -53,8 +55,19 @@ struct ReaderMenu: View {
             case .settings: return "Settings"
             case .chapters: return "Chapters"
             case .bookmarks: return "Bookmarks"
+            case .search: return "Search"
             }
         }
+    }
+
+    /// Search is a tab on Apple TV, for a PDF chapter. iPhone and iPad
+    /// search a PDF from the Pages panel's magnifier: four tabs didn't fit
+    /// an iPhone sheet.
+    private var tabs: [Tab] {
+        #if os(tvOS)
+        if session.canSearchText { return Tab.allCases }
+        #endif
+        return Tab.allCases.filter { $0 != .search }
     }
 
 
@@ -131,7 +144,7 @@ struct ReaderMenu: View {
             panel
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .glassChromePanel(fallback: .thickMaterial)
+                .glassChromePanel()
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: session.menuPicker != nil) {
@@ -184,7 +197,7 @@ struct ReaderMenu: View {
                         // directly above them inside the scroll view.
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .tvFocusSection()
-                    SectionTabBar(tabs: Tab.allCases, selection: $tab, title: \.title,
+                    SectionTabBar(tabs: tabs, selection: $tab, title: \.title,
                                   identifier: { "reader.menu.tab.\($0.rawValue)" },
                                   focus: $focus, focusKey: { "tab.\($0.rawValue)" },
                                   trackIdentifier: "reader.menu.tabs")
@@ -204,6 +217,9 @@ struct ReaderMenu: View {
                         }
                     case .bookmarks:
                         BookmarkListPane(session: session, focus: $focus)
+                    case .search:
+                        // Inside the drawer's own scroll view.
+                        ReaderTextSearchPane(session: session, scrolls: false)
                     }
                 }
                 .padding(.leading, MenuMetrics.leadingInset)
@@ -212,6 +228,8 @@ struct ReaderMenu: View {
             }
             // An open list of choices belongs to the Settings tab.
             .onChange(of: tab) { _, _ in session.menuPicker = nil }
+            // Search goes when the open chapter isn't a PDF any more.
+            .onChange(of: session.canSearchText) { _, can in if !can, tab == .search { tab = .settings } }
             .onChange(of: focus) { _, key in
                 // Focus moving up onto the tabs only scrolls them into view;
                 // bring the title back too.
@@ -524,7 +542,9 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.showsProgressStrip) {
                 set(\.showsProgressStrip, !settings.showsProgressStrip)
             }
-            PanelFootnote("A thin line at the bottom shows how far you are in the chapter while the controls are hidden.",
+            PanelFootnote(Platform.isTV
+                          ? "A thin line at the bottom shows how far you are in the chapter while the page number is hidden."
+                          : "A thin line at the bottom shows how far you are in the chapter while the controls are hidden.",
                           leading: MenuMetrics.footnoteLeading)
         case .brightnessSlide:
             toggleRow(item, isOn: settings.brightnessSlide) {

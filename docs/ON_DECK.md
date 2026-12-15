@@ -31,51 +31,42 @@ viewer to the bottom row right above the menu in a widget form."
   closed, Continue Reading is the list of everything started.
 - Apple TV: not for now (John, 2026-12-05). Its readers don't record entries.
 
-## Opening from and closing into the bar (`OnDeckMorph`)
+## Opening from and closing into the bar (`OnDeckZoom`)
 
-Like Music's mini player and its full player (John, 2026-12-13, with a
-recording of Music as the reference; it replaced a genie close). The reader
-is one rounded card, shaped by MangaCore `OnDeckCard` at each `progress`
-(0 the bar, 1 the whole reader):
+Like Music's mini player and its full player (John, 2026-12-13 and
+2026-12-14, with recordings of Music as the reference). The motion is
+Apple's own zoom transition (iOS 18): the bar is the zoom's source
+(`matchedTransitionSource`, clipped to its capsule; each iPhone tab's bar
+has its own id, the iPad bar `onDeck.pad`), and the reader's full-screen
+cover zooms out of it (`navigationTransition(.zoom)`). Dismissing that
+cover zooms it back into the bar, however the reader closes. Apple
+publishes no code for Music's own player; this is the public transition
+that moves the same way.
 
-- The card's top moves between the bar's and the screen's; its sides lag
-  behind (`sideLag`), so it rises out of the bar before it widens, and
-  narrows onto the bar as it lands. Corners go from the bar's capsule to
-  the screen's.
-- The reader inside keeps its shape: scaled to the card's width and pinned
-  to its top, so a short card shows the reader's top.
-- The bar fades out between a tenth and half of the way (and back in over
-  the same stretch on the way back, so it is whole before the card lands and
-  the page behind doesn't show through its text for long). The reader in the card shows only from a quarter of the way
-  and fully from just past half (`readerOpacity`): on the way back it is
-  gone while the card is still well above the bar's size, so no squeezed
-  ghost of the reader's top bar sits over the bar as it lands.
-- The motion is a spring (`OnDeckCard.spring`, 0.7 s response, 0.88
-  damping: most of the way in about 0.4 s, settled by 1.2 s), stepped once a
-  screen frame. A frame counts at most a 30th of a second, so a busy first
-  open pauses the card instead of making it jump to its end.
+What the system doesn't do, the app does:
 
-**Opening** (a tap on the bar; a series that asks for the PIN opens as
-before): the reader's cover comes up with no slide and a clear background; the reader's loading screen has the page color the reader opens with (its Background, Automatic resolved against the app) from the first
-frame (on the system background it read as a white card); its view is drawn as the card (a transform and a
-rounded mask on the cover's view, removed at the end), live, growing out of
-the bar.
-
-**Closing** into On Deck (Close, swipe down or right, ⌘W, in the image
-readers and the book reader): the reader, bars and all, is pictured as it
-is on screen and dismissed at once with no slide; the picture is drawn as
-the card in a pass-through window over the app and shrinks onto the bar,
-which appears in place without its slide up.
-
-- After a swipe to close it starts from where the finger left the reader
-  (`ReaderCloseDrag.visualFrame`), with no slide off the screen first
-  (`ReaderCloseDrag.morphsOnClose`).
-- **Reduce Motion:** nothing moves: the reader opens with the system's
-  presentation, and on close the picture fades out while the bar fades in
-  (0.25 s).
-- A close that doesn't leave it On Deck (end of the last chapter, On Deck
-  off, a Hidden series) closes as before. With no bar to aim at, a
-  cross-fade.
+- **The first frame shows the reader**, not an empty loading screen: the
+  cover zooms out with the picture of the reader as it was last left
+  (`OnDeckZoom.keepPicture`, in memory, the series on deck only, and only
+  while the window is the same size), or else the series cover in the
+  middle of the reader's page color. It fades off once the reader shows its
+  page (`readerShowedPage`, from the image readers, the book reader and the
+  link's error page), at most 4 s after opening.
+- **Swipe to close** (down, or right in the vertical reader) is the
+  reader's own (`ReaderCloseDrag`): it moves the whole reader with the
+  finger. The zoom's own swipe and pinch to dismiss are off
+  (`interactiveDismissDisabled`), so they never take the page's swipes,
+  pinches or scrolling. A swipe that closes into On Deck skips the slide off
+  the screen: the reader springs back to full size while the zoom shrinks
+  it into the bar (`ReaderCloseDrag.zoomsOnClose`).
+- **Reduce Motion:** no zoom; the reader opens and closes with the system's
+  usual presentation.
+- A series that asks for the PIN opens as before (the PIN screen isn't the
+  reader).
+- A reader opened elsewhere (Home, a series page) opens and closes as
+  before; the bar then comes up from the bottom.
+- A close that doesn't leave the series On Deck (end of the last chapter,
+  On Deck off) has no bar to zoom into: the system's own dismissal plays.
 
 ## Where it sits
 
@@ -150,4 +141,8 @@ alone, so the title stays readable. `-demoReadAloud` installs a stand-in for tes
 
 - `-demoOnDeck` puts Demo Kavita's series 1, chapter 3 On Deck; `-demoOnDeck epub`
   marks it an EPUB. UI tests start with nothing On Deck (in-memory store).
-- MangaCore `OnDeckTests` and `OnDeckCardTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-67 and IOS-72.
+- `-slowOnDeckZoom`: from the first tap on the bar, the window's animations
+  run ten times slower and the zoom in and out starts a second and a half
+  after the tap (a UI test's tap waits for animations to end), for
+  screenshots of the zoom (`OnDeckZoomUITests`).
+- MangaCore `OnDeckTests`, iOS `OnDeckUITests` and `OnDeckZoomUITests`, TESTING_GUIDE IOS-67 and IOS-72.

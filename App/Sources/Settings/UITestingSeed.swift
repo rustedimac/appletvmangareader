@@ -24,10 +24,14 @@ import MangaCore
 /// - `-posterServerLabel off`: posters don't name their server (Under
 ///   Title is the default; the old `onCover` reads as Under Title).
 /// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
+/// - `-demoGoals`: a daily goal of 30 minutes and a yearly goal of 500
+///   chapters for the active profile.
 /// - `-demoPickUpAgain`: two demo series left 70 and 100 days ago, for
 ///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode
 ///   (series open in the vertical reader).
+/// - `-uiTestingLibrarySort recentlyAdded`: the libraries' default sort
+///   (a `LibrarySort` raw value).
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
 ///   with these fields filled in, as if pasted (the tvOS simulator can't
 ///   paste from the Mac). Works in Debug builds even without `-uiTesting`,
@@ -35,8 +39,19 @@ import MangaCore
 /// - `-welcome`: let the first-run welcome show (it never does in UI tests
 ///   otherwise). Without `-freeLibrary` it starts from an empty install with
 ///   the offline Free Library client ready for "Start Reading".
+/// - `-chaptersNewestFirst`: series pages open newest first, the app's
+///   default. Without it UI tests open them oldest first (they look for a
+///   series' first chapters near the top); Chapter Order set to Oldest
+///   First, or the sort arrow, still works either way.
 enum UITestingSeed {
     static var arguments: [String] { ProcessInfo.processInfo.arguments }
+
+    /// UI tests open series pages oldest first unless they pass
+    /// `-chaptersNewestFirst` (above).
+    static let chaptersStartOldestFirst: Bool = {
+        let args = ProcessInfo.processInfo.arguments
+        return args.contains("-uiTesting") && !args.contains("-chaptersNewestFirst")
+    }()
 
     static func value(after flag: String) -> String? {
         guard let i = arguments.firstIndex(of: flag), i + 1 < arguments.count else { return nil }
@@ -201,6 +216,12 @@ extension AppModel {
                 state.setDefaultReaderSettings(settings, profile: profile)
             }
         }
+    }
+
+    /// `-uiTestingLibrarySort <sort>` (see `UITestingSeed`).
+    func applyUITestingLibrarySort() {
+        guard let sort = UITestingSeed.value(after: "-uiTestingLibrarySort").flatMap(LibrarySort.init(rawValue:)) else { return }
+        updateLibraryDefaults { $0.sort = sort }
     }
 
     /// `-homePerServer`, `-posterServerLabel <value>` and

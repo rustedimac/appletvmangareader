@@ -53,7 +53,7 @@ Parts not listed are not handled.
 | SVG inside pages | Shown (iPhone, iPad) | WebKit draws it |
 | Furigana (ruby) | Shown (iPhone, iPad); first form (Apple TV) | WebKit draws ruby above the word. Apple TV: `TextRun.ruby`, drawn small and raised right after its word |
 | Tables | Shown (iPhone, iPad); first form (Apple TV) | WebKit draws the table. Apple TV: `BookBlock.table`, one line per row, cells set apart |
-| Links: inside the page, across the book, to the web; footnote references and note text | Read | `TextRun.link`, `BookSection.notes`, `HTMLBookParser.popUpNotes` |
+| Links: inside the page, across the book, to the web; footnote references and note text | Shown (iPhone, iPad: a tap follows a link, a note opens in a pop-up, web addresses ask first); read (Apple TV) | `TextRun.link`, `BookSection.notes`, `HTMLBookParser.popUpNotes` |
 | Where every `id` sits (block, offset, length) | Read | `BookSection.anchors`: link targets, print pages, narration clips |
 | Audio and video with posters and caption tracks | Read | `BookBlock.media`. iPhone and iPad show the poster or player frame, which can't be played (the page takes no touches); Apple TV shows a label |
 | Language per passage (`xml:lang`), right-to-left sections (`dir`) | Read | `TextRun.language`, `BookSection.language`, `.isRightToLeft` |
