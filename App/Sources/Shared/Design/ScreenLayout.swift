@@ -15,17 +15,21 @@ extension Layout {
     /// iPhone Pro), 20 pt in wider ones (Plus / Pro Max phones) and in
     /// regular width (iPad, also in Split View and Stage Manager). An
     /// iPhone in landscape beside the Dynamic Island or notch
-    /// (`sideSafeArea` > 0) has 16 pt from the safe area's edge, as system
-    /// forms do on iOS 26 (78 pt from the window edge on an iPhone 17 Pro,
-    /// 62 + 16; before iOS 26 forms there keep 20 pt, so content does too);
-    /// an iPhone SE in landscape has no side safe area and keeps 20 pt.
+    /// (`sideSafeArea` > 0) is as far from the safe area's edge as system
+    /// forms are: 8 pt on iOS 27 (70 pt from the window edge on an iPhone
+    /// 17 Pro, 62 + 8), 16 pt on iOS 26 (78 pt); before iOS 26 forms there
+    /// keep 20 pt, so content does too. An iPhone SE in landscape has no
+    /// side safe area and keeps 20 pt.
     /// The iPad sidebar is a side safe area too, but iPads keep 20 pt.
     /// Follows the window, not the device, except for that phone case.
     static func contentMargin(width: CGFloat, sizeClass: UserInterfaceSizeClass?,
                               sideSafeArea: CGFloat = 0) -> CGFloat {
-        // iOS 26 forms sit 16 pt from a phone's side safe area; before
-        // iOS 26 they keep the width rule (20 pt in landscape).
-        if #available(iOS 26.0, *), sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone { return 16 }
+        // Forms sit 8 pt (iOS 27) or 16 pt (iOS 26) from a phone's side
+        // safe area; before iOS 26 they keep the width rule (20 pt).
+        if #available(iOS 26.0, *), sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone {
+            if #available(iOS 27.0, *) { return 8 }
+            return 16
+        }
         return sizeClass == .regular || width >= wideCompactWidth ? 20 : 16
     }
 

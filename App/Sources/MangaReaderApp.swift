@@ -11,9 +11,9 @@ struct MangaReaderApp: App {
     init() {
         FrameTimingLog.startIfAsked()
         AudioSessionSetup.configure()
+        AppFont.assertRegistered()
         #if os(iOS)
         FolderBookmarks.install()
-        AppFont.assertRegistered()
         PageTitleAppearance.install()
         #endif
         let model = AppModel.live()

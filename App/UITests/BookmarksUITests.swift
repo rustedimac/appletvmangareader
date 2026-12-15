@@ -341,6 +341,35 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "The title didn't open its series")
     }
 
+    /// Reading goals (FAV-15): with goals set, today's ring and the year's
+    /// bar sit side by side under the first tiles; locked, neither shows.
+    func testStatsGoalsShowWhenSet() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoGoals"])
+        let daily = element("stats.goals.daily"), yearly = element("stats.goals.yearly")
+        XCTAssertTrue(daily.waitForExistence(timeout: 15), "No daily goal card on Stats")
+        XCTAssertTrue(yearly.exists, "No yearly goal card on Stats")
+        XCTAssertEqual(daily.frame.minY, yearly.frame.minY, accuracy: 1, "The goal cards should sit side by side")
+        XCTAssertLessThan(daily.frame.maxY, element("stats.range.week").frame.minY, "Goals should be above the range tabs")
+        attachScreenshot("stats-goals")
+    }
+
+    func testStatsGoalsHideWhenLocked() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoGoals", "-featureGate", "locked"])
+        XCTAssertTrue(element("stats.range.week").waitForExistence(timeout: 15), "Stats didn't load")
+        XCTAssertFalse(element("stats.goals.daily").exists, "The daily goal shows while locked")
+        XCTAssertFalse(element("stats.goals.yearly").exists, "The yearly goal shows while locked")
+    }
+
+    func testReadingGoalsPageOpensFromSettings() {
+        launchLibrary(tab: "settings")
+        let row = element("settings.readingGoals")
+        focus(row, .down, maxPresses: 40)
+        remote.press(.select)
+        XCTAssertTrue(element("goals.daily").waitForExistence(timeout: 10), "Reading Goals didn't open")
+        XCTAssertTrue(element("goals.yearly").exists, "No Yearly Goal row")
+        attachScreenshot("reading-goals")
+    }
+
     /// Settings > Clear History & Stats: the page opens with its range and
     /// two switches, Clear asks first, and confirming goes back to Settings.
     func testClearHistoryAsksFirst() {

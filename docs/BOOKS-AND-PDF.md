@@ -310,6 +310,24 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   WebKit's page process in the background, the page loads again at the
   same place. The page takes no touches:
   taps, swipes and holds go to the reader's own controls.
+- **Links** (`BookWebLink`). The page script lists the links on the screen
+  page with their line boxes; a tap within 10 pt of one follows it,
+  whatever the Tap Zones. `BookLink.tapped` reads it as the parser does
+  (Kavita's `kavita-page`, `#id`, another file of the book by its path in
+  `BookManifest.sectionPaths`, web and mail addresses).
+  - A **footnote reference** (`epub:type="noteref"`, or a short superscript
+    link such as "1" or "*" to an `id`) opens the note over the page in a
+    glass card (`BookNoteCard`): the note's text from the page, or from the
+    parsed section for a note in another file (`BookSection.noteText`).
+    Go to Note opens it in the book; a tap outside, a swipe down or Escape
+    closes it. Notes stay on the page too, as the book places them.
+  - A **place in the book** opens there and shows the bars, with ↩ and the
+    percent it came from above the bar's leading end (`ReaderReturnCapsule`,
+    the image readers' Return to page). It goes after three page turns or
+    another jump.
+  - A **web or mail address** asks first: Open, Copy Link, Cancel.
+  - VoiceOver lists each link as its own element (`book.link.<n>`).
+  - The Apple TV and TextKit pages don't follow links.
 - **VoiceOver.** `book.page` reads the text on the screen page. Each
   picture on it is its own element over the page (`book.picture.<n>`, the
   book's description or "Picture"); activating it opens the picture viewer.

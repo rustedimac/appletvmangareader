@@ -237,6 +237,10 @@ enum SavedFormats {
         // Reading is now written out ("automatic"). Built on the
         // progress-strip fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-shelf-direction",
+        // Adds a profile's `goals` (reading goals: minutes a day, chapters
+        // a year). Built on the shelf-direction fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-14-goals",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

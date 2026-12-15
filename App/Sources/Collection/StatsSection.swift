@@ -57,6 +57,10 @@ struct StatsSection: View {
         let summary = model.readingSummary(range)
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
             tileGrid(tiles(stats), prefix: "stats")
+            if featureAccess.isUnlocked(.statsGoals) {
+                StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
+                           yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
+            }
             Text(footnote)
                 .font(.callout)
                 .foregroundStyle(.secondary)
