@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Fails when app text uses a system font instead of the app's typefaces.
+
+The app's text is Pretendard (Zen Kaku Gothic New in Japanese) and its
+titles DM Serif Display, through `AppFont` and the `TextStyle` tokens
+(docs/DESIGN_GUIDE.md, "Typefaces"; John 2026-12-15: the fonts didn't show
+on iPhone because most screens still said `.font(.headline)`). This flags,
+in App/Sources and App/Sources-iOS:
+
+- a system text style as a font: `.font(.headline)`, `.font(.title3.bold())`,
+  `Font.body`, `.font(.system(.callout))`;
+- `UIFont.preferredFont(forTextStyle:)` used as a font in UIKit text.
+
+Allowed without a marker: `.font(.system(size:))` on the line after an
+`Image(` (it sizes a symbol, not text), and `Shared/Design/AppType.swift`,
+which builds the fonts. SF on purpose (the A-Z index, a code to type, a
+measured system glyph) ends its line with `// font-ok: <reason>`. Numbers
+that change in place use `AppFont.numbers`.
+
+Run: python3 tools/check_fonts.py   (CI runs it on every PR)
+"""
+import pathlib
+import re
+import sys
+
+APP = pathlib.Path(__file__).resolve().parent.parent / "App"
+ROOTS = [APP / "Sources", APP / "Sources-iOS"]
+SKIP = {APP / "Sources" / "Shared" / "Design" / "AppType.swift"}
+OK = "font-ok:"
+
+STYLE = r"(?:largeTitle|title|title2|title3|headline|subheadline|body|callout|footnote|caption|caption2)"
+BAD = [
+    re.compile(r"\.font\(\s*(?:Font)?\.(?:" + STYLE + r"|system)\b"),
+    re.compile(r"(?<![\w.])Font\.(?:" + STYLE + r"|system)\b"),
+    re.compile(r"\[\s*\.font\s*:\s*UIFont\.preferredFont"),
+]
+SYMBOL_SIZE = re.compile(r"\.font\(\s*\.system\(size:")
+
+problems = []
+for root in ROOTS:
+    for path in sorted(root.rglob("*.swift")):
+        if path in SKIP:
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            code = line.split("//")[0] if "//" in line and '"' not in line else line
+            if OK in line or line.lstrip().startswith("//"):
+                continue
+            if not any(p.search(code) for p in BAD):
+                continue
+            if SYMBOL_SIZE.search(code) and i > 0 and "Image(" in lines[i - 1]:
+                continue
+            problems.append(f"{path.relative_to(APP.parent)}:{i + 1}: {line.strip()}")
+
+if problems:
+    print("System font in app text; use AppFont.ui(_:weight:), AppFont.title(_:for:),")
+    print("AppFont.numbers(_:) or a TextStyle token (docs/DESIGN_GUIDE.md \"Typefaces\"),")
+    print("or end the line with // font-ok: <reason>:\n")
+    print("\n".join(problems))
+    sys.exit(1)
+print("check_fonts: ok")

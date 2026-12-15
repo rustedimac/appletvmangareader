@@ -282,14 +282,14 @@ struct LibraryOptionsSheet: View {
         } header: {
             HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Text(scope.isOwn ? scope.own : scope.usingDefaults)
-                    .font(.footnote)
+                    .font(AppFont.ui(.footnote))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if scope.isOwn {
                     Button("Reset to Default") {
                         model.updateLibraryOptions(server, category, scope.reset)
                     }
-                    .font(.footnote.weight(.semibold))
+                    .font(AppFont.ui(.footnote, weight: .semibold))
                     .buttonStyle(.borderless)
                     .frame(minHeight: Size.minTarget)
                     .accessibilityIdentifier("libraryOptions.reset.\(scope.identifier)")
@@ -350,7 +350,7 @@ struct OptionRow: View {
             // link rows of the sheet; the target reaches into its padding.
             HStack(spacing: Space.m) {
                 Image(panelName: symbol)
-                    .font(.title3)
+                    .font(AppFont.ui(.title3))
                     .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
                     // No height of its own: the title sets the row's height
                     // (the larger symbol made these rows 53 pt beside 52).

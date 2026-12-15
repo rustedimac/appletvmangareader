@@ -363,7 +363,9 @@ final class WebtoonPageFailureView: UIView {
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 36, bottom: 10, trailing: 36)
         config.attributedTitle = AttributedString("Try Again", attributes: AttributeContainer(
-            [.font: UIFont.preferredFont(forTextStyle: .headline)]))
+            [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(
+                for: UIFont(name: AppFont.faceName(AppFont.uiFamily, .semibold), size: AppFont.pointSize(.headline))
+                    ?? .preferredFont(forTextStyle: .headline))]))
         let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.onRetry?() })
         button.accessibilityIdentifier = "reader.webtoon.retry"
         return button

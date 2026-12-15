@@ -231,7 +231,7 @@ private struct SeriesDetailContent: View {
             if chapterSelection.isActive {
                 ToolbarItem(placement: .principal) {
                     Text(chapterSelection.title)
-                        .font(.headline)
+                        .font(AppFont.ui(.headline))
                         .accessibilityIdentifier("select.title")
                 }
             }
@@ -1000,7 +1000,7 @@ private struct SeriesDetailContent: View {
                 newestFirstOverride = !newestFirst
             } label: {
                 Image(panelName: "arrow.up.arrow.down")
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .frame(width: Size.icon, height: Size.minTarget)
                     .contentShape(Rectangle())
             }
@@ -1307,10 +1307,10 @@ private struct SeriesDetailContent: View {
         } label: {
             #if os(tvOS)
             Image(panelName: next.symbolName)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
             #else
             Image(panelName: next.symbolName)
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .frame(width: Size.icon, height: Size.minTarget)
                 .contentShape(Rectangle())
             #endif
@@ -2060,7 +2060,7 @@ private struct ChapterRow: View {
                          diameter: SeriesPageMetrics.hereRing)
         case .read:
             Image(panelName: "checkmark")
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
     }

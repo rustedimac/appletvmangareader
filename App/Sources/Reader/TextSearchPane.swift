@@ -46,7 +46,7 @@ struct TextSearchPane: View {
                 .accessibilityIdentifier("\(identifier).field")
             if let status {
                 Text(status)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("\(identifier).status")
             }
@@ -75,7 +75,7 @@ struct TextSearchPane: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(heading(hit))
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: the hit opens the chapter or page
                         Text(highlighted(hit.snippet))

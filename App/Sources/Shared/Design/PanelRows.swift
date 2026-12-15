@@ -105,12 +105,12 @@ struct PanelChoiceList: View {
         VStack(alignment: .leading, spacing: Space.s) {
             if let systemImage {
                 Image(panelName: systemImage)
-                    .font(.title2)
+                    .font(AppFont.ui(.title2))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
             Text(title)
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
@@ -127,7 +127,7 @@ struct PanelChoiceList: View {
                         Spacer(minLength: 0)
                         if isSelected {
                             Image(panelName: "checkmark")
-                                .font(.body.weight(.semibold))
+                                .font(AppFont.ui(.body, weight: .semibold))
                                 .accessibilityHidden(true)
                         }
                     }

@@ -418,8 +418,11 @@ title 1.
   every platform. There is no app-wide default font: a root `.font()`
   also reached bare `Text` section footers and drew them at body size, so
   text without a font of its own stays SF until its screen sets one.
-  Screens move their system styles (`.font(.headline)`, plain row labels
-  and the like) to `AppFont` as each look job reworks them.
+- **No system text styles.** `tools/check_fonts.py` (CI) fails on
+  `.font(.headline)`, `Font.body`, `.font(.system(...))` and
+  `UIFont.preferredFont` used as a font. Use `AppFont` or a `TextStyle`
+  token. `.font(.system(size:))` on the line after an `Image(` sizes a
+  symbol and passes; SF on purpose ends its line `// font-ok: <reason>`.
 - Debug builds stop at launch if a bundled face fails to register
   (`AppFont.assertRegistered()`).
 

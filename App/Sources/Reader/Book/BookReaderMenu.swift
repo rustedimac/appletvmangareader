@@ -139,9 +139,9 @@ struct BookReaderMenu: View {
 
     private var headerText: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(session.series.title).font(.headline).fullTextWraps(1)
+            Text(session.series.title).font(AppFont.ui(.headline)).fullTextWraps(1)
             Text(session.manifest?.title ?? session.chapter.title)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .fullTextWraps(1)
         }
@@ -163,7 +163,7 @@ struct BookReaderMenu: View {
                     .accessibilityLabel("Smaller text")
                     .accessibilityIdentifier("book.menu.size.smaller")
                     Text("\(Int((settings.fontSize * Double(BookPageGeometry.textScale)).rounded())) pt")
-                        .font(.callout.monospacedDigit())
+                        .font(AppFont.numbers(.callout))
                         .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
                         .accessibilityIdentifier("book.menu.size.value")
                     Button { set(settings.larger()) } label: {
@@ -247,7 +247,7 @@ struct BookReaderMenu: View {
 
     private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.titleToControl) {
-            Text(title).font(.callout.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1) // full-text: fixed label
+            Text(title).font(AppFont.ui(.callout, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1) // full-text: fixed label
             HStack(spacing: platformValue(tv: 20, touch: Space.s)) { content() }
         }
         .tvFocusSection()
@@ -403,7 +403,7 @@ private struct BookContentsPane: View {
                                 Spacer(minLength: 0)
                             }
                             .padding(.leading, CGFloat(stop.level) * 36)
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                         }
                         .id(stop.index)
                         .focused($focused, equals: stop.index)

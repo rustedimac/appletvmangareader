@@ -83,7 +83,7 @@ struct BookShareSheet: View {
     private func preparing(_ status: DownloadStatus?) -> some View {
         VStack(spacing: Space.m) {
             Text(request.chapter.format == .pdf ? "Getting the PDF" : "Getting the Book")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
             Group {
                 if let fraction = status?.fraction {
                     ProgressView(value: fraction)
@@ -110,7 +110,7 @@ struct BookShareSheet: View {
     private func failed(_ message: String) -> some View {
         VStack(spacing: Space.m) {
             Text("Couldn't Share the Book")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
             Text(message)
                 .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
@@ -153,7 +153,7 @@ struct BookShareSheet: View {
 struct ReaderHeaderShareGlyph: View {
     var body: some View {
         Image(panelName: "square.and.arrow.up")
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .frame(width: Size.minTarget, height: Size.minTarget, alignment: .trailing)
             .contentShape(Rectangle())

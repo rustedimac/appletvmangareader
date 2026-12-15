@@ -249,7 +249,7 @@ struct ReaderLayersPage: View {
                     .foregroundStyle(shown ? .primary : .secondary)
                 if !shown {
                     Text("Shows again when the page turns.")
-                        .font(.caption)
+                        .font(AppFont.ui(.caption))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -286,7 +286,7 @@ struct ReaderLayersPage: View {
                     Spacer(minLength: 0)
                     if isActive {
                         Image(panelName: "checkmark")
-                            .font(.body.weight(.semibold))
+                            .font(AppFont.ui(.body, weight: .semibold))
                             .foregroundStyle(.tint)
                             .accessibilityHidden(true)
                     }
