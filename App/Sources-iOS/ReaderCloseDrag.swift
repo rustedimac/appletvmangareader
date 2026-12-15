@@ -252,6 +252,8 @@ private struct ReaderSwipeDownToClose: ViewModifier {
     /// The drag sets the brightness, decided at its first move. Gesture
     /// state, so a drag the system cancels ends the slide too.
     @GestureState private var slidingBrightness: Bool?
+    /// The same decision, kept for `onEnded` (gesture state has reset by then).
+    @State private var endsAsBrightness = false
 
     func body(content: Content) -> some View {
         content
@@ -273,15 +275,16 @@ private struct ReaderSwipeDownToClose: ViewModifier {
                 }
             }
             .onChanged { value in
-                guard slidingBrightness != true else { return }
+                endsAsBrightness = slidingBrightness == true
+                guard !endsAsBrightness else { return }
                 let dx = Double(value.translation.width), dy = Double(value.translation.height)
                 closeDrag?.pull(CGSize(width: 0, height: ReaderTouch.isCloseDrag(dx: dx, dy: dy)
                                            ? value.translation.height : 0))
             }
             .onEnded { value in
-                // A brightness slide never closes (`slidingBrightness` is
-                // already reset here, so the same rule decides again).
-                if kind(value) == .brightness {
+                // A brightness slide never closes.
+                if endsAsBrightness {
+                    endsAsBrightness = false
                     closeDrag?.cancel()
                     return
                 }
