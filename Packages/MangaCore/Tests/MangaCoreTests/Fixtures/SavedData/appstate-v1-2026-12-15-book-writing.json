@@ -176,7 +176,8 @@
             },
             "title": "Tidewater Notes",
             "unreadChapters": 3,
-            "unreadCount": 2
+            "unreadCount": 2,
+            "serverReadingStyle": "leftToRight"
           },
           "volumeID": "vol-3"
         }

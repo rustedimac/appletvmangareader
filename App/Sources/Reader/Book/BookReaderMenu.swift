@@ -227,11 +227,11 @@ struct BookReaderMenu: View {
             switch library.downloads[pending.id] {
             case .failed?:
                 PanelFootnote("Couldn't download \(pending.title). Pick it again to try again.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                     .accessibilityIdentifier("book.menu.font.hint")
             default:
                 PanelFootnote("Downloading \(pending.title)… The page changes when it's ready.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                     .accessibilityIdentifier("book.menu.font.hint")
             }
         } else {
@@ -239,7 +239,7 @@ struct BookReaderMenu: View {
             PanelFootnote(settings.language(for: session.series.ref) == nil
                           ? "Found: \(script.title). Fonts are kept per language."
                           : "Fonts are kept per language.",
-                          leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                          leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("book.menu.font.hint")
         }
     }
