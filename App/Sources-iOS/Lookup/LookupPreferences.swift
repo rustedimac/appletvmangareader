@@ -219,7 +219,9 @@ enum LookupVoices {
            let chosen = AVSpeechSynthesisVoice(identifier: id), !isSpecial(chosen) {
             return chosen
         }
-        if let best = voices(for: language).first { return best }
+        // The list isn't read on the main thread (it can take minutes on a
+        // cold device): the language's default voice until it's in.
+        if installedIfLoaded == nil { preload() } else if let best = voices(for: language).first { return best }
         return AVSpeechSynthesisVoice(language: language).flatMap { isSpecial($0) ? nil : $0 }
     }
 

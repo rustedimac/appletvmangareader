@@ -65,7 +65,7 @@ fills clockwise from the top with the chapter's progress.
   the ring's orange on the right.
 - **Minimal:** the ring.
 - **Expanded:** also the series cover on the right, a 60 px JPEG of at
-  most 2.2 KB carried in the activity's state (the whole state must stay
+  most 1.5 KB carried in the activity's state (the whole state must stay
   under 4 KB), once Now Playing's artwork has loaded.
 - **Expanded and Lock Screen:** the ring with the percent inside, the series
   and chapter in Pretendard, and back / play or pause / forward (the same
