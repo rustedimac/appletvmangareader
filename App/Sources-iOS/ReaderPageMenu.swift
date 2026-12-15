@@ -135,6 +135,9 @@ private struct ReaderPageMenu: ViewModifier {
             }
             .onChange(of: session.currentPage) { pdf.clear() }
             .onChange(of: session.chapter.id) { pdf.clear() }
+            // The pick sits at fixed screen places: anything that moves the page drops it.
+            .onChange(of: session.isZoomed) { pdf.clear() }
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in pdf.clear() }
     }
 
     /// While ink is being drawn, the page's own gestures stay out of the way.
