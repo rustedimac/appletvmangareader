@@ -1,0 +1,5 @@
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type StaticText
+    ↪︎Find: Elements matching predicate '"Second Series" IN identifiers'
+      ↪︎Find: First Match
