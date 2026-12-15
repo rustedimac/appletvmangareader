@@ -514,10 +514,12 @@ struct ListsSettingsSection: View {
 }
 
 /// Settings > Display > Appearance: Automatic follows the device's Light or
-/// Dark setting; Light and Dark keep the app on one. A setting of this
-/// device (not per profile), so guests may change it too.
+/// Dark setting; Light and Dark keep the app on one. Moving Backdrop: the
+/// series page's blurred cover drifts slowly (`SeriesBackdropMotion`).
+/// Settings of this device (not per profile), so guests may change them too.
 struct DisplaySection: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
+    @AppStorage(SeriesBackdropMotion.storageKey) private var backdropMoves = SeriesBackdropMotion.standard
 
     var body: some View {
         Section {
@@ -525,14 +527,26 @@ struct DisplaySection: View {
                            systemImage: "circle.lefthalf.filled",
                            footnote: Self.note) { $0.title }
                 .accessibilityIdentifier("settings.appearance")
+            // No icon: the Appearance row above shows none, so the two
+            // labels start on the same line.
+            Toggle("Moving Backdrop", isOn: $backdropMoves)
+            .accessibilityIdentifier("settings.backdropMotion")
         } header: {
             SettingsHeader("Display")
         } footer: {
             #if os(iOS)
-            SettingsFooter(Self.note)
+            SettingsFooter(Self.note + " " + Self.backdropNote)
+            #else
+            SettingsFooter(Self.backdropNote)
             #endif
         }
     }
+
+    #if os(iOS)
+    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion and in Low Power Mode."
+    #else
+    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion."
+    #endif
 
     /// Under the choices on Apple TV (the panel), under the row on iPhone
     /// and iPad (the pop-up menu has no room for a note).

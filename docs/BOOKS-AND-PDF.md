@@ -310,11 +310,78 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   WebKit's page process in the background, the page loads again at the
   same place. The page takes no touches:
   taps, swipes and holds go to the reader's own controls.
-- **VoiceOver.** `book.page` reads the text on the screen page.
+- **VoiceOver.** `book.page` reads the text on the screen page. Each
+  picture on it is its own element over the page (`book.picture.<n>`, the
+  book's description or "Picture"); activating it opens the picture viewer.
 - **Open time** is measured from the reader appearing to the first page on
   screen (`BookOpenTiming`, `-turnTimingLog`). `BookOpenSpeedUITests` opens
   a long chapter (about 200,000 characters) three times and fails if the
   first open takes 1.5 s or more, or the faster reopen 0.8 s or more. It first waits for the web view the app makes a second after launch (`book-web-warm` in the log), as a person opens a book later than that.
+
+## Picture zoom
+
+### iPhone and iPad
+
+Pictures zoom; text never does (John, 2026-12-08: the text size is a
+setting, and a pinch on text does nothing). The rules are MangaCore
+`BookPictureZoom` (`BookPictureZoomTests`); `BookPictureViewer`
+(`App/Sources-iOS/BookWeb/`) draws them.
+
+- **Which pictures.** Each time a page is shown, the page script lists the
+  pictures on it (`img` and top-level `svg`) with where they're drawn (for
+  a letterboxed `img`, the picture itself, not its box), their file and
+  their `alt` or SVG title (`BookWebPicture`). Pictures under 44 pt on both
+  sides are ornaments and don't zoom. A touch within 12 pt of a picture's
+  edge counts as on it.
+- **Pinch.** A pinch that starts on a picture lifts it out of the page, no
+  tap first; it follows the fingers like Photos, and a patch of page colour
+  covers its place. Below its own size it gives a little, then stops. Let
+  go under 1.25x (or closing quickly) and it settles back into the page;
+  let go bigger (or spreading quickly) and it stays as the viewer, as big
+  as it was (up to 4x of fit), slid inside the screen.
+- **Hold, double tap.** Holding a finger on a picture (0.45 s) opens the
+  viewer, and so does a double tap, unless Double Tap to Zoom is Off. A
+  single tap on a picture then waits 0.3 s for the second tap before it
+  turns the page or shows the bars; taps elsewhere act at once.
+- **The viewer** covers the reader, bars and status bar included, on the
+  page's colour. The picture opens fitted to the screen; pinch and pan up
+  to 4x, double tap zooms to 2.5x and back. A tap, a swipe down at fit,
+  a pinch to under 0.8x of fit, or Esc puts it back into the page. Turned
+  sideways, the viewer fits the picture to the new screen, and putting it
+  back fades instead of flying to a place the page no longer has. With
+  Reduce Motion it fades in and out.
+- **Detail.** The lifted picture starts as the page drew it, then the
+  viewer swaps in the picture's own file, read the way the page read it
+  (`BookWebResources.data(at:)`) and decoded to at most 4,096 pixels. An
+  SVG drawing, or a file the device can't decode, is drawn again by the
+  page at up to four times its size.
+- **The recognizers** are on the window, as in the paged reader
+  (`WindowPinch`), and begin only on a picture, so a pinch or hold on text
+  leaves the reader's taps and swipes alone. While a picture is out, the
+  reader's taps, swipe down to close and keys wait.
+
+### Apple TV
+
+The TextKit page lists its pictures in reading order
+(`BookSectionLayout.pictures(onPage:)`, ornaments under 44 pt left out;
+each picture's file rides on its attachment), and `BookTVPictureZoom`
+shows one over the page on the page's colour (John, 2026-12-08):
+
+- **Press and hold Select** (0.5 s, while still held: `SelectHoldCatcher`)
+  on a page with a picture: its first picture shows in its first view,
+  fitted to the screen by whichever side reaches the edge first, or at its
+  own size when it's smaller (never enlarged). On a page without
+  pictures, Select is left alone.
+- **Clicks** step 1.5x, 2x of the first view, then back to it, and round.
+- **Left and right** (clicks) move to the page's other pictures, each in
+  its first view; "2 of 3" shows at the bottom when there are several.
+  Zoomed past the screen, a swipe on the touch surface pans instead.
+- **Back** returns to the book on the same page. Hold Play/Pause (the
+  options) and Down (Contents) wait while a picture is up.
+- **Detail.** The picture starts as the page drew it, then its own file
+  loads at up to 3,840 pixels. Its own size is the file's pixels, known
+  from the page's own load, so the first view never changes size when the
+  detail arrives.
 
 ## PDF chapters (the outline)
 

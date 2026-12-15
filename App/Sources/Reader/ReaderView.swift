@@ -551,6 +551,7 @@ private struct ReaderContent: View {
             ReaderPageTimerBadge(session: session)
             #if os(tvOS)
             ReaderPageTimerBorder(session: session)
+            ReaderProgressStripTV(session: session)
             #endif
             ReaderReturnOffer(session: session)
             ReaderDirectionCue(session: session)

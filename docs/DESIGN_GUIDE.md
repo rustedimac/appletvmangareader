@@ -568,6 +568,11 @@ that for shelves and library grids: `Grid.posterWidth` 217, height 1.5×,
 `Grid.columnSpacing` 40, `Grid.rowSpacing` 100 (poster bottom to next poster
 top, caption included).
 
+Every poster grid fills from the top left, and a short last row starts in
+the first column (John, 2026-12-13). Library Shelf Direction defaults to Left
+to Right even when the profile reads right to left; Right to Left and Match
+Reading are the profile's own choice.
+
 Apple TV library grids: a Down press moves the focused row to the middle of
 the screen (the last two rows: the bottom row to the bottom edge), the way
 Fast Scroll keeps it, so the row below is on screen and built before the
@@ -917,7 +922,12 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   the grey lines under the title go 50 % toward the title color, so text keeps its
   contrast on a bright cover) and fades out before the
   chapter list. It scrolls away with the page. Reduce Transparency, or no
-  cover, shows the plain page.
+  cover, shows the plain page. The art drifts along a circle (radius 4 % of
+  the page width, one turn in 40 s, redrawn 30 times a second); only the
+  finished blurred layer moves, never the blur. Settings > Display > Moving
+  Backdrop (on by default, this device) turns it off; Reduce Motion keeps it
+  still, Low Power Mode and the app leaving the foreground pause it where it
+  is. Any change to the drift re-checks 4.5:1 at every point of the circle.
 - **Tags on the series page**: one line, as many as fit and three at most,
   then "+N" (tint text on iPhone and iPad, a chip on Apple TV) that brings
   in the rest with "Less" after them. On iPhone the line sits beside the

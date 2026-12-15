@@ -57,10 +57,13 @@ struct IOSSettingsRoot: View {
                 Section {
                     // An icon like the row under it, so both labels start
                     // on one line.
-                    Toggle(isOn: $showsFrameMeter) {
-                        Label("Frame Rate Meter", panelImage: "gauge.with.dots.needle.50percent")
-                    }
+                    // Not in App Store builds (`FrameMeter.isAvailable`).
+                    if FrameMeter.isAvailable {
+                        Toggle(isOn: $showsFrameMeter) {
+                            Label("Frame Rate Meter", panelImage: "gauge.with.dots.needle.50percent")
+                        }
                         .accessibilityIdentifier("settings.frameMeter")
+                    }
                     // Each step of loading Home, timed (`HomeLoadLogView`).
                     NavigationLink {
                         HomeLoadLogView()
@@ -71,7 +74,9 @@ struct IOSSettingsRoot: View {
                 } header: {
                     SettingsHeader("Diagnostics")
                 } footer: {
-                    SettingsFooter("Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load.")
+                    SettingsFooter(FrameMeter.isAvailable
+                        ? "Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load."
+                        : "Home Loading lists how long each server and row took to load.")
                 }
 
                 // Credits for everything the app uses from others
