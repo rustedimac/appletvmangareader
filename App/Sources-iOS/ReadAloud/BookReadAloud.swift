@@ -79,9 +79,31 @@ final class BookReadAloud: ReadAloudPlaying {
                 Task { await activity.end(nil, dismissalPolicy: .immediate) }
             }
         }
+        let first = shared.model == nil
         shared.model = model
+        if first { observeAppLife() }
         LookupVoices.preload() // Reader Options' Voice row lists them.
         if ReadAloudSlot.shared.player == nil { ReadAloudSlot.shared.player = shared }
+    }
+
+    private static func observeAppLife() {
+        // Force-quit: a Live Activity outlives the app unless it's ended.
+        // Best effort, as a suspended app isn't told.
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil,
+                                               queue: .main) { _ in
+            let done = DispatchSemaphore(value: 0)
+            Task.detached {
+                for activity in Activity<ReadAloudActivityAttributes>.activities {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+                done.signal()
+            }
+            _ = done.wait(timeout: .now() + 1)
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil,
+                                               queue: .main) { _ in
+            MainActor.assumeIsolated { BookReadAloud.shared.stopIfPausedLong() }
+        }
     }
 
     func isPlaying(chapter: Chapter, series: SeriesRef) -> Bool {
@@ -196,6 +218,7 @@ final class BookReadAloud: ReadAloudPlaying {
         synthesizer.speak(utterance)
         speaking = true
         pausedAt = nil
+        pausedSince = nil
         follow()
         updateNowPlaying()
     }
@@ -294,13 +317,39 @@ final class BookReadAloud: ReadAloudPlaying {
         // The audio session stays active while paused, as a music app's
         // does: given up, it can't be taken back from the background, so
         // Play on the Lock Screen or Dynamic Island stayed silent. A long
-        // pause gives it back (as Podcasts does); speak() takes it again.
+        // pause stops Read Aloud (`stopIfPausedLong`).
+        pausedSince = Date()
         let mine = run
         Task {
-            try? await Task.sleep(for: .seconds(600))
-            guard mine == run, !speaking else { return }
-            releaseAudio()
+            try? await Task.sleep(for: .seconds(Self.longPause))
+            guard mine == run else { return }
+            stopIfPausedLong()
         }
+        updateNowPlaying()
+    }
+
+    /// Ten minutes paused, as Podcasts gives up: checked by a timer, and
+    /// when the app comes back (a suspended app's timer doesn't run).
+    private static let longPause: TimeInterval = 600
+    @ObservationIgnored private var pausedSince: Date?
+
+    private func stopIfPausedLong() {
+        guard !speaking, let pausedSince, Date().timeIntervalSince(pausedSince) >= Self.longPause - 1 else { return }
+        stop()
+    }
+
+    /// Read Aloud is over: the Live Activity and Now Playing go, the audio
+    /// is handed back, and On Deck's play starts again from the saved
+    /// place. After a long pause, or when another book or a manga opens.
+    func stop() {
+        guard book != nil else { return }
+        if speaking || isLoading { pause() }
+        run += 1
+        pausedSince = nil
+        reader?.clearReadAloud()
+        endActivity()
+        releaseAudio()
+        book = nil
         updateNowPlaying()
     }
 
@@ -367,7 +416,8 @@ final class BookReadAloud: ReadAloudPlaying {
     /// A reader opened on the book being read (closed and opened again
     /// while it reads, or while paused): it follows the sentence again.
     func readerOpened(_ session: BookReaderSession) {
-        guard let book, session.chapter.id == book.chapter.id, session.series.ref == book.series.ref else { return }
+        guard let book else { return }
+        guard session.chapter.id == book.chapter.id, session.series.ref == book.series.ref else { return stop() }
         reader = session
         if speaking { follow() }
     }

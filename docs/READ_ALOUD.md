@@ -40,10 +40,16 @@ voice per language and one speaking rate and highlight for the whole app.
   the series, the cover and how far through the chapter; play, pause, next
   and previous track (next and previous sentence) work. Taking headphones
   out, a call or Voice Search pauses it. A pause keeps the audio session
-  (as a music app does; ten minutes paused gives it back), so Play from the Lock Screen or Dynamic Island
+  (as a music app does), so Play from the Lock Screen or Dynamic Island
   works with the app in the background; the chapter's end hands the audio
   back, so a podcast it interrupted carries on. The `audio` background mode
   keeps it speaking with the screen locked.
+- **Stop:** ten minutes paused (checked again when the app comes back, as
+  a suspended app's timer doesn't run), opening a manga or another book,
+  or swiping On Deck away stops Read Aloud: its Live Activity and Now
+  Playing go and the audio is handed back. On Deck's play starts again
+  from the saved place. A force-quit ends the Live Activity when iOS tells
+  the app (best effort); one left over ends at the next launch.
 - It stops at the end of the chapter. With the reader open the end card
   shows, as when turning past the last page.
 
