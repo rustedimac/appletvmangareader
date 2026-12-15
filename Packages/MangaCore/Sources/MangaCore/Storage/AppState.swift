@@ -161,6 +161,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
     public var readingLists: ReadingLists? = nil
     /// Reading goals the profile set (Collection > Stats); nil = none.
     public var goals: ReadingGoals? = nil
+    /// Pause Stats and Show Stats (`StatsPreferences`). Nil until changed.
+    public var stats: StatsPreferences? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -190,7 +192,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals
+             contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats
     }
 
     // State saved by older versions lacks the newer fields.
@@ -225,6 +227,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         readingLists = c.tolerant(.readingLists)
         // Goals this build can't read are off, never the profile.
         goals = c.tolerant(.goals)
+        stats = c.tolerant(.stats)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -249,6 +252,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(search, forKey: .search)
         try c.encodeIfPresent(readingLists, forKey: .readingLists)
         try c.encodeIfPresent(goals, forKey: .goals)
+        try c.encodeIfPresent(stats, forKey: .stats)
     }
 }
 
