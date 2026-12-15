@@ -127,4 +127,9 @@ public final class OfflineBookServer: OfflineServer, BookProviding, @unchecked S
         if let local = book(chapter) { return try local.document(index) }
         return try await online?.bookDocument(index, of: chapter)
     }
+
+    /// Downloaded books aren't Kavita's pages, so its path may not fit them.
+    public func bookScrollMark(for chapter: Chapter) async -> BookScrollMark? {
+        book(chapter) == nil ? await online?.bookScrollMark(for: chapter) : nil
+    }
 }

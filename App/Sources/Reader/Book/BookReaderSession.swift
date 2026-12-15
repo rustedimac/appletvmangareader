@@ -323,6 +323,18 @@ final class BookReaderSession {
         return native.page(forBlock: block)
     }
 
+    /// The screen page a server's reader left off on (`BookScrollMark`):
+    /// the web page finds the path's element; laid-out text only knows the
+    /// id the path starts from.
+    func page(forMark mark: BookScrollMark) async -> Int? {
+        #if os(iOS)
+        if let web = layouts[mark.section] as? BookWebSection, let page = await web.page(forPath: mark.path) {
+            return page
+        }
+        #endif
+        return mark.anchorID.flatMap { page(forAnchor: $0, inSection: mark.section) }
+    }
+
     /// The screen page a picture is on.
     func page(for image: BookImageRef) -> Int? {
         guard let pages = layouts[image.section] else { return nil }
@@ -467,6 +479,9 @@ final class BookReaderSession {
         self.chapter = chapter
         loadState = .loading
         do {
+            // Asked beside the manifest so it costs no extra wait.
+            let server = self.server
+            let markTask = start == nil ? Task { await server.bookScrollMark(for: chapter) } : nil
             let manifest = try await server.bookManifest(for: chapter)
             BookOpenTiming.mark("manifest")
             guard self.chapter.id == chapter.id else { return }
@@ -478,6 +493,7 @@ final class BookReaderSession {
             let profile = model.activeProfile.id
             var section = 0
             var fraction = 0.0
+            var saved: BookPosition?
             switch start {
             case .beginning:
                 break
@@ -485,8 +501,8 @@ final class BookReaderSession {
                 section = manifest.sectionCount - 1
                 fraction = 1
             case nil:
-                let resume = BookPositionStore.resume(chapter: chapter,
-                                                      saved: model.bookPositionStore.position(profile: profile, chapter: chapter),
+                saved = model.bookPositionStore.position(profile: profile, chapter: chapter)
+                let resume = BookPositionStore.resume(chapter: chapter, saved: saved,
                                                       sectionCount: manifest.sectionCount)
                 section = resume.section
                 fraction = resume.fraction
@@ -498,10 +514,17 @@ final class BookReaderSession {
                 return
             }
             guard self.chapter.id == chapter.id else { return }
+            // Kavita's own reader's place, found before the page shows.
+            var marked: Int?
+            if !chapter.isRead, let mark = await markTask?.value, mark.wins(resumeSection: section, saved: saved) {
+                marked = await page(forMark: mark)
+                guard self.chapter.id == chapter.id else { return }
+            }
             loadState = .loaded
             if let count = layouts[section]?.pageCount {
                 cursor = BookCursor(section: section,
-                                    page: start == .end ? max(0, count - 1) : BookCursor.page(forFraction: fraction, pageCount: count))
+                                    page: start == .end ? max(0, count - 1)
+                                        : marked ?? BookCursor.page(forFraction: fraction, pageCount: count))
                 // A blank first section (cover page with no text): move on.
                 if count == 0 { await turn(forward: start != .end) }
             } else {

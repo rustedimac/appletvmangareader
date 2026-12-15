@@ -42,6 +42,19 @@ extension KavitaClient: BookProviding {
         return BookDocument(section: index, source: .html(Self.decodeBookPage(data), base: config.baseURL))
     }
 
+    /// `api/Reader/get-progress`: Kavita's web reader saves the element at
+    /// the top of the screen with the page. Only a nice extra, so any
+    /// failure is just no mark.
+    public func bookScrollMark(for chapter: Chapter) async -> BookScrollMark? {
+        let progress: KavitaReadProgressDTO? = try? await withAuth { client in
+            try await client.get("api/Reader/get-progress", query: ["chapterId": chapter.id])
+        }
+        guard let progress, let path = progress.bookScrollId?.trimmingCharacters(in: .whitespaces),
+              !path.isEmpty else { return nil }
+        return BookScrollMark(section: max(0, progress.pageNum ?? 0), path: path,
+                              savedAt: BookScrollMark.kavitaDate(progress.lastModifiedUtc))
+    }
+
     static func tocEntries(_ items: [KavitaBookChapterItemDTO], sectionCount: Int) -> [BookTOCEntry] {
         items.map { item in
             let title = item.title?.trimmingCharacters(in: .whitespacesAndNewlines)
