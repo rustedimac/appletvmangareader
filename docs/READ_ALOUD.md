@@ -26,6 +26,21 @@ voice per language and one speaking rate and highlight for the whole app.
   next sentence (words don't pull it back).
 - A change applies from the next sentence (or word).
 
+## Recorded narration (EPUB 3 media overlays)
+
+A section with recorded narration (`BookSection.narration`, read from the
+book's SMIL by `EPUBPackage`) plays the book's own audio instead of a
+voice. Each narration clip (a word, phrase or sentence, by element id) is
+one of Read Aloud's sentences (`ReadAloudText.narration`), so everything
+above applies: the same play/pause, back and next (one phrase), Now
+Playing, Live Activity, page turns and sentence highlight. Clips play
+through one `AVPlayer` at the Speaking Rate; a clip that starts where the
+last one ended plays on without a seek. A clip with no audio is spoken; a
+clip whose text isn't in the section still plays, unmarked. Word highlight
+is the synthesizer's, so it doesn't apply to narration. Kavita serves no
+package file, so only books read from a file (Folder, OPDS, Calibre,
+downloads) have narration.
+
 ## Where it starts and stops
 
 - **Reader:** Play on the bottom bar (`book.bar.readAloud`), next to
@@ -110,5 +125,7 @@ and the chapter as read when it ends.
 
 ## Tests
 
-`ReadAloudTextTests` (MangaCore); iOS `ReadAloudUITests` reads the demo book
-(TESTING_GUIDE IOS-85).
+`ReadAloudTextTests` and `EPUBDetailsTests.testNarrationPieces` (W3C
+`mol-timing-synchronization`) in MangaCore; iOS `ReadAloudUITests` reads the
+demo book, and with `-readerBookNarration` plays narration to the end card
+and opens the page's audio in the player (TESTING_GUIDE IOS-85).
