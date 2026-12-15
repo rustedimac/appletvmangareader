@@ -536,7 +536,6 @@ private struct BarTitleLabel: View {
         isLarge ? needed : max(0, needed)
     }
 
-    /// The title's width in the bold font of `style`, rounded up.
     /// A tab root's large title in the title face (DM Serif Display, or the
     /// UI font semibold for a CJK title); a pushed page's in the UI font, bold.
     static func font(_ title: String, isLarge: Bool) -> Font {
