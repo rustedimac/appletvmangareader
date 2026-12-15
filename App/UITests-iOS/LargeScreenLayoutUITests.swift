@@ -628,15 +628,21 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(slow: 10), "The title didn't open its series")
     }
 
-    /// Settings > Clear History & Stats: opens with only History List on
+    /// Settings > History and Privacy > Clear History & Stats: opens with only History List on
     /// over All Time; Clear asks with Cancel, then History is empty and the
     /// reading time is still there.
     func testClearHistoryKeepsReadingTimeByDefault() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "settings"])
         let any = app.descendants(matching: .any)
+        // The row is on Settings > History and Privacy.
+        let page = any["settings.historyPrivacy"]
+        _ = page.waitForExistence(timeout: 15)
+        for _ in 0..<12 where !page.exists || !page.isHittable { app.swipeUp() }
+        XCTAssertTrue(page.exists, "No History and Privacy row in Settings:\n\(app.debugDescription)")
+        page.tap()
         let row = any["settings.clearHistory"]
-        _ = row.waitForExistence(timeout: 15)
+        _ = row.waitForExistence(timeout: 8)
         for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.exists, "No Clear History & Stats row in Settings:\n\(app.debugDescription)")
         row.tap()
@@ -659,7 +665,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(confirm.buttons["Cancel"].exists, "No Cancel in the confirmation")
         keep("clear-history-confirm")
         confirm.buttons.matching(NSPredicate(format: "label == %@", "Clear")).firstMatch.tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on Settings after clearing")
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on History and Privacy after clearing")
 
         tab("Collection").tap()
         let section = any["collection.section.history"]
