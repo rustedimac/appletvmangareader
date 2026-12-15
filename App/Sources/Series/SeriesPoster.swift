@@ -265,7 +265,8 @@ struct SeriesPoster: View {
     private var badgeSeries: SeriesSummary {
         let counted = series.withCount(model.seriesCounts.count(for: series.ref))
         // A guest's posters don't show the owner's reading.
-        return model.withCurrentProgress(model.isGuest ? GuestSession.withoutServerProgress(counted) : counted)
+        return model.withCurrentProgress(model.hidesServerProgress(counted.ref.serverID)
+                                       ? GuestSession.withoutServerProgress(counted) : counted)
     }
 
     /// The cover with its badges.

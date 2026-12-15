@@ -294,7 +294,8 @@ struct SeriesListRow: View {
     /// Same as the poster: current progress, guests without the owner's.
     private var badgeSeries: SeriesSummary {
         let counted = series.withCount(model.seriesCounts.count(for: series.ref))
-        return model.withCurrentProgress(model.isGuest ? GuestSession.withoutServerProgress(counted) : counted)
+        return model.withCurrentProgress(model.hidesServerProgress(counted.ref.serverID)
+                                       ? GuestSession.withoutServerProgress(counted) : counted)
     }
 
     private func requestCountIfNeeded(_ style: PosterCaption) {

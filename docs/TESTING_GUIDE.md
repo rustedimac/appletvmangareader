@@ -125,6 +125,7 @@ server behaviour is worth a look.
 | SRV-18 | A | SMB connection hardening | Folder listings and covers keep loading while a book downloads from the same SMB share; after sleep or a dead connection the next request reconnects within a few seconds; a wrong password, a login taken as Guest, and Local Network turned off each give their own message | `SMBTests` (live Samba runs in the PR) |
 | SRV-19 | A | SMB 3.1.1 | A server or share that requires SMB 3 or encryption opens (signed with AES-GMAC or AES-CMAC, encrypted with AES-128-GCM); SMB 2 servers still work; an encrypted share without a login asks for one | `SMBTests`, `SMBLiveTests` (needs a share) |
 | SRV-20 | A | Big books from a share | A CBZ, CBR, CB7, PDF or EPUB over 600 MB on an SMB, WebDAV or local folder opens: it downloads to disk with the progress card instead of saying it's too big, and an SMB download that loses its connection resumes where it stopped | `FolderLibraryTests`, `SMBLiveTests` (needs a share) |
+| SRV-21 | A | One Suwayomi progress owner | With profiles, a Suwayomi server's editor shows "Sync Progress With" (Off or one profile) instead of the switch; picking a profile leaves only it syncing; the others see none of the server's read marks or unread counts, only their own progress | `ServersUITests`, `AppStateTests` |
 
 ### 3.3 Home, Library, Search, Favorites
 
