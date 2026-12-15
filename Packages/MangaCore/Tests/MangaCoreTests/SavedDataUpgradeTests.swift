@@ -237,9 +237,13 @@ enum SavedFormats {
         // Reading is now written out ("automatic"). Built on the
         // progress-strip fixture, so the newest covers everything.
         "appstate-v1-2026-12-13-shelf-direction",
+        // Adds a profile's `goals` (reading goals: minutes a day, chapters
+        // a year). Built on the shelf-direction fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-14-goals",
         // Adds `characterSpacing` and `wordSpacing` to book settings
-        // (Character and Word Spacing). Built on the shelf-direction
-        // fixture, so the newest covers everything.
+        // (Character and Word Spacing). Built on the goals fixture, so the
+        // newest covers everything.
         "appstate-v1-2026-12-14-book-text-spacing",
     ]
     static var newestAppState: String { appStateFixtures.last! }
