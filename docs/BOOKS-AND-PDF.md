@@ -415,8 +415,11 @@ words are read with CoreGraphics' content-stream scanner.
   up to 8 deep). `PDFFontMap` turns a font's codes into text: the
   `ToUnicode` CMap first (`PDFCMap`: code space, `bfchar`, `bfrange`), then
   the encoding (WinAnsi, MacRoman, Standard, with `Differences` read by
-  glyph name in `PDFEncoding`), then the `-UCS2`/`-UTF16` Unicode CMaps;
-  widths from `Widths` or a composite font's `W`/`DW`, and vertical CMaps
+  glyph name in `PDFEncoding`), then the `-UCS2`/`-UTF16` Unicode CMaps.
+  A composite `Identity-H`/`-V` font with no `ToUnicode` map is read
+  through its embedded TrueType or OpenType program's own `cmap` table
+  (`SFNTCmap`, via `CIDToGIDMap`); a bare CFF program has none, so its
+  text can't be read. Widths from `Widths` or a composite font's `W`/`DW`, and vertical CMaps
   (`-V`, `WMode 1`) advance down the column. Gaps wider than a fifth of the
   font size become spaces, a new line becomes a space (none between two
   Chinese or Japanese characters), a hyphen at a line's end joins the word,

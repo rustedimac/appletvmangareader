@@ -436,13 +436,19 @@ final class PDFFontMap {
     private var unicodeCodes = false
     /// Predefined Shift-JIS CMaps (…-RKSJ-…).
     private var shiftJIS = false
+    /// Identity-H and Identity-V: every code is two bytes and is the CID.
+    private var identity = false
+    /// A composite font with no ToUnicode map: CID → characters from the
+    /// embedded font program's own `cmap` table (`SFNTCmap`).
+    private var embedded: [UInt32: String] = [:]
 
     init(_ font: CGPDFDictionaryRef) {
         var subtype: UnsafePointer<CChar>?
         let kind = CGPDFDictionaryGetName(font, "Subtype", &subtype) ? subtype.map { String(cString: $0) } : nil
         composite = kind == "Type0"
+        var cidFont: CGPDFDictionaryRef?
         if composite {
-            readComposite(font)
+            cidFont = readComposite(font)
         } else {
             readSimple(font, type3: kind == "Type3")
         }
@@ -455,13 +461,20 @@ final class PDFFontMap {
                 if !cmap.codespaces.isEmpty { codespaces = cmap.codespaces }
             }
         }
+        // Some writers leave ToUnicode out of a composite font and count on
+        // the font program's own cmap: read that instead.
+        if composite, identity, toUnicode.isEmpty, let cidFont {
+            embedded = Self.embeddedCharacters(cidFont)
+        }
     }
 
-    private func readComposite(_ font: CGPDFDictionaryRef) {
+    /// Reads a Type0 font's encoding and widths; returns its CIDFont.
+    private func readComposite(_ font: CGPDFDictionaryRef) -> CGPDFDictionaryRef? {
         var encoding: UnsafePointer<CChar>?
         if CGPDFDictionaryGetName(font, "Encoding", &encoding), let encoding {
             let name = String(cString: encoding)
             vertical = name.hasSuffix("-V")
+            identity = name.hasPrefix("Identity")
             unicodeCodes = name.contains("UCS2") || name.contains("UTF16")
             shiftJIS = name.contains("RKSJ")
         } else {
@@ -477,11 +490,50 @@ final class PDFFontMap {
         var descendants: CGPDFArrayRef?
         var cidFont: CGPDFDictionaryRef?
         guard CGPDFDictionaryGetArray(font, "DescendantFonts", &descendants), let descendants,
-              CGPDFArrayGetDictionary(descendants, 0, &cidFont), let cidFont else { return }
+              CGPDFArrayGetDictionary(descendants, 0, &cidFont), let cidFont else { return nil }
         var dw: CGPDFReal = 0
         if CGPDFDictionaryGetNumber(cidFont, "DW", &dw) { defaultWidth = dw }
         var w: CGPDFArrayRef?
         if CGPDFDictionaryGetArray(cidFont, "W", &w), let w { cidWidths = Self.cidWidths(w) }
+        return cidFont
+    }
+
+    /// CID → characters from the CIDFont's embedded TrueType or OpenType
+    /// program (`FontFile2`, or `FontFile3` of subtype OpenType; a bare CFF
+    /// has no cmap), through its `CIDToGIDMap` (Identity when absent).
+    static func embeddedCharacters(_ cidFont: CGPDFDictionaryRef) -> [UInt32: String] {
+        var descriptor: CGPDFDictionaryRef?
+        guard CGPDFDictionaryGetDictionary(cidFont, "FontDescriptor", &descriptor), let descriptor else { return [:] }
+        var file: CGPDFStreamRef?
+        if !CGPDFDictionaryGetStream(descriptor, "FontFile2", &file) {
+            var stream: CGPDFStreamRef?
+            var subtype: UnsafePointer<CChar>?
+            if CGPDFDictionaryGetStream(descriptor, "FontFile3", &stream), let stream,
+               let dict = CGPDFStreamGetDictionary(stream),
+               CGPDFDictionaryGetName(dict, "Subtype", &subtype), let subtype,
+               String(cString: subtype) == "OpenType" {
+                file = stream
+            }
+        }
+        var format = CGPDFDataFormat.raw
+        guard let file, let data = CGPDFStreamCopyData(file, &format) as Data?, format == .raw else { return [:] }
+        let glyphs = SFNTCmap.characters(byGlyph: [UInt8](data))
+        guard !glyphs.isEmpty else { return [:] }
+        var out: [UInt32: String] = [:]
+        var map: CGPDFStreamRef?
+        var mapFormat = CGPDFDataFormat.raw
+        if CGPDFDictionaryGetStream(cidFont, "CIDToGIDMap", &map), let map,
+           let mapData = CGPDFStreamCopyData(map, &mapFormat) as Data?, mapFormat == .raw {
+            // Two bytes of glyph id for each CID, from CID 0.
+            let b = [UInt8](mapData)
+            for cid in 0..<(b.count / 2) {
+                let gid = UInt16(b[cid * 2]) << 8 | UInt16(b[cid * 2 + 1])
+                if gid != 0, let text = glyphs[gid] { out[UInt32(cid)] = text }
+            }
+        } else {
+            for (gid, text) in glyphs { out[UInt32(gid)] = text }
+        }
+        return out
     }
 
     /// `W`: `c [w1 w2 …]` (widths from CID c on) or `c1 c2 w` (one width
@@ -554,7 +606,9 @@ final class PDFFontMap {
         if !composite {
             return bytes.map { (byte: UInt8) -> Glyph in
                 let code = Int(byte)
-                let text = toUnicode[Self.key(UInt32(byte), length: 1)] ?? byteMap[code] ?? ""
+                // Some ToUnicode maps of one-byte fonts use two-byte codes.
+                let text = toUnicode[Self.key(UInt32(byte), length: 1)]
+                    ?? toUnicode[Self.key(UInt32(byte), length: 2)] ?? byteMap[code] ?? ""
                 let index = code - firstChar
                 let width = simpleWidths.indices.contains(index) ? simpleWidths[index] : defaultWidth
                 return Glyph(text: text, width: width * widthScale, isWordSpace: byte == 32)
@@ -573,6 +627,8 @@ final class PDFFontMap {
             let text: String
             if let mapped = toUnicode[Self.key(code, length: length)] {
                 text = mapped
+            } else if let mapped = embedded[code] {
+                text = mapped
             } else if unicodeCodes, let scalar = Unicode.Scalar(code) {
                 text = String(Character(scalar))
             } else {
@@ -588,7 +644,7 @@ final class PDFFontMap {
     /// How many bytes the code at `i` takes: the codespace it falls in,
     /// two bytes when the font has none (Identity-H and most CJK fonts).
     private func codeLength(_ bytes: UnsafeBufferPointer<UInt8>, at i: Int) -> Int {
-        guard !codespaces.isEmpty else { return 2 }
+        guard !identity, !codespaces.isEmpty else { return 2 }
         for length in 1...4 where i + length <= bytes.count {
             var code: UInt32 = 0
             for j in i..<(i + length) { code = code << 8 | UInt32(bytes[j]) }
@@ -599,6 +655,97 @@ final class PDFFontMap {
 
     static func key(_ code: UInt32, length: Int) -> UInt64 {
         UInt64(length) << 32 | UInt64(code)
+    }
+}
+
+// MARK: - Embedded font cmaps
+
+/// Glyph → characters from a TrueType or OpenType font's own `cmap` table
+/// (format 12, else format 4, from a Unicode subtable), for composite fonts
+/// a PDF embeds without a ToUnicode map. Where several characters share a
+/// glyph, the first (lowest) wins.
+enum SFNTCmap {
+    static func characters(byGlyph font: [UInt8]) -> [UInt16: String] {
+        var base = 0
+        if tag(font, 0) == "ttcf" {
+            guard let first = u32(font, 12) else { return [:] }
+            base = Int(first)
+        }
+        guard let tableCount = u16(font, base + 4) else { return [:] }
+        var cmapStart: Int?
+        for i in 0..<Int(tableCount) {
+            let record = base + 12 + i * 16
+            if tag(font, record) == "cmap", let offset = u32(font, record + 8) { cmapStart = Int(offset) }
+        }
+        guard let cmap = cmapStart, let subtables = u16(font, cmap + 2) else { return [:] }
+        var best: (rank: Int, offset: Int)?
+        for i in 0..<Int(subtables) {
+            let record = cmap + 4 + i * 8
+            guard let platform = u16(font, record), let encoding = u16(font, record + 2),
+                  let offset = u32(font, record + 4) else { break }
+            let start = cmap + Int(offset)
+            guard let format = u16(font, start) else { continue }
+            let unicode = platform == 0 || (platform == 3 && (encoding == 1 || encoding == 10))
+            guard unicode, format == 4 || format == 12 else { continue }
+            let rank = format == 12 ? 2 : 1
+            if rank > (best?.rank ?? 0) { best = (rank: rank, offset: start) }
+        }
+        guard let best else { return [:] }
+        var out: [UInt16: String] = [:]
+        func add(_ value: UInt32, _ glyph: UInt32) {
+            guard glyph != 0, glyph <= 0xFFFF, out[UInt16(glyph)] == nil,
+                  let scalar = Unicode.Scalar(value) else { return }
+            out[UInt16(glyph)] = String(Character(scalar))
+        }
+        let t = best.offset
+        if best.rank == 2 {
+            guard let groups = u32(font, t + 12) else { return [:] }
+            for g in 0..<min(Int(groups), 0x10000) {
+                let at = t + 16 + g * 12
+                guard let first = u32(font, at), let last = u32(font, at + 4), let glyph = u32(font, at + 8),
+                      last >= first, last - first < 0x10000 else { break }
+                for c in first...last { add(c, glyph &+ (c - first)) }
+            }
+        } else {
+            guard let segCountX2 = u16(font, t + 6) else { return [:] }
+            let segments = Int(segCountX2) / 2
+            let ends = t + 14
+            let starts = ends + segments * 2 + 2
+            let deltas = starts + segments * 2
+            let rangeOffsets = deltas + segments * 2
+            for s in 0..<segments {
+                guard let end = u16(font, ends + s * 2), let start = u16(font, starts + s * 2),
+                      let delta = u16(font, deltas + s * 2), let rangeOffset = u16(font, rangeOffsets + s * 2),
+                      start <= end, start != 0xFFFF else { continue }
+                for c in UInt32(start)...UInt32(end) {
+                    if rangeOffset == 0 {
+                        add(c, (c + UInt32(delta)) & 0xFFFF)
+                    } else {
+                        let at = rangeOffsets + s * 2 + Int(rangeOffset) + Int(c - UInt32(start)) * 2
+                        guard let g = u16(font, at), g != 0 else { continue }
+                        add(c, (UInt32(g) + UInt32(delta)) & 0xFFFF)
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    private static func u16(_ b: [UInt8], _ i: Int) -> UInt16? {
+        guard i >= 0, i + 2 <= b.count else { return nil }
+        return UInt16(b[i]) << 8 | UInt16(b[i + 1])
+    }
+
+    private static func u32(_ b: [UInt8], _ i: Int) -> UInt32? {
+        guard i >= 0, i + 4 <= b.count else { return nil }
+        let high = UInt32(b[i]) << 24 | UInt32(b[i + 1]) << 16
+        let low = UInt32(b[i + 2]) << 8 | UInt32(b[i + 3])
+        return high | low
+    }
+
+    private static func tag(_ b: [UInt8], _ i: Int) -> String? {
+        guard i >= 0, i + 4 <= b.count else { return nil }
+        return String(decoding: b[i..<(i + 4)], as: UTF8.self)
     }
 }
 

@@ -144,6 +144,39 @@ final class PDFTextTests: XCTestCase {
         XCTAssertNil(map.map[PDFFontMap.key(6, length: 2)])
     }
 
+    /// A font program's own cmap (format 4), read for composite fonts that
+    /// come without a ToUnicode map.
+    func testEmbeddedFontCmap() {
+        func u16(_ v: Int) -> [UInt8] { [UInt8((v >> 8) & 0xFF), UInt8(v & 0xFF)] }
+        func u32(_ v: Int) -> [UInt8] { u16(v >> 16) + u16(v & 0xFFFF) }
+        // こ (U+3053) and ご (U+3054) on glyphs 5 and 6, then the closing segment.
+        let starts = [0x3053, 0xFFFF]
+        let ends = [0x3054, 0xFFFF]
+        let deltas = [(5 - 0x3053) & 0xFFFF, 1]
+        var subtable: [UInt8] = []
+        subtable += u16(4)
+        subtable += u16(14 + starts.count * 8 + 2)
+        subtable += u16(0)
+        subtable += u16(starts.count * 2)
+        subtable += u16(0) + u16(0) + u16(0)
+        for v in ends { subtable += u16(v) }
+        subtable += u16(0)
+        for v in starts { subtable += u16(v) }
+        for v in deltas { subtable += u16(v) }
+        for _ in starts { subtable += u16(0) }
+        var cmap: [UInt8] = []
+        cmap += u16(0) + u16(1)
+        cmap += u16(3) + u16(1) + u32(12)
+        cmap += subtable
+        var font: [UInt8] = []
+        font += u32(0x0001_0000) + u16(1) + u16(0) + u16(0) + u16(0)
+        font += Array("cmap".utf8) + u32(0) + u32(28) + u32(cmap.count)
+        font += cmap
+        let expected: [UInt16: String] = [5: "こ", 6: "ご"]
+        XCTAssertEqual(SFNTCmap.characters(byGlyph: font), expected)
+        XCTAssertEqual(SFNTCmap.characters(byGlyph: Array(font.prefix(20))), [:])
+    }
+
     func testGlyphNames() {
         XCTAssertEqual(PDFEncoding.character(forGlyph: "uni00E9"), "é")
         XCTAssertEqual(PDFEncoding.character(forGlyph: "u1F600"), "😀")
@@ -178,10 +211,109 @@ final class PDFTextTests: XCTestCase {
         let pages = PDFText.pages(ofPDFAt: url)
         XCTAssertEqual(pages.count, 2)
         XCTAssertEqual(pages.first, "A lighthouse shows through the rain.")
-        XCTAssertTrue(pages.last?.contains("こんにちは世界") == true, "Japanese page read as \(pages.last ?? "nil")")
+        let doc = try XCTUnwrap(CGPDFDocument(url as CFURL))
+        XCTAssertTrue(pages.last?.contains("こんにちは世界") == true,
+                      "Japanese page read as \(pages.last ?? "nil"); \(doc.page(at: 2).map { self.describe(page: $0) } ?? "no page 2")")
         XCTAssertEqual(BookSearch.hits(section: 0, text: pages[0], query: "LIGHTHOUSE").count, 1)
     }
     #endif
+
+    // MARK: Failure details
+
+    /// A page's fonts and content stream, for a failure message: what the
+    /// PDF writer did that the reader didn't follow.
+    private func describe(page: CGPDFPage) -> String {
+        guard let dict = page.dictionary else { return "no page dictionary" }
+        var lines: [String] = []
+        var resources: CGPDFDictionaryRef?
+        var fonts: CGPDFDictionaryRef?
+        if CGPDFDictionaryGetDictionary(dict, "Resources", &resources), let resources,
+           CGPDFDictionaryGetDictionary(resources, "Font", &fonts), let fonts {
+            let names = PDFTextTestNames()
+            CGPDFDictionaryApplyFunction(fonts, { key, _, info in
+                guard let info else { return }
+                Unmanaged<PDFTextTestNames>.fromOpaque(info).takeUnretainedValue().names.append(String(cString: key))
+            }, Unmanaged.passUnretained(names).toOpaque())
+            for name in names.names {
+                var font: CGPDFDictionaryRef?
+                if CGPDFDictionaryGetDictionary(fonts, name, &font), let font {
+                    lines.append("font \(name): " + describe(font: font))
+                }
+            }
+        } else {
+            lines.append("no fonts")
+        }
+        var contents: CGPDFStreamRef?
+        if CGPDFDictionaryGetStream(dict, "Contents", &contents), let contents {
+            lines.append("content: " + streamText(contents, limit: 1200))
+        }
+        return lines.joined(separator: " || ")
+    }
+
+    private func describe(font: CGPDFDictionaryRef) -> String {
+        var parts: [String] = []
+        for key in ["Subtype", "BaseFont", "Encoding"] {
+            var value: UnsafePointer<CChar>?
+            if CGPDFDictionaryGetName(font, key, &value), let value {
+                parts.append("\(key)=\(String(cString: value))")
+            }
+        }
+        var encoding: CGPDFDictionaryRef?
+        if CGPDFDictionaryGetDictionary(font, "Encoding", &encoding), encoding != nil {
+            parts.append("Encoding=dictionary")
+        }
+        var toUnicode: CGPDFStreamRef?
+        if CGPDFDictionaryGetStream(font, "ToUnicode", &toUnicode), let toUnicode {
+            parts.append("ToUnicode=" + streamText(toUnicode, limit: 500))
+        } else {
+            parts.append("no ToUnicode")
+        }
+        var owner = font
+        var descendants: CGPDFArrayRef?
+        var cidFont: CGPDFDictionaryRef?
+        if CGPDFDictionaryGetArray(font, "DescendantFonts", &descendants), let descendants,
+           CGPDFArrayGetDictionary(descendants, 0, &cidFont), let cidFont {
+            var subtype: UnsafePointer<CChar>?
+            if CGPDFDictionaryGetName(cidFont, "Subtype", &subtype), let subtype {
+                parts.append("CIDFont=\(String(cString: subtype))")
+            }
+            var mapName: UnsafePointer<CChar>?
+            var mapStream: CGPDFStreamRef?
+            if CGPDFDictionaryGetName(cidFont, "CIDToGIDMap", &mapName), let mapName {
+                parts.append("CIDToGIDMap=\(String(cString: mapName))")
+            } else if CGPDFDictionaryGetStream(cidFont, "CIDToGIDMap", &mapStream), mapStream != nil {
+                parts.append("CIDToGIDMap=stream")
+            }
+            parts.append("embedded cmap entries=\(PDFFontMap.embeddedCharacters(cidFont).count)")
+            owner = cidFont
+        }
+        var descriptor: CGPDFDictionaryRef?
+        if CGPDFDictionaryGetDictionary(owner, "FontDescriptor", &descriptor), let descriptor {
+            for key in ["FontFile", "FontFile2", "FontFile3"] {
+                var file: CGPDFStreamRef?
+                if CGPDFDictionaryGetStream(descriptor, key, &file), let file {
+                    var kind = ""
+                    var subtype: UnsafePointer<CChar>?
+                    if let fileDict = CGPDFStreamGetDictionary(file),
+                       CGPDFDictionaryGetName(fileDict, "Subtype", &subtype), let subtype {
+                        kind = "/" + String(cString: subtype)
+                    }
+                    var format = CGPDFDataFormat.raw
+                    let data = (CGPDFStreamCopyData(file, &format) as Data?) ?? Data()
+                    let head = data.prefix(4).map { String(format: "%02X", $0) }.joined()
+                    parts.append("\(key)\(kind) \(data.count) bytes starting \(head)")
+                }
+            }
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    private func streamText(_ stream: CGPDFStreamRef, limit: Int) -> String {
+        var format = CGPDFDataFormat.raw
+        guard let data = CGPDFStreamCopyData(stream, &format) as Data? else { return "(unreadable)" }
+        let text = String(decoding: data.prefix(limit), as: UTF8.self)
+        return (format == .raw ? "" : "[encoded] ") + text.replacingOccurrences(of: "\n", with: " / ")
+    }
 
     // MARK: Loader
 
@@ -219,6 +351,11 @@ final class PDFTextTests: XCTestCase {
         XCTAssertEqual(opened.job.text(ofPage: 0), "On the device")
         #endif
     }
+}
+
+/// Collects a dictionary's keys for `describe(page:)`.
+private final class PDFTextTestNames {
+    var names: [String] = []
 }
 
 /// Writes a small PDF with a correct cross-reference table: objects are
