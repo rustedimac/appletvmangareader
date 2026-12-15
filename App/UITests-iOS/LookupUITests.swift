@@ -532,6 +532,8 @@ final class LookupUITests: XCTestCase {
     /// behind the reader). Light, so the page background is white and the
     /// window behind the reader isn't. Read at the screen's bottom corner,
     /// which the sheet leaves uncovered where it floats (iOS 26 and later).
+    /// On iPad the bottom panel covers the screen's bottom edge to edge, so
+    /// nothing behind the reader can show there: the picture is the check.
     func testRaisedPageKeepsItsBackground() {
         launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "light"])
         waitForPage()
@@ -555,7 +557,7 @@ final class LookupUITests: XCTestCase {
         let probe = element("lookup.presentation.probe")
         let layout = probe.exists ? probe.label : "no probe"
         print("Raised page backdrop, page top \(restTop) pt at rest, moved \(restTop - page.frame.minY) pt (\(layout))\n  rest:   \(atRest)\n  raised: \(raised)")
-        if !element("lookup.panel").frame.contains(corner),
+        if UIDevice.current.userInterfaceIdiom == .phone, !element("lookup.panel").frame.contains(corner),
            let rest = pixel(at: corner, in: restShot, window: frame),
            let now = pixel(at: corner, in: shot, window: frame) {
             XCTAssertTrue(abs(rest.r - now.r) + abs(rest.g - now.g) + abs(rest.b - now.b) <= 9,
