@@ -43,6 +43,17 @@ enum AppFont {
         return .custom(faceName(uiFamily, weight), size: pointSize(style), relativeTo: style)
     }
 
+    /// `ui(_:weight:)` as a UIFont, for UIKit labels and for measuring text
+    /// SwiftUI draws with `ui`. `traits` sets the text size to scale to
+    /// (the current one when nil).
+    static func uiFont(_ style: Font.TextStyle, weight: Font.Weight? = nil,
+                       compatibleWith traits: UITraitCollection? = nil) -> UIFont {
+        let size = pointSize(style)
+        let base = UIFont(name: faceName(uiFamily, weight ?? defaultWeight(style)), size: size)
+            ?? .systemFont(ofSize: size)
+        return UIFontMetrics(forTextStyle: uiTextStyle(style)).scaledFont(for: base, compatibleWith: traits)
+    }
+
     /// A page or section title: DM Serif Display, or the UI font semibold
     /// when `text` has letters DM Serif Display doesn't draw (Korean,
     /// Japanese, Chinese, Cyrillic and the like).
@@ -146,7 +157,15 @@ enum AppFont {
         #endif
     }
 
-    #if os(tvOS)
+    /// UIKit's style for `style`.
+    private static func uiTextStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
+        #if os(tvOS)
+        tvStyle(style)
+        #else
+        style == .largeTitle ? .largeTitle : tvStyle(style)
+        #endif
+    }
+
     /// UIKit's style for `style`; Apple TV has no large title, so it takes
     /// title 1, the largest.
     private static func tvStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
@@ -163,7 +182,6 @@ enum AppFont {
         default: .body
         }
     }
-    #endif
 
     /// The system's point size for `style` at the default (Large) text
     /// size on iPhone and iPad; `relativeTo:` scales it from there. Apple

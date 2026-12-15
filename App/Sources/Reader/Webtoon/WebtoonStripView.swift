@@ -326,9 +326,9 @@ final class WebtoonPageFailureView: UIView {
         icon.tintColor = .secondaryLabel
         icon.contentMode = .scaleAspectFit
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .title2)
-        titleLabel.font = .preferredFont(forTextStyle: .headline)
+        titleLabel.font = AppFont.uiFont(.headline)
         titleLabel.textColor = .label
-        messageLabel.font = .preferredFont(forTextStyle: .callout)
+        messageLabel.font = AppFont.uiFont(.callout)
         messageLabel.textColor = .secondaryLabel
         messageLabel.numberOfLines = 2
         for label in [titleLabel, messageLabel] { label.textAlignment = .center }
@@ -348,7 +348,7 @@ final class WebtoonPageFailureView: UIView {
         #if os(tvOS)
         let label = PaddedLabel()
         label.text = "Try Again"
-        label.font = .preferredFont(forTextStyle: .headline)
+        label.font = AppFont.uiFont(.headline)
         label.textColor = .black
         label.backgroundColor = .white
         label.layer.masksToBounds = true
@@ -363,9 +363,7 @@ final class WebtoonPageFailureView: UIView {
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 36, bottom: 10, trailing: 36)
         config.attributedTitle = AttributedString("Try Again", attributes: AttributeContainer(
-            [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(
-                for: UIFont(name: AppFont.faceName(AppFont.uiFamily, .semibold), size: AppFont.pointSize(.headline))
-                    ?? .preferredFont(forTextStyle: .headline))]))
+            [.font: AppFont.uiFont(.headline)]))
         let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.onRetry?() })
         button.accessibilityIdentifier = "reader.webtoon.retry"
         return button
@@ -428,11 +426,11 @@ final class WebtoonBreakView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
-        finishedLabel.font = .preferredFont(forTextStyle: .callout)
+        finishedLabel.font = AppFont.uiFont(.callout)
         finishedLabel.textColor = .secondaryLabel
-        nextLabel.font = .preferredFont(forTextStyle: .title3)
+        nextLabel.font = AppFont.uiFont(.title3)
         nextLabel.textColor = .label
-        releaseLabel.font = .preferredFont(forTextStyle: .callout)
+        releaseLabel.font = AppFont.uiFont(.callout)
         releaseLabel.textColor = .tintColor
         releaseLabel.accessibilityIdentifier = "reader.webtoon.break.release"
         for label in [finishedLabel, nextLabel, releaseLabel] {
@@ -470,7 +468,7 @@ final class WebtoonEndView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         label.text = "No more chapters"
-        label.font = .preferredFont(forTextStyle: .title3)
+        label.font = AppFont.uiFont(.title3)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
         label.translatesAutoresizingMaskIntoConstraints = false

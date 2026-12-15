@@ -9,11 +9,13 @@ in App/Sources and App/Sources-iOS:
 
 - a system text style as a font: `.font(.headline)`, `.font(.title3.bold())`,
   `Font.body`, `.font(.system(.callout))`, `.font(on ? .body.bold() : .body)`;
-- `UIFont.preferredFont(forTextStyle:)` used as a font in UIKit text.
+- UIKit system fonts (`.preferredFont(forTextStyle:)`, `.systemFont(ofSize:)`):
+  use `AppFont.uiFont(_:weight:)`.
 
 Allowed without a marker: `.font(.system(size:))` on an `Image(` line or
 the line after one (it sizes a symbol, not text), and `Shared/Design/AppType.swift`,
-which builds the fonts. SF on purpose (the A-Z index, a code to type, a
+which builds the fonts, and the book reader and demo pages, which draw
+book text and page art in their own fonts. SF on purpose (the A-Z index, a code to type, a
 measured system glyph) ends its line with `// font-ok: <reason>`. Numbers
 that change in place use `AppFont.numbers`.
 
@@ -26,13 +28,16 @@ import sys
 APP = pathlib.Path(__file__).resolve().parent.parent / "App"
 ROOTS = [APP / "Sources", APP / "Sources-iOS", APP / "Widgets-iOS"]
 SKIP = {APP / "Sources" / "Shared" / "Design" / "AppType.swift"}
+# Book text has its own fonts (BookFontLibrary); demo pages are drawn art.
+SKIP_DIRS = [APP / "Sources" / "Reader" / "Book", APP / "Sources" / "Reader" / "Demo"]
 OK = "font-ok:"
 
 STYLE = r"(?:largeTitle|title|title2|title3|headline|subheadline|body|callout|footnote|caption|caption2)"
 BAD = [
     re.compile(r"\.font\(\s*(?:Font)?\.(?:" + STYLE + r"|system)\b"),
     re.compile(r"(?<![\w.])Font\.(?:" + STYLE + r"|system)\b"),
-    re.compile(r"\[\s*\.font\s*:\s*UIFont\.preferredFont"),
+    # UIKit: use AppFont.uiFont(_:weight:).
+    re.compile(r"\.(?:preferredFont|systemFont|boldSystemFont|italicSystemFont)\("),
     # A style in a conditional: `.font(on ? .body.weight(.semibold) : .body)`.
     re.compile(r"\.font\((?!.*(?:AppFont|TextStyle)).*\s[?:]\s*\.(?:" + STYLE + r")\b"),
 ]
@@ -41,7 +46,7 @@ SYMBOL_SIZE = re.compile(r"\.font\(\s*\.system\(size:")
 problems = []
 for root in ROOTS:
     for path in sorted(root.rglob("*.swift")):
-        if path in SKIP:
+        if path in SKIP or any(d in path.parents for d in SKIP_DIRS):
             continue
         lines = path.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines):

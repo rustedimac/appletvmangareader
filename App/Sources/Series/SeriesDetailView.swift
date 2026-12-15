@@ -622,7 +622,7 @@ private struct SeriesDetailContent: View {
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
                 .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
                 .overlay(alignment: .topLeading) {
-                    lookupAnchor(.author, tap: metaTap, lineHeight: Self.lineHeight(.body))
+                    lookupAnchor(.author, tap: metaTap, lineHeight: AppFont.uiFont(.body).lineHeight)
                 }
                 .accessibilityIdentifier("series.meta")
         }
@@ -759,13 +759,6 @@ private struct SeriesDetailContent: View {
             .padding(.top, line * lineHeight)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-
-    /// One line of `style` at the current text size.
-    private static func lineHeight(_ style: UIFont.TextStyle, bold: Bool = false) -> CGFloat {
-        let font = UIFont.preferredFont(forTextStyle: style)
-        guard bold, let descriptor = font.fontDescriptor.withSymbolicTraits(.traitBold) else { return font.lineHeight }
-        return UIFont(descriptor: descriptor, size: 0).lineHeight
     }
 
     /// Search in App / Search the Web for a lookup from `source`, attached

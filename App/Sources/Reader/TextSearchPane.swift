@@ -95,7 +95,7 @@ struct TextSearchPane: View {
     private func highlighted(_ snippet: String) -> AttributedString {
         var text = AttributedString(snippet)
         for range in BookSearch.ranges(of: query, in: snippet) {
-            if let r = Range(range, in: text) { text[r].font = .body.weight(.bold) }
+            if let r = Range(range, in: text) { text[r].font = AppFont.ui(.body, weight: .bold) }
         }
         return text
     }

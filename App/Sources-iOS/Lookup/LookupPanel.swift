@@ -105,8 +105,8 @@ struct LookupPanel: View {
     /// sentence's first line of kanji (`FuriganaText`).
     private var closeTop: CGFloat {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        let ruby = UIFont.preferredFont(forTextStyle: .caption2, compatibleWith: traits).lineHeight
-        let base = UIFont.preferredFont(forTextStyle: .title3, compatibleWith: traits).lineHeight
+        let ruby = AppFont.uiFont(.caption2, compatibleWith: traits).lineHeight
+        let base = AppFont.uiFont(.title3, compatibleWith: traits).lineHeight
         return max(0, Space.l + ruby + base / 2 - Size.minTarget / 2)
     }
 
@@ -330,8 +330,8 @@ struct FuriganaText: View {
 
         init(_ size: DynamicTypeSize) {
             let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-            ruby = .preferredFont(forTextStyle: .caption2, compatibleWith: traits)
-            base = .preferredFont(forTextStyle: .title3, compatibleWith: traits)
+            ruby = AppFont.uiFont(.caption2, compatibleWith: traits)
+            base = AppFont.uiFont(.title3, compatibleWith: traits)
         }
 
         var rubyCharacter: CGFloat { width("あ", ruby: true) }
