@@ -83,6 +83,12 @@ final class BookReaderSession {
             if (panel == nil) != (oldValue == nil) { paceCovered(panel != nil) }
         }
     }
+    /// iPhone/iPad: the footnote open over the page (`BookNoteCard`).
+    var note: BookNote?
+    /// Where the reader was before following a link: the Back pill returns
+    /// there. It goes after three page turns or another jump.
+    private(set) var linkReturn: BookCursor?
+    @ObservationIgnored private var turnsSinceLink = 0
 
     /// Reading pace (time left): each screen is timed until it's turned
     /// forward (`BookReaderSession+Pace.swift`).
@@ -124,6 +130,10 @@ final class BookReaderSession {
             return true
         }
         #endif
+        if note != nil {
+            note = nil
+            return true
+        }
         if panel != nil {
             panel = nil
             return true
@@ -161,6 +171,16 @@ final class BookReaderSession {
     /// The pictures on the WebKit page in view (picture zoom, VoiceOver's
     /// "View picture" actions); empty until the page has been measured.
     private(set) var webPictures: [BookWebPicture] = []
+    /// The links on the WebKit page in view (VoiceOver, link taps).
+    private(set) var webLinks: [BookWebLink] = []
+    /// A web address a tapped link goes to, waiting for a yes.
+    var webLink: URL?
+    /// Text picked by a hold (`BookTextSelection`), with the Copy menu.
+    var textSelection: BookTextSelection?
+    /// A finger is holding text now (no page turns, no menu yet).
+    var isSelectingText = false
+    /// When the hold that picked text let go: the lift is no tap.
+    @ObservationIgnored var selectionEndedAt = Date.distantPast
     /// Opens a picture on the page in view in the viewer (VoiceOver's
     /// "View Picture"); the reader sets it.
     @ObservationIgnored var openPicture: ((BookWebPicture) -> Void)?
@@ -436,6 +456,8 @@ final class BookReaderSession {
         searchHits = []
         searchState = .idle
         panel = nil
+        note = nil
+        linkReturn = nil
         #if os(iOS)
         resetWeb()
         #endif
@@ -657,6 +679,10 @@ final class BookReaderSession {
     /// shows a card, the next opens the neighboring text chapter.
     func turn(forward: Bool) async {
         guard loadState == .loaded, !turning else { return }
+        if linkReturn != nil {
+            turnsSinceLink += 1
+            if turnsSinceLink >= 3 { linkReturn = nil }
+        }
         turning = true
         defer { turning = false }
 
@@ -702,6 +728,7 @@ final class BookReaderSession {
     func jump(to entry: BookTOCEntry) async {
         dwell.reset()
         guard await ensureLayout(entry.section), let layout = layouts[entry.section] else { return }
+        linkReturn = nil
         pendingStart = nil
         let page = entry.anchor.flatMap { self.page(forAnchor: $0, inSection: entry.section) } ?? 0
         edge = nil
@@ -719,6 +746,12 @@ final class BookReaderSession {
                                      sectionCount: sectionCount)
     }
 
+    /// Where a place is in the whole book, 0...1, as `bookPosition`.
+    func position(of place: BookCursor) -> Double {
+        BookScrubber.position(section: place.section, fraction: place.fraction(pageCount: layouts[place.section]?.pageCount ?? 0),
+                              sectionCount: sectionCount)
+    }
+
     /// The Contents row a slider position falls in, for its label.
     func chapterTitle(atPosition position: Double) -> String? {
         guard manifest?.toc.isEmpty == false else { return nil }
@@ -732,12 +765,58 @@ final class BookReaderSession {
         guard loadState == .loaded, sectionCount > 0 else { return }
         let target = BookScrubber.target(position: position, sectionCount: sectionCount)
         guard await ensureLayout(target.section), let layout = layouts[target.section] else { return }
+        linkReturn = nil
         pendingStart = nil
         edge = nil
         cursor = BookCursor(section: target.section,
                             page: BookCursor.page(forFraction: target.fraction, pageCount: layout.pageCount))
         // A blank section (a cover page with no text): move on.
         if layout.pageCount == 0 { await turn(forward: target.section < sectionCount - 1) }
+        scheduleSave()
+        prefetchNeighbors()
+    }
+
+    // MARK: Links and notes (iPhone/iPad)
+
+    /// Follows a tapped link in the book: a note opens over the page
+    /// (`note`), a place in the book opens with a way back (`linkReturn`).
+    /// A web address is the caller's to confirm and open.
+    func follow(_ link: BookLink, noteText: String? = nil) async {
+        guard case .place(let target, let anchor) = link.target else { return }
+        let section = target ?? cursor.section
+        guard section >= 0, section < sectionCount else { return }
+        if link.isNote, let anchor {
+            var text = noteText.flatMap { $0.isEmpty ? nil : $0 }
+            if text == nil {
+                var parsed = sections[section]
+                if parsed == nil { parsed = try? await server.bookSection(section, of: chapter) }
+                text = parsed?.noteText(anchor)
+            }
+            if let text {
+                note = BookNote(text: text, section: section, anchor: anchor)
+                return
+            }
+        }
+        await go(toSection: section, anchor: anchor)
+    }
+
+    /// Opens a place in the book, remembering where the reader was.
+    func go(toSection section: Int, anchor: String?) async {
+        note = nil
+        let from = cursor
+        await jump(to: BookTOCEntry(title: "", section: section, anchor: anchor))
+        guard cursor != from else { return }
+        linkReturn = from
+        turnsSinceLink = 0
+    }
+
+    /// The Back pill: returns to the page the link was tapped on.
+    func returnFromLink() async {
+        guard let back = linkReturn, await ensureLayout(back.section), let layout = layouts[back.section] else { return }
+        linkReturn = nil
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: back.section, page: min(back.page, max(0, layout.pageCount - 1)))
         scheduleSave()
         prefetchNeighbors()
     }
@@ -788,6 +867,7 @@ final class BookReaderSession {
     func jump(to image: BookImageRef) async {
         dwell.reset()
         guard loadState == .loaded, await ensureLayout(image.section), let layout = layouts[image.section] else { return }
+        linkReturn = nil
         pendingStart = nil
         edge = nil
         cursor = BookCursor(section: image.section,
@@ -955,6 +1035,7 @@ extension BookReaderSession {
         usesWeb = nil
         webPageText = ""
         webPictures = []
+        webLinks = []
     }
 
     /// Loads section `index` into its own web view. `.noDocument` when the
@@ -1092,7 +1173,9 @@ extension BookReaderSession {
         let page = min(cursor.page, max(0, web.pageCount - 1))
         web.show(pageNow: page)
         webStage.show(web.webView)
+        clearTextSelection()
         webPictures = []
+        webLinks = []
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
@@ -1100,8 +1183,16 @@ extension BookReaderSession {
             guard let self, token == self.webShowToken else { return }
             self.webPageText = text
             self.webPictures = web.pictures
+            self.webLinks = web.links
             BookOpenTiming.shown(engine: "webkit")
         }
     }
 }
 #endif
+
+/// A footnote shown over the page: its text and where it is in the book.
+struct BookNote: Equatable {
+    var text: String
+    var section: Int
+    var anchor: String?
+}

@@ -461,6 +461,7 @@ private struct SeriesDetailContent: View {
             PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
                 .frame(width: width, height: width * 1.5)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
         .focused($focus, equals: .cover)

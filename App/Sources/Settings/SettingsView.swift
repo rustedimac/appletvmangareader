@@ -492,9 +492,12 @@ private struct ServerRow: View {
 }
 
 /// Settings > History and Stats: opens Clear History & Stats
-/// (`ClearHistoryView`) for this profile. Not offered to a guest (whose
+/// (`ClearHistoryView`) and Reading Goals (`ReadingGoalsView`, behind the
+/// `statsGoals` gate) for this profile. Not offered to a guest (whose
 /// reading is never kept anyway).
 private struct HistorySettingsSection: View {
+    @Environment(\.featureAccess) private var featureAccess
+
     var body: some View {
         Section(settingsHeader: "History and Stats") {
             NavigationLink {
@@ -503,6 +506,14 @@ private struct HistorySettingsSection: View {
                 Label("Clear History & Stats", panelImage: "clock.arrow.circlepath")
             }
             .accessibilityIdentifier("settings.clearHistory")
+            if featureAccess.isUnlocked(.statsGoals) {
+                NavigationLink {
+                    ReadingGoalsView()
+                } label: {
+                    Label("Reading Goals", panelImage: "target")
+                }
+                .accessibilityIdentifier("settings.readingGoals")
+            }
         }
     }
 }

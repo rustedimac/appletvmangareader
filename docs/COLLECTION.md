@@ -183,6 +183,16 @@ never saved, so guests leave no history or stats behind.
     adds up only series the profile can see by name, so a Hidden or
     Blurred series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
+  - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
+    today's minutes against the daily goal as a ring, and this calendar
+    year's chapters against the yearly goal as a bar with a mark where an
+    even pace would be today and how many chapters a week reach it. Each
+    card shows only when its goal is set in Settings > History and Stats >
+    Reading Goals (`ReadingGoalsView`); both are Off until the profile
+    picks one. The goals are saved per profile (`ProfileData.goals`) and
+    stay on the device they were set on. Drawn only when the `statsGoals`
+    gate is open, which it is in every build. Plain: nothing takes focus
+    on Apple TV.
   - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`): the
     range's time by day of the week (from the day totals, in the
     calendar's week order) and by part of the day (Morning from 5,
@@ -193,6 +203,17 @@ never saved, so guests leave no history or stats behind.
     a minute. It names no series, so it counts all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
     which it is in every build. Plain: nothing takes focus on Apple TV.
+  - What You Read (`StatsSplits`, `AppState.readingSplits` and
+    `seriesStates`): Reading, Paused (not read for 90 days) and Finished
+    (every chapter read, so a caught-up series that still publishes counts
+    until a new chapter arrives) tiles with the first tiles, each only when it counts a series; under
+    Reading Patterns the range's time by format (with more than one read),
+    by server (with more than one) and by author (five at most; a series
+    counts in full for each of its authors), as bars against the longest.
+    Built from the series the profile can be shown by name, so a Hidden or
+    Blurred series is in no bar, and neither is a removed server's reading.
+    Drawn only when the `statsBreakdowns` gate is open, which it is in
+    every build. Plain: nothing takes focus on Apple TV.
   - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
     its seven days, Month one block of calendar weeks, Year and All one
     block per month, newest month first. Each week is its own focus area

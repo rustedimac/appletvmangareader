@@ -667,6 +667,26 @@ final class LookupSession {
         translateForContext(next.bubble.text)
     }
 
+    /// Opens the panel on text picked in a book (a hold on its text): its
+    /// words, the first one picked, as a Word List phrase shows.
+    func show(text: String) {
+        stopSpeaking()
+        translation = .none
+        meaningTranslation = .none
+        savedAppearance = nil
+        guard let finder = model.finder else {
+            needsDictionary = true
+            return
+        }
+        needsDictionary = false
+        selectionFrame = nil
+        let tokens = finder.segment(text)
+        var next = Self.selection(text: text, tokens: tokens, key: "book")
+        next.tokenIndex = tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
+        apply(next)
+        translateForContext(text)
+    }
+
     /// The saved word inside `text`: the token whose entries hold its
     /// dictionary entry (or, without one, its written form), that entry picked.
     private static func selection(of entry: WordListEntry, in text: String, finder: WordFinder) -> Selection? {
@@ -690,7 +710,7 @@ final class LookupSession {
     }
 
     /// A selection on text that isn't on a page on screen (a Word List
-    /// entry): one line, no boxes.
+    /// entry, book text): one line, no boxes.
     private static func selection(text: String, tokens: [LookupToken], key: String) -> Selection {
         let box = TextBox(x: 0, y: 0, width: 0, height: 0)
         let line = PageTextLine(text: text, box: box, characterBoxes: Array(repeating: nil, count: text.count), isVertical: false)
