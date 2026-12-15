@@ -61,6 +61,8 @@ IOS_ONLY = (
     "App/Sources-iOS/",
     "App/UITests-iOS/",
     "App/iOS-Info.plist",
+    "App/Widgets-iOS/",
+    "App/Widgets-iOS-Info.plist",
     "tools/ios_device_install.sh",
     "tools/ios_ui_smoke_tests.txt",
 )

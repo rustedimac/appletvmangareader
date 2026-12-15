@@ -25,6 +25,33 @@ outside service.
 - It stops at the end of the chapter. With the reader open the end card
   shows, as when turning past the last page.
 
+## Live Activity (Lock Screen and Dynamic Island)
+
+While Read Aloud reads, a Live Activity shows it (App/Widgets-iOS, the
+`MangaReaderiOSWidgets` extension; `ReadAloudActivity.swift` is in both
+targets). The logo's ring, the 。 of "ato。" (radius 29, stroke 14 in the
+logo's units, its orange gradient top to bottom over a faint ivory ring),
+fills clockwise from the top with the chapter's progress.
+
+- **Compact:** the ring on the left, a speaker (reading) or pause glyph in
+  the ring's orange on the right.
+- **Minimal:** the ring.
+- **Expanded and Lock Screen:** the ring with the percent inside, the series
+  and chapter in Pretendard, and back / play or pause / forward (the same
+  rules as On Deck: back re-reads, twice within 2 s goes to the sentence
+  before). The buttons are `LiveActivityIntent`s that run in the app.
+- Ground: the logo's midnight (#191023), lettering ivory (#FFF1E1), so the
+  ring keeps its dark-ground colours in Light and Dark.
+- It starts with reading, updates when the percent, chapter or play state
+  changes (paused stays up, like a paused song), and ends with the chapter
+  or when another book starts. One left by a closed app ends at launch.
+- `NSSupportsLiveActivities` is an Info.plist key only: no entitlement, so a
+  free Personal Team signs it. Gate `GatedFeature.readAloudLiveActivity`
+  (unlocked in every build): locked, no Live Activity starts, and Now Playing
+  still works.
+- Dynamic Island shows only on iPhones that have one; other iPhones and
+  iPads show the Lock Screen card.
+
 ## How it follows the page
 
 `BookReadAloud` (App/Sources-iOS/ReadAloud) reads the parsed sections
@@ -54,4 +81,4 @@ and the chapter as read when it ends.
 ## Tests
 
 `ReadAloudTextTests` (MangaCore); iOS `ReadAloudUITests` reads the demo book
-(TESTING_GUIDE IOS-82).
+(TESTING_GUIDE IOS-85).

@@ -1,6 +1,8 @@
+import ActivityKit
 import AVFoundation
 import MediaPlayer
 import NaturalLanguage
+import os
 import UIKit
 import MangaCore
 
@@ -64,9 +66,16 @@ final class BookReadAloud: ReadAloudPlaying {
     /// Bumped by every start and pause, so a load that finishes after
     /// either doesn't start speaking.
     @ObservationIgnored private var run = 0
+    @ObservationIgnored private var lastBack: Date?
 
     /// iPhone/iPad app start: Read Aloud plugs into On Deck.
     static func install(model: AppModel) {
+        // Left from a run that ended without stopping (the app was closed).
+        if shared.book == nil {
+            for activity in Activity<ReadAloudActivityAttributes>.activities {
+                Task { await activity.end(nil, dismissalPolicy: .immediate) }
+            }
+        }
         shared.model = model
         if ReadAloudSlot.shared.player == nil { ReadAloudSlot.shared.player = shared }
     }
@@ -221,6 +230,7 @@ final class BookReadAloud: ReadAloudPlaying {
         }
         pausedAt = nil
         releaseAudio()
+        endActivity()
         updateNowPlaying()
     }
 
@@ -288,6 +298,23 @@ final class BookReadAloud: ReadAloudPlaying {
     func previousSentence(_ entry: OnDeckEntry) {
         guard isPlaying(entry) || resumes(entry) else { return play(entry) }
         index = max(0, index - 1)
+        speak()
+    }
+
+    /// The Live Activity's play button.
+    func togglePlayPause() {
+        if speaking { pause() } else { _ = resume() }
+    }
+
+    /// Back, as On Deck's (`ReadAloudBackRule`): the sentence again, or
+    /// pressed again within the window, the one before.
+    func back() {
+        guard book != nil, !sentences.isEmpty else { return }
+        let now = Date()
+        if ReadAloudBackRule.action(lastPress: lastBack, now: now) == .previousSentence {
+            index = max(0, index - 1)
+        }
+        lastBack = now
         speak()
     }
 
@@ -363,11 +390,7 @@ final class BookReadAloud: ReadAloudPlaying {
             return .success
         }
         center.previousTrackCommand.addTarget { _ in
-            MainActor.assumeIsolated {
-                let player = BookReadAloud.shared
-                player.index = max(0, player.index - 1)
-                player.speak()
-            }
+            MainActor.assumeIsolated { BookReadAloud.shared.back() }
             return .success
         }
         // Taking headphones out pauses (Apple's rule for spoken audio).
@@ -409,8 +432,7 @@ final class BookReadAloud: ReadAloudPlaying {
             return
         }
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: reader?.chapter.id == book.chapter.id
-                ? (reader?.currentTOCEntry?.title ?? book.chapter.title) : book.chapter.title,
+            MPMediaItemPropertyTitle: title(book),
             MPMediaItemPropertyAlbumTitle: book.series.title,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyPlaybackRate: speaking ? 1.0 : 0.0,
@@ -420,6 +442,50 @@ final class BookReadAloud: ReadAloudPlaying {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = speaking ? .playing : .paused
         loadArtwork(book)
+        updateActivity(book)
+    }
+
+    /// The chapter, or the book's own chapter while its reader is open.
+    private func title(_ book: Book) -> String {
+        reader?.chapter.id == book.chapter.id ? (reader?.currentTOCEntry?.title ?? book.chapter.title) : book.chapter.title
+    }
+
+    // MARK: Live Activity (Lock Screen, Dynamic Island)
+
+    @ObservationIgnored private var activity: Activity<ReadAloudActivityAttributes>?
+    @ObservationIgnored private var shownState: ReadAloudActivityAttributes.ContentState?
+
+    /// Starts the Live Activity when reading starts, updates it when the
+    /// percent, title or play state changes, and ends it with the chapter or
+    /// for a new book (`GatedFeature.readAloudLiveActivity`).
+    private func updateActivity(_ book: Book) {
+        guard AppFeatureAccess.current.isUnlocked(.readAloudLiveActivity) else { return }
+        let state = ReadAloudActivityAttributes.ContentState(title: title(book), progress: (progress * 100).rounded() / 100,
+                                                             isPlaying: speaking)
+        if activity?.attributes.chapterID != book.chapter.id { endActivity() }
+        if activity == nil {
+            guard speaking, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+            let attributes = ReadAloudActivityAttributes(seriesTitle: book.series.title, chapterID: book.chapter.id)
+            do {
+                activity = try Activity.request(attributes: attributes, content: .init(state: state, staleDate: nil))
+            } catch {
+                Logger(subsystem: "com.rustedimac.MangaReader", category: "ReadAloud")
+                    .error("Live Activity didn't start: \(error.localizedDescription, privacy: .public)")
+            }
+            shownState = state
+            return
+        }
+        guard let activity, state != shownState else { return }
+        shownState = state
+        Task { await activity.update(.init(state: state, staleDate: nil)) }
+    }
+
+    /// The chapter ended, or another one starts: its card goes.
+    private func endActivity() {
+        guard let current = activity else { return }
+        activity = nil
+        shownState = nil
+        Task { await current.end(nil, dismissalPolicy: .immediate) }
     }
 
     private func loadArtwork(_ book: Book) {
