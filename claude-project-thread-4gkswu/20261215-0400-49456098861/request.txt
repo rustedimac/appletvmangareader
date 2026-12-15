@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: HomeServerRowsUITests/testContinueReadingCardOption AppearanceUITests/testHomeHasTheBrandGroundAndMark
+Commit: befed8d341ff6b792cb43e07e680983098eeb62d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49456098861
+Tests passed: yes
