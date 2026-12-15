@@ -72,13 +72,7 @@ struct OnDeckBar: View {
     /// The cover's corners sit as far in from the capsule's curved end as
     /// the cover does from its top and bottom (John, 2026-12-05: the cover
     /// was too close to the border).
-    private var coverInset: CGFloat {
-        // Where the capsule's curve is at the cover's corners, plus the same
-        // margin the cover has above and below.
-        let radius = height / 2
-        let curve = radius - (radius * radius - coverHeight * coverHeight / 4).squareRoot()
-        return curve + OnDeckMetrics.coverMargin
-    }
+    private var coverInset: CGFloat { OnDeckMetrics.coverInset(barHeight: height) }
     private var coverHeight: CGFloat { height - 2 * OnDeckMetrics.coverMargin }
 
     /// Cover, title and the place · author line: one button.
@@ -315,6 +309,15 @@ enum OnDeckMetrics {
     /// Cover art keeps its own small radius (John's radius rule, 2026-12-04).
     static let coverRadius: CGFloat = 6
     static let gap: CGFloat = 10
+    /// From the capsule's leading end to the cover: where the capsule's
+    /// curve is at the cover's corners, plus the same margin the cover has
+    /// above and below.
+    static func coverInset(barHeight: CGFloat) -> CGFloat {
+        let radius = barHeight / 2
+        let cover = barHeight - 2 * coverMargin
+        let curve = radius - max(0, radius * radius - cover * cover / 4).squareRoot()
+        return curve + coverMargin
+    }
     static let trailingInset: CGFloat = 22
     static let transportButton: CGFloat = 40
     /// Narrower than this, an EPUB's bar shows play without back and forward.

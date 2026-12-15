@@ -118,18 +118,19 @@ struct BookReaderView: View {
     }
 
     /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
-    @Environment(\.readerZoomsIntoOnDeck) private var zoomsIntoOnDeck
+    @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     @Environment(\.readerShowedPage) private var showedPage
 
-    /// Close, swipe down or ⌘W. Opened out of the On Deck bar, the book
-    /// zooms back into it (docs/ON_DECK.md).
+    /// Close, swipe down or ⌘W. Opened out of the On Deck bar and staying
+    /// On Deck, the book shrinks back into it (docs/ON_DECK.md).
     private func closeBook() {
-        session?.close()
-        if zoomsIntoOnDeck {
+        if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
             if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
-            OnDeckZoom.afterTestPause { dismiss() }
+            session?.close()
+            OnDeckZoom.afterTestPause { closesIntoOnDeck() }
             return
         }
+        session?.close()
         dismiss()
     }
     #endif
@@ -313,8 +314,9 @@ struct BookReaderView: View {
             session = s
             #if os(iOS)
             // A swipe that closes into On Deck skips its slide off the
-            // screen: the zoom back into the bar takes it from there.
-            if zoomsIntoOnDeck {
+            // screen: the card back into the bar takes it from there.
+            if closesIntoOnDeck != nil {
+                closeDrag.isCard = true
                 closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
                 let ref = series.ref
                 closeDrag.willPull = { OnDeckZoom.keepPicture(of: ref) }

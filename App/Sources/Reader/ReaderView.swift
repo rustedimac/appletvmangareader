@@ -54,7 +54,7 @@ struct ReaderView: View {
     /// Swipe to close moves this whole reader, bars included.
     @State private var closeDrag = ReaderCloseDrag()
     /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
-    @Environment(\.readerZoomsIntoOnDeck) private var zoomsIntoOnDeck
+    @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     #endif
     @Environment(\.readerShowedPage) private var showedPage
 
@@ -356,8 +356,9 @@ struct ReaderView: View {
             session = s
             #if os(iOS)
             // A swipe that closes into On Deck skips its slide off the
-            // screen: the zoom back into the bar takes it from there.
-            if zoomsIntoOnDeck {
+            // screen: the card back into the bar takes it from there.
+            if closesIntoOnDeck != nil {
+                closeDrag.isCard = true
                 closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
                 let ref = series.ref
                 closeDrag.willPull = { OnDeckZoom.keepPicture(of: ref) }
@@ -531,17 +532,18 @@ struct ReaderView: View {
     #endif
 
     private func closeReader() {
-        session?.close()
         #if os(iOS)
-        // Opened out of the On Deck bar: the dismissal zooms back into it
-        // (docs/ON_DECK.md). Kept for the next open, unless a swipe already
-        // took it at rest.
-        if zoomsIntoOnDeck {
+        // Opened out of the On Deck bar and staying On Deck: the reader
+        // shrinks back into the bar (docs/ON_DECK.md). Its picture is the
+        // card's content, unless a swipe already took it at rest.
+        if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
             if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
-            OnDeckZoom.afterTestPause { dismiss() }
+            session?.close()
+            OnDeckZoom.afterTestPause { closesIntoOnDeck() }
             return
         }
         #endif
+        session?.close()
         dismiss()
     }
 }

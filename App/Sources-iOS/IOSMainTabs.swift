@@ -41,10 +41,8 @@ struct IOSMainTabs: View {
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onDeckRoute: DeepLinkRoute?
-    /// The entry whose reader is zooming out of the bar (`OnDeckZoom`).
+    /// The entry whose reader is opening out of the bar (`OnDeckZoom`).
     @State private var onDeckOpening: OnDeckEntry?
-    /// The On Deck bars' zoom sources (`OnDeckZoom`).
-    @Namespace private var onDeckZoom
     /// The On Deck bar's Add to List > New List… prompt. Kept here, outside
     /// the bar: its keyboard hides the bar.
     @State private var onDeckListPrompt: ListNamePrompt?
@@ -107,9 +105,14 @@ struct IOSMainTabs: View {
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
                 if let source = route.zoomSource, let entry = onDeckOpening {
-                    // Zooms out of the bar, and back into it on close
-                    // (`OnDeckZoom`).
-                    OnDeckZoomCover(route: route, entry: entry, source: source, namespace: onDeckZoom)
+                    // Grows out of the bar as a card, and shrinks back into
+                    // it on close (`OnDeckZoom`).
+                    OnDeckZoomCover(route: route, entry: entry, source: source) {
+                        // The card already landed on the bar.
+                        var instant = Transaction()
+                        instant.disablesAnimations = true
+                        withTransaction(instant) { onDeckRoute = nil }
+                    }
                 } else {
                     DeepLinkView(link: route.link)
                 }
@@ -124,8 +127,8 @@ struct IOSMainTabs: View {
         bottom.keyboardShown ? nil : model.onDeckEntry
     }
 
-    /// Opens the reader at the bar's chapter: it zooms out of the bar as
-    /// Music's player does, with Apple's zoom transition (`OnDeckZoom`).
+    /// Opens the reader at the bar's chapter: it grows out of the bar as
+    /// Music's player does (`OnDeckZoom`).
     private func openOnDeck(_ entry: OnDeckEntry) {
         var route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
         // A series that asks for the PIN opens as before (the PIN screen
@@ -134,8 +137,18 @@ struct IOSMainTabs: View {
             route.zoomSource = usesMenu ? OnDeckZoom.padSource : OnDeckZoom.source(tab: tab)
         }
         onDeckOpening = entry
-        OnDeckZoom.slowDownIfAsked()
-        OnDeckZoom.afterTestPause { onDeckRoute = route }
+        guard let source = route.zoomSource else {
+            onDeckRoute = route
+            return
+        }
+        // The bar as it is now: the card's first frame. The cover itself
+        // comes up with no animation; the card does the motion.
+        OnDeckZoom.keepBarPicture(source)
+        OnDeckZoom.afterTestPause {
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { onDeckRoute = route }
+        }
     }
 
     /// The hold menu's Go to Series: the series page over the tabs, with
@@ -153,10 +166,9 @@ struct IOSMainTabs: View {
                       onOpenSeries: { openOnDeckSeries(entry) }, onDismiss: { dismissOnDeck() },
                       listPrompt: $onDeckListPrompt)
                 .frame(width: bottom.padWidth)
-                // Where the reader zooms out of and back into.
-                .matchedTransitionSource(id: OnDeckZoom.padSource, in: onDeckZoom) {
-                    // The bar's capsule (the zoom takes rounded rectangles only).
-                    $0.clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.padHeight / 2, style: .continuous))
+                // Where the reader's card grows out of and shrinks back into.
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                    OnDeckZoom.barFrames[OnDeckZoom.padSource] = $0
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
@@ -247,7 +259,7 @@ struct IOSMainTabs: View {
     /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(_ value: String, @ViewBuilder _ content: () -> Content) -> some View {
         TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
-                  zoomSource: OnDeckZoom.source(tab: value), zoom: onDeckZoom,
+                  zoomSource: OnDeckZoom.source(tab: value),
                   onOpen: openOnDeck, onOpenSeries: openOnDeckSeries, onDismiss: dismissOnDeck,
                   listPrompt: $onDeckListPrompt, content: content()
                     .navigationResetTab(value))
@@ -301,7 +313,6 @@ private struct TabScreen<Content: View>: View {
     let sizeClass: UserInterfaceSizeClass?
     /// This tab's bar's zoom source (`OnDeckZoom`).
     let zoomSource: String
-    let zoom: Namespace.ID
     let onOpen: (OnDeckEntry) -> Void
     let onOpenSeries: (OnDeckEntry) -> Void
     let onDismiss: () -> Void
@@ -381,13 +392,12 @@ private struct TabScreen<Content: View>: View {
         return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
                          onOpenSeries: { onOpenSeries(entry) }, onDismiss: onDismiss, listPrompt: $listPrompt)
             .frame(width: max(width, 0))
-            // Where the reader zooms out of and back into.
-            .matchedTransitionSource(id: zoomSource, in: zoom) {
-                // The bar's capsule (the zoom takes rounded rectangles only).
-                $0.clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.phoneHeight / 2, style: .continuous))
-            }
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .offset(x: dx)
+            // Where the reader's card grows out of and shrinks back into.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                OnDeckZoom.barFrames[zoomSource] = $0
+            }
             // Each tab draws its own bar: hidden for the moment before its
             // inset is measured, so a tab's first visit doesn't show it
             // jump into place.
