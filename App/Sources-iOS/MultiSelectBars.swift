@@ -7,9 +7,9 @@ import MangaCore
 // library; Download and More in a series' chapters. Every action works on
 // the picked items and then ends the selection.
 
-/// Hides the tab bar (iPhone) while `isActive`, tells the app's own bottom
-/// chrome (the iPad tab menu, On Deck) to make way, and ends the selection
-/// when the screen goes.
+/// Tells the tab's bottom chrome to make way while `isActive` (the tab
+/// root then hides the iPhone tab bar, `TabScreen`; the iPad menu and On
+/// Deck step aside), and ends the selection when the screen goes.
 private struct SelectionChromeLink: ViewModifier {
     @Environment(\.selectionChrome) private var chrome
     /// The iPad menu's screens hide the system tab bar already; this

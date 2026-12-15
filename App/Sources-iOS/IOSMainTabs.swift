@@ -331,7 +331,11 @@ private struct TabScreen<Content: View>: View {
         content
             .environment(\.horizontalSizeClass, sizeClass)
             .environment(\.ipadTabMenuClearance, clearance)
-            .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
+            // No system tab bar with the iPad menu, nor while a page
+            // selects: its action bar takes the bar's place (iPhone). Said
+            // here, at the tab's root: the pushed page's own `.hidden`
+            // (`SelectionChromeLink`) lost to this modifier on iPhone.
+            .toolbar(usesMenu || selectionChrome?.isSelecting == true ? .hidden : .automatic, for: .tabBar)
             .background { if !usesMenu { TabBarProbe { bottom.reportTabBar($0, layout: $1, settled: $2) } } }
             // An overlay, with the page's room from `clearance` (applied by
             // each page's margin rule, inside its NavigationStack): a

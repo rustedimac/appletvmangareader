@@ -36,6 +36,9 @@ final class SelectionSession<Item: Identifiable> {
     @ObservationIgnored private var slidePicks = true
     @ObservationIgnored private var slideBefore: Set<Item.ID> = []
     @ObservationIgnored private var slideLast: Int?
+    /// When the last slide ended: the lift that ends a slide isn't also a
+    /// tap on the item it started on.
+    @ObservationIgnored private var slideEndedAt: Date?
 
     var count: Int { selected.count }
 
@@ -60,6 +63,14 @@ final class SelectionSession<Item: Identifiable> {
     func toggle(_ id: Item.ID) {
         if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
         Haptics.selectionChanged()
+    }
+
+    /// A tap on an item while selecting: toggles it, unless the finger was
+    /// sliding (the slide has already picked).
+    func tap(_ id: Item.ID) {
+        if slideAnchor != nil { return }
+        if let slideEndedAt, Date().timeIntervalSince(slideEndedAt) < 0.3 { return }
+        toggle(id)
     }
 
     func selectAll() { selected = Set(items.map(\.id)) }
@@ -125,6 +136,7 @@ final class SelectionSession<Item: Identifiable> {
     }
 
     func slideEnded() {
+        if slideAnchor != nil { slideEndedAt = Date() }
         slideAnchor = nil
         slideLast = nil
     }
@@ -242,17 +254,22 @@ private struct SelectableItem<Item: Identifiable>: ViewModifier {
                 .allowsHitTesting(!selecting)
                 .overlay {
                     if selecting {
-                        Button {
-                            session.toggle(id)
-                        } label: {
-                            Color.clear.contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(label)
-                        // The value alone: with the Selected trait too,
-                        // the value read "Selected, Selected".
-                        .accessibilityValue(picked ? "Selected" : "Not Selected")
-                        .accessibilityIdentifier(identifier)
+                        // A tap, not a Button: a Button keeps the touch
+                        // until the finger is well past the item (about
+                        // 70 points), and slide to select waited for it
+                        // (iPhone: a slide to the next poster picked
+                        // nothing). A tap gives up as soon as the finger
+                        // moves. It still reads as a button.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { session.tap(id) }
+                            .accessibilityRepresentation {
+                                Button(label) { session.toggle(id) }
+                                    // The value alone: with the Selected
+                                    // trait too, it read "Selected, Selected".
+                                    .accessibilityValue(picked ? "Selected" : "Not Selected")
+                                    .accessibilityIdentifier(identifier)
+                            }
                     }
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { session.frames[id] = $0 }

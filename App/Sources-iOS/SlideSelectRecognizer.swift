@@ -67,6 +67,18 @@ struct SlideSelectRecognizer: UIGestureRecognizerRepresentable {
             return parent.canBegin(SlideSelectRecognizer.start(of: pan), abs(moved.x) > abs(moved.y))
         }
 
+        /// Alongside the items' own taps (the pick layer, `selectable`),
+        /// so a slide never waits for them; `SelectionSession.tap` ignores
+        /// the lift that ends a slide. Never alongside a scroll view's
+        /// pans, which wait for this one (below), or anything outside the
+        /// page (the back swipe).
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            guard let view = gestureRecognizer.view, let otherView = other.view else { return false }
+            if other is UIPanGestureRecognizer && otherView is UIScrollView { return false }
+            return otherView.isDescendant(of: view)
+        }
+
         /// The page's scroll view waits for this pan to give up before it
         /// scrolls, so a sideways slide picks instead of scrolling a bit.
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
