@@ -177,15 +177,21 @@ extension BookReaderSession {
         }
         guard !model.isGuest, let sync = server.unfiltered as? BookHighlightSyncing else { return }
         let chapter = self.chapter
-        for var h in here where h.serverID == nil && h.isPlaced && !sendingHighlights.contains(h.id) {
-            sendingHighlights.insert(h.id)
-            defer { sendingHighlights.remove(h.id) }
-            guard let (path, endPath) = await web.serverPaths(start: h.start, end: h.end) else { continue }
-            (h.path, h.endPath) = (path, endPath)
-            guard let id = try? await sync.addBookHighlight(h, chapter: chapter),
-                  let now = chapterHighlights.first(where: { $0.id == h.id }) else { continue }
+        for unsent in here where unsent.serverID == nil && unsent.isPlaced && !sendingHighlights.contains(unsent.id) {
+            sendingHighlights.insert(unsent.id)
+            defer { sendingHighlights.remove(unsent.id) }
+            // Another run may have sent it since `here` was read.
+            guard var h = chapterHighlights.first(where: { $0.id == unsent.id }), h.serverID == nil,
+                  let paths = await web.serverPaths(start: h.start, end: h.end) else { continue }
+            (h.path, h.endPath) = paths
+            guard let id = try? await sync.addBookHighlight(h, chapter: chapter) else { continue }
+            guard let now = chapterHighlights.first(where: { $0.id == h.id }) else {
+                // Removed while on its way.
+                try? await sync.removeBookHighlight(serverID: id)
+                continue
+            }
             var sent = now
-            (sent.serverID, sent.path, sent.endPath) = (id, path, endPath)
+            (sent.serverID, sent.path, sent.endPath) = (id, h.path, h.endPath)
             model.setBookHighlight(sent)
             // A colour or note picked while it was on its way.
             if now.color != h.color || now.note != h.note { try? await sync.updateBookHighlight(sent) }
