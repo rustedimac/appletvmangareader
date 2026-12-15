@@ -53,12 +53,13 @@ private struct UntitledTabRoot: ViewModifier {
             // The screen's heading: nothing visible says "Settings", so
             // VoiceOver gets it here, first in reading order.
             .overlay(alignment: .topLeading) {
-                Text(title)
-                    .font(TextStyle.fineDetail)
-                    .foregroundStyle(.clear)
+                // An element of its own with a label: a clear-coloured
+                // Text was left out of the accessibility tree.
+                Color.clear
                     .frame(width: 1, height: 1)
-                    .clipped()
                     .allowsHitTesting(false)
+                    .accessibilityElement()
+                    .accessibilityLabel(title)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("tabScreen.heading")
             }

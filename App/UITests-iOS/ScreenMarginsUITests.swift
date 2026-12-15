@@ -42,15 +42,26 @@ final class ScreenMarginsUITests: XCTestCase {
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         sleep(2)
         if UIDevice.current.userInterfaceIdiom == .phone {
-            // The system's own line in this orientation: a Form's card edge.
+            // The system's own line in this orientation: a Form's card edge,
+            // on a page pushed from Settings (it has a navigation bar, like
+            // the browse screens). The Settings tab's own cards must sit on
+            // the same line.
             open("Settings")
-            XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
-                          "No Settings rows")
+            let readerDefaults = app.descendants(matching: .any)["settings.readerDefaults"]
+            XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Settings rows")
             sleep(1)
-            let snap = snapshot()
-            let card = Self.first(in: snap) { $0.elementType == .cell && $0.frame.width > 1 }
-            XCTAssertNotNil(card, "No form rows in Settings")
+            let rootCard = Self.first(in: snapshot()) { $0.elementType == .cell && $0.frame.width > 1 }
+            readerDefaults.tap()
+            XCTAssertTrue(app.navigationBars["Default Reader Settings"].waitForExistence(slow: 5))
+            sleep(1)
+            let card = Self.first(in: snapshot()) { $0.elementType == .cell && $0.frame.width > 1 }
+            XCTAssertNotNil(card, "No form rows in Default Reader Settings")
             phoneLandscapeLine = card?.frame.minX
+            if let line = phoneLandscapeLine, let rootCard {
+                XCTAssertEqual(rootCard.frame.minX, line, accuracy: Self.tolerance,
+                               "Settings' cards start at \(rootCard.frame.minX), its pages' at \(line)")
+            }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
             open("Home")
         }
         checkBrowseScreens()
