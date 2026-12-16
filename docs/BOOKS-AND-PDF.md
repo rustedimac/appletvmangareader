@@ -395,6 +395,9 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   button opens Bookmarks and Highlights above the bar: the book's
   bookmarks and highlights in reading order with their notes; a row opens
   its place (`BookReaderSession.jump(to:)`).
+  Collection > Bookmarks lists every book's highlights too, under their
+  series after its bookmarks, filtered by the search box and the content
+  levels like bookmarks.
 - **Keeping the place.** A new text size, setting or screen size goes back
   to the first character that was on screen before the first of those
   changes (not to the same share of the section), so turning sideways and

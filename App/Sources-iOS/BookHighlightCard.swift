@@ -60,7 +60,6 @@ struct BookHighlightCard: View {
     }
 
     private func swatch(_ color: BookHighlightColor) -> some View {
-        let (r, g, b) = color.rgb
         let picked = color == highlight.color
         return Button {
             var changed = highlight
@@ -69,7 +68,7 @@ struct BookHighlightCard: View {
             model.setBookHighlight(changed)
         } label: {
             Circle()
-                .fill(Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)) // color-ok: highlight colours (BookHighlightColor)
+                .fill(color.swatch)
                 .frame(width: 28, height: 28)
                 .overlay(Circle().strokeBorder(.white, lineWidth: picked ? 3 : 0))
                 .frame(width: Size.minTarget, height: Size.minTarget)
