@@ -36,7 +36,7 @@ struct ReaderAnnotationsToggle: View {
             annotations.setShowsAnnotations(!shown)
         } label: {
             Image(panelName: shown ? "pencil.tip.crop.circle" : "pencil.slash")
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .foregroundStyle(.white)
                 .frame(width: Self.diameter, height: Self.diameter)

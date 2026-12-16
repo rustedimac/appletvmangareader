@@ -268,7 +268,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .accessibilityIdentifier("reader.chrome.title")
         .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(title).font(.headline)
+                Text(title).font(AppFont.ui(.headline))
                 if let subtitle {
                     Text(subtitle).font(TextStyle.detail).foregroundStyle(.secondary)
                 }
@@ -379,7 +379,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(panelName: symbol)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
@@ -591,7 +591,7 @@ struct ReaderPageBar: View {
                 .accessibilityAddTraits(pagesOpen && !session.showsTextSearch ? .isSelected : [])
                 .accessibilityIdentifier("reader.chrome.pages")
             }
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             // Glyphs stop growing so they keep clear of the capsule and of
             // each other; a long press shows them large (Large Content Viewer).
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
@@ -757,7 +757,7 @@ private struct PageThumbnail: View {
             .frame(width: Self.height * 0.7, height: Self.height)
             .clipShape(RoundedRectangle(cornerRadius: Radius.small))
             Text("\(index + 1)")
-                .font(.caption.monospacedDigit().weight(.semibold))
+                .font(AppFont.numbers(.caption, weight: .semibold))
         }
         .padding(Space.xs)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
