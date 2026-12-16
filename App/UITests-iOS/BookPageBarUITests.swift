@@ -194,7 +194,12 @@ final class BookPageBarUITests: XCTestCase {
         // A finger drag: XCUI's adjust(toNormalizedSliderPosition:) can't
         // drive the custom ReaderPageSlider (it reports no slider geometry).
         func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
-        point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
+        // A drag while the book is still settling can be lost: drag again.
+        let atEnd = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '3.'"), object: page)
+        for _ in 0..<3 {
+            point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
+            if XCTWaiter().wait(for: [atEnd], timeout: 4 * ciSlow) == .completed { break }
+        }
         wait(page, "value BEGINSWITH '3.'")
         point(0.5).press(forDuration: 0.05, thenDragTo: point(0))
         wait(page, "value == '1.1'")
@@ -302,8 +307,15 @@ final class BookPageBarUITests: XCTestCase {
                 }
                 let frame = element(panel)
                 XCTAssertTrue(frame.waitForExistence(slow: 5), "\(panel) didn't open (\(orientation.rawValue))")
-                sleep(1)  // slide-in
-                XCTAssertLessThanOrEqual(frame.frame.maxY, bar.frame.minY + 1,
+                // Slide-in (from Chapters, the panels swap): wait for a still frame.
+                var last = CGRect.null
+                for _ in 0..<10 where frame.frame != last { last = frame.frame; usleep(400_000) }
+                // Images takes the Chapters panel's place, and XCUI keeps
+                // reporting the taller Chapters frame for it (4 pt into the
+                // bar on a sideways iPhone, though the glass clears it), so
+                // its strip is measured instead.
+                let bottom = panel == "book.imagesPanel" ? element("book.images").frame.maxY : frame.frame.maxY
+                XCTAssertLessThanOrEqual(bottom, bar.frame.minY + 1,
                                          "\(panel) overlaps the bar (\(orientation.rawValue))")
                 XCTAssertGreaterThanOrEqual(frame.frame.minY, element("reader.chrome").frame.maxY - 1,
                                             "\(panel) runs under the top bar (\(orientation.rawValue))")

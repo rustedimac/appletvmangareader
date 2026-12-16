@@ -222,6 +222,10 @@ struct BookReaderView: View {
                                   // Light and Sepia pages wash out glass.
                                   opaqueOptions: session.settings.theme != .dark)
             }
+            if let player = session?.wordByWord {
+                WordByWordView(player: player)
+                    .transition(.opacity)
+            }
             if let session, let note = session.note {
                 // A tap anywhere else closes the note.
                 Color.clear
