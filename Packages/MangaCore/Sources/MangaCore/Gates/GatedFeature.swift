@@ -29,6 +29,10 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats, Share: a picture of the open range's numbers
     /// (iPhone and iPad).
     case statsShareCard
+    /// The book reader's Bookmarks and Highlights list, Share: the book's
+    /// highlights, bookmarks and notes as Markdown. The marks themselves
+    /// aren't gated.
+    case bookNotesExport
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

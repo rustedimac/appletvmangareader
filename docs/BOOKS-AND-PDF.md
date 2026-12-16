@@ -394,7 +394,10 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 - **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
   button opens Bookmarks and Highlights above the bar: the book's
   bookmarks and highlights in reading order with their notes; a row opens
-  its place (`BookReaderSession.jump(to:)`).
+  its place (`BookReaderSession.jump(to:)`). Its share button sends the
+  book's highlights, bookmarks and notes as Markdown in reading order
+  (`BookNotesExport`), when the `bookNotesExport` gate is open, which it
+  is in every build.
   Collection > Bookmarks lists every book's highlights too, under their
   series after its bookmarks, filtered by the search box and the content
   levels like bookmarks.
