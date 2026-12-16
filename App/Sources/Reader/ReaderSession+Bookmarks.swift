@@ -42,15 +42,18 @@ extension ReaderSession {
     }
 
     /// Bookmarks the page on screen, or removes the bookmark if any page on
-    /// screen has one.
-    func toggleBookmark() {
+    /// screen has one. `hint` goes after "Bookmarked page 3": Apple TV's
+    /// Up press passes "press Up again to remove", so a press made while
+    /// looking for a menu is undone by the same press.
+    func toggleBookmark(hint: String? = nil) {
         guard loadState == .loaded, pageCount > 0, edge == nil else { return }
         if isTutorial { return toggleTutorialBookmark() }
         let existing = visibleBookmarks
         if existing.isEmpty {
             let page = min(currentPage, pageCount - 1)
             model.addBookmark(series: series, chapter: chapter, page: page)
-            show(ReaderNotice(text: "Bookmarked page \(page + 1)", systemImage: "bookmark.fill"))
+            let text = "Bookmarked page \(page + 1)"
+            show(ReaderNotice(text: hint.map { "\(text) · \($0)" } ?? text, systemImage: "bookmark.fill"))
         } else {
             for bookmark in existing { model.removeBookmark(bookmark) }
             show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash"))

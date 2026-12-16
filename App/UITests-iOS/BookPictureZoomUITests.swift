@@ -36,7 +36,9 @@ final class BookPictureZoomUITests: XCTestCase {
 
     /// Opens the page with plate 2 through the Images panel.
     private func openPicturePage() {
-        element("book.bar.images").tap()
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chapters.images").waitForExistence(slow: 5), "No Images in Chapters")
+        element("book.chapters.images").tap()
         XCTAssertTrue(element("book.images.picture.2").waitForExistence(slow: 15),
                       "The gallery didn't list the plates:\n\(app.debugDescription)")
         element("book.images.picture.2").tap()

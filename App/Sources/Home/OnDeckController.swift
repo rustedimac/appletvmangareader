@@ -78,6 +78,9 @@ extension AppModel {
     /// series again brings it back.
     func dismissOnDeck() {
         onDeck.setEntry(nil, profile: activeProfile.id, guest: isGuest)
+        #if os(iOS)
+        BookReadAloud.shared.stop() // Its Live Activity goes with the bar.
+        #endif
     }
 
     /// The reader closed. Before the last page of the last chapter the

@@ -247,7 +247,10 @@ final class BookWebSection: NSObject, BookPages {
         table { border-collapse: collapse; }
         td, th { border-color: \(text)55 !important; }
         hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
-        ::highlight(ato-read) { background-color: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
+        #ato-read-layer > div { position: absolute; border-radius: 2px; pointer-events: none;
+               mix-blend-mode: \(settings.theme == .dark ? "screen" : "multiply"); }
+        #ato-read-layer > [data-ato=read] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
+        #ato-read-layer > [data-ato=word] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.55)" : "rgba(111,69,156,0.36)"); }
         """
     }
 
@@ -279,6 +282,10 @@ final class BookWebSection: NSObject, BookPages {
         await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1000))]);
     } catch (e) {}
     window.scrollTo(0, 0);
+    // Read Aloud's marks would stretch the strip: they go, and come back
+    // with the next sentence.
+    const marks = document.getElementById('ato-read-layer');
+    if (marks) marks.remove();
     const root = document.documentElement;
     const body = document.body;
     const total = Math.max(root.scrollWidth, body ? body.scrollWidth : 0);
@@ -466,11 +473,13 @@ extension BookWebSection {
     }
 
     /// Marks the sentence Read Aloud is reading (the `ordinal`-th time its
-    /// spaceless text appears) and returns the screen page it starts on.
-    func markReadAloud(_ words: String, ordinal: Int) async -> Int? {
+    /// spaceless text appears) when `sentence`, and `word` in it, and
+    /// returns the screen page the word (or the sentence) starts on.
+    func markReadAloud(_ words: String, ordinal: Int, sentence: Bool = true, word: Range<Int>? = nil) async -> Int? {
         guard viewport.width > 0,
               let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.markScript, arguments: [
-                  "words": words, "ordinal": ordinal,
+                  "words": words, "ordinal": ordinal, "sentence": sentence,
+                  "wordStart": word?.lowerBound ?? -1, "wordLength": word?.count ?? 0,
               ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
         return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
     }
@@ -497,7 +506,7 @@ extension BookWebSection {
     }
 
     func clearReadAloud() {
-        webView.callAsyncJavaScript("if (window.CSS && CSS.highlights) CSS.highlights.delete('ato-read');",
+        webView.callAsyncJavaScript("const marks = document.getElementById('ato-read-layer'); if (marks) marks.remove();",
                                     in: nil, in: .defaultClient, completionHandler: nil)
     }
 
@@ -524,6 +533,31 @@ extension BookWebSection {
         }
         window.atoRead = { text: text, nodes: nodes, offsets: offsets };
         return window.atoRead;
+    };
+    // Marks drawn as boxes over the text, in a layer outside the book's
+    // columns, not with CSS highlights: WebKit left bits of a removed
+    // highlight painted across column breaks (John, 2026-12-15).
+    const atoPaint = (name, range) => {
+        let layer = document.getElementById('ato-read-layer');
+        if (!layer) {
+            layer = document.createElement('div');
+            layer.id = 'ato-read-layer';
+            layer.setAttribute('aria-hidden', 'true');
+            layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483647;';
+            document.documentElement.appendChild(layer);
+        }
+        for (const old of layer.querySelectorAll('[data-ato="' + name + '"]')) old.remove();
+        if (!range) return;
+        for (const r of range.getClientRects()) {
+            if (r.width < 1 || r.height < 1) continue;
+            const box = document.createElement('div');
+            box.dataset.ato = name;
+            box.style.left = (r.left + window.scrollX) + 'px';
+            box.style.top = (r.top + window.scrollY) + 'px';
+            box.style.width = r.width + 'px';
+            box.style.height = r.height + 'px';
+            layer.appendChild(box);
+        }
     };
     const atoRange = (R, start, end) => {
         const r = document.createRange();
@@ -586,8 +620,9 @@ extension BookWebSection {
     return rect ? rect.left + window.scrollX : -1;
     """
 
-    /// Marks the n-th match (the last one if the page has fewer) and
-    /// returns where it starts along the page strip.
+    /// Marks the n-th match (the last one if the page has fewer), and the
+    /// word in it, and returns where the word (or the match) starts along
+    /// the page strip.
     private static let markScript = """
     const R = atoIndex();
     let found = -1, seen = 0;
@@ -595,9 +630,15 @@ extension BookWebSection {
         found = at;
         if (seen++ === ordinal) break;
     }
-    if (found < 0 || !words.length) { CSS.highlights.delete('ato-read'); return -1; }
-    const range = atoRange(R, found, found + words.length);
-    CSS.highlights.set('ato-read', new Highlight(range));
+    if (found < 0 || !words.length) { atoPaint('read', null); atoPaint('word', null); return -1; }
+    let range = atoRange(R, found, found + words.length);
+    atoPaint('read', sentence ? range : null);
+    if (wordLength > 0 && wordStart >= 0 && wordStart + wordLength <= words.length) {
+        range = atoRange(R, found + wordStart, found + wordStart + wordLength);
+        atoPaint('word', range);
+    } else {
+        atoPaint('word', null);
+    }
     const rect = range.getClientRects()[0] || range.getBoundingClientRect();
     return rect.left + window.scrollX;
     """
