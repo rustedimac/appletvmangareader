@@ -488,7 +488,7 @@ meanings; the manifest's `via` is `kor`.
 ### Korean dictionary (reading Korean)
 
 The same `--krdict` run also builds a Korean-to-other-languages dictionary
-(`tools/learner-dict/korean.py`). The app does not read these files yet.
+(`tools/learner-dict/korean.py`). No screen uses these files yet.
 Like every dictionary here they are downloads only; none ship in the app.
 
 - `learner-ko.sqlite.gz` + `learner-ko.json`, schema `ko1`: every KRDict
@@ -507,6 +507,20 @@ Like every dictionary here they are downloads only; none ship in the app.
 
 The workflow publishes a file only above `--min-korean-entries` words
 (40,000); below that last month's files stay.
+
+MangaCore reads these files with `KoreanDictionary` (entries by printed
+form), `KoreanGlossDictionary` (one language's meanings, sense by sense)
+and `KoreanWordFinder`, which looks a printed word up as written, then
+through `KoreanDeinflector`, then by shorter starts of it. The deinflector
+takes off noun particles (은, 에서, 를, ...), the 이다 copula (이에요, 입니다),
+sentence endings (다, 요, ㅂ니다/습니다, the 해 form), connectives (고, 서, 면,
+니까, 지만, ...), modifiers (는, ㄴ/은, ㄹ/을) and the past, future and
+honorific infixes (었, 겠, 시), and undoes the irregular stems (ㄷ, ㅂ, ㅅ, ㅎ,
+르, 으 dropping, ㄹ dropping). Its rules overgenerate; only forms the
+dictionary has are kept. Against KRDict's own 22,233 conjugated verb and
+adjective forms it finds the headword for 99.9% (the rest are mostly
+typing slips in KRDict). Each match lists the endings taken off
+("past (었)", "polite (요)").
 
 ## Testing in the simulator
 

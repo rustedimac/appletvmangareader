@@ -740,7 +740,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     private func changeAutoScrollSpeed(by steps: Int) {
         guard steps != 0 else { return }
-        session.setAutoScrollLevel(WebtoonAutoScroll.stepped(session.autoScrollLevel, by: steps))
+        session.setAutoScrollLevel(WebtoonAutoScroll.stepped(session.autoScrollLevel, by: steps), save: false)
         if driver.autoLevel != nil { driver.autoLevel = session.autoScrollLevel }
     }
 
