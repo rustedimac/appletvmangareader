@@ -157,6 +157,9 @@ struct BookReaderMenu: View {
                 row("Text Size") {
                     Button { set(settings.smaller()) } label: {
                         Image(panelName: "textformat.size.smaller").lineHeightLabel()
+                            // A 44 pt target on touch screens.
+                            .frame(minWidth: RowMetrics.minHeight, minHeight: RowMetrics.minHeight)
+                            .contentShape(Rectangle())
                     }
                     .disabled(!settings.canShrink)
                     .focused($focus, equals: "size.smaller")
@@ -168,6 +171,9 @@ struct BookReaderMenu: View {
                         .accessibilityIdentifier("book.menu.size.value")
                     Button { set(settings.larger()) } label: {
                         Image(panelName: "textformat.size.larger").lineHeightLabel()
+                            // A 44 pt target on touch screens.
+                            .frame(minWidth: RowMetrics.minHeight, minHeight: RowMetrics.minHeight)
+                            .contentShape(Rectangle())
                     }
                     .disabled(!settings.canGrow)
                     .focused($focus, equals: "size.larger")

@@ -11,6 +11,8 @@ import XCTest
 /// tap: those are checked by hand (BOK-26 in docs/TESTING_GUIDE.md).
 final class BookVoiceOverUITests: XCTestCase {
     private var app: XCUIApplication!
+    /// Every audit issue of a run (all passes), listed at its end.
+    private var auditIssues: [String] = []
 
     override func setUp() {
         continueAfterFailure = false
@@ -63,6 +65,7 @@ final class BookVoiceOverUITests: XCTestCase {
             XCUIDevice.shared.orientation = .portrait
             app.terminate()
         }
+        XCTAssertTrue(auditIssues.isEmpty, "Accessibility audit:\n" + auditIssues.joined(separator: "\n"))
     }
 
     /// Element descriptions, traits, hit regions, clipped text and Dynamic
@@ -80,8 +83,11 @@ final class BookVoiceOverUITests: XCTestCase {
             let known = (issue.auditType == .hitRegion && id.hasPrefix("book.link."))
                 || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")
                                                          || issue.element.map { titleBlock.contains($0.frame) } == true))
-            if !known { print("audit (\(name)): \(issue.auditType) \(id) '\(issue.element?.label ?? "")' \(issue.compactDescription)") }
-            return known
+            if !known {
+                self.auditIssues.append("\(name): \(issue.auditType) \(id) '\(issue.element?.label ?? "")' \(issue.compactDescription)")
+            }
+            // Handled here, so the audit goes on and every issue is listed.
+            return true
         }
     }
 }
