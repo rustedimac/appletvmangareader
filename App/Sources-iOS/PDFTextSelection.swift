@@ -1,5 +1,4 @@
 import PDFKit
-import os
 import SwiftUI
 import UIKit
 import MangaCore
@@ -42,6 +41,9 @@ final class PDFTextSelection {
     private(set) var picked: Picked?
     /// The finger is still down: the menu waits for it to lift.
     private(set) var isSelecting = false
+    /// The window's safe area when the pick began: the menu keeps clear of
+    /// the reader's bars, which float over a full-height page.
+    @ObservationIgnored var safeArea = UIEdgeInsets.zero
 
     @ObservationIgnored private var document: PDFDocument?
     @ObservationIgnored private var opened: String?
@@ -236,14 +238,17 @@ struct PDFSelectionOverlay: View {
             .contentShape(Rectangle())
     }
 
-    /// Above the pick, or below it when there's no room; kept on screen.
+    /// Above the pick, or below it when there's no room; kept on screen,
+    /// clear of the top and bottom bars.
     private func menuCenter(_ bounds: CGRect, size: CGSize) -> CGPoint {
         let half = Size.minTarget / 2
         let gap = Space.s + half
+        let bar = Space.xs + ReaderBarMetrics.height + Space.s
+        let top = selection.safeArea.top + bar, bottom = size.height - selection.safeArea.bottom - bar
         let above = bounds.minY - gap
-        let y = above - half > Space.xl ? above : bounds.maxY + gap
+        let y = above - half > top ? above : bounds.maxY + gap
         let x = min(max(bounds.midX, 120), max(120, size.width - 120))
-        return CGPoint(x: x, y: min(y, size.height - Space.xl - half))
+        return CGPoint(x: x, y: min(y, bottom - half))
     }
 }
 
@@ -257,21 +262,15 @@ struct PDFTextHoldLayer: UIViewRepresentable {
     let canHold: Bool
     let spot: (CGPoint) -> LookupSession.Spot?
 
-    static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
-
     func makeUIView(context: Context) -> BookTextHold { BookTextHold() }
 
     func updateUIView(_ view: BookTextHold, context: Context) {
         let session = session, selection = selection, canHold = canHold, spot = spot
         view.canStart = { [weak view] point in
-            let window = view.map { $0.convert(point, to: nil) } ?? point
-            let at = spot(window)
-            let found = at.flatMap { selection.word(at: $0, in: session) }
-            Self.log.debug("pdf hold: start? canHold \(canHold), window \(Double(window.x)), \(Double(window.y)), spot \(at.map { "\($0.x), \($0.y)" } ?? "none", privacy: .public), word \(found?.word.string ?? "none", privacy: .public)")
-            return canHold && found != nil
+            guard let view, canHold, let at = spot(view.convert(point, to: nil)) else { return false }
+            return selection.word(at: at, in: session) != nil
         }
         view.onPress = { [weak view] point, extend in
-            Self.log.debug("pdf hold: press extend \(extend)")
             guard let view, let at = spot(view.convert(point, to: nil)) else { return }
             if extend {
                 selection.extend(to: at)
@@ -280,6 +279,7 @@ struct PDFTextHoldLayer: UIViewRepresentable {
                 session.lookup.holdTouch()
                 session.holdConsumesRelease = true
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                selection.safeArea = view.window?.safeAreaInsets ?? .zero
                 selection.begin(found.word, page: found.page, point: found.point, spot: at)
             }
         }
