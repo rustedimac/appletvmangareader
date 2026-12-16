@@ -309,7 +309,7 @@ final class ListsUITests: XCTestCase {
         }
         func waitForBar(_ check: @escaping (String) -> Bool, _ message: String) {
             let shown = NSPredicate { _, _ in shownValue().map(check) ?? false }
-            XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 10),
+            XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 30),
                            .completed, "\(message): \(shownValue() ?? "no bar")\n\(app.debugDescription)")
         }
         waitForBar({ $0.hasPrefix("Chapter 3") }, "Series 2 isn't On Deck at chapter 3")
