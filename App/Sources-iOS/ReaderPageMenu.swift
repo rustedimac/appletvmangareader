@@ -79,11 +79,6 @@ private struct ReaderPageMenu: ViewModifier {
                 .onChanged { value in
                     if touch == nil {
                         touch = value.startLocation
-                        // A touch off the PDF pick drops it, and does nothing else.
-                        if pdf.picked != nil {
-                            pdf.clear()
-                            session.holdConsumesRelease = true
-                        }
                         pressBegan(at: value.startLocation)
                     } else if let press, press.owns {
                         dragSelection(press, to: value.location)

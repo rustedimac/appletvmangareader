@@ -1,4 +1,5 @@
 import PDFKit
+import os
 import SwiftUI
 import UIKit
 import MangaCore
@@ -180,6 +181,13 @@ struct PDFSelectionOverlay: View {
                             .accessibilityHidden(true)
                     }
                     if !selection.isSelecting {
+                        // A touch anywhere off the menu drops the pick as it
+                        // lands and does nothing else (no page turn, no bars);
+                        // held on a word, it picks again (`PDFTextHoldLayer`).
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in selection.clear() })
+                            .accessibilityHidden(true)
                         menu(picked.text)
                             .fixedSize()
                             .position(menuCenter(picked.bounds.offsetBy(dx: -origin.x, dy: -origin.y), size: geo.size))
@@ -249,15 +257,21 @@ struct PDFTextHoldLayer: UIViewRepresentable {
     let canHold: Bool
     let spot: (CGPoint) -> LookupSession.Spot?
 
+    static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
+
     func makeUIView(context: Context) -> BookTextHold { BookTextHold() }
 
     func updateUIView(_ view: BookTextHold, context: Context) {
         let session = session, selection = selection, canHold = canHold, spot = spot
         view.canStart = { [weak view] point in
-            guard let view, canHold, let at = spot(view.convert(point, to: nil)) else { return false }
-            return selection.word(at: at, in: session) != nil
+            let window = view.map { $0.convert(point, to: nil) } ?? point
+            let at = spot(window)
+            let found = at.flatMap { selection.word(at: $0, in: session) }
+            Self.log.debug("pdf hold: start? canHold \(canHold), window \(Double(window.x)), \(Double(window.y)), spot \(at.map { "\($0.x), \($0.y)" } ?? "none", privacy: .public), word \(found?.word.string ?? "none", privacy: .public)")
+            return canHold && found != nil
         }
         view.onPress = { [weak view] point, extend in
+            Self.log.debug("pdf hold: press extend \(extend)")
             guard let view, let at = spot(view.convert(point, to: nil)) else { return }
             if extend {
                 selection.extend(to: at)
