@@ -180,7 +180,7 @@ final class DesignLayoutUITests: XCTestCase {
         XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10))
         audit(app, "welcome")
         checkTitleBesideForm(app, "welcome",
-                             first: app.element("welcome.collection.comics"), last: app.element("welcome.restore"))
+                             first: app.element("welcome.start"), last: app.element("welcome.restore"))
     }
 
     func testServerEditorTitleNeverOverlapsRows() {
