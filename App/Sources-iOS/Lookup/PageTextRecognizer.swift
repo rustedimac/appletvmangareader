@@ -148,7 +148,7 @@ actor PageTextRecognizer {
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: size))
             ("日本語" as NSString).draw(at: CGPoint(x: 20, y: 14), withAttributes: [
-                .font: UIFont.systemFont(ofSize: 44, weight: .bold), .foregroundColor: UIColor.black,
+                .font: UIFont.systemFont(ofSize: 44, weight: .bold), .foregroundColor: UIColor.black, // font-ok: a test image for text recognition, never shown
             ])
         }
         return image.cgImage

@@ -19,14 +19,14 @@ struct StatsShareCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
             Text(span)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(ShareCard.ivory.opacity(0.72))
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(headline.value)
-                    .font(.largeTitle.weight(.semibold).monospacedDigit())
+                    .font(AppFont.numbers(.largeTitle, weight: .semibold))
                     .foregroundStyle(ShareCard.ivory)
                 Text(headline.label)
-                    .font(.title3)
+                    .font(AppFont.ui(.title3))
                     .foregroundStyle(ShareCard.ivory.opacity(0.78))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,10 +44,10 @@ struct StatsShareCard: View {
                         ForEach(numbers[start..<min(start + 2, numbers.count)], id: \.self) { number in
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(number.value)
-                                    .font(.title2.weight(.semibold).monospacedDigit())
+                                    .font(AppFont.numbers(.title2, weight: .semibold))
                                     .foregroundStyle(ShareCard.ivory)
                                 Text(number.label)
-                                    .font(.caption)
+                                    .font(AppFont.ui(.caption))
                                     .foregroundStyle(ShareCard.ivory.opacity(0.72))
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

@@ -113,7 +113,7 @@ struct CameraLookupView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text("Look Up a Printed Page")
-                .font(.title3.weight(.semibold))
+                .font(AppFont.ui(.title3, weight: .semibold))
             Text("Take a photo of a page with Japanese text, then tap a speech bubble to look up its words. The photo stays on this device and isn\u{2019}t saved.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -159,7 +159,7 @@ struct CameraLookupView: View {
             Button { showsPicker = true } label: { Label("Choose Photo", panelImage: "photo.on.rectangle") }
         } label: {
             Image(panelName: "camera")
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
@@ -174,7 +174,7 @@ struct CameraLookupView: View {
     private var noteLine: some View {
         if let note, photo != nil || note == .photoFailed, lookup?.isPanelPresented != true {
             Text(Self.text(note))
-                .font(.subheadline)
+                .font(AppFont.ui(.subheadline))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Space.l)
                 .padding(.vertical, Space.s)

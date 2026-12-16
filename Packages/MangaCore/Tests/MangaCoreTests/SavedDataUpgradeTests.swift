@@ -256,9 +256,13 @@ enum SavedFormats {
         // the server says a series reads in). Built on the stats-preferences
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-15-server-reading-style",
+        // Adds `wordsPerMinute`, `seriesWordsPerMinute` and
+        // `timesWordLength` to book settings (Word by Word). Built on the
+        // server-reading-style fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-word-by-word",
         // Dim Pictures on Dark is off by default and saved as
         // `dimsPicturesOnDark` (the old `dimsPictures` is ignored). Built on
-        // the server-reading-style fixture, so the newest covers everything.
+        // the word-by-word fixture, so the newest covers everything.
         "appstate-v1-2026-12-15-book-dim-off",
         // Adds a book bookmark (`bookOffset`, `excerpt`: a place in a book's
         // text). Built on the book-dim-off fixture, so the newest covers
