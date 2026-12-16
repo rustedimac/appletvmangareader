@@ -55,11 +55,11 @@ final class BookVoiceOverUITests: XCTestCase {
                 XCTAssertTrue(element("book.block.0").waitForExistence(slow: 10), "No text after turning to \(orientation.rawValue)")
                 XCTAssertTrue(element("book.bar").waitForExistence(slow: 5), "The bars aren't up")
                 try audit("page, \(appearance), \(orientation.rawValue)")
-                let options = element("reader.chrome.options")
-                options.tap()
+                element("reader.chrome.options").tap()
                 XCTAssertTrue(element("book.menu").waitForExistence(slow: 5), "Reader Options didn't open")
                 try audit("options, \(appearance), \(orientation.rawValue)")
-                options.tap()
+                // A tap outside closes the sheet (iPhone) or popover (iPad).
+                app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
                 XCTAssertTrue(element("book.menu").waitForNonExistence(timeout: 5 * ciSlow), "Reader Options didn't close")
             }
             XCUIDevice.shared.orientation = .portrait
@@ -74,15 +74,21 @@ final class BookVoiceOverUITests: XCTestCase {
     /// the rotor, not by size. The reader bars stop growing at xxLarge so
     /// two lines fit the 44 pt row, and show the Large Content Viewer
     /// instead (ReaderTouch.swift, ReaderBarMetrics.largestGlyphSize).
+    /// Every issue is collected, so one run lists them all.
     private func audit(_ name: String) throws {
         // Every piece of the capped title block, named or not.
         let titleBlock = element("reader.chrome.title").frame.insetBy(dx: -2, dy: -2)
+        // The options' series and chapter lines end in "…" on purpose; a
+        // long press shows them whole (docs/DESIGN_GUIDE.md, "Cut-off text").
+        let menuHeader = element("book.menu.header")
+        let header = menuHeader.exists ? menuHeader.frame.insetBy(dx: -2, dy: -2) : .null
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion,
                                                 .textClipped, .dynamicType]) { issue in
             let id = issue.element?.identifier ?? ""
             let known = (issue.auditType == .hitRegion && id.hasPrefix("book.link."))
                 || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")
                                                          || issue.element.map { titleBlock.contains($0.frame) } == true))
+                || (issue.auditType == .textClipped && issue.element.map { !header.isNull && header.contains($0.frame) } == true)
             if !known {
                 self.auditIssues.append("\(name): \(issue.auditType) \(id) '\(issue.element?.label ?? "")' \(issue.compactDescription)")
             }

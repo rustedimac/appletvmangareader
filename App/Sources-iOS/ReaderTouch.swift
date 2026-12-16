@@ -358,6 +358,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .background {
                     Color.clear
                         .accessibilityElement()
+                        .accessibilityLabel("Reader Options")
                         .accessibilityIdentifier("reader.options.panel")
                 }
                 // No Done button (John, 2026-11-28): drag the sheet down

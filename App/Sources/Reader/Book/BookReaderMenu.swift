@@ -146,6 +146,8 @@ struct BookReaderMenu: View {
                 .fullTextWraps(1)
         }
         .fullTextMenu(session.series.title, session.manifest?.title ?? session.chapter.title)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("book.menu.header")
     }
 
     /// Text size keeps its stepper; every other setting is one row (name
@@ -214,6 +216,9 @@ struct BookReaderMenu: View {
             }
             .padding(.vertical, 20)
             .padding(.bottom, 40)
+            // A long name or value ("Dim Pictures on Dark", "Default:
+            // Left to Right") shrinks a little before it would be cut.
+            .minimumScaleFactor(0.8)
         }
     }
 
