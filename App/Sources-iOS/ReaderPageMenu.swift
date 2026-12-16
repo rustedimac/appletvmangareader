@@ -136,8 +136,14 @@ private struct ReaderPageMenu: ViewModifier {
             .onChange(of: session.currentPage) { pdf.clear() }
             .onChange(of: session.chapter.id) { pdf.clear() }
             // The pick sits at fixed screen places: anything that moves the page drops it.
-            .onChange(of: session.isZoomed) { pdf.clear() }
-            .onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in pdf.clear() }
+            .onChange(of: session.isZoomed) {
+                Self.log.debug("pdf pick: dropped, zoom changed")
+                pdf.clear()
+            }
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { size in
+                Self.log.debug("pdf pick: dropped, size \(Double(size.width))x\(Double(size.height))")
+                pdf.clear()
+            }
     }
 
     /// While ink is being drawn, the page's own gestures stay out of the way.
@@ -155,9 +161,13 @@ private struct ReaderPageMenu: ViewModifier {
     /// and if the finger stays, Look Up opens on it. Look Up off: nothing
     /// happens here.
     private func pressBegan(at point: CGPoint) {
-        if session.chapter.format == .pdf, canHold, let spot = lookupSpot(at: point) {
-            pdfPressBegan(spot)
-            return
+        if session.chapter.format == .pdf {
+            let spot = canHold ? lookupSpot(at: point) : nil
+            Self.log.debug("pdf hold: canHold \(canHold), spot \(spot.map { "\($0.x), \($0.y)" } ?? "none", privacy: .public) at \(Double(point.x)), \(Double(point.y))")
+            if let spot {
+                pdfPressBegan(spot)
+                return
+            }
         }
         guard session.settings.lookUp, canHold else {
             Self.log.debug("hold: Look Up off or no hold here (lookUp \(session.settings.lookUp), canHold \(canHold))")
@@ -182,6 +192,7 @@ private struct ReaderPageMenu: ViewModifier {
         press = current
         holdTask = Task { @MainActor in
             let found = await pdf.find(at: spot, in: session)
+            Self.log.debug("pdf hold: found \(String(describing: found), privacy: .public), cancelled \(Task.isCancelled)")
             guard !Task.isCancelled else { return }
             if case .word(let word, let page, let point) = found {
                 current.reading = false
@@ -193,6 +204,7 @@ private struct ReaderPageMenu: ViewModifier {
                 session.lookup.holdTouch()
                 session.holdConsumesRelease = true
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                Self.log.debug("pdf hold: picked after \(Int(current.elapsed * 1000)) ms")
                 pdf.begin(word, page: page, point: point, spot: spot)
                 return
             }
@@ -266,6 +278,7 @@ private struct ReaderPageMenu: ViewModifier {
 
     /// The finger moved or lifted: the read stops and Look Up doesn't open.
     private func cancelPress() {
+        if let press { Self.log.debug("hold: cancelled after \(Int(press.elapsed * 1000)) ms") }
         holdTask?.cancel()
         holdTask = nil
         press = nil
