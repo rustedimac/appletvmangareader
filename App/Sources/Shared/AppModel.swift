@@ -527,6 +527,9 @@ final class AppModel {
         } else {
             update { $0.removeServer(server.id) }
         }
+        // Books' books are the app's own copies: they go with it, as its
+        // Remove confirmation says. The next book opened adds it back.
+        if BooksLibrary.isBooks(server) { try? BooksStore().removeAll() }
         forgetDeviceData(server: server.id)
         resetClients()
     }

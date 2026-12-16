@@ -212,6 +212,8 @@ final class DownloadManager {
     /// Queues chapters of a series for the active profile and saves the
     /// series page so it opens offline.
     func download(_ chapters: [Chapter], of detail: SeriesDetail) {
+        // A book in Books is already a file on the device.
+        guard !BooksLibrary.isBooks(detail.summary.ref.serverID) else { return }
         // Books only where the server hands them out as files.
         let offersBooks = model?.offersBookFiles(detail.summary.ref) ?? false
         let chapters = chapters.filter { !($0.format?.isText ?? false) || offersBooks }
@@ -349,6 +351,8 @@ final class DownloadManager {
     /// the rest go (`LookAheadCache.plan`). Saves the series page so it opens
     /// offline with these chapters.
     func applyLookAheadCache(_ plan: LookAheadCache.Plan, of detail: SeriesDetail) {
+        // Books are files on the device already: nothing to cache ahead.
+        guard !BooksLibrary.isBooks(detail.summary.ref.serverID) else { return }
         let offersBooks = model?.offersBookFiles(detail.summary.ref) ?? false
         let chapters = plan.toCache.filter { !($0.format?.isText ?? false) || offersBooks }
         guard canDownload, let owner, !(chapters.isEmpty && plan.toDrop.isEmpty) else { return }
