@@ -174,7 +174,7 @@ final class BookReaderSession {
     @ObservationIgnored private var usesWeb: Bool?
     @ObservationIgnored private var webLoads: [Int: Task<WebLoad, Never>] = [:]
     @ObservationIgnored private var webRelayout: Task<Void, Never>?
-    @ObservationIgnored private var webShowToken = 0
+    @ObservationIgnored var webShowToken = 0
     /// Read Aloud's latest sentence, and the section its mark is in.
     @ObservationIgnored var readAloudToken = 0
     @ObservationIgnored var readAloudSection: Int?
@@ -193,6 +193,10 @@ final class BookReaderSession {
     /// The characters on the page in view (`BookWebSection.textRange`), for
     /// bookmarks; nil until measured, and on pages that aren't web pages.
     private(set) var webPageRange: Range<Int>?
+    /// The highlights on the page in view, where their lines are.
+    var webHighlightBoxes: [BookHighlightBoxes] = []
+    /// The highlight whose card (colour, note) is open.
+    var openHighlightID: UUID?
     /// A web address a tapped link goes to, waiting for a yes.
     var webLink: URL?
     /// Text picked by a hold (`BookTextSelection`), with the Copy menu.
@@ -515,6 +519,7 @@ final class BookReaderSession {
         linkReturn = nil
         #if os(iOS)
         resetWeb()
+        openHighlightID = nil
         #endif
         self.chapter = chapter
         loadState = .loading
@@ -1186,6 +1191,7 @@ extension BookReaderSession {
         switch result {
         case .section(let web):
             usesWeb = true
+            web.paint(chapterHighlights.filter { $0.section == index })
             noteScript(ofText: web.sampleText)
             if layouts[index] == nil {
                 // Laid out for an older size or settings while it loaded.
@@ -1285,6 +1291,7 @@ extension BookReaderSession {
         webPictures = []
         webLinks = []
         webPageRange = nil
+        webHighlightBoxes = []
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
@@ -1294,6 +1301,7 @@ extension BookReaderSession {
             self.webPictures = web.pictures
             self.webLinks = web.links
             BookOpenTiming.shown(engine: "webkit")
+            self.measureHighlights()
             let range = await web.textRange(page: page)
             guard token == self.webShowToken else { return }
             self.webPageRange = range

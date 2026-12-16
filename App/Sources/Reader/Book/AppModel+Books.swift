@@ -26,4 +26,25 @@ extension AppModel {
         let profile = activeProfile.id
         update { $0.setBookSettings(settings, profile: profile) }
     }
+
+    // MARK: Highlights
+
+    func bookHighlights(for ref: SeriesRef, chapterID: String) -> [BookHighlight] {
+        state.bookHighlights(for: ref, chapterID: chapterID, profile: activeProfile.id)
+    }
+
+    /// Adds a highlight, or saves a new colour or note on one.
+    func setBookHighlight(_ highlight: BookHighlight) {
+        let profile = activeProfile.id
+        update { $0.setBookHighlight(highlight, profile: profile) }
+    }
+
+    /// Removes a highlight (its note goes with it), with Undo.
+    func removeBookHighlight(_ highlight: BookHighlight) {
+        let profile = activeProfile.id
+        update { $0.removeBookHighlight(highlight.id, profile: profile) }
+        offerUndo("Removed the highlight") { [weak self] in
+            self?.update { $0.setBookHighlight(highlight, profile: profile) }
+        }
+    }
 }

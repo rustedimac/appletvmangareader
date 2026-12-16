@@ -268,6 +268,10 @@ enum SavedFormats {
         // text). Built on the book-dim-off fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-15-book-bookmarks",
+        // Adds a profile's `bookHighlights` (a passage marked in a book, with
+        // its colour and note). Built on the book-bookmarks fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-15-book-highlights",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -284,6 +288,11 @@ enum SavedFormats {
         "profileData.*.bookmarks[].series", "profileData.*.bookmarks[].series.ref",
         "profileData.*.bookmarks[].series.ref.serverID", "profileData.*.bookmarks[].series.ref.seriesID",
         "profileData.*.bookmarks[].chapterID", "profileData.*.bookmarks[].page",
+        "profileData.*.bookHighlights[].id", "profileData.*.bookHighlights[].series",
+        "profileData.*.bookHighlights[].series.ref", "profileData.*.bookHighlights[].series.ref.serverID",
+        "profileData.*.bookHighlights[].series.ref.seriesID", "profileData.*.bookHighlights[].chapterID",
+        "profileData.*.bookHighlights[].section", "profileData.*.bookHighlights[].start",
+        "profileData.*.bookHighlights[].end",
         "profileData.*.browse.caughtUp[].series", "profileData.*.browse.caughtUp[].series.ref",
         "profileData.*.browse.caughtUp[].series.ref.serverID", "profileData.*.browse.caughtUp[].series.ref.seriesID",
         "profileData.*.progress.*.series.ref", "profileData.*.progress.*.series.ref.serverID",
