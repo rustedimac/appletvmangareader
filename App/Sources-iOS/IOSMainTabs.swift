@@ -192,11 +192,11 @@ struct IOSMainTabs: View {
     }
 
     private var tabs: some View {
-        // A tap on the open tab's own button counts as a reselect here too
-        // (Collection goes back to Favorites on it); the system's pop and
-        // scroll to the top still happen.
+        // A tap on Collection's own button while it's open goes back to
+        // Favorites; other tabs leave the reselect to the system's own pop
+        // and scroll to the top.
         TabView(selection: Binding(get: { tab }, set: { new in
-            if new == tab { navigationReset?.reselect(new) }
+            if new == tab, new == CollectionSection.tab { navigationReset?.reselect(new) }
             tab = new
         })) {
             Tab(value: "home") {
