@@ -173,7 +173,7 @@ struct TagChipStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .lineLimit(1) // full-text: opens results headed with the whole tag
                 .foregroundStyle(isFocused ? Color.black : Color.primary)
                 .padding(.horizontal, Space.m)

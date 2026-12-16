@@ -222,7 +222,7 @@ series' setting, so every series opens with it. It is a reader setting
 | Part | In the target language? |
 | --- | --- |
 | Translate Sentence | Any language Apple's Translation framework translates Japanese into on the device. The first time, the system offers its language download; offline before that, the panel says so. When the device can't translate into the language at all, the panel says that instead of showing the button. |
-| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English, and **Korean** comes from the Basic Korean Dictionary (KRDict, below). Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
+| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English, **Korean** comes from the Basic Korean Dictionary (KRDict, below), and **Vietnamese, Thai, Indonesian, Mongolian and Arabic** come through KRDict's Korean words, each meaning marked "via Korean" with the Korean word. Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
 | Meanings, other languages | No open Japanese dictionary has meanings in these (Chinese, Italian, Portuguese and the rest; checked 2026-12-13). Korean words KRDict doesn't cover are handled the same way. When Apple's on-device translation from English is installed, the card translates its meanings at once, shows them first, marked "Machine translation", says there is no dictionary in that language, and folds the English meanings under **English meanings**. Before the translation model is downloaded, the card shows English with **Translate Meanings** (the system asks before downloading). |
 | Part-of-speech names, usage notes, Common word, JLPT, kanji details, Speak, Translate Sentence and the panel's other words | Translated for English, German, French, Spanish, Dutch, Swedish, Russian, Hungarian, Slovenian, Italian, Portuguese, Korean and Chinese (simplified and traditional) (`LookupText`). Other languages show these words in English. |
 | Kanji meanings (KANJIDIC2) | French, Spanish and Portuguese where KANJIDIC2 has them (about 2,000 to 2,500 kanji each, mostly school kanji), in the main dictionary file; otherwise English, with a note on the card. |
@@ -497,6 +497,39 @@ file keeps KRDict's licence (Dictionary Sources and NOTICE.md say so).
 `fetch_sources.sh` downloads KRDict's full JSON each run
 (`krdict.korean.go.kr/dicBatchDownload?seq=223`, no sign-in); if that fails
 the build goes on without Korean and the published Korean file stays.
+Each Korean meaning also carries KRDict's Korean explanation of that sense
+(`LookupSense.explanations`, JSON key `e`), shown under the meaning.
+
+**Vietnamese, Thai, Indonesian, Mongolian and Arabic** (`vie`, `tha`, `ind`,
+`mon`, `ara`) come through Korean: KRDict gives each Korean word human
+translations in these languages, so a JMdict entry matched to a Korean word
+(as above) gets that word's translations. Each sense names the Korean word
+it came through (`LookupSense.via`, key `v`), and the card shows it under
+the meaning ("via Korean 먹다"). Same files, schema and licence as the Korean
+meanings; the manifest's `via` is `kor`.
+
+### Korean dictionary (reading Korean)
+
+The same `--krdict` run also builds a Korean-to-other-languages dictionary
+(`tools/learner-dict/korean.py`). The app does not read these files yet.
+Like every dictionary here they are downloads only; none ship in the app.
+
+- `learner-ko.sqlite.gz` + `learner-ko.json`, schema `ko1`: every KRDict
+  word (lexical unit 단어), as JSON in table `entry(id, json)`: `w` word,
+  `h` homonym number, `p` part of speech, `l` level (0 초급, 1 중급,
+  2 고급), `o` origin (hanja such as 學校, or a loanword's source),
+  `r` pronunciation, `s` senses (`d` Korean definition, `x` up to two
+  examples). Table `form(text, entry)` maps the headword (without the
+  hyphen of an affix such as -었-) and KRDict's own conjugated forms
+  (먹어, 들으니, 추워) to the entry.
+- `learner-ko-<code>.sqlite.gz` + `learner-ko-<code>.json`, schema `kg1`,
+  one per KRDict language (eng, jpn, zho, fre, spa, rus, mon, vie, tha,
+  ind, ara): table `gloss(entry, json)`, a list in sense order of
+  `{"g": [meanings], "d": "explanation in that language"}` or null where
+  KRDict has none.
+
+The workflow publishes a file only above `--min-korean-entries` words
+(40,000); below that last month's files stay.
 
 ## Testing in the simulator
 

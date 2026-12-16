@@ -8,6 +8,10 @@ public struct LookupCard: Sendable, Equatable {
         public var glosses: [String]
         /// Usage notes ("usually written in kana", "colloquial").
         public var notes: [String]
+        /// The dictionary's explanation, shown under the meaning.
+        public var explanations: [String] = []
+        /// The Korean word the meaning came through, for "via Korean".
+        public var via: String?
     }
 
     public struct Pitch: Sendable, Equatable {
@@ -163,7 +167,8 @@ public extension LookupCard {
     private static func senses(_ senses: [LookupSense]) -> [Sense] {
         senses.map {
             Sense(partsOfSpeech: PartOfSpeechNames.names(for: $0.partsOfSpeech), glosses: $0.glosses,
-                  notes: PartOfSpeechNames.notes(misc: $0.misc ?? [], fields: $0.fields ?? []) + ($0.info ?? []))
+                  notes: PartOfSpeechNames.notes(misc: $0.misc ?? [], fields: $0.fields ?? []) + ($0.info ?? []),
+                  explanations: $0.explanations ?? [], via: $0.via)
         }
     }
 }
