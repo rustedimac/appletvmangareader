@@ -379,12 +379,19 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   it opens on the right screen page at any text size or orientation
   (`page(forTextOffset:)`). Lists show the page's first words
   (`excerpt`). Book bookmarks stay in the app: Kavita and Suwayomi
-  bookmark sync never sends or drops them. Apple TV's TextKit pages don't
-  take bookmarks yet.
+  bookmark sync never sends or drops them. Apple TV: a click of Up (or a
+  controller's Y) bookmarks the TextKit page on screen, a red ribbon marks
+  it and the notice says "Press Up again to remove"; the drawer's
+  Bookmarks tab lists the series' book bookmarks (first words, chapter,
+  note read-only) and opens one on its text. TextKit pages count places
+  with `BookTextIndex` (MangaCore), the same count over the parsed text
+  (readings marked `BookSectionLayout.readingKey`); list markers the parser
+  writes out can put a TV place a few characters off the web count.
 - **Keeping the place.** A new text size, setting or screen size goes back
   to the first character that was on screen before the first of those
   changes (not to the same share of the section), so turning sideways and
-  back lands on the same text; a turn or jump starts afresh.
+  back lands on the same text; a turn or jump starts afresh. Both engines
+  (WebKit and Apple TV's TextKit).
 - **VoiceOver.** `book.page` reads the text on the screen page. Each
   picture on it is its own element over the page (`book.picture.<n>`, the
   book's description or "Picture"); activating it opens the picture viewer.

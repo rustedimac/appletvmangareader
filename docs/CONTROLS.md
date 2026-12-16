@@ -162,12 +162,14 @@ the options are open. With Reduce Motion it steps every half second.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
+| Click up | Bookmark the page, or remove its bookmark; a notice says "Bookmarked · Press Up again to remove". A swipe or a controller's d-pad never bookmarks |
 | Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
 | Hold Select (page with a picture) | Zoom the page's first picture: fitted to the screen (a small one at its own size). Click: 1.5x, 2x, back. Left / right: the page's other pictures. Swipe: pan when it's bigger than the screen. Menu: back to the book |
 | Menu (Back) | Close the zoomed picture or the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
-book (its Contents entries). On iPhone and iPad the bottom bar is the
+book (its Contents entries) and Y bookmarks the page. The options'
+Bookmarks tab lists the series' book bookmarks with their first words. On iPhone and iPad the bottom bar is the
 image readers' bar with Chapters in place of Pages, plus Images: Chapters
 slides up the Contents list with Previous and Next Chapter, Images the
 book's pictures (tap one to open its page). The slider moves through the

@@ -7,11 +7,11 @@ import MangaCore
 /// text.
 ///
 /// Siri Remote (`ReaderControls.bookRemote`): left/right (click or swipe)
-/// turns the page. A click of Down (not a swipe) opens Contents on the
-/// current chapter. Holding Play/Pause opens the settings drawer, as in the
+/// turns the page. A click of Up (not a swipe) bookmarks the page; a click
+/// of Down opens Contents on the current chapter. Holding Play/Pause opens the settings drawer, as in the
 /// image readers (`ReaderRemoteCatcher`). Menu closes the drawer, or saves
 /// progress and closes the book. Game controllers: L1/R1 previous and next
-/// chapter in the book (`GamepadMapping`).
+/// chapter in the book, Y bookmarks the page (`GamepadMapping`).
 ///
 /// iPhone/iPad: the bottom bar (`BookPageBar`) is the image readers' bar
 /// with Chapters where they have Pages, and Images: Chapters slides up the
@@ -406,6 +406,9 @@ private struct BookReaderContent: View {
             })
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
+            // The bookmark ribbon and "Bookmarked" notice, as in the page reader.
+            ReaderBookmarkOverlay(isBookmarked: { session.isShowingBookmarkedPage && !session.isMenuPresented },
+                                  notice: { session.notice })
             if let zoom = session.pictureZoom {
                 BookTVPictureZoomView(session: session, zoom: zoom)
                     .transition(.opacity)
@@ -419,6 +422,7 @@ private struct BookReaderContent: View {
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
         #if os(tvOS)
         .animation(.easeInOut(duration: 0.2), value: session.pictureZoom == nil)
+        .animation(.easeInOut(duration: 0.2), value: session.notice)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { screen = $0 }
         #endif
         // A font downloaded for this book (Settings > Font): lay out again.
@@ -439,23 +443,37 @@ private struct BookReaderContent: View {
         switch direction {
         case .left: Task { await session.turn(toward: .left) }
         case .right: Task { await session.turn(toward: .right) }
+        case .up:
+            #if os(tvOS)
+            // Bookmarks the page (again removes it), as in the page reader: a
+            // press of Up on the Siri Remote, never a swipe or a d-pad.
+            guard !touchActivity.moveIsSwipe() else { return }
+            remoteOnly { session.toggleBookmark() }
+            #else
+            break
+            #endif
         case .down:
             #if os(tvOS)
             // Contents, like page thumbnails in the page reader: a press of
             // Down on the Siri Remote, never a swipe, and not a controller's
             // d-pad (which only navigates).
             guard session.loadState == .loaded, !touchActivity.moveIsSwipe() else { return }
-            if GameControllerHub.shared.hasExtendedGamepad {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-                    if !GameControllerHub.shared.dpadRecentlyActive { session.openContents() }
-                }
-            } else {
-                session.openContents()
-            }
+            remoteOnly { session.openContents() }
             #else
             break
             #endif
         default: break
+        }
+    }
+}
+
+extension BookReaderContent {
+    /// Siri Remote only: a game controller's d-pad only navigates. Its
+    /// d-pad event can arrive just after the arrow press, so wait a moment.
+    private func remoteOnly(_ action: @escaping () -> Void) {
+        guard GameControllerHub.shared.hasExtendedGamepad else { return action() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            if !GameControllerHub.shared.dpadRecentlyActive { action() }
         }
     }
 }
