@@ -79,7 +79,7 @@ final class BookVoiceOverUITests: XCTestCase {
             let id = issue.element?.identifier ?? ""
             let known = (issue.auditType == .hitRegion && id.hasPrefix("book.link."))
                 || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")
-                                                         || titleBlock.contains(issue.element?.frame ?? .null)))
+                                                         || issue.element.map { titleBlock.contains($0.frame) } == true))
             if !known { print("audit (\(name)): \(issue.auditType) \(id) '\(issue.element?.label ?? "")' \(issue.compactDescription)") }
             return known
         }
