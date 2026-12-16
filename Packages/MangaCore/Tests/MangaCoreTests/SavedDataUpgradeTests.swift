@@ -268,6 +268,10 @@ enum SavedFormats {
         // text). Built on the book-dim-off fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-15-book-bookmarks",
+        // Adds `writing` and `seriesWritings` to book settings (Book Writing:
+        // vertical Japanese on iPhone and iPad). Built on the
+        // book-bookmarks fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-book-writing",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
