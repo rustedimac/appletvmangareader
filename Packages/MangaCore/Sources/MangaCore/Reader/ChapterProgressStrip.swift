@@ -1,28 +1,23 @@
 import Foundation
 
 /// The always-on chapter progress strip in the image readers (John,
-/// 2026-12-07): a very narrow line at the bottom of the screen while the
-/// controls are hidden, with the chapter's progress (iPhone and iPad: the
-/// bare line on the bottom edge, John 2026-12-16; Apple TV: with the
-/// chapter numbers). No buttons, no plate or picture behind it,
-/// smaller than the page bar. A tap that brings up the controls hides it,
+/// 2026-12-07): while the controls are hidden, a bare line on the screen's
+/// bottom edge with the chapter's progress, no numbers, the page kept
+/// above it (John, 2026-12-16). A tap that brings up the controls hides it,
 /// and it comes back when they go: the two never show together.
 /// `ReaderSettings.showsProgressStrip` turns it on or off (on by default).
 public enum ChapterProgressStrip {
-    /// What the strip says and how far its line is filled.
+    /// Which chapter the strip is for (VoiceOver reads it) and how far its
+    /// line is filled.
     public struct Content: Equatable, Sendable {
-        /// The open chapter's number, at the strip's start ("12").
+        /// The open chapter's number ("12").
         public var current: String
-        /// The next chapter's number, at the strip's end; nil on the last
-        /// chapter, where the line simply ends.
-        public var next: String?
         /// 0...1: the last page on screen out of the chapter's pages, so
         /// the last page (or spread) fills the line.
         public var fraction: Double
 
-        public init(current: String, next: String?, fraction: Double) {
+        public init(current: String, fraction: Double) {
             self.current = current
-            self.next = next
             self.fraction = fraction
         }
     }
@@ -33,8 +28,7 @@ public enum ChapterProgressStrip {
     public static func content(chapters: [Chapter], index: Int?, lastVisiblePage: Int,
                                pageCount: Int) -> Content? {
         guard pageCount > 0, let index, chapters.indices.contains(index) else { return nil }
-        let next = index + 1 < chapters.count ? label(for: chapters[index + 1], at: index + 1) : nil
-        return Content(current: label(for: chapters[index], at: index), next: next,
+        return Content(current: label(for: chapters[index], at: index),
                        fraction: fraction(page: lastVisiblePage, count: pageCount))
     }
 

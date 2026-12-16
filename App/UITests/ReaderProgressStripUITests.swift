@@ -1,10 +1,10 @@
 import XCTest
 
 /// Apple TV's always-on chapter progress bar (`ReaderProgressStripTV`): a
-/// thin line in the page number's row with the chapter numbers, shown while
+/// bare line on the screen's bottom edge, under the page, shown while
 /// nothing else is up. What a tap shows (page number, title, hint) and the
-/// options replace it; it never takes focus, stays inside the safe area and
-/// clear of the page timer's ring. UI tests keep the page number up unless
+/// options replace it; it never takes focus, its ends sit on the side safe
+/// area and it stays clear of the page timer's ring. UI tests keep the page number up unless
 /// `-readerHUDOnTap`, so every launch here passes it. The demo reads right
 /// to left, so Left turns forward.
 final class ReaderProgressStripUITests: XCTestCase {
@@ -33,20 +33,20 @@ final class ReaderProgressStripUITests: XCTestCase {
                        "\(element) never matched \(format)", file: file, line: line)
     }
 
-    func testBarFollowsThePagesInsideTheSafeArea() {
+    func testBarFollowsThePagesOnTheBottomEdge() {
         launch()
         XCTAssertTrue(strip.waitForExistence(timeout: 10), "No progress bar:\n\(app.debugDescription)")
         XCTAssertEqual(strip.label, "Chapter 1")
         wait(strip, "value == '17 percent'")
         XCTAssertFalse(strip.hasFocus, "The bar took focus")
 
-        // 80 pt from the sides, 60 pt from the bottom (TV title-safe area).
+        // 80 pt from the sides, on the bottom edge, the page above it.
         let screen = app.windows.firstMatch.frame
         let f = strip.frame
-        XCTAssertGreaterThanOrEqual(f.minX, 80 - 1)
-        XCTAssertLessThanOrEqual(f.maxX, screen.maxX - 80 + 1)
-        XCTAssertLessThanOrEqual(f.maxY, screen.maxY - 60 + 1)
-        XCTAssertGreaterThan(f.minY, screen.maxY - 160, "The bar is not at the bottom")
+        XCTAssertEqual(f.minX, 80, accuracy: 1)
+        XCTAssertEqual(f.maxX, screen.maxX - 80, accuracy: 1)
+        XCTAssertEqual(f.maxY, screen.maxY, accuracy: 0.5, "The bar isn't on the bottom edge")
+        XCTAssertLessThanOrEqual(element("reader.paged").frame.maxY, f.minY + 0.5, "The page runs under the bar")
 
         // A turn moves it on.
         remote.press(.left)

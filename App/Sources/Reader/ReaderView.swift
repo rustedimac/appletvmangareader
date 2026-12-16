@@ -83,6 +83,13 @@ struct ReaderView: View {
         (session?.settings.background ?? model.readerSettings(for: series).background).resolved(appIsDark: appIsDark)
     }
 
+    /// The band kept under the page for the chapter progress bar.
+    #if os(tvOS)
+    private let progressStripHeight = ReaderProgressStripTV.height
+    #else
+    private let progressStripHeight = ReaderProgressStrip.height
+    #endif
+
     private var imageReader: some View {
         ZStack {
             #if os(iOS)
@@ -94,10 +101,10 @@ struct ReaderView: View {
             #endif
             if let session {
                 ReaderContent(session: session, onCancel: closeReader)
-                    #if os(iOS)
                     // The page ends above the chapter progress bar, so the
                     // bar never sits over the picture (John, 2026-12-16).
-                    .padding(.bottom, session.settings.showsProgressStrip ? ReaderProgressStrip.height : 0)
+                    .padding(.bottom, session.settings.showsProgressStrip ? progressStripHeight : 0)
+                    #if os(iOS)
                     .readerTapRegions(isEnabled: !annotations.blocksReaderGestures) { location in
                         handleTap(location, session: session)
                     }
