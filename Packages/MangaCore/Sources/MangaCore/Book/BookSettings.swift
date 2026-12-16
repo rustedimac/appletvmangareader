@@ -163,13 +163,22 @@ public struct BookSettings: Codable, Hashable, Sendable {
     /// book's declared language, or its text, decides.
     public var seriesLanguages: [String: String]
     /// Pictures a little darker on the Dark theme, so a bright
-    /// illustration doesn't glare out of a dark page (on by default).
+    /// illustration doesn't glare out of a dark page. Off by default
+    /// (John 2026-12-15: pictures looked dimmed next to the zoomed one);
+    /// saved under a new key so the old default-on value doesn't carry.
     public var dimsPictures: Bool
     /// The profile's default direction for books.
     public var direction: BookDirection
     /// A series' own direction (`seriesKey` → `BookDirection.rawValue`);
     /// none means the default above.
     public var seriesDirections: [String: String]
+    /// Word by Word's speed in words a minute (`WordByWord.speeds`).
+    public var wordsPerMinute: Int
+    /// A series' own Word by Word speed (`seriesKey` → words a minute);
+    /// none means the default above.
+    public var seriesWordsPerMinute: [String: Int]
+    /// Timing by Word Length: long words stay up longer, short ones less.
+    public var timesWordLength: Bool
     /// The profile's default writing (iPhone and iPad).
     public var writing: BookWriting
     /// A series' own writing (`seriesKey` → `BookWriting.rawValue`).
@@ -183,9 +192,11 @@ public struct BookSettings: Codable, Hashable, Sendable {
                 theme: BookTheme = .dark, columns: Int = BookSettings.automaticColumns, justified: Bool = true,
                 fonts: [String: String] = [:], textColors: [String: String] = [:],
                 seriesLanguages: [String: String] = [:], direction: BookDirection = .leftToRight,
-                seriesDirections: [String: String] = [:], dimsPictures: Bool = true,
+                seriesDirections: [String: String] = [:], dimsPictures: Bool = false,
                 automaticTheme: Bool = true, lightTheme: BookTheme = .light,
                 characterSpacing: BookTextSpacing = .normal, wordSpacing: BookTextSpacing = .normal,
+                wordsPerMinute: Int = WordByWord.defaultSpeed, seriesWordsPerMinute: [String: Int] = [:],
+                timesWordLength: Bool = true,
                 writing: BookWriting = .automatic, seriesWritings: [String: String] = [:]) {
         self.fontSize = fontSize
         self.font = font
@@ -203,6 +214,9 @@ public struct BookSettings: Codable, Hashable, Sendable {
         self.writing = writing
         self.seriesWritings = seriesWritings
         self.dimsPictures = dimsPictures
+        self.wordsPerMinute = wordsPerMinute
+        self.seriesWordsPerMinute = seriesWordsPerMinute
+        self.timesWordLength = timesWordLength
         self.automaticTheme = automaticTheme
         self.lightTheme = BookTheme.lightThemes.contains(lightTheme) ? lightTheme : .light
     }
@@ -356,6 +370,24 @@ public struct BookSettings: Codable, Hashable, Sendable {
         return s
     }
 
+    // MARK: Word by Word speed per series
+
+    /// The series' own speed, nil when it follows the default.
+    public func seriesWordsPerMinute(for series: SeriesRef) -> Int? {
+        seriesWordsPerMinute[Self.seriesKey(series)]
+    }
+
+    public func wordsPerMinute(for series: SeriesRef) -> Int {
+        seriesWordsPerMinute(for: series) ?? wordsPerMinute
+    }
+
+    /// nil resets the series to the default.
+    public func withWordsPerMinute(_ speed: Int?, for series: SeriesRef) -> BookSettings {
+        var s = self
+        s.seriesWordsPerMinute[Self.seriesKey(series)] = speed
+        return s
+    }
+
     // MARK: Writing per series
 
     /// The series' own writing, nil when it follows the default.
@@ -376,10 +408,12 @@ public struct BookSettings: Codable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case fontSize, font, lineSpacing, theme, columns, justified, fonts, textColors, seriesLanguages
-        case direction, seriesDirections, dimsPictures
+        case direction, seriesDirections
+        case dimsPictures = "dimsPicturesOnDark"
         case writing, seriesWritings
         case automaticTheme, lightTheme
         case characterSpacing, wordSpacing
+        case wordsPerMinute, seriesWordsPerMinute, timesWordLength
     }
 
     /// Missing or unknown values fall back to defaults, so adding a setting
@@ -401,6 +435,9 @@ public struct BookSettings: Codable, Hashable, Sendable {
         direction = (try? c.decodeIfPresent(BookDirection.self, forKey: .direction)) ?? d.direction
         seriesDirections = (try? c.decodeIfPresent([String: String].self, forKey: .seriesDirections)) ?? d.seriesDirections
         dimsPictures = (try? c.decodeIfPresent(Bool.self, forKey: .dimsPictures)) ?? d.dimsPictures
+        wordsPerMinute = (try? c.decodeIfPresent(Int.self, forKey: .wordsPerMinute)) ?? d.wordsPerMinute
+        seriesWordsPerMinute = (try? c.decodeIfPresent([String: Int].self, forKey: .seriesWordsPerMinute)) ?? d.seriesWordsPerMinute
+        timesWordLength = (try? c.decodeIfPresent(Bool.self, forKey: .timesWordLength)) ?? d.timesWordLength
         writing = (try? c.decodeIfPresent(BookWriting.self, forKey: .writing)) ?? d.writing
         seriesWritings = (try? c.decodeIfPresent([String: String].self, forKey: .seriesWritings)) ?? d.seriesWritings
         // Saved before Automatic: keep the theme that was picked.

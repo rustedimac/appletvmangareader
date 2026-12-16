@@ -21,15 +21,20 @@ final class ReadAloudUITests: XCTestCase {
     }
 
     /// Opens the demo book at chapter III, which is one sentence.
-    private func openLastChapter() -> XCUIElement {
+    private func openLastChapter(_ extra: [String] = []) -> XCUIElement {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
         XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
         element("book.bar.chapters").tap()
         XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
-        element("book.chapter.next").tap()
-        element("book.chapter.next").tap()
+        // One tap at a time: a tap while the last chapter loads is lost.
+        for number in ["2.", "3."] {
+            element("book.chapter.next").tap()
+            let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", number),
+                                                   object: element("book.page"))
+            XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8 * ciSlow), .completed, "Chapter \(number) didn't open")
+        }
         element("book.bar.chapters").tap()
         let speaker = element("book.bar.readAloud")
         XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
@@ -53,5 +58,52 @@ final class ReadAloudUITests: XCTestCase {
         wait(speaker, label: "Read Aloud")
         speaker.tap()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card after a pause")
+    }
+
+    /// A section with recorded narration (EPUB 3 media overlay) plays its
+    /// clips one after another and stops at the end card.
+    func testNarrationPlaysToTheEnd() {
+        let speaker = openLastChapter(["-readerBookNarration"])
+        speaker.tap()
+        wait(speaker, label: "Pause Read Aloud")
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 30), "Narration didn't reach the end card")
+    }
+
+    /// Audio on the page opens the system player.
+    func testAudioOnThePageOpensThePlayer() {
+        _ = openLastChapter(["-readerBookNarration"])
+        let audio = element("book.media.0")
+        XCTAssertTrue(audio.waitForExistence(slow: 5), "The page's audio isn't offered:\n\(app.debugDescription)")
+        audio.tap()
+        XCTAssertTrue(element("book.media.player").waitForExistence(slow: 8), "No player opened")
+    }
+
+    /// Reader Options has Voice, Speaking Rate and Highlight; with words
+    /// marked, reading still gets to the end card.
+    func testWordHighlightStillReadsToTheEnd() {
+        let speaker = openLastChapter()
+        element("reader.chrome.options").tap()
+        let row = app.buttons["book.menu.highlight"]
+        XCTAssertTrue(row.waitForExistence(slow: 5), "No Highlight row:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["book.menu.voice"].exists, "No Voice row")
+        XCTAssertTrue(app.buttons["book.menu.speechRate"].exists, "No Speaking Rate row")
+        // The rows sit at the end of the options' scroll view.
+        // A drag by window coordinates: while the popover settles, neither
+        // the rows nor the scroll view report a frame XCUI can swipe on.
+        let menu = element("book.menu")
+        for _ in 0..<4 where !row.isHittable {
+            sleep(1)
+            let box = menu.frame
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: box.midX, dy: box.maxY - 60))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -box.height / 2)))
+        }
+        row.tap()
+        app.buttons["Words"].firstMatch.tap()
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element("book.menu"))
+        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5 * ciSlow), .completed, "The options didn't close")
+        speaker.tap()
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading with words marked didn't reach the end card")
     }
 }

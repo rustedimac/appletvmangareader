@@ -13,6 +13,8 @@ struct BookWebPicture: Hashable {
     var description: String
     /// The file's own size in pixels (0 when the page doesn't know it).
     var pixelSize: CGSize
+    /// Its place among the page's pictures, links and text (VoiceOver).
+    var order = 0
 
     init?(_ info: [String: Any]) {
         func number(_ key: String) -> CGFloat { (info[key] as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0 }
@@ -22,6 +24,7 @@ struct BookWebPicture: Hashable {
         source = src.isEmpty ? nil : URL(string: src)
         description = (info["alt"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         pixelSize = CGSize(width: number("naturalWidth"), height: number("naturalHeight"))
+        order = Int(number("order"))
     }
 
     var zoomFrame: BookPictureZoom.Frame {

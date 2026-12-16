@@ -22,14 +22,14 @@ struct UndoBar: View {
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     Text(notice.text)
-                        .font(.subheadline)
+                        .font(AppFont.ui(.subheadline))
                         .lineLimit(2) // full-text: long-press menu
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("undo.text")
                         .fullTextMenu(notice.text)
                     Button("Undo") { center.undo() }
-                        .font(.subheadline.weight(.semibold))
+                        .font(AppFont.ui(.subheadline, weight: .semibold))
                         .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
                         .contentShape(Rectangle())
                         .accessibilityIdentifier("undo.button")

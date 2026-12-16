@@ -713,7 +713,7 @@ struct ShelfHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text(title)
-                .font(.headline).foregroundStyle(.secondary)
+                .font(AppFont.ui(.headline)).foregroundStyle(.secondary)
                 .accessibilityIdentifier("shelf.\(identifier)")
             #if !os(tvOS)
             if let onSeeAll {
@@ -772,7 +772,7 @@ struct SeeAllPosterTile: View {
     var body: some View {
         Button(action: action) {
             Text("See All")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .foregroundStyle(PosterPlaceholder.text)
                 .multilineTextAlignment(.center)
                 .frame(width: width, height: height)
@@ -1017,6 +1017,9 @@ struct BrowseMessage: View {
     var message: String = ""
     var systemImage: String = "books.vertical"
     var retry: (() -> Void)? = nil
+    /// Shows an Add Server button under the message (behind the parental
+    /// PIN, as in Settings), so "No servers yet" is never a dead end.
+    var offersAddServer = false
 
     var body: some View {
         VStack(spacing: Space.m) {
@@ -1033,6 +1036,16 @@ struct BrowseMessage: View {
             }
             if let retry {
                 Button("Try Again", action: retry)
+            }
+            if offersAddServer {
+                NavigationLink {
+                    PINGate(reason: "Enter the parental PIN to add a server.") {
+                        ServerEditorView(editing: nil)
+                    }
+                } label: {
+                    Label("Add Server", panelImage: "plus")
+                }
+                .accessibilityIdentifier("browse.addServer")
             }
         }
         .padding(Space.xl)

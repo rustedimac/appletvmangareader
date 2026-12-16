@@ -162,7 +162,7 @@ Suwayomi goes through the image readers; format labels don't apply.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
-    brightness on the Dark theme, on by default) and Layout (Direction, line spacing,
+    brightness on the Dark theme, off by default) and Layout (Direction, line spacing,
     Character Spacing, Word Spacing, columns, Justify).
   - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
     or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
@@ -263,11 +263,12 @@ Suwayomi goes through the image readers; format labels don't apply.
     focused. Game controllers: L1 / R1.
   - Bottom bar on iPhone and iPad (`BookPageBar`; John, 2026-12-04): the
     same bar as the image readers'. Left to right: **Chapters** (where
-    they have Pages), **Images**, the position slider, the percent read,
-    Reader Options. Chapters slides a panel up above the bar with the
-    Contents list (current chapter in the middle and marked "Now"),
-    "3 of 24" and ⏮ / ⏭, which keep the panel open; a row opens its
-    chapter and closes the panel. Images slides up a strip of the book's
+    they have Pages), **Read Aloud** (docs/READ_ALOUD.md), the position
+    slider, the percent read, Reader Options. Chapters slides a panel up
+    above the bar with the Contents list (current chapter in the middle and
+    marked "Now"), "3 of 24", Search, Images and ⏮ / ⏭, which keep the
+    panel open; a row opens its chapter and closes the panel. Images (in
+    the Chapters panel, John 2026-12-15) slides up a strip of the book's
     illustrations in reading order, the same thumbnail sizes as the Pages
     strip; a tap opens the page a picture is on. The strip fills as the
     book's sections are read (one request per section on Kavita, only
@@ -367,7 +368,8 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
     the image readers' Return to page). It goes after three page turns or
     another jump.
   - A **web or mail address** asks first: Open, Copy Link, Cancel.
-  - VoiceOver lists each link as its own element (`book.link.<n>`).
+  - VoiceOver lists each link as its own element (`book.link.<n>`), after
+    the paragraph it sits in.
   - The Apple TV and TextKit pages don't follow links.
 - **Swipe to turn** (`BookPageSwipe.swift`). A sideways swipe turns by the
   image readers' rules (`ReaderTouch.swipeTurn`): left for the next page,
@@ -388,9 +390,48 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   tap, a page turn or a new
   hold drops the pick; while a finger holds text, swipes don't turn or
   close.
-- **VoiceOver.** `book.page` reads the text on the screen page. Each
-  picture on it is its own element over the page (`book.picture.<n>`, the
-  book's description or "Picture"); activating it opens the picture viewer.
+- **Bookmarks** (`BookReaderSession` "Bookmarks"). The top bar's bookmark
+  button marks the page in view, as in the image readers. A book bookmark
+  is a place in the text: `Bookmark.page` holds the section and
+  `bookOffset` the first character on screen, counted as Read Aloud counts
+  (`BookWebSection.textRange`: spaces and furigana readings left out), so
+  it opens on the right screen page at any text size or orientation
+  (`page(forTextOffset:)`). Lists show the page's first words
+  (`excerpt`). Book bookmarks stay in the app: Kavita and Suwayomi
+  bookmark sync never sends or drops them. Apple TV: a click of Up (or a
+  controller's Y) bookmarks the TextKit page on screen, a red ribbon marks
+  it and the notice says "Press Up again to remove"; the drawer's
+  Bookmarks tab lists the series' book bookmarks (first words, chapter,
+  note read-only) and opens one on its text. TextKit pages count places
+  with `BookTextIndex` (MangaCore), the same count over the parsed text
+  (readings marked `BookSectionLayout.readingKey`); list markers the parser
+  writes out can put a TV place a few characters off the web count.
+- **Keeping the place.** A new text size, setting or screen size goes back
+  to the first character that was on screen before the first of those
+  changes (not to the same share of the section), so turning sideways and
+  back lands on the same text; a turn or jump starts afresh. Both engines
+  (WebKit and Apple TV's TextKit).
+- **VoiceOver** (`BookWebAccessibility.swift`). The web view's own
+  accessibility stays hidden (it holds the whole section in columns).
+  Instead the page script measures what's on the screen page, and
+  `book.page` lists it in the book's order:
+  - its text, one element per block (paragraph, heading, list item, cell…;
+    `book.block.<n>`, furigana left out); `h1`-`h6` and `role="heading"`
+    are headings, so the Headings rotor jumps between them;
+  - each link after the paragraph it's in (`book.link.<n>`, Links rotor);
+  - each picture (`book.picture.<n>`, the book's description or
+    "Picture"; Images rotor); activating it opens the picture viewer;
+  - audio and video, after the rest (`book.media.<n>`); activating one
+    plays it in the system player.
+  A double tap on text taps the middle of the screen, so it shows or hides
+  the bars as a tap there does. A three-finger swipe turns the page (left
+  goes on in a left-to-right book, mirrored right to left), and VoiceOver
+  says "Page 4 of 12, 35 percent". The last element on the page turns the
+  page when Read All reaches it, so Read All goes on to the chapter's end
+  card. The two-finger double tap (magic tap) starts or pauses Read Aloud;
+  while Read Aloud reads this book the page lists nothing, so VoiceOver
+  never reads over it. `book.page`'s value is "<section>.<page>" for UI
+  tests. TextKit pages and Apple TV keep one element with the page's text.
 - **Open time** is measured from the reader appearing to the first page on
   screen (`BookOpenTiming`, `-turnTimingLog`). `BookOpenSpeedUITests` opens
   a long chapter (about 200,000 characters) three times and fails if the

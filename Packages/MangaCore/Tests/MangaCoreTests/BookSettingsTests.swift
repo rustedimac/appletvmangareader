@@ -305,13 +305,18 @@ final class BookTypographyTests: XCTestCase {
 
     func testPicturesDimOnlyOnDark() throws {
         var s = BookSettings()
+        XCTAssertEqual(s.pictureBrightness, 1)
+        s.dimsPictures = true
         XCTAssertEqual(s.pictureBrightness, 0.8)
         s.theme = .sepia
         XCTAssertEqual(s.pictureBrightness, 1)
         s.theme = .dark
         s.dimsPictures = false
         XCTAssertEqual(s.pictureBrightness, 1)
-        XCTAssertTrue(try JSONDecoder().decode(BookSettings.self, from: Data("{}".utf8)).dimsPictures)
+        XCTAssertFalse(try JSONDecoder().decode(BookSettings.self, from: Data("{}".utf8)).dimsPictures)
+        // The old default-on value is left behind; a pick under the new key stays.
+        XCTAssertFalse(try JSONDecoder().decode(BookSettings.self, from: Data(#"{"dimsPictures":true}"#.utf8)).dimsPictures)
+        XCTAssertTrue(try JSONDecoder().decode(BookSettings.self, from: Data(#"{"dimsPicturesOnDark":true}"#.utf8)).dimsPictures)
     }
 
     func testBookTimeLeftCountsUnlaidSectionsAsTheAverage() {

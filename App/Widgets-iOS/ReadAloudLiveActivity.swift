@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
 @main
@@ -28,6 +29,17 @@ struct ReadAloudLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Titles(context: context)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    if let data = context.state.cover, let image = UIImage(data: data) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 36, height: 52)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .padding(.trailing, 4)
+                            .accessibilityHidden(true)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Transport(isPlaying: context.state.isPlaying, size: 44)

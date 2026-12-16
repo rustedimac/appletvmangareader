@@ -1,6 +1,6 @@
 import XCTest
 
-/// BOK-26: vertical Japanese writing on iPhone and iPad. The demo's
+/// BOK-33: vertical Japanese writing on iPhone and iPad. The demo's
 /// Japanese opening (Aozora Bunko, with its ruby) says `vertical-rl` and
 /// declares no page direction, as a Kavita book does: Book Writing's
 /// Automatic sets it vertically and the pages turn right to left.

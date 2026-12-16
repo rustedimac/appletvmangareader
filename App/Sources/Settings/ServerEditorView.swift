@@ -499,6 +499,7 @@ struct ServerEditorView: View {
             SettingsHeader("Folder")
         } footer: {
             Text(folderFooter)
+                .font(TextStyle.fineDetail)
                 .accessibilityIdentifier("serverEditor.folderFooter")
         }
         .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { result in

@@ -22,16 +22,24 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
     /// when there is none. App-only: servers only store the page or chapter,
     /// so syncing with a server keeps the local note.
     public var note: String
+    /// A book bookmark's place: `page` is the section, and this the first
+    /// character on screen, counted in the section's text without spaces
+    /// or furigana readings (the count Read Aloud uses). Text, not screen
+    /// pages, so the bookmark lands right at any text size or orientation.
+    /// Book bookmarks stay in the app (no server stores them).
+    public var bookOffset: Int?
+    /// The first words on the bookmarked book page, for lists.
+    public var excerpt: String
 
-    public var id: String { Bookmark.id(series: series.ref, chapterID: chapterID, page: page) }
+    public var id: String { Bookmark.id(series: series.ref, chapterID: chapterID, page: page, bookOffset: bookOffset) }
 
-    public static func id(series: SeriesRef, chapterID: String, page: Int) -> String {
-        "\(series.storageKey)|\(chapterID)|\(page)"
+    public static func id(series: SeriesRef, chapterID: String, page: Int, bookOffset: Int? = nil) -> String {
+        "\(series.storageKey)|\(chapterID)|\(page)" + (bookOffset.map { "|t\($0)" } ?? "")
     }
 
     public init(series: SeriesSummary, chapterID: String, volumeID: String? = nil, chapterTitle: String,
                 chapterNumber: Double? = nil, page: Int, createdAt: Date = Date(), needsUpload: Bool = true,
-                note: String = "") {
+                note: String = "", bookOffset: Int? = nil, excerpt: String = "") {
         self.series = series
         self.chapterID = chapterID
         self.volumeID = volumeID
@@ -41,6 +49,8 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
         self.createdAt = createdAt
         self.needsUpload = needsUpload
         self.note = note
+        self.bookOffset = bookOffset
+        self.excerpt = excerpt
     }
 
     public init(series: SeriesSummary, chapter: Chapter, page: Int, createdAt: Date = Date()) {
@@ -48,11 +58,15 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
                   chapterNumber: chapter.number, page: page, createdAt: createdAt)
     }
 
-    /// One-based page for display.
-    public var pageLabel: String { "Page \(page + 1)" }
+    /// One-based page for display; a book bookmark shows its first words.
+    public var pageLabel: String {
+        guard bookOffset != nil else { return "Page \(page + 1)" }
+        return excerpt.isEmpty ? "Bookmark" : "“\(excerpt)…”"
+    }
 
     private enum CodingKeys: String, CodingKey {
         case series, chapterID, volumeID, chapterTitle, chapterNumber, page, createdAt, needsUpload, note
+        case bookOffset, excerpt
     }
 
     public init(from decoder: Decoder) throws {
@@ -66,6 +80,8 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         needsUpload = c.tolerant(.needsUpload, default: false)
         note = c.tolerant(.note, default: "")
+        bookOffset = c.tolerant(.bookOffset)
+        excerpt = c.tolerant(.excerpt, default: "")
     }
 
     // Skip empty fields to keep AppState small.
@@ -80,6 +96,8 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
         try c.encode(createdAt, forKey: .createdAt)
         if needsUpload { try c.encode(true, forKey: .needsUpload) }
         if !note.isEmpty { try c.encode(note, forKey: .note) }
+        try c.encodeIfPresent(bookOffset, forKey: .bookOffset)
+        if !excerpt.isEmpty { try c.encode(excerpt, forKey: .excerpt) }
     }
 
     /// Whether the bookmark matches a search: every word of `query` is found
@@ -194,7 +212,8 @@ public enum BookmarkSync {
                 }
             }
         }
-        for b in local where b.needsUpload && seen.insert(b.id).inserted { result.append(b) }
+        // Book bookmarks never go to a server, so it can't have dropped them.
+        for b in local where (b.needsUpload || b.bookOffset != nil) && seen.insert(b.id).inserted { result.append(b) }
         return result
     }
 
@@ -202,6 +221,7 @@ public enum BookmarkSync {
     /// server only drops the chapter's bookmark once no page in it is left.
     public static func shouldSendRemoval(of removed: Bookmark, remaining: [Bookmark],
                                          granularity: BookmarkGranularity) -> Bool {
+        guard removed.bookOffset == nil else { return false }
         switch granularity {
         case .page: return true
         case .chapter:
@@ -213,6 +233,7 @@ public enum BookmarkSync {
     /// chapter bookmarked when another confirmed page in it is.
     public static func shouldSendAddition(of added: Bookmark, existing: [Bookmark],
                                           granularity: BookmarkGranularity) -> Bool {
+        guard added.bookOffset == nil else { return false }
         switch granularity {
         case .page: return true
         case .chapter:
@@ -241,7 +262,8 @@ public extension AppState {
                 case (_?, nil): return true
                 default:
                     if a.chapterID != b.chapterID { return a.createdAt < b.createdAt }
-                    return a.page < b.page
+                    if a.page != b.page { return a.page < b.page }
+                    return (a.bookOffset ?? 0) < (b.bookOffset ?? 0)
                 }
             }
     }
