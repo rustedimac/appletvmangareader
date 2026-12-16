@@ -95,6 +95,9 @@ struct ReaderView: View {
             if let session {
                 ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
+                    // The page ends above the chapter progress bar, so the
+                    // bar never sits over the picture (John, 2026-12-16).
+                    .padding(.bottom, session.settings.showsProgressStrip ? ReaderProgressStrip.height : 0)
                     .readerTapRegions(isEnabled: !annotations.blocksReaderGestures) { location in
                         handleTap(location, session: session)
                     }
@@ -168,8 +171,7 @@ struct ReaderView: View {
                 // the page is hidden for tracing (a clean screenshot). Its
                 // own view, as the ribbon above, since it reads the pages
                 // on screen.
-                ReaderAnnotationsToggleLayer(session: session, annotations: annotations,
-                                             clearsProgressStrip: showsProgressStrip(session))
+                ReaderAnnotationsToggleLayer(session: session, annotations: annotations)
                     .zIndex(9)
             }
             if annotations.showsDemo {
@@ -905,12 +907,10 @@ private struct ReaderBookmarkRibbonLayer: View {
 private struct ReaderAnnotationsToggleLayer: View {
     let session: ReaderSession
     let annotations: ReaderAnnotations
-    /// The chapter progress bar is showing: the button keeps above it.
-    var clearsProgressStrip = false
 
     var body: some View {
         if !session.isMenuPresented, annotations.hasAnyInk(on: session.visiblePages) {
-            ReaderAnnotationsToggle(annotations: annotations, clearsProgressStrip: clearsProgressStrip)
+            ReaderAnnotationsToggle(annotations: annotations)
                 .transition(.opacity)
         }
     }
