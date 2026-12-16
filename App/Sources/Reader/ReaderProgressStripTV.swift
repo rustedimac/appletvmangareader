@@ -4,7 +4,7 @@ import MangaCore
 
 /// Apple TV's always-on chapter progress bar (MangaCore
 /// `ChapterProgressStrip`; iPhone and iPad have `ReaderProgressStrip`): a
-/// bare line on the screen's very bottom edge with the chapter's progress,
+/// bare line just above the screen's bottom edge with the chapter's progress,
 /// and nothing else (John, 2026-12-16: no numbers, bar only). The reader
 /// keeps the page above it (`ReaderView`) and the line sits on a band of
 /// the page background (`ReaderProgressLine`), so no picture shows under it.
@@ -12,7 +12,9 @@ import MangaCore
 /// touch surface shows (the page number, title, clock and hint), so the two
 /// never show together. No focus: the remote never lands on it.
 ///
-/// Its ends sit on the 80 pt side safe area, the page number row's sides.
+/// Its ends sit on the 80 pt side safe area, the page number row's sides,
+/// and it stands `lift` above the edge, so a TV that crops its edges
+/// (overscan, no Just Scan) still shows it (John, 2026-12-16).
 /// Right-to-left manga runs right to left.
 struct ReaderProgressStripTV: View {
     let session: ReaderSession
@@ -20,6 +22,10 @@ struct ReaderProgressStripTV: View {
 
     /// The line, and the band the reader keeps for it under the page.
     static let height: CGFloat = 6
+    /// Above the bottom edge: about 3% of a 1080 pt screen.
+    static let lift: CGFloat = 32
+    /// The page-background band under the page: the line and the lift.
+    static let band: CGFloat = lift + height
 
     /// On in the settings, and nothing else up: not the page number and
     /// what comes with it (a tap, a held flip; always under UI tests unless
@@ -40,9 +46,10 @@ struct ReaderProgressStripTV: View {
                                                           lastVisiblePage: session.visiblePages.max() ?? session.currentPage,
                                                           pageCount: session.pageCount) {
                 ZStack {
-                    ReaderProgressLine.band(session, height: Self.height, appIsDark: appIsDark)
+                    ReaderProgressLine.band(session, height: Self.band, appIsDark: appIsDark)
                     ReaderProgressLine(session: session, content: content, height: Self.height)
                         .padding(.horizontal, Layout.safeSide)
+                        .padding(.bottom, Self.lift)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
                 .transition(.opacity)

@@ -85,7 +85,7 @@ struct ReaderView: View {
 
     /// The band kept under the page for the chapter progress bar.
     #if os(tvOS)
-    private let progressStripHeight = ReaderProgressStripTV.height
+    private let progressStripHeight = ReaderProgressStripTV.band
     #else
     private let progressStripHeight = ReaderProgressStrip.height
     #endif

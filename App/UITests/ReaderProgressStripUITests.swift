@@ -1,7 +1,7 @@
 import XCTest
 
 /// Apple TV's always-on chapter progress bar (`ReaderProgressStripTV`): a
-/// bare line on the screen's bottom edge, under the page, shown while
+/// bare line just above the screen's bottom edge, under the page, shown while
 /// nothing else is up. What a tap shows (page number, title, hint) and the
 /// options replace it; it never takes focus, its ends sit on the side safe
 /// area and it stays clear of the page timer's ring. UI tests keep the page number up unless
@@ -40,12 +40,12 @@ final class ReaderProgressStripUITests: XCTestCase {
         wait(strip, "value == '17 percent'")
         XCTAssertFalse(strip.hasFocus, "The bar took focus")
 
-        // 80 pt from the sides, on the bottom edge, the page above it.
+        // 80 pt from the sides, 32 pt above the bottom edge (overscan), the page above it.
         let screen = app.windows.firstMatch.frame
         let f = strip.frame
         XCTAssertEqual(f.minX, 80, accuracy: 1)
         XCTAssertEqual(f.maxX, screen.maxX - 80, accuracy: 1)
-        XCTAssertEqual(f.maxY, screen.maxY, accuracy: 0.5, "The bar isn't on the bottom edge")
+        XCTAssertEqual(f.maxY, screen.maxY - 32, accuracy: 0.5, "The bar isn't 32 pt above the bottom edge")
         XCTAssertLessThanOrEqual(element("reader.paged").frame.maxY, f.minY + 0.5, "The page runs under the bar")
 
         // A turn moves it on.
