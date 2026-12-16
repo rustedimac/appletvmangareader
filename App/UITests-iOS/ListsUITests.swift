@@ -295,6 +295,44 @@ final class ListsUITests: XCTestCase {
         add(shot)
     }
 
+    /// John 2026-12-15: the series the list opens was already On Deck at
+    /// a later chapter; closing on the first page left the old chapter on
+    /// the bar. Series 2 starts On Deck at chapter 3 (`-demoOnDeck 2`);
+    /// Start Reading opens it at its first unread chapter (chapter 1).
+    func testClosingOnTheFirstPageMovesTheSameSeriesOnDeck() {
+        app.terminate()
+        app.launchArguments += ["-demoOnDeck", "2"]
+        app.launch()
+        let bars = app.descendants(matching: .any).matching(identifier: "onDeck.open")
+        func shownValue() -> String? {
+            bars.allElementsBoundByIndex.first { $0.exists && $0.isHittable }?.value as? String
+        }
+        func waitForBar(_ check: @escaping (String) -> Bool, _ message: String) {
+            let shown = NSPredicate { _, _ in shownValue().map(check) ?? false }
+            XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 10),
+                           .completed, "\(message): \(shownValue() ?? "no bar")\n\(app.debugDescription)")
+        }
+        waitForBar({ $0.hasPrefix("Chapter 3") }, "Series 2 isn't On Deck at chapter 3")
+        shot("same-series-before")
+        openWeekendReads()
+        let start = app.buttons["list.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8), "No Start Reading")
+        start.tap()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 30), "The reader didn't open:\n\(app.debugDescription)")
+        sleep(2)
+        shot("same-series-reader")
+        let close = element("reader.chrome.close")
+        if !close.waitForExistence(timeout: 3) {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "No Close button")
+        close.tap()
+        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 8), "Reader didn't close")
+        sleep(1)
+        shot("same-series-after")
+        waitForBar({ !$0.hasPrefix("Chapter 3") }, "The bar still shows the chapter from before")
+    }
+
     func testStartReadingOpensTheFirstSeries() {
         openWeekendReads()
         let start = app.buttons["list.start"]
