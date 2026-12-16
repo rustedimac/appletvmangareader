@@ -249,7 +249,7 @@ server behaviour is worth a look.
 | WTN-02 | A | Scrolling | Click scrolls one step, hold scrolls continuously; click right snaps to the next page | `WebtoonReaderUITests`, `ReaderInputTests` |
 | WTN-03 | A | Chapter end | Scrolling past the end joins the next chapter seamlessly; end-of-series footer shows | `WebtoonReaderUITests` |
 | WTN-04 | A | Resume and memory | Resume stays put while unknown page sizes arrive; far pages are recycled | `WebtoonReaderUITests`, `ImageCachingTests` |
-| WTN-05 | A | Auto-scroll | Play/Pause starts it; up/down change the speed while it runs; the menu shows and changes the speed | `WebtoonAutoScrollUITests` |
+| WTN-05 | A | Auto-scroll | Play/Pause starts it; up/down change the speed while it runs, for this reading only (the next reader starts at the saved speed); the menu shows and changes the speed and saves it for the profile | `WebtoonAutoScrollUITests` |
 | WTN-06 | A | Page load failures | Same as PGR-07; a page that never loads doesn't block reading past it | `WebtoonPageRetryUITests`, iOS `PageRetryTouchUITests` |
 | WTN-07 | S | Live webtoon | A Suwayomi webtoon chapter: no seams while pages load, divider into the next chapter | manual |
 | WTN-08 | D | Long chapter | 100+ pages stays smooth, no memory warning or crash after 5 minutes; swipe scrolling feels smooth | manual |

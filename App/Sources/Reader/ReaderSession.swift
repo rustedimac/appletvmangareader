@@ -822,14 +822,17 @@ final class ReaderSession {
         model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
 
-    /// Sets the auto-scroll / page-turn speed and saves it for the profile.
-    /// Only named steps are used (`WebtoonAutoScroll.steps`).
-    func setAutoScrollLevel(_ level: Int) {
+    /// Sets the auto-scroll / page-turn speed. Only named steps are used
+    /// (`WebtoonAutoScroll.steps`). The options' steppers save it for the
+    /// profile; a swipe, click or key while auto-scrolling (`save: false`)
+    /// changes it for this reading only, so a stray touch never becomes
+    /// the speed every later chapter starts at.
+    func setAutoScrollLevel(_ level: Int, save: Bool = true) {
         let level = WebtoonAutoScroll.nearestStep(level)
         guard level != autoScrollLevel else { return }
         autoScrollLevel = level
         restartAutoTurnInterval()
-        model.setAutoScrollLevel(level)
+        if save { model.setAutoScrollLevel(level) }
         note(.changeSpeed)
     }
 
