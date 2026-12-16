@@ -320,6 +320,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         if let subtitle {
             HStack(spacing: 0) {
                 Text(subtitle).lineLimit(1) // full-text: tap opens the whole-title popover
+                    .accessibilityIdentifier("reader.chrome.subtitle")
                 if let subtitleDetail {
                     Text(" · \(subtitleDetail)")
                         .lineLimit(1) // full-text: fixed label
