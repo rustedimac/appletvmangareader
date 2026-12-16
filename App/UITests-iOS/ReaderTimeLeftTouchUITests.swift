@@ -52,9 +52,10 @@ final class ReaderTimeLeftTouchUITests: XCTestCase {
         // The series line is a button to VoiceOver (it opens the full
         // title), so look the two up by their words, whatever their type.
         let series = title.descendants(matching: .any)["Demo Series"].firstMatch
-        let chapter = title.descendants(matching: .any)["Chapter 1"].firstMatch
+        let chapter = title.descendants(matching: .any)["reader.chrome.subtitle"].firstMatch
         XCTAssertTrue(series.waitForExistence(slow: 5), "No series title:\n\(title.debugDescription)")
         XCTAssertTrue(chapter.exists, "No chapter line:\n\(title.debugDescription)")
+        XCTAssertEqual(chapter.label, "Chapter 1")
         let s = series.frame, c = chapter.frame
         XCTAssertGreaterThanOrEqual(s.height, 44, "VoiceOver's title button is under 44 pt tall (\(s))")
         if abs(s.midY - c.midY) < 4 {
