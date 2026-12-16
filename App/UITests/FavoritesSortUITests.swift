@@ -79,10 +79,10 @@ final class FavoritesSortUITests: XCTestCase {
         return "\(selected) \(direction) \(seed)"
     }
 
-    func testDefaultIsNewestFavoritedFirst() {
-        XCTAssertTrue(app.buttons["favorites.sort.dateFavorited"].isSelected)
+    func testDefaultIsNewlyUpdatedFirst() {
+        XCTAssertTrue(app.buttons["favorites.sort.latestChapter"].isSelected)
         XCTAssertEqual(app.buttons["favorites.sort.direction"].value as? String, "descending")
-        expectOrder("2413")
+        expectOrder("4231")
     }
 
     func testEachSortOption() {

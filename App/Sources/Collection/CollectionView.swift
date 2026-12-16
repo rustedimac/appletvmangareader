@@ -62,34 +62,23 @@ struct CollectionView: View {
     /// Camera Look Up (docs/LOOKUP.md): from the Word List's bar.
     @State private var showsCameraLookUp = false
     @Environment(\.featureAccess) private var featureAccess
+    /// The page the section pager rests on (iPhone and iPad).
+    @State private var page: CollectionSection?
+    /// What the pager is doing: a tapped section scrolls it only while idle,
+    /// and a swipe picks the section only while the finger (or the fling
+    /// after it) moves the pages.
+    @State private var pagerPhase: ScrollPhase = .idle
+    /// The page nearest the pager's middle, from its scroll offset.
+    @State private var pagerIndex = 0
+    /// The window's side safe areas (an iPhone in landscape), measured
+    /// outside the pager.
+    @State private var sideInsets = EdgeInsets()
     #endif
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if !sectionsInBar {
-                        sectionPicker
-                            // The whole width is one focus area, so Down from the
-                            // tab bar and Up from the sort chips (which reach far
-                            // past the pills) land on the pills.
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .tvFocusSection()
-                            .padding(.top, platformValue(tv: 20, touch: Space.s))
-                    }
-                    content
-                        .frame(maxWidth: .infinity)
-                        // Apple TV: Back from anywhere in the section goes to
-                        // its open tab first (John, 2026-12-07).
-                        .backFocusesSectionRow(sectionsInBar ? nil : focusOpenSection)
-                }
-                // Apple TV: Back scrolls up before it goes to the tab bar.
-                .backScrollsToTop()
-            }
-            // iPad: the reading column, centered (the look update's iPad
-            // shell); iPhone: the screen margins.
-            .iPadReadingScrollColumn()
-            .groupedPageBackground(section == .lists || section == .bookmarks || section == .wordList || section == .history)
+            pages
+            .groupedPageBackground(Self.isGrouped(section))
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        showsActions: model.downloads?.canDownload == true || offersCameraLookUp) {
@@ -140,16 +129,120 @@ struct CollectionView: View {
         .onChange(of: model.statsPreferences.hidesSection) { _, _ in leaveHiddenSection() }
         .onChange(of: section) { _, new in
             model.setCollectionSection(new)
+            #if os(iOS)
+            // A tapped tab (or a command) turns the pages; a swipe already has.
+            if page == nil {
+                page = new
+            } else if !isSwiping, page != new {
+                withAnimation(.snappy) { page = new }
+            }
+            #endif
             // Picking another section ends a command's request.
             if let request = ShortcutRouter.shared.collectionRequest, request.section != new {
                 ShortcutRouter.shared.collectionRequest = nil
             }
         }
+        // Tapping Collection's tab again goes back to Favorites, from any
+        // section (John, 2026-12-15).
+        .onChange(of: navigationReset?.reselection(for: CollectionSection.tab) ?? 0) { _, _ in
+            section = .favorites
+        }
         // "Open Stats in Ato Reader" and the like (docs/SHORTCUTS.md).
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
     }
 
-    #if os(iOS)
+    /// Sections whose rows sit on the grouped background, like Settings.
+    private static func isGrouped(_ section: CollectionSection) -> Bool {
+        [.lists, .bookmarks, .wordList, .history].contains(section)
+    }
+
+    #if os(tvOS)
+    private var pages: some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 0) {
+                sectionPicker
+                    // The whole width is one focus area, so Down from the
+                    // tab bar and Up from the sort chips (which reach far
+                    // past the pills) land on the pills.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .tvFocusSection()
+                    .padding(.top, 20)
+                content(section)
+                    .frame(maxWidth: .infinity)
+                    // Apple TV: Back from anywhere in the section goes to
+                    // its open tab first (John, 2026-12-07).
+                    .backFocusesSectionRow(focusOpenSection)
+            }
+            // Apple TV: Back scrolls up before it goes to the tab bar.
+            .backScrollsToTop()
+        }
+    }
+    #else
+    /// iPhone and iPad: the sections side by side as pages, so a swipe left
+    /// or right on the content follows the finger to the next section
+    /// (John, 2026-12-15). The tabs stay above the pages and switch to the
+    /// page under the finger as it passes halfway. Each page scrolls on its
+    /// own, in the reading column, on its own background. Nothing in a
+    /// section reacts to a sideways drag, so the swipe takes nothing away.
+    private var pages: some View {
+        VStack(spacing: 0) {
+            if !sectionsInBar {
+                sectionPicker
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, Space.s)
+                    .iPadReadingScrollColumn()
+            }
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(sections) { s in
+                        ScrollView(.vertical) {
+                            content(s).frame(maxWidth: .infinity)
+                        }
+                        // iPad: the reading column, centered (the look
+                        // update's iPad shell); iPhone: the screen margins.
+                        .iPadReadingScrollColumn()
+                        // The pager runs under the side safe areas, so each
+                        // page gets them back: its margin rule sees them
+                        // and lines up with the title.
+                        .safeAreaPadding(.leading, sideInsets.leading)
+                        .safeAreaPadding(.trailing, sideInsets.trailing)
+                        .groupedPageBackground(Self.isGrouped(s))
+                        .containerRelativeFrame(.horizontal)
+                        .id(s)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .ignoresSafeArea(.container, edges: .horizontal)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $page)
+            .scrollIndicators(.hidden)
+            .accessibilityIdentifier("collection.pages")
+            .onScrollPhaseChange { _, phase in
+                pagerPhase = phase
+                // Settled: the page in view wins, also over a tapped tab's
+                // scroll that a swipe cut short.
+                guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
+                let settled = sections[pagerIndex]
+                if page != settled { page = settled }
+                if section != settled { section = settled }
+            }
+            .onScrollGeometryChange(for: Int.self) { geometry in
+                let width = max(geometry.containerSize.width, 1)
+                return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
+            } action: { _, index in
+                pagerIndex = index
+                guard isSwiping, sections.indices.contains(index) else { return }
+                section = sections[index]
+            }
+        }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
+        .onAppear { if page == nil { page = section } }
+    }
+
+    /// A finger moves the pages, or the fling after it.
+    private var isSwiping: Bool { pagerPhase == .interacting || pagerPhase == .decelerating }
+
     private var offersCameraLookUp: Bool { section == .wordList && featureAccess.isUnlocked(.cameraLookUp) }
     #endif
 
@@ -166,6 +259,8 @@ struct CollectionView: View {
         leaveHiddenSection()
         path = NavigationPath()
     }
+
+    @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
 
     #if os(iOS)
     @Environment(\.usesIPadTabMenu) private var usesIPadTabMenu
@@ -251,7 +346,7 @@ struct CollectionView: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(_ section: CollectionSection) -> some View {
         switch section {
         case .favorites: FavoritesSection()
         case .lists: ListsSection(path: $path)
