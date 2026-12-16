@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ListsUITests/testRulePagesInLightAndDark ReaderChapterCardUITests/testLastChapterInAListMovesOnToTheNextSeries
+Commit: cbd4af94eebef441f9df9fc29ca444eeca3c25f0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49719441752
+Tests passed: yes
