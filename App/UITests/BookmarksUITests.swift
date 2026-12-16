@@ -86,7 +86,7 @@ final class BookmarksUITests: XCTestCase {
         launchReader()
         XCTAssertFalse(element("reader.bookmarked").exists)
         remote.press(.up)
-        wait(element("reader.notice"), "label == 'Bookmarked page 1'")
+        wait(element("reader.notice"), "label == 'Bookmarked page 1 · Press Up again to remove'")
         XCTAssertTrue(element("reader.bookmarked").waitForExistence(timeout: 5))
 
         // The ribbon follows the page.

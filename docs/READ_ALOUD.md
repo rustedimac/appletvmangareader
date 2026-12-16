@@ -1,17 +1,38 @@
 # Read Aloud (books, iPhone and iPad)
 
-Read Aloud speaks an EPUB or text book sentence by sentence with the system
-voice Look Up uses (`LookupVoices`: the chosen Japanese voice, else the best
-installed voice for the book's language, never a novelty or Eloquence
-voice) at Look Up's speed. All on the device: `AVSpeechSynthesizer`, no
-outside service.
+Read Aloud speaks an EPUB or text book sentence by sentence with a system
+voice for the book's language (`LookupVoices`: the voice chosen for that
+language, else the best installed one, never a novelty or Eloquence voice).
+All on the device: `AVSpeechSynthesizer`, no outside service.
+
+## Voice, speed and highlight
+
+The book's Reader Options end with a Read Aloud group (iPhone and iPad).
+They follow Settings > Accessibility > Read & Speak (Spoken Content): one
+voice per language and one speaking rate and highlight for the whole app.
+
+- **Voice:** Best (the best installed voice, Premium, then Enhanced, then
+  default) or one of the installed voices for the book's language (series
+  Language, else the book's `dc:language`, else detected). Kept per
+  language (`LookupVoices.voiceKey(for:)`, `voice.<code>`; Japanese keeps
+  Look Up's key, so Look Up and Read Aloud share it). The footnote names
+  the language and where to download more voices.
+- **Speaking Rate:** Look Up's rate (the same setting).
+- **Highlight** (`ReadAloudHighlight`): Sentences (the default), Words, or
+  Words and Sentences. Words come from the synthesizer's
+  `willSpeakRangeOfSpeechString` and are marked inside the sentence in a
+  stronger violet; the reader turns to the word's page, so a sentence over
+  a page break turns with the voice. A page turned by hand stays until the
+  next sentence (words don't pull it back).
+- A change applies from the next sentence (or word).
 
 ## Where it starts and stops
 
-- **Reader:** the speaker on the bottom bar (`book.bar.readAloud`), next to
-  Chapters and Images, reads from the first sentence on the page in view and
-  turns into Pause while it reads this book. Pause, then Read Aloud again,
-  starts the paused sentence over.
+- **Reader:** Play on the bottom bar (`book.bar.readAloud`), next to
+  Chapters, reads from the first sentence on the page in view and
+  turns into Pause while it reads this book. Pause, then Play again,
+  carries on from the word it paused on (the synthesizer is paused, not
+  stopped); when the saved place moved meanwhile it starts from there.
 - **On Deck:** an EPUB on deck shows back / play / forward
   (docs/ON_DECK.md). Play reads from the book's saved place; after a pause it
   picks up at the same sentence, unless the place moved since (the reader
@@ -19,9 +40,17 @@ outside service.
 - **Lock Screen, Control Center, headphones:** Now Playing shows the chapter,
   the series, the cover and how far through the chapter; play, pause, next
   and previous track (next and previous sentence) work. Taking headphones
-  out, a call or Voice Search pauses it; pausing hands the audio back, so
-  a podcast it interrupted carries on. The `audio` background mode keeps it speaking with
-  the screen locked.
+  out, a call or Voice Search pauses it. A pause keeps the audio session
+  (as a music app does), so Play from the Lock Screen or Dynamic Island
+  works with the app in the background; the chapter's end hands the audio
+  back, so a podcast it interrupted carries on. The `audio` background mode
+  keeps it speaking with the screen locked.
+- **Stop:** ten minutes paused (checked again when the app comes back, as
+  a suspended app's timer doesn't run), opening a manga or another book,
+  or swiping On Deck away stops Read Aloud: its Live Activity and Now
+  Playing go and the audio is handed back. On Deck's play starts again
+  from the saved place. A force-quit ends the Live Activity when iOS tells
+  the app (best effort); one left over ends at the next launch.
 - It stops at the end of the chapter. With the reader open the end card
   shows, as when turning past the last page.
 
@@ -36,6 +65,9 @@ fills clockwise from the top with the chapter's progress.
 - **Compact:** the ring on the left, a speaker (reading) or pause glyph in
   the ring's orange on the right.
 - **Minimal:** the ring.
+- **Expanded:** also the series cover on the right, a 60 px JPEG of at
+  most 1.5 KB carried in the activity's state (the whole state must stay
+  under 4 KB), once Now Playing's artwork has loaded.
 - **Expanded and Lock Screen:** the ring with the percent inside, the series
   and chapter in Pretendard, and back / play or pause / forward (the same
   rules as On Deck: back re-reads, twice within 2 s goes to the sentence
@@ -64,9 +96,14 @@ each sentence is found again on the page as "the n-th time this text appears,
 spaces left out", because the book's markup spaces and breaks lines where the
 parsed text doesn't, and the page holds a little the parsed text leaves out
 (pop-up notes), so counted offsets would drift. The sentence is marked with
-the CSS Custom Highlight API (`::highlight(ato-read)`: the brand violet, see
-through, so the text keeps its colour) and the reader turns to the page it
-starts on, in another section too. Readings in `rt` are skipped, as in search.
+see-through boxes in the brand violet over its line pieces
+(`range.getClientRects()`), in a layer outside the book's columns
+(`#ato-read-layer`, blended so the text keeps its colour), and the reader
+turns to the page it starts on, in another section too. Not CSS highlights:
+WebKit left bits of a removed highlight painted across column breaks. The
+layer is removed before each layout measures the page strip. A reader
+opened again while Read Aloud reads (or is paused) picks the sentence up
+again (`readerOpened`). Readings in `rt` are skipped, as in search.
 While it reads, a page turned by hand is turned back to the sentence at the
 next sentence. Pages are always cut left to right along the strip (the
 writing mode is forced horizontal), right-to-left books included, so finding
