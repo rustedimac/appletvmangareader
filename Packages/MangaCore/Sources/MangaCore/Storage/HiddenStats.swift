@@ -11,6 +11,8 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
     case marathon
     /// The most chapters finished in one day.
     case bingeDay
+    /// Time read on Apple TV (sittings logged by this Apple TV).
+    case couchTime
 
     public var id: String { rawValue }
 
@@ -20,6 +22,7 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
         case .earlyBird: return "Early Bird"
         case .marathon: return "Marathon"
         case .bingeDay: return "Binge Day"
+        case .couchTime: return "Couch Time"
         }
     }
 
@@ -30,6 +33,7 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
         case .earlyBird: return 3 * 3600
         case .marathon: return 2 * 3600
         case .bingeDay: return 20
+        case .couchTime: return 10 * 3600
         }
     }
 }
@@ -46,11 +50,19 @@ public struct HiddenStatProgress: Hashable, Identifiable, Sendable {
 
 public extension ReadingActivity {
     /// Every hidden stat over the whole log, in `HiddenStat.allCases`
-    /// order, from the sittings whose series `counts` allows.
-    func hiddenStats(counts: (String) -> Bool) -> [HiddenStatProgress] {
-        var night = 0.0, early = 0.0, longest = 0.0, mostChapters = 0
+    /// order, from the sittings whose series `counts` allows. `onTV`: this
+    /// log's device is an Apple TV, so its own sittings are couch time
+    /// (elsewhere Couch Time stays at zero).
+    func hiddenStats(onTV: Bool = false, counts: (String) -> Bool) -> [HiddenStatProgress] {
+        var night = 0.0, early = 0.0, longest = 0.0, mostChapters = 0, couch = 0.0
         for day in sessions.keys {
             var chapters = 0
+            if onTV {
+                for sitting in sessions[day]?[deviceID] ?? [] {
+                    guard let key = seriesKey(of: sitting), counts(key) else { continue }
+                    couch += sitting.seconds
+                }
+            }
             for sitting in sessions(on: day) {
                 guard let key = seriesKey(of: sitting), counts(key) else { continue }
                 chapters += sitting.chapters
@@ -64,7 +76,7 @@ public extension ReadingActivity {
             mostChapters = max(mostChapters, chapters)
         }
         let values: [HiddenStat: Double] = [.nightOwl: night, .earlyBird: early, .marathon: longest,
-                                            .bingeDay: Double(mostChapters)]
+                                            .bingeDay: Double(mostChapters), .couchTime: couch]
         return HiddenStat.allCases.map { HiddenStatProgress(stat: $0, value: values[$0] ?? 0) }
     }
 }
@@ -73,9 +85,9 @@ public extension AppState {
     /// The profile's hidden stats. Only series it can be shown by name
     /// count (`nameableSeries`), so a stat never unlocks from reading the
     /// profile can't see.
-    func hiddenStats(profile: UUID, gates: [UUID: SeriesGate]) -> [HiddenStatProgress] {
+    func hiddenStats(profile: UUID, gates: [UUID: SeriesGate], onTV: Bool = false) -> [HiddenStatProgress] {
         let names = nameableSeries(profile: profile, gates: gates)
         return (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: ""))
-            .hiddenStats { names[$0] != nil }
+            .hiddenStats(onTV: onTV) { names[$0] != nil }
     }
 }

@@ -68,16 +68,17 @@ final class FavoritesSortTests: XCTestCase {
         XCTAssertEqual(order(.unread, ascending: true), "adcb", "unknown still last")
     }
 
-    func testDefaultIsNewestFavoritedFirst() {
+    func testDefaultIsNewlyUpdatedFirst() {
         let (s, p) = makeState()
-        XCTAssertEqual(s.favoritesSort(profile: p), .default)
-        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "bdac")
+        XCTAssertEqual(s.favoritesSort(profile: p), FavoritesSort(key: .latestChapter, ascending: false))
+        XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "dbca")
     }
 
     func testSelectingFlipsOrSwitches() {
         let sort = FavoritesSort.default
         XCTAssertEqual(sort.selecting(.title), FavoritesSort(key: .title, ascending: true))
-        XCTAssertEqual(sort.selecting(.dateFavorited), FavoritesSort(key: .dateFavorited, ascending: true))
+        XCTAssertEqual(sort.selecting(.latestChapter), FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(sort.selecting(.dateFavorited), FavoritesSort(key: .dateFavorited, ascending: false))
         XCTAssertEqual(sort.selecting(.unread), FavoritesSort(key: .unread, ascending: false))
         XCTAssertEqual(sort.reversed().reversed(), sort)
         XCTAssertEqual(FavoritesSort(key: .title, ascending: true).directionLabel, "A to Z")

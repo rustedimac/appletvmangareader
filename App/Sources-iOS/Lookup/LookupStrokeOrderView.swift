@@ -70,7 +70,7 @@ struct LookupStrokeOrderView: View {
             }
             // KanjiVG's licence asks for its credit where the drawings show.
             Text(verbatim: "KanjiVG © Ulrich Apel, CC BY-SA 3.0")
-                .font(.caption2)
+                .font(AppFont.ui(.caption2))
                 .foregroundStyle(.secondary)
         }
         .padding(.vertical, Space.xs)
@@ -121,7 +121,7 @@ struct LookupStrokeOrderView: View {
             ForEach(Array(segments.enumerated()), id: \.offset) { index, stroke in
                 if case .move(let start) = stroke.first, Double(index) < progress {
                     Text("\(index + 1)")
-                        .font(.caption2.monospacedDigit())
+                        .font(AppFont.numbers(.caption2))
                         .foregroundStyle(.secondary)
                         .position(x: max(6, start.x * scale - 6), y: max(6, start.y * scale - 6))
                 }
@@ -134,7 +134,7 @@ struct LookupStrokeOrderView: View {
     /// UI tests only: how many strokes are in so far, as "drawn/total".
     private func probe(_ progress: Double) -> some View {
         Text(verbatim: "\(Int(progress))/\(segments.count)")
-            .font(.caption2)
+            .font(AppFont.ui(.caption2))
             .opacity(0.02)
             .allowsHitTesting(false)
             .accessibilityIdentifier("lookup.kanjiDetail.strokesDrawn")

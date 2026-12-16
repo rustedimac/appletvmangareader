@@ -138,8 +138,8 @@ struct SearchView: View {
         switch step {
         case .noServers:
             scrolling {
-                BrowseMessage(title: "No servers yet", message: "Add a server in Settings to search it.",
-                              systemImage: "server.rack")
+                BrowseMessage(title: "No servers yet", message: "Add a server to search it.",
+                              systemImage: "server.rack", offersAddServer: true)
             }
         case .idle:
             scrolling {
@@ -165,7 +165,7 @@ struct SearchView: View {
             SearchSuggestionsList(query: CrossServerSearch.normalize(query) ?? query, suggestions: suggestions,
                                   isLoading: typed?.query != CrossServerSearch.normalize(query),
                                   operators: operatorSuggestions,
-                                  search: { submit(query) }, open: open, complete: { query = $0 })
+                                  search: { submit(query) }, open: open, pickTag: pick, complete: { query = $0 })
         case .results:
             scrolling { resultsContent }
         }
@@ -287,7 +287,28 @@ struct SearchView: View {
             group.series = group.series.filter { !$0.isBlurred }
             return group
         }
-        return SearchSuggestions.build(query: typed.text, results: shown, tagNames: tagNames ?? [])
+        var built = SearchSuggestions.build(query: typed.text, results: shown, tagNames: tagNames ?? [])
+        #if os(iOS)
+        // Mid-query, genres and tags match the last word, and picking one
+        // writes it into the query (`facetCompletion`).
+        if let word = OperatorSuggestions.facetWord(of: query) {
+            built.tags = SearchSuggestions.build(query: word, results: [], tagNames: tagNames ?? []).tags
+        }
+        #endif
+        return built
+    }
+
+    /// A genre or tag suggestion picked: mid-query on iPhone and iPad it
+    /// joins the query as `genre:` or `tag:` (John, 2026-12-15); otherwise
+    /// its page opens across servers.
+    private func pick(_ tag: SearchSuggestions.Tag) {
+        #if os(iOS)
+        if let completion = OperatorSuggestions.facetCompletion(text: query, name: tag.name, kind: tag.kind) {
+            query = completion
+            return
+        }
+        #endif
+        open(RecentSearch(kind: .tag, text: tag.name))
     }
 
     private var isListening: Bool {
@@ -493,6 +514,8 @@ private struct SearchSuggestionsList: View {
     let operators: (items: [OperatorSuggestion], isValue: Bool)
     let search: () -> Void
     let open: (RecentSearch) -> Void
+    /// A genre or tag picked: opens its page or joins the query.
+    let pickTag: (SearchSuggestions.Tag) -> Void
     /// Rewrites the query with a picked operator.
     let complete: (String) -> Void
 
@@ -540,7 +563,7 @@ private struct SearchSuggestionsList: View {
             if !suggestions.tags.isEmpty {
                 Section(settingsHeader: "Genres and Tags") {
                     ForEach(suggestions.tags, id: \.name) { tag in
-                        Button { open(RecentSearch(kind: .tag, text: tag.name)) } label: {
+                        Button { pickTag(tag) } label: {
                             SearchRow(entry: RecentSearch(kind: .tag, text: tag.name), detail: tag.kind.rowTitle)
                         }
                         .accessibilityIdentifier("search.suggestion.tag.\(tag.name)")

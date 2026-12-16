@@ -38,6 +38,10 @@ final class BookWebSection: NSObject, BookPages {
     private(set) var pictures: [BookWebPicture] = []
     /// The links on the page in view (`BookWebLink`), measured with it.
     private(set) var links: [BookWebLink] = []
+    /// The page's text, block by block, for VoiceOver.
+    private(set) var blocks: [BookWebBlock] = []
+    /// Audio and video on the page in view (`BookWebMedia`), measured with it.
+    private(set) var media: [BookWebMedia] = []
     private var loaded: CheckedContinuation<Void, Error>?
     /// This page's navigation; a reused web view may still report on the
     /// one before it.
@@ -161,19 +165,24 @@ final class BookWebSection: NSObject, BookPages {
 
     /// Shows a screen page. The scroll view moves at once; the page's own
     /// scroll position follows in the script, which also reads the page's
-    /// text for VoiceOver.
-    @discardableResult
-    func show(page: Int) async -> String {
+    /// text blocks for VoiceOver (`BookWebBlock`).
+    func show(page: Int) async {
         let x = CGFloat(max(0, page)) * viewport.width
         webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
         let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
             "x": Double(x), "width": Double(viewport.width), "height": Double(viewport.height),
             "minimum": BookPictureZoom.minimumSide,
         ], in: nil, contentWorld: .defaultClient)
+        // A relayout's scroll to the start (`layoutScript`) can reach the
+        // scroll view after the offset above: put the page back.
+        if abs(webView.scrollView.contentOffset.x - x) > 1 {
+            webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
+        }
         let info = result as? [String: Any] ?? [:]
         pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
         links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
-        return (info["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        blocks = ((info["blocks"] as? [[String: Any]]) ?? []).compactMap(BookWebBlock.init)
+        media = ((info["media"] as? [[String: Any]]) ?? []).compactMap(BookWebMedia.init)
     }
 
     func show(pageNow page: Int) {
@@ -242,7 +251,10 @@ final class BookWebSection: NSObject, BookPages {
         table { border-collapse: collapse; }
         td, th { border-color: \(text)55 !important; }
         hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
-        ::highlight(ato-read) { background-color: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
+        #ato-read-layer > div { position: absolute; border-radius: 2px; pointer-events: none;
+               mix-blend-mode: \(settings.theme == .dark ? "screen" : "multiply"); }
+        #ato-read-layer > [data-ato=read] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
+        #ato-read-layer > [data-ato=word] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.55)" : "rgba(111,69,156,0.36)"); }
         """
     }
 
@@ -274,6 +286,10 @@ final class BookWebSection: NSObject, BookPages {
         await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1000))]);
     } catch (e) {}
     window.scrollTo(0, 0);
+    // Read Aloud's marks would stretch the strip: they go, and come back
+    // with the next sentence.
+    const marks = document.getElementById('ato-read-layer');
+    if (marks) marks.remove();
     const root = document.documentElement;
     const body = document.body;
     const total = Math.max(root.scrollWidth, body ? body.scrollWidth : 0);
@@ -363,14 +379,16 @@ final class BookWebSection: NSObject, BookPages {
     return -1;
     """
 
-    /// Moves to a page and returns the text on it, its links, and its
-    /// pictures: where each one is drawn in the viewport (for a picture
-    /// letterboxed by `object-fit: contain`, the picture itself, not its
-    /// box), its address and its description. Pictures smaller than
+    /// Moves to a page and returns its text blocks, its links, and its
+    /// pictures, each with its place in the book's order (`order`) and
+    /// where it's drawn in the viewport (for a picture letterboxed by
+    /// `object-fit: contain`, the picture itself, not its box), its address and its description. Pictures smaller than
     /// `minimum` on both sides are left out (ornaments).
     private static let showScript = """
     if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);
     const pictures = [];
+    // Pictures, links and text blocks in the book's order, for VoiceOver.
+    const ordered = [];
     const seen = new Set();
     const add = (el, src, alt) => {
         const r = el.getBoundingClientRect();
@@ -382,8 +400,10 @@ final class BookWebSection: NSObject, BookPages {
         }
         if (w < minimum || h < minimum) return;
         if (left + w <= 0 || left >= width || top + h <= 0 || top >= height) return;
-        pictures.push({ x: left, y: top, width: w, height: h, src: src || '', alt: alt || '',
-                        naturalWidth: el.naturalWidth || 0, naturalHeight: el.naturalHeight || 0 });
+        const picture = { x: left, y: top, width: w, height: h, src: src || '', alt: alt || '',
+                          naturalWidth: el.naturalWidth || 0, naturalHeight: el.naturalHeight || 0 };
+        pictures.push(picture);
+        ordered.push([el, picture]);
     };
     for (const el of document.querySelectorAll('img, svg')) {
         if (seen.has(el)) continue;
@@ -428,20 +448,76 @@ final class BookWebSection: NSObject, BookPages {
             if (target && !(target.textContent || '').trim()) target = target.parentElement;
             if (target) noteText = (target.innerText || target.textContent || '').trim().slice(0, 4000);
         }
-        links.push({ rects: rects, href: raw, address: el.href || '', page: el.getAttribute('kavita-page') || '',
-                     part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
-                     label: label.slice(0, 200) });
+        const link = { rects: rects, href: raw, address: el.href || '', page: el.getAttribute('kavita-page') || '',
+                       part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
+                       label: label.slice(0, 200) };
+        links.push(link);
+        ordered.push([el, link]);
     }
+    // Audio and video, played in the system player on a tap: the first
+    // source in a format it plays.
+    const media = [];
+    for (const el of document.querySelectorAll('video, audio')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+        const source = [...el.querySelectorAll('source[src]')].find(s => !/webm|ogg|opus/i.test((s.type || '') + s.src));
+        const src = el.getAttribute('src') ? el.src : (source ? source.src : '');
+        if (!src) continue;
+        media.push({ x: r.left, y: r.top, width: r.width, height: r.height, src: src,
+                     video: el.tagName.toLowerCase() === 'video',
+                     label: el.getAttribute('aria-label') || el.getAttribute('title') || '' });
+    }
+
+    // The text on the page, one block per paragraph, heading, list item
+    // and so on: the text nodes between the page's first and last caret,
+    // grouped by their block. Furigana (rt) is left out.
+    const blocks = [];
     const a = document.caretRangeFromPoint(2, 2);
     const b = document.caretRangeFromPoint(width - 2, height - 2);
-    let text = '';
     if (a && b) {
-        const range = document.createRange();
-        range.setStart(a.startContainer, a.startOffset);
-        range.setEnd(b.endContainer, b.endOffset);
-        text = range.collapsed ? '' : range.toString();
+        const page = document.createRange();
+        page.setStart(a.startContainer, a.startOffset);
+        page.setEnd(b.endContainer, b.endOffset);
+        const kinds = 'h1,h2,h3,h4,h5,h6,[role=heading],p,li,dt,dd,blockquote,pre,figcaption,caption,td,th,div,section,body';
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let current = null;
+        for (let node = walker.nextNode(); node && blocks.length < 200; node = walker.nextNode()) {
+            if (page.collapsed || !page.intersectsNode(node)) continue;
+            const parent = node.parentElement;
+            if (!parent || parent.closest('rt, rp, script, style')) continue;
+            const start = node === page.startContainer ? page.startOffset : 0;
+            const end = node === page.endContainer ? page.endOffset : node.length;
+            if (end <= start) continue;
+            const el = parent.closest(kinds);
+            if (!current || current.el !== el) {
+                if (!node.data.slice(start, end).trim()) continue;
+                current = { el: el, text: '', range: document.createRange() };
+                current.range.setStart(node, start);
+                blocks.push(current);
+            }
+            current.text += node.data.slice(start, end);
+            current.range.setEnd(node, end);
+        }
     }
-    return { text: text, pictures: pictures, links: links };
+    const shown = [];
+    for (const block of blocks) {
+        const text = block.text.replace(/\\s+/g, ' ').trim();
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const r of block.range.getClientRects()) {
+            if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+            x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+        }
+        if (!text || x0 === Infinity) continue;
+        const tag = block.el.tagName.toLowerCase();
+        const heading = /^h[1-6]$/.test(tag) || block.el.getAttribute('role') === 'heading';
+        const item = { text: text, x: x0, y: y0, width: x1 - x0, height: y1 - y0, heading: heading };
+        shown.push(item);
+        ordered.push([block.el, item]);
+    }
+    // A block before what's inside it; otherwise the book's order.
+    ordered.sort((p, q) => p[0] === q[0] ? 0 : (p[0].compareDocumentPosition(q[0]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    ordered.forEach((pair, index) => { pair[1].order = index; });
+    return { pictures: pictures, links: links, blocks: shown, media: media };
     """
 }
 
@@ -461,17 +537,40 @@ extension BookWebSection {
     }
 
     /// Marks the sentence Read Aloud is reading (the `ordinal`-th time its
-    /// spaceless text appears) and returns the screen page it starts on.
-    func markReadAloud(_ words: String, ordinal: Int) async -> Int? {
+    /// spaceless text appears) when `sentence`, and `word` in it, and
+    /// returns the screen page the word (or the sentence) starts on.
+    func markReadAloud(_ words: String, ordinal: Int, sentence: Bool = true, word: Range<Int>? = nil) async -> Int? {
         guard viewport.width > 0,
               let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.markScript, arguments: [
-                  "words": words, "ordinal": ordinal,
+                  "words": words, "ordinal": ordinal, "sentence": sentence,
+                  "wordStart": word?.lowerBound ?? -1, "wordLength": word?.count ?? 0,
+              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
+    }
+
+    /// The characters on a screen page, counted as `readAloudIndex` counts
+    /// them (spaces and readings left out), so a place survives a new text
+    /// size or screen (book bookmarks).
+    func textRange(page: Int) async -> Range<Int>? {
+        guard viewport.width > 0,
+              let found = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.rangeScript, arguments: [
+                  "x": Double(max(0, page)) * Double(viewport.width), "width": Double(viewport.width),
+              ], in: nil, contentWorld: .defaultClient) as? [NSNumber], found.count == 2 else { return nil }
+        let start = found[0].intValue, end = found[1].intValue
+        return start <= end ? start..<end : nil
+    }
+
+    /// The screen page holding character `offset` (as `textRange` counts).
+    func page(forTextOffset offset: Int) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.offsetScript, arguments: [
+                  "offset": offset,
               ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
         return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
     }
 
     func clearReadAloud() {
-        webView.callAsyncJavaScript("if (window.CSS && CSS.highlights) CSS.highlights.delete('ato-read');",
+        webView.callAsyncJavaScript("const marks = document.getElementById('ato-read-layer'); if (marks) marks.remove();",
                                     in: nil, in: .defaultClient, completionHandler: nil)
     }
 
@@ -498,6 +597,31 @@ extension BookWebSection {
         }
         window.atoRead = { text: text, nodes: nodes, offsets: offsets };
         return window.atoRead;
+    };
+    // Marks drawn as boxes over the text, in a layer outside the book's
+    // columns, not with CSS highlights: WebKit left bits of a removed
+    // highlight painted across column breaks (John, 2026-12-15).
+    const atoPaint = (name, range) => {
+        let layer = document.getElementById('ato-read-layer');
+        if (!layer) {
+            layer = document.createElement('div');
+            layer.id = 'ato-read-layer';
+            layer.setAttribute('aria-hidden', 'true');
+            layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483647;';
+            document.documentElement.appendChild(layer);
+        }
+        for (const old of layer.querySelectorAll('[data-ato="' + name + '"]')) old.remove();
+        if (!range) return;
+        for (const r of range.getClientRects()) {
+            if (r.width < 1 || r.height < 1) continue;
+            const box = document.createElement('div');
+            box.dataset.ato = name;
+            box.style.left = (r.left + window.scrollX) + 'px';
+            box.style.top = (r.top + window.scrollY) + 'px';
+            box.style.width = r.width + 'px';
+            box.style.height = r.height + 'px';
+            layer.appendChild(box);
+        }
     };
     const atoRange = (R, start, end) => {
         const r = document.createRange();
@@ -530,8 +654,39 @@ extension BookWebSection {
     return { words: words, ordinal: ordinal };
     """
 
-    /// Marks the n-th match (the last one if the page has fewer) and
-    /// returns where it starts along the page strip.
+    /// The first character at or past each edge of the page.
+    private static let rangeScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return null;
+    const left = (i) => {
+        const rect = atoRange(R, i, i + 1).getClientRects()[0];
+        return rect ? rect.left + window.scrollX : -1;
+    };
+    const first = (edge) => {
+        let lo = 0, hi = n;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (left(mid) + 1 < edge) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    };
+    return [first(x), first(x + width)];
+    """
+
+    /// Where character `offset` (or the last one) sits along the page strip.
+    private static let offsetScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return -1;
+    const i = Math.max(0, Math.min(offset, n - 1));
+    const rect = atoRange(R, i, i + 1).getClientRects()[0];
+    return rect ? rect.left + window.scrollX : -1;
+    """
+
+    /// Marks the n-th match (the last one if the page has fewer), and the
+    /// word in it, and returns where the word (or the match) starts along
+    /// the page strip.
     private static let markScript = """
     const R = atoIndex();
     let found = -1, seen = 0;
@@ -539,9 +694,15 @@ extension BookWebSection {
         found = at;
         if (seen++ === ordinal) break;
     }
-    if (found < 0 || !words.length) { CSS.highlights.delete('ato-read'); return -1; }
-    const range = atoRange(R, found, found + words.length);
-    CSS.highlights.set('ato-read', new Highlight(range));
+    if (found < 0 || !words.length) { atoPaint('read', null); atoPaint('word', null); return -1; }
+    let range = atoRange(R, found, found + words.length);
+    atoPaint('read', sentence ? range : null);
+    if (wordLength > 0 && wordStart >= 0 && wordStart + wordLength <= words.length) {
+        range = atoRange(R, found + wordStart, found + wordStart + wordLength);
+        atoPaint('word', range);
+    } else {
+        atoPaint('word', null);
+    }
     const rect = range.getClientRects()[0] || range.getBoundingClientRect();
     return rect.left + window.scrollX;
     """

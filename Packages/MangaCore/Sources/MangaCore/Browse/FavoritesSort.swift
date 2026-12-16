@@ -62,7 +62,9 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
     /// posters stay put until Shuffle picks a new one. Nil for other keys.
     public var seed: UInt64?
 
-    public static let `default` = FavoritesSort(key: .dateFavorited, ascending: false)
+    /// Newly Updated, newest first (John, 2026-12-15): the favorites with a
+    /// new chapter come first.
+    public static let `default` = FavoritesSort(key: .latestChapter, ascending: false)
 
     public init(key: FavoritesSortKey, ascending: Bool, seed: UInt64? = nil) {
         self.key = key
@@ -72,7 +74,7 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey { case key, ascending, seed }
 
-    /// A key this build doesn't know falls back to date favorited; the
+    /// A key this build doesn't know falls back to the default key; the
     /// direction is kept either way.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
