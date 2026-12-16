@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ListsUITests/testRulePagesInLightAndDark ReaderChapterCardUITests/testLastChapterInAListMovesOnToTheNextSeries
+Commit: cbd4af94eebef441f9df9fc29ca444eeca3c25f0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49725811155
+Tests passed: yes
