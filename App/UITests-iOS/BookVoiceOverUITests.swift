@@ -82,6 +82,8 @@ final class BookVoiceOverUITests: XCTestCase {
         // long press shows them whole (docs/DESIGN_GUIDE.md, "Cut-off text").
         let menuHeader = element("book.menu.header")
         let header = menuHeader.exists ? menuHeader.frame.insetBy(dx: -2, dy: -2) : .null
+        let optionsPanel = element("reader.options.panel")
+        let panel = optionsPanel.exists ? optionsPanel.frame.insetBy(dx: -2, dy: -2) : .null
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion,
                                                 .textClipped, .dynamicType]) { issue in
             let id = issue.element?.identifier ?? ""
@@ -89,8 +91,8 @@ final class BookVoiceOverUITests: XCTestCase {
                 || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")
                                                          || issue.element.map { titleBlock.contains($0.frame) } == true))
                 || (issue.auditType == .textClipped && issue.element.map { !header.isNull && header.contains($0.frame) } == true)
-                // A menu row's long value ends in "…"; its menu lists it whole.
-                || (issue.auditType == .textClipped && id.hasPrefix("book.menu."))
+                // A row half scrolled past the options' edge.
+                || (issue.auditType == .textClipped && issue.element.map { !panel.isNull && !panel.contains($0.frame) } == true)
             if !known {
                 self.auditIssues.append("\(name): \(issue.auditType) \(id) '\(issue.element?.label ?? "")' \(issue.compactDescription)")
             }
