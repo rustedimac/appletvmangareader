@@ -231,13 +231,14 @@ final class BookReaderUITests: XCTestCase {
         wait(element("book.menu"), "exists == false")
     }
 
-    /// Settings / Contents / Search are tabs like the top bar, not radio
+    /// Settings / Contents / Bookmarks / Search are tabs like the top bar, not radio
     /// options. Search shows its field.
     func testSectionTabsLookLikeTheTopBar() {
         launch()
         openMenu()
-        let ids = ["book.menu.tab.settings", "book.menu.tab.contents", "book.menu.tab.search"]
-        assertSectionTabLayout(app, track: "book.menu.tabs", tabs: ids, titles: ["Settings", "Contents", "Search"])
+        let ids = ["book.menu.tab.settings", "book.menu.tab.contents", "book.menu.tab.bookmarks", "book.menu.tab.search"]
+        assertSectionTabLayout(app, track: "book.menu.tabs", tabs: ids,
+                               titles: ["Settings", "Contents", "Bookmarks", "Search"])
         XCTAssertTrue(element("book.menu.tab.settings").isSelected)
         moveFocus(to: "book.menu.tab.contents")
         remote.press(.select)
@@ -248,5 +249,46 @@ final class BookReaderUITests: XCTestCase {
         wait(element("book.menu.tab.search"), "isSelected == true")
         XCTAssertTrue(element("book.search.field").waitForExistence(timeout: 5), "No search field")
     }
-}
 
+    /// BOK-30: a click of Up bookmarks the page on screen (a place in the
+    /// text), a bigger text size keeps it on screen, the Bookmarks tab
+    /// lists it and opens it, and Up again removes it.
+    func testUpBookmarksThePlaceInTheText() {
+        launch()
+        remote.press(.right)
+        expectPage("1.2")
+        let ribbon = element("reader.bookmarked")
+        XCTAssertFalse(ribbon.exists)
+        remote.press(.up)
+        XCTAssertTrue(ribbon.waitForExistence(timeout: 5), "Up didn't bookmark the page")
+        XCTAssertTrue(element("reader.notice").label.contains("Press Up again to remove"),
+                      element("reader.notice").label)
+
+        // Bigger text: the pages are cut again, the bookmarked text stays on screen.
+        openMenu()
+        remote.press(.select)
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+        XCTAssertTrue(ribbon.waitForExistence(timeout: 5), "The bookmarked text left the screen")
+        let marked = pageValue
+        remote.press(.right)
+        wait(ribbon, "exists == false")
+
+        // The Bookmarks tab lists it with the page's first words and opens it.
+        openMenu()
+        moveFocus(to: "book.menu.tab.bookmarks")
+        remote.press(.select)
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'book.bookmark.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "The bookmark isn't listed")
+        XCTAssertTrue(row.label.contains("…"), row.label)
+        remote.press(.down)
+        wait(row, "hasFocus == true")
+        remote.press(.select)
+        wait(element("book.menu"), "exists == false")
+        expectPage(marked)
+        XCTAssertTrue(ribbon.waitForExistence(timeout: 5))
+
+        remote.press(.up)
+        wait(ribbon, "exists == false")
+    }
+}

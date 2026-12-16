@@ -40,6 +40,8 @@ final class BookWebSection: NSObject, BookPages {
     private(set) var links: [BookWebLink] = []
     /// The page's text, block by block, for VoiceOver.
     private(set) var blocks: [BookWebBlock] = []
+    /// Audio and video on the page in view (`BookWebMedia`), measured with it.
+    private(set) var media: [BookWebMedia] = []
     private var loaded: CheckedContinuation<Void, Error>?
     /// This page's navigation; a reused web view may still report on the
     /// one before it.
@@ -171,10 +173,16 @@ final class BookWebSection: NSObject, BookPages {
             "x": Double(x), "width": Double(viewport.width), "height": Double(viewport.height),
             "minimum": BookPictureZoom.minimumSide,
         ], in: nil, contentWorld: .defaultClient)
+        // A relayout's scroll to the start (`layoutScript`) can reach the
+        // scroll view after the offset above: put the page back.
+        if abs(webView.scrollView.contentOffset.x - x) > 1 {
+            webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
+        }
         let info = result as? [String: Any] ?? [:]
         pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
         links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
         blocks = ((info["blocks"] as? [[String: Any]]) ?? []).compactMap(BookWebBlock.init)
+        media = ((info["media"] as? [[String: Any]]) ?? []).compactMap(BookWebMedia.init)
     }
 
     func show(pageNow page: Int) {
@@ -446,6 +454,20 @@ final class BookWebSection: NSObject, BookPages {
         links.push(link);
         ordered.push([el, link]);
     }
+    // Audio and video, played in the system player on a tap: the first
+    // source in a format it plays.
+    const media = [];
+    for (const el of document.querySelectorAll('video, audio')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+        const source = [...el.querySelectorAll('source[src]')].find(s => !/webm|ogg|opus/i.test((s.type || '') + s.src));
+        const src = el.getAttribute('src') ? el.src : (source ? source.src : '');
+        if (!src) continue;
+        media.push({ x: r.left, y: r.top, width: r.width, height: r.height, src: src,
+                     video: el.tagName.toLowerCase() === 'video',
+                     label: el.getAttribute('aria-label') || el.getAttribute('title') || '' });
+    }
+
     // The text on the page, one block per paragraph, heading, list item
     // and so on: the text nodes between the page's first and last caret,
     // grouped by their block. Furigana (rt) is left out.
@@ -495,7 +517,7 @@ final class BookWebSection: NSObject, BookPages {
     // A block before what's inside it; otherwise the book's order.
     ordered.sort((p, q) => p[0] === q[0] ? 0 : (p[0].compareDocumentPosition(q[0]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     ordered.forEach((pair, index) => { pair[1].order = index; });
-    return { pictures: pictures, links: links, blocks: shown };
+    return { pictures: pictures, links: links, blocks: shown, media: media };
     """
 }
 
@@ -522,6 +544,27 @@ extension BookWebSection {
               let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.markScript, arguments: [
                   "words": words, "ordinal": ordinal, "sentence": sentence,
                   "wordStart": word?.lowerBound ?? -1, "wordLength": word?.count ?? 0,
+              ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
+    }
+
+    /// The characters on a screen page, counted as `readAloudIndex` counts
+    /// them (spaces and readings left out), so a place survives a new text
+    /// size or screen (book bookmarks).
+    func textRange(page: Int) async -> Range<Int>? {
+        guard viewport.width > 0,
+              let found = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.rangeScript, arguments: [
+                  "x": Double(max(0, page)) * Double(viewport.width), "width": Double(viewport.width),
+              ], in: nil, contentWorld: .defaultClient) as? [NSNumber], found.count == 2 else { return nil }
+        let start = found[0].intValue, end = found[1].intValue
+        return start <= end ? start..<end : nil
+    }
+
+    /// The screen page holding character `offset` (as `textRange` counts).
+    func page(forTextOffset offset: Int) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.offsetScript, arguments: [
+                  "offset": offset,
               ], in: nil, contentWorld: .defaultClient) as? Double, x >= 0 else { return nil }
         return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
     }
@@ -609,6 +652,36 @@ extension BookWebSection {
     let ordinal = 0;
     for (let at = R.text.indexOf(words); at >= 0 && at < lo; at = R.text.indexOf(words, at + words.length)) ordinal++;
     return { words: words, ordinal: ordinal };
+    """
+
+    /// The first character at or past each edge of the page.
+    private static let rangeScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return null;
+    const left = (i) => {
+        const rect = atoRange(R, i, i + 1).getClientRects()[0];
+        return rect ? rect.left + window.scrollX : -1;
+    };
+    const first = (edge) => {
+        let lo = 0, hi = n;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (left(mid) + 1 < edge) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    };
+    return [first(x), first(x + width)];
+    """
+
+    /// Where character `offset` (or the last one) sits along the page strip.
+    private static let offsetScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return -1;
+    const i = Math.max(0, Math.min(offset, n - 1));
+    const rect = atoRange(R, i, i + 1).getClientRects()[0];
+    return rect ? rect.left + window.scrollX : -1;
     """
 
     /// Marks the n-th match (the last one if the page has fewer), and the

@@ -28,6 +28,8 @@ struct ReaderView: View {
     let start: Chapter
     /// Page to open at. Nil resumes the chapter's saved progress.
     var startPage: Int? = nil
+    /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
+    var startBookOffset: Int? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
     /// Runs the controls tutorial in this mode (`ReaderTutorialView`).
@@ -65,8 +67,9 @@ struct ReaderView: View {
     var body: some View {
         if start.format?.isText == true && !pictureBook {
             // EPUB and plain text reflow, so they get the book reader.
-            BookReaderView(series: series, chapters: chapters, start: start, server: server,
-                           onPictureBook: { pictureBook = true })
+            BookReaderView(series: series, chapters: chapters, start: start,
+                           startText: startBookOffset.map { BookTextPlace(section: startPage ?? 0, offset: $0) },
+                           server: server, onPictureBook: { pictureBook = true })
                 // The book reader's bars stay dark over every theme.
                 .readerChrome(light: false)
         } else {
@@ -941,26 +944,40 @@ struct ReaderChangeWatcher<Value: Equatable>: View {
 
 /// A ribbon in the corner while a bookmarked page is on screen, and the
 /// "Bookmarked" notice after toggling one.
+/// The book reader shows it too (`BookReaderView`, Apple TV).
 struct ReaderBookmarkOverlay: View {
-    let session: ReaderSession
+    /// Read here, not by the caller, so only this view redraws.
+    let isBookmarked: () -> Bool
+    let notice: () -> ReaderNotice?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(session: ReaderSession) {
+        isBookmarked = { session.isShowingBookmarkedPage && !session.isMenuPresented }
+        notice = { session.notice }
+    }
+
+    init(isBookmarked: @escaping () -> Bool, notice: @escaping () -> ReaderNotice?) {
+        self.isBookmarked = isBookmarked
+        self.notice = notice
+    }
 
     var body: some View {
         ZStack {
             // iPhone/iPad: `ReaderBookmarkRibbon`, inside the safe area.
-            if Platform.isTV, session.isShowingBookmarkedPage, !session.isMenuPresented {
+            if Platform.isTV, isBookmarked() {
                 Image(panelName: "bookmark.fill")
                     .font(.system(size: 44))
                     .foregroundStyle(.red)
                     .shadow(radius: 4)
                     .padding(.top, 30)
-                    .padding(.trailing, 60)
+                    // On the TV-safe edge, in both readers.
+                    .padding(.trailing, Layout.safeSide)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .accessibilityIdentifier("reader.bookmarked")
                     .accessibilityLabel("Bookmarked page")
             }
             // iPhone/iPad: `ReaderNoticeBanner`, placed against the bars.
-            if Platform.isTV, let notice = session.notice {
+            if Platform.isTV, let notice = notice() {
                 Label(notice.text, panelImage: notice.systemImage)
                     .font(AppFont.ui(.callout))
                     .padding(.horizontal, 28)

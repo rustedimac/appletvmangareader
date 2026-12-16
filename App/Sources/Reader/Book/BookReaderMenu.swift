@@ -121,6 +121,7 @@ struct BookReaderMenu: View {
             switch tab {
             case .settings: settingsPane
             case .contents: BookContentsPane(session: session)
+            case .bookmarks: BookBookmarksPane(session: session)
             case .search: BookSearchPane(session: session) { session.isMenuPresented = false }
             }
             #else
@@ -479,3 +480,65 @@ private struct BookContentsPane: View {
         }
     }
 }
+
+#if os(tvOS)
+/// The drawer's Bookmarks tab (Apple TV): this series' book bookmarks, each
+/// with the first words of its page, its chapter and its note (notes are
+/// read-only on Apple TV). Select opens the page with that text; a hold
+/// offers Remove Bookmark.
+private struct BookBookmarksPane: View {
+    let session: BookReaderSession
+
+    var body: some View {
+        let bookmarks = session.seriesBookmarks
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                if bookmarks.isEmpty {
+                    Text("No bookmarks in this series yet. Press up on the remote to bookmark the page on screen.")
+                        .font(AppFont.ui(.callout))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("book.bookmarks.empty")
+                }
+                ForEach(bookmarks) { row($0) }
+            }
+            .padding(.vertical, 20)
+        }
+    }
+
+    private func row(_ bookmark: Bookmark) -> some View {
+        let available = session.chapters.contains { $0.id == bookmark.chapterID }
+        return Button {
+            Task { await session.open(bookmark) }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                Image(panelName: "bookmark.fill").foregroundStyle(.red).frame(width: 36)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(bookmark.pageLabel).fullTextOnFocus(2)
+                    Text(chapterTitle(bookmark)).foregroundStyle(.secondary).fullTextOnFocus(1)
+                    BookmarkNoteLine(note: bookmark.note)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .font(AppFont.ui(.callout))
+        }
+        .disabled(!available)
+        .accessibilityIdentifier("book.bookmark.\(bookmark.page).\(bookmark.bookOffset ?? 0)")
+        .contextMenu {
+            FullTextSection(bookmark.pageLabel)
+            Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark, undoable: true) }
+        }
+    }
+
+    /// The book's own chapter name for a bookmark in the open book, else the
+    /// book's title.
+    private func chapterTitle(_ bookmark: Bookmark) -> String {
+        if bookmark.chapterID == session.chapter.id,
+           let stop = BookChapterNav.current(in: session.chapterStops, at: BookCursor(section: bookmark.page, page: 0)) {
+            return stop.entry.title
+        }
+        return bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle
+    }
+}
+#endif

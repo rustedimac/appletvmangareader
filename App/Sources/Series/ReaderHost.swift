@@ -12,6 +12,8 @@ struct ReaderRoute: Identifiable {
     let start: Chapter
     /// Page to open at (a bookmark). Nil resumes saved progress.
     var startPage: Int? = nil
+    /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
+    var startBookOffset: Int? = nil
 }
 
 /// Presents the reader full screen from series detail.
@@ -19,7 +21,8 @@ struct ReaderHost: View {
     let route: ReaderRoute
 
     var body: some View {
-        ReaderView(series: route.series, chapters: route.chapters, start: route.start, startPage: route.startPage)
+        ReaderView(series: route.series, chapters: route.chapters, start: route.start, startPage: route.startPage,
+                   startBookOffset: route.startBookOffset)
             // The reader draws its bars in the page's scheme
             // (`readerChrome`); it needs the app's look for Automatic.
             .readerKnowsAppLook()

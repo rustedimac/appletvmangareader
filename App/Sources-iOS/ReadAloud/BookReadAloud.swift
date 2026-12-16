@@ -17,6 +17,8 @@ import MangaCore
 ///   marked on the page and the page turns with it (`followReadAloud`).
 /// - It stops at the end of the chapter, as the reader stops at its end card.
 /// - Pause and play again starts the sentence over.
+/// - A section with recorded narration (an EPUB 3 media overlay) plays
+///   the book's own audio instead, phrase by phrase, marked the same way.
 @MainActor
 @Observable
 final class BookReadAloud: ReadAloudPlaying {
@@ -50,6 +52,14 @@ final class BookReadAloud: ReadAloudPlaying {
     @ObservationIgnored private var section = 0
     @ObservationIgnored private var index = 0
     @ObservationIgnored private var sentences: [ReadAloudSentence] = []
+    /// The narration clip for each sentence, when the section has recorded
+    /// narration; empty when it's spoken.
+    @ObservationIgnored private var clips: [MediaOverlay.Clip] = []
+    /// Plays narration clips (`play(_:audio:)`).
+    @ObservationIgnored private var player: AVPlayer?
+    @ObservationIgnored private var playerFile: URL?
+    /// Seeks not finished yet: until they are, the time is the old clip's.
+    @ObservationIgnored private var seeks = 0
     /// The section's text without spaces (`ReadAloudText`).
     @ObservationIgnored private var text = ""
     @ObservationIgnored private var synthesizer = AVSpeechSynthesizer()
@@ -173,19 +183,16 @@ final class BookReadAloud: ReadAloudPlaying {
         while n < book.sectionCount {
             guard let parsed = try? await book.server.bookSection(n, of: book.chapter),
                   self.book?.chapter.id == book.chapter.id else { return false }
-            let blocks = parsed.blocks.compactMap { block -> String? in
-                switch block {
-                case .image, .rule, .media: return nil
-                default: return block.plainText
-                }
-            }
+            let blocks = ReadAloudText.spokenBlocks(parsed.blocks).compactMap { $0 }
             if self.book?.language == nil {
                 self.book?.language = (parsed.language ?? BookScript.detect(in: parsed.sampleText())?.languageTag) ?? "en"
             }
             let found = ReadAloudText.sentences(in: blocks, split: Self.splitter(self.book?.language))
-            if !found.sentences.isEmpty {
+            let narrated = parsed.narration.map { ReadAloudText.narration($0, in: parsed) } ?? []
+            if !found.sentences.isEmpty || !narrated.isEmpty {
                 section = n
-                sentences = found.sentences
+                sentences = narrated.isEmpty ? found.sentences : narrated.map(\.sentence)
+                clips = narrated.map(\.clip)
                 text = found.text
                 index = 0
                 return true
@@ -209,9 +216,13 @@ final class BookReadAloud: ReadAloudPlaying {
     /// Play after a pause: on from the paused word, or the sentence again.
     private func carryOn() {
         Self.log.info("carry on: paused \(self.synthesizer.isPaused), utterance \(self.utterance != nil)")
-        guard utterance != nil, synthesizer.isPaused else { return speak() }
+        guard (utterance != nil && synthesizer.isPaused) || clipPaused else { return speak() }
         activateAudio()
-        synthesizer.continueSpeaking()
+        if clipPaused {
+            player?.playImmediately(atRate: Float(LookupVoices.rateMultiplier))
+        } else {
+            synthesizer.continueSpeaking()
+        }
         speaking = true
         pausedAt = nil
         pausedSince = nil
@@ -221,14 +232,21 @@ final class BookReadAloud: ReadAloudPlaying {
 
     private func speak() {
         guard let book, sentences.indices.contains(index) else { return }
-        stopSpeaking()
         activateAudio()
-        let utterance = AVSpeechUtterance(string: sentences[index].text)
-        utterance.voice = LookupVoices.voice(for: book.language ?? "en")
-        utterance.rate = LookupVoices.rate
-        self.utterance = utterance
-        synthesizer.delegate = events
-        synthesizer.speak(utterance)
+        if clips.indices.contains(index), let audio = clips[index].audioURL {
+            stopSpeech()
+            play(clips[index], audio: audio)
+        } else {
+            stopSpeaking()
+            // A narration clip with neither audio nor text: nothing to say.
+            guard !sentences[index].text.isEmpty else { return next() }
+            let utterance = AVSpeechUtterance(string: sentences[index].text)
+            utterance.voice = LookupVoices.voice(for: book.language ?? "en")
+            utterance.rate = LookupVoices.rate
+            self.utterance = utterance
+            synthesizer.delegate = events
+            synthesizer.speak(utterance)
+        }
         Self.log.info("speak \(self.index) of \(self.sentences.count) in section \(self.section)")
         speaking = true
         pausedAt = nil
@@ -245,6 +263,7 @@ final class BookReadAloud: ReadAloudPlaying {
             return speak()
         }
         let following = section + 1
+        player?.pause()
         let mine = run
         isLoading = true
         Task {
@@ -277,13 +296,66 @@ final class BookReadAloud: ReadAloudPlaying {
         updateNowPlaying()
     }
 
-    /// Stops the sentence and swaps in a fresh synthesizer: one stopped
-    /// mid-sentence can drop the next utterance it's given.
+    /// Stops the sentence or the narration.
     private func stopSpeaking() {
+        player?.pause()
+        stopSpeech()
+    }
+
+    /// Stops the spoken sentence and swaps in a fresh synthesizer: one
+    /// stopped mid-sentence can drop the next utterance it's given.
+    private func stopSpeech() {
         guard utterance != nil else { return }
         utterance = nil
         synthesizer.stopSpeaking(at: .immediate)
         synthesizer = AVSpeechSynthesizer()
+    }
+
+    // MARK: Recorded narration
+
+    /// Plays a narration clip at the Speaking Rate. A clip that starts
+    /// where the one playing ends carries on without a seek, so phrases
+    /// run together as recorded.
+    private func play(_ clip: MediaOverlay.Clip, audio: URL) {
+        let player = player ?? makePlayer()
+        let continues = playerFile == audio && player.rate > 0 && abs(player.currentTime().seconds - clip.begin) < 0.3
+        if playerFile != audio {
+            player.replaceCurrentItem(with: AVPlayerItem(url: audio))
+            playerFile = audio
+        }
+        if !continues {
+            seeks += 1
+            player.seek(to: CMTime(seconds: clip.begin, preferredTimescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero) { _ in
+                Task { @MainActor in BookReadAloud.shared.seeks -= 1 }
+            }
+        }
+        player.playImmediately(atRate: Float(LookupVoices.rateMultiplier))
+    }
+
+    private func makePlayer() -> AVPlayer {
+        let player = AVPlayer()
+        player.automaticallyWaitsToMinimizeStalling = false // The book's own files.
+        // shortcut: the player lives as long as the app; the observer is never removed.
+        _ = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 20), queue: .main) { time in
+            MainActor.assumeIsolated { BookReadAloud.shared.clipTick(time.seconds) }
+        }
+        self.player = player
+        return player
+    }
+
+    /// A narration clip paused partway: Play carries on from there.
+    private var clipPaused: Bool {
+        guard let player, player.rate == 0, seeks == 0, clips.indices.contains(index),
+              clips[index].audioURL == playerFile else { return false }
+        let time = player.currentTime().seconds
+        return time >= clips[index].begin && time < (clips[index].end ?? .infinity)
+    }
+
+    /// The clip playing reached its end (or its file's): on to the next.
+    private func clipTick(_ time: Double) {
+        guard speaking, seeks == 0, clips.indices.contains(index), let player, clips[index].audioURL == playerFile else { return }
+        let end = clips[index].end ?? player.currentItem?.duration.seconds ?? .nan
+        if end.isFinite, time >= end - 0.02 { next() }
     }
 
     // MARK: ReadAloudPlaying (On Deck)
@@ -328,6 +400,7 @@ final class BookReadAloud: ReadAloudPlaying {
         let paused = utterance != nil && synthesizer.pauseSpeaking(at: .immediate)
         Self.log.info("pause: synthesizer paused \(paused)")
         if utterance != nil, !paused { stopSpeaking() }
+        player?.pause()
         speaking = false
         if let reader, reader.chapter.id == book?.chapter.id {
             reader.flushProgress()
@@ -417,7 +490,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     private func follow(word: Range<Int>? = nil) {
         guard let reader, let book, reader.chapter.id == book.chapter.id, reader.series.ref == book.series.ref,
-              sentences.indices.contains(index) else { return }
+              sentences.indices.contains(index), !sentences[index].text.isEmpty else { return }
         let sentence = sentences[index]
         reader.followReadAloud(section: section, words: ReadAloudText.compact(sentence.text),
                                ordinal: ReadAloudText.ordinal(of: sentence, in: text), word: word)

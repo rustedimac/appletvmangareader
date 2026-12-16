@@ -1395,7 +1395,7 @@ private struct PageImageView: View {
             // Keeps the page's picture for a hold; nothing is read until a
             // finger holds the page (VoiceOver reads it whole for its elements).
             .task(id: LookupKey(page: lookupPage, loaded: loaded != nil, voiceOver: voiceOver)) {
-                guard let lookupPage, let loaded else { return }
+                guard let lookupPage, let loaded, session.settings.lookUp else { return }
                 session.lookup.register(page: lookupPage, source: .image(loaded.cgImage))
                 if voiceOver { await session.lookup.recognizeForVoiceOver(page: lookupPage) }
             }
@@ -1412,8 +1412,9 @@ private struct PageImageView: View {
     #if os(iOS)
     /// The page's identity unless Hold Text to Look Up is off; nil then, and
     /// nothing of Look Up runs: no picture kept, no hold on text.
+    /// A PDF's pages are placed for text selection with Look Up off too (`PDFTextSelection`).
     private var lookupPage: String? {
-        guard !session.isTutorial, session.settings.lookUp, let id = session.page(index)?.url.absoluteString else { return nil }
+        guard !session.isTutorial, session.settings.lookUp || session.chapter.format == .pdf, let id = session.page(index)?.url.absoluteString else { return nil }
         return id
     }
 
