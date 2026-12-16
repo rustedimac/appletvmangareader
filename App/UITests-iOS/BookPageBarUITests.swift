@@ -194,7 +194,12 @@ final class BookPageBarUITests: XCTestCase {
         // A finger drag: XCUI's adjust(toNormalizedSliderPosition:) can't
         // drive the custom ReaderPageSlider (it reports no slider geometry).
         func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
-        point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
+        // A drag while the book is still settling can be lost: drag again.
+        let atEnd = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '3.'"), object: page)
+        for _ in 0..<3 {
+            point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
+            if XCTWaiter().wait(for: [atEnd], timeout: 4 * ciSlow) == .completed { break }
+        }
         wait(page, "value BEGINSWITH '3.'")
         point(0.5).press(forDuration: 0.05, thenDragTo: point(0))
         wait(page, "value == '1.1'")
@@ -302,7 +307,9 @@ final class BookPageBarUITests: XCTestCase {
                 }
                 let frame = element(panel)
                 XCTAssertTrue(frame.waitForExistence(slow: 5), "\(panel) didn't open (\(orientation.rawValue))")
-                sleep(1)  // slide-in
+                // Slide-in (from Chapters, the panels swap): wait for a still frame.
+                var last = CGRect.null
+                for _ in 0..<10 where frame.frame != last { last = frame.frame; usleep(400_000) }
                 XCTAssertLessThanOrEqual(frame.frame.maxY, bar.frame.minY + 1,
                                          "\(panel) overlaps the bar (\(orientation.rawValue))")
                 XCTAssertGreaterThanOrEqual(frame.frame.minY, element("reader.chrome").frame.maxY - 1,

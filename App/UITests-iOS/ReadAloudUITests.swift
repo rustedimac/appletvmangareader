@@ -28,8 +28,13 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
         element("book.bar.chapters").tap()
         XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
-        element("book.chapter.next").tap()
-        element("book.chapter.next").tap()
+        // One tap at a time: a tap while the last chapter loads is lost.
+        for number in ["2.", "3."] {
+            element("book.chapter.next").tap()
+            let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", number),
+                                                   object: element("book.page"))
+            XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8 * ciSlow), .completed, "Chapter \(number) didn't open")
+        }
         element("book.bar.chapters").tap()
         let speaker = element("book.bar.readAloud")
         XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
@@ -65,8 +70,16 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertTrue(app.buttons["book.menu.voice"].exists, "No Voice row")
         XCTAssertTrue(app.buttons["book.menu.speechRate"].exists, "No Speaking Rate row")
         // The rows sit at the end of the options' scroll view.
-        let menu = app.scrollViews.containing(.button, identifier: "book.menu.highlight").firstMatch
-        for _ in 0..<4 where !row.isHittable { menu.swipeUp() }
+        // A drag by window coordinates: while the popover settles, neither
+        // the rows nor the scroll view report a frame XCUI can swipe on.
+        let menu = element("book.menu")
+        for _ in 0..<4 where !row.isHittable {
+            sleep(1)
+            let box = menu.frame
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: box.midX, dy: box.maxY - 60))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -box.height / 2)))
+        }
         row.tap()
         app.buttons["Words"].firstMatch.tap()
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
