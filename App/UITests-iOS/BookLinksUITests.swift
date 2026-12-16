@@ -33,6 +33,7 @@ final class BookLinksUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
         let noteRef = element("book.link.0")
         XCTAssertTrue(noteRef.waitForExistence(slow: 10), "The links aren't listed:\n\(app.debugDescription)")
+        XCTAssertEqual(noteRef.elementType, .link, "VoiceOver doesn't read it as a link")
 
         // The note opens over the page, the page stays.
         noteRef.tap()

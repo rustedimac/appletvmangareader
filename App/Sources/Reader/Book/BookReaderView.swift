@@ -7,11 +7,11 @@ import MangaCore
 /// text.
 ///
 /// Siri Remote (`ReaderControls.bookRemote`): left/right (click or swipe)
-/// turns the page. A click of Down (not a swipe) opens Contents on the
-/// current chapter. Holding Play/Pause opens the settings drawer, as in the
+/// turns the page. A click of Up (not a swipe) bookmarks the page; a click
+/// of Down opens Contents on the current chapter. Holding Play/Pause opens the settings drawer, as in the
 /// image readers (`ReaderRemoteCatcher`). Menu closes the drawer, or saves
 /// progress and closes the book. Game controllers: L1/R1 previous and next
-/// chapter in the book (`GamepadMapping`).
+/// chapter in the book, Y bookmarks the page (`GamepadMapping`).
 ///
 /// iPhone/iPad: the bottom bar (`BookPageBar`) is the image readers' bar
 /// with Chapters where they have Pages, and Images: Chapters slides up the
@@ -21,6 +21,8 @@ struct BookReaderView: View {
     let series: SeriesSummary
     let chapters: [Chapter]
     let start: Chapter
+    /// Opens at a book bookmark instead of the saved place.
+    var startText: BookTextPlace? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
     /// Called instead of opening when a downloaded EPUB is all pictures
@@ -69,7 +71,11 @@ struct BookReaderView: View {
         // The tap is a fraction of the reader; the viewer covers it all.
         let size = pictureViewer.bounds.size
         let point = CGPoint(x: location.x * size.width, y: location.y * size.height)
-        // A link goes where it points, whatever the Tap Zones.
+        // Audio or video plays, and a link goes where it points, whatever the Tap Zones.
+        if let media = session.media(at: point, in: pictureViewer) {
+            Task { await session.play(media) }
+            return
+        }
         if let (found, link) = session.link(at: point, in: pictureViewer) {
             Task {
                 await session.activate(found, target: link)
@@ -190,6 +196,9 @@ struct BookReaderView: View {
                 ReaderTouchChrome(title: series.title,
                                   subtitle: session.currentTOCEntry?.title ?? session.chapter.title,
                                   subtitleDetail: pageLabel(session),
+                                  // Web pages only: a bookmark keeps a place in the text.
+                                  isBookmarked: session.canBookmark ? session.isShowingBookmarkedPage : nil,
+                                  onBookmark: { session.toggleBookmark() },
                                   onClose: { closeBook() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: {
@@ -329,7 +338,7 @@ struct BookReaderView: View {
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
             }, onStick: { _, _ in })
-            await s.start()
+            await s.start(at: startText)
         }
         .onDisappear {
             session?.close()
@@ -397,6 +406,9 @@ private struct BookReaderContent: View {
             })
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
+            // The bookmark ribbon and "Bookmarked" notice, as in the page reader.
+            ReaderBookmarkOverlay(isBookmarked: { session.isShowingBookmarkedPage && !session.isMenuPresented },
+                                  notice: { session.notice })
             if let zoom = session.pictureZoom {
                 BookTVPictureZoomView(session: session, zoom: zoom)
                     .transition(.opacity)
@@ -410,6 +422,7 @@ private struct BookReaderContent: View {
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
         #if os(tvOS)
         .animation(.easeInOut(duration: 0.2), value: session.pictureZoom == nil)
+        .animation(.easeInOut(duration: 0.2), value: session.notice)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { screen = $0 }
         #endif
         // A font downloaded for this book (Settings > Font): lay out again.
@@ -430,23 +443,37 @@ private struct BookReaderContent: View {
         switch direction {
         case .left: Task { await session.turn(toward: .left) }
         case .right: Task { await session.turn(toward: .right) }
+        case .up:
+            #if os(tvOS)
+            // Bookmarks the page (again removes it), as in the page reader: a
+            // press of Up on the Siri Remote, never a swipe or a d-pad.
+            guard !touchActivity.moveIsSwipe() else { return }
+            remoteOnly { session.toggleBookmark() }
+            #else
+            break
+            #endif
         case .down:
             #if os(tvOS)
             // Contents, like page thumbnails in the page reader: a press of
             // Down on the Siri Remote, never a swipe, and not a controller's
             // d-pad (which only navigates).
             guard session.loadState == .loaded, !touchActivity.moveIsSwipe() else { return }
-            if GameControllerHub.shared.hasExtendedGamepad {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-                    if !GameControllerHub.shared.dpadRecentlyActive { session.openContents() }
-                }
-            } else {
-                session.openContents()
-            }
+            remoteOnly { session.openContents() }
             #else
             break
             #endif
         default: break
+        }
+    }
+}
+
+extension BookReaderContent {
+    /// Siri Remote only: a game controller's d-pad only navigates. Its
+    /// d-pad event can arrive just after the arrow press, so wait a moment.
+    private func remoteOnly(_ action: @escaping () -> Void) {
+        guard GameControllerHub.shared.hasExtendedGamepad else { return action() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            if !GameControllerHub.shared.dpadRecentlyActive { action() }
         }
     }
 }
@@ -465,42 +492,20 @@ private struct BookReaderSurface: View {
                 let web = session.edge == nil && session.loadState == .loaded
                     && session.currentLayout is BookWebSection
                 BookWebStageView(stage: session.webStage, visible: web)
-                    .accessibilityElement()
-                    .accessibilityIdentifier(web ? "book.page" : "book.webStage")
-                    .accessibilityLabel(session.webPageText)
-                    .accessibilityValue(pageValue)
-                    .accessibilityHidden(!web)
+                    .accessibilityHidden(true)
                 if web {
-                    // Each picture on the page is its own element over it,
-                    // for VoiceOver: activating it opens the picture
-                    // viewer, as a pinch, hold or double tap does. Clear,
-                    // so touches go through to the page.
-                    ForEach(Array(session.webPictures.enumerated()), id: \.offset) { index, picture in
+                    // What VoiceOver reads: the page's text, links and
+                    // pictures, in the book's order (`BookAccessibilityPage`).
+                    BookAccessibilityPageView(session: session)
+                    ForEach(Array((session.currentWebSection?.media ?? []).enumerated()), id: \.offset) { index, media in
                         Color.clear
-                            .frame(width: picture.frame.width, height: picture.frame.height)
-                            .position(x: picture.frame.midX, y: picture.frame.midY)
+                            .frame(width: media.rect.width, height: media.rect.height)
+                            .position(x: media.rect.midX, y: media.rect.midY)
                             .accessibilityElement()
-                            .accessibilityLabel(Self.pictureLabel(picture, index: index,
-                                                                  count: session.webPictures.count))
-                            .accessibilityAddTraits(.isImage)
-                            .accessibilityHint("Opens the picture")
-                            .accessibilityIdentifier("book.picture.\(index)")
-                            .accessibilityAction { session.openPicture?(picture) }
-                    }
-                    // Links too: a footnote opens its note, a place in the
-                    // book opens there, a web address asks first.
-                    ForEach(Array(session.webLinks.enumerated()), id: \.offset) { index, link in
-                        if let target = session.target(of: link), let box = link.rects.first {
-                            Color.clear
-                                .frame(width: box.width, height: box.height)
-                                .position(x: box.midX, y: box.midY)
-                                .accessibilityElement()
-                                .accessibilityLabel(link.label.isEmpty ? "Link" : link.label)
-                                .accessibilityAddTraits(.isLink)
-                                .accessibilityHint(link.isNote ? "Shows the note" : "")
-                                .accessibilityIdentifier("book.link.\(index)")
-                                .accessibilityAction { Task { await session.activate(link, target: target) } }
-                        }
+                            .accessibilityLabel(media.accessibilityLabel)
+                            .accessibilityAddTraits(.startsMediaSession)
+                            .accessibilityIdentifier("book.media.\(index)")
+                            .accessibilityAction { Task { await session.play(media) } }
                     }
                     if let selection = session.textSelection {
                         BookSelectionOverlay(session: session, selection: selection, size: geo.size)
@@ -534,21 +539,6 @@ private struct BookReaderSurface: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.reader")
-    }
-
-    #if os(iOS)
-    /// The book's description of the picture, or "Picture" ("Picture 2"
-    /// when the page has several).
-    static func pictureLabel(_ picture: BookWebPicture, index: Int, count: Int) -> String {
-        guard picture.description.isEmpty else { return picture.description }
-        return count > 1 ? "Picture \(index + 1)" : "Picture"
-    }
-    #endif
-
-    /// "section.page", one-based, as UI tests read it.
-    private var pageValue: String {
-        guard let layout = session.currentLayout else { return "" }
-        return "\(layout.section + 1).\(min(session.cursor.page, max(0, layout.pageCount - 1)) + 1)"
     }
 }
 

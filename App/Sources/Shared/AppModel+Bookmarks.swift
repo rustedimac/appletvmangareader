@@ -43,6 +43,17 @@ extension AppModel {
         }
     }
 
+    /// Bookmarks a place in a book (`Bookmark.bookOffset`). Kept in the
+    /// app only: no server stores a place in a book's text.
+    func addBookBookmark(series: SeriesSummary, chapter: Chapter, section: Int, offset: Int, excerpt: String) {
+        var bookmark = Bookmark(series: series, chapter: chapter, page: section)
+        bookmark.bookOffset = offset
+        bookmark.excerpt = excerpt
+        bookmark.needsUpload = false
+        let profile = activeProfile.id
+        update { $0.setBookmark(bookmark, true, profile: profile) }
+    }
+
     /// Removes a bookmark (its note goes with it). `undoable` offers Undo,
     /// for the Remove Bookmark menu items; the reader's bookmark toggle
     /// doesn't need one.
@@ -67,7 +78,7 @@ extension AppModel {
     /// two can't cross).
     private func restoreBookmark(_ bookmark: Bookmark, profile: UUID, after removal: Task<Void, Never>?) {
         var restored = bookmark
-        let client = profile == activeProfile.id ? bookmarkClient(for: bookmark.series.ref) : nil
+        let client = profile == activeProfile.id && bookmark.bookOffset == nil ? bookmarkClient(for: bookmark.series.ref) : nil
         if client != nil { restored.needsUpload = true }
         update { $0.setBookmark(restored, true, profile: profile) }
         guard let client else { return }
@@ -125,7 +136,7 @@ extension AppModel {
         let profile = activeProfile.id
         var done = Set<String>()
         var chaptersSent = Set<String>()
-        for b in bookmarks where b.needsUpload {
+        for b in bookmarks where b.needsUpload && b.bookOffset == nil {
             // Chapter servers need one call per chapter.
             if client.bookmarkGranularity == .chapter {
                 let key = "\(b.series.ref.seriesID)|\(b.chapterID)"
