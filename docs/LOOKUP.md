@@ -184,6 +184,30 @@ without a page to open) and Share Panel (no "Series · Chapter" line).
   the simulator has no camera.
 - Not on Apple TV (no camera).
 
+## PDF text
+
+On iPhone and iPad a PDF page with real text (not a scan) has its words
+picked from the PDF itself (`App/Sources-iOS/PDFTextSelection.swift`,
+PDFKit), with Look Up on or off. The page on screen stays the drawn
+picture; a hold maps the finger's point on it to the PDF page (crop box,
+rotation) and asks PDFKit for the word there.
+
+- A hold on a word picks it after 0.45 s (as on book text), with a tap of haptics.
+  Dragging on stretches the pick word by word (hold then drag: the page
+  doesn't turn, scroll or close meanwhile).
+- On lift, the menu above the lines offers Copy, Look Up (the panel book
+  text uses) and Share. A touch anywhere else, a page turn or another
+  chapter drops the pick; the touch that drops it does nothing else.
+- Only a PDF the app holds whole on the device has words: the `book.pdf`
+  beside drawn pages (Kavita, OPDS, Calibre, folders, once downloaded) or a
+  `PDFFileSource` file already on the device. A Komga PDF (page pictures)
+  or one still downloading reads the picture instead, as below.
+- A page with no words at all (a scan): with Look Up on, the hold reads
+  the picture (OCR) as on a manga page; when that finds nothing, or with
+  Look Up off, the first such hold in a chapter says "No text to select
+  on this page".
+- Apple TV has no PDFKit and no selection.
+
 ## Target language
 
 Everything in the panel can be in another language than English (John,
