@@ -2,8 +2,10 @@ import XCTest
 
 /// TV-SERIES-FOCUS: the Apple TV series page's focus map, Back and
 /// description (John, 2026-12-08).
-/// - Down from Continue and Favorite reaches the first bookmark; from the
-///   sort button and More, All Releases.
+/// - Down from Continue and Favorite reaches the first bookmark; from
+///   More, All Releases.
+/// - The chapter order button sits on the Chapters line right of Chapter
+///   Layout, not with Favorite and More (John, 2026-12-16).
 /// - From a bookmark Right is All Releases; from All Releases Left is the
 ///   bookmark and Up is More.
 /// - Left from Continue is the cover, even when the tags wrap.
@@ -115,10 +117,15 @@ final class SeriesFocusUITests: XCTestCase {
         // Up from All Releases is More, and Down from More is All Releases.
         press(.up, goesTo: more)
         press(.down, goesTo: release)
-        // The sort button goes down to All Releases too.
-        press(.up, goesTo: more)
-        press(.left, goesTo: sort)
-        press(.down, goesTo: release)
+        // The sort button is on the Chapters line: All Releases, Chapter
+        // Layout, then the order button, on one line.
+        press(.right, goesTo: app.buttons["series.chapterLayout"])
+        press(.right, goesTo: sort)
+        XCTAssertEqual(sort.frame.midY, release.frame.midY, accuracy: 4, "the order button left the Chapters line")
+        XCTAssertGreaterThan(sort.frame.minY, more.frame.maxY, "the order button is still with Favorite and More")
+        shot("order button focused")
+        press(.left, goesTo: app.buttons["series.chapterLayout"])
+        press(.left, goesTo: release)
         shot("All Releases focused")
 
         // Back: Continue first, then out of the page.
