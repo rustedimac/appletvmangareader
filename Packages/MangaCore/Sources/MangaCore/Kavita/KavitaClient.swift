@@ -98,8 +98,11 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
 
     func authed() async throws -> HTTPClient {
         guard !apiKey.isEmpty else { throw MangaError.missingCredential }
+        // Names this app and device in Kavita's reading history.
+        let identity = Self.identity?.headers ?? [:]
         guard await tokenCache.usesJWT else {
-            return HTTPClient(baseURL: config.baseURL, transport: transport, defaultHeaders: ["x-api-key": apiKey])
+            return HTTPClient(baseURL: config.baseURL, transport: transport,
+                              defaultHeaders: identity.merging(["x-api-key": apiKey]) { $1 })
         }
         let token: String
         if let cached = await tokenCache.token {
@@ -110,7 +113,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             token = fresh
         }
         return HTTPClient(baseURL: config.baseURL, transport: transport,
-                          defaultHeaders: ["Authorization": "Bearer \(token)"])
+                          defaultHeaders: identity.merging(["Authorization": "Bearer \(token)"]) { $1 })
     }
 
     /// Runs a call. On 401 with the key header, falls back to a JWT once

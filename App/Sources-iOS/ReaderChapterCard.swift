@@ -40,7 +40,7 @@ struct ReaderChapterCard: View {
                     .padding(.bottom, ReaderChapterCardMetrics.ringGap)
             }
             Text(title)
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .lineLimit(2) // full-text: long-press menu

@@ -183,7 +183,7 @@ struct DownloadsView: View {
                     .accessibilityIdentifier("downloads.resumeAll")
             }
         }
-        .font(.callout)
+        .font(AppFont.ui(.callout))
         .textCase(nil)
     }
 
@@ -211,7 +211,7 @@ private struct DownloadedSeriesRow: View {
                     Text(item.series.title)
                         .lineLimit(2) // full-text: long-press menu
                     Text(detail)
-                        .font(.caption)
+                        .font(AppFont.ui(.caption))
                         .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: long-press menu
                 }
@@ -244,7 +244,7 @@ private struct DownloadQueueRow: View {
                     .lineLimit(1) // full-text: long-press menu
                 // The series in grey, a failure in red.
                 Text("\(Text(entry.seriesTitle.isEmpty ? "" : entry.seriesTitle + " · ").foregroundColor(.secondary))\(Text(status).foregroundColor(entry.state == .failed ? AppColor.errorText : .secondary))")
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .lineLimit(2) // full-text: long-press menu
             }
             Spacer(minLength: Space.s)
@@ -348,7 +348,7 @@ struct DownloadsStorageBar: View {
                 HStack(spacing: Space.l) { legend(downloaded) }
                 VStack(alignment: .leading, spacing: Space.xs) { legend(downloaded) }
             }
-            .font(.caption)
+            .font(AppFont.ui(.caption))
             .foregroundStyle(.secondary)
         }
         .padding(.vertical, Space.xs)
