@@ -49,7 +49,7 @@ struct BookMarksList: View {
                 if !marks.isEmpty && featureAccess.isUnlocked(.bookNotesExport) {
                     ShareLink(item: markdown(marks)) {
                         Image(panelName: "square.and.arrow.up")
-                            .font(.body.weight(.semibold))
+                            .font(AppFont.ui(.body, weight: .semibold))
                             .frame(width: Size.minTarget, height: Size.minTarget)
                             .contentShape(Rectangle())
                     }
