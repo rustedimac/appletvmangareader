@@ -16,7 +16,7 @@ struct BookHighlightCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             HStack(spacing: Space.s) {
-                Text("Highlight").font(.headline)
+                Text("Highlight").font(AppFont.ui(.headline))
                 Spacer(minLength: Space.s)
                 Button("Copy") {
                     UIPasteboard.general.string = highlight.text
@@ -31,7 +31,7 @@ struct BookHighlightCard: View {
                 .frame(minHeight: Size.minTarget)
                 .accessibilityIdentifier("book.highlight.remove")
             }
-            .font(.subheadline.weight(.semibold))
+            .font(AppFont.ui(.subheadline, weight: .semibold))
             HStack(spacing: Space.xs) {
                 ForEach(BookHighlightColor.allCases, id: \.self) { color in
                     swatch(color)
