@@ -286,6 +286,8 @@ struct PDFTextHoldLayer: UIViewRepresentable {
         view.onEnd = {
             selection.finish()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                // Not a new hold that began meanwhile.
+                guard !selection.isSelecting else { return }
                 session.lookup.releaseTouch()
                 session.holdConsumesRelease = false
             }
