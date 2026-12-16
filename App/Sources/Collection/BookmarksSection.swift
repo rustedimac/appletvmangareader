@@ -215,7 +215,7 @@ struct BookmarksSection: View {
 
     private func open(_ highlight: BookHighlight) async {
         await open(highlight.series, chapterID: highlight.chapterID, title: highlight.chapterTitle,
-                   id: highlight.id.uuidString, page: highlight.section, offset: highlight.start)
+                   id: highlight.id.uuidString, page: highlight.section, offset: max(0, highlight.start))
     }
 
     /// Loads the series' chapters, then opens the reader on the page (in a
