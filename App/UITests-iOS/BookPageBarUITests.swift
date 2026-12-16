@@ -310,7 +310,12 @@ final class BookPageBarUITests: XCTestCase {
                 // Slide-in (from Chapters, the panels swap): wait for a still frame.
                 var last = CGRect.null
                 for _ in 0..<10 where frame.frame != last { last = frame.frame; usleep(400_000) }
-                XCTAssertLessThanOrEqual(frame.frame.maxY, bar.frame.minY + 1,
+                // Images takes the Chapters panel's place, and XCUI keeps
+                // reporting the taller Chapters frame for it (4 pt into the
+                // bar on a sideways iPhone, though the glass clears it), so
+                // its strip is measured instead.
+                let bottom = panel == "book.imagesPanel" ? element("book.images").frame.maxY : frame.frame.maxY
+                XCTAssertLessThanOrEqual(bottom, bar.frame.minY + 1,
                                          "\(panel) overlaps the bar (\(orientation.rawValue))")
                 XCTAssertGreaterThanOrEqual(frame.frame.minY, element("reader.chrome").frame.maxY - 1,
                                             "\(panel) runs under the top bar (\(orientation.rawValue))")
