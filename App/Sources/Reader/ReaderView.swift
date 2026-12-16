@@ -59,6 +59,7 @@ struct ReaderView: View {
     @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     #endif
     @Environment(\.readerShowedPage) private var showedPage
+    @Environment(\.readerUpNext) private var upNext
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
     /// read it in the image readers.
@@ -363,6 +364,7 @@ struct ReaderView: View {
             s.openTiming.mark("task", at: taskAt)
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
+            if tutorial == nil { s.upNext = upNext }
             session = s
             #if os(iOS)
             // A swipe that closes into On Deck skips its slide off the
@@ -999,6 +1001,17 @@ struct ReaderBookmarkOverlay: View {
 extension EnvironmentValues {
     /// Closes the reader (the page reader's swipe down, iPhone and iPad).
     @Entry var readerClose: () -> Void = {}
+    /// The series reading moves on to after this one's last chapter (a
+    /// list's Start Reading). Nil everywhere else.
+    @Entry var readerUpNext: ReaderUpNext? = nil
+}
+
+/// What comes after the last chapter when the reader plays a list: the
+/// next series (asked when the end shows up, since reading just finished
+/// the one before) and how to open it.
+struct ReaderUpNext {
+    let next: @MainActor () -> SeriesSummary?
+    let open: @MainActor (SeriesSummary) -> Void
 }
 
 #if os(iOS)

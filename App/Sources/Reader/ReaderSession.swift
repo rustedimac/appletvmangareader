@@ -455,6 +455,34 @@ final class ReaderSession {
         edge == .end ? nextChapterInList : previousChapterInList
     }
 
+    /// The series reading moves on to after the last chapter, when the
+    /// reader plays a list (`ReaderUpNext`).
+    @ObservationIgnored var upNext: ReaderUpNext?
+
+    /// The series after this one in the list being played, once its last
+    /// chapter is open: the end card names it and turning past the card
+    /// opens it.
+    var upNextSeries: SeriesSummary? {
+        guard nextChapterInList == nil, let upNext else { return nil }
+        return upNext.next()
+    }
+
+    /// Something to turn onto past this edge: a chapter, or after the last
+    /// one the list's next series.
+    func canLeave(across edge: ChapterEdge) -> Bool {
+        chapter(across: edge) != nil || (edge == .end && upNextSeries != nil)
+    }
+
+    /// Closes this series (saving where reading got to) and opens the
+    /// list's next one at its Continue chapter.
+    @discardableResult
+    func openUpNext() -> Bool {
+        guard let upNext, let next = upNextSeries else { return false }
+        close()
+        upNext.open(next)
+        return true
+    }
+
     func size(ofPage index: Int) -> PageSize? { sizes[index] }
 
     func page(_ index: Int) -> PageDescriptor? {
@@ -622,7 +650,9 @@ final class ReaderSession {
     /// Moves to the next chapter in reading order. Returns false at the end.
     @discardableResult
     func nextChapter() async -> Bool {
-        guard let next = nextChapterInList else { return false }
+        // After the last chapter of a series in a list Start Reading
+        // opened: on to the list's next series (John, 2026-12-15).
+        guard let next = nextChapterInList else { return openUpNext() }
         await load(chapter: next, startPage: 0)
         return true
     }
@@ -731,7 +761,7 @@ final class ReaderSession {
             pausedAutoTurn = nil
             restartAutoTurnInterval()
         case .leaveChapter(let edge):
-            guard chapter(across: edge) != nil else { return }
+            guard canLeave(across: edge) else { return }
             Task {
                 if edge == .end { await nextChapter() } else { await previousChapter() }
             }
