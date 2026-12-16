@@ -72,10 +72,10 @@ struct MenuValueRow<ID: Hashable>: View {
                 // button over it is the 44 pt target.
                 valueLabel
                     .hidden()
+                    .accessibilityHidden(true)
                     .overlay {
                         menu { valueLabel }
                     }
-                    .layoutPriority(-1)
             }
             .frame(minHeight: Size.minTarget)
         }

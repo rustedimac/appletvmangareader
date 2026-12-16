@@ -89,6 +89,8 @@ final class BookVoiceOverUITests: XCTestCase {
                 || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")
                                                          || issue.element.map { titleBlock.contains($0.frame) } == true))
                 || (issue.auditType == .textClipped && issue.element.map { !header.isNull && header.contains($0.frame) } == true)
+                // A menu row's long value ends in "…"; its menu lists it whole.
+                || (issue.auditType == .textClipped && id.hasPrefix("book.menu."))
             if !known {
                 self.auditIssues.append("\(name): \(issue.auditType) \(id) '\(issue.element?.label ?? "")' \(issue.compactDescription)")
             }
