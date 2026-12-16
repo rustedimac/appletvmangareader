@@ -233,7 +233,7 @@ struct BookReaderMenu: View {
             .padding(.bottom, 40)
             // A long name or value ("Dim Pictures on Dark", "Default:
             // Left to Right") shrinks a little before it would be cut.
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(platformValue(tv: 1, touch: 0.8))
         }
     }
 
