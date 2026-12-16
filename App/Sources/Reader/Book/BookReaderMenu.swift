@@ -146,8 +146,6 @@ struct BookReaderMenu: View {
                 .fullTextWraps(1)
         }
         .fullTextMenu(session.series.title, session.manifest?.title ?? session.chapter.title)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("book.menu.header")
     }
 
     /// Text size keeps its stepper; every other setting is one row (name
