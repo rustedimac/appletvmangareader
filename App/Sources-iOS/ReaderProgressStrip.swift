@@ -5,7 +5,8 @@ import MangaCore
 /// John 2026-12-07): while the controls are hidden, a bare line on the
 /// screen's very bottom edge with the chapter's progress, and nothing else
 /// (John, 2026-12-16: no numbers, bar only). The reader keeps the page
-/// above it (`ReaderView`), so no picture ever sits under the line. It
+/// above it (`ReaderView`) and the line sits on a band of the page
+/// background (`ReaderProgressLine`), so no picture shows under it. It
 /// takes no touches.
 ///
 /// It spans the page bar's column (`ReaderBarSideInset`), its ends on the
@@ -17,6 +18,7 @@ struct ReaderProgressStrip: View {
     let session: ReaderSession
     /// An iPhone with rounded corners (it has a home indicator) held upright.
     @State private var uprightRoundedPhone = false
+    @Environment(\.appIsDark) private var appIsDark
 
     /// Extra side inset on `uprightRoundedPhone`: the ends sit 58 pt or more
     /// from the edge, clear of the corner's curve at the bottom.
@@ -31,10 +33,17 @@ struct ReaderProgressStrip: View {
                                                    lastVisiblePage: lastPage, pageCount: session.pageCount)
         ZStack {
             if let content {
-                line(content)
-                    .modifier(ReaderBarSideInset())
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .transition(.opacity)
+                ZStack {
+                    ReaderProgressLine.band(session, height: Self.height, appIsDark: appIsDark)
+                    ReaderProgressLine(session: session, content: content, height: Self.height)
+                        // The bar's capsule ends sit `inset` in from the column and its
+                        // text `textTrailing` in from those: the line's ends go there.
+                        .padding(.horizontal, ReaderBarMetrics.inset + ReaderBarMetrics.textTrailing
+                                    + (uprightRoundedPhone ? Self.phoneCorner : 0))
+                        .modifier(ReaderBarSideInset())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                }
+                .transition(.opacity)
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
@@ -46,31 +55,5 @@ struct ReaderProgressStrip: View {
                 } action: { uprightRoundedPhone = $0 }
         }
         .allowsHitTesting(false)
-    }
-
-    private func line(_ content: ChapterProgressStrip.Content) -> some View {
-        let rtl = session.settings.mode == .paged && session.settings.direction == .rightToLeft
-        return GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                // On the page's backdrop, not a picture: the reader's
-                // scheme (light over a white page) keeps the track visible.
-                Capsule().fill(Color.primary.opacity(0.2))
-                Capsule().fill(AppColor.progress)
-                    .frame(width: max(Self.height, geo.size.width * content.fraction))
-            }
-        }
-        .frame(height: Self.height)
-        .animation(.easeOut(duration: 0.2), value: content.fraction)
-        // The bar's capsule ends sit `inset` in from the column and its
-        // text `textTrailing` in from those: the line's ends go there.
-        .padding(.horizontal, ReaderBarMetrics.inset + ReaderBarMetrics.textTrailing
-                    + (uprightRoundedPhone ? Self.phoneCorner : 0))
-        // Page 1 on the right for right-to-left manga, as on the slider.
-        .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
-        .accessibilityElement(children: .ignore)
-        // A volume label already says "Vol."; a bare number is a chapter.
-        .accessibilityLabel(Text(content.current.hasPrefix("Vol.") ? content.current : "Chapter \(content.current)"))
-        .accessibilityValue(Text("\(Int((content.fraction * 100).rounded())) percent"))
-        .accessibilityIdentifier("reader.progressStrip")
     }
 }
