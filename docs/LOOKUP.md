@@ -192,7 +192,7 @@ PDFKit), with Look Up on or off. The page on screen stays the drawn
 picture; a hold maps the finger's point on it to the PDF page (crop box,
 rotation) and asks PDFKit for the word there.
 
-- A hold on a word picks it after the Hold Time, with a tap of haptics.
+- A hold on a word picks it after 0.45 s (as on book text), with a tap of haptics.
   Dragging on stretches the pick word by word (hold then drag: the page
   doesn't turn, scroll or close meanwhile).
 - On lift, the menu above the lines offers Copy, Look Up (the panel book

@@ -8,8 +8,8 @@ import MangaCore
 /// page (`LocalPDFRenderer`); the words come from the PDF file itself,
 /// through PDFKit, at the point the finger holds.
 ///
-/// A hold on a word selects it, as a hold on Japanese text opens Look Up:
-/// after the Look Up hold time, with a tap of feedback. Then the finger's
+/// A hold on a word selects it, as on book text (`PDFTextHoldLayer`):
+/// after 0.45 s, with a tap of feedback. Then the finger's
 /// moves extend the selection word by word (hold then drag); when it lifts,
 /// a menu offers Copy, Look Up and Share. A touch anywhere else drops it.
 ///
@@ -23,8 +23,8 @@ import MangaCore
 final class PDFTextSelection {
     /// What a hold found under the finger.
     enum Found {
-        /// The word under the finger.
-        case word(PDFSelection, PDFPage, CGPoint)
+        /// A word under the finger (`PDFTextHoldLayer` picks it).
+        case word
         /// The page has no words at all: a scanned page.
         case pictureOnly
         /// No PDF file to read, or no word under the finger.
@@ -49,19 +49,31 @@ final class PDFTextSelection {
     /// "No text on this page" is said once a chapter.
     @ObservationIgnored private var toldPictureOnly: String?
 
-    /// The word under a held spot, if the page has words.
+    /// What's under a held spot, once the chapter's PDF is open.
     func find(at spot: LookupSession.Spot, in session: ReaderSession) async -> Found {
-        guard let document = await document(for: session),
-              let index = session.pages.first(where: { $0.url.absoluteString == spot.page })?.index,
-              let page = document.page(at: index) else { return .nothing }
-        let point = Self.pagePoint(x: spot.x, y: spot.y, on: page)
-        // PDFKit may answer with the nearest word: only one under the finger counts.
-        if let word = page.selectionForWord(at: point), word.bounds(for: page).insetBy(dx: -8, dy: -8).contains(point),
-           !(word.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return .word(word, page, point)
-        }
+        guard await document(for: session) != nil, let page = page(for: spot, in: session) else { return .nothing }
+        if word(at: spot, in: session) != nil { return .word }
         let hasText = !(page.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return hasText ? .nothing : .pictureOnly
+    }
+
+    /// Opens the chapter's PDF ahead of a hold, which can't wait for it.
+    func prepare(_ session: ReaderSession) async { _ = await document(for: session) }
+
+    /// The word under a spot, from the PDF if it's open.
+    func word(at spot: LookupSession.Spot, in session: ReaderSession) -> (word: PDFSelection, page: PDFPage, point: CGPoint)? {
+        guard let page = page(for: spot, in: session) else { return nil }
+        let point = Self.pagePoint(x: spot.x, y: spot.y, on: page)
+        // PDFKit may answer with the nearest word: only one under the finger counts.
+        guard let word = page.selectionForWord(at: point), word.bounds(for: page).insetBy(dx: -8, dy: -8).contains(point),
+              !(word.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return (word, page, point)
+    }
+
+    private func page(for spot: LookupSession.Spot, in session: ReaderSession) -> PDFPage? {
+        guard opened == session.chapter.id, let document,
+              let index = session.pages.first(where: { $0.url.absoluteString == spot.page })?.index else { return nil }
+        return document.page(at: index)
     }
 
     /// The hold passed on a word: it's picked, and the finger's moves extend it.
@@ -224,5 +236,45 @@ struct PDFSelectionOverlay: View {
         let y = above - half > Space.xl ? above : bounds.maxY + gap
         let x = min(max(bounds.midX, 120), max(120, size.width - 120))
         return CGPoint(x: x, y: min(y, size.height - Space.xl - half))
+    }
+}
+
+/// The hold on PDF words: the book reader's window long-press
+/// (`BookTextHold`), which begins only on a word. A SwiftUI gesture lost the
+/// finger after 0.2 s on iPad and on a sideways iPhone, so the pick never
+/// came. Its location is in window points, as `lookupSpot` takes them.
+struct PDFTextHoldLayer: UIViewRepresentable {
+    let session: ReaderSession
+    let selection: PDFTextSelection
+    let canHold: Bool
+    let spot: (CGPoint) -> LookupSession.Spot?
+
+    func makeUIView(context: Context) -> BookTextHold { BookTextHold() }
+
+    func updateUIView(_ view: BookTextHold, context: Context) {
+        let session = session, selection = selection, canHold = canHold, spot = spot
+        view.canStart = { [weak view] point in
+            guard let view, canHold, let at = spot(view.convert(point, to: nil)) else { return false }
+            return selection.word(at: at, in: session) != nil
+        }
+        view.onPress = { [weak view] point, extend in
+            guard let view, let at = spot(view.convert(point, to: nil)) else { return }
+            if extend {
+                selection.extend(to: at)
+            } else if let found = selection.word(at: at, in: session) {
+                // The page neither swipes nor closes, and the release isn't a tap.
+                session.lookup.holdTouch()
+                session.holdConsumesRelease = true
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                selection.begin(found.word, page: found.page, point: found.point, spot: at)
+            }
+        }
+        view.onEnd = {
+            selection.finish()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                session.lookup.releaseTouch()
+                session.holdConsumesRelease = false
+            }
+        }
     }
 }
