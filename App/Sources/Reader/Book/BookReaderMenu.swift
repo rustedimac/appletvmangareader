@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import MangaCore
 
@@ -39,6 +40,13 @@ struct BookReaderMenu: View {
         nonmutating set { session.menuPicker = newValue }
     }
     @FocusState private var focus: String?
+    #if os(iOS)
+    // Read Aloud's settings are the whole app's, not the book's.
+    @AppStorage(LookupVoices.rateKey) private var speechRate = 1.0
+    @AppStorage(ReadAloudHighlight.key) private var highlight = ReadAloudHighlight.sentences.rawValue
+    /// The Voice row's value is kept per language, so no @AppStorage: a pick bumps this.
+    @State private var voicePicks = 0
+    #endif
 
     typealias Tab = BookMenuTab
 
@@ -139,9 +147,9 @@ struct BookReaderMenu: View {
 
     private var headerText: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(session.series.title).font(.headline).fullTextWraps(1)
+            Text(session.series.title).font(AppFont.ui(.headline)).fullTextWraps(1)
             Text(session.manifest?.title ?? session.chapter.title)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .fullTextWraps(1)
         }
@@ -166,7 +174,7 @@ struct BookReaderMenu: View {
                     .accessibilityLabel("Smaller text")
                     .accessibilityIdentifier("book.menu.size.smaller")
                     Text("\(Int((settings.fontSize * Double(BookPageGeometry.textScale)).rounded())) pt")
-                        .font(.callout.monospacedDigit())
+                        .font(AppFont.numbers(.callout))
                         .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
                         .accessibilityIdentifier("book.menu.size.value")
                     Button { set(settings.larger()) } label: {
@@ -211,6 +219,15 @@ struct BookReaderMenu: View {
                 }
                 .focused($focus, equals: "justify")
                 .accessibilityIdentifier("book.menu.justify")
+                #if os(iOS)
+                groupDivider
+                pickerRow("voice")
+                PanelFootnote("Read Aloud in \(languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices.",
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                    .accessibilityIdentifier("book.menu.voice.hint")
+                pickerRow("speechRate")
+                pickerRow("highlight")
+                #endif
             }
             .padding(.vertical, 20)
             .padding(.bottom, 40)
@@ -233,11 +250,11 @@ struct BookReaderMenu: View {
             switch library.downloads[pending.id] {
             case .failed?:
                 PanelFootnote("Couldn't download \(pending.title). Pick it again to try again.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                     .accessibilityIdentifier("book.menu.font.hint")
             default:
                 PanelFootnote("Downloading \(pending.title)… The page changes when it's ready.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                     .accessibilityIdentifier("book.menu.font.hint")
             }
         } else {
@@ -245,7 +262,7 @@ struct BookReaderMenu: View {
             PanelFootnote(settings.language(for: session.series.ref) == nil
                           ? "Found: \(script.title). Fonts are kept per language."
                           : "Fonts are kept per language.",
-                          leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                          leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("book.menu.font.hint")
         }
     }
@@ -254,9 +271,16 @@ struct BookReaderMenu: View {
         session.updateSettings(s)
     }
 
+    #if os(iOS)
+    private var languageName: String {
+        Locale.current.localizedString(forLanguageCode: LookupLanguage.normalized(session.speechLanguage))
+            ?? session.speechLanguage
+    }
+    #endif
+
     private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.titleToControl) {
-            Text(title).font(.callout.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1) // full-text: fixed label
+            Text(title).font(AppFont.ui(.callout, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1) // full-text: fixed label
             HStack(spacing: platformValue(tv: 20, touch: Space.s)) { content() }
         }
         .tvFocusSection()
@@ -368,6 +392,28 @@ struct BookReaderMenu: View {
                             selected: settings.lightTheme) {
                 var s = settings; s.lightTheme = $0; set(s)
             }
+        #if os(iOS)
+        case "voice":
+            // Best (the best installed voice) or one of the book's
+            // language's installed voices; listed once they're read.
+            _ = voicePicks
+            let language = session.speechLanguage
+            let voiceKey = LookupVoices.voiceKey(for: language)
+            let voices = LookupVoices.installedIfLoaded == nil ? [] : LookupVoices.voices(for: language)
+            let options = [("", "best", voices.first.map { "Best: \($0.name)" } ?? "Best Installed")]
+                + voices.map { ($0.identifier, $0.identifier, "\($0.name) · \(LookupVoices.qualityLabel($0))") }
+            let saved = UserDefaults.standard.string(forKey: voiceKey) ?? ""
+            return makeSpec(key, "Voice", options, selected: options.contains { $0.0 == saved } ? saved : "") {
+                UserDefaults.standard.set($0, forKey: voiceKey)
+                voicePicks += 1
+            }
+        case "speechRate":
+            return makeSpec(key, "Speaking Rate", LookupVoices.rates.map { ($0, "\($0)", LookupVoices.rateLabel($0)) },
+                            selected: speechRate) { speechRate = $0 }
+        case "highlight":
+            return makeSpec(key, "Highlight", ReadAloudHighlight.allCases.map { ($0.rawValue, $0.rawValue, $0.title) },
+                            selected: highlight) { highlight = $0 }
+        #endif
         default:
             return makeSpec(key, "Columns", [(BookSettings.automaticColumns, "auto", "Automatic"), (1, "1", "One"), (2, "2", "Two")],
                             selected: settings.columnsChoice) {
@@ -412,7 +458,7 @@ private struct BookContentsPane: View {
                                 Spacer(minLength: 0)
                             }
                             .padding(.leading, CGFloat(stop.level) * 36)
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                         }
                         .id(stop.index)
                         .focused($focused, equals: stop.index)

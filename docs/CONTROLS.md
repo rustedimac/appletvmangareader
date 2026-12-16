@@ -32,7 +32,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
-| Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
+| Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). The notice reads "Bookmarked page 3 · Press Up again to remove". A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
 | Click down / up, zoomed with Half Page | Next / previous half page, in reading order. Down on the last half turns the page and opens the next one on its first half; Up on the first half goes back to the previous page's last half |
 | Swipe while zoomed (or Fit Width / Fit Height) | The view moves the way your finger goes (swipe right to see more of the right side); it stops at the page's own edges, never showing the black bars beside it. With Natural Scrolling on, the page follows your finger instead |
@@ -49,7 +49,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Play/Pause | Start or stop auto-scroll |
 | Tap the touch surface | Show the page number and reading info; they stay up while you scroll until the next tap (or Menu) |
 | Swipe up / down | Scroll, with momentum. The strip trails the finger closely and evenly; the little roll of a finger lifting off is ignored, and only a real flick coasts. While auto-scrolling: faster / slower. |
-| Click up / down | Scroll a step; clicks in a row add up without the strip changing speed abruptly; hold to keep scrolling, and letting go eases to a stop. While auto-scrolling: faster / slower. |
+| Click up / down | Scroll a step; clicks in a row add up without the strip changing speed abruptly; hold to keep scrolling, and letting go eases to a stop. While auto-scrolling: faster / slower, for this reading only (the options save a speed). |
 | Click left / right | Previous / next page |
 | Click | Retry a page that didn't load |
 | Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |

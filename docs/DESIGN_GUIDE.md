@@ -398,7 +398,7 @@ title 1.
 
 | Font | Used for | Call |
 | --- | --- | --- |
-| Pretendard (Regular, Medium, SemiBold, Bold) | All UI text, Latin and Korean | `AppFont.ui(.body)`, `AppFont.ui(.callout, weight: .semibold)` |
+| Pretendard (Regular, Medium, SemiBold, Bold) | All UI text, Latin and Korean | `AppFont.ui(.body)`, `AppFont.ui(.callout, weight: .semibold)`; UIKit labels and text measuring: `AppFont.uiFont(.headline)` |
 | Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms | the same calls |
 | DM Serif Display (Regular) | Page and section titles, Latin only | `TextStyle.pageTitle`, `AppFont.title(.largeTitle, for: text)` |
 | SF (system) | Numbers that change in place, the tab bar's labels, the A-Z index | `AppFont.numbers(.footnote)`, `TextStyle.indexLetter(weight:)` |
@@ -415,11 +415,16 @@ title 1.
   jitter; Zen Kaku has no tabular figures. The A-Z index stays SF caption2
   (11 pt, never smaller).
 - Every `TextStyle` token and `.textStyle(_:)` role is Pretendard on
-  every platform. There is no app-wide default font: a root `.font()`
-  also reached bare `Text` section footers and drew them at body size, so
-  text without a font of its own stays SF until its screen sets one.
-  Screens move their system styles (`.font(.headline)`, plain row labels
-  and the like) to `AppFont` as each look job reworks them.
+  every platform, and so is text with no font of its own: each scene's
+  root sets `AppFont.ui(.body)` (`followsAppAppearance()`). That default
+  also reaches form section footers and headers, so they always set their
+  own font: use `SettingsFooter`, `SettingsHeader` / `Section(settingsHeader:)`,
+  or `.font(TextStyle.fineDetail)` on a footer `Text`.
+- **No system text styles.** `tools/check_fonts.py` (CI) fails on
+  `.font(.headline)`, `Font.body`, `.font(.system(...))` and
+  `UIFont.preferredFont` used as a font. Use `AppFont` or a `TextStyle`
+  token. `.font(.system(size:))` on the line after an `Image(` sizes a
+  symbol and passes; SF on purpose ends its line `// font-ok: <reason>`.
 - Debug builds stop at launch if a bundled face fails to register
   (`AppFont.assertRegistered()`).
 
@@ -868,17 +873,32 @@ A drawer or settings page has two leading lines and no others (John,
   that takes focus draws its highlight as a platter on the edge, with the
   text on the text line, like a row.
 
-iPhone and iPad reader options are the exception: their rows have no
-platter, so row titles sit on the edge and the text line is the edge too
-(`PanelFootnote(_:leading:)` with `MenuMetrics.footnoteLeading`, 0 on
-touch). Help text there starts where the titles and the Page Timer note do.
+iPhone and iPad reader options follow the same two lines. Their rows have
+no platter, so the always-open rows (Reading) sit on the edge with their
+help text. A group that opens in place (Page Display, Taps and Zoom,
+Annotations, Picture) shows where it starts and ends (John, 2026-12-15):
+
+- **Header**: a Panel icon on the edge (`ReaderMenuGroup.icon`), the
+  semibold title on the text line, `SettingsGroupMetrics.textLeading`
+  (30 pt) in, the chevron on the trailing line.
+- **Open rows** (`SettingsGroupRows`): titles and help text on that text
+  line, values and chevrons still on the rows' one trailing line, one row
+  height. A 2 pt rail in the system separator colour (opaque separator
+  under Increase Contrast) runs under the header's icon from the first row
+  to the last; VoiceOver skips it.
+- **Help text** hugs the row it explains: 4 pt under it, 14 pt above the
+  next row (`helpTextSpacing()`), still `TextStyle.detail`.
+
+Only groups that open in place outside a `Form` get the rail: a form's
+cards already hold each group, and Apple TV rows keep their focus platters.
 
 Never use another inset (16, 24) for text between rows, and don't use a
 leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
 ink starts about 3 pt inside its frame, so the caption looks indented. Put
 the symbol after the text. Rows in one column also share one trailing line: no
 fixed-width rows beside full-width ones. Checked by
-`ReaderMenuUITests.testSettingsTabLeadingLines` and
+`ReaderMenuUITests.testSettingsTabLeadingLines` (Apple TV),
+`ReaderOptionsLayoutUITests.testGroupRowsOnTheTextLine` (iPhone and iPad) and
 `LibraryBrowsingUITests.testHomeRowsSpanTheRowLines`.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)

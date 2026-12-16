@@ -169,6 +169,10 @@ final class BookReaderSession {
     /// Read Aloud's latest sentence, and the section its mark is in.
     @ObservationIgnored var readAloudToken = 0
     @ObservationIgnored var readAloudSection: Int?
+    /// The page Read Aloud last turned to.
+    @ObservationIgnored var readAloudPage: BookCursor?
+    /// Word by Word, while it's up over the page (docs/WORD_BY_WORD.md).
+    var wordByWord: BookWordByWord?
     private enum WebLoad { case section(BookWebSection), noDocument, failed }
     /// The text blocks on the WebKit page in view, for VoiceOver.
     private(set) var webBlocks: [BookWebBlock] = []
@@ -271,6 +275,12 @@ final class BookReaderSession {
     /// new layout.
     func setDirection(_ direction: BookDirection?) {
         settings = settings.withDirection(direction, for: series.ref)
+        model.setBookSettings(settings)
+    }
+
+    /// Word by Word's speed for this series; nil goes back to the default.
+    func setWordsPerMinute(_ speed: Int?) {
+        settings = settings.withWordsPerMinute(speed, for: series.ref)
         model.setBookSettings(settings)
     }
 
@@ -557,6 +567,8 @@ final class BookReaderSession {
             } else {
                 BookOpenTiming.shown(engine: "native")
             }
+            // Reopened while Read Aloud reads this book: it follows again.
+            BookReadAloud.shared.readerOpened(self)
             #else
             BookOpenTiming.shown(engine: "native")
             #endif
@@ -1264,9 +1276,10 @@ extension BookReaderSession {
         return (section, .fraction(cursor.fraction(pageCount: pageCount)))
     }
 
-    /// Read Aloud started a sentence: it's marked on its page, and the
-    /// reader turns to that page (another section's too).
-    func followReadAloud(section: Int, words: String, ordinal: Int) {
+    /// Read Aloud started a sentence (or, with `word`, a word in it, in the
+    /// sentence's spaceless text): it's marked on its page, and the reader
+    /// turns to that page (another section's too).
+    func followReadAloud(section: Int, words: String, ordinal: Int, word: Range<Int>? = nil) {
         guard loadState == .loaded else { return }
         readAloudToken += 1
         let token = readAloudToken
@@ -1277,9 +1290,14 @@ extension BookReaderSession {
                 (self.layouts[marked] as? BookWebSection)?.clearReadAloud()
             }
             self.readAloudSection = section
-            let page = await web.markReadAloud(words, ordinal: ordinal)
+            let highlight = ReadAloudHighlight.current
+            let page = await web.markReadAloud(words, ordinal: ordinal, sentence: highlight.marksSentences, word: word)
             guard token == self.readAloudToken else { return }
             let target = BookCursor(section: section, page: page ?? (self.cursor.section == section ? self.cursor.page : 0))
+            // A word turns the page only while the reader is on the page
+            // being read: one turned by hand stays until the next sentence.
+            if word != nil, let followed = self.readAloudPage, followed != self.cursor { return }
+            self.readAloudPage = target
             self.edge = nil
             guard target != self.cursor else { return }
             self.cursor = target
@@ -1293,6 +1311,7 @@ extension BookReaderSession {
         readAloudToken += 1
         if let marked = readAloudSection { (layouts[marked] as? BookWebSection)?.clearReadAloud() }
         readAloudSection = nil
+        readAloudPage = nil
     }
 
     /// Read Aloud finished the chapter: the end card, as turning past the

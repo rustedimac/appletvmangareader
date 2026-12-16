@@ -1,6 +1,6 @@
 import XCTest
 
-/// BOK-26 on iPhone and iPad: VoiceOver in the WebKit book reader
+/// BOK-27 on iPhone and iPad: VoiceOver in the WebKit book reader
 /// (App/Sources-iOS/BookWeb/BookWebAccessibility.swift). The page reads as
 /// its own blocks of text in the book's order (the chapter title a
 /// heading), each link right after the paragraph it sits in; the bars and
@@ -8,7 +8,7 @@ import XCTest
 /// orientations. The book is the demo Alice with `-readerBookNotes` (a "*"
 /// note reference and a link to Chapter III on the first page).
 /// XCUITest can't do VoiceOver's three-finger swipe, Read All or the magic
-/// tap: those are checked by hand (BOK-26 in docs/TESTING_GUIDE.md).
+/// tap: those are checked by hand (BOK-27 in docs/TESTING_GUIDE.md).
 final class BookVoiceOverUITests: XCTestCase {
     private var app: XCUIApplication!
     /// Every audit issue of a run (all passes), listed at its end.

@@ -136,7 +136,7 @@ final class BookReaderUITests: XCTestCase {
         menu.expectValue("theme", "Sepia")
         XCTAssertTrue(element("book.menu.lightTheme").waitForNonExistence(timeout: 5))
 
-        XCTAssertEqual(element("book.menu.dimPictures").value as? String, "On")
+        XCTAssertEqual(element("book.menu.dimPictures").value as? String, "Off")
         // Text color is kept per theme; Sepia offers dark inks only.
         menu.pick("color.brown")
         menu.expectValue("color", "Brown")

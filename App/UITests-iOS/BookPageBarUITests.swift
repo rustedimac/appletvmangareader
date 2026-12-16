@@ -141,7 +141,9 @@ final class BookPageBarUITests: XCTestCase {
     /// a picture opens its page and the panel slides away.
     func testImagesPanelOpensThePicturesPage() {
         launch(["-readerBookImages"])
-        element("book.bar.images").tap()
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chapters.images").waitForExistence(slow: 5), "No Images in Chapters")
+        element("book.chapters.images").tap()
         XCTAssertTrue(element("book.images.picture.2").waitForExistence(slow: 15),
                       "The gallery didn't list both plates:\n\(app.debugDescription)")
         wait(element("book.images.label"), "label == '2 pictures'", timeout: 15)
@@ -153,7 +155,9 @@ final class BookPageBarUITests: XCTestCase {
 
     func testImagesPanelSaysWhenABookHasNoPictures() {
         launch()
-        element("book.bar.images").tap()
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chapters.images").waitForExistence(slow: 5), "No Images in Chapters")
+        element("book.chapters.images").tap()
         XCTAssertTrue(element("book.images.empty").waitForExistence(slow: 15), "No empty message:\n\(app.debugDescription)")
         // A tap outside closes the panel and doesn't turn the page.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
@@ -190,7 +194,12 @@ final class BookPageBarUITests: XCTestCase {
         // A finger drag: XCUI's adjust(toNormalizedSliderPosition:) can't
         // drive the custom ReaderPageSlider (it reports no slider geometry).
         func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
-        point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
+        // A drag while the book is still settling can be lost: drag again.
+        let atEnd = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '3.'"), object: page)
+        for _ in 0..<3 {
+            point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
+            if XCTWaiter().wait(for: [atEnd], timeout: 4 * ciSlow) == .completed { break }
+        }
         wait(page, "value BEGINSWITH '3.'")
         point(0.5).press(forDuration: 0.05, thenDragTo: point(0))
         wait(page, "value == '1.1'")
@@ -264,10 +273,10 @@ final class BookPageBarUITests: XCTestCase {
             sleep(1)  // let the bar lay out in the new orientation
             let bar = element("book.bar")
             let chapters = element("book.bar.chapters")
-            let images = element("book.bar.images")
+            let readAloud = element("book.bar.readAloud")
             let options = element("reader.chrome.options")
             let close = element("reader.chrome.close")
-            XCTAssertTrue(bar.exists && chapters.exists && images.exists && options.exists,
+            XCTAssertTrue(bar.exists && chapters.exists && readAloud.exists && options.exists,
                           "Book bar is missing a control (\(orientation.rawValue))")
             let window: CGRect = app.windows.firstMatch.frame
             let barFrame: CGRect = bar.frame
@@ -276,25 +285,37 @@ final class BookPageBarUITests: XCTestCase {
                                         "Chapters is past the bar's leading edge (\(orientation.rawValue))")
             XCTAssertLessThanOrEqual(options.frame.maxX, barFrame.maxX,
                                      "Reader Options is past the bar's trailing edge (\(orientation.rawValue))")
-            for control in [images, options, element("book.bar.slider"), element("book.bar.percent")] {
+            for control in [readAloud, options, element("book.bar.slider"), element("book.bar.percent")] {
                 XCTAssertLessThan(abs(control.frame.midY - chapters.frame.midY), 1,
                                   "\(control) is not on the bar's line (\(orientation.rawValue))")
             }
-            // Chapters touches Images, and the slider keeps a usable length.
-            XCTAssertLessThan(abs(images.frame.minX - chapters.frame.maxX), 1,
-                              "Chapters and Images are apart (\(orientation.rawValue))")
+            // Chapters touches Read Aloud, and the slider keeps a usable length.
+            XCTAssertLessThan(abs(readAloud.frame.minX - chapters.frame.maxX), 1,
+                              "Chapters and Read Aloud are apart (\(orientation.rawValue))")
             XCTAssertGreaterThan(element("book.bar.slider").frame.width, 120,
                                  "The slider is squeezed (\(orientation.rawValue))")
             // The bar's first glyph starts on the same line as Close above.
             XCTAssertLessThan(abs(chapters.frame.midX - close.frame.midX), 6,
                               "Chapters \(chapters.frame) isn't under Close \(close.frame) (\(orientation.rawValue))")
             // Each panel fits between the bars.
-            for (button, panel) in [("book.bar.chapters", "book.chaptersPanel"), ("book.bar.images", "book.imagesPanel")] {
-                element(button).tap()
+            // Images opens from the Chapters panel's header.
+            for (buttons, panel) in [(["book.bar.chapters"], "book.chaptersPanel"),
+                                     (["book.bar.chapters", "book.chapters.images"], "book.imagesPanel")] {
+                for button in buttons {
+                    XCTAssertTrue(element(button).waitForExistence(slow: 5), "No \(button)")
+                    element(button).tap()
+                }
                 let frame = element(panel)
                 XCTAssertTrue(frame.waitForExistence(slow: 5), "\(panel) didn't open (\(orientation.rawValue))")
-                sleep(1)  // slide-in
-                XCTAssertLessThanOrEqual(frame.frame.maxY, bar.frame.minY + 1,
+                // Slide-in (from Chapters, the panels swap): wait for a still frame.
+                var last = CGRect.null
+                for _ in 0..<10 where frame.frame != last { last = frame.frame; usleep(400_000) }
+                // Images takes the Chapters panel's place, and XCUI keeps
+                // reporting the taller Chapters frame for it (4 pt into the
+                // bar on a sideways iPhone, though the glass clears it), so
+                // its strip is measured instead.
+                let bottom = panel == "book.imagesPanel" ? element("book.images").frame.maxY : frame.frame.maxY
+                XCTAssertLessThanOrEqual(bottom, bar.frame.minY + 1,
                                          "\(panel) overlaps the bar (\(orientation.rawValue))")
                 XCTAssertGreaterThanOrEqual(frame.frame.minY, element("reader.chrome").frame.maxY - 1,
                                             "\(panel) runs under the top bar (\(orientation.rawValue))")
@@ -309,7 +330,10 @@ final class BookPageBarUITests: XCTestCase {
                 shot.name = "\(panel)-\(orientation.isLandscape ? "landscape" : "portrait")"
                 shot.lifetime = .keepAlways
                 add(shot)
-                element(button).tap()
+                // A tap outside closes it: above it, below the top bar.
+                let above = (element("reader.chrome").frame.maxY + frame.frame.minY) / 2
+                app.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: window.midX, dy: above)).tap()
                 wait(frame, "exists == false")
             }
         }

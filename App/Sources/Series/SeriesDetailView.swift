@@ -231,7 +231,7 @@ private struct SeriesDetailContent: View {
             if chapterSelection.isActive {
                 ToolbarItem(placement: .principal) {
                     Text(chapterSelection.title)
-                        .font(.headline)
+                        .font(AppFont.ui(.headline))
                         .accessibilityIdentifier("select.title")
                 }
             }
@@ -622,7 +622,7 @@ private struct SeriesDetailContent: View {
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
                 .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
                 .overlay(alignment: .topLeading) {
-                    lookupAnchor(.author, tap: metaTap, lineHeight: Self.lineHeight(.body))
+                    lookupAnchor(.author, tap: metaTap, lineHeight: AppFont.uiFont(.body).lineHeight)
                 }
                 .accessibilityIdentifier("series.meta")
         }
@@ -759,13 +759,6 @@ private struct SeriesDetailContent: View {
             .padding(.top, line * lineHeight)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-
-    /// One line of `style` at the current text size.
-    private static func lineHeight(_ style: UIFont.TextStyle, bold: Bool = false) -> CGFloat {
-        let font = UIFont.preferredFont(forTextStyle: style)
-        guard bold, let descriptor = font.fontDescriptor.withSymbolicTraits(.traitBold) else { return font.lineHeight }
-        return UIFont(descriptor: descriptor, size: 0).lineHeight
     }
 
     /// Search in App / Search the Web for a lookup from `source`, attached
@@ -905,7 +898,6 @@ private struct SeriesDetailContent: View {
         HStack(spacing: 30) {
             continueButton
             favoriteButton
-            sortButton
             moreMenu
         }
         #else
@@ -973,45 +965,37 @@ private struct SeriesDetailContent: View {
             ?? !(model.browsePreferences.chaptersOldestFirst || UITestingSeed.chaptersStartOldestFirst)
     }
 
-    #if os(tvOS)
-    @ViewBuilder
-    private var sortButton: some View {
-        if let detail, detail.chapters.count > 1 {
-            Button {
-                newestFirstOverride = !newestFirst
-            } label: {
-                Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
-            }
-            #if os(tvOS)
-            .focused($focus, equals: .sort)
-            #endif
-            .accessibilityIdentifier("series.sort")
-        }
-    }
-    #else
     /// The chapter order, at the trailing end of the Chapters line, its
     /// glyph over the rows' download marks: one tap flips it, no menu
     /// (John, 2026-12-14). It looks and sits like the Chapter Layout switch
-    /// beside it.
+    /// beside it, on Apple TV too (John, 2026-12-16).
     @ViewBuilder
     private var sortArrow: some View {
         if let detail, detail.chapters.count > 1 {
             Button {
                 newestFirstOverride = !newestFirst
             } label: {
+                #if os(tvOS)
                 Image(panelName: "arrow.up.arrow.down")
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.body, weight: .semibold))
+                #else
+                Image(panelName: "arrow.up.arrow.down")
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .frame(width: Size.icon, height: Size.minTarget)
                     .contentShape(Rectangle())
+                #endif
             }
+            #if os(tvOS)
+            .focused($focus, equals: .sort)
+            #else
             .buttonStyle(.borderless)
+            #endif
             .accessibilityLabel("Chapter Order")
             .accessibilityValue(newestFirst ? "Newest First" : "Oldest First")
             .accessibilityHint(newestFirst ? "Lists the oldest chapters first" : "Lists the newest chapters first")
             .accessibilityIdentifier("series.sort")
         }
     }
-    #endif
 
     @ViewBuilder
     private var moreMenu: some View {
@@ -1227,6 +1211,7 @@ private struct SeriesDetailContent: View {
                     Spacer(minLength: 0)
                     releaseMenu(all)
                     chapterLayoutSwitch
+                    sortArrow
                 }
                 let showsGroups = all.showsChapterGroups
                 let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
@@ -1307,10 +1292,10 @@ private struct SeriesDetailContent: View {
         } label: {
             #if os(tvOS)
             Image(panelName: next.symbolName)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
             #else
             Image(panelName: next.symbolName)
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .frame(width: Size.icon, height: Size.minTarget)
                 .contentShape(Rectangle())
             #endif
@@ -1619,13 +1604,13 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands moving Down from the buttons into the bookmarks
     /// and chapters (John, 2026-12-08): Continue and Favorite go to the
-    /// first bookmark, the sort button and More to All Releases. Nil: the
+    /// first bookmark, More to All Releases. Nil: the
     /// nearest item, as tvOS picks.
     private func lowerEntry(_ detail: SeriesDetail) -> Field? {
         switch focus {
         case .primary, .favorite:
             return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) }
-        case .sort, .more:
+        case .more:
             return detail.releaseGroups.isEmpty ? nil : .release
         default:
             return nil
@@ -2060,7 +2045,7 @@ private struct ChapterRow: View {
                          diameter: SeriesPageMetrics.hereRing)
         case .read:
             Image(panelName: "checkmark")
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
     }

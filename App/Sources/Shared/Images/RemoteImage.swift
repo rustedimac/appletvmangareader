@@ -72,7 +72,7 @@ struct RemoteImage: View {
             ZStack {
                 Rectangle().fill(.quaternary)
                 Image(panelName: url == nil ? "photo" : "exclamationmark.triangle")
-                    .font(.title)
+                    .font(AppFont.ui(.title))
                     .foregroundStyle(.secondary)
             }
             .accessibilityIdentifier("remoteImage.failed")

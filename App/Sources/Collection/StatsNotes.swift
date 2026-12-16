@@ -33,5 +33,6 @@ enum StatsNotes {
         "earlyBird": "All your time in sittings that began from 5 to 7 AM.",
         "marathon": "Your longest single sitting.",
         "bingeDay": "The most chapters you finished in one day.",
+        "couchTime": "All your reading on this Apple TV.",
     ]
 }

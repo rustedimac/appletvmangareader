@@ -128,7 +128,7 @@ struct ExpandableText: View {
     private var arrow: some View {
         Button(action: toggle) {
             Image(panelName: "chevron.down")
-                .font(.caption.weight(.bold))
+                .font(AppFont.ui(.caption, weight: .bold))
                 .foregroundStyle(.tint)
                 .rotationEffect(.degrees(expanded ? 180 : 0))
                 .frame(width: Size.minTarget, height: lineHeight / 2)

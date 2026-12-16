@@ -344,6 +344,13 @@ struct ReaderView: View {
             #else
             let client = base
             #endif
+            // A saved series, or one listed before its server said how it
+            // reads, asks once (Kavita: the library's type), so it opens
+            // the same way from everywhere (docs/TESTING_GUIDE.md LIB-04c).
+            var series = series
+            if tutorial == nil, series.serverReadingStyle == nil {
+                series.serverReadingStyle = await base.readingStyle(for: series)
+            }
             let clientAt = CACurrentMediaTime()
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
@@ -816,22 +823,30 @@ struct ReaderHUD: View {
                     .padding(.horizontal, 200)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .accessibilityIdentifier("reader.hud.title")
-                ReaderClock()
-                HStack(spacing: 12) {
-                    Image(panelName: "playpause.fill")
-                    Text(ReaderControls.hudHint)
+                // One row, as tall as its taller pill: the clock's SF digits
+                // and the hint's UI font and glyph have different line
+                // heights, and the two pills mirror each other.
+                HStack(alignment: .bottom) {
+                    ReaderClock()
+                    Spacer(minLength: 0)
+                    HStack(spacing: 12) {
+                        Image(panelName: "playpause.fill")
+                        Text(ReaderControls.hudHint)
+                    }
+                    .font(AppFont.ui(.callout))
+                    .frame(maxHeight: .infinity)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 12)
+                    .infoPlate(in: Capsule())
+                    // On the pill itself, so its frame is the pill's.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Hold Play/Pause for options")
+                    .accessibilityIdentifier("reader.hud.hint")
                 }
-                .font(AppFont.ui(.callout))
-                .padding(.horizontal, 22)
-                .padding(.vertical, 12)
-                .infoPlate(in: Capsule())
-                // On the pill itself, so its frame is the pill's.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Hold Play/Pause for options")
-                .accessibilityIdentifier("reader.hud.hint")
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 24)
-                .padding(.trailing, 60)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.horizontal, 60)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
         }
         .transition(.opacity)
@@ -865,6 +880,7 @@ struct ReaderClock: View {
             TimelineView(.everyMinute) { context in
                 Text(context.date, format: .dateTime.hour().minute())
                     .font(AppFont.numbers(.callout))
+                    .frame(maxHeight: .infinity)
                     .padding(.horizontal, 22)
                     .padding(.vertical, 12)
                     .infoPlate(in: Capsule())
@@ -872,9 +888,6 @@ struct ReaderClock: View {
                     .accessibilityValue(context.date.formatted(.dateTime.hour().minute()))
                     .accessibilityIdentifier("reader.hud.clock")
             }
-            .padding(.bottom, 24)
-            .padding(.leading, 60)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
     }
 }

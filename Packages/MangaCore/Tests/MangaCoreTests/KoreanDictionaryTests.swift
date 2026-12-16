@@ -1,0 +1,145 @@
+import XCTest
+@testable import MangaCore
+
+/// Korean deinflection and the Korean dictionary files (docs/LOOKUP.md,
+/// "Korean dictionary"). The forms are textbook conjugations; the entries
+/// are written by KoreanDictionaryWriter.
+final class KoreanDictionaryTests: XCTestCase {
+    private func lemmas(_ text: String) -> [String] { KoreanDeinflector.candidates(text).map(\.text) }
+
+    private func assertFinds(_ text: String, _ lemma: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(lemmas(text).contains(lemma), "\(text) should give \(lemma): \(lemmas(text).prefix(12))", file: file, line: line)
+    }
+
+    func testHangulSplitsAndJoins() throws {
+        let s = try XCTUnwrap(Hangul.split("갔"))
+        XCTAssertEqual(s, Hangul.Syllable(lead: "ㄱ", vowel: "ㅏ", tail: "ㅆ"))
+        XCTAssertEqual(Hangul.join(.init(lead: "ㅎ", vowel: "ㅏ", tail: "ㄱ")), "학")
+        XCTAssertNil(Hangul.split("a"))
+        XCTAssertNil(Hangul.split("ㄱ"))
+        XCTAssertTrue(KoreanDeinflector.candidates("cat").isEmpty)
+    }
+
+    func testRegularEndings() {
+        assertFinds("먹어요", "먹다")
+        assertFinds("먹어", "먹다")
+        assertFinds("먹었다", "먹다")
+        assertFinds("먹었어요", "먹다")
+        assertFinds("먹습니다", "먹다")
+        assertFinds("먹겠습니다", "먹다")
+        assertFinds("먹는", "먹다")
+        assertFinds("먹고", "먹다")
+        assertFinds("먹으면", "먹다")
+        assertFinds("먹지만", "먹다")
+        assertFinds("먹어서", "먹다")
+        assertFinds("먹는다", "먹다")
+        assertFinds("갑니다", "가다")
+        assertFinds("갔어요", "가다")
+        assertFinds("가면", "가다")
+        assertFinds("간다", "가다")
+        assertFinds("가셨어요", "가다")
+        assertFinds("가세요", "가다")
+        assertFinds("했습니다", "하다")
+        assertFinds("해요", "하다")
+        assertFinds("공부했어요", "공부하다")
+        assertFinds("와요", "오다")
+        assertFinds("봐요", "보다")
+        assertFinds("줘", "주다")
+        assertFinds("배워요", "배우다")
+        assertFinds("돼요", "되다")
+        assertFinds("마셔요", "마시다")
+        assertFinds("예쁜", "예쁘다")
+        assertFinds("갈까요", "가다")
+    }
+
+    func testIrregularStems() {
+        assertFinds("추워", "춥다")          // ㅂ
+        assertFinds("추워서", "춥다")
+        assertFinds("추운", "춥다")
+        assertFinds("추웠다", "춥다")
+        assertFinds("도와요", "돕다")
+        assertFinds("들어요", "듣다")        // ㄷ
+        assertFinds("들으면", "듣다")
+        assertFinds("나아요", "낫다")        // ㅅ
+        assertFinds("나으면", "낫다")
+        assertFinds("하얘", "하얗다")        // ㅎ
+        assertFinds("하얀", "하얗다")
+        assertFinds("그래요", "그렇다")
+        assertFinds("몰라요", "모르다")      // 르
+        assertFinds("불러", "부르다")
+        assertFinds("써요", "쓰다")          // 으 drops
+        assertFinds("바빠요", "바쁘다")
+        assertFinds("압니다", "알다")        // ㄹ drops
+        assertFinds("사는", "살다")
+    }
+
+    func testNounsParticlesAndCopula() {
+        assertFinds("학교에서", "학교")
+        assertFinds("학교에서는", "학교")
+        assertFinds("친구를", "친구")
+        assertFinds("책이에요", "책")
+        assertFinds("학생입니다", "학생")
+        assertFinds("친구예요", "친구")
+        // The printed text itself comes first, with no steps.
+        XCTAssertEqual(KoreanDeinflector.candidates("학교").first, KoreanDeinflection(text: "학교", steps: []))
+    }
+
+    func testStepsSayWhatCameOff() throws {
+        let past = try XCTUnwrap(KoreanDeinflector.candidates("먹었어요").first { $0.text == "먹다" })
+        XCTAssertEqual(past.steps, ["past (었)", "informal (어)", "polite (요)"])
+        let cold = try XCTUnwrap(KoreanDeinflector.candidates("추워").first { $0.text == "춥다" })
+        XCTAssertEqual(cold.steps, ["ㅂ irregular", "informal (어)"])
+        let school = try XCTUnwrap(KoreanDeinflector.candidates("학교에서는").first { $0.text == "학교" })
+        XCTAssertEqual(school.steps.count, 2)
+    }
+
+    func testDictionaryAndMeanings() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("korean-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let base = dir.appendingPathComponent("learner-ko.sqlite").path
+        let writer = try KoreanDictionaryWriter(path: base)
+        try writer.add(KoreanEntry(id: 73276, word: "학교", partOfSpeech: "명사", level: .beginner, origin: "學校",
+                                   pronunciation: "학꾜", senses: [KoreanSense(definition: "학생을 교육하는 기관.", examples: ["학교 앞."])]))
+        try writer.add(KoreanEntry(id: 72146, word: "춥다", partOfSpeech: "형용사", level: .beginner,
+                                   senses: [KoreanSense(definition: "대기의 온도가 낮다.")]), forms: ["추워", "추운"])
+        try writer.add(KoreanEntry(id: 74104, word: "듣다", homonym: 1, partOfSpeech: "동사", level: .beginner,
+                                   senses: [KoreanSense(definition: "귀로 소리를 알아차리다.")]), forms: ["들어", "들으니"])
+        try writer.add(KoreanEntry(id: 50557, word: "듣다", homonym: 2, partOfSpeech: "동사", level: .advanced,
+                                   senses: [KoreanSense(definition: "눈물이나 빗물 등이 방울져 떨어지다.")]), forms: ["들어"])
+        try writer.finish()
+        let english = dir.appendingPathComponent("learner-ko-eng.sqlite").path
+        let glossWriter = try KoreanGlossWriter(path: english, language: "eng")
+        try glossWriter.add(entry: 73276, senses: [KoreanGloss(glosses: ["school"], explanation: "An institution that educates students.")])
+        try glossWriter.add(entry: 50557, senses: [nil])
+        try glossWriter.finish()
+
+        let dictionary = try KoreanDictionary(path: base)
+        let school = try XCTUnwrap(dictionary.entries(form: "학교").first)
+        XCTAssertEqual(school.origin, "學校")
+        XCTAssertEqual(school.level, .beginner)
+        XCTAssertEqual(school.senses.first?.examples, ["학교 앞."])
+        XCTAssertEqual(dictionary.entry(72146)?.word, "춥다")
+
+        let finder = KoreanWordFinder(dictionary: dictionary)
+        // Particles come off.
+        XCTAssertEqual(finder.lookup("학교에서는 공부해요").first?.entry.id, 73276)
+        // KRDict's own form, and the same word through the rules (추웠다 isn't listed).
+        XCTAssertEqual(finder.lookup("추워").first?.entry.word, "춥다")
+        XCTAssertEqual(finder.lookup("추웠다").first?.entry.word, "춥다")
+        // Two 듣다 entries: the beginner one first.
+        XCTAssertEqual(finder.lookup("들어요").map(\.entry.id), [74104, 50557])
+        XCTAssertTrue(finder.lookup("cat").isEmpty)
+
+        let meanings = try KoreanGlossDictionary(path: english)
+        XCTAssertEqual(meanings.language, "eng")
+        XCTAssertEqual(meanings.senses(73276)?.first??.glosses, ["school"])
+        XCTAssertEqual(meanings.senses(50557)?.count, 1)
+        XCTAssertNil(meanings.senses(50557)?.first ?? nil)
+        XCTAssertNil(meanings.senses(1))
+
+        // A file of the other kind is refused.
+        XCTAssertThrowsError(try KoreanDictionary(path: english))
+        XCTAssertThrowsError(try KoreanGlossDictionary(path: base))
+    }
+}
