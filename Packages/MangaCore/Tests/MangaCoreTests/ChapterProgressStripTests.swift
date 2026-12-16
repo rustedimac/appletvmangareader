@@ -66,8 +66,8 @@ final class ChapterProgressStripTests: XCTestCase {
         XCTAssertFalse(ReaderMenuItem.progressStrip.differs(.default, from: .default))
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.progressStrip))
         XCTAssertTrue(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.progressStrip))
-        // Apple TV has the row too (its own strip, PR #506).
-        XCTAssertTrue(ReaderMenuOptions.items(for: .default).contains(.progressStrip))
+        // Apple TV has no bar, so no row (John, 2026-12-16).
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.progressStrip))
         let plan = ReaderMenuOptions.plan(for: .default, touch: true)
         XCTAssertTrue(plan.groups.first { $0.group == .display }?.items.contains(.progressStrip) == true)
     }
