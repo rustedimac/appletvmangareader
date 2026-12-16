@@ -309,6 +309,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("Shows the full title")
                     .accessibilityAction { showsFullTitle = true }
+                    .accessibilityIdentifier("reader.chrome.titleButton")
             }
     }
 
