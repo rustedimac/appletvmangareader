@@ -27,7 +27,7 @@ struct ProfilePickerView: View {
                 .frame(maxWidth: .infinity)
                 #else
                 Text("Who's reading?")
-                    .font(.largeTitle.weight(.semibold))
+                    .font(AppFont.ui(.largeTitle, weight: .semibold))
 
                 // Centered when the profiles fit on screen; scrolls when they don't.
                 ViewThatFits(in: .horizontal) {
@@ -96,14 +96,14 @@ struct ProfilePickerView: View {
                             .overlay(alignment: .bottomTrailing) {
                                 if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
                                     Image(panelName: "lock.fill")
-                                        .font(.title3)
+                                        .font(AppFont.ui(.title3))
                                         .padding(12)
                                         .background(.thinMaterial, in: Circle())
                                         .padding(10)
                                 }
                             }
                         Text(profile.name)
-                            .font(.headline)
+                            .font(AppFont.ui(.headline))
                             .fullTextOnFocus(1)
                             .frame(maxWidth: ProfileTileMetrics.nameWidth)
                     }
@@ -122,7 +122,7 @@ struct ProfilePickerView: View {
                     VStack(spacing: ProfileTileMetrics.labelSpacing) {
                         ProfileAvatarView(profile: GuestSession.profile, size: ProfileTileMetrics.avatar)
                         Text(GuestSession.profile.name)
-                            .font(.headline)
+                            .font(AppFont.ui(.headline))
                             .lineLimit(1) // full-text: fixed label
                             .frame(maxWidth: ProfileTileMetrics.nameWidth)
                     }

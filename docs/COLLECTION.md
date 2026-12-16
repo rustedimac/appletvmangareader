@@ -73,7 +73,9 @@ profile first reads after the update.
   `days[day][deviceID]`. Each device only writes its own entry, so iCloud sync
   (`readingDay` records, one per profile, day and device) and backups add
   devices up instead of overwriting each other. `deviceID` itself never syncs.
-- Book reader (EPUB/text) time isn't timed yet; its chapters count.
+- The book reader (EPUB and text) is timed the same way, a
+  screen of the book counting as a page (`BookReaderSession.noteScreenShown`):
+  every change of screen, a jump or Read Aloud moving the page included.
 
 ### Sittings: what was read, and when
 
@@ -236,12 +238,13 @@ never saved, so guests leave no history or stats behind.
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
-    Read and above the calendar, up to four tiles, each absent (no tile,
+    Read and above the calendar, up to five tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
-    5 to 7 AM), Marathon (one sitting of 2 hours) and Binge Day (20
-    chapters in one day). Reached, a tile shows its number: the time, the
+    5 to 7 AM), Marathon (one sitting of 2 hours), Binge Day (20
+    chapters in one day) and, on Apple TV only, Couch Time (10 hours read
+    on this Apple TV, from the sittings it logged itself). Reached, a tile shows its number: the time, the
     longest sitting, the most chapters in a day. Nothing extra is saved:
     the tiles follow the log, so clearing reading time takes them away
     again.

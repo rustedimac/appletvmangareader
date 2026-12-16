@@ -180,6 +180,13 @@ struct KavitaFileDimensionDTO: Decodable {
     var isWide: Bool?
 }
 
+/// `ProgressDto` as `api/Reader/get-progress` returns it.
+struct KavitaReadProgressDTO: Decodable {
+    var pageNum: Int?
+    var bookScrollId: String?
+    var lastModifiedUtc: String?
+}
+
 struct KavitaProgressDTO: Encodable {
     var volumeId: Int
     var chapterId: Int

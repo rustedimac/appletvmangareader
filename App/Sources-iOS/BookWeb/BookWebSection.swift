@@ -302,6 +302,27 @@ final class BookWebSection: NSObject, BookPages {
              sample: text.slice(0, 4000) };
     """
 
+    /// The page holding the element an XPath names (Kavita's
+    /// `bookScrollId`), or nil when the path finds nothing here.
+    func page(forPath path: String) async -> Int? {
+        guard viewport.width > 0,
+              let x = try? await webView.callAsyncJavaScript(Self.pathScript, arguments: ["path": path],
+                                                             in: nil, contentWorld: .defaultClient) as? Double,
+              x >= 0 else { return nil }
+        return min(max(0, pageCount - 1), Int((x + 1) / Double(viewport.width)))
+    }
+
+    private static let pathScript = """
+    let el = null;
+    try {
+        el = document.evaluate(path, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+    } catch (e) {}
+    if (el && el.nodeType !== 1) el = el.parentElement;
+    if (!el) return -1;
+    const r = el.getBoundingClientRect();
+    return r.left + window.scrollX;
+    """
+
     /// The page with the `ordinal`-th match of `query`, found the way
     /// `BookSearch` counts (case ignored, readings in `rt` skipped).
     func page(ofMatch query: String, ordinal: Int) async -> Int? {

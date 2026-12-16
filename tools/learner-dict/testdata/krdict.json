@@ -24,6 +24,118 @@
          "feat": [
           {
            "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "муур"
+          },
+          {
+           "att": "definition",
+           "val": "харанхуйд ч эд юмыг сайтар харж хулгана барьдаг гэрийн тэжээвэр амьтан."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "قط، هر"
+          },
+          {
+           "att": "definition",
+           "val": "حيوان يجيد رؤية الأشياء في الظلام ويصيد الفئران ويتم تربيته في البيت أحيانا"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "猫"
+          },
+          {
+           "att": "definition",
+           "val": "一种可以家养的动物，在黑暗的地方也能看清事物，擅长捉老鼠。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "con mèo"
+          },
+          {
+           "att": "definition",
+           "val": "Động vật được nuôi trong nhà, nhìn thấy rõ sự vật trong cả chỗ tối và bắt chuột giỏi."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "แมว"
+          },
+          {
+           "att": "definition",
+           "val": "สัตว์ที่มีขนาดค่อนข้างเล็ก บ้างก็เลี้ยงไว้ในบ้าน จับหนูและมองเห็นวัตถุได้ดีในที่มืด"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "kucing"
+          },
+          {
+           "att": "definition",
+           "val": "hewan atau binatang yang bisa melihat benda di tempat gelap, pandai menangkap tikus, dan juga biasa dipelihara di dalam rumah"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "кот; кошка"
+          },
+          {
+           "att": "definition",
+           "val": "Животное, которое хорошо видит в темноте, ловит грызунов и может содержаться в доме."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
            "val": "영어"
           },
           {
@@ -49,6 +161,38 @@
           {
            "att": "definition",
            "val": "暗い所でも目がよくきいて、ネズミ捕りが上手で、家の中で飼ったりする動物。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "chat"
+          },
+          {
+           "att": "definition",
+           "val": "Animal discernant bien les objets et attrapant les souris et les rats, et que l&apos;on peut domestiquer."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "gato"
+          },
+          {
+           "att": "definition",
+           "val": "Animal doméstico y con tan agudo sentido de la vista que en la oscuridad atrapa ratones."
           }
          ]
         }
@@ -104,6 +248,118 @@
          "feat": [
           {
            "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "маргааш"
+          },
+          {
+           "att": "definition",
+           "val": "өнөөдрийн дараах өдөр."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "الغد"
+          },
+          {
+           "att": "definition",
+           "val": "ما يلي اليوم التالي "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "明天，明日"
+          },
+          {
+           "att": "definition",
+           "val": "今天的下一天。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "ngày mai"
+          },
+          {
+           "att": "definition",
+           "val": "Ngày sau hôm nay."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "พรุ่งนี้, วันพรุ่งนี้"
+          },
+          {
+           "att": "definition",
+           "val": "วันถัดไปของวันนี้"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "besok "
+          },
+          {
+           "att": "definition",
+           "val": "hari berikutnya setelah hari ini "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "завтра; завтрашний день"
+          },
+          {
+           "att": "definition",
+           "val": "День, следующий после сегодняшнего."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
            "val": "영어"
           },
           {
@@ -131,6 +387,38 @@
            "val": "今日の次の日。"
           }
          ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "demain"
+          },
+          {
+           "att": "definition",
+           "val": "Jour suivant aujourd'hui."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "mañana"
+          },
+          {
+           "att": "definition",
+           "val": "El día que sigue a hoy.  "
+          }
+         ]
         }
        ],
        "att": "id",
@@ -142,6 +430,118 @@
       },
       {
        "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "ирээдүй, маргааш"
+          },
+          {
+           "att": "definition",
+           "val": "цаашид тохиох өдөр хоног."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "اليوم القادم"
+          },
+          {
+           "att": "definition",
+           "val": "اليوم القادم"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "明天，未来"
+          },
+          {
+           "att": "definition",
+           "val": "不久的将来。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "ngày sau"
+          },
+          {
+           "att": "definition",
+           "val": "Một ngày sẽ tới trong tương lai."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "ในภายภาคหน้า, ในอนาคต"
+          },
+          {
+           "att": "definition",
+           "val": "วันที่จะมาถึง, ในอนาคต"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "masa depan"
+          },
+          {
+           "att": "definition",
+           "val": "hari yang akan datang, masa depan "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "завтра; завтрашний день; будущее"
+          },
+          {
+           "att": "definition",
+           "val": "День, который грядёт; будущее."
+          }
+         ]
+        },
         {
          "feat": [
           {
@@ -171,6 +571,38 @@
           {
            "att": "definition",
            "val": "近い将来。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "avenir, futur"
+          },
+          {
+           "att": "definition",
+           "val": "Jour à venir."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "mañana, futuro"
+          },
+          {
+           "att": "definition",
+           "val": "Tiempo venidero."
           }
          ]
         }
@@ -230,6 +662,118 @@
          "feat": [
           {
            "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "маргааш"
+          },
+          {
+           "att": "definition",
+           "val": "өнөөдрийн дараах өдөр."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "غدا"
+          },
+          {
+           "att": "definition",
+           "val": "اليوم الذي يلي اليوم"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "明天"
+          },
+          {
+           "att": "definition",
+           "val": "今天的第二天。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "ngày mai"
+          },
+          {
+           "att": "definition",
+           "val": "Ngày sau hôm nay."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "พรุ่งนี้, วันพรุ่งนี้, ในวันพรุ่งนี้ "
+          },
+          {
+           "att": "definition",
+           "val": "วันถัดไปของวันนี้"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "besok "
+          },
+          {
+           "att": "definition",
+           "val": "pada hari berikutnya setelah hari ini "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "завтра; завтрашний день"
+          },
+          {
+           "att": "definition",
+           "val": "В день, следующий за сегодняшним."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
            "val": "영어"
           },
           {
@@ -255,6 +799,38 @@
           {
            "att": "definition",
            "val": "今日の翌日に。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "demain"
+          },
+          {
+           "att": "definition",
+           "val": "Jour suivant aujourd'hui."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "mañana"
+          },
+          {
+           "att": "definition",
+           "val": "En el día que seguirá al de hoy. "
           }
          ]
         }
@@ -314,6 +890,118 @@
          "feat": [
           {
            "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "чих дүлийрэх, сонсгол муудах"
+          },
+          {
+           "att": "definition",
+           "val": "чихээрээ дуу чимээ сонсохгүй болох. "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يصمّ　"
+          },
+          {
+           "att": "definition",
+           "val": "لا يستطيع أن يسمع صوتا بالأذن"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "聋"
+          },
+          {
+           "att": "definition",
+           "val": "耳朵听不见声音。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "điếc (tai)"
+          },
+          {
+           "att": "definition",
+           "val": "Trở nên không nghe được âm thanh bằng tai."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "หูหนวก"
+          },
+          {
+           "att": "definition",
+           "val": "หูที่ไม่สามารถได้ยินเสียง"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "tuli"
+          },
+          {
+           "att": "definition",
+           "val": "tidak dapat mendengar, kehilangan pendengaran"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "оглохнуть"
+          },
+          {
+           "att": "definition",
+           "val": "Утратить способность слышать звуки."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
            "val": "영어"
           },
           {
@@ -339,6 +1027,38 @@
           {
            "att": "definition",
            "val": "耳が聞こえなくなる。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "devenir sourd, perdre l'ouïe"
+          },
+          {
+           "att": "definition",
+           "val": "Devenir incapable d'entendre avec ses oreilles."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "quedarse sordo"
+          },
+          {
+           "att": "definition",
+           "val": "Privarse o disminuirse la facultad de oír. "
           }
          ]
         }
@@ -396,6 +1116,118 @@
          "feat": [
           {
            "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "идэх"
+          },
+          {
+           "att": "definition",
+           "val": "хоол хүнс зэргийг амаар дамжуулан гэдсэндээ хийх."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يأكل"
+          },
+          {
+           "att": "definition",
+           "val": "يضع طعامًا في فمه ويبتلعه"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "吃"
+          },
+          {
+           "att": "definition",
+           "val": "将食物送进口中并咽下。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "ăn"
+          },
+          {
+           "att": "definition",
+           "val": "Cho thức ăn… vào trong bụng qua đường miệng."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "กิน"
+          },
+          {
+           "att": "definition",
+           "val": "เอาอาหาร เป็นต้น ใส่เข้าไปในท้องโดยผ่านปาก"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "makan"
+          },
+          {
+           "att": "definition",
+           "val": "memasukkan makanan ke dalam mulut lalu menelannya"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "есть; кушать"
+          },
+          {
+           "att": "definition",
+           "val": "Принимать пищу во внутрь посредством ротовой полости."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
            "val": "영어"
           },
           {
@@ -423,6 +1255,38 @@
            "val": "食べ物を口の中に入れて飲み込む。"
           }
          ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "manger, prendre"
+          },
+          {
+           "att": "definition",
+           "val": "Mettre de la nourriture dans sa bouche et l'avaler."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "comer"
+          },
+          {
+           "att": "definition",
+           "val": "Introducir por boca alimentos, etc. en el estómago."
+          }
+         ]
         }
        ],
        "att": "id",
@@ -440,6 +1304,118 @@
       },
       {
        "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "уух"
+          },
+          {
+           "att": "definition",
+           "val": "шингэн зүйлийг уух."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يشرب"
+          },
+          {
+           "att": "definition",
+           "val": "يشرب شيئًا سائلاً"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "喝"
+          },
+          {
+           "att": "definition",
+           "val": "将液体状的东西咽下去。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "uống"
+          },
+          {
+           "att": "definition",
+           "val": "Uống cái được tạo thành bởi chất lỏng."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "กิน, ดื่ม"
+          },
+          {
+           "att": "definition",
+           "val": "ดื่มสิ่งที่เป็นของเหลว"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "minum"
+          },
+          {
+           "att": "definition",
+           "val": "meminum sesuatu yang berbentuk cairan"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "пить"
+          },
+          {
+           "att": "definition",
+           "val": "Глотать жидкость."
+          }
+         ]
+        },
         {
          "feat": [
           {
@@ -471,6 +1447,38 @@
            "val": "液体を喉へ送り込む。"
           }
          ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "boire"
+          },
+          {
+           "att": "definition",
+           "val": "Boire quelque chose de liquide."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "beber"
+          },
+          {
+           "att": "definition",
+           "val": "Ingerir un líquido."
+          }
+         ]
         }
        ],
        "att": "id",
@@ -488,6 +1496,118 @@
       },
       {
        "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "уух"
+          },
+          {
+           "att": "definition",
+           "val": "эмийг амандаа хийж залгих."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يأخذ دواءً"
+          },
+          {
+           "att": "definition",
+           "val": "يضع دواء في فمه ويبتلعه"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "服，吃"
+          },
+          {
+           "att": "definition",
+           "val": "将药物放进口中并咽下。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "uống (thuốc)"
+          },
+          {
+           "att": "definition",
+           "val": "Cho thuốc vào miệng và nuốt."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "กิน"
+          },
+          {
+           "att": "definition",
+           "val": "นำยาเข้าปากแล้วกลืนเข้าไป"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "minum, menelan"
+          },
+          {
+           "att": "definition",
+           "val": "memasukkan obat ke dalam mulut lalu melenannya"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "пить"
+          },
+          {
+           "att": "definition",
+           "val": "Принимать медикаменты."
+          }
+         ]
+        },
         {
          "feat": [
           {
@@ -517,6 +1637,38 @@
           {
            "att": "definition",
            "val": "薬を口の中に入れて飲み込む。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "prendre"
+          },
+          {
+           "att": "definition",
+           "val": "Mettre un médicament dans sa bouche et l'avaler."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "pasar, deglutir"
+          },
+          {
+           "att": "definition",
+           "val": "Tragar una medicina sin masticarla."
           }
          ]
         }
@@ -574,6 +1726,118 @@
          "feat": [
           {
            "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "(Тохирох үг хэллэг байхгүй байна)"
+          },
+          {
+           "att": "definition",
+           "val": "өмнөх үгийн илэрхийлж буй үйлдлийг тодотгож одоогийн нөхцөл байдал сэтгэлд хүрэхгүй байгааг илэрхийлэх үг."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "(لا يوجد كلمة مرادفة)"
+          },
+          {
+           "att": "definition",
+           "val": "تعبير يدل على عدم الإعجاب بالموقف الحاضر تأكيدا على تصرف يعنيه كلام سابق"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "(无对应词汇)"
+          },
+          {
+           "att": "definition",
+           "val": "强调前面语句所表达的行为，以此表示对现状不满意。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "mất"
+          },
+          {
+           "att": "definition",
+           "val": "Từ thể hiện sự nhấn mạnh hành động mà từ ngữ phía trước thể hiện và không hài lòng với tình huống hiện tại."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "คำแสดงการเน้นการกระทำในประโยคหน้า, (ทำ)เช่นนั้น, ...จนได้"
+          },
+          {
+           "att": "definition",
+           "val": "คำที่แสดงความไม่พอใจสถานการณ์ในปัจจุบันโดยเน้นการกระทำที่ปรากฏในประโยคหน้า"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "(Tiada Penjelasan Arti)"
+          },
+          {
+           "att": "definition",
+           "val": "kata yang menekankan tindakan yang disebutkan dalam kalimat di depan dan menyatakan keadaan sekarang tidak berkenan di hati"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "(нет эквивалента)"
+          },
+          {
+           "att": "definition",
+           "val": "Вспомогательный глагол, выражающий усиление действия предыдущего слова и указывающий на недовольство по отношению к какой-либо ситуации."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
            "val": "영어"
           },
           {
@@ -599,6 +1863,38 @@
           {
            "att": "definition",
            "val": "前の言葉の表す行動を強調し、今の状況が気に入らないという意を表す「補助動詞」。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "(Pas d'expression équivalente)"
+          },
+          {
+           "att": "definition",
+           "val": "Verbe auxiliaire soulignant le comportement de la proposition précédente pour exprimer son mécontentement sur la situation actuelle."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "(No hay expresión equivalente)"
+          },
+          {
+           "att": "definition",
+           "val": "Verbo auxiliar que muestra descontento por la presente situación enfatizando la acción indicada en la palabra anterior. "
           }
          ]
         }
@@ -652,6 +1948,118 @@
          "feat": [
           {
            "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "нийлүүлэх, цуглуулах, бөөгнүүлэх"
+          },
+          {
+           "att": "definition",
+           "val": "тусдаа байгаа зүйлийг нэг дор нийлүүлэх."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يجمع"
+          },
+          {
+           "att": "definition",
+           "val": "يضمّ ما كان منقسما في مكان واحد"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "集，聚，聚集"
+          },
+          {
+           "att": "definition",
+           "val": "把分散的东西集合到一起。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "gom, gộp, chắp, chụm"
+          },
+          {
+           "att": "definition",
+           "val": "Gộp cái riêng lẻ lại một chỗ."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "รวม, รวบรวม, เก็บ"
+          },
+          {
+           "att": "definition",
+           "val": "รวมสิ่งที่อยู่แยกให้อยู่ที่เดียวกัน"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "mengumpulkan"
+          },
+          {
+           "att": "definition",
+           "val": "menggabungkan sesuatu yang ada sendiri-sendiri jadi satu"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "собирать"
+          },
+          {
+           "att": "definition",
+           "val": "Складывать в одном месте что-либо разрозненное."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
            "val": "영어"
           },
           {
@@ -679,6 +2087,38 @@
            "val": "ばらばらのものを一塊にする。"
           }
          ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "joindre, réunir, assembler, grouper"
+          },
+          {
+           "att": "definition",
+           "val": "Réunir ce qui est séparé."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "juntar"
+          },
+          {
+           "att": "definition",
+           "val": "Unir cosas que estaban separadas."
+          }
+         ]
         }
        ],
        "att": "id",
@@ -696,6 +2136,118 @@
       },
       {
        "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "цуглуулах, хураах"
+          },
+          {
+           "att": "definition",
+           "val": "тусгай эд зүйлийг олж гүйцээж авах."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يجمع"
+          },
+          {
+           "att": "definition",
+           "val": "يحصل على أشياء خاصة  ويجمعها"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "收集，收藏"
+          },
+          {
+           "att": "definition",
+           "val": "获取并保存特别的东西。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "sưu tập, gom góp"
+          },
+          {
+           "att": "definition",
+           "val": "Tìm và có được món đồ đặc biệt. "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "สะสม, เก็บ"
+          },
+          {
+           "att": "definition",
+           "val": "หาสิ่งของที่พิเศษและมีไว้ในครอบครอง"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "mengumpulkan, mengoleksi"
+          },
+          {
+           "att": "definition",
+           "val": "mendapatkan benda khusus kemudian memilikinya"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "собирать; коллекционировать; скапливать"
+          },
+          {
+           "att": "definition",
+           "val": "Находить особые предметы и обладать ими."
+          }
+         ]
+        },
         {
          "feat": [
           {
@@ -727,6 +2279,38 @@
            "val": "特別な物を揃える。"
           }
          ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "collecter, collectionner "
+          },
+          {
+           "att": "definition",
+           "val": "Se procurer un objet spécifique pour le posséder."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "coleccionar"
+          },
+          {
+           "att": "definition",
+           "val": "Adquirir y poseer un objeto especial."
+          }
+         ]
         }
        ],
        "att": "id",
@@ -744,6 +2328,118 @@
       },
       {
        "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "цуглуулах, хураах, хуримтлуулах"
+          },
+          {
+           "att": "definition",
+           "val": "мөнгө хөрөнгө зэргийг хэрэглэхгүй хурааж тавих."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يدخر"
+          },
+          {
+           "att": "definition",
+           "val": "يكسب نقودا أو ثروات ولا يستهلكها "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "积攒，储存，积蓄"
+          },
+          {
+           "att": "definition",
+           "val": "不花掉钱财等，而是把它们存起来。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "tích lũy, gom góp"
+          },
+          {
+           "att": "definition",
+           "val": "Không dùng mà tích trữ tiền bạc hay của cải."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "ออม, เก็บ, สะสม"
+          },
+          {
+           "att": "definition",
+           "val": "ไม่ใช้เงินหรือทรัพย์สิน เป็นต้น และเก็บรวมไว้"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "mengumpulkan, menumpuk, menimbun"
+          },
+          {
+           "att": "definition",
+           "val": "tidak menggunakan uang atau kekayaan dsb dan hanya menumpuknya"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "скапливать; накоплять; копить; собирать"
+          },
+          {
+           "att": "definition",
+           "val": "Копить деньги или имущество, не тратя их."
+          }
+         ]
+        },
         {
          "feat": [
           {
@@ -773,6 +2469,38 @@
           {
            "att": "definition",
            "val": "金や財物などを使わずに蓄える。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "collecter, amasser"
+          },
+          {
+           "att": "definition",
+           "val": "Accumuler de l'argent, des biens, etc. sans l'utiliser."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "amasar, atesorar"
+          },
+          {
+           "att": "definition",
+           "val": "Acumular y guardar cosas de valor sin gastarlas."
           }
          ]
         }
@@ -819,6 +2547,2146 @@
       }
      ],
      "val": "74137"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "학교"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "сургууль"
+          },
+          {
+           "att": "definition",
+           "val": "тодорхой зорилго, сургалт, тогтолцоо зэрэгт тулгуурлан  сурагчдад сургаж заадаг байгууллага."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "مدرسة"
+          },
+          {
+           "att": "definition",
+           "val": "مؤسسة تُعِدّ الطلاب وتُعلّمهم وفق هدف معيّن ومنهج ونظام محدّد"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "学校"
+          },
+          {
+           "att": "definition",
+           "val": "依据一定的目标、教育课程、制度等，教育学生的机构。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "trường học"
+          },
+          {
+           "att": "definition",
+           "val": "Cơ quan mà dạy học sinh theo chế độ, chương trình giảng dạy, mục đích nhất định, v.v."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "โรงเรียน, สถาบันศึกษา"
+          },
+          {
+           "att": "definition",
+           "val": "หน่วยงานที่มีอาจารย์สอนนักเรียนด้วยระบบ หลักสูตรและวัตถุประสงค์ที่กำหนดไว้"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "sekolah"
+          },
+          {
+           "att": "definition",
+           "val": "lembaga yang memberikan edukasi kepada murid berdasarkan tujuan yang teratur, proses kurikulum, sistem, dsb"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "школа"
+          },
+          {
+           "att": "definition",
+           "val": "Учебное заведение, где учитель обучает учащихся с определённой целью согласно предметному курсу, системе и т.п."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "school"
+          },
+          {
+           "att": "definition",
+           "val": "An institution that educates students according to a specific purpose, curriculum, system, etc."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "がっこう【学校】"
+          },
+          {
+           "att": "definition",
+           "val": "一定の目的、教科課程、制度などに従って、児童・生徒・学生を教育する機関。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "école, établissement scolaire, établissement d&apos;enseignement, école primaire, collège, lycée, université, institution"
+          },
+          {
+           "att": "definition",
+           "val": "Organisme dans lequel des enseignants instruisent des élèves selon un certain objectif, un certain programme d&apos;enseignement, un certain système, etc."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "escuela, colegio"
+          },
+          {
+           "att": "definition",
+           "val": "Establecimiento en el que imparten educación a los alumnos de acuerdo con sus respectivos propósitos, planes de estudios y sistemas."
+          }
+         ]
+        }
+       ],
+       "SenseExample": [
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "학교 앞."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "학교 운동장. "
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": {
+        "att": "definition",
+        "val": "일정한 목적, 교과 과정, 제도 등에 따라 학생을 교육하는 기관."
+       },
+       "val": "1"
+      }
+     ],
+     "WordForm": {
+      "feat": [
+       {
+        "att": "type",
+        "val": "발음"
+       },
+       {
+        "att": "pronunciation",
+        "val": "학꾜"
+       }
+      ]
+     },
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "0"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "명사"
+      },
+      {
+       "att": "origin",
+       "val": "學校"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "교육 > 교육 기관"
+      },
+      {
+       "att": "subjectCategiory",
+       "val": "학교생활"
+      }
+     ],
+     "val": "73276"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "듣다"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "сонсох"
+          },
+          {
+           "att": "definition",
+           "val": "чихээрээ дуу чимээг таньж мэдэх."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يسمع"
+          },
+          {
+           "att": "definition",
+           "val": "يتحسّس بصوت عبر الأذنين"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "听"
+          },
+          {
+           "att": "definition",
+           "val": "用耳朵接受声音。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "nghe"
+          },
+          {
+           "att": "definition",
+           "val": "Nhận biết âm thanh bằng tai."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "ฟัง, ได้ยิน"
+          },
+          {
+           "att": "definition",
+           "val": "เข้าใจเสียงได้ด้วยหู"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "mendengar"
+          },
+          {
+           "att": "definition",
+           "val": "mengetahui suara atau bunyi dengan telinga"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "слышать; слушать"
+          },
+          {
+           "att": "definition",
+           "val": "Распознавать звуки ушами."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "hear"
+          },
+          {
+           "att": "definition",
+           "val": "To sense a sound with ears."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "きく【聞く・聴く】"
+          },
+          {
+           "att": "definition",
+           "val": "耳で音を感じ取る。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "entendre, écouter, ouïr"
+          },
+          {
+           "att": "definition",
+           "val": "Reconnaître un son par l’ouïe."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "oír"
+          },
+          {
+           "att": "definition",
+           "val": "Percibir los sonidos a través del oído."
+          }
+         ]
+        }
+       ],
+       "SenseExample": [
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "목소리를 듣다."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "빗소리를 듣다."
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2를 듣다"
+        },
+        {
+         "att": "definition",
+         "val": "귀로 소리를 알아차리다."
+        }
+       ],
+       "val": "1"
+      },
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "сонсох, анхаарах"
+          },
+          {
+           "att": "definition",
+           "val": "бусад хүний үг, дуу авиа зэрэгт анхаарал хандуулах."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يصغي"
+          },
+          {
+           "att": "definition",
+           "val": "يستمع إلى كلام آخر أو صوت بحذر"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "听"
+          },
+          {
+           "att": "definition",
+           "val": "聆听他人的话或声音等。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "lắng nghe"
+          },
+          {
+           "att": "definition",
+           "val": "Lắng tai nghe âm thanh hay lời của người khác."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "ฟัง, ได้ยิน"
+          },
+          {
+           "att": "definition",
+           "val": "เอียงหูไปที่คำพูดหรือเสียง เป็นต้น ของผู้อื่น"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "mendengarkan"
+          },
+          {
+           "att": "definition",
+           "val": "mendengarkan perkataan atau suara orang lain"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "слушать; выслушивать; прислушиваться"
+          },
+          {
+           "att": "definition",
+           "val": "Прислушиваться к словам или голосу другого человека."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "listen to"
+          },
+          {
+           "att": "definition",
+           "val": "To listen carefully with strained ears to others&apos; words or sounds."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "みみにとめる【耳に留める】。みみをかたむける【耳を傾ける】"
+          },
+          {
+           "att": "definition",
+           "val": "人の言葉や音などに耳を傾ける。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "écouter"
+          },
+          {
+           "att": "definition",
+           "val": "Prêter l&apos;oreille aux propos de quelqu&apos;un, à un son, etc."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "escuchar"
+          },
+          {
+           "att": "definition",
+           "val": "Prestar atención a lo que se le dice."
+          }
+         ]
+        }
+       ],
+       "SenseExample": [
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "대화를 듣다."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "라디오를 듣다."
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2를 듣다"
+        },
+        {
+         "att": "definition",
+         "val": "다른 사람의 말이나 소리 등에 귀를 기울이다."
+        }
+       ],
+       "val": "2"
+      }
+     ],
+     "WordForm": [
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "발음"
+        },
+        {
+         "att": "pronunciation",
+         "val": "듣따"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "듣는"
+        },
+        {
+         "att": "pronunciation",
+         "val": "든는"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "들어"
+        },
+        {
+         "att": "pronunciation",
+         "val": "드러"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "들으니"
+        },
+        {
+         "att": "pronunciation",
+         "val": "드르니"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "듣습니다"
+        },
+        {
+         "att": "pronunciation",
+         "val": "듣씀니다"
+        }
+       ]
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "1"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "동사"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "자연 > 기상 및 기후"
+      }
+     ],
+     "val": "74104"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "듣다"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "дуслах"
+          },
+          {
+           "att": "definition",
+           "val": "нулимс, усны дусал зэрэг шингэн зүйл багаар гоожих."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "يسقط كقطرات، يقطر"
+          },
+          {
+           "att": "definition",
+           "val": "تسقط  المادة سائلة مثل دموع أو مطر على شكل قطرة"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "滴下，滴落"
+          },
+          {
+           "att": "definition",
+           "val": "眼泪或雨水等液体成滴而落下。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "nhỏ, nhỏ giọt"
+          },
+          {
+           "att": "definition",
+           "val": "Chất lỏng như nước mắt hay nước mưa vv... đọng lại thành giọt và rơi xuống."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "หยด, ตก"
+          },
+          {
+           "att": "definition",
+           "val": "ของเหลว เช่น น้ำตา น้ำฝน เป็นต้น ได้เกิดเป็นหยดและตกลงมา "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "jatuh, terjatuh, menetes"
+          },
+          {
+           "att": "definition",
+           "val": "cairan seperti air mata, air hujan, dsb membentuk butiran lalu jatuh"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "капать"
+          },
+          {
+           "att": "definition",
+           "val": "Падать в виде капли (о слёзах, дожде и т. п.)."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "fall in drops"
+          },
+          {
+           "att": "definition",
+           "val": "For liquid such as tears, rain, etc., to form into drops and fall down."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "(対訳語無し)"
+          },
+          {
+           "att": "definition",
+           "val": "涙や雨水などの液体がぼろぼろと落ちる。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "dégoutter, ruisseler, découler, dégouliner"
+          },
+          {
+           "att": "definition",
+           "val": "(Liquide comme les larmes, la pluie etc.) Tomber goutte à goutte."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "escurrirse"
+          },
+          {
+           "att": "definition",
+           "val": "Destilar gotas una vasija que contiene un líquido."
+          }
+         ]
+        }
+       ],
+       "SenseExample": [
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "빗물이 듣다."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "눈물이 뚝뚝 듣다."
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 2에 듣다 "
+        },
+        {
+         "att": "definition",
+         "val": "눈물이나 빗물 등의 액체가 방울져 떨어지다."
+        }
+       ],
+       "val": "1"
+      }
+     ],
+     "WordForm": [
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "발음"
+        },
+        {
+         "att": "pronunciation",
+         "val": "듣따"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "들어"
+        },
+        {
+         "att": "pronunciation",
+         "val": "드러"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "들으니"
+        },
+        {
+         "att": "pronunciation",
+         "val": "드르니"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "듣는"
+        },
+        {
+         "att": "pronunciation",
+         "val": "든는"
+        }
+       ]
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "2"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "동사"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "인간 > 신체 행위"
+      }
+     ],
+     "val": "50557"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "춥다"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "хүйтэн"
+          },
+          {
+           "att": "definition",
+           "val": "агаарын хэм бага байх."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "(لا يوجد كلمة مرادفة)"
+          },
+          {
+           "att": "definition",
+           "val": "درجة حرارة الغلاف الجوي منخفضة"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "冷"
+          },
+          {
+           "att": "definition",
+           "val": "大气温度低。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "lạnh"
+          },
+          {
+           "att": "definition",
+           "val": "Nhiệt độ khí quyển thấp."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "หนาว"
+          },
+          {
+           "att": "definition",
+           "val": "อุณหภูมิของอากาศต่ำ"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "dingin"
+          },
+          {
+           "att": "definition",
+           "val": "rendah suhu di udara"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "холодный"
+          },
+          {
+           "att": "definition",
+           "val": "Низкая температура атмосферы, воздуха."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "cold"
+          },
+          {
+           "att": "definition",
+           "val": "(temperature) Low."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "さむい【寒い】"
+          },
+          {
+           "att": "definition",
+           "val": "大気の温度が低い。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "froid, glacial, glacé"
+          },
+          {
+           "att": "definition",
+           "val": "(Température atmosphérique) Bas."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "frío"
+          },
+          {
+           "att": "definition",
+           "val": "Que es baja la temperatura atmosférica."
+          }
+         ]
+        }
+       ],
+       "SenseExample": [
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "추운 기후."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "추운 겨울밤."
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": {
+        "att": "definition",
+        "val": "대기의 온도가 낮다."
+       },
+       "val": "2"
+      },
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "даарах, хүйтэн"
+          },
+          {
+           "att": "definition",
+           "val": "биеэр мэдрэх агаарын хэм бага байх."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "بارد"
+          },
+          {
+           "att": "definition",
+           "val": "درجة حرارة منخفضة عندما يحس بها الجسم"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "冷"
+          },
+          {
+           "att": "definition",
+           "val": "身体感觉到的气温低。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "rét, lạnh"
+          },
+          {
+           "att": "definition",
+           "val": "Nhiệt độ thấp theo cảm nhận bằng cơ thể."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "หนาว, เย็น"
+          },
+          {
+           "att": "definition",
+           "val": "อุณหภูมิต่ำที่รู้สึกด้วยร่างกาย"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "dingin"
+          },
+          {
+           "att": "definition",
+           "val": "suhu yang dirasakan badan rendah"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "холодный"
+          },
+          {
+           "att": "definition",
+           "val": "Имеющий низкую температуру."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "cold; chilly"
+          },
+          {
+           "att": "definition",
+           "val": "For one's body to feel that the air is cold and the temperature low."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "さむい【寒い】"
+          },
+          {
+           "att": "definition",
+           "val": "身体で感じるに気温が低い。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "froid, glacial, glacé"
+          },
+          {
+           "att": "definition",
+           "val": "(Température) Qui est bas au point que le corps le sent."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "frío"
+          },
+          {
+           "att": "definition",
+           "val": "Con baja temperatura que se siente por el cuerpo."
+          }
+         ]
+        }
+       ],
+       "SenseExample": [
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "구"
+          },
+          {
+           "att": "example",
+           "val": "몸이 춥다."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "문장"
+          },
+          {
+           "att": "example",
+           "val": "아, 추워. 담요 좀 가져다줘."
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "syntacticPattern",
+         "val": "1이 춥다"
+        },
+        {
+         "att": "definition",
+         "val": "몸으로 느끼기에 기온이 낮다."
+        }
+       ],
+       "val": "1"
+      }
+     ],
+     "WordForm": [
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "발음"
+        },
+        {
+         "att": "pronunciation",
+         "val": "춥따"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "추운"
+        },
+        {
+         "att": "pronunciation",
+         "val": "추운"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "추워"
+        },
+        {
+         "att": "pronunciation",
+         "val": "추워"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "추우니"
+        },
+        {
+         "att": "pronunciation",
+         "val": "추우니"
+        }
+       ]
+      },
+      {
+       "feat": [
+        {
+         "att": "type",
+         "val": "활용"
+        },
+        {
+         "att": "writtenForm",
+         "val": "춥습니다"
+        },
+        {
+         "att": "pronunciation",
+         "val": "춥씀니다"
+        }
+       ]
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "0"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "형용사"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "초급"
+      },
+      {
+       "att": "semanticCategory",
+       "val": "자연 > 기상 및 기후"
+      },
+      {
+       "att": "subjectCategiory",
+       "val": "날씨와 계절"
+      }
+     ],
+     "val": "72146"
+    },
+    {
+     "Lemma": {
+      "feat": {
+       "att": "writtenForm",
+       "val": "-었-"
+      }
+     },
+     "Sense": [
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "(Тохирох үг хэллэг байхгүй байна)"
+          },
+          {
+           "att": "definition",
+           "val": " үйл явдал өнгөрсөн үед болсныг илэрхийлдэг төгсгөх нөхцөл. "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "(لا يوجد كلمة مرادفة)"
+          },
+          {
+           "att": "definition",
+           "val": "لاحقة  تدلّ على وقوع حادثة ما في الماضي"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "(无对应词汇)"
+          },
+          {
+           "att": "definition",
+           "val": "语尾。表示过去。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "đã"
+          },
+          {
+           "att": "definition",
+           "val": "Vĩ tố thể hiện sự kiện đã xảy ra trong quá khứ."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "...แล้ว(อดีตกาล) "
+          },
+          {
+           "att": "definition",
+           "val": "วิภัตติปัจจัยที่แสดงว่าเหตุการณ์ได้เกิดขึ้นในอดีต"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "sudah, pasti, yakin"
+          },
+          {
+           "att": "definition",
+           "val": "akhiran kalimat yang menyatakan peristiwa terjadi di masa lampau"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "(нет эквивалента)"
+          },
+          {
+           "att": "definition",
+           "val": "Окончание прошедшего времени."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "-eot-"
+          },
+          {
+           "att": "definition",
+           "val": "An ending of a word used to indicate that an event happened in the past."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "た\t"
+          },
+          {
+           "att": "definition",
+           "val": "出来事が過去にあったという意を表す語尾。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "(Pas d'expression équivalente)"
+          },
+          {
+           "att": "definition",
+           "val": "Suffixe signifiant « affaire ou évènement du passé »."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "(No hay expresión equivalente)"
+          },
+          {
+           "att": "definition",
+           "val": "Desinencia que se usa cuando indica que el suceso ocurrió en el pasado."
+          }
+         ]
+        }
+       ],
+       "SenseExample": [
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "문장"
+          },
+          {
+           "att": "example",
+           "val": "지수는 어렸을 때부터 참 예뻤다."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "문장"
+          },
+          {
+           "att": "example",
+           "val": "하루 종일 걸었더니 무척 피곤하다."
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "annotation",
+         "val": "‘이다’, 끝음절의 모음이 ‘ㅏ, ㅗ’가 아닌 동사와 형용사 뒤에, 다른 어미 앞에 붙여 쓴다."
+        },
+        {
+         "att": "definition",
+         "val": "사건이 과거에 일어났음을 나타내는 어미."
+        }
+       ],
+       "val": "1"
+      },
+      {
+       "Equivalent": [
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "몽골어"
+          },
+          {
+           "att": "lemma",
+           "val": "(Тохирох үг хэллэг байхгүй байна)"
+          },
+          {
+           "att": "definition",
+           "val": "ямар нэгэн хэрэг явдал өнгөрсөн үед болж өнгөрсөн буюу тухайн үйлийн үр дүн өнөөг хүртэл үргэлжилж буй нөхцөл байдлыг илэрхийлдэг нөхцөл. "
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "아랍어"
+          },
+          {
+           "att": "lemma",
+           "val": "(لا يوجد كلمة مرادفة)"
+          },
+          {
+           "att": "definition",
+           "val": "لاحقة  تدلّ على اكتمال حدثٍ ما في الماضي أو تدل على الوضع الذي تستمر نتيجته في الحاضر"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "중국어"
+          },
+          {
+           "att": "lemma",
+           "val": "(无对应词汇)"
+          },
+          {
+           "att": "definition",
+           "val": "语尾。表示某一事件已结束或其结果保持到现在。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "베트남어"
+          },
+          {
+           "att": "lemma",
+           "val": "đã"
+          },
+          {
+           "att": "definition",
+           "val": "Vĩ tố thể hiện tình huống mà sự kiện nào đó đã hoàn thành trong quá khứ hoặc kết quả của sự kiện đó được tiếp tục đến hiện tại."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "타이어"
+          },
+          {
+           "att": "lemma",
+           "val": "...แล้ว"
+          },
+          {
+           "att": "definition",
+           "val": "วิภัตติปัจจัยที่แสดงว่าเหตุการณ์ใดๆเสร็จสมบูรณ์ไปแล้วในอดีตหรือแสดงสถานการณ์ที่ผลลัพธ์ของเหตุการณ์ดังกล่าวต่อเนื่องจนถึงปัจจุบัน"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "인도네시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "sudah, pasti, yakin"
+          },
+          {
+           "att": "definition",
+           "val": "akhiran kalimat yang menyatakan sebuah peristiwa sudah selesai di masa lampau atau menyatakan keadaan di mana hasil peristiwa tersebut terus berlangsung hingga sekarang"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "러시아어"
+          },
+          {
+           "att": "lemma",
+           "val": "(нет эквивалента)"
+          },
+          {
+           "att": "definition",
+           "val": "Окончание, указывающее на полное завершение какого-либо события в прошлом и сохранения данного результата до настоящего времени."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "영어"
+          },
+          {
+           "att": "lemma",
+           "val": "-eot-"
+          },
+          {
+           "att": "definition",
+           "val": "An ending of a word used to indicate that an event was completed in the past or its result continues in the present."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "일본어"
+          },
+          {
+           "att": "lemma",
+           "val": "た。ている\t"
+          },
+          {
+           "att": "definition",
+           "val": "ある出来事が過去に完了したことや、その出来事の結果が現在まで持続している状況を表す語尾。"
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "프랑스어"
+          },
+          {
+           "att": "lemma",
+           "val": "(Pas d'expression équivalente)"
+          },
+          {
+           "att": "definition",
+           "val": "Terminaison indiquant une situation où un évènement a été accompli dans le passé ou que le résultat de cet évènement se poursuit jusqu'à présent."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "language",
+           "val": "스페인어"
+          },
+          {
+           "att": "lemma",
+           "val": "(No hay expresión equivalente)"
+          },
+          {
+           "att": "definition",
+           "val": "Desinencia que se usa cuando cierto suceso fue acabado en el pasado o cuando el resultado de ese suceso continúa hasta el presente."
+          }
+         ]
+        }
+       ],
+       "SenseExample": [
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "문장"
+          },
+          {
+           "att": "example",
+           "val": "작년 봄에 벚꽃이 활짝 피었다."
+          }
+         ]
+        },
+        {
+         "feat": [
+          {
+           "att": "type",
+           "val": "문장"
+          },
+          {
+           "att": "example",
+           "val": "나는 뜨거운 햇살을 피하기 위해 모자를 썼다."
+          }
+         ]
+        }
+       ],
+       "att": "id",
+       "feat": [
+        {
+         "att": "annotation",
+         "val": "끝음절의 모음이 ‘ㅏ, ㅗ’가 아닌 동사와 형용사 뒤에, 다른 어미 앞에 붙여 쓴다."
+        },
+        {
+         "att": "definition",
+         "val": "어떤 사건이 과거에 완료되었거나 그 사건의 결과가 현재까지 지속되는 상황을 나타내는 어미."
+        }
+       ],
+       "val": "2"
+      }
+     ],
+     "att": "id",
+     "feat": [
+      {
+       "att": "homonym_number",
+       "val": "0"
+      },
+      {
+       "att": "lexicalUnit",
+       "val": "단어"
+      },
+      {
+       "att": "partOfSpeech",
+       "val": "어미"
+      },
+      {
+       "att": "vocabularyLevel",
+       "val": "없음"
+      }
+     ],
+     "val": "68719"
     }
    ]
   }

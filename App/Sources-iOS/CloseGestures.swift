@@ -57,7 +57,7 @@ struct ModalCloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(panelName: "xmark")
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }

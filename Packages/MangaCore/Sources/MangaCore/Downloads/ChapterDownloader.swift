@@ -13,6 +13,8 @@ public enum DownloadError: Error, LocalizedError, Equatable, Sendable {
     case bookDidNotParse
     /// The server can't hand out this book as a file.
     case bookNotOffered
+    /// Kavita turned the file down: the account lacks its Download role.
+    case kavitaDownloadNotAllowed
 
     public var errorDescription: String? {
         switch self {
@@ -21,6 +23,8 @@ public enum DownloadError: Error, LocalizedError, Equatable, Sendable {
         case .removed: return "The download was deleted."
         case .bookDidNotParse: return "The book didn't download properly."
         case .bookNotOffered: return "This server doesn't offer this book as a file to download."
+        case .kavitaDownloadNotAllowed:
+            return "Your Kavita account isn't allowed to download files. A Kavita admin can turn on the Download role for your user."
         }
     }
 }

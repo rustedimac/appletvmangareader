@@ -41,8 +41,9 @@ struct BookPageBar: View {
                 panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
                 panelButton(.images, symbol: "photo.on.rectangle", label: "Images", id: "book.bar.images")
                 readAloudButton
+                wordByWordButton
             }
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
             .accessibilityShowsLargeContentViewer()
             ReaderPageSlider(value: Binding(get: { dragging ?? (session.bookPosition * Self.steps).rounded() },
@@ -102,6 +103,22 @@ struct BookPageBar: View {
         .accessibilityIdentifier("book.bar.readAloud")
     }
 
+    /// Word by Word from the page in view (docs/WORD_BY_WORD.md).
+    private var wordByWordButton: some View {
+        Button {
+            let player = BookWordByWord(session: session)
+            session.panel = nil
+            session.wordByWord = player
+            Task { await player.start() }
+        } label: {
+            Image(panelName: "text.word.spacing")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Word by Word")
+        .accessibilityIdentifier("book.bar.wordByWord")
+    }
+
     /// Tapping a panel's button again slides it back down, as Pages does.
     private func panelButton(_ panel: BookReaderSession.Panel, symbol: String, label: String, id: String) -> some View {
         let open = session.panel == panel
@@ -130,7 +147,7 @@ struct BookPercentCounter: View {
                 .accessibilityLabel("\(percent) percent")
                 .accessibilityIdentifier("book.bar.percent")
         }
-        .font(.footnote.monospacedDigit())
+        .font(AppFont.numbers(.footnote))
         .lineLimit(1) // full-text: fixed label
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
@@ -148,9 +165,9 @@ private struct BookSliderLabel: View {
     var body: some View {
         VStack(spacing: Space.xxs) {
             if let title, !title.isEmpty {
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1) // full-text: shown while dragging; the Contents list has the whole title (long-press menu)
+                Text(title).font(AppFont.ui(.subheadline, weight: .semibold)).lineLimit(1) // full-text: shown while dragging; the Contents list has the whole title (long-press menu)
             }
-            Text(verbatim: "\(percent)%").font(.caption.monospacedDigit())
+            Text(verbatim: "\(percent)%").font(AppFont.numbers(.caption))
         }
         .padding(.horizontal, Space.m)
         .padding(.vertical, Space.s)
@@ -235,9 +252,9 @@ struct BookPanelHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(title).font(.headline)
+                Text(title).font(AppFont.ui(.headline))
                 Text(detail)
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: long-press menu
@@ -279,7 +296,7 @@ private struct BookChaptersList: View {
                             onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) {
                 Button { session.panel = .search } label: {
                     Image(panelName: "magnifyingglass")
-                        .font(.body.weight(.semibold))
+                        .font(AppFont.ui(.body, weight: .semibold))
                         .frame(width: Size.minTarget, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
@@ -328,12 +345,12 @@ private struct BookChaptersList: View {
         } label: {
             HStack(spacing: Space.s) {
                 Text(stop.entry.title)
-                    .font(isCurrent ? .body.weight(.semibold) : .body)
+                    .font(AppFont.ui(.body, weight: isCurrent ? .semibold : .regular))
                     .lineLimit(1) // full-text: long-press menu
                 Spacer(minLength: Space.s)
                 if isCurrent {
                     Text("Now")
-                        .font(.caption)
+                        .font(AppFont.ui(.caption))
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                 }
@@ -356,7 +373,7 @@ private struct BookChaptersList: View {
             Task { await session.goToChapter(forward: forward) }
         } label: {
             Image(panelName: forward ? "forward.end.fill" : "backward.end.fill")
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
@@ -427,7 +444,7 @@ private struct BookImageStrip: View {
             .overlay {
                 if images.isEmpty, session.galleryState == .loaded {
                     Text("This book has no pictures.")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("book.images.empty")
                 }
@@ -462,7 +479,7 @@ private struct BookImageStrip: View {
                         }
                     }
                 Text(isCurrent ? "\(number) · Now" : "\(number)")
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()
