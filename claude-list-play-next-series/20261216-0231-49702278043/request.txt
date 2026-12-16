@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ReaderChapterCardUITests/testLastChapterInAListMovesOnToTheNextSeries
+Commit: cbd4af94eebef441f9df9fc29ca444eeca3c25f0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49702278043
+Tests passed: yes
