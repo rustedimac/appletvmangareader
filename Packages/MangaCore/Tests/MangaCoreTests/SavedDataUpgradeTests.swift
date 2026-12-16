@@ -260,6 +260,10 @@ enum SavedFormats {
         // `timesWordLength` to book settings (Word by Word). Built on the
         // server-reading-style fixture, so the newest covers everything.
         "appstate-v1-2026-12-15-word-by-word",
+        // Dim Pictures on Dark is off by default and saved as
+        // `dimsPicturesOnDark` (the old `dimsPictures` is ignored). Built on
+        // the word-by-word fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-book-dim-off",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
