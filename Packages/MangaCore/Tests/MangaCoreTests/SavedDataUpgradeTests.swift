@@ -642,6 +642,16 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.statsPreferences(profile: me), StatsPreferences(hidesSection: true))
     }
 
+    /// A saved Favorites sort stays after the default became Newly Updated
+    /// (2026-12-15); state that never saved one gets the new default.
+    func testSavedFavoritesSortSurvivesTheNewDefault() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-26"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(state.favoritesSort(profile: UUID(uuidString: F.kidID)!),
+                       FavoritesSort(key: .latestChapter, ascending: false))
+    }
+
     /// A field added after this build saved its state is simply absent. Each
     /// field, dropped on its own, must fall back to its default without
     /// changing anything else.
@@ -660,8 +670,12 @@ final class SavedDataUpgradeTests: XCTestCase {
                 XCTAssertEqual(outcome, .decoded, "\(name): without \(path) the state needs salvage")
                 var after = try reencoded(state)
                 if derived { after = SavedJSON.removing("contentRules", from: after) }
-                XCTAssertEqual(try SavedJSON.canonical(SavedJSON.removing(path, from: after)),
-                               try SavedJSON.canonical(SavedJSON.removing(path, from: baseline)),
+                // A Favorites sort without its direction takes the key's own
+                // (newest first), which can make it the default sort, and the
+                // default isn't saved: the whole sort is compared apart.
+                let compared = path == "profileData.*.favoritesSort.ascending" ? "profileData.*.favoritesSort" : path
+                XCTAssertEqual(try SavedJSON.canonical(SavedJSON.removing(compared, from: after)),
+                               try SavedJSON.canonical(SavedJSON.removing(compared, from: baseline)),
                                "\(name): dropping \(path) changed other saved data")
             }
         }
