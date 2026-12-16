@@ -965,6 +965,10 @@ private struct SeriesDetailContent: View {
             ?? !(model.browsePreferences.chaptersOldestFirst || UITestingSeed.chaptersStartOldestFirst)
     }
 
+    /// The chapter order, at the trailing end of the Chapters line, its
+    /// glyph over the rows' download marks: one tap flips it, no menu
+    /// (John, 2026-12-14). It looks and sits like the Chapter Layout switch
+    /// beside it, on Apple TV too (John, 2026-12-16).
     @ViewBuilder
     private var sortArrow: some View {
         if let detail, detail.chapters.count > 1 {
