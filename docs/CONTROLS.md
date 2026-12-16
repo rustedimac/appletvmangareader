@@ -162,12 +162,14 @@ the options are open. With Reduce Motion it steps every half second.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
+| Click up | Bookmark the page, or remove its bookmark; a notice says "Bookmarked · Press Up again to remove". A swipe or a controller's d-pad never bookmarks |
 | Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
 | Hold Select (page with a picture) | Zoom the page's first picture: fitted to the screen (a small one at its own size). Click: 1.5x, 2x, back. Left / right: the page's other pictures. Swipe: pan when it's bigger than the screen. Menu: back to the book |
 | Menu (Back) | Close the zoomed picture or the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
-book (its Contents entries). On iPhone and iPad the bottom bar is the
+book (its Contents entries) and Y bookmarks the page. The options'
+Bookmarks tab lists the series' book bookmarks with their first words. On iPhone and iPad the bottom bar is the
 image readers' bar with Chapters in place of Pages, plus Images: Chapters
 slides up the Contents list with Previous and Next Chapter, Images the
 book's pictures (tap one to open its page). The slider moves through the
@@ -180,6 +182,13 @@ size and it goes back, let go bigger and it stays full screen. Holding a
 finger on a picture, or a double tap on it, opens it full screen too. In
 full screen: pinch, pan, double tap to zoom in or back; a tap, a swipe
 down or Esc puts it back in the page (BOOKS-AND-PDF.md, "Picture zoom").
+
+**VoiceOver** (iPhone and iPad). Swipe through the page's paragraphs,
+headings, links and pictures; the rotor's Headings, Links and Images
+jump between them. A three-finger swipe turns the page and says where you
+are; Read All turns the pages itself. A double tap on text shows or hides
+the bars. The two-finger double tap starts or pauses Read Aloud
+(BOOKS-AND-PDF.md, "VoiceOver").
 
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on

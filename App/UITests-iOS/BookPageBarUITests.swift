@@ -190,7 +190,7 @@ final class BookPageBarUITests: XCTestCase {
         launch()
         let slider = element("book.bar.slider")
         XCTAssertTrue(slider.waitForExistence(slow: 5), "No slider")
-        XCTAssertEqual(element("book.bar.percent").label, "0 percent")
+        XCTAssertEqual(element("book.bar.percent").label, "0%")
         // A finger drag: XCUI's adjust(toNormalizedSliderPosition:) can't
         // drive the custom ReaderPageSlider (it reports no slider geometry).
         func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
@@ -256,6 +256,38 @@ final class BookPageBarUITests: XCTestCase {
         hit.tap()
         wait(element("reader.chrome.pageNumber"), "label == '4 / 6'")
         XCTAssertTrue(element("reader.pagesPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
+    }
+
+    /// PDF-09: a hold on a PDF page's words picks them from the PDF's own
+    /// text (the demo PDF's "Page 1. The ship sails on." near the top),
+    /// dragging stretches the pick, and the menu shows on lift; Copy drops
+    /// it; Look Up opens the panel; a tap elsewhere drops it without
+    /// turning. With Look Up off, as by default here.
+    func testPDFHoldPicksText() {
+        launchPDF(["-uiTestingAppearance", "dark"])
+        wait(element("reader.chrome.pageNumber"), "label == '1 / 6'")
+        let pdfPage = element("reader.page.0")
+        XCTAssertTrue(pdfPage.waitForExistence(slow: 10), "No page 0:\n\(app.debugDescription)")
+        let start = pdfPage.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.09))
+        start.press(forDuration: 0.9, thenDragTo: start.withOffset(CGVector(dx: 60, dy: 0)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        let menu = element("pdf.selection.menu")
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No menu after a hold:\n\(app.debugDescription)")
+        shot("pdf-selection-dark")
+        wait(element("reader.chrome.pageNumber"), "label == '1 / 6'")
+        element("pdf.selection.copy").tap()
+        wait(menu, "exists == false")
+
+        start.press(forDuration: 0.9)
+        XCTAssertTrue(menu.waitForExistence(slow: 5))
+        element("pdf.selection.lookUp").tap()
+        XCTAssertTrue(element("book.selection.lookUpPanel").waitForExistence(slow: 5), "No Look Up panel")
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(element("book.selection.lookUpPanel").waitForNonExistence(timeout: 5 * ciSlow))
+
+        pdfPage.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+        wait(menu, "exists == false")
+        wait(element("reader.chrome.pageNumber"), "label == '1 / 6'")
     }
 
     private func shot(_ name: String) {

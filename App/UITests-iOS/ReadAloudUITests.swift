@@ -21,9 +21,9 @@ final class ReadAloudUITests: XCTestCase {
     }
 
     /// Opens the demo book at chapter III, which is one sentence.
-    private func openLastChapter() -> XCUIElement {
+    private func openLastChapter(_ extra: [String] = []) -> XCUIElement {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
         XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
         element("book.bar.chapters").tap()
@@ -58,6 +58,24 @@ final class ReadAloudUITests: XCTestCase {
         wait(speaker, label: "Read Aloud")
         speaker.tap()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card after a pause")
+    }
+
+    /// A section with recorded narration (EPUB 3 media overlay) plays its
+    /// clips one after another and stops at the end card.
+    func testNarrationPlaysToTheEnd() {
+        let speaker = openLastChapter(["-readerBookNarration"])
+        speaker.tap()
+        wait(speaker, label: "Pause Read Aloud")
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 30), "Narration didn't reach the end card")
+    }
+
+    /// Audio on the page opens the system player.
+    func testAudioOnThePageOpensThePlayer() {
+        _ = openLastChapter(["-readerBookNarration"])
+        let audio = element("book.media.0")
+        XCTAssertTrue(audio.waitForExistence(slow: 5), "The page's audio isn't offered:\n\(app.debugDescription)")
+        audio.tap()
+        XCTAssertTrue(element("book.media.player").waitForExistence(slow: 8), "No player opened")
     }
 
     /// Reader Options has Voice, Speaking Rate and Highlight; with words

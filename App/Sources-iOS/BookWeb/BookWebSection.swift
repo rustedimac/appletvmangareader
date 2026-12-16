@@ -38,6 +38,10 @@ final class BookWebSection: NSObject, BookPages {
     private(set) var pictures: [BookWebPicture] = []
     /// The links on the page in view (`BookWebLink`), measured with it.
     private(set) var links: [BookWebLink] = []
+    /// The page's text, block by block, for VoiceOver.
+    private(set) var blocks: [BookWebBlock] = []
+    /// Audio and video on the page in view (`BookWebMedia`), measured with it.
+    private(set) var media: [BookWebMedia] = []
     private var loaded: CheckedContinuation<Void, Error>?
     /// This page's navigation; a reused web view may still report on the
     /// one before it.
@@ -161,9 +165,8 @@ final class BookWebSection: NSObject, BookPages {
 
     /// Shows a screen page. The scroll view moves at once; the page's own
     /// scroll position follows in the script, which also reads the page's
-    /// text for VoiceOver.
-    @discardableResult
-    func show(page: Int) async -> String {
+    /// text blocks for VoiceOver (`BookWebBlock`).
+    func show(page: Int) async {
         let x = CGFloat(max(0, page)) * viewport.width
         webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
         let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
@@ -178,7 +181,8 @@ final class BookWebSection: NSObject, BookPages {
         let info = result as? [String: Any] ?? [:]
         pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
         links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
-        return (info["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        blocks = ((info["blocks"] as? [[String: Any]]) ?? []).compactMap(BookWebBlock.init)
+        media = ((info["media"] as? [[String: Any]]) ?? []).compactMap(BookWebMedia.init)
     }
 
     func show(pageNow page: Int) {
@@ -379,14 +383,16 @@ final class BookWebSection: NSObject, BookPages {
     return -1;
     """
 
-    /// Moves to a page and returns the text on it, its links, and its
-    /// pictures: where each one is drawn in the viewport (for a picture
-    /// letterboxed by `object-fit: contain`, the picture itself, not its
-    /// box), its address and its description. Pictures smaller than
+    /// Moves to a page and returns its text blocks, its links, and its
+    /// pictures, each with its place in the book's order (`order`) and
+    /// where it's drawn in the viewport (for a picture letterboxed by
+    /// `object-fit: contain`, the picture itself, not its box), its address and its description. Pictures smaller than
     /// `minimum` on both sides are left out (ornaments).
     private static let showScript = """
     if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);
     const pictures = [];
+    // Pictures, links and text blocks in the book's order, for VoiceOver.
+    const ordered = [];
     const seen = new Set();
     const add = (el, src, alt) => {
         const r = el.getBoundingClientRect();
@@ -398,8 +404,10 @@ final class BookWebSection: NSObject, BookPages {
         }
         if (w < minimum || h < minimum) return;
         if (left + w <= 0 || left >= width || top + h <= 0 || top >= height) return;
-        pictures.push({ x: left, y: top, width: w, height: h, src: src || '', alt: alt || '',
-                        naturalWidth: el.naturalWidth || 0, naturalHeight: el.naturalHeight || 0 });
+        const picture = { x: left, y: top, width: w, height: h, src: src || '', alt: alt || '',
+                          naturalWidth: el.naturalWidth || 0, naturalHeight: el.naturalHeight || 0 };
+        pictures.push(picture);
+        ordered.push([el, picture]);
     };
     for (const el of document.querySelectorAll('img, svg')) {
         if (seen.has(el)) continue;
@@ -444,20 +452,76 @@ final class BookWebSection: NSObject, BookPages {
             if (target && !(target.textContent || '').trim()) target = target.parentElement;
             if (target) noteText = (target.innerText || target.textContent || '').trim().slice(0, 4000);
         }
-        links.push({ rects: rects, href: raw, address: el.href || '', page: el.getAttribute('kavita-page') || '',
-                     part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
-                     label: label.slice(0, 200) });
+        const link = { rects: rects, href: raw, address: el.href || '', page: el.getAttribute('kavita-page') || '',
+                       part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
+                       label: label.slice(0, 200) };
+        links.push(link);
+        ordered.push([el, link]);
     }
+    // Audio and video, played in the system player on a tap: the first
+    // source in a format it plays.
+    const media = [];
+    for (const el of document.querySelectorAll('video, audio')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+        const source = [...el.querySelectorAll('source[src]')].find(s => !/webm|ogg|opus/i.test((s.type || '') + s.src));
+        const src = el.getAttribute('src') ? el.src : (source ? source.src : '');
+        if (!src) continue;
+        media.push({ x: r.left, y: r.top, width: r.width, height: r.height, src: src,
+                     video: el.tagName.toLowerCase() === 'video',
+                     label: el.getAttribute('aria-label') || el.getAttribute('title') || '' });
+    }
+
+    // The text on the page, one block per paragraph, heading, list item
+    // and so on: the text nodes between the page's first and last caret,
+    // grouped by their block. Furigana (rt) is left out.
+    const blocks = [];
     const a = document.caretRangeFromPoint(2, 2);
     const b = document.caretRangeFromPoint(width - 2, height - 2);
-    let text = '';
     if (a && b) {
-        const range = document.createRange();
-        range.setStart(a.startContainer, a.startOffset);
-        range.setEnd(b.endContainer, b.endOffset);
-        text = range.collapsed ? '' : range.toString();
+        const page = document.createRange();
+        page.setStart(a.startContainer, a.startOffset);
+        page.setEnd(b.endContainer, b.endOffset);
+        const kinds = 'h1,h2,h3,h4,h5,h6,[role=heading],p,li,dt,dd,blockquote,pre,figcaption,caption,td,th,div,section,body';
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let current = null;
+        for (let node = walker.nextNode(); node && blocks.length < 200; node = walker.nextNode()) {
+            if (page.collapsed || !page.intersectsNode(node)) continue;
+            const parent = node.parentElement;
+            if (!parent || parent.closest('rt, rp, script, style')) continue;
+            const start = node === page.startContainer ? page.startOffset : 0;
+            const end = node === page.endContainer ? page.endOffset : node.length;
+            if (end <= start) continue;
+            const el = parent.closest(kinds);
+            if (!current || current.el !== el) {
+                if (!node.data.slice(start, end).trim()) continue;
+                current = { el: el, text: '', range: document.createRange() };
+                current.range.setStart(node, start);
+                blocks.push(current);
+            }
+            current.text += node.data.slice(start, end);
+            current.range.setEnd(node, end);
+        }
     }
-    return { text: text, pictures: pictures, links: links };
+    const shown = [];
+    for (const block of blocks) {
+        const text = block.text.replace(/\\s+/g, ' ').trim();
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const r of block.range.getClientRects()) {
+            if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+            x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+        }
+        if (!text || x0 === Infinity) continue;
+        const tag = block.el.tagName.toLowerCase();
+        const heading = /^h[1-6]$/.test(tag) || block.el.getAttribute('role') === 'heading';
+        const item = { text: text, x: x0, y: y0, width: x1 - x0, height: y1 - y0, heading: heading };
+        shown.push(item);
+        ordered.push([block.el, item]);
+    }
+    // A block before what's inside it; otherwise the book's order.
+    ordered.sort((p, q) => p[0] === q[0] ? 0 : (p[0].compareDocumentPosition(q[0]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    ordered.forEach((pair, index) => { pair[1].order = index; });
+    return { pictures: pictures, links: links, blocks: shown, media: media };
     """
 }
 
