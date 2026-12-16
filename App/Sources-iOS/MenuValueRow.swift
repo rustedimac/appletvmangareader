@@ -80,10 +80,12 @@ struct MenuValueRow<ID: Hashable>: View {
         }
     }
 
-    /// The name gives way first when space is short.
+    /// The name gives way first when space is short: it shrinks a little
+    /// (a long value in a narrow popover), then ends in "…".
     private var titleText: some View {
         Text(title)
             .lineLimit(1) // full-text: fixed label
+            .minimumScaleFactor(0.8)
             .layoutPriority(-1)
     }
 
