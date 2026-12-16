@@ -143,8 +143,9 @@ struct BookPercentCounter: View {
     var body: some View {
         ZStack(alignment: .trailing) {
             Text(verbatim: "100%").hidden()
+            // VoiceOver says "35%" as "35 percent" by itself; a longer
+            // label of our own made the audit call the text clipped.
             Text(verbatim: "\(percent)%")
-                .accessibilityLabel("\(percent) percent")
                 .accessibilityIdentifier("book.bar.percent")
         }
         .font(AppFont.numbers(.footnote))

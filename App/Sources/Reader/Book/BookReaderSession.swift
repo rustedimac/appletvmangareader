@@ -183,10 +183,8 @@ final class BookReaderSession {
     /// Word by Word, while it's up over the page (docs/WORD_BY_WORD.md).
     var wordByWord: BookWordByWord?
     private enum WebLoad { case section(BookWebSection), noDocument, failed }
-    #endif
-    /// The text on the web page in view, for VoiceOver (iPhone and iPad).
-    private(set) var webPageText = ""
-    #if os(iOS)
+    /// The text blocks on the WebKit page in view, for VoiceOver.
+    private(set) var webBlocks: [BookWebBlock] = []
     /// The pictures on the WebKit page in view (picture zoom, VoiceOver's
     /// "View picture" actions); empty until the page has been measured.
     private(set) var webPictures: [BookWebPicture] = []
@@ -1134,7 +1132,7 @@ extension BookReaderSession {
         webRelayout = nil
         for page in webStage.subviews.compactMap({ $0 as? WKWebView }) { BookWebPool.shared.give(page) }
         usesWeb = nil
-        webPageText = ""
+        webBlocks = []
         webPictures = []
         webLinks = []
     }
@@ -1290,9 +1288,9 @@ extension BookReaderSession {
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
-            let text = await web.show(page: page)
+            await web.show(page: page)
             guard let self, token == self.webShowToken else { return }
-            self.webPageText = text
+            self.webBlocks = web.blocks
             self.webPictures = web.pictures
             self.webLinks = web.links
             BookOpenTiming.shown(engine: "webkit")
@@ -1472,7 +1470,7 @@ extension BookReaderSession {
     /// The text on the page in view.
     private var pageText: String {
         #if os(iOS)
-        if currentLayout is BookWebSection { return webPageText }
+        if currentLayout is BookWebSection { return webBlocks.map(\.text).joined(separator: "\n") }
         #endif
         return (currentLayout as? BookSectionLayout)?.text(onPage: cursor.page) ?? ""
     }

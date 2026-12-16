@@ -492,43 +492,11 @@ private struct BookReaderSurface: View {
                 let web = session.edge == nil && session.loadState == .loaded
                     && session.currentLayout is BookWebSection
                 BookWebStageView(stage: session.webStage, visible: web)
-                    .accessibilityElement()
-                    .accessibilityIdentifier(web ? "book.page" : "book.webStage")
-                    .accessibilityLabel(session.webPageText)
-                    .accessibilityValue(pageValue)
-                    .accessibilityHidden(!web)
+                    .accessibilityHidden(true)
                 if web {
-                    // Each picture on the page is its own element over it,
-                    // for VoiceOver: activating it opens the picture
-                    // viewer, as a pinch, hold or double tap does. Clear,
-                    // so touches go through to the page.
-                    ForEach(Array(session.webPictures.enumerated()), id: \.offset) { index, picture in
-                        Color.clear
-                            .frame(width: picture.frame.width, height: picture.frame.height)
-                            .position(x: picture.frame.midX, y: picture.frame.midY)
-                            .accessibilityElement()
-                            .accessibilityLabel(Self.pictureLabel(picture, index: index,
-                                                                  count: session.webPictures.count))
-                            .accessibilityAddTraits(.isImage)
-                            .accessibilityHint("Opens the picture")
-                            .accessibilityIdentifier("book.picture.\(index)")
-                            .accessibilityAction { session.openPicture?(picture) }
-                    }
-                    // Links too: a footnote opens its note, a place in the
-                    // book opens there, a web address asks first.
-                    ForEach(Array(session.webLinks.enumerated()), id: \.offset) { index, link in
-                        if let target = session.target(of: link), let box = link.rects.first {
-                            Color.clear
-                                .frame(width: box.width, height: box.height)
-                                .position(x: box.midX, y: box.midY)
-                                .accessibilityElement()
-                                .accessibilityLabel(link.label.isEmpty ? "Link" : link.label)
-                                .accessibilityAddTraits(.isLink)
-                                .accessibilityHint(link.isNote ? "Shows the note" : "")
-                                .accessibilityIdentifier("book.link.\(index)")
-                                .accessibilityAction { Task { await session.activate(link, target: target) } }
-                        }
-                    }
+                    // What VoiceOver reads: the page's text, links and
+                    // pictures, in the book's order (`BookAccessibilityPage`).
+                    BookAccessibilityPageView(session: session)
                     ForEach(Array((session.currentWebSection?.media ?? []).enumerated()), id: \.offset) { index, media in
                         Color.clear
                             .frame(width: media.rect.width, height: media.rect.height)
@@ -571,21 +539,6 @@ private struct BookReaderSurface: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.reader")
-    }
-
-    #if os(iOS)
-    /// The book's description of the picture, or "Picture" ("Picture 2"
-    /// when the page has several).
-    static func pictureLabel(_ picture: BookWebPicture, index: Int, count: Int) -> String {
-        guard picture.description.isEmpty else { return picture.description }
-        return count > 1 ? "Picture \(index + 1)" : "Picture"
-    }
-    #endif
-
-    /// "section.page", one-based, as UI tests read it.
-    private var pageValue: String {
-        guard let layout = session.currentLayout else { return "" }
-        return "\(layout.section + 1).\(min(session.cursor.page, max(0, layout.pageCount - 1)) + 1)"
     }
 }
 

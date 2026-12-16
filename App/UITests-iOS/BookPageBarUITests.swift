@@ -190,7 +190,7 @@ final class BookPageBarUITests: XCTestCase {
         launch()
         let slider = element("book.bar.slider")
         XCTAssertTrue(slider.waitForExistence(slow: 5), "No slider")
-        XCTAssertEqual(element("book.bar.percent").label, "0 percent")
+        XCTAssertEqual(element("book.bar.percent").label, "0%")
         // A finger drag: XCUI's adjust(toNormalizedSliderPosition:) can't
         // drive the custom ReaderPageSlider (it reports no slider geometry).
         func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
