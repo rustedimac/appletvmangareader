@@ -47,7 +47,7 @@ struct BookMarksList: View {
                             detailIdentifier: "book.marks.label", onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) {
                 Button { session.panel = .chapters } label: {
                     Image(panelName: "list.bullet")
-                        .font(.body.weight(.semibold))
+                        .font(AppFont.ui(.body, weight: .semibold))
                         .frame(width: Size.minTarget, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
@@ -56,7 +56,7 @@ struct BookMarksList: View {
             }
             if marks.isEmpty {
                 Text("Bookmark a page from the top bar, or hold on text and choose Highlight.")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Space.l)
@@ -98,11 +98,11 @@ struct BookMarksList: View {
                 icon(mark)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(words(mark))
-                        .font(.body)
+                        .font(AppFont.ui(.body))
                         .lineLimit(2) // full-text: long-press menu
                     if !note(mark).isEmpty {
                         Text(note(mark))
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                             .lineLimit(2) // full-text: long-press menu
                     }
