@@ -101,10 +101,11 @@ private struct AppAppearanceModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            #if os(tvOS)
             // Text with no font of its own reads in Pretendard body; smaller
-            // text (captions, badges) sets its own TextStyle font.
+            // text (captions, badges, form footers) sets its own TextStyle
+            // font (`SettingsFooter`).
             .font(AppFont.ui(.body))
+            #if os(tvOS)
             .background { AppColor.background.ignoresSafeArea() }
             #endif
             .background(WindowStyleSetter(style: appearance.interfaceStyle))

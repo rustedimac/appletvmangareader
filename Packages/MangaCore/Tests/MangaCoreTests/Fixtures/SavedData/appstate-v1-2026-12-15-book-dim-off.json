@@ -143,7 +143,12 @@
         "automaticTheme": true,
         "lightTheme": "sepia",
         "characterSpacing": "wide",
-        "wordSpacing": "wider"
+        "wordSpacing": "wider",
+        "wordsPerMinute": 350,
+        "seriesWordsPerMinute": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": 450
+        },
+        "timesWordLength": false
       },
       "bookmarks": [
         {

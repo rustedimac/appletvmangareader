@@ -713,7 +713,7 @@ struct ShelfHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text(title)
-                .font(.headline).foregroundStyle(.secondary)
+                .font(AppFont.ui(.headline)).foregroundStyle(.secondary)
                 .accessibilityIdentifier("shelf.\(identifier)")
             #if !os(tvOS)
             if let onSeeAll {
@@ -772,7 +772,7 @@ struct SeeAllPosterTile: View {
     var body: some View {
         Button(action: action) {
             Text("See All")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .foregroundStyle(PosterPlaceholder.text)
                 .multilineTextAlignment(.center)
                 .frame(width: width, height: height)

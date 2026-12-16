@@ -58,13 +58,13 @@ struct LookupTranslationResult: View {
         case .done(let translated):
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(translated)
-                    .font(.body)
+                    .font(AppFont.ui(.body))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(id)
                 HStack(spacing: Space.xs) {
                     Text(text(.machineTranslation))
-                        .font(.caption)
+                        .font(AppFont.ui(.caption))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("\(id).label")
                     if LookupVoices.installedIfLoaded != nil, LookupVoices.voice(for: lookup.target) != nil {
@@ -72,7 +72,7 @@ struct LookupTranslationResult: View {
                             lookup.speak(translated, language: lookup.target, key: id)
                         } label: {
                             Image(panelName: lookup.speakerSymbol(id))
-                                .font(.caption)
+                                .font(AppFont.ui(.caption))
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .contentShape(Rectangle())
                         }
@@ -93,7 +93,7 @@ struct LookupTranslationResult: View {
 
     private func message(_ string: String, id: String) -> some View {
         Text(string)
-            .font(.subheadline)
+            .font(AppFont.ui(.subheadline))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier(id)
@@ -133,7 +133,7 @@ struct LookupMeaningNote<English: View>: View {
         let text = lookup.text
         VStack(alignment: .leading, spacing: Space.s) {
             Text(message(text))
-                .font(.caption)
+                .font(AppFont.ui(.caption))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("lookup.card.meaningNote")
@@ -157,7 +157,7 @@ struct LookupMeaningNote<English: View>: View {
                         .padding(.top, Space.xs)
                 } label: {
                     Text(text(.englishMeanings))
-                        .font(.subheadline)
+                        .font(AppFont.ui(.subheadline))
                 }
                 .accessibilityIdentifier("lookup.card.englishMeanings")
             } else {
@@ -209,14 +209,14 @@ struct LookupMeaningNote<English: View>: View {
                 .task { model.refreshGlossAvailable(code) }
             if case .failed(let error) = model.glossState(code) {
                 Text(LookupDictionaryState.message(for: error))
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("lookup.card.downloadFailed")
             }
         case .downloading(let fraction):
             ProgressView(value: fraction) {
-                Text(text(.downloading)).font(.caption)
+                Text(text(.downloading)).font(AppFont.ui(.caption))
             }
         case .installing:
             ProgressView()
