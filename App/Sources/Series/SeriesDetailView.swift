@@ -308,7 +308,7 @@ private struct SeriesDetailContent: View {
                     Section {
                         SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
                                                focus: $focus, focusKey: { bookmarkField($0) },
-                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1) }
+                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
                             .padding(.top, Space.l)
                             // Room for the header's 44 pt target, which
                             // reaches past the row when it's collapsed (the
@@ -401,7 +401,7 @@ private struct SeriesDetailContent: View {
                     VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                         SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
                                                focus: $focus, focusKey: { bookmarkField($0) },
-                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1) }
+                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
                         chapterList(shown(detail), all: detail)
                     }
                     #if os(tvOS)
@@ -1640,7 +1640,7 @@ private struct SeriesDetailContent: View {
         #endif
     }
 
-    private func open(_ chapter: Chapter, page: Int? = nil) {
+    private func open(_ chapter: Chapter, page: Int? = nil, bookOffset: Int? = nil) {
         guard let detail else { return }
         #if os(tvOS)
         chapterHold.stopJumping()
@@ -1650,7 +1650,8 @@ private struct SeriesDetailContent: View {
             return
         }
         #endif
-        reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page)
+        reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page,
+                             startBookOffset: bookOffset)
     }
 
     /// A many-chapter change: Apple TV asks first, iPhone and iPad do it

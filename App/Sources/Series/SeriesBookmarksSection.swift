@@ -17,7 +17,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
     var focus: FocusState<FocusKey?>.Binding
     let focusKey: (Bookmark) -> FocusKey
     var rightFromLast: (() -> Void)? = nil
-    let open: (Chapter, Int) -> Void
+    let open: (Chapter, Bookmark) -> Void
 
     #if os(iOS)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -109,7 +109,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
     private func card(_ bookmark: Bookmark, isLast: Bool) -> some View {
         let chapter = chapters.first { $0.id == bookmark.chapterID }
         return Button {
-            if let chapter { open(chapter, bookmark.page) }
+            if let chapter { open(chapter, bookmark) }
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Label {
@@ -139,7 +139,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
         .disabled(chapter == nil)
         .accessibilityIdentifier("series.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         // Apple TV: Play/Pause opens the page too, like Select.
-        .onPlayButton { if let chapter { open(chapter, bookmark.page) } }
+        .onPlayButton { if let chapter { open(chapter, bookmark) } }
         .contextMenu {
             FullTextSection(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle))
             Button(role: .destructive) { model.removeBookmark(bookmark, undoable: true) } label: {

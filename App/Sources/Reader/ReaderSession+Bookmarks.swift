@@ -19,7 +19,7 @@ struct PageJump: Equatable {
 /// in the paged reader, a press up on the remote toggle the page on screen.
 extension ReaderSession {
     /// Bookmarks in this series, in reading order.
-    var seriesBookmarks: [Bookmark] { model.bookmarks(for: series.ref) }
+    var seriesBookmarks: [Bookmark] { model.bookmarks(for: series.ref).filter { $0.bookOffset == nil } }
 
     /// Bookmarks among the pages on screen (a two-page spread has two).
     var visibleBookmarks: [Bookmark] {

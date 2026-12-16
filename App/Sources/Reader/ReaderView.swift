@@ -28,6 +28,8 @@ struct ReaderView: View {
     let start: Chapter
     /// Page to open at. Nil resumes the chapter's saved progress.
     var startPage: Int? = nil
+    /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
+    var startBookOffset: Int? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
     /// Runs the controls tutorial in this mode (`ReaderTutorialView`).
@@ -65,8 +67,9 @@ struct ReaderView: View {
     var body: some View {
         if start.format?.isText == true && !pictureBook {
             // EPUB and plain text reflow, so they get the book reader.
-            BookReaderView(series: series, chapters: chapters, start: start, server: server,
-                           onPictureBook: { pictureBook = true })
+            BookReaderView(series: series, chapters: chapters, start: start,
+                           startText: startBookOffset.map { BookTextPlace(section: startPage ?? 0, offset: $0) },
+                           server: server, onPictureBook: { pictureBook = true })
                 // The book reader's bars stay dark over every theme.
                 .readerChrome(light: false)
         } else {

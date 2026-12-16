@@ -264,6 +264,10 @@ enum SavedFormats {
         // `dimsPicturesOnDark` (the old `dimsPictures` is ignored). Built on
         // the word-by-word fixture, so the newest covers everything.
         "appstate-v1-2026-12-15-book-dim-off",
+        // Adds a book bookmark (`bookOffset`, `excerpt`: a place in a book's
+        // text). Built on the book-dim-off fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-15-book-bookmarks",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -426,10 +430,15 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(progress.readChapterIDs, ["v1", "v2"])
 
         let data = try XCTUnwrap(s.profileData[me.uuidString])
-        XCTAssertEqual(data.bookmarks.map(\.page), [11])
-        XCTAssertEqual(data.bookmarks.first?.volumeID, "vol-3")
-        XCTAssertEqual(data.bookmarks.first?.needsUpload, true)
-        XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
+        let pageMarks = data.bookmarks.filter { $0.bookOffset == nil }
+        XCTAssertEqual(pageMarks.map(\.page), [11])
+        XCTAssertEqual(pageMarks.first?.volumeID, "vol-3")
+        XCTAssertEqual(pageMarks.first?.needsUpload, true)
+        XCTAssertEqual(pageMarks.first?.note, "Reread the harbor chase\nbefore the next volume")
+        let bookMark = try XCTUnwrap(data.bookmarks.first { $0.bookOffset != nil })
+        XCTAssertEqual(bookMark.page, 4)
+        XCTAssertEqual(bookMark.bookOffset, 1834)
+        XCTAssertFalse(bookMark.excerpt.isEmpty)
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .random, ascending: true, seed: 8675310))
