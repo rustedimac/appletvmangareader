@@ -1,9 +1,9 @@
 import Foundation
 
-/// The always-on chapter progress strip in the image readers (John,
-/// 2026-12-07): while the controls are hidden, a bare line on the screen's
-/// bottom edge with the chapter's progress, no numbers, the page kept
-/// above it (John, 2026-12-16). A tap that brings up the controls hides it,
+/// The always-on chapter progress strip in the iPhone and iPad image
+/// readers (John, 2026-12-07): while the controls are hidden, a bare line
+/// on the screen's bottom edge with the chapter's progress, no numbers,
+/// the page kept above it. Not on Apple TV (John, 2026-12-16). A tap that brings up the controls hides it,
 /// and it comes back when they go: the two never show together.
 /// `ReaderSettings.showsProgressStrip` turns it on or off (on by default).
 public enum ChapterProgressStrip {

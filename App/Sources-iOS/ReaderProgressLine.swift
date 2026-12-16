@@ -1,9 +1,9 @@
 import SwiftUI
 import MangaCore
 
-/// The always-on chapter progress bar's line, shared by iPhone, iPad
-/// (`ReaderProgressStrip`) and Apple TV (`ReaderProgressStripTV`): the
-/// chapter's progress in orange over a track, and nothing else (John,
+/// The always-on chapter progress bar's line (`ReaderProgressStrip`,
+/// iPhone and iPad; Apple TV has none, John 2026-12-16): the chapter's
+/// progress in orange over a track, and nothing else (John,
 /// 2026-12-16). It sits on a band of the page background along the
 /// screen's bottom edge (`band`), so no picture shows under it even where
 /// a page or a vertical strip draws past its own frame.
