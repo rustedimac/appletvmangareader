@@ -1,6 +1,6 @@
 import XCTest
 
-/// BOK-26: a book bookmark keeps its place in the text. The top bar's
+/// BOK-29: a book bookmark keeps its place in the text. The top bar's
 /// bookmark button marks the page in view; a bigger text size and turning
 /// sideways and back still show the bookmarked text; the next page isn't
 /// bookmarked.

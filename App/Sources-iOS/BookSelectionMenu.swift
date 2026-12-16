@@ -56,7 +56,7 @@ struct BookSelectionOverlay: View {
             ShareLink(item: selection.text) { label("Share") }
                 .accessibilityIdentifier("book.selection.share")
         }
-        .font(.subheadline.weight(.semibold))
+        .font(AppFont.ui(.subheadline, weight: .semibold))
         .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
         .glassChrome(in: Capsule())
         .accessibilityElement(children: .contain)

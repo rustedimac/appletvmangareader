@@ -302,6 +302,45 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertEqual(body["pageNum"] as? Int, 20)
     }
 
+    /// Kavita's reading history names the client and device from two
+    /// headers; without an identity neither is sent.
+    func testProgressNamesTheAppAndDevice() async throws {
+        mock.on("POST", "api/Reader/progress", body: "")
+        let chapter = Chapter(id: "77", seriesRef: SeriesRef(serverID: config.id, seriesID: "5"), volumeID: "3",
+                              title: "1", number: 1, pageCount: 20)
+        try await client.saveProgress(chapter: chapter, libraryID: "1", page: 4, completed: false)
+        XCTAssertNil(mock.lastRequest(containing: "api/Reader/progress")?.value(forHTTPHeaderField: "X-Kavita-Client"))
+
+        KavitaClient.identity = KavitaClientIdentity(version: "1.0", kind: "TV", screenWidth: 1920, screenHeight: 1080,
+                                                     deviceID: "D-1")
+        defer { KavitaClient.identity = nil }
+        try await client.saveProgress(chapter: chapter, libraryID: "1", page: 5, completed: false)
+        let request = mock.lastRequest(containing: "api/Reader/progress")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "X-Kavita-Client"),
+                       "web-app/1.0 (AtoReader/1.0; Ios; TV; 1920x1080; landscape)")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "X-Device-Id"), "D-1")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "x-api-key"), "KEY")
+    }
+
+    /// The line must match Kavita's own parser (ClientInfoMiddleware,
+    /// v0.9.1.4), or Kavita keeps only a bare user agent.
+    func testClientLineMatchesKavitasParser() throws {
+        let pattern = #"web-app/(?<appVersion>[^\s]+) \((?<browser>[^/]+)/(?<browserVersion>[^;]+); (?<platform>[^;]+); (?<deviceType>[^;]+); (?<screenWidth>\d+)x(?<screenHeight>\d+)(?:; (?<orientation>[^\)]+))?\)"#
+        let regex = try NSRegularExpression(pattern: pattern)
+        let lines = [
+            KavitaClientIdentity(version: "1.0", kind: "TV", screenWidth: 1920, screenHeight: 1080, deviceID: "a"),
+            KavitaClientIdentity(version: "2.3 beta (45)", kind: "Mobile", screenWidth: 402, screenHeight: 874, deviceID: "b"),
+            KavitaClientIdentity(version: "", kind: "Tablet", screenWidth: 1032, screenHeight: 1376, deviceID: "c"),
+        ].map(\.clientLine)
+        for line in lines {
+            let range = NSRange(line.startIndex..., in: line)
+            let match = try XCTUnwrap(regex.firstMatch(in: line, range: range), line)
+            XCTAssertEqual(match.range, range, line)
+            XCTAssertEqual((line as NSString).substring(with: match.range(withName: "platform")), "Ios")
+        }
+        XCTAssertEqual(lines[1], "web-app/2.3beta45 (AtoReader/2.3beta45; Ios; Mobile; 402x874; portrait)")
+    }
+
     func testOlderServerFallsBackToJWT() async throws {
         // The key header is turned down once; the client switches to a JWT.
         let flaky = FlakyTransport(inner: mock)

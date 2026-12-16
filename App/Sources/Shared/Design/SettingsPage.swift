@@ -66,7 +66,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
                     .accessibilityHidden(true)
                 VStack(spacing: Space.s) {
                     Text(title)
-                        .font(.title3.weight(.semibold))
+                        .font(AppFont.ui(.title3, weight: .semibold))
                         .multilineTextAlignment(.center)
                         .fullTextWraps(3)
                         .fullTextMenu(title)
@@ -185,7 +185,7 @@ struct SettingsHeader: View {
             .accessibilityAddTraits(.isHeader)
         #else
         Text(title)
-            .font(.callout.weight(.semibold))
+            .font(AppFont.ui(.callout, weight: .semibold))
             // A concrete color: Form headers otherwise get the system's dim
             // header style, which is hard to read across a room.
             .foregroundColor(Color(uiColor: .label).opacity(0.8))
@@ -281,7 +281,7 @@ struct SettingsInfoHeader<Info: View>: View {
                 SettingsHeader(title)
             }
             info
-                .font(.body)
+                .font(AppFont.ui(.body))
                 // Concrete, like `SettingsHeader`: a form header is dim
                 // otherwise.
                 .foregroundStyle(Color(uiColor: .label))
