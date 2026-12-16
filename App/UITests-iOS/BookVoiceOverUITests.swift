@@ -72,11 +72,14 @@ final class BookVoiceOverUITests: XCTestCase {
     /// two lines fit the 44 pt row, and show the Large Content Viewer
     /// instead (ReaderTouch.swift, ReaderBarMetrics.largestGlyphSize).
     private func audit(_ name: String) throws {
+        // Every piece of the capped title block, named or not.
+        let titleBlock = element("reader.chrome.title").frame.insetBy(dx: -2, dy: -2)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion,
                                                 .textClipped, .dynamicType]) { issue in
             let id = issue.element?.identifier ?? ""
             let known = (issue.auditType == .hitRegion && id.hasPrefix("book.link."))
-                || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")))
+                || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")
+                                                         || titleBlock.contains(issue.element?.frame ?? .null)))
             if !known { print("audit (\(name)): \(issue.auditType) \(id) '\(issue.element?.label ?? "")' \(issue.compactDescription)") }
             return known
         }
