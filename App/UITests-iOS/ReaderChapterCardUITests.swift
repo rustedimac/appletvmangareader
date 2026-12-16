@@ -195,8 +195,14 @@ final class ReaderChapterCardUITests: XCTestCase {
         tap(left: false)
         XCTAssertTrue(card.waitForNonExistence(timeout: 8 * ciSlow), "Turning past the card didn't open the next series")
         expectFirstPage()
-        XCTAssertTrue(app.staticTexts["Second Series"].firstMatch.waitForExistence(slow: 5),
-                      "Not the next series:\n\(app.debugDescription)")
+        // The bars may be hidden while reading: bring them up, then the
+        // title line names the series (on its own or with the chapter).
+        let title = element("reader.chrome.title")
+        if !title.waitForExistence(timeout: 2) {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Second Series")).firstMatch
+        XCTAssertTrue(named.waitForExistence(slow: 5), "Not the next series:\n\(app.debugDescription)")
     }
 
     /// After the last chapter, and before the first: nothing to turn onto,
