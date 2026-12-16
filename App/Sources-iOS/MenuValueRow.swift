@@ -75,18 +75,18 @@ struct MenuValueRow<ID: Hashable>: View {
                     .overlay {
                         menu { valueLabel }
                     }
+                    .layoutPriority(-1)
             }
             .frame(minHeight: Size.minTarget)
         }
     }
 
-    /// The name gives way first when space is short: it shrinks a little
-    /// (a long value in a narrow popover), then ends in "…".
+    /// The name stays whole; a long value gives way instead ("Default:
+    /// Left to…"), since the menu lists every choice in full.
     private var titleText: some View {
         Text(title)
             .lineLimit(1) // full-text: fixed label
-            .minimumScaleFactor(0.8)
-            .layoutPriority(-1)
+            .fixedSize()
     }
 
     /// Name, value and chevron of a form row. The name keeps the label
@@ -128,7 +128,6 @@ struct MenuValueRow<ID: Hashable>: View {
             // while the label animated its width.
             Text(value)
                 .lineLimit(1) // full-text: menu lists it
-                .fixedSize()
                 .contentTransition(.identity)
             Image(panelName: "chevron.up.chevron.down")
                 .font(.footnote.weight(.semibold))
