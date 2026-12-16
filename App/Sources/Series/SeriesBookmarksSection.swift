@@ -87,7 +87,7 @@ struct SeriesBookmarksSection<FocusKey: Hashable>: View {
                 // After the text: a leading symbol's ink starts inside its
                 // frame and would put the title off the row text line.
                 Image(panelName: "chevron.right") // row-ok: a collapsible header's disclosure chevron, not navigation
-                    .font(.caption.weight(.semibold))
+                    .font(AppFont.ui(.caption, weight: .semibold))
                     .rotationEffect(.degrees(collapsed ? 0 : 90))
                 Spacer(minLength: 0)
             }

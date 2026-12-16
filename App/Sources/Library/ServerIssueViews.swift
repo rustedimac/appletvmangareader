@@ -39,9 +39,9 @@ struct ServerIssueNotice: View {
                 .frame(width: platformValue(tv: 50, touch: Size.icon))
             VStack(alignment: .leading, spacing: platformValue(tv: 8, touch: Space.xs)) {
                 Text(issue.title)
-                    .font(.body.bold())
+                    .font(AppFont.ui(.body, weight: .bold))
                 Text(issue.message)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if issue.canRetry {

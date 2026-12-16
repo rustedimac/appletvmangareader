@@ -66,6 +66,7 @@ struct ReaderLayersPage: View {
                     Text(annotations.showsAnnotations
                          ? "New ink goes to the checked layer. Higher layers draw on top."
                          : "Show Annotations is off, so no layer is on the page. Drawing turns it back on.")
+                        .font(TextStyle.fineDetail)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("reader.layers.footer")
                 }
@@ -77,6 +78,7 @@ struct ReaderLayersPage: View {
                     .accessibilityIdentifier("reader.layers.add")
             } footer: {
                 Text("Up to \(AnnotationBook.layerLimit) layers.")
+                    .font(TextStyle.fineDetail)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("reader.layers.limit")
             }
@@ -90,6 +92,7 @@ struct ReaderLayersPage: View {
                         .accessibilityIdentifier("reader.layers.clearPage")
                 } footer: {
                     Text("Erases \(active.name) on \(pageLabel). Other layers and pages keep their ink.")
+                        .font(TextStyle.fineDetail)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -166,6 +169,7 @@ struct ReaderLayersPage: View {
             .accessibilityIdentifier("reader.layers.export")
         } footer: {
             Text(exportFooter(pages))
+                .font(TextStyle.fineDetail)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("reader.layers.export.footer")
         }
@@ -249,7 +253,7 @@ struct ReaderLayersPage: View {
                     .foregroundStyle(shown ? .primary : .secondary)
                 if !shown {
                     Text("Shows again when the page turns.")
-                        .font(.caption)
+                        .font(AppFont.ui(.caption))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -286,7 +290,7 @@ struct ReaderLayersPage: View {
                     Spacer(minLength: 0)
                     if isActive {
                         Image(panelName: "checkmark")
-                            .font(.body.weight(.semibold))
+                            .font(AppFont.ui(.body, weight: .semibold))
                             .foregroundStyle(.tint)
                             .accessibilityHidden(true)
                     }
@@ -340,6 +344,7 @@ struct ReaderLayerNamePage: View {
                     .settingsTextFieldRow()
             } footer: {
                 Text("Up to \(AnnotationLayer.nameLimit) characters. An empty name keeps the old one.")
+                    .font(TextStyle.fineDetail)
                     .foregroundStyle(.secondary)
             }
         }

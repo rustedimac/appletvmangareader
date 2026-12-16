@@ -215,7 +215,7 @@ enum TextStyle {
     /// the system font with monospaced digits (`AppFont.numbers`).
     static var detailNumbers: Font {
         #if os(tvOS)
-        Font.body.monospacedDigit()
+        AppFont.numbers(.body)
         #else
         AppFont.numbers(.subheadline)
         #endif
@@ -225,7 +225,7 @@ enum TextStyle {
     /// at caption2 (11 pt on iPhone and iPad, never smaller; 23 pt on Apple
     /// TV), so the column keeps SF's even letter widths.
     static func indexLetter(weight: Font.Weight) -> Font {
-        Font.caption2.weight(weight)
+        Font.caption2.weight(weight) // font-ok: the A-Z index stays SF
     }
 
     /// A page's title (Settings, Collection and the other pushed pages):
