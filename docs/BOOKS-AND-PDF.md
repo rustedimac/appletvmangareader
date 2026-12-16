@@ -263,11 +263,12 @@ Suwayomi goes through the image readers; format labels don't apply.
     focused. Game controllers: L1 / R1.
   - Bottom bar on iPhone and iPad (`BookPageBar`; John, 2026-12-04): the
     same bar as the image readers'. Left to right: **Chapters** (where
-    they have Pages), **Images**, the position slider, the percent read,
-    Reader Options. Chapters slides a panel up above the bar with the
-    Contents list (current chapter in the middle and marked "Now"),
-    "3 of 24" and ⏮ / ⏭, which keep the panel open; a row opens its
-    chapter and closes the panel. Images slides up a strip of the book's
+    they have Pages), **Read Aloud** (docs/READ_ALOUD.md), the position
+    slider, the percent read, Reader Options. Chapters slides a panel up
+    above the bar with the Contents list (current chapter in the middle and
+    marked "Now"), "3 of 24", Search, Images and ⏮ / ⏭, which keep the
+    panel open; a row opens its chapter and closes the panel. Images (in
+    the Chapters panel, John 2026-12-15) slides up a strip of the book's
     illustrations in reading order, the same thumbnail sizes as the Pages
     strip; a tap opens the page a picture is on. The strip fills as the
     book's sections are read (one request per section on Kavita, only

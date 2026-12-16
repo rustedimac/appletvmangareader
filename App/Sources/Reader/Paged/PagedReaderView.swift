@@ -613,7 +613,7 @@ struct PagedReaderView: View {
         case .none:
             // Up with nothing above to pan to bookmarks the page (again
             // removes it). Only a press of Up, never a swipe.
-            if press == .up, !isSwipe { remoteOnly { session.toggleBookmark() } }
+            if press == .up, !isSwipe { remoteOnly { session.toggleBookmark(hint: "Press Up again to remove") } }
         }
     }
 

@@ -123,6 +123,15 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertEqual(koreanBase?["entries"] as? Int, 12)
         let koreanEnglish = try JSONSerialization.jsonObject(with: Data(contentsOf: out.appendingPathComponent("learner-ko-eng.json"))) as? [String: Any]
         XCTAssertEqual(koreanEnglish?["schema"] as? String, "kg1")
+        // MangaCore reads them: 추웠다 (not one of KRDict's listed forms) finds 춥다; 학교 is "school".
+        let koreanDictionary = try KoreanDictionary(path: out.appendingPathComponent("learner-ko.sqlite").path)
+        let cold = try XCTUnwrap(KoreanWordFinder(dictionary: koreanDictionary).lookup("추웠다").first)
+        XCTAssertEqual(cold.entry.word, "춥다")
+        XCTAssertEqual(cold.entry.level, .beginner)
+        let school = try XCTUnwrap(KoreanWordFinder(dictionary: koreanDictionary).lookup("학교에서").first)
+        XCTAssertEqual(school.entry.origin, "學校")
+        let koreanMeanings = try KoreanGlossDictionary(path: out.appendingPathComponent("learner-ko-eng.sqlite").path)
+        XCTAssertEqual(koreanMeanings.senses(school.entry.id)?.first??.glosses, ["school"])
 
         // Languages with no meanings in the input get no file.
         XCTAssertFalse(FileManager.default.fileExists(atPath: out.appendingPathComponent(LookupGlossRelease.manifestName("swe")).path))
