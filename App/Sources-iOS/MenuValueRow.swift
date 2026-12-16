@@ -124,8 +124,6 @@ struct MenuValueRow<ID: Hashable>: View {
     /// has `MenuValueRowMetrics.chevronBearing` of empty space beside it).
     private var valueLabel: some View {
         HStack(spacing: Space.xs) {
-            // Full width at once: a new, longer value used to show cut off
-            // while the label animated its width.
             Text(value)
                 .lineLimit(1) // full-text: menu lists it
                 .contentTransition(.identity)
