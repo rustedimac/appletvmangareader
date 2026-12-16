@@ -86,6 +86,9 @@ final class BookVoiceOverUITests: XCTestCase {
             let known = (issue.auditType == .hitRegion && id.hasPrefix("book.link."))
                 || (issue.auditType == .dynamicType && (id.hasPrefix("reader.chrome.") || id.hasPrefix("book.bar.")
                                                          || issue.element.map { titleBlock.contains($0.frame) } == true))
+                // The title and chapter end in "…" when the bar is narrow; a long
+                // press shows them whole (docs/DESIGN_GUIDE.md, "Cut-off text").
+                || (issue.auditType == .textClipped && issue.element.map { titleBlock.contains($0.frame) } == true)
                 // Options text is cut on purpose: header lines end in "…" (long
                 // press shows them), values give way to row names (the menu shows
                 // them whole) and rows half scroll past the panel's edge.
