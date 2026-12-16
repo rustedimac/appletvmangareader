@@ -12,9 +12,6 @@ struct WelcomeView: View {
     @State private var catalog = FreeLibraryCatalog.bundled
     /// Nil until the person changes a tick; then their choice.
     @State private var picked: Set<String>?
-    /// Apple TV: Start Reading takes the first focus.
-    @FocusState private var startFocused: Bool
-    @State private var askedStartFocus = false
 
     enum Route: Hashable {
         case addServer, addFolder, backup
@@ -64,15 +61,6 @@ struct WelcomeView: View {
                         Label("Start Reading", panelImage: "book")
                     }
                     .disabled(selection.isEmpty)
-                    .focused($startFocused)
-                    // A Form on tvOS doesn't consult `defaultFocus` for its
-                    // first focus, so ask once when the page first shows.
-                    // Coming back from Add Server keeps the row that opened it.
-                    .onAppear {
-                        guard !askedStartFocus else { return }
-                        askedStartFocus = true
-                        DispatchQueue.main.async { startFocused = true }
-                    }
                     .accessibilityIdentifier("welcome.start")
                 }
 
@@ -96,10 +84,6 @@ struct WelcomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             #else
             .settingsPage(Self.title) { WelcomeEmblem() }
-            // Focus starts on Start Reading, not the first collection's
-            // switch, so the first Select press never turns a collection
-            // off (ergonomics audit, 2026-12-04).
-            .defaultFocus($startFocused, true)
             #endif
             // Apple TV: Back on this first page does nothing, so it never
             // leaves the app (John 2026-12-09); the remote's Home Screen

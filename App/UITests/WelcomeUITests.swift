@@ -26,11 +26,6 @@ final class WelcomeUITests: XCTestCase {
 
     private func value(_ element: XCUIElement) -> String { element.value as? String ?? "" }
 
-    private func waitForFocus(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
-        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasFocus == true"), object: element)
-        return XCTWaiter().wait(for: [focused], timeout: timeout) == .completed
-    }
-
     /// Empty install: the suggested collections are ticked, the picks
     /// change, and the Library then holds exactly what was ticked.
     func testEmptyInstallPicksCollectionsThenShowsThem() {
@@ -49,17 +44,12 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertEqual(value(pulps), "off")
         XCTAssertEqual(value(app.element("welcome.collection.books")), "off")
 
-        // Focus starts on Start Reading, so a first Select never turns a
-        // collection off.
-        XCTAssertTrue(waitForFocus(start), "Start Reading doesn't take the first focus")
-        XCTAssertEqual(value(comics), "on", "a collection changed before any press")
-
-        select(pulps, .up)
+        select(pulps)
         XCTAssertTrue(waitFor(pulps, value: "on"), "pulps didn't tick")
         select(comics, .up)
         XCTAssertTrue(waitFor(comics, value: "off"), "comics didn't untick")
 
-        select(start, .down)
+        select(start)
         XCTAssertTrue(waitUntilGone(start), "welcome stayed after Start Reading")
         XCTAssertTrue(app.element("category.pulps").waitForExistence(timeout: 15), "picked collection missing")
         XCTAssertTrue(app.element("category.webcomics").exists)
