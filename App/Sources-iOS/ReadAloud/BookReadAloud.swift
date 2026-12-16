@@ -208,6 +208,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// Play after a pause: on from the paused word, or the sentence again.
     private func carryOn() {
+        Self.log.info("carry on: paused \(self.synthesizer.isPaused), utterance \(self.utterance != nil)")
         guard utterance != nil, synthesizer.isPaused else { return speak() }
         activateAudio()
         synthesizer.continueSpeaking()
@@ -228,6 +229,7 @@ final class BookReadAloud: ReadAloudPlaying {
         self.utterance = utterance
         synthesizer.delegate = events
         synthesizer.speak(utterance)
+        Self.log.info("speak \(self.index) of \(self.sentences.count) in section \(self.section)")
         speaking = true
         pausedAt = nil
         pausedSince = nil
@@ -236,6 +238,7 @@ final class BookReadAloud: ReadAloudPlaying {
     }
 
     private func next() {
+        Self.log.info("sentence \(self.index) finished")
         utterance = nil
         if index + 1 < sentences.count {
             index += 1
@@ -259,6 +262,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// The chapter ended (or couldn't load): reading stops there.
     private func finish() {
+        Self.log.info("chapter finished")
         speaking = false
         utterance = nil
         if let book, reader?.chapter.id == book.chapter.id {
@@ -321,7 +325,9 @@ final class BookReadAloud: ReadAloudPlaying {
         // Paused, not stopped: Play carries on from the word it stopped on
         // (`carryOn`), and the synthesizer isn't torn down and rebuilt,
         // which left the sentence after a pause unspoken.
-        if utterance != nil, !synthesizer.pauseSpeaking(at: .immediate) { stopSpeaking() }
+        let paused = utterance != nil && synthesizer.pauseSpeaking(at: .immediate)
+        Self.log.info("pause: synthesizer paused \(paused)")
+        if utterance != nil, !paused { stopSpeaking() }
         speaking = false
         if let reader, reader.chapter.id == book?.chapter.id {
             reader.flushProgress()

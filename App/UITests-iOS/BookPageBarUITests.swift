@@ -318,8 +318,10 @@ final class BookPageBarUITests: XCTestCase {
                 shot.name = "\(panel)-\(orientation.isLandscape ? "landscape" : "portrait")"
                 shot.lifetime = .keepAlways
                 add(shot)
-                // A tap outside closes it.
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
+                // A tap outside closes it: above it, below the top bar.
+                let above = (element("reader.chrome").frame.maxY + frame.frame.minY) / 2
+                app.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: window.midX, dy: above)).tap()
                 wait(frame, "exists == false")
             }
         }
