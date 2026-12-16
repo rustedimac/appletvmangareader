@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ListsUITests/testClosingOnTheFirstPageMovesTheSameSeriesOnDeck
+Commit: aa9005817344c4f62e5416eacd0a91eeb22dcc5f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/49743671090
+Tests passed: yes
