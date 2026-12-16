@@ -71,7 +71,11 @@ struct BookReaderView: View {
         // The tap is a fraction of the reader; the viewer covers it all.
         let size = pictureViewer.bounds.size
         let point = CGPoint(x: location.x * size.width, y: location.y * size.height)
-        // A link goes where it points, whatever the Tap Zones.
+        // Audio or video plays, and a link goes where it points, whatever the Tap Zones.
+        if let media = session.media(at: point, in: pictureViewer) {
+            Task { await session.play(media) }
+            return
+        }
         if let (found, link) = session.link(at: point, in: pictureViewer) {
             Task {
                 await session.activate(found, target: link)
@@ -506,6 +510,16 @@ private struct BookReaderSurface: View {
                                 .accessibilityIdentifier("book.link.\(index)")
                                 .accessibilityAction { Task { await session.activate(link, target: target) } }
                         }
+                    }
+                    ForEach(Array((session.currentWebSection?.media ?? []).enumerated()), id: \.offset) { index, media in
+                        Color.clear
+                            .frame(width: media.rect.width, height: media.rect.height)
+                            .position(x: media.rect.midX, y: media.rect.midY)
+                            .accessibilityElement()
+                            .accessibilityLabel(media.accessibilityLabel)
+                            .accessibilityAddTraits(.startsMediaSession)
+                            .accessibilityIdentifier("book.media.\(index)")
+                            .accessibilityAction { Task { await session.play(media) } }
                     }
                     if let selection = session.textSelection {
                         BookSelectionOverlay(session: session, selection: selection, size: geo.size)

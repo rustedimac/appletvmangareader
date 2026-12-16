@@ -38,6 +38,8 @@ final class BookWebSection: NSObject, BookPages {
     private(set) var pictures: [BookWebPicture] = []
     /// The links on the page in view (`BookWebLink`), measured with it.
     private(set) var links: [BookWebLink] = []
+    /// Audio and video on the page in view (`BookWebMedia`), measured with it.
+    private(set) var media: [BookWebMedia] = []
     private var loaded: CheckedContinuation<Void, Error>?
     /// This page's navigation; a reused web view may still report on the
     /// one before it.
@@ -178,6 +180,7 @@ final class BookWebSection: NSObject, BookPages {
         let info = result as? [String: Any] ?? [:]
         pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
         links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
+        media = ((info["media"] as? [[String: Any]]) ?? []).compactMap(BookWebMedia.init)
         return (info["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
@@ -444,6 +447,19 @@ final class BookWebSection: NSObject, BookPages {
                      part: el.getAttribute('kavita-part') || '', note: note, noteText: noteText,
                      label: label.slice(0, 200) });
     }
+    // Audio and video, played in the system player on a tap: the first
+    // source in a format it plays.
+    const media = [];
+    for (const el of document.querySelectorAll('video, audio')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+        const source = [...el.querySelectorAll('source[src]')].find(s => !/webm|ogg|opus/i.test((s.type || '') + s.src));
+        const src = el.getAttribute('src') ? el.src : (source ? source.src : '');
+        if (!src) continue;
+        media.push({ x: r.left, y: r.top, width: r.width, height: r.height, src: src,
+                     video: el.tagName.toLowerCase() === 'video',
+                     label: el.getAttribute('aria-label') || el.getAttribute('title') || '' });
+    }
     const a = document.caretRangeFromPoint(2, 2);
     const b = document.caretRangeFromPoint(width - 2, height - 2);
     let text = '';
@@ -453,7 +469,7 @@ final class BookWebSection: NSObject, BookPages {
         range.setEnd(b.endContainer, b.endOffset);
         text = range.collapsed ? '' : range.toString();
     }
-    return { text: text, pictures: pictures, links: links };
+    return { text: text, pictures: pictures, links: links, media: media };
     """
 }
 
