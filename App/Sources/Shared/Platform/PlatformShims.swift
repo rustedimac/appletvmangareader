@@ -545,12 +545,13 @@ private struct BarTitleLabel: View {
     /// The width `font(_:isLarge:)` draws `title` at, at the current text size.
     static func textWidth(_ title: String, style: UIFont.TextStyle) -> CGFloat {
         let isLarge = style == .largeTitle
-        let name = isLarge && AppFont.isLatin(title)
-            ? AppFont.faceName(.dmSerifDisplay, .regular)
-            : AppFont.faceName(AppFont.uiFamily, isLarge ? .semibold : .bold)
-        let size = AppFont.pointSize(isLarge ? .largeTitle : .title3)
-        let base = UIFont(name: name, size: size) ?? .boldSystemFont(ofSize: size)
-        let font = UIFontMetrics(forTextStyle: style).scaledFont(for: base)
+        let font: UIFont
+        if isLarge, AppFont.isLatin(title),
+           let serif = UIFont(name: AppFont.faceName(.dmSerifDisplay, .regular), size: AppFont.pointSize(.largeTitle)) {
+            font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: serif)
+        } else {
+            font = AppFont.uiFont(isLarge ? .largeTitle : .title3, weight: isLarge ? .semibold : .bold)
+        }
         return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
     }
 }

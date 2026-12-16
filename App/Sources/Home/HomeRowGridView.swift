@@ -58,7 +58,7 @@ struct HomeRowGridView: View {
                 // with the layout switch on the right margin.
                 HStack(alignment: .center, spacing: Space.l) {
                     Text(route.title)
-                        .font(.title3.bold())
+                        .font(AppFont.ui(.title3, weight: .bold))
                         .fullTextWraps(2)
                         .accessibilityIdentifier("homeGrid.title")
                     Spacer(minLength: 0)
@@ -112,7 +112,7 @@ struct HomeRowGridView: View {
         } label: {
             #if os(tvOS)
             Image(panelName: next.symbolName)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
             #else
             Label("Show as \(next.title)", panelImage: next.symbolName)

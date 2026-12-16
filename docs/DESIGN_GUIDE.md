@@ -398,7 +398,7 @@ title 1.
 
 | Font | Used for | Call |
 | --- | --- | --- |
-| Pretendard (Regular, Medium, SemiBold, Bold) | All UI text, Latin and Korean | `AppFont.ui(.body)`, `AppFont.ui(.callout, weight: .semibold)` |
+| Pretendard (Regular, Medium, SemiBold, Bold) | All UI text, Latin and Korean | `AppFont.ui(.body)`, `AppFont.ui(.callout, weight: .semibold)`; UIKit labels and text measuring: `AppFont.uiFont(.headline)` |
 | Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms | the same calls |
 | DM Serif Display (Regular) | Page and section titles, Latin only | `TextStyle.pageTitle`, `AppFont.title(.largeTitle, for: text)` |
 | SF (system) | Numbers that change in place, the tab bar's labels, the A-Z index | `AppFont.numbers(.footnote)`, `TextStyle.indexLetter(weight:)` |
@@ -415,11 +415,16 @@ title 1.
   jitter; Zen Kaku has no tabular figures. The A-Z index stays SF caption2
   (11 pt, never smaller).
 - Every `TextStyle` token and `.textStyle(_:)` role is Pretendard on
-  every platform. There is no app-wide default font: a root `.font()`
-  also reached bare `Text` section footers and drew them at body size, so
-  text without a font of its own stays SF until its screen sets one.
-  Screens move their system styles (`.font(.headline)`, plain row labels
-  and the like) to `AppFont` as each look job reworks them.
+  every platform, and so is text with no font of its own: each scene's
+  root sets `AppFont.ui(.body)` (`followsAppAppearance()`). That default
+  also reaches form section footers and headers, so they always set their
+  own font: use `SettingsFooter`, `SettingsHeader` / `Section(settingsHeader:)`,
+  or `.font(TextStyle.fineDetail)` on a footer `Text`.
+- **No system text styles.** `tools/check_fonts.py` (CI) fails on
+  `.font(.headline)`, `Font.body`, `.font(.system(...))` and
+  `UIFont.preferredFont` used as a font. Use `AppFont` or a `TextStyle`
+  token. `.font(.system(size:))` on the line after an `Image(` sizes a
+  symbol and passes; SF on purpose ends its line `// font-ok: <reason>`.
 - Debug builds stop at launch if a bundled face fails to register
   (`AppFont.assertRegistered()`).
 

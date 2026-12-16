@@ -178,7 +178,7 @@ struct BookReaderView: View {
                 #endif
             } else if unsupported {
                 VStack(spacing: 20) {
-                    Text("This server can't open books yet").font(.title3)
+                    Text("This server can't open books yet").font(AppFont.ui(.title3))
                     Text("\(start.format?.displayName ?? "This format") reading isn't available for this server.")
                         .foregroundStyle(.secondary)
                 }
@@ -222,6 +222,10 @@ struct BookReaderView: View {
                                   onPanelDismiss: { session.panel = nil },
                                   // Light and Sepia pages wash out glass.
                                   opaqueOptions: session.settings.theme != .dark)
+            }
+            if let player = session?.wordByWord {
+                WordByWordView(player: player)
+                    .transition(.opacity)
             }
             if let session, let note = session.note {
                 // A tap anywhere else closes the note.
@@ -640,7 +644,7 @@ private struct BookEdgeCard: View {
                 .font(.system(size: 80))
             Text(edge == .end ? (other == nil ? "The End" : "End of \(session.chapter.title)")
                               : "Start of \(session.chapter.title)")
-                .font(.title2.bold())
+                .font(AppFont.ui(.title2, weight: .bold))
             if let other {
                 Text("\(edge == .end ? "Next" : "Previous"): \(other.title)")
                 Text(edge == .end ? "Press right to continue" : "Press left to go back")
@@ -663,7 +667,7 @@ private struct BookLoadStateView: View {
             ProgressView().accessibilityIdentifier("book.loading")
         case .failed(let message):
             VStack(spacing: 24) {
-                Text("Couldn't open \(session.chapter.title)").font(.title3)
+                Text("Couldn't open \(session.chapter.title)").font(AppFont.ui(.title3))
                 Text(message).foregroundStyle(.secondary)
                 Button("Try Again") { Task { await session.retry() } }
             }

@@ -178,6 +178,16 @@ final class BookReaderSession {
     /// Read Aloud's latest sentence, and the section its mark is in.
     @ObservationIgnored var readAloudToken = 0
     @ObservationIgnored var readAloudSection: Int?
+<<<<<<< HEAD
+=======
+    /// The first character on screen before a run of new sizes or
+    /// settings: each relayout goes back to it, so turning sideways and
+    /// back lands on the same text. A turn or jump lets it go.
+    @ObservationIgnored private var textAnchor: Int?
+    @ObservationIgnored private var keepsTextAnchor = false
+    /// Word by Word, while it's up over the page (docs/WORD_BY_WORD.md).
+    var wordByWord: BookWordByWord?
+>>>>>>> origin/claude/book-bookmarks-iu5soc
     private enum WebLoad { case section(BookWebSection), noDocument, failed }
     #endif
     /// The text on the web page in view, for VoiceOver (iPhone and iPad).
@@ -285,6 +295,12 @@ final class BookReaderSession {
     /// new layout.
     func setDirection(_ direction: BookDirection?) {
         settings = settings.withDirection(direction, for: series.ref)
+        model.setBookSettings(settings)
+    }
+
+    /// Word by Word's speed for this series; nil goes back to the default.
+    func setWordsPerMinute(_ speed: Int?) {
+        settings = settings.withWordsPerMinute(speed, for: series.ref)
         model.setBookSettings(settings)
     }
 

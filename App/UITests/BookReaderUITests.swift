@@ -250,7 +250,7 @@ final class BookReaderUITests: XCTestCase {
         XCTAssertTrue(element("book.search.field").waitForExistence(timeout: 5), "No search field")
     }
 
-    /// BOK-27: a click of Up bookmarks the page on screen (a place in the
+    /// BOK-30: a click of Up bookmarks the page on screen (a place in the
     /// text), a bigger text size keeps it on screen, the Bookmarks tab
     /// lists it and opens it, and Up again removes it.
     func testUpBookmarksThePlaceInTheText() {

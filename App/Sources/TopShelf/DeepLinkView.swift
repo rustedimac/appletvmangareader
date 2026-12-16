@@ -118,7 +118,7 @@ struct DeepLinkSwitchConfirm: View {
                     .accessibilityHidden(true)
             }
             Text("Switch to \(name)?")
-                .font(.title2.bold())
+                .font(AppFont.ui(.title2, weight: .bold))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("deepLink.switch.title")

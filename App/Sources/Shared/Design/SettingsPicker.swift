@@ -159,7 +159,7 @@ struct SettingsChevron: View {
 
     var body: some View {
         Image(panelName: "chevron.right")
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             .imageScale(.small)
             .foregroundStyle(inButton ? AnyShapeStyle(Color(uiColor: .tertiaryLabel)) : AnyShapeStyle(.secondary))
             .accessibilityHidden(true)
