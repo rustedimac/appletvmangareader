@@ -51,7 +51,9 @@ final class WelcomeUITests: XCTestCase {
 
         // Start Reading sits above the collections and takes the first
         // focus, so a first Select never turns a collection off.
-        XCTAssertTrue(waitForFocus(start), "Start Reading doesn't take the first focus")
+        // A Form row's focus sits on its cell, not on the button inside.
+        let startRow = app.cells.containing(.any, identifier: "welcome.start").firstMatch
+        XCTAssertTrue(waitForFocus(startRow), "Start Reading doesn't take the first focus")
         XCTAssertEqual(value(comics), "on", "a collection changed before any press")
 
         select(pulps)
