@@ -38,7 +38,8 @@ final class WordListModel {
         owner = next
         store = Self.store(for: model, file: Self.fileStore, test: Self.testStore)
         list = store?.load(profile: next.profile) ?? WordList()
-        (store as? FileWordListStore)?.pruneCrops(keeping: list, profile: next.profile)
+        // Not after an unreadable file came back empty: its crops stay with it.
+        if !list.isEmpty { (store as? FileWordListStore)?.pruneCrops(keeping: list, profile: next.profile) }
         recentStore = Self.store(for: model, file: Self.recentFileStore, test: Self.testRecentStore)
         recent = recentStore?.load(profile: next.profile) ?? WordList()
     }
@@ -49,7 +50,7 @@ final class WordListModel {
     /// has none yet and the list is kept in files.
     func save(_ entry: WordListEntry, at appearance: WordAppearance?, crop: (() -> Data?)? = nil) {
         var entry = entry
-        if let crop, list.entry(entry.id)?.crop == nil, let files = store as? FileWordListStore, let owner,
+        if let crop, list.entry(entry.id).map({ cropImage($0) == nil }) ?? true, let files = store as? FileWordListStore, let owner,
            let data = crop() {
             entry.crop = files.saveCrop(data, profile: owner.profile)
         }

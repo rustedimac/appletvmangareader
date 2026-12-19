@@ -151,6 +151,10 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(local.merge(lists[p] ?? []), 1, "only the phrase is new; the word changed later here")
         XCTAssertEqual(local.entry(nayamu().id)?.meanings, ["newer here"])
         XCTAssertEqual(local.merge(lists[p] ?? []), 0)
+        var noted = try XCTUnwrap(local.entry(nayamu().id))
+        noted.note = "from the other device"
+        XCTAssertEqual(local.merge([noted]), 1, "a note from the same save comes across")
+        XCTAssertEqual(local.entry(nayamu().id)?.note, "from the other device")
 
         let renamed = UUID()
         local.renameServers([server: renamed])
@@ -171,7 +175,7 @@ final class WordListTests: XCTestCase {
         XCTAssertNil(list.entry(nayamu().id)?.note)
     }
 
-    /// Crops: the first one sticks, ones no entry names are pruned, and
+    /// Crops: a save without one keeps the entry's, ones no entry names are pruned, and
     /// deleting the profile deletes them.
     func testBubbleCropsArePrunedAndGoWithTheProfile() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -184,10 +188,8 @@ final class WordListTests: XCTestCase {
         word.crop = first
         var list = WordList()
         list.save(word, at: seen(series("1"), page: 1, at: 10))
-        var again = nayamu(20)
-        again.crop = stray
-        list.save(again, at: seen(series("1"), page: 2, at: 20))
-        XCTAssertEqual(list.entries[0].crop, first, "one crop per entry: the first")
+        list.save(nayamu(20), at: seen(series("1"), page: 2, at: 20))
+        XCTAssertEqual(list.entries[0].crop, first, "one crop per entry")
         store.pruneCrops(keeping: list, profile: p)
         XCTAssertTrue(FileManager.default.fileExists(atPath: store.cropURL(first, profile: p).path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.cropURL(stray, profile: p).path))

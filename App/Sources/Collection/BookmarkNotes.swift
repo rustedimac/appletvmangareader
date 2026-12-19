@@ -130,32 +130,6 @@ struct NoteEditor: View {
     }
 }
 #endif
-        }
-        .onChange(of: text) { _, _ in
-            guard loaded else { return }
-            pendingWrite?.cancel()
-            pendingWrite = Task {
-                try? await Task.sleep(for: .milliseconds(600))
-                guard !Task.isCancelled else { return }
-                write()
-            }
-        }
-        .onAppear {
-            guard !loaded else { return }
-            loaded = true
-            text = model.bookmark(id: bookmark.id)?.note ?? bookmark.note
-        }
-        .onDisappear {
-            pendingWrite?.cancel()
-            write()
-        }
-    }
-
-    private func write() {
-        if text != (model.bookmark(id: bookmark.id)?.note ?? "") { model.setBookmarkNote(text, for: bookmark) }
-    }
-}
-#endif
 
 /// The search box above a list of bookmarks: matches notes, chapter names,
 /// series titles and page numbers (`Bookmark.matches`).

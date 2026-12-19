@@ -85,6 +85,12 @@ public struct WordList: Codable, Hashable, Sendable {
         var changed = 0
         for new in incoming {
             if let index = entries.firstIndex(where: { $0.id == new.id }) {
+                if new.updatedAt == entries[index].updatedAt, entries[index].note == nil, new.note != nil {
+                    // A note doesn't change the date: same save, note written on the other side.
+                    entries[index].note = new.note
+                    changed += 1
+                    continue
+                }
                 guard new.updatedAt > entries[index].updatedAt else { continue }
                 entries[index] = new
             } else {
@@ -245,7 +251,8 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         jlpt = newer.jlpt ?? jlpt
         isCommon = newer.isCommon || isCommon
         pitch = newer.pitch ?? pitch
-        crop = crop ?? newer.crop
+        // A new crop only comes when this device had no picture for it.
+        crop = newer.crop ?? crop
         if let t = newer.translation, !t.isEmpty { translation = t }
     }
 
