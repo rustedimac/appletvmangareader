@@ -111,17 +111,25 @@ struct StatsSeriesRow: View {
     let detail: String
     let trailing: String
     let identifier: String
+    /// Hide Titles is on (`StatsSection.hidesTitles`): no cover and no
+    /// title, the numbers stay.
+    var hidesTitle = StatsSection.hidesTitles
     let open: () -> Void
+
+    private var title: String { hidesTitle ? "Title hidden" : series.title }
 
     var body: some View {
         Button(action: open) {
             HStack(spacing: Space.m) {
-                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title)
+                PosterImage(url: hidesTitle ? nil : series.coverURL,
+                            server: model.client(for: series.ref), title: hidesTitle ? "" : series.title)
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(series.title).fullTextOnFocus(HistoryMetrics.textLines)
+                    Text(title)
+                        .foregroundStyle(hidesTitle ? Color.secondary : Color.primary)
+                        .fullTextOnFocus(HistoryMetrics.textLines)
                     Text(detail)
                         .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
@@ -143,6 +151,6 @@ struct StatsSeriesRow: View {
         .accessibilityIdentifier(identifier)
         // Apple TV: Play/Pause opens the reader, Select the series page.
         .playOpensReader(series)
-        .fullTextMenu(series.title, detail)
+        .fullTextMenu(title, detail)
     }
 }

@@ -76,6 +76,8 @@ struct StatsSection: View {
     @Binding var path: NavigationPath
     @State private var range: ReadingRange = StatsSection.savedRange
     @FocusState private var focus: String?
+    /// Hide Titles, as shown; the rows are built from it.
+    @State private var titlesHidden = StatsSection.hidesTitles
 
     var body: some View {
         let stats = model.readingStats
@@ -101,11 +103,15 @@ struct StatsSection: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .tvFocusSection()
             tileGrid(tiles(summary), prefix: "stats.range")
-            #if os(iOS)
-            if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
-                StatsShareButton(card: card)
+            HStack(spacing: Space.s) {
+                #if os(iOS)
+                if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
+                    StatsShareButton(card: card)
+                }
+                #endif
+                hideTitlesButton
             }
-            #endif
+            .tvFocusSection()
             if summary.days.isEmpty {
                 Text("Days you read show up here.")
                     .font(AppFont.ui(.callout))
@@ -164,7 +170,8 @@ struct StatsSection: View {
                     ForEach(series) { entry in
                         StatsSeriesRow(series: entry.series, detail: detail(entry),
                                        trailing: Self.duration(entry.reading.seconds),
-                                       identifier: "stats.mostRead.\(entry.series.ref.seriesID)") {
+                                       identifier: "stats.mostRead.\(entry.series.ref.seriesID)",
+                                       hidesTitle: titlesHidden) {
                             path.append(entry.series)
                         }
                     }
@@ -198,6 +205,33 @@ struct StatsSection: View {
     }
 
     static let rangeKey = "mangareader.statsRange"
+    static let hidesTitlesKey = "mangareader.statsHidesTitles"
+
+    /// Hide Titles: Stats and its day pages show no series titles or
+    /// covers, only the numbers, for a screen others can see. Kept per
+    /// device; UI tests always start with it off.
+    static var hidesTitles: Bool {
+        UITestingSeed.isUITesting ? uiTestingHidesTitles : UserDefaults.standard.bool(forKey: hidesTitlesKey)
+    }
+
+    /// UI tests: the switch lasts for the launch only.
+    @MainActor private static var uiTestingHidesTitles = false
+
+    private var hideTitlesButton: some View {
+        Button {
+            titlesHidden.toggle()
+            if UITestingSeed.isUITesting {
+                Self.uiTestingHidesTitles = titlesHidden
+            } else {
+                UserDefaults.standard.set(titlesHidden, forKey: Self.hidesTitlesKey)
+            }
+        } label: {
+            Label(titlesHidden ? "Show Titles" : "Hide Titles", panelImage: titlesHidden ? "eye" : "eye.slash")
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("stats.hideTitles")
+        .focused($focus, equals: "hideTitles")
+    }
 
     /// The range picked last on this device (Month at first). UI tests
     /// always start on Month, so one test's pick doesn't reach the next.
