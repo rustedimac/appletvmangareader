@@ -224,8 +224,7 @@ struct BookBarPanel: View {
         .offset(y: drag)
         .accessibilityAction(.escape) { session.panel = nil }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(panel == .chapters ? "book.chaptersPanel" : panel == .images ? "book.imagesPanel"
-                                     : panel == .search ? "book.searchPanel" : "book.marksPanel")
+        .accessibilityIdentifier("book.\(panel)Panel")
     }
 
     private var dismissDrag: some Gesture {
