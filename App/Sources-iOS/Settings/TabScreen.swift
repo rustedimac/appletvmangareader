@@ -18,9 +18,10 @@ import UIKit
 ///   fade above the tab bar (`pushedPageEndFade`).
 extension View {
     /// A tab's root with no title of its own. `title` names the screen for
-    /// VoiceOver and Back.
-    func untitledTabRoot(_ title: String) -> some View {
-        modifier(UntitledTabRoot(title: title))
+    /// VoiceOver and Back. `scrollsUnderStatusBar` false: the screen's top
+    /// row stays put (Collection's sections), so no top margin or fade.
+    func untitledTabRoot(_ title: String, scrollsUnderStatusBar: Bool = true) -> some View {
+        modifier(UntitledTabRoot(title: title, scrolls: scrollsUnderStatusBar))
     }
 
     /// The soft fade at the end of a pushed page: rows fade out over
@@ -43,13 +44,14 @@ enum TabScreenMetrics {
 
 private struct UntitledTabRoot: ViewModifier {
     let title: String
+    let scrolls: Bool
 
     func body(content: Content) -> some View {
         content
             .navigationTitle(title)
             .toolbar(.hidden, for: .navigationBar)
-            .contentMargins(.top, TabScreenMetrics.rootTopMargin, for: .scrollContent)
-            .overlay(alignment: .top) { StatusBarFade() }
+            .contentMargins(.top, scrolls ? TabScreenMetrics.rootTopMargin : nil, for: .scrollContent)
+            .overlay(alignment: .top) { if scrolls { StatusBarFade() } }
             // The screen's heading: nothing visible says "Settings", so
             // VoiceOver gets it here, first in reading order.
             .overlay(alignment: .topLeading) {

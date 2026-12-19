@@ -65,31 +65,23 @@ final class DownloadsScreenUITests: XCTestCase {
                        file: file, line: line)
     }
 
-    /// Downloads is an icon button on the Collection bar row, trailing,
-    /// as tall as the bar's other controls.
+    /// Downloads is an icon button at the trailing end of Collection's
+    /// sections row (iPhone), or a glass circle in the window's trailing
+    /// corner beside it (iPad), never over the sections.
     func testDownloadsSitsInTheCollectionBar() {
         tab("Collection")
         let downloads = app.buttons["collection.downloads"]
         XCTAssertTrue(downloads.waitForExistence(slow: 10))
         let window = app.windows.firstMatch.frame
-        XCTAssertGreaterThan(downloads.frame.midX, window.midX, "Not on the trailing side of the bar")
-        // A system bar button: 44 pt on iOS 18, a 36 pt glass button on
-        // iOS 27 (its touch area reaches past it). As tall as the bar's
-        // other buttons, whatever the system makes them.
-        XCTAssertGreaterThanOrEqual(downloads.frame.height, 36 - 1, "Smaller than a bar button")
+        XCTAssertGreaterThan(downloads.frame.midX, window.midX, "Not on the trailing side")
+        XCTAssertGreaterThanOrEqual(downloads.frame.height, 44 - 1, "Smaller than a touch target")
         let sections = element("collection.sections")
         XCTAssertTrue(sections.waitForExistence(slow: 5))
-        // iPad: the section segments sit in the bar too; they aren't icons.
         let sectionsFrame: CGRect = sections.frame
-        let siblings = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex
-            .filter { $0.identifier != "collection.downloads" && $0.frame.height > 30 }
-            .filter { !sectionsFrame.intersects($0.frame) }
-        for sibling in siblings {
-            XCTAssertEqual(downloads.frame.height, sibling.frame.height, accuracy: 1,
-                           "Downloads is \(downloads.frame.height) pt, \(sibling.identifier) is \(sibling.frame.height) pt")
-        }
-        if UIDevice.current.userInterfaceIdiom != .pad {
-            XCTAssertLessThan(downloads.frame.maxY, sectionsFrame.minY, "Not in the bar above the section tabs")
+        XCTAssertTrue(downloads.frame.minY < sectionsFrame.midY && sectionsFrame.midY < downloads.frame.maxY,
+                      "Not on the sections' row: \(downloads.frame) vs \(sectionsFrame)")
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertLessThanOrEqual(sectionsFrame.maxX, downloads.frame.minX, "The sections run under Downloads")
         }
     }
 

@@ -686,12 +686,13 @@ private extension View {
 /// screen's `screenMargins()`.
 private struct EdgeToEdgeStrip: ViewModifier {
     @Environment(\.contentMargin) private var margin
+    let edges: Edge.Set
 
     func body(content: Content) -> some View {
         content
             .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, margin, for: .scrollContent)
-            .padding(.horizontal, -margin)
+            .contentMargins(edges, margin, for: .scrollContent)
+            .padding(edges, -margin)
     }
 }
 #endif
@@ -701,12 +702,13 @@ extension View {
     /// `screenMargins()`: the strip scrolls from window edge to window
     /// edge, its content starts at the margin (first item under the title)
     /// and the last items run off the edge instead of being cut at the
-    /// margin. No scroll indicator. Nothing on tvOS.
-    @ViewBuilder func edgeToEdgeStrip() -> some View {
+    /// margin. No scroll indicator. Nothing on tvOS. `.leading` alone for a
+    /// strip that ends at a button (Collection's sections and Downloads).
+    @ViewBuilder func edgeToEdgeStrip(_ edges: Edge.Set = .horizontal) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(EdgeToEdgeStrip())
+        modifier(EdgeToEdgeStrip(edges: edges))
         #endif
     }
 }

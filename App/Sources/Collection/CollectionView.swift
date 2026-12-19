@@ -62,6 +62,8 @@ struct CollectionView: View {
     /// Camera Look Up (docs/LOOKUP.md): from the Word List's bar.
     @State private var showsCameraLookUp = false
     @Environment(\.featureAccess) private var featureAccess
+    /// The top row's width, for the iPad column's side inset.
+    @State private var topRowWidth: CGFloat = 0
     /// The page the section pager rests on (iPhone and iPad).
     @State private var page: CollectionSection?
     /// What the pager is doing: a tapped section scrolls it only while idle,
@@ -80,24 +82,9 @@ struct CollectionView: View {
             pages
             .groupedPageBackground(Self.isGrouped(section))
             #if os(iOS)
-            .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       showsActions: model.downloads?.canDownload == true || offersCameraLookUp) {
-                // Look Up on a photo of a printed page, beside the words it saves.
-                if offersCameraLookUp {
-                    Button { showsCameraLookUp = true } label: {
-                        Label("Look Up a Photo", panelImage: "camera")
-                    }
-                    .accessibilityIdentifier("collection.cameraLookUp")
-                }
-                // Offline downloads (docs/DOWNLOADS.md). Guests can't
-                // download, so they don't see it.
-                if model.downloads?.canDownload == true {
-                    Button { showsDownloads = true } label: {
-                        Label("Downloads", panelImage: "arrow.down.circle")
-                    }
-                    .accessibilityIdentifier("collection.downloads")
-                }
-            }
+            // No title: the selected tab names the screen (the Look's tab
+            // rule). The sections row stays put above the pages.
+            .untitledTabRoot("Collection", scrollsUnderStatusBar: false)
             .sheet(isPresented: $showsDownloads) {
                 DownloadsView().environment(\.tabBarNamesScreen, false)
                     .outsideTabMenu()
@@ -186,12 +173,8 @@ struct CollectionView: View {
     /// section reacts to a sideways drag, so the swipe takes nothing away.
     private var pages: some View {
         VStack(spacing: 0) {
-            if !sectionsInBar {
-                sectionPicker
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Space.s)
-                    .iPadReadingScrollColumn()
-            }
+            topRow
+                .padding(.top, TabScreenMetrics.rootTopMargin)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(sections) { s in
@@ -266,38 +249,63 @@ struct CollectionView: View {
     @Environment(\.usesIPadTabMenu) private var usesIPadTabMenu
     #endif
 
-    /// iPad with the floating tab menu: the sections are centered in the
-    /// top bar, where the top tab bar used to be, instead of a second row
-    /// under it (John, 2026-12-01).
-    private var sectionsInBar: Bool {
-        #if os(iOS)
-        usesIPadTabMenu
-        #else
-        false
-        #endif
+    #if os(iOS)
+    /// The top row. iPhone: the section pills, scrolling sideways from the
+    /// window's leading edge, then the bar's buttons. iPad (floating tab
+    /// menu): one segmented control on the reading column, the buttons as
+    /// glass circles in the window's trailing corner, the segments ending
+    /// short of them where the column is that wide (iPad mini).
+    @ViewBuilder private var topRow: some View {
+        if usesIPadTabMenu {
+            let room = max(0, CollectionTopRow.circle + IPadTabMenuMetrics.edge + Space.s
+                           - Layout.iPadColumnInset(available: topRowWidth))
+            segments
+                .padding(.trailing, room)
+                .iPadReadingScrollColumn()
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { topRowWidth = $0 }
+                .overlay(alignment: .trailing) {
+                    HStack(spacing: Space.s) { actionButtons }
+                        .buttonStyle(CircleActionStyle())
+                        .padding(.trailing, IPadTabMenuMetrics.edge)
+                }
+        } else {
+            HStack(spacing: Space.xxs) {
+                sectionPicker.frame(maxWidth: .infinity, alignment: .leading)
+                actionButtons.buttonStyle(IconActionStyle())
+            }
+            .iPadReadingScrollColumn()
+        }
     }
 
-    #if os(iOS)
-    private var barSections: some View {
-        _ = Self.segmentsFitTheirNames
-        return Picker("Section", selection: $section) {
+    /// Look Up a Photo (Word List) and Downloads.
+    @ViewBuilder private var actionButtons: some View {
+        // Look Up on a photo of a printed page, beside the words it saves.
+        if offersCameraLookUp {
+            Button { showsCameraLookUp = true } label: {
+                Label("Look Up a Photo", panelImage: "camera")
+            }
+            .accessibilityIdentifier("collection.cameraLookUp")
+        }
+        // Offline downloads (docs/DOWNLOADS.md). Guests can't download,
+        // so they don't see it.
+        if model.downloads?.canDownload == true {
+            Button { showsDownloads = true } label: {
+                Label("Downloads", panelImage: "arrow.down.circle")
+            }
+            .accessibilityIdentifier("collection.downloads")
+        }
+    }
+
+    private var segments: some View {
+        Picker("Section", selection: $section) {
             ForEach(sections) { s in
                 Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
             }
         }
         .pickerStyle(.segmented)
-        .fixedSize()
         .accessibilityIdentifier("collection.sections")
     }
-
-    /// Segments as wide as their names, so the gaps between the names are
-    /// even (equal-width segments left "Stats" far from "History", John
-    /// 2026-12-03). Only the bar's segmented control: Collection's is the
-    /// only one in a bar. Set before the control is first made.
-    private static let segmentsFitTheirNames: Void = {
-        UISegmentedControl.appearance(whenContainedInInstancesOf: [UINavigationBar.self])
-            .apportionsSegmentWidthsByContent = true
-    }()
     #endif
 
     /// Back from the section's content: focus on the open section's tab.
@@ -335,7 +343,7 @@ struct CollectionView: View {
             tabs
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) { tabs }
-                    .edgeToEdgeStrip()
+                    .edgeToEdgeStrip(.leading)
                     .onAppear { proxy.scrollTo(section.id, anchor: .center) }
                     .onChange(of: section) { _, new in
                         withAnimation { proxy.scrollTo(new.id, anchor: .center) }
@@ -381,3 +389,38 @@ extension AppModel {
         UserDefaults.standard.set(section.rawValue, forKey: collectionSectionKey)
     }
 }
+
+#if os(iOS)
+enum CollectionTopRow {
+    /// The iPad's glass circle buttons (mockup: 48 pt).
+    static let circle: CGFloat = 48
+}
+
+/// An icon button at the end of the iPhone's sections row: the tint, a
+/// 44 pt target.
+private struct IconActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(AppFont.ui(.title2))
+            .foregroundStyle(.tint)
+            .frame(width: Size.minTarget, height: Size.minTarget)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// An icon button as a glass circle in the iPad's trailing corner.
+private struct CircleActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(AppFont.ui(.title3, weight: .medium))
+            .foregroundStyle(.primary)
+            .frame(width: CollectionTopRow.circle, height: CollectionTopRow.circle)
+            .contentShape(Circle())
+            .glassChrome(in: Circle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+#endif

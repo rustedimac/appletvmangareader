@@ -85,34 +85,24 @@ final class ScreenMarginsUITests: XCTestCase {
 
         open("Collection")
         XCTAssertTrue(poster.waitForExistence(slow: 10), "No favorites")
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            // iPad: no title (the sections in the bar name the screen); the
-            // posters start on the centered reading column.
-            let window: CGRect = app.windows.firstMatch.frame
-            let firstPoster: CGRect = poster.frame
-            XCTAssertEqual(firstPoster.minX - window.minX, formLine(window), accuracy: Self.tolerance,
-                           "Collection's posters aren't on the column: \(firstPoster)")
-            XCTAssertFalse(app.staticTexts.matching(identifier: "browseBar.title").allElementsBoundByIndex
-                            .contains { $0.label == "Collection" && $0.isHittable },
-                           "Collection draws a title beside its sections")
-            // iPad: the sections are centered in the top bar (the floating
-            // tab menu left it free), not a second row under it.
-            let sections = app.descendants(matching: .any)["collection.sections"]
-            XCTAssertTrue(sections.waitForExistence(slow: 5), "No Collection sections")
-            let bar: CGRect = app.navigationBars.firstMatch.frame
-            let frame: CGRect = sections.frame
-            XCTAssertEqual(frame.midX, bar.midX, accuracy: 2, "Sections aren't centered in the bar: \(frame) in \(bar)")
-            XCTAssertTrue(bar.contains(CGPoint(x: frame.midX, y: frame.midY)), "Sections aren't in the bar: \(frame) in \(bar)")
-        } else {
-            checkLeadingEdge(title: "Collection", content: { snap in
-                Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
-            })
-            // The section tabs' track starts on the same line as the posters.
-            // On a narrow iPhone the five tabs scroll sideways past the edge.
-            checkLeadingEdge(title: "Collection", content: { snap in
-                Self.first(in: snap) { $0.identifier == "collection.sections" }
-            }, scrolls: true)
-        }
+        sleep(1)
+        // No title (the selected tab names it); the sections row and the
+        // posters start on the same line: the screen margin on iPhone, the
+        // centered reading column on iPad.
+        let window: CGRect = app.windows.firstMatch.frame
+        let line = phoneLandscapeLine ?? formLine(window)
+        XCTAssertFalse(app.staticTexts.matching(identifier: "browseBar.title").allElementsBoundByIndex
+                        .contains { $0.label == "Collection" && $0.isHittable },
+                       "Collection draws a title")
+        let firstPoster: CGRect = poster.frame
+        XCTAssertEqual(firstPoster.minX - window.minX, line, accuracy: Self.tolerance,
+                       "Collection's posters aren't on the line: \(firstPoster)")
+        let sections = app.descendants(matching: .any)["collection.sections"]
+        XCTAssertTrue(sections.waitForExistence(slow: 5), "No Collection sections")
+        let sectionsFrame: CGRect = sections.frame
+        XCTAssertEqual(sectionsFrame.minX - window.minX, line, accuracy: Self.tolerance,
+                       "Collection's sections aren't on the line: \(sectionsFrame)")
+        XCTAssertLessThan(sectionsFrame.maxY, firstPoster.minY, "The sections aren't above the posters")
     }
 
     /// A server's library: the A–Z index starts below the chip strip, so
