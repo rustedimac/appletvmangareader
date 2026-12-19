@@ -75,6 +75,18 @@ public struct BookHighlight: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+public extension BookHighlight {
+    /// Whether every word of a Collection search is in the words, the note,
+    /// the chapter or the series title.
+    func matches(_ query: String) -> Bool {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        let fields = [text, note, chapterTitle, series.title]
+        return words.allSatisfy { word in
+            fields.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+    }
+}
+
 public extension AppState {
     /// Every book highlight of a profile, newest first.
     func bookHighlights(profile: UUID) -> [BookHighlight] {
