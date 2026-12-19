@@ -86,6 +86,21 @@ struct LookupPanel: View {
             availability = await LookupTranslation.availability(to: lookup.target)
         }
         .task { systemTargets = await LookupTranslation.supportedTargets() }
+        // Recently Looked Up (docs/WORD_LIST.md): a word that stays on the
+        // card for a second counts once. A word reopened from the Word List
+        // (`savedAppearance`) and a page with no place to reopen don't.
+        .task(id: recentKey) {
+            guard recentKey != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, let entry = lookup.wordEntry, let appearance = lookup.appearance else { return }
+            savedWords.recordLookup(entry, at: appearance)
+        }
+    }
+
+    /// The word on the card and its bubble, while it can go into Recently Looked Up.
+    private var recentKey: String? {
+        guard lookup.savedAppearance == nil, lookup.appearance != nil, let entry = lookup.wordEntry else { return nil }
+        return entry.id + "|" + (lookup.selection?.bubble.text ?? "")
     }
 
     /// Translate Sentence shows when the device can translate into the

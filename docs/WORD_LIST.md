@@ -39,6 +39,27 @@ iPhone and iPad (Look Up isn't on Apple TV).
     Save, at most 500 characters with a counter near the end; whitespace
     alone clears it. A note doesn't move the entry in the list.
 
+## Recently Looked Up
+
+- Every word a page's Look Up card shows for a second goes into Recently
+  Looked Up, saved or not: one entry per word (the Word List's
+  `WordListEntry`), its newest page, and how many times it was looked up
+  (`timesSeen`). A word reopened from the Word List, and a page Look Up
+  can't place (the tutorial, a photo), aren't counted. At most 500 words
+  (`WordList.recentLimit`), oldest dropped first.
+- **Recent** is the fourth chip after All / Words / Phrases. Rows read
+  "Series · Chapter · p. 8 · looked up 4 times"; search works as in the
+  list. A tap opens the word in Look Up, where Save Word saves it with
+  that page; the ⋯ menu has Save Word (until it's saved), Open Page,
+  Speak, Copy and Go to Series. Above the rows: the count and **Clear**,
+  which empties it at once with Undo.
+- **Keep Recently Looked Up** (Settings > Default Reader Settings >
+  Japanese Look Up, on by default, one setting for the device): off stops
+  adding words and keeps what is there until it's cleared.
+- Kept per profile in `Application Support/WordList/Recent/<profile>.json`
+  (`FileWordListStore.recentRoot()`), never in backups or sync; deleting
+  the profile deletes it. A guest's ends with the session.
+
 ## What an entry keeps
 
 `WordListEntry` (MangaCore/Learner/WordList.swift):

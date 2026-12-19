@@ -14,9 +14,14 @@ final class WordListModel {
     static let shared = WordListModel()
 
     private(set) var list = WordList()
+    /// Recently Looked Up: words shown on a page's Look Up card, saved or
+    /// not, each with how often (`timesSeen`), newest first, at most
+    /// `WordList.recentLimit`.
+    private(set) var recent = WordList()
 
     @ObservationIgnored private var owner: Owner?
     @ObservationIgnored private var store: (any WordListStoring)?
+    @ObservationIgnored private var recentStore: (any WordListStoring)?
 
     private struct Owner: Equatable {
         var profile: UUID
@@ -30,8 +35,10 @@ final class WordListModel {
                          guestStarted: model.isGuest ? model.guestSession?.startedAt : nil)
         guard next != owner else { return }
         owner = next
-        store = Self.store(for: model)
+        store = Self.store(for: model, file: Self.fileStore, test: Self.testStore)
         list = store?.load(profile: next.profile) ?? WordList()
+        recentStore = Self.store(for: model, file: Self.recentFileStore, test: Self.testRecentStore)
+        recent = recentStore?.load(profile: next.profile) ?? WordList()
     }
 
     func entry(_ id: String) -> WordListEntry? { list.entry(id) }
@@ -69,7 +76,7 @@ final class WordListModel {
     /// `applySync`, so `remap` has already renamed profiles and servers).
     /// Returns how many entries changed.
     func restore(_ lists: [UUID: [WordListEntry]], remap: SyncRemap, model: AppModel) -> Int {
-        guard let store = Self.store(for: model) else { return 0 }
+        guard let store = Self.store(for: model, file: Self.fileStore, test: Self.testStore) else { return 0 }
         var changed = 0
         for profile in model.state.profiles.map(\.id) {
             var list = store.load(profile: profile)
@@ -92,16 +99,43 @@ final class WordListModel {
         store?.save(list, profile: owner.profile)
     }
 
+    // MARK: Recently Looked Up
+
+    /// A word a page's Look Up card showed: one more lookup, newest first.
+    func recordLookup(_ entry: WordListEntry, at appearance: WordAppearance) {
+        guard LookupRecents.isOn, let owner else { return }
+        recent.save(entry, at: appearance)
+        recent.keepNewest(WordList.recentLimit)
+        recentStore?.save(recent, profile: owner.profile)
+    }
+
+    /// Empties Recently Looked Up; returns what it held, for Undo.
+    func clearRecent() -> WordList {
+        let old = recent
+        setRecent(WordList())
+        return old
+    }
+
+    /// Undo for Clear.
+    func setRecent(_ list: WordList) {
+        recent = list
+        guard let owner else { return }
+        recentStore?.save(recent, profile: owner.profile)
+    }
+
     // MARK: Stores
 
-    private static func store(for model: AppModel) -> (any WordListStoring)? {
+    private static func store(for model: AppModel, file: FileWordListStore?,
+                              test: MemoryWordListStore) -> (any WordListStoring)? {
         if model.isGuest { return MemoryWordListStore() }
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-uiTesting"), !args.contains("-wordListPersist") { return testStore }
-        return fileStore
+        if args.contains("-uiTesting"), !args.contains("-wordListPersist") { return test }
+        return file
     }
 
     private static let testStore = MemoryWordListStore()
+    private static let testRecentStore = MemoryWordListStore()
+    private static let recentFileStore = FileWordListStore.recentRoot().map(FileWordListStore.init(root:))
 
     /// UI tests build a fresh profile (new id) each launch, so with
     /// `-wordListPersist` the list is kept under one fixed id instead: a

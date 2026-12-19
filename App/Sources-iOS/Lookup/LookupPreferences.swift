@@ -103,6 +103,16 @@ enum LookupModelPick {
     static var isEligibleDevice: Bool { OnDeviceSensePicker.isEligibleDevice }
 }
 
+/// Whether words looked up on a page go into Recently Looked Up
+/// (Collection > Word List > Recent). One setting for the device, on by
+/// default; turning it off keeps what is there until it's cleared.
+enum LookupRecents {
+    static let key = "lookup.keepRecent"
+    static let standard = true
+
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? standard }
+}
+
 /// The voices Look Up speaks with (docs/LOOKUP.md, "Voices").
 ///
 /// Apps can use the voices `AVSpeechSynthesisVoice.speechVoices()` lists:

@@ -61,6 +61,14 @@ public struct WordList: Codable, Hashable, Sendable {
         }
     }
 
+    /// Recently Looked Up keeps this many words (docs/WORD_LIST.md).
+    public static let recentLimit = 500
+
+    /// Drops the oldest entries past `limit`.
+    public mutating func keepNewest(_ limit: Int) {
+        if entries.count > limit { entries.removeLast(entries.count - limit) }
+    }
+
     /// Sets an entry's note. Whitespace alone clears it; otherwise it's kept
     /// as typed, up to `TextLimit.bookmarkNote`. The entry keeps its place.
     public mutating func setNote(_ note: String, for id: String) {
@@ -333,6 +341,12 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
         guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         else { return nil }
         return base.appendingPathComponent("WordList", isDirectory: true)
+    }
+
+    /// `Application Support/WordList/Recent`: Recently Looked Up, one list
+    /// per profile like the Word List, never in backups.
+    public static func recentRoot() -> URL? {
+        defaultRoot()?.appendingPathComponent("Recent", isDirectory: true)
     }
 
     private func url(_ profile: UUID) -> URL {
