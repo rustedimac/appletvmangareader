@@ -404,6 +404,10 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   marks with CSS Custom Highlights (`::highlight(ato-hl-<colour>)`), so
   they follow the text through every new layout. Highlights stay in the
   app (no server sync yet) and Apple TV doesn't show them yet.
+- **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
+  button opens Bookmarks and Highlights above the bar: the book's
+  bookmarks and highlights in reading order with their notes; a row opens
+  its place (`BookReaderSession.jump(to:)`).
 - **Keeping the place.** A new text size, setting or screen size goes back
   to the first character that was on screen before the first of those
   changes (not to the same share of the section), so turning sideways and

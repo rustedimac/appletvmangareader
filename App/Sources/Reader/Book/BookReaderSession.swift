@@ -81,7 +81,7 @@ final class BookReaderSession {
     var positionLineCovered = false
 
     /// iPhone/iPad: the panel open above the bottom bar (`BookPageBar`).
-    enum Panel: Equatable { case chapters, images, search }
+    enum Panel: Equatable { case chapters, images, search, marks }
     var panel: Panel? {
         didSet {
             if panel == .images { loadGallery() }
@@ -1480,18 +1480,25 @@ extension BookReaderSession {
         guard let offset = bookmark.bookOffset else { return }
         isMenuPresented = false
         if bookmark.chapterID == chapter.id, loadState == .loaded {
-            dwell.reset()
-            guard await ensureLayout(bookmark.page), let layout = layouts[bookmark.page] else { return }
-            let page = await page(forTextOffset: offset, inSection: bookmark.page) ?? 0
-            linkReturn = nil
-            pendingStart = nil
-            edge = nil
-            cursor = BookCursor(section: bookmark.page, page: min(page, max(0, layout.pageCount - 1)))
-            scheduleSave()
-            prefetchNeighbors()
+            await jump(to: BookTextPlace(section: bookmark.page, offset: offset))
         } else if let target = chapters.first(where: { $0.id == bookmark.chapterID }) {
             await load(chapter: target, at: .text(BookTextPlace(section: bookmark.page, offset: offset)))
         }
+    }
+
+    /// Opens the page holding a place in this chapter (a bookmark or a
+    /// highlight from the list).
+    func jump(to place: BookTextPlace) async {
+        dwell.reset()
+        guard loadState == .loaded, await ensureLayout(place.section), let layout = layouts[place.section] else { return }
+        // A place that isn't found opens the section's first page.
+        let page = await page(forTextOffset: place.offset, inSection: place.section) ?? 0
+        linkReturn = nil
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: place.section, page: min(page, max(0, layout.pageCount - 1)))
+        scheduleSave()
+        prefetchNeighbors()
     }
 
     /// The screen page holding place `offset` of a laid-out section.
