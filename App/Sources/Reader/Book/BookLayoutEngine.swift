@@ -156,6 +156,37 @@ final class BookSectionLayout: BookPages {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    // MARK: Places in the text (book bookmarks)
+
+    /// Marks furigana readings, which a place in the text doesn't count.
+    static let readingKey = NSAttributedString.Key("atoBookReading")
+
+    /// The section's characters counted as `Bookmark.bookOffset` counts.
+    private lazy var textIndex: BookTextIndex = {
+        var readings: [Range<Int>] = []
+        storage.enumerateAttribute(Self.readingKey, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
+            if value != nil { readings.append(range.location..<NSMaxRange(range)) }
+        }
+        return BookTextIndex(utf16: storage.string.utf16, skipped: readings)
+    }()
+
+    /// The places (`Bookmark.bookOffset`) on a screen page: from its first
+    /// character to the next page's first.
+    func textRange(page: Int) -> Range<Int>? {
+        let indices = containerIndices(forPage: page)
+        guard let first = indices.first, let last = indices.last else { return nil }
+        let start = layoutManager.glyphRange(for: containers[first]).location
+        let end = NSMaxRange(layoutManager.glyphRange(for: containers[last]))
+        let chars = layoutManager.characterRange(forGlyphRange: NSRange(location: start, length: end - start),
+                                                 actualGlyphRange: nil)
+        return textIndex.offset(atCharacter: chars.location)..<textIndex.offset(atCharacter: NSMaxRange(chars))
+    }
+
+    /// The screen page with place `offset` (as `textRange` counts).
+    func page(forTextOffset offset: Int) -> Int {
+        page(forCharacter: textIndex.character(atOffset: offset))
+    }
+
     /// The file a picture attachment came from.
     static let pictureURLKey = NSAttributedString.Key("atoBookPictureURL")
 
@@ -329,6 +360,7 @@ enum BookLayoutEngine {
                     attributes[.baselineOffset] = fontSize * 0.42
                     attributes[.underlineStyle] = nil
                     attributes[.strikethroughStyle] = nil
+                    attributes[BookSectionLayout.readingKey] = true
                     result.append(NSAttributedString(string: reading, attributes: attributes))
                 }
             }

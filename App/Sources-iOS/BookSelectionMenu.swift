@@ -90,8 +90,9 @@ struct BookSelectionOverlay: View {
 }
 
 /// Look Up on book text: the panel the image readers and the Word List
-/// use (readings, translation, Add to Word List), in a sheet.
-private struct BookLookupSheet: View {
+/// use (readings, translation, Add to Word List), in a sheet. PDF text
+/// uses it too (`PDFSelectionOverlay`).
+struct BookLookupSheet: View {
     let text: String
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

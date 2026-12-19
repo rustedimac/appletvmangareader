@@ -72,6 +72,7 @@ struct MenuValueRow<ID: Hashable>: View {
                 // button over it is the 44 pt target.
                 valueLabel
                     .hidden()
+                    .accessibilityHidden(true)
                     .overlay {
                         menu { valueLabel }
                     }
@@ -80,11 +81,12 @@ struct MenuValueRow<ID: Hashable>: View {
         }
     }
 
-    /// The name gives way first when space is short.
+    /// The name stays whole; a long value gives way instead ("Default:
+    /// Left to…"), since the menu lists every choice in full.
     private var titleText: some View {
         Text(title)
             .lineLimit(1) // full-text: fixed label
-            .layoutPriority(-1)
+            .fixedSize()
     }
 
     /// Name, value and chevron of a form row. The name keeps the label
@@ -122,11 +124,8 @@ struct MenuValueRow<ID: Hashable>: View {
     /// has `MenuValueRowMetrics.chevronBearing` of empty space beside it).
     private var valueLabel: some View {
         HStack(spacing: Space.xs) {
-            // Full width at once: a new, longer value used to show cut off
-            // while the label animated its width.
             Text(value)
                 .lineLimit(1) // full-text: menu lists it
-                .fixedSize()
                 .contentTransition(.identity)
             Image(panelName: "chevron.up.chevron.down")
                 .font(AppFont.ui(.footnote, weight: .semibold))
