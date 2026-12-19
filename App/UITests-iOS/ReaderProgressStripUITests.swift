@@ -1,8 +1,8 @@
 import XCTest
 
-/// The always-on chapter progress bar (`ReaderProgressStrip`): a thin line
-/// at the bottom with the chapter numbers, shown only while the controls
-/// are hidden. A centre tap swaps it for the bars and back. The demo series
+/// The always-on chapter progress bar (`ReaderProgressStrip`): a bare line
+/// on the screen's bottom edge, under the page, shown only while the
+/// controls are hidden. A centre tap swaps it for the bars and back. The demo series
 /// reads right to left, so a left tap turns forward.
 final class ReaderProgressStripUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -45,6 +45,11 @@ final class ReaderProgressStripUITests: XCTestCase {
         XCTAssertTrue(strip.waitForExistence(slow: 3), "No progress bar:\n\(app.debugDescription)")
         XCTAssertEqual(strip.label, "Chapter 1")
         expectValue(strip, "17 percent")
+        // On the bottom edge, and the page ends above it.
+        let window = app.windows.firstMatch.frame
+        XCTAssertEqual(strip.frame.maxY, window.maxY, accuracy: 0.5, "The bar isn't on the bottom edge")
+        XCTAssertLessThanOrEqual(element("reader.paged").frame.maxY, strip.frame.minY + 0.5,
+                                 "The page runs under the bar")
         // A turn moves it on and leaves it up.
         point(0.1, 0.5).tap()
         expectValue(strip, "33 percent")

@@ -1,0 +1,108 @@
+import Foundation
+
+/// The colours a book highlight can take (five, as Apple Books and Kavita
+/// have). Drawn as a see-through mark under the text in every theme.
+public enum BookHighlightColor: String, Codable, CaseIterable, Sendable {
+    case yellow, green, blue, pink, purple
+
+    /// 0-255 red, green and blue.
+    public var rgb: (Int, Int, Int) {
+        switch self {
+        case .yellow: return (255, 208, 0)
+        case .green: return (88, 196, 104)
+        case .blue: return (84, 156, 255)
+        case .pink: return (255, 112, 166)
+        case .purple: return (168, 124, 232)
+        }
+    }
+
+    public var title: String { rawValue.capitalized }
+}
+
+/// A passage marked in a book, with an optional note. Kept per profile in
+/// the app (no server stores it yet). `start..<end` counts characters in
+/// the section's text without spaces or furigana readings, as
+/// `Bookmark.bookOffset` does, so the mark stays on the same words at any
+/// text size or orientation; `text` is the passage as it read.
+public struct BookHighlight: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var series: SeriesSummary
+    public var chapterID: String
+    public var chapterTitle: String
+    public var section: Int
+    public var start: Int
+    public var end: Int
+    public var text: String
+    public var color: BookHighlightColor
+    /// The reader's note (`TextLimit.bookmarkNote`), empty when none.
+    public var note: String
+    public var createdAt: Date
+
+    public init(id: UUID = UUID(), series: SeriesSummary, chapterID: String, chapterTitle: String, section: Int,
+                start: Int, end: Int, text: String, color: BookHighlightColor = .yellow, note: String = "",
+                createdAt: Date = Date()) {
+        self.id = id
+        self.series = series
+        self.chapterID = chapterID
+        self.chapterTitle = chapterTitle
+        self.section = section
+        self.start = start
+        self.end = end
+        self.text = text
+        self.color = color
+        self.note = note
+        self.createdAt = createdAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, series, chapterID, chapterTitle, section, start, end, text, color, note, createdAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        series = try c.decode(SeriesSummary.self, forKey: .series)
+        chapterID = try c.decode(String.self, forKey: .chapterID)
+        chapterTitle = c.tolerant(.chapterTitle, default: "")
+        section = try c.decode(Int.self, forKey: .section)
+        start = try c.decode(Int.self, forKey: .start)
+        end = try c.decode(Int.self, forKey: .end)
+        text = c.tolerant(.text, default: "")
+        // A colour from a newer build reads as yellow, never loses the mark.
+        color = c.tolerant(.color, default: .yellow)
+        note = c.tolerant(.note, default: "")
+        createdAt = c.tolerant(.createdAt, default: .distantPast)
+    }
+}
+
+public extension AppState {
+    /// Every book highlight of a profile, newest first.
+    func bookHighlights(profile: UUID) -> [BookHighlight] {
+        (profileData[profile.uuidString]?.bookHighlights ?? []).sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// One chapter's highlights in reading order.
+    func bookHighlights(for ref: SeriesRef, chapterID: String, profile: UUID) -> [BookHighlight] {
+        (profileData[profile.uuidString]?.bookHighlights ?? [])
+            .filter { $0.series.ref == ref && $0.chapterID == chapterID }
+            .sorted { ($0.section, $0.start) < ($1.section, $1.start) }
+    }
+
+    /// Adds a highlight, or replaces the one with its id (colour, note).
+    mutating func setBookHighlight(_ highlight: BookHighlight, profile: UUID) {
+        var h = highlight
+        let trimmed = h.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        h.note = trimmed.isEmpty ? "" : String(h.note.prefix(TextLimit.bookmarkNote.max))
+        mutateData(profile) { data in
+            if let i = data.bookHighlights.firstIndex(where: { $0.id == h.id }) {
+                data.bookHighlights[i] = h
+            } else {
+                data.bookHighlights.append(h)
+            }
+        }
+    }
+
+    mutating func removeBookHighlight(_ id: UUID, profile: UUID) {
+        mutateData(profile) { data in data.bookHighlights.removeAll { $0.id == id } }
+    }
+}

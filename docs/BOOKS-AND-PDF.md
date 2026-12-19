@@ -293,7 +293,12 @@ Suwayomi goes through the image readers; format labels don't apply.
     older one, the book opens on the screen page holding that paragraph
     (`BookScrollMark`): iPhone and iPad find the path's element in the
     page; Apple TV goes to the `id("…")` the path starts from. Downloaded
-    books skip it. The app sends no `bookScrollId` of its own.
+    books skip it. On iPhone and iPad, closing a book also sends the
+    paragraph at the top of the screen in the same form (`id("…")`, or `//body`
+    when no element above it has an id, then `/tag[n]` steps,
+    `BookScrollMark.kavitaPath`) with the section,
+    through the usual `api/Reader/progress` call (`BookScrollSaving`),
+    once and only if the place moved; nothing waits for it.
 
 ## Book engine
 
@@ -315,9 +320,27 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 - **Pages.** The app's own script sets a style on the page: CSS columns as
   wide as `BookPageGeometry`'s, the reader's text size, line spacing,
   theme colours and margins (`!important`, so they win over the book's),
-  horizontal writing. It waits for the book's fonts, then measures the
-  page count (content width over screen width), the page of every `id`
+  and the writing (below). It waits for the book's fonts, then measures the
+  page count (strip length over screen size), the page of every `id`
   (Contents entries) and of every picture (Images).
+- **Vertical writing** (Book Writing, `BookWriting`). Settings > Default
+  Reader Settings > Book Writing (Automatic default, Horizontal, Vertical)
+  and the reader's Writing row for one series (`seriesWritings`; Default
+  goes back). Automatic sets a section vertically when the book reads as
+  Japanese and the section's own style is `vertical-rl` (on `html`,
+  `body` or its first child, read before the reader's style goes on), so
+  it needs no package file. Vertical: `writing-mode: vertical-rl` on the page, one column a
+  screen, its lines as tall as the text area; the columns stack down, so
+  a screen page is one viewport tall and turning scrolls down
+  (`BookWebSection.step`, `offset(ofPage:)`; every page-finding script
+  measures with `atoAlong`). The book keeps its own writing inside
+  (upright digits with `text-combine-upright`, sideways tables); WebKit
+  sets ruby beside the line. A book with a vertical section turns right to
+  left whatever Book Direction says (`BookReaderSession.readingDirection`),
+  so tap zones, swipe, keys and the bar's slider follow. Places are kept as
+  a share of the section's pages, as before. Apple TV draws books across
+  (TextKit); the Writing rows are iPhone/iPad only. Not built: two
+  vertical pages side by side on a wide screen.
 - **Fonts.** The page's font is the one picked for the book's script
   (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
   block quotes use the quote face. WebKit can't see fonts the app
@@ -391,6 +414,21 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   with `BookTextIndex` (MangaCore), the same count over the parsed text
   (readings marked `BookSectionLayout.readingKey`); list markers the parser
   writes out can put a TV place a few characters off the web count.
+- **Highlights** (`BookWebHighlights.swift`, `BookHighlightCard.swift`;
+  MangaCore `BookHighlight`). Highlight in the text menu marks the pick in
+  the colour used last in the chapter (yellow at first: five colours,
+  `BookHighlightColor`) and opens its card at the bottom: colours, Add a
+  Note, Copy, Remove (with Undo). A tap on a mark opens its card. A
+  highlight is saved per profile as the section and a range counted like
+  a bookmark's place, plus the words as they read, so it stays on the
+  same words at any text size, orientation or theme. The page draws the
+  marks with CSS Custom Highlights (`::highlight(ato-hl-<colour>)`), so
+  they follow the text through every new layout. Highlights stay in the
+  app (no server sync yet) and Apple TV doesn't show them yet.
+- **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
+  button opens Bookmarks and Highlights above the bar: the book's
+  bookmarks and highlights in reading order with their notes; a row opens
+  its place (`BookReaderSession.jump(to:)`).
 - **Keeping the place.** A new text size, setting or screen size goes back
   to the first character that was on screen before the first of those
   changes (not to the same share of the section), so turning sideways and

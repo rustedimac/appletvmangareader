@@ -40,7 +40,7 @@ Parts not listed are not handled.
 | Contents: EPUB 3 nav, EPUB 2 NCX | Shown | `NavDocument`, `NCXDocument` |
 | Reflowable text: headings, paragraphs, lists, quotes, pre, rules, images, inline styles | Shown | `HTMLBookParser` |
 | Picture-only EPUBs open in the image readers | Shown | `EPUBPackage.imagePages` |
-| Page direction (`page-progression-direction`, older `primary-writing-mode`) | Shown for Japanese books | Book Direction Automatic turns right to left when a Japanese book declares it (`BookDirection`, `BookManifest.pageProgression`). Writing mode: read (`EPUBDetails.writingMode`) |
+| Page direction (`page-progression-direction`, older `primary-writing-mode`) | Shown for Japanese books | Book Direction Automatic turns right to left when a Japanese book declares it (`BookDirection`, `BookManifest.pageProgression`). Writing mode: read (`EPUBDetails.writingMode`); vertical books turn right to left (Book Writing) |
 | Fixed layout (`rendition:layout`, per-page overrides, `rendition:spread`, `rendition:orientation`, page sides, page size; older Apple and Kindle switches) | Read | `EPUBDetails.layout`, `SpineItem`, `EPUBPackage.pageSize(ofSection:)` |
 | Pages outside the reading order (`linear="no"`) | Read | `EPUBDetails.readingOrder` |
 | Foreign spine items with a manifest fallback | Shown | `OPFDetails.readableID` |
@@ -51,14 +51,14 @@ Parts not listed are not handled.
 | Accessibility metadata (`schema:*`, `conformsTo`) | Read | `EPUBDetails.accessibility` |
 | Scripted, MathML and SVG page flags | Read | `EPUBDetails.SpineItem` |
 | SVG inside pages | Shown (iPhone, iPad) | WebKit draws it |
-| Furigana (ruby) | Shown (iPhone, iPad); first form (Apple TV) | WebKit draws ruby above the word. Apple TV: `TextRun.ruby`, drawn small and raised right after its word |
+| Furigana (ruby) | Shown (iPhone, iPad); first form (Apple TV) | WebKit draws ruby above the word (beside it in vertical text). Apple TV: `TextRun.ruby`, drawn small and raised right after its word |
 | Tables | Shown (iPhone, iPad); first form (Apple TV) | WebKit draws the table. Apple TV: `BookBlock.table`, one line per row, cells set apart |
 | Links: inside the page, across the book, to the web; footnote references and note text | Shown (iPhone, iPad: a tap follows a link, a note opens in a pop-up, web addresses ask first); read (Apple TV) | `TextRun.link`, `BookSection.notes`, `HTMLBookParser.popUpNotes` |
 | Where every `id` sits (block, offset, length) | Read | `BookSection.anchors`: link targets, print pages, narration clips |
 | Audio and video with posters and caption tracks | Shown (iPhone, iPad: a tap, or VoiceOver's "Play audio"/"Play video", opens the system player; it plays through the silent switch while open, as a video app does); read (Apple TV) | `BookBlock.media`, `BookWebMedia`. The page shows the poster or player frame; WebKit can't stream from the book's own scheme, so the file plays in `AVPlayerViewController` (a server's file is downloaded first). The first `<source>` in a format Apple plays is used (not WebM or Ogg). Caption tracks: read, not shown. Apple TV shows a label |
 | Language per passage (`xml:lang`), right-to-left sections (`dir`) | Read | `TextRun.language`, `BookSection.language`, `.isRightToLeft` |
 | MathML | Shown (iPhone, iPad); read (Apple TV) | WebKit draws the formula. Apple TV: its spoken text (`alttext`) or its symbols as text |
-| The book's stylesheets | Shown (iPhone, iPad: WebKit applies them, the reader's text size, line spacing, colours and margins win, writing is horizontal); first form (Apple TV) | `BookStylesheet` reads linked and `<style>` CSS (selectors, specificity, `@import`, shorthands). Applied: bold, italic, small caps, underline, raised and lowered text (on and off), alignment, hidden parts, list markers, first-line indents, margins, block sizes (`BookSection.blockStyles`), page direction and writing mode. Read but not drawn: colours, line heights, inline sizes, page breaks, `text-transform` |
+| The book's stylesheets | Shown (iPhone, iPad: WebKit applies them, the reader's text size, line spacing, colours and margins win, writing is vertical for a Japanese book whose style says `vertical-rl`, else horizontal, per Book Writing); first form (Apple TV) | `BookStylesheet` reads linked and `<style>` CSS (selectors, specificity, `@import`, shorthands). Applied: bold, italic, small caps, underline, raised and lowered text (on and off), alignment, hidden parts, list markers, first-line indents, margins, block sizes (`BookSection.blockStyles`), page direction and writing mode. Read but not drawn: colours, line heights, inline sizes, page breaks, `text-transform` |
 | JavaScript | Not supported | Never run: security, and Apple TV can't. On iPhone and iPad the book's scripts are off; only the app's own script (its own content world) sets the page style and measures pages |
 | Web addresses inside a book (pictures, fonts, styles) | Not supported | Never loaded: a book can't call out (`BookWebRules`) |
 | DRM (Adobe, LCP) | Not supported | Detected (`EPUBDetails.hasDRM`) so the app can say why a book won't open |
