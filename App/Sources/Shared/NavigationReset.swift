@@ -16,8 +16,8 @@ final class NavigationReset {
     /// `-uiTestingNavigationResetDelay <seconds>` shortens it for tests.
     let delay: Duration
     private(set) var generations: [String: Int] = [:]
-    /// Taps on the selected tab's own button in the iPad menu, per tab
-    /// (`reselect(_:)`).
+    /// Taps on the selected tab's own button (iPad menu, iPhone tab bar),
+    /// per tab (`reselect(_:)`).
     private(set) var reselections: [String: Int] = [:]
     @ObservationIgnored private var pending: [String: Task<Void, Never>] = [:]
 
@@ -29,8 +29,8 @@ final class NavigationReset {
 
     func reselection(for tab: String) -> Int { reselections[tab, default: 0] }
 
-    /// The selected tab's button was tapped again (the iPad menu; the
-    /// iPhone's system tab bar does this itself): the tab goes back to its
+    /// The selected tab's button was tapped again (the iPad menu or the
+    /// iPhone's tab bar, which also does it itself): the tab goes back to its
     /// first screen, or, already there, scrolls to the top (John
     /// 2026-12-04).
     func reselect(_ tab: String) {

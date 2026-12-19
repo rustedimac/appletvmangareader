@@ -234,6 +234,26 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertEqual(BookDirection.rightToLeft.resolved(progression: nil, script: .latin), .rightToLeft)
     }
 
+    func testWritingDefaultSeriesAndAutomatic() throws {
+        let a = SeriesRef(serverID: UUID(), seriesID: "1")
+        let b = SeriesRef(serverID: UUID(), seriesID: "2")
+        var s = BookSettings()
+        XCTAssertEqual(s.writing(for: a), .automatic)
+        s.writing = .horizontal
+        s = s.withWriting(.vertical, for: a)
+        XCTAssertEqual(s.writing(for: a), .vertical)
+        XCTAssertEqual(s.writing(for: b), .horizontal)
+        XCTAssertEqual(s.withWriting(nil, for: a).writing(for: a), .horizontal)
+        XCTAssertEqual(try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(s)), s)
+
+        // Automatic sets vertical only a Japanese section that says so.
+        XCTAssertTrue(BookWriting.automatic.isVertical(declared: true, script: .japanese))
+        XCTAssertFalse(BookWriting.automatic.isVertical(declared: true, script: .chineseTraditional))
+        XCTAssertFalse(BookWriting.automatic.isVertical(declared: false, script: .japanese))
+        XCTAssertFalse(BookWriting.horizontal.isVertical(declared: true, script: .japanese))
+        XCTAssertTrue(BookWriting.vertical.isVertical(declared: false, script: .latin))
+    }
+
     func testColumnsAutomaticFollowsTheScreenShape() throws {
         let auto = BookSettings()
         XCTAssertEqual(auto.columnsChoice, BookSettings.automaticColumns)

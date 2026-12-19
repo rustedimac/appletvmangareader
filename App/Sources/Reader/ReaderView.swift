@@ -98,6 +98,9 @@ struct ReaderView: View {
             if let session {
                 ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
+                    // The page ends above the chapter progress bar, so the
+                    // bar never sits over the picture (John, 2026-12-16).
+                    .padding(.bottom, session.settings.showsProgressStrip ? ReaderProgressStrip.height : 0)
                     .readerTapRegions(isEnabled: !annotations.blocksReaderGestures) { location in
                         handleTap(location, session: session)
                     }
@@ -171,8 +174,7 @@ struct ReaderView: View {
                 // the page is hidden for tracing (a clean screenshot). Its
                 // own view, as the ribbon above, since it reads the pages
                 // on screen.
-                ReaderAnnotationsToggleLayer(session: session, annotations: annotations,
-                                             clearsProgressStrip: showsProgressStrip(session))
+                ReaderAnnotationsToggleLayer(session: session, annotations: annotations)
                     .zIndex(9)
             }
             if annotations.showsDemo {
@@ -587,7 +589,6 @@ private struct ReaderContent: View {
             ReaderPageTimerBadge(session: session)
             #if os(tvOS)
             ReaderPageTimerBorder(session: session)
-            ReaderProgressStripTV(session: session)
             #endif
             ReaderReturnOffer(session: session)
             ReaderDirectionCue(session: session)
@@ -826,22 +827,30 @@ struct ReaderHUD: View {
                     .padding(.horizontal, 200)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .accessibilityIdentifier("reader.hud.title")
-                ReaderClock()
-                HStack(spacing: 12) {
-                    Image(panelName: "playpause.fill")
-                    Text(ReaderControls.hudHint)
+                // One row, as tall as its taller pill: the clock's SF digits
+                // and the hint's UI font and glyph have different line
+                // heights, and the two pills mirror each other.
+                HStack(alignment: .bottom) {
+                    ReaderClock()
+                    Spacer(minLength: 0)
+                    HStack(spacing: 12) {
+                        Image(panelName: "playpause.fill")
+                        Text(ReaderControls.hudHint)
+                    }
+                    .font(AppFont.ui(.callout))
+                    .frame(maxHeight: .infinity)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 12)
+                    .infoPlate(in: Capsule())
+                    // On the pill itself, so its frame is the pill's.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Hold Play/Pause for options")
+                    .accessibilityIdentifier("reader.hud.hint")
                 }
-                .font(AppFont.ui(.callout))
-                .padding(.horizontal, 22)
-                .padding(.vertical, 12)
-                .infoPlate(in: Capsule())
-                // On the pill itself, so its frame is the pill's.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Hold Play/Pause for options")
-                .accessibilityIdentifier("reader.hud.hint")
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 24)
-                .padding(.trailing, 60)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.horizontal, 60)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
         }
         .transition(.opacity)
@@ -875,6 +884,7 @@ struct ReaderClock: View {
             TimelineView(.everyMinute) { context in
                 Text(context.date, format: .dateTime.hour().minute())
                     .font(AppFont.numbers(.callout))
+                    .frame(maxHeight: .infinity)
                     .padding(.horizontal, 22)
                     .padding(.vertical, 12)
                     .infoPlate(in: Capsule())
@@ -882,9 +892,6 @@ struct ReaderClock: View {
                     .accessibilityValue(context.date.formatted(.dateTime.hour().minute()))
                     .accessibilityIdentifier("reader.hud.clock")
             }
-            .padding(.bottom, 24)
-            .padding(.leading, 60)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
     }
 }
@@ -908,12 +915,10 @@ private struct ReaderBookmarkRibbonLayer: View {
 private struct ReaderAnnotationsToggleLayer: View {
     let session: ReaderSession
     let annotations: ReaderAnnotations
-    /// The chapter progress bar is showing: the button keeps above it.
-    var clearsProgressStrip = false
 
     var body: some View {
         if !session.isMenuPresented, annotations.hasAnyInk(on: session.visiblePages) {
-            ReaderAnnotationsToggle(annotations: annotations, clearsProgressStrip: clearsProgressStrip)
+            ReaderAnnotationsToggle(annotations: annotations)
                 .transition(.opacity)
         }
     }
@@ -938,26 +943,40 @@ struct ReaderChangeWatcher<Value: Equatable>: View {
 
 /// A ribbon in the corner while a bookmarked page is on screen, and the
 /// "Bookmarked" notice after toggling one.
+/// The book reader shows it too (`BookReaderView`, Apple TV).
 struct ReaderBookmarkOverlay: View {
-    let session: ReaderSession
+    /// Read here, not by the caller, so only this view redraws.
+    let isBookmarked: () -> Bool
+    let notice: () -> ReaderNotice?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(session: ReaderSession) {
+        isBookmarked = { session.isShowingBookmarkedPage && !session.isMenuPresented }
+        notice = { session.notice }
+    }
+
+    init(isBookmarked: @escaping () -> Bool, notice: @escaping () -> ReaderNotice?) {
+        self.isBookmarked = isBookmarked
+        self.notice = notice
+    }
 
     var body: some View {
         ZStack {
             // iPhone/iPad: `ReaderBookmarkRibbon`, inside the safe area.
-            if Platform.isTV, session.isShowingBookmarkedPage, !session.isMenuPresented {
+            if Platform.isTV, isBookmarked() {
                 Image(panelName: "bookmark.fill")
                     .font(.system(size: 44))
                     .foregroundStyle(.red)
                     .shadow(radius: 4)
                     .padding(.top, 30)
-                    .padding(.trailing, 60)
+                    // On the TV-safe edge, in both readers.
+                    .padding(.trailing, Layout.safeSide)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .accessibilityIdentifier("reader.bookmarked")
                     .accessibilityLabel("Bookmarked page")
             }
             // iPhone/iPad: `ReaderNoticeBanner`, placed against the bars.
-            if Platform.isTV, let notice = session.notice {
+            if Platform.isTV, let notice = notice() {
                 Label(notice.text, panelImage: notice.systemImage)
                     .font(AppFont.ui(.callout))
                     .padding(.horizontal, 28)

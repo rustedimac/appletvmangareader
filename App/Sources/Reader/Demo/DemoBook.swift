@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import MangaCore
 
@@ -13,6 +14,19 @@ import MangaCore
 /// Aozora Bunko), with no declared language, for the fonts-per-language
 /// checks (the reader tells it's Japanese from the text). It declares
 /// right-to-left pages, for Book Direction's Automatic.
+///
+/// `-readerBookNarration` swaps the third section for the opening of
+/// Herman Melville's "Moby-Dick" (1851, public domain) with recorded
+/// narration timed word by word and sentence by sentence, as in the W3C
+/// test book `mol-timing-synchronization`, and an audio player on the page.
+/// The recording is code-made silence (a test pattern).
+///
+/// `-readerBookVertical` (with `-readerBookJapanese`) sets the same opening
+/// vertically, as a Japanese EPUB does: the page's style says
+/// `writing-mode: vertical-rl`, the text keeps Aozora Bunko's ruby readings,
+/// and Aozora's colophon line has its two-digit numbers set upright
+/// (`text-combine-upright`, tate-chu-yoko). Like a Kavita book it declares
+/// no page direction: Book Writing's Automatic finds the vertical style.
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -57,6 +71,25 @@ struct DemoBookServer: MangaServer, BookProviding {
 
     static var japanese: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookJapanese") }
 
+    static var vertical: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookVertical") }
+
+    /// The opening paragraphs as on Aozora Bunko (card 789), with its ruby,
+    /// and the first lines of its colophon.
+    static let verticalSection = """
+    <div class="body"><h1 id="ch1">一</h1>
+    <p><ruby>吾輩<rp>（</rp><rt>わがはい</rt><rp>）</rp></ruby>は猫である。名前はまだ無い。</p>
+    <p>どこで生れたかとんと<ruby>見当<rp>（</rp><rt>けんとう</rt><rp>）</rp></ruby>がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。吾輩はここで始めて人間というものを見た。しかもあとで聞くとそれは書生という人間中で一番<ruby>獰悪<rp>（</rp><rt>どうあく</rt><rp>）</rp></ruby>な種族であったそうだ。この書生というのは時々我々を<ruby>捕<rp>（</rp><rt>つかま</rt><rp>）</rp></ruby>えて<ruby>煮<rp>（</rp><rt>に</rt><rp>）</rp></ruby>て食うという話である。しかしその当時は何という考もなかったから別段恐しいとも思わなかった。ただ彼の<ruby>掌<rp>（</rp><rt>てのひら</rt><rp>）</rp></ruby>に載せられてスーと持ち上げられた時何だかフワフワした感じがあったばかりである。掌の上で少し落ちついて書生の顔を見たのがいわゆる人間というものの<ruby>見始<rp>（</rp><rt>みはじめ</rt><rp>）</rp></ruby>であろう。この時妙なものだと思った感じが今でも残っている。第一毛をもって装飾されべきはずの顔がつるつるしてまるで<ruby>薬缶<rp>（</rp><rt>やかん</rt><rp>）</rp></ruby>だ。その<ruby>後<rp>（</rp><rt>ご</rt><rp>）</rp></ruby>猫にもだいぶ<ruby>逢<rp>（</rp><rt>あ</rt><rp>）</rp></ruby>ったがこんな<ruby>片輪<rp>（</rp><rt>かたわ</rt><rp>）</rp></ruby>には一度も<ruby>出会<rp>（</rp><rt>でく</rt><rp>）</rp></ruby>わした事がない。のみならず顔の真中があまりに突起している。そうしてその穴の中から時々ぷうぷうと<ruby>煙<rp>（</rp><rt>けむり</rt><rp>）</rp></ruby>を吹く。どうも<ruby>咽<rp>（</rp><rt>む</rt><rp>）</rp></ruby>せぽくて実に弱った。これが人間の飲む<ruby>煙草<rp>（</rp><rt>たばこ</rt><rp>）</rp></ruby>というものである事はようやくこの頃知った。</p>
+    <p>この書生の掌の<ruby>裏<rp>（</rp><rt>うち</rt><rp>）</rp></ruby>でしばらくはよい心持に坐っておったが、しばらくすると非常な速力で運転し始めた。書生が動くのか自分だけが動くのか分らないが<ruby>無暗<rp>（</rp><rt>むやみ</rt><rp>）</rp></ruby>に眼が廻る。胸が悪くなる。<ruby>到底<rp>（</rp><rt>とうてい</rt><rp>）</rp></ruby>助からないと思っていると、どさりと音がして眼から火が出た。それまでは記憶しているがあとは何の事やらいくら考え出そうとしても分らない。</p>
+    <p>ふと気が付いて見ると書生はいない。たくさんおった兄弟が一<ruby>疋<rp>（</rp><rt>ぴき</rt><rp>）</rp></ruby>も見えぬ。<ruby>肝心<rp>（</rp><rt>かんじん</rt><rp>）</rp></ruby>の母親さえ姿を隠してしまった。その上<ruby>今<rp>（</rp><rt>いま</rt><rp>）</rp></ruby>までの所とは違って<ruby>無暗<rp>（</rp><rt>むやみ</rt><rp>）</rp></ruby>に明るい。眼を明いていられぬくらいだ。はてな何でも<ruby>容子<rp>（</rp><rt>ようす</rt><rp>）</rp></ruby>がおかしいと、のそのそ<ruby>這<rp>（</rp><rt>は</rt><rp>）</rp></ruby>い出して見ると非常に痛い。吾輩は<ruby>藁<rp>（</rp><rt>わら</rt><rp>）</rp></ruby>の上から急に笹原の中へ棄てられたのである。</p>
+    <p class="colophon">底本：「夏目漱石全集1」ちくま文庫、筑摩書房<br/>1987（昭和<span class="tcy">62</span>）年9月<span class="tcy">29</span>日第1刷発行</p>
+    </div>
+    """
+
+    static let verticalStyle = """
+    <style>html { writing-mode: vertical-rl; -epub-writing-mode: vertical-rl; }
+    .tcy { text-combine-upright: all; -webkit-text-combine: horizontal; -epub-text-combine: horizontal; }</style>
+    """
+
     static let japaneseSection = """
     <div class="body"><h1 id="ch1">一</h1>
     <p>吾輩は猫である。名前はまだ無い。</p>
@@ -94,8 +127,40 @@ struct DemoBookServer: MangaServer, BookProviding {
             BookTOCEntry(title: "The Pool of Tears", section: 1, anchor: "ch2",
                          children: [BookTOCEntry(title: "Nine Feet High", section: 1, anchor: "tears")]),
             BookTOCEntry(title: "A Caucus-Race", section: 2, anchor: "ch3"),
-        ], pageProgression: Self.japanese ? .rightToLeft : nil)
+        ], pageProgression: Self.japanese && !Self.vertical ? .rightToLeft : nil)
     }
+
+    static var hasNarration: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookNarration") }
+
+    static let narrationSection = """
+    <div class="body"><h1 id="ch3">Loomings</h1>
+    <p><span id="w1">Call</span> <span id="w2">me</span> <span id="w3">Ishmael.</span> <span id="s2">Some years ago&mdash;never mind how long precisely&mdash;having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world.</span> <span id="s3">It is a way I have of driving off the spleen and regulating the circulation.</span></p>
+    <p><audio controls="controls" src="demo-narration.caf" title="Loomings">Audio</audio></p>
+    </div>
+    """
+
+    static let narrationSMIL = """
+    <smil xmlns="http://www.w3.org/ns/SMIL" version="3.0"><body><seq>
+    <par><text src="demo.xhtml#w1"/><audio src="demo-narration.caf" clipBegin="0s" clipEnd="0.4s"/></par>
+    <par><text src="demo.xhtml#w2"/><audio src="demo-narration.caf" clipBegin="0.4s" clipEnd="0.8s"/></par>
+    <par><text src="demo.xhtml#w3"/><audio src="demo-narration.caf" clipBegin="0.8s" clipEnd="1.4s"/></par>
+    <par><text src="demo.xhtml#s2"/><audio src="demo-narration.caf" clipBegin="1.4s" clipEnd="4s"/></par>
+    <par><text src="demo.xhtml#s3"/><audio src="demo-narration.caf" clipBegin="4s" clipEnd="6s"/></par>
+    </seq></body></smil>
+    """
+
+    /// Six seconds of silence for the narration, written once.
+    static let narrationAudio: URL = {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("demo-narration.caf")
+        guard !FileManager.default.fileExists(atPath: url.path),
+              let format = AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8000 * 6),
+              let file = try? AVAudioFile(forWriting: url, settings: format.settings) else { return url }
+        buffer.frameLength = buffer.frameCapacity
+        if let samples = buffer.floatChannelData?[0] { samples.initialize(repeating: 0, count: Int(buffer.frameLength)) }
+        try? file.write(from: buffer)
+        return url
+    }()
 
     static var isLong: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookLong") }
 
@@ -114,6 +179,10 @@ struct DemoBookServer: MangaServer, BookProviding {
     /// Section `index`'s HTML; with `-readerBookLong` the first section's
     /// paragraphs come 30 times (about 200,000 characters).
     static func html(_ index: Int) -> String {
+        if index == 2, hasNarration {
+            _ = narrationAudio
+            return narrationSection
+        }
         if index == 0, hasNotes {
             return notesOpening + sections[0] + noteBody
         }
@@ -138,8 +207,8 @@ struct DemoBookServer: MangaServer, BookProviding {
         }
         let html = """
         <!DOCTYPE html>
-        <html><head><meta charset="utf-8"/><title>Alice</title></head><body>
-        \(Self.japanese ? Self.japaneseSection : Self.html(index))
+        <html><head><meta charset="utf-8"/><title>Alice</title>\(Self.vertical ? Self.verticalStyle : "")</head><body>
+        \(Self.vertical ? Self.verticalSection : Self.japanese ? Self.japaneseSection : Self.html(index))
         \(pictures)</body></html>
         """
         return BookDocument(section: index, source: .html(html, base: folder))
@@ -150,6 +219,10 @@ struct DemoBookServer: MangaServer, BookProviding {
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
         if Self.japanese { return HTMLBookParser().parse(Self.japaneseSection, section: index) }
         var section = HTMLBookParser().parse(Self.html(index), section: index)
+        if index == 2, Self.hasNarration {
+            let base = FileManager.default.temporaryDirectory.appendingPathComponent("demo.smil")
+            section.narration = MediaOverlay(smil: Data(Self.narrationSMIL.utf8), base: base)
+        }
         // `-readerBookImages`: code-drawn plates for the Images gallery.
         section.blocks.append(contentsOf: DemoBookPlates.blocks(forSection: index))
         return section

@@ -148,7 +148,11 @@
         "seriesWordsPerMinute": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": 450
         },
-        "timesWordLength": false
+        "timesWordLength": false,
+        "writing": "automatic",
+        "seriesWritings": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "vertical"
+        }
       },
       "bookmarks": [
         {

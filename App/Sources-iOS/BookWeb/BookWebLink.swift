@@ -17,6 +17,8 @@ struct BookWebLink: Hashable {
     var noteText: String
     /// The link's words, for VoiceOver.
     var label: String
+    /// Its place among the page's pictures, links and text (VoiceOver).
+    var order = 0
 
     init?(_ info: [String: Any]) {
         func number(_ box: [String: Any], _ key: String) -> CGFloat {
@@ -33,6 +35,7 @@ struct BookWebLink: Hashable {
         isNote = (info["note"] as? NSNumber)?.boolValue ?? false
         noteText = info["noteText"] as? String ?? ""
         label = info["label"] as? String ?? ""
+        order = (info["order"] as? NSNumber)?.intValue ?? 0
     }
 
     /// Fingers are wider than a superscript "1": each box grows a little.

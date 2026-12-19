@@ -222,7 +222,7 @@ public enum ReaderMenuOptions {
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
-        items += [.directionCue, .progressStrip]
+        items.append(.directionCue)
         // Apple TV page timer: its border sits under the timer's speed,
         // after the rows above (they keep their places).
         if settings.mode == .paged { items.append(.pageTimerBorder) }

@@ -97,6 +97,49 @@ public enum ReadAloudText {
         return length > 0 ? Double(sentence.start) / Double(length) : 0
     }
 
+    /// Each block's text as Read Aloud speaks it, by block index; nil for
+    /// pictures, rules, audio and video.
+    public static func spokenBlocks(_ blocks: [BookBlock]) -> [String?] {
+        blocks.map { block in
+            switch block {
+            case .image, .rule, .media: return nil
+            default: return block.plainText
+            }
+        }
+    }
+
+    /// Recorded narration as Read Aloud's sentences: each clip with the
+    /// text of the element it reads, placed in the section's compact text
+    /// (as `sentences(in:split:)` builds it from `spokenBlocks`). A clip
+    /// whose element isn't in the section's text gets empty text (it still
+    /// plays; nothing is marked).
+    public static func narration(_ overlay: MediaOverlay, in section: BookSection)
+        -> [(sentence: ReadAloudSentence, clip: MediaOverlay.Clip)] {
+        let spoken = spokenBlocks(section.blocks)
+        var starts: [Int] = []
+        var length = 0
+        for text in spoken {
+            starts.append(length)
+            length += compact(text ?? "").utf16.count
+        }
+        var last = 0
+        return overlay.clips.map { clip in
+            guard let id = clip.textAnchor, let anchor = section.anchors[id], spoken.indices.contains(anchor.block)
+            else { return (ReadAloudSentence(text: "", start: last), clip) }
+            var pieces: [String] = []
+            for b in anchor.block...min(max(anchor.lastBlock, anchor.block), spoken.count - 1) {
+                let text = (spoken[b] ?? "") as NSString
+                let from = b == anchor.block ? min(anchor.offset, text.length) : 0
+                let to = b == anchor.block ? anchor.length.map { min(from + $0, text.length) } ?? text.length : text.length
+                pieces.append(text.substring(with: NSRange(location: from, length: to - from)))
+            }
+            let first = (spoken[anchor.block] ?? "") as NSString
+            last = starts[anchor.block] + compact(first.substring(to: min(anchor.offset, first.length))).utf16.count
+            let text = pieces.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+            return (ReadAloudSentence(text: text, start: last), clip)
+        }
+    }
+
     private static func find(_ needle: String, in text: String, from: Int) -> Int? {
         let haystack = text as NSString
         guard !needle.isEmpty, from < haystack.length else { return nil }
