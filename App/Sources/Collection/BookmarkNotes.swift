@@ -45,13 +45,33 @@ enum BookmarkNotes {
 }
 
 #if !os(tvOS)
-/// Adds or edits a bookmark's note. What's typed applies as it's typed
-/// (after a short pause, and again when the sheet closes), so there is no
-/// Save button.
+/// Adds or edits a bookmark's note (`NoteEditor`).
 struct BookmarkNoteEditor: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     let bookmark: Bookmark
+
+    var body: some View {
+        NoteEditor(isNew: bookmark.note.isEmpty, header: bookmark.series.title,
+                   footer: "\(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle) · \(bookmark.pageLabel). Notes stay in this app; they're searchable in Bookmarks.",
+                   identifier: "bookmarkNote",
+                   current: { model.bookmark(id: bookmark.id)?.note ?? bookmark.note },
+                   write: { model.setBookmarkNote($0, for: bookmark) })
+    }
+}
+
+/// Adds or edits a note (a bookmark's, a saved word's). What's typed
+/// applies as it's typed (after a short pause, and again when the sheet
+/// closes), so there is no Save button. At most `TextLimit.bookmarkNote`.
+struct NoteEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    let isNew: Bool
+    let header: String
+    let footer: String
+    /// Prefix of the field's and Close's accessibility identifiers.
+    let identifier: String
+    /// The note as saved now.
+    let current: () -> String
+    let write: (String) -> Void
     @State private var text = ""
     @State private var loaded = false
     @State private var pendingWrite: Task<Void, Never>?
@@ -63,15 +83,15 @@ struct BookmarkNoteEditor: View {
                     TextField("Add a note", text: $text, axis: .vertical)
                         .lineLimit(3...8) // full-text: editable field, scrolls
                         .font(SettingsFieldFont.text)
-                        .characterLimit(.bookmarkNote, text: $text, identifier: "bookmarkNote.field")
-                        .accessibilityIdentifier("bookmarkNote.field")
+                        .characterLimit(.bookmarkNote, text: $text, identifier: "\(identifier).field")
+                        .accessibilityIdentifier("\(identifier).field")
                 } header: {
-                    SettingsHeader(bookmark.series.title)
+                    SettingsHeader(header)
                 } footer: {
-                    SettingsFooter("\(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle) · \(bookmark.pageLabel). Notes stay in this app; they're searchable in Bookmarks.")
+                    SettingsFooter(footer)
                 }
             }
-            .settingsPage(bookmark.note.isEmpty ? "Add Note" : "Edit Note", systemImage: "note.text")
+            .settingsPage(isNew ? "Add Note" : "Edit Note", systemImage: "note.text")
             #if os(iOS)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -80,10 +100,36 @@ struct BookmarkNoteEditor: View {
                     } label: {
                         Label("Close", panelImage: "xmark")
                     }
-                    .accessibilityIdentifier("bookmarkNote.close")
+                    .accessibilityIdentifier("\(identifier).close")
                 }
             }
             #endif
+        }
+        .onChange(of: text) { _, _ in
+            guard loaded else { return }
+            pendingWrite?.cancel()
+            pendingWrite = Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { return }
+                save()
+            }
+        }
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            text = current()
+        }
+        .onDisappear {
+            pendingWrite?.cancel()
+            save()
+        }
+    }
+
+    private func save() {
+        if text != current() { write(text) }
+    }
+}
+#endif
         }
         .onChange(of: text) { _, _ in
             guard loaded else { return }

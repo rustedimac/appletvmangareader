@@ -17,10 +17,14 @@ iPhone and iPad (Look Up isn't on Apple TV).
 - **Collection > Word List** lists everything, newest first:
   - **All / Words / Phrases** chips under the search box.
   - Search matches the word, its reading (hiragana and katakana find each
-    other), meanings, a phrase's text and translation, series and chapter.
+    other), meanings, a phrase's text and translation, the note, series and
+    chapter.
     Spaces and punctuation don't matter.
   - A row shows the word and reading, the first meaning (a phrase's
-    translation), then "Series · Chapter · p. 8 · seen 4 times".
+    translation), then "Series · Chapter · p. 8 · seen 4 times", then the
+    note (two lines). A word saved with a pitch accent shows its reading
+    with the pitch lines, as on the Look Up card, without the pattern's
+    name.
   - Tapping a row opens it in Look Up (`WordLookupSheet`, a slide-up
     sheet): a word's dictionary card inside the sentence it was last saved
     from, with that sentence's other words, Speak, Translate Sentence and
@@ -29,8 +33,11 @@ iPhone and iPad (Look Up isn't on Apple TV).
     dictionary update) shows on its own. Save there keeps the entry's page.
     **Open Page · p. 8** at the bottom of the sheet opens the page it was
     last saved from, the way a bookmark opens.
-  - The ⋯ menu (and holding the row) offers Open Page, Speak, Copy, Go to
-    Series and Remove.
+  - The ⋯ menu (and holding the row) offers Open Page, Speak, Copy, Add Note
+    (Edit Note once there is one), Go to Series and Remove. The note editor
+    is the bookmarks' (`NoteEditor`): a sheet that applies as you type, no
+    Save, at most 500 characters with a counter near the end; whitespace
+    alone clears it. A note doesn't move the entry in the list.
 
 ## What an entry keeps
 
@@ -38,7 +45,9 @@ iPhone and iPad (Look Up isn't on Apple TV).
 
 - `kind` (word or phrase), `language` ("ja"), `text`, `reading`, `entryID`
   (the JMdict entry), the meanings as shown when saved and their language,
-  part of speech, JLPT level, common flag, a phrase's `translation`.
+  part of speech, JLPT level, common flag, a word's `pitch` (the card's
+  first accent), a phrase's `translation`, and the person's `note`.
+  Entries saved before pitch was kept have none until saved again.
 - `appearances`: the pages it was saved from, newest first. Each holds what a
   bookmark holds (series, chapter, volume, chapter title and number, page)
   plus the bubble's text (a word's example sentence) and its box on the page.

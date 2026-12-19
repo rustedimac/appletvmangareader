@@ -46,6 +46,11 @@ final class WordListModel {
         persist()
     }
 
+    func setNote(_ note: String, for id: String) {
+        list.setNote(note, for: id)
+        persist()
+    }
+
     /// Undo for Remove.
     func restore(_ entry: WordListEntry) {
         list.restore(entry)

@@ -157,4 +157,17 @@ final class WordListTests: XCTestCase {
         XCTAssertTrue(local.entries.flatMap(\.appearances).allSatisfy { $0.series.ref.serverID == renamed })
         XCTAssertTrue(MangaBackup.summary(SyncApplyEffects(), savedWords: 2).contains("2 Word List entries"))
     }
+
+    func testNotesAreSearchableAndKeepTheEntrysPlace() {
+        var list = WordList()
+        list.save(nayamu(), at: seen(series("1"), page: 1, at: 10))
+        list.save(.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20)), at: seen(series("1"), page: 2, at: 20))
+        list.setNote("Kansai ending", for: nayamu().id)
+        XCTAssertEqual(list.entries.map(\.kind), [.phrase, .word], "a note doesn't move the entry")
+        XCTAssertEqual(list.filtered(nil, query: "kansai").map(\.id), [nayamu().id])
+        list.setNote(String(repeating: "あ", count: 600), for: nayamu().id)
+        XCTAssertEqual(list.entry(nayamu().id)?.note?.count, TextLimit.bookmarkNote.max)
+        list.setNote("  \n", for: nayamu().id)
+        XCTAssertNil(list.entry(nayamu().id)?.note)
+    }
 }

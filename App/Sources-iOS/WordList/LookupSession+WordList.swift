@@ -26,7 +26,8 @@ extension LookupSession {
         return .word(entryID: match.entry.id, text: card.word, reading: card.reading,
                      meanings: card.senses.map { $0.glosses.joined(separator: "; ") },
                      meaningLanguage: inTarget ? (code ?? "eng") : "eng",
-                     partsOfSpeech: card.senses.first?.partsOfSpeech ?? [], jlpt: card.jlpt, isCommon: card.isCommon)
+                     partsOfSpeech: card.senses.first?.partsOfSpeech ?? [], jlpt: card.jlpt, isCommon: card.isCommon,
+                     pitch: card.pitch.first)
     }
 
     /// The selected bubble as a phrase, with its translation when shown.

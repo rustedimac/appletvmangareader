@@ -4,8 +4,8 @@ import MangaCore
 /// Collection > Word List (단어장, docs/WORD_LIST.md): words and phrases
 /// saved from Look Up, newest first. All / Words / Phrases chips and a
 /// search box narrow it; a row opens its dictionary card in Look Up
-/// (`WordLookupSheet`), and its ⋯ menu offers Open Page, Speak, Copy, Go
-/// to Series and Remove.
+/// (`WordLookupSheet`), and its ⋯ menu offers Open Page, Speak, Copy, Add
+/// Note, Go to Series and Remove.
 /// Lives inside `CollectionView`'s scroll view and navigation stack.
 struct WordListSection: View {
     @Environment(AppModel.self) private var model
@@ -19,6 +19,8 @@ struct WordListSection: View {
     /// The entry whose dictionary card is showing.
     @State private var lookingUp: WordListEntry?
     @State private var openAfterLookUp: WordListEntry?
+    /// The entry whose note is being edited.
+    @State private var noting: WordListEntry?
     /// Speaks entries with the Look Up voice; its speaker fills while talking.
     @State private var speaker: LookupSession?
     #if os(iOS)
@@ -75,6 +77,14 @@ struct WordListSection: View {
                 lookingUp = nil
             })
             .slideUpSheet()
+        }
+        .sheet(item: $noting) { entry in
+            NoteEditor(isNew: entry.note == nil, header: entry.text,
+                       footer: "Notes stay in this app; they're searchable in Word List.",
+                       identifier: "wordNote",
+                       current: { words.entry(entry.id)?.note ?? "" },
+                       write: { words.setNote($0, for: entry.id) })
+                .outsideTabMenu()
         }
         .onDisappear { speaker?.stopSpeaking() }
     }
@@ -154,6 +164,11 @@ struct WordListSection: View {
         } label: {
             Label("Copy", panelImage: "doc.on.doc")
         }
+        Button {
+            noting = entry
+        } label: {
+            Label(entry.note == nil ? "Add Note" : "Edit Note", panelImage: entry.note == nil ? "square.and.pencil" : "note.text")
+        }
         if let series = entry.latest?.series {
             Button {
                 path.append(series)
@@ -216,7 +231,11 @@ struct WordListRow: View {
                     Text(entry.text)
                         .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold) : AppFont.ui(.body))
                         .lineLimit(entry.kind == .word ? 1 : 3) // full-text: long-press menu
-                    if let reading = entry.reading {
+                    if let pitch = entry.pitch {
+                        // The reading with its pitch lines, as on the Look Up card.
+                        PitchAccentView(pitch: pitch, showsName: false)
+                            .foregroundStyle(.secondary)
+                    } else if let reading = entry.reading {
                         Text(reading)
                             .font(AppFont.ui(.subheadline))
                             .foregroundStyle(.secondary)
@@ -235,6 +254,7 @@ struct WordListRow: View {
                         .foregroundStyle(.tertiary)
                         .lineLimit(1) // full-text: long-press menu
                 }
+                BookmarkNoteLine(note: entry.note ?? "")
             }
             .layoutPriority(1)
             Spacer(minLength: 0)
@@ -246,7 +266,7 @@ struct WordListRow: View {
 
     /// Every line the row shows, whole, for its long-press menu.
     var fullTextLines: [String?] {
-        [[entry.text, entry.reading].compactMap { $0 }.joined(separator: " "), entry.summary, source]
+        [[entry.text, entry.reading].compactMap { $0 }.joined(separator: " "), entry.summary, source, entry.note]
     }
 
     /// "Series · Chapter 3 · p. 8 · seen 4 times".

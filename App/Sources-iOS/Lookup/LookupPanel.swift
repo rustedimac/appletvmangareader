@@ -705,6 +705,8 @@ struct LookupCardView: View {
 /// The reading with a line over the high morae: the Tokyo pitch pattern.
 struct PitchAccentView: View {
     let pitch: LookupCard.Pitch
+    /// The pattern's name (平板, 頭高…) after the reading; Word List rows leave it out.
+    var showsName = true
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
@@ -724,9 +726,11 @@ struct PitchAccentView: View {
                         }
                 }
             }
-            Text(pitch.name)
-                .font(AppFont.ui(.caption))
-                .foregroundStyle(.secondary)
+            if showsName {
+                Text(pitch.name)
+                    .font(AppFont.ui(.caption))
+                    .foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Pitch accent \(pitch.name)")

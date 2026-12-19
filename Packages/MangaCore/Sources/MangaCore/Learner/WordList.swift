@@ -61,6 +61,14 @@ public struct WordList: Codable, Hashable, Sendable {
         }
     }
 
+    /// Sets an entry's note. Whitespace alone clears it; otherwise it's kept
+    /// as typed, up to `TextLimit.bookmarkNote`. The entry keeps its place.
+    public mutating func setNote(_ note: String, for id: String) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        let blank = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        entries[index].note = blank ? nil : String(note.prefix(TextLimit.bookmarkNote.max))
+    }
+
     /// A backup's entries merged in: ones not here are added, and one saved
     /// in both keeps the copy changed last. Nothing is removed. Returns how
     /// many entries changed.
@@ -94,7 +102,7 @@ public struct WordList: Codable, Hashable, Sendable {
     }
 
     /// The list narrowed to a kind and a search (word, reading in either
-    /// kana, meanings, phrase text, translation, series and chapter).
+    /// kana, meanings, phrase text, translation, note, series and chapter).
     public func filtered(_ kind: WordListEntry.Kind?, query: String) -> [WordListEntry] {
         let q = WordListEntry.searchKey(query)
         return entries.filter { e in
@@ -131,6 +139,10 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var partsOfSpeech: [String]
     public var jlpt: Int?
     public var isCommon: Bool
+    /// A word's pitch accent, as the Look Up card showed it.
+    public var pitch: LookupCard.Pitch?
+    /// The person's own note (searchable).
+    public var note: String?
     /// A phrase's translation, when Translate Sentence was used before saving.
     public var translation: String?
     /// The pages it was seen on, newest first, at most `maxAppearances`.
@@ -145,8 +157,9 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public init(id: String, kind: Kind, language: String, text: String, reading: String? = nil, entryID: Int? = nil,
                 meanings: [String] = [], meaningLanguage: String = "eng", partsOfSpeech: [String] = [],
-                jlpt: Int? = nil, isCommon: Bool = false, translation: String? = nil,
-                appearances: [WordAppearance] = [], timesSeen: Int = 0, createdAt: Date = Date(), updatedAt: Date? = nil) {
+                jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil, note: String? = nil,
+                translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
+                createdAt: Date = Date(), updatedAt: Date? = nil) {
         self.id = id
         self.kind = kind
         self.language = language
@@ -158,6 +171,8 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         self.partsOfSpeech = partsOfSpeech
         self.jlpt = jlpt
         self.isCommon = isCommon
+        self.pitch = pitch
+        self.note = note
         self.translation = translation
         self.appearances = appearances
         self.timesSeen = timesSeen
@@ -180,11 +195,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public static func word(language: String = "ja", entryID: Int?, text: String, reading: String?,
                             meanings: [String], meaningLanguage: String, partsOfSpeech: [String] = [],
-                            jlpt: Int? = nil, isCommon: Bool = false, now: Date = Date()) -> WordListEntry {
+                            jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
+                            now: Date = Date()) -> WordListEntry {
         WordListEntry(id: wordID(language: language, entryID: entryID, text: text, reading: reading), kind: .word,
                       language: language, text: text, reading: reading, entryID: entryID, meanings: meanings,
                       meaningLanguage: meaningLanguage, partsOfSpeech: partsOfSpeech, jlpt: jlpt,
-                      isCommon: isCommon, createdAt: now)
+                      isCommon: isCommon, pitch: pitch, createdAt: now)
     }
 
     public static func phrase(language: String = "ja", text: String, translation: String? = nil,
@@ -217,6 +233,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         if !newer.partsOfSpeech.isEmpty { partsOfSpeech = newer.partsOfSpeech }
         jlpt = newer.jlpt ?? jlpt
         isCommon = newer.isCommon || isCommon
+        pitch = newer.pitch ?? pitch
         if let t = newer.translation, !t.isEmpty { translation = t }
     }
 
@@ -238,7 +255,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     }
 
     func matches(_ key: String) -> Bool {
-        var fields = [text, reading ?? "", translation ?? ""] + meanings
+        var fields = [text, reading ?? "", translation ?? "", note ?? ""] + meanings
         for a in appearances { fields += [a.series.title, a.chapterTitle] }
         return fields.contains { Self.searchKey($0).contains(key) }
     }
