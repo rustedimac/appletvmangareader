@@ -243,28 +243,31 @@ struct BookReaderView: View {
                 WordByWordView(player: player)
                     .transition(.opacity)
             }
-            if let session, let note = session.note {
+            if let session, session.note != nil {
                 // A tap anywhere else closes the note.
                 Color.clear
                     .contentShape(Rectangle())
                     .ignoresSafeArea()
                     .onTapGesture { session.note = nil }
                     .accessibilityHidden(true)
-                BookNoteCard(session: session, note: note)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            if let session, let highlight = session.openHighlight {
+            if let session {
+                ReaderPanelSlot(panel: session.note.map { AnyView(BookNoteCard(session: session, note: $0)) })
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            if let session, session.openHighlight != nil {
                 // A tap anywhere else closes the card (the note is kept).
                 Color.clear
                     .contentShape(Rectangle())
                     .ignoresSafeArea()
                     .onTapGesture { session.openHighlightID = nil }
                     .accessibilityHidden(true)
-                BookHighlightCard(session: session, highlight: highlight)
-                    .id(highlight.id)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            if let session {
+                ReaderPanelSlot(panel: session.openHighlight.map {
+                    AnyView(BookHighlightCard(session: session, highlight: $0).id($0.id))
+                })
+                .frame(maxHeight: .infinity, alignment: .bottom)
             }
             // The brightness level while a finger slides on a side edge.
             ReaderBrightnessIndicator()
