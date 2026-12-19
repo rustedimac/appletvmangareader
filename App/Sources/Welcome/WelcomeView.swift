@@ -42,6 +42,19 @@ struct WelcomeView: View {
                 Section {
                     explanation
                 }
+                // Start Reading comes before the collections, so it takes
+                // the first focus and a first Select never turns a
+                // collection off (ergonomics audit, 2026-12-04). A Form
+                // won't move focus to a row below the screen's edge.
+                Section {
+                    Button {
+                        model.finishWelcome(collections: selection, allCollections: Set(choices.map(\.id)))
+                    } label: {
+                        Label("Start Reading", panelImage: "book")
+                    }
+                    .disabled(selection.isEmpty)
+                    .accessibilityIdentifier("welcome.start")
+                }
                 Section {
                     ForEach(choices) { choice in
                         row(choice)
@@ -52,16 +65,6 @@ struct WelcomeView: View {
                     SettingsFooter(selection.isEmpty
                          ? "Pick at least one collection, or add your own server below."
                          : "Change these any time in Settings → Free Library.")
-                }
-
-                Section {
-                    Button {
-                        model.finishWelcome(collections: selection, allCollections: Set(choices.map(\.id)))
-                    } label: {
-                        Label("Start Reading", panelImage: "book")
-                    }
-                    .disabled(selection.isEmpty)
-                    .accessibilityIdentifier("welcome.start")
                 }
 
                 Section(settingsHeader: "Other Ways to Start") {

@@ -133,6 +133,10 @@ public struct EPUBPackage: Hashable, Sendable {
             if section.language == nil, let lang = html["xml:lang"] ?? html["lang"], !lang.isEmpty { section.language = lang }
             if html["dir"]?.lowercased() == "rtl" { section.isRightToLeft = true }
         }
+        if var overlay = mediaOverlay(forSection: index) {
+            overlay.clips = overlay.clips.filter { Self.key($0.textURL) == Self.key(item.url) }
+            if !overlay.clips.isEmpty { section.narration = overlay }
+        }
         return section
     }
 

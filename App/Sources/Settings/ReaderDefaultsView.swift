@@ -162,10 +162,19 @@ struct ReaderDefaultsView: View {
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
                 bookDirectionRow
+                SettingsPicker("Word by Word Speed",
+                               selection: Binding(get: { model.bookSettings.wordsPerMinute },
+                                                  set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
+                               options: WordByWord.speeds, systemImage: "text.word.spacing") { "\($0) wpm" }
+                    .accessibilityIdentifier("readerDefaults.wordsPerMinute")
+                Toggle("Timing by Word Length",
+                       isOn: Binding(get: { model.bookSettings.timesWordLength },
+                                     set: { var s = model.bookSettings; s.timesWordLength = $0; model.setBookSettings(s) }))
+                    .accessibilityIdentifier("readerDefaults.timesWordLength")
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Series you change in the reader keep their own settings.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Word by Word shows a book one word at a time; with Timing by Word Length, long words stay up longer. Series you change in the reader keep their own settings.")
             }
 
             Section {

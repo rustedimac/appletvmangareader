@@ -658,7 +658,7 @@ extension View {
             self
             Spacer(minLength: 0)
             Image(panelName: "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(AppFont.ui(.caption, weight: .semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
@@ -743,7 +743,7 @@ extension View {
     /// sample chips on Settings > Word Chip Colors.
     func chipFace(selected isSelected: Bool = false, tentative isTentative: Bool = false, tint: Color? = nil) -> some View {
         self
-            .font(.callout.weight(isSelected ? .semibold : .regular))
+            .font(AppFont.ui(.callout, weight: isSelected ? .semibold : .regular))
             // full-text: a chip is one short word or filter name; a Look Up chip opens its word whole in the panel
             .lineLimit(1)
             .foregroundStyle(isSelected ? AppColor.onTintFill : Color.primary)

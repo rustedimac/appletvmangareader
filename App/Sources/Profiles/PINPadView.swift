@@ -144,7 +144,7 @@ struct PINPadView: View {
                     .foregroundStyle(.secondary)
             }
             Text(title)
-                .font(.title2.weight(.semibold))
+                .font(AppFont.ui(.title2, weight: .semibold))
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("pin.title")
             if let message {
@@ -193,7 +193,7 @@ struct PINPadView: View {
                 Button {
                     entry.deleteLast()
                 } label: {
-                    keyFace(metrics) { Image(panelName: "delete.left").font(.title2) }
+                    keyFace(metrics) { Image(panelName: "delete.left").font(AppFont.ui(.title2)) }
                 }
                 .pinKeyStyle()
                 .accessibilityIdentifier("pin.delete")
@@ -207,7 +207,7 @@ struct PINPadView: View {
         Button {
             press(digit)
         } label: {
-            keyFace(metrics) { Text("\(digit)").font(.title2.monospacedDigit()) }
+            keyFace(metrics) { Text("\(digit)").font(AppFont.numbers(.title2)) }
         }
         .pinKeyStyle()
         .accessibilityIdentifier("pin.key.\(digit)")

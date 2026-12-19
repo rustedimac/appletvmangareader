@@ -21,6 +21,17 @@ Settings > History and Stats > Clear History & Stats.
   the screen margin line that the posters and row cards below start on.
   Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad, then the direction and Shuffle, which switches to Random with a new seed that keeps the order until the next press, as on a list's page; the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
+- iPhone and iPad: the sections are pages side by side. A swipe left or
+  right on the content follows the finger to the next or previous section,
+  and the open tab switches as the page passes halfway; a tapped tab turns
+  the pages too. On iPhone the tabs stay put above the pages (they used to
+  scroll away with the content); each page scrolls on its own, on its own
+  background. No row or poster in a section reacts to a sideways drag, so
+  the swipe takes nothing away. Apple TV keeps one page and the tabs.
+- Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
+  Favorites from any section.
+- Favorites sort by Newly Updated, newest first, until the profile picks
+  another sort; Home's Favorites row follows the same sort.
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
   tests). Tests open a section with `-uiTestingTab favorites|lists|bookmarks`.
@@ -227,12 +238,13 @@ never saved, so guests leave no history or stats behind.
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
-    Read and above the calendar, up to four tiles, each absent (no tile,
+    Read and above the calendar, up to five tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
-    5 to 7 AM), Marathon (one sitting of 2 hours) and Binge Day (20
-    chapters in one day). Reached, a tile shows its number: the time, the
+    5 to 7 AM), Marathon (one sitting of 2 hours), Binge Day (20
+    chapters in one day) and, on Apple TV only, Couch Time (10 hours read
+    on this Apple TV, from the sittings it logged itself). Reached, a tile shows its number: the time, the
     longest sitting, the most chapters in a day. Nothing extra is saved:
     the tiles follow the log, so clearing reading time takes them away
     again.

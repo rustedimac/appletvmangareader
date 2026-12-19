@@ -40,6 +40,11 @@ final class BookFixedLayoutUITests: XCTestCase {
                        "\(element) never matched \(format)", file: file, line: line)
     }
 
+    /// A text block VoiceOver reads on screen (`BookAccessibilityPage`).
+    private func text(_ words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
     private func turnForward() {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     }
@@ -60,7 +65,8 @@ final class BookFixedLayoutUITests: XCTestCase {
         shot("fixed-cover")
         turnForward()
         wait(page, "value == '2.1'")
-        wait(page, "label CONTAINS 'Pool of Tears' AND label CONTAINS 'Caucus-Race'")
+        XCTAssertTrue(text("Pool of Tears").waitForExistence(slow: 8), "Page 2 isn't on screen")
+        XCTAssertTrue(text("Caucus-Race").waitForExistence(slow: 8), "Page 3 isn't beside it")
         shot("fixed-spread")
         turnForward()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 8) || page.exists == false,
@@ -73,8 +79,8 @@ final class BookFixedLayoutUITests: XCTestCase {
         shot("fixed-cover-dark")
         turnForward()
         wait(page, "value == '2.1'")
-        wait(page, "label CONTAINS 'Pool of Tears'")
-        XCTAssertFalse(page.label.contains("Caucus-Race"), "Portrait showed a spread")
+        XCTAssertTrue(text("Pool of Tears").waitForExistence(slow: 8), "Page 2 isn't on screen")
+        XCTAssertFalse(text("Caucus-Race").exists, "Portrait showed a spread")
         shot("fixed-page-dark")
         turnForward()
         wait(page, "value == '3.1'")

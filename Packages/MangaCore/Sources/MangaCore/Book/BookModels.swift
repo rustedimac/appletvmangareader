@@ -330,6 +330,9 @@ public struct BookSection: Hashable, Sendable {
     /// Spacing, indents and sizes the book's styles give each block, by
     /// block index. Blocks without an entry use the reader's defaults.
     public var blockStyles: [Int: BookBlockStyle] = [:]
+    /// The book's recorded narration for this section (EPUB 3 media
+    /// overlay), when it has one; Read Aloud plays it instead of speaking.
+    public var narration: MediaOverlay?
 
     public init(index: Int, blocks: [BookBlock]) {
         self.index = index

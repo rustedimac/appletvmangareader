@@ -149,8 +149,8 @@ struct HomeView: View {
     private var content: some View {
         if model.servers.isEmpty {
             BrowseMessage(title: "No servers yet",
-                          message: "Add a Kavita or Suwayomi server in Settings to start reading.",
-                          systemImage: "server.rack")
+                          message: "Add a Kavita, Komga, Suwayomi or OPDS server to start reading.",
+                          systemImage: "server.rack", offersAddServer: true)
         }
         #if os(iOS)
         // Offline: the downloaded series first, and what can't be reached.
@@ -184,7 +184,8 @@ struct HomeView: View {
         switch kind {
         case .favorites:
             // Only Visible favorites: the rest stay in the Favorites tab.
-            let favorites = model.favorites.map(\.series).filter { model.showsOnHome($0) }
+            // In the profile's Favorites sort, as in Collection.
+            let favorites = model.sortedFavorites.map(\.series).filter { model.showsOnHome($0) }
             if !favorites.isEmpty {
                 let row = HomeRowCap.shelf(favorites, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "favorites", showsServer: isMultiServer,

@@ -252,6 +252,22 @@ enum SavedFormats {
         // Adds a profile's `stats` (Pause Stats and Show Stats). Built on
         // the book-text-spacing fixture, so the newest covers everything.
         "appstate-v1-2026-12-15-stats-preferences",
+        // Adds `serverReadingStyle` to saved series summaries (the direction
+        // the server says a series reads in). Built on the stats-preferences
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-server-reading-style",
+        // Adds `wordsPerMinute`, `seriesWordsPerMinute` and
+        // `timesWordLength` to book settings (Word by Word). Built on the
+        // server-reading-style fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-word-by-word",
+        // Dim Pictures on Dark is off by default and saved as
+        // `dimsPicturesOnDark` (the old `dimsPictures` is ignored). Built on
+        // the word-by-word fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-book-dim-off",
+        // Adds a book bookmark (`bookOffset`, `excerpt`: a place in a book's
+        // text). Built on the book-dim-off fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-15-book-bookmarks",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -414,10 +430,15 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(progress.readChapterIDs, ["v1", "v2"])
 
         let data = try XCTUnwrap(s.profileData[me.uuidString])
-        XCTAssertEqual(data.bookmarks.map(\.page), [11])
-        XCTAssertEqual(data.bookmarks.first?.volumeID, "vol-3")
-        XCTAssertEqual(data.bookmarks.first?.needsUpload, true)
-        XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
+        let pageMarks = data.bookmarks.filter { $0.bookOffset == nil }
+        XCTAssertEqual(pageMarks.map(\.page), [11])
+        XCTAssertEqual(pageMarks.first?.volumeID, "vol-3")
+        XCTAssertEqual(pageMarks.first?.needsUpload, true)
+        XCTAssertEqual(pageMarks.first?.note, "Reread the harbor chase\nbefore the next volume")
+        let bookMark = try XCTUnwrap(data.bookmarks.first { $0.bookOffset != nil })
+        XCTAssertEqual(bookMark.page, 4)
+        XCTAssertEqual(bookMark.bookOffset, 1834)
+        XCTAssertFalse(bookMark.excerpt.isEmpty)
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .random, ascending: true, seed: 8675310))
@@ -621,6 +642,16 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.statsPreferences(profile: me), StatsPreferences(hidesSection: true))
     }
 
+    /// A saved Favorites sort stays after the default became Newly Updated
+    /// (2026-12-15); state that never saved one gets the new default.
+    func testSavedFavoritesSortSurvivesTheNewDefault() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-26"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(state.favoritesSort(profile: UUID(uuidString: F.kidID)!),
+                       FavoritesSort(key: .latestChapter, ascending: false))
+    }
+
     /// A field added after this build saved its state is simply absent. Each
     /// field, dropped on its own, must fall back to its default without
     /// changing anything else.
@@ -639,8 +670,12 @@ final class SavedDataUpgradeTests: XCTestCase {
                 XCTAssertEqual(outcome, .decoded, "\(name): without \(path) the state needs salvage")
                 var after = try reencoded(state)
                 if derived { after = SavedJSON.removing("contentRules", from: after) }
-                XCTAssertEqual(try SavedJSON.canonical(SavedJSON.removing(path, from: after)),
-                               try SavedJSON.canonical(SavedJSON.removing(path, from: baseline)),
+                // A Favorites sort without its direction takes the key's own
+                // (newest first), which can make it the default sort, and the
+                // default isn't saved: the whole sort is compared apart.
+                let compared = path == "profileData.*.favoritesSort.ascending" ? "profileData.*.favoritesSort" : path
+                XCTAssertEqual(try SavedJSON.canonical(SavedJSON.removing(compared, from: after)),
+                               try SavedJSON.canonical(SavedJSON.removing(compared, from: baseline)),
                                "\(name): dropping \(path) changed other saved data")
             }
         }
