@@ -7,6 +7,10 @@ import MangaCore
 struct BookTextSelection: Equatable {
     var text: String
     var rects: [CGRect]
+    /// Where the pick starts and ends in the section's text, counted as
+    /// `Bookmark.bookOffset` counts (for a highlight).
+    var start: Int?
+    var end: Int?
 
     init?(_ info: Any?) {
         guard let info = info as? [String: Any] else { return nil }
@@ -18,6 +22,8 @@ struct BookTextSelection: Equatable {
             CGRect(x: number($0, "x"), y: number($0, "y"), width: number($0, "width"), height: number($0, "height"))
         }.filter { $0.width > 0 && $0.height > 0 }
         guard !text.isEmpty, !rects.isEmpty else { return nil }
+        start = (info["start"] as? NSNumber)?.intValue
+        end = (info["end"] as? NSNumber)?.intValue
     }
 
     /// Around every line: where the menu goes.
@@ -28,7 +34,7 @@ extension BookWebSection {
     /// Picks the word at a point in the viewport, or (`extend`) stretches
     /// the pick from the word first held to the point.
     func selectText(at point: CGPoint, extend: Bool) async -> BookTextSelection? {
-        let result = try? await webView.callAsyncJavaScript(Self.selectScript, arguments: [
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.offsetOfScript + Self.selectScript, arguments: [
             "x": Double(point.x), "y": Double(point.y), "extend": extend,
         ], in: nil, contentWorld: .defaultClient)
         return BookTextSelection(result)
@@ -38,6 +44,23 @@ extension BookWebSection {
         webView.callAsyncJavaScript("window.getSelection().removeAllRanges(); window.atoHeld = null;",
                                    arguments: [:], in: nil, in: .defaultClient, completionHandler: nil)
     }
+
+    /// The first counted character at or after a point in the page.
+    static let offsetOfScript = """
+    const atoOffset = (R, node, offset) => {
+        const p = document.createRange();
+        p.setStart(node, offset);
+        let lo = 0, hi = R.text.length;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            const r = document.createRange();
+            r.setStart(R.nodes[mid], R.offsets[mid]);
+            if (r.compareBoundaryPoints(Range.START_TO_START, p) < 0) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    };
+
+    """
 
     private static let selectScript = """
     const caret = document.caretRangeFromPoint(x, y);
@@ -72,7 +95,11 @@ extension BookWebSection {
     for (const r of selection.getRangeAt(0).getClientRects()) {
         if (r.width > 0 && r.height > 0) rects.push({ x: r.left, y: r.top, width: r.width, height: r.height });
     }
-    return { text: selection.toString(), rects: rects };
+    const picked = selection.getRangeAt(0);
+    const R = atoIndex();
+    return { text: selection.toString(), rects: rects,
+             start: atoOffset(R, picked.startContainer, picked.startOffset),
+             end: atoOffset(R, picked.endContainer, picked.endOffset) };
     """
 }
 
