@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Observation
 import MangaCore
 
@@ -37,15 +38,29 @@ final class WordListModel {
         owner = next
         store = Self.store(for: model, file: Self.fileStore, test: Self.testStore)
         list = store?.load(profile: next.profile) ?? WordList()
+        (store as? FileWordListStore)?.pruneCrops(keeping: list, profile: next.profile)
         recentStore = Self.store(for: model, file: Self.recentFileStore, test: Self.testRecentStore)
         recent = recentStore?.load(profile: next.profile) ?? WordList()
     }
 
     func entry(_ id: String) -> WordListEntry? { list.entry(id) }
 
-    func save(_ entry: WordListEntry, at appearance: WordAppearance?) {
+    /// `crop` makes the bubble's picture, asked for only when the entry
+    /// has none yet and the list is kept in files.
+    func save(_ entry: WordListEntry, at appearance: WordAppearance?, crop: (() -> Data?)? = nil) {
+        var entry = entry
+        if let crop, list.entry(entry.id)?.crop == nil, let files = store as? FileWordListStore, let owner,
+           let data = crop() {
+            entry.crop = files.saveCrop(data, profile: owner.profile)
+        }
         list.save(entry, at: appearance)
         persist()
+    }
+
+    /// The entry's bubble picture, if it has one on this device.
+    func cropImage(_ entry: WordListEntry) -> UIImage? {
+        guard let name = entry.crop, let files = store as? FileWordListStore, let owner else { return nil }
+        return UIImage(contentsOfFile: files.cropURL(name, profile: owner.profile).path)
     }
 
     func remove(_ id: String) {

@@ -151,6 +151,9 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var pitch: LookupCard.Pitch?
     /// The person's own note (searchable).
     public var note: String?
+    /// The file name of a small picture of the bubble it was first saved
+    /// from (`FileWordListStore.cropURL`); kept on the device only.
+    public var crop: String?
     /// A phrase's translation, when Translate Sentence was used before saving.
     public var translation: String?
     /// The pages it was seen on, newest first, at most `maxAppearances`.
@@ -242,6 +245,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         jlpt = newer.jlpt ?? jlpt
         isCommon = newer.isCommon || isCommon
         pitch = newer.pitch ?? pitch
+        crop = crop ?? newer.crop
         if let t = newer.translation, !t.isEmpty { translation = t }
     }
 
@@ -382,6 +386,36 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         try? files.removeItem(at: url(profile))
         try? files.removeItem(at: url(profile).appendingPathExtension("unreadable"))
+        try? files.removeItem(at: crops(profile))
+    }
+
+    // MARK: Bubble crops
+
+    /// `<root>/Crops/<profile>/`: one small picture per entry, never in backups.
+    private func crops(_ profile: UUID) -> URL {
+        root.appendingPathComponent("Crops", isDirectory: true).appendingPathComponent(profile.uuidString, isDirectory: true)
+    }
+
+    public func cropURL(_ name: String, profile: UUID) -> URL {
+        crops(profile).appendingPathComponent(name)
+    }
+
+    /// Writes a crop; returns its file name for `WordListEntry.crop`.
+    public func saveCrop(_ data: Data, profile: UUID) -> String? {
+        let name = UUID().uuidString + ".jpg"
+        let folder = crops(profile)
+        try? files.createDirectory(at: folder, withIntermediateDirectories: true)
+        return (try? data.write(to: folder.appendingPathComponent(name), options: .atomic)) == nil ? nil : name
+    }
+
+    /// Deletes crops no entry of `list` names (removed entries, once their
+    /// Undo is long gone: the app calls this when it loads the list).
+    public func pruneCrops(keeping list: WordList, profile: UUID) {
+        let kept = Set(list.entries.compactMap(\.crop))
+        let names = (try? files.contentsOfDirectory(atPath: crops(profile).path)) ?? []
+        for name in names where !kept.contains(name) {
+            try? files.removeItem(at: cropURL(name, profile: profile))
+        }
     }
 }
 

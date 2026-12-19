@@ -170,4 +170,28 @@ final class WordListTests: XCTestCase {
         list.setNote("  \n", for: nayamu().id)
         XCTAssertNil(list.entry(nayamu().id)?.note)
     }
+
+    /// Crops: the first one sticks, ones no entry names are pruned, and
+    /// deleting the profile deletes them.
+    func testBubbleCropsArePrunedAndGoWithTheProfile() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = FileWordListStore(root: root)
+        let p = UUID()
+        let first = try XCTUnwrap(store.saveCrop(Data("a".utf8), profile: p))
+        let stray = try XCTUnwrap(store.saveCrop(Data("b".utf8), profile: p))
+        var word = nayamu()
+        word.crop = first
+        var list = WordList()
+        list.save(word, at: seen(series("1"), page: 1, at: 10))
+        var again = nayamu(20)
+        again.crop = stray
+        list.save(again, at: seen(series("1"), page: 2, at: 20))
+        XCTAssertEqual(list.entries[0].crop, first, "one crop per entry: the first")
+        store.pruneCrops(keeping: list, profile: p)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.cropURL(first, profile: p).path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.cropURL(stray, profile: p).path))
+        store.removeProfile(p)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.cropURL(first, profile: p).path))
+    }
 }
