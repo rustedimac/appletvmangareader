@@ -177,7 +177,7 @@ final class BookReaderSession {
     @ObservationIgnored private var usesWeb: Bool?
     @ObservationIgnored private var webLoads: [Int: Task<WebLoad, Never>] = [:]
     @ObservationIgnored private var webRelayout: Task<Void, Never>?
-    @ObservationIgnored private var webShowToken = 0
+    @ObservationIgnored var webShowToken = 0
     /// Read Aloud's latest sentence, and the section its mark is in.
     @ObservationIgnored var readAloudToken = 0
     @ObservationIgnored var readAloudSection: Int?
@@ -196,6 +196,10 @@ final class BookReaderSession {
     /// The characters on the page in view (`BookWebSection.textRange`), for
     /// bookmarks; nil until measured, and on pages that aren't web pages.
     private(set) var webPageRange: Range<Int>?
+    /// The highlights on the page in view, where their lines are.
+    var webHighlightBoxes: [BookHighlightBoxes] = []
+    /// The highlight whose card (colour, note) is open.
+    var openHighlightID: UUID?
     /// A web address a tapped link goes to, waiting for a yes.
     var webLink: URL?
     /// Text picked by a hold (`BookTextSelection`), with the Copy menu.
@@ -227,6 +231,9 @@ final class BookReaderSession {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var lastSaved: Saved?
+    /// The place the book opened at or last sent to the server
+    /// (`sendPlace`), so closing twice or unmoved sends nothing.
+    @ObservationIgnored private var placeSent: BookCursor?
     /// Where to land once the first layout exists (the screen size may not
     /// be known yet when the chapter loads).
     @ObservationIgnored private var pendingStart: (fraction: Double, toEnd: Bool)?
@@ -541,6 +548,7 @@ final class BookReaderSession {
         linkReturn = nil
         #if os(iOS)
         resetWeb()
+        openHighlightID = nil
         #endif
         self.chapter = chapter
         loadState = .loading
@@ -606,6 +614,7 @@ final class BookReaderSession {
                 cursor = BookCursor(section: section, page: 0)
                 pendingStart = (fraction, start == .end)
             }
+            placeSent = cursor
             // Starts the reading clock when the book opens where the
             // cursor already was.
             noteScreenShown()
@@ -1097,8 +1106,31 @@ final class BookReaderSession {
 
     @ObservationIgnored private var refreshedOnClose = false
 
+    /// Tells a server that keeps it (Kavita) which paragraph is at the top
+    /// of the screen, once as the book closes, so its own reader opens
+    /// there. Off the reading path: nothing waits for it.
+    private func sendPlace() {
+        #if os(iOS)
+        guard loadState == .loaded, cursor != placeSent, !(edge == .end || isAtEnd),
+              let web = currentLayout as? BookWebSection else { return }
+        placeSent = cursor
+        let place = cursor
+        let chapter = self.chapter
+        let series = self.series
+        let model = self.model
+        Task {
+            guard let path = await web.scrollPath(page: place.page) else {
+                Logger(subsystem: "com.rustedimac.MangaReader", category: "Book").notice("No place found to send to the server")
+                return
+            }
+            model.saveBookPlace(chapter: chapter, series: series, section: place.section, path: path)
+        }
+        #endif
+    }
+
     func close() {
         flushProgress()
+        sendPlace()
         savePace()
         // Counts the screen that was showing (`AppModel.stopReadingClock`).
         model.stopReadingClock()
@@ -1213,6 +1245,7 @@ extension BookReaderSession {
         switch result {
         case .section(let web):
             usesWeb = true
+            web.paint(chapterHighlights.filter { $0.section == index })
             noteScript(ofText: web.sampleText)
             if web.declaresVertical { declaresVertical = true }
             if layouts[index] == nil {
@@ -1314,6 +1347,7 @@ extension BookReaderSession {
         webPictures = []
         webLinks = []
         webPageRange = nil
+        webHighlightBoxes = []
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
@@ -1323,6 +1357,7 @@ extension BookReaderSession {
             self.webPictures = web.pictures
             self.webLinks = web.links
             BookOpenTiming.shown(engine: "webkit")
+            self.measureHighlights()
             let range = await web.textRange(page: page)
             guard token == self.webShowToken else { return }
             self.webPageRange = range

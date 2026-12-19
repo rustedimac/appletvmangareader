@@ -779,7 +779,41 @@
       "stats": {
         "pausesRecording": false,
         "hidesSection": true
-      }
+      },
+      "bookHighlights": [
+        {
+          "id": "6B1F7C2A-3D4E-4F50-8A61-72839405A6B7",
+          "series": {
+            "authors": [
+              "Mira Tolland"
+            ],
+            "chapterCount": 9,
+            "countUnit": "volume",
+            "coverURL": "http://komga.local:25600/api/v1/series/k-55/thumbnail",
+            "feedDate": 785000400,
+            "format": "epub",
+            "libraryID": "k1",
+            "pageCount": 240,
+            "pagesRead": 60,
+            "ref": {
+              "seriesID": "k-55",
+              "serverID": "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C"
+            },
+            "title": "Tidewater Notes",
+            "unreadChapters": 3,
+            "unreadCount": 2
+          },
+          "chapterID": "v3",
+          "chapterTitle": "Volume 3",
+          "section": 4,
+          "start": 1834,
+          "end": 1871,
+          "text": "The tide had turned by the time the ferry left",
+          "color": "green",
+          "note": "Ferry scene: compare with chapter 1",
+          "createdAt": 785000950
+        }
+      ]
     },
     "0E5B8C3A-2222-4A7B-9C3D-000000000002": {
       "contentFilter": {

@@ -310,6 +310,10 @@ final class BookWebSection: NSObject, BookPages {
         table { border-collapse: collapse; }
         td, th { border-color: \(text)55 !important; }
         hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
+        \(BookHighlightColor.allCases.map { color in
+            let (r, g, b) = color.rgb
+            return "::highlight(ato-hl-\(color.rawValue)) { background-color: rgba(\(r),\(g),\(b),\(settings.theme == .dark ? 0.38 : 0.42)); }"
+        }.joined(separator: "\n"))
         #ato-read-layer > div { position: absolute; border-radius: 2px; pointer-events: none;
                mix-blend-mode: \(settings.theme == .dark ? "screen" : "multiply"); }
         #ato-read-layer > [data-ato=read] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
@@ -408,6 +412,51 @@ final class BookWebSection: NSObject, BookPages {
               along >= 0 else { return nil }
         return page(along: along)
     }
+
+    /// The paragraph at the top of a screen page as Kavita's path
+    /// (`BookScrollMark.kavitaPath`): the first text block with any part
+    /// on the page, from the nearest element with an id (or the body) down.
+    func scrollPath(page: Int) async -> String? {
+        guard viewport.width > 0,
+              let found = try? await webView.callAsyncJavaScript(Self.placeScript, arguments: [
+                  "x": Double(max(0, page)) * Double(step), "width": Double(step),
+              ], in: nil, contentWorld: .defaultClient) as? [String: Any],
+              let steps = found["steps"] as? [[Any]] else { return nil }
+        let pairs = steps.compactMap { step -> (tag: String, index: Int)? in
+            guard step.count == 2, let tag = step[0] as? String, let index = (step[1] as? NSNumber)?.intValue else { return nil }
+            return (tag, index)
+        }
+        guard pairs.count == steps.count else { return nil }
+        return BookScrollMark.kavitaPath(id: found["id"] as? String, steps: pairs)
+    }
+
+    private static let placeScript = alongScript + """
+    const left = x, right = x + width;
+    const blocks = document.body ? document.body.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figure, img, table, dt, dd') : [];
+    let el = null;
+    for (const b of blocks) {
+        for (const r of b.getClientRects()) {
+            const a = atoAlong(r), length = window.atoVertical ? r.height : r.width;
+            if (length > 0 && a + length > left + 1 && a < right - 1) { el = b; break; }
+        }
+        if (el) break;
+    }
+    if (!el) return null;
+    const steps = [];
+    let node = el;
+    while (node && node !== document.body && !node.id) {
+        const parent = node.parentElement;
+        if (!parent) return null;
+        let index = 1;
+        for (let s = node.previousElementSibling; s; s = s.previousElementSibling) {
+            if (s.tagName === node.tagName) index++;
+        }
+        steps.unshift([node.tagName.toLowerCase(), index]);
+        node = parent;
+    }
+    if (!node) return null;
+    return { id: node.id || null, steps: steps };
+    """
 
     private static let pathScript = alongScript + """
     let el = null;
@@ -658,7 +707,7 @@ extension BookWebSection {
     /// The page's text with spaces left out, each character's text node and
     /// offset beside it; readings (`rt`) skipped, as in search. Kept on the
     /// page: its text doesn't change when the style does.
-    private static let readAloudIndex = alongScript + """
+    static let readAloudIndex = alongScript + """
     const atoIndex = () => {
         if (window.atoRead) return window.atoRead;
         const nodes = [], offsets = [];
