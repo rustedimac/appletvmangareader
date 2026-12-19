@@ -50,7 +50,7 @@ Wi-Fi backup and restore carry the same records.
 | --- | --- | --- |
 | Favorites | `ProfileData.favorites` | none |
 | Lists | `ProfileData.readingLists` (MangaCore `ReadingLists`) | lists, their series and sorts (#282) |
-| Bookmarks | `ProfileData.bookmarks` | none |
+| Bookmarks | `ProfileData.bookmarks`, `ProfileData.bookHighlights` (book highlights, after the series' bookmarks; a row opens the book on its words, the menu offers Copy and Remove) | none |
 | Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
 | Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings); `AppState.seriesFacets` (genres and tags of series read) |
