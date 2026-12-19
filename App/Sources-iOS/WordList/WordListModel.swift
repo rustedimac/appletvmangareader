@@ -68,14 +68,14 @@ final class WordListModel {
         var changed = 0
         for profile in model.state.profiles.map(\.id) {
             var list = store.load(profile: profile)
-            // A profile here renamed to the backup's: its list moves with it.
-            for (old, new) in remap.profiles where new == profile {
-                list.merge(store.load(profile: old).entries)
-                store.removeProfile(old)
-            }
+            // A profile here renamed to the backup's: its list moves with it
+            // (the old file goes only once the merged one is saved).
+            let moved = remap.profiles.filter { $0.value == profile }.map(\.key)
+            for old in moved { list.merge(store.load(profile: old).entries) }
             list.renameServers(remap.servers)
             changed += list.merge(lists[profile] ?? [])
             store.save(list, profile: profile)
+            for old in moved { store.removeProfile(old) }
         }
         owner = nil
         bind(model)
