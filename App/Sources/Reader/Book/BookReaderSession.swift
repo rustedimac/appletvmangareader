@@ -130,6 +130,9 @@ final class BookReaderSession {
     /// The script the book's text turned out to be in, from the first
     /// section with enough text (`BookScript.detect`).
     private(set) var detectedScript: BookScript?
+    /// A section's own style set it vertically (`BookWebSection`), so
+    /// Automatic writing reads the book vertically.
+    private(set) var declaresVertical = false
 
     /// Menu (Back): closes the drawer's open choices, then the drawer.
     /// False when the drawer is closed, so the caller closes the reader.
@@ -285,9 +288,32 @@ final class BookReaderSession {
     var bookDirection: BookDirection { settings.direction(for: series.ref) }
 
     /// Which way pages turn here: Automatic follows the book only when it
-    /// reads as Japanese.
+    /// reads as Japanese. A book set vertically always turns right to
+    /// left.
     var readingDirection: ReadingDirection {
-        bookDirection.resolved(progression: manifest?.pageProgression, script: script)
+        if isVertical { return .rightToLeft }
+        return bookDirection.resolved(progression: manifest?.pageProgression, script: script)
+    }
+
+    // MARK: Writing (iPhone and iPad)
+
+    /// The series' writing setting, or the profile's default.
+    var bookWriting: BookWriting { settings.writing(for: series.ref) }
+
+    /// Whether this book reads vertically: by the setting, or (Automatic)
+    /// because a section of it set itself vertically. Apple TV draws
+    /// books across.
+    var isVertical: Bool {
+        #if os(iOS)
+        return bookWriting.isVertical(declared: declaresVertical, script: script)
+        #else
+        return false
+        #endif
+    }
+
+    /// nil goes back to the default. The pages are cut again.
+    func setWriting(_ writing: BookWriting?) {
+        updateSettings(settings.withWriting(writing, for: series.ref))
     }
 
     /// nil goes back to the default. Nothing moves on the page, so no
@@ -1199,7 +1225,8 @@ extension BookReaderSession {
                 self.webStage.add(web.webView)
                 web.onProcessEnded = { [weak self] web in self?.webPageEnded(web) }
                 do {
-                    try await web.load(document, settings: self.settings, script: self.script, viewport: self.viewport)
+                    try await web.load(document, settings: self.settings, script: self.script,
+                                       writing: self.bookWriting, viewport: self.viewport)
                 } catch {
                     BookWebPool.shared.give(web.webView)
                     return .failed
@@ -1220,10 +1247,11 @@ extension BookReaderSession {
             usesWeb = true
             web.paint(chapterHighlights.filter { $0.section == index })
             noteScript(ofText: web.sampleText)
+            if web.declaresVertical { declaresVertical = true }
             if layouts[index] == nil {
                 // Laid out for an older size or settings while it loaded.
                 if web.viewport != viewport || web.settings != settings || web.script != script {
-                    await web.layout(settings: settings, script: script, viewport: viewport)
+                    await web.layout(settings: settings, script: script, writing: bookWriting, viewport: viewport)
                 }
                 layouts[index] = web
             }
@@ -1257,6 +1285,7 @@ extension BookReaderSession {
         webRelayout?.cancel()
         let settings = self.settings
         let script = self.script
+        let writing = bookWriting
         let viewport = self.viewport
         let chapterID = chapter.id
         webRelayout = Task { [weak self] in
@@ -1266,7 +1295,7 @@ extension BookReaderSession {
             let current = self.cursor.section
             for web in sections.filter({ $0.section == current }) + sections.filter({ $0.section != current }) {
                 guard !Task.isCancelled else { return }
-                await web.layout(settings: settings, script: script, viewport: viewport)
+                await web.layout(settings: settings, script: script, writing: writing, viewport: viewport)
             }
             guard !Task.isCancelled, self.chapter.id == chapterID else { return }
             self.webRelayout = nil
