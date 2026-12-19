@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionLookUITests/testCollectionPortrait
+Commit: cdc6903790a9f41e5e5ee65920710019ef2571b8
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50552005250
+Tests passed: yes
