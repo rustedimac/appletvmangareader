@@ -26,6 +26,7 @@ import WebKit
 enum BookMenuTab: String, CaseIterable, Identifiable {
     case settings
     case contents
+    case bookmarks
     case search
 
     var id: String { rawValue }
@@ -53,8 +54,8 @@ final class BookReaderSession {
         didSet {
             guard cursor != oldValue else { return }
             noteScreenShown()
-            #if os(iOS)
             if !keepsTextAnchor { textAnchor = nil }
+            #if os(iOS)
             showWebPage()
             #endif
         }
@@ -119,6 +120,13 @@ final class BookReaderSession {
     @ObservationIgnored private var searchTexts: [Int: String] = [:]
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
+    /// Apple TV: "Bookmarked", after an Up press (`toggleBookmark`).
+    var notice: ReaderNotice?
+    /// The first character on screen before a run of new sizes or
+    /// settings: each relayout goes back to it, so turning sideways and
+    /// back lands on the same text. A turn or jump lets it go.
+    @ObservationIgnored private var textAnchor: Int?
+    @ObservationIgnored private var keepsTextAnchor = false
     /// The script the book's text turned out to be in, from the first
     /// section with enough text (`BookScript.detect`).
     private(set) var detectedScript: BookScript?
@@ -170,18 +178,13 @@ final class BookReaderSession {
     /// Read Aloud's latest sentence, and the section its mark is in.
     @ObservationIgnored var readAloudToken = 0
     @ObservationIgnored var readAloudSection: Int?
-    /// The first character on screen before a run of new sizes or
-    /// settings: each relayout goes back to it, so turning sideways and
-    /// back lands on the same text. A turn or jump lets it go.
-    @ObservationIgnored private var textAnchor: Int?
-    @ObservationIgnored private var keepsTextAnchor = false
+    /// The page Read Aloud last turned to.
+    @ObservationIgnored var readAloudPage: BookCursor?
     /// Word by Word, while it's up over the page (docs/WORD_BY_WORD.md).
     var wordByWord: BookWordByWord?
     private enum WebLoad { case section(BookWebSection), noDocument, failed }
-    #endif
-    /// The text on the web page in view, for VoiceOver (iPhone and iPad).
-    private(set) var webPageText = ""
-    #if os(iOS)
+    /// The text blocks on the WebKit page in view, for VoiceOver.
+    private(set) var webBlocks: [BookWebBlock] = []
     /// The pictures on the WebKit page in view (picture zoom, VoiceOver's
     /// "View picture" actions); empty until the page has been measured.
     private(set) var webPictures: [BookWebPicture] = []
@@ -434,7 +437,8 @@ final class BookReaderSession {
         case .toggleMenu: isMenuPresented.toggle()
         case .jumpChapter(let forward): Task { await goToChapter(forward: forward) }
         case .turnPage(let side): Task { await turn(toward: side) }
-        case .togglePlay, .toggleBookmark, .toggleHUD: break
+        case .toggleBookmark: toggleBookmark()
+        case .togglePlay, .toggleHUD: break
         }
     }
 
@@ -566,12 +570,10 @@ final class BookReaderSession {
             }
             // A bookmark's place in the text.
             var textPage: Int?
-            #if os(iOS)
-            if case .text(let place) = start, let web = layouts[section] as? BookWebSection {
-                textPage = await web.page(forTextOffset: place.offset)
+            if case .text(let place) = start {
+                textPage = await page(forTextOffset: place.offset, inSection: section)
                 guard self.chapter.id == chapter.id else { return }
             }
-            #endif
             loadState = .loaded
             if let count = layouts[section]?.pageCount {
                 cursor = BookCursor(section: section,
@@ -592,6 +594,8 @@ final class BookReaderSession {
             } else {
                 BookOpenTiming.shown(engine: "native")
             }
+            // Reopened while Read Aloud reads this book: it follows again.
+            BookReadAloud.shared.readerOpened(self)
             #else
             BookOpenTiming.shown(engine: "native")
             #endif
@@ -739,6 +743,8 @@ final class BookReaderSession {
         }
         #endif
         let fraction = cursor.fraction(pageCount: pageCount)
+        // The first character on screen: the same text comes back at any size.
+        if textAnchor == nil { textAnchor = pageTextRange?.lowerBound }
         var fresh: [Int: any BookPages] = [:]
         for (index, section) in sections {
             fresh[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
@@ -749,6 +755,10 @@ final class BookReaderSession {
         if let start = pendingStart {
             pendingStart = nil
             cursor.page = start.toEnd ? max(0, count - 1) : BookCursor.page(forFraction: start.fraction, pageCount: count)
+        } else if let textAnchor, let layout = fresh[cursor.section] as? BookSectionLayout {
+            keepsTextAnchor = true
+            cursor.page = layout.page(forTextOffset: textAnchor)
+            keepsTextAnchor = false
         } else {
             cursor.page = BookCursor.page(forFraction: fraction, pageCount: count)
         }
@@ -1127,7 +1137,7 @@ extension BookReaderSession {
         webRelayout = nil
         for page in webStage.subviews.compactMap({ $0 as? WKWebView }) { BookWebPool.shared.give(page) }
         usesWeb = nil
-        webPageText = ""
+        webBlocks = []
         webPictures = []
         webLinks = []
     }
@@ -1285,9 +1295,9 @@ extension BookReaderSession {
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
-            let text = await web.show(page: page)
+            await web.show(page: page)
             guard let self, token == self.webShowToken else { return }
-            self.webPageText = text
+            self.webBlocks = web.blocks
             self.webPictures = web.pictures
             self.webLinks = web.links
             BookOpenTiming.shown(engine: "webkit")
@@ -1296,80 +1306,6 @@ extension BookReaderSession {
             guard token == self.webShowToken else { return }
             self.webPageRange = range
         }
-    }
-}
-
-// MARK: - Bookmarks (iPhone and iPad)
-
-/// A book bookmark keeps a place in the text (`Bookmark.bookOffset`), so
-/// it lands on the right screen page at any text size or orientation.
-extension BookReaderSession {
-    /// Whether the page in view can take a bookmark. The bookmark button stays while a turned page is measured, so the
-    /// bar never jumps; a tap waits for `webPageRange`.
-    var canBookmark: Bool { loadState == .loaded && edge == nil }
-
-    /// Book bookmarks on the page in view.
-    var visibleBookmarks: [Bookmark] {
-        guard canBookmark, let range = webPageRange else { return [] }
-        // A page with no text (a picture) still holds its first character.
-        let span = range.lowerBound..<max(range.upperBound, range.lowerBound + 1)
-        return model.bookmarks(for: series.ref).filter {
-            $0.chapterID == chapter.id && $0.page == cursor.section && span.contains($0.bookOffset ?? -1)
-        }
-    }
-
-    var isShowingBookmarkedPage: Bool { !visibleBookmarks.isEmpty }
-
-    /// Bookmarks the page in view, or removes its bookmarks.
-    func toggleBookmark() {
-        guard canBookmark else { return }
-        guard let range = webPageRange else {
-            // Tapped before the turned page was measured: measure it now.
-            guard let web = layouts[cursor.section] as? BookWebSection else { return }
-            let token = webShowToken
-            let page = min(cursor.page, max(0, web.pageCount - 1))
-            Task { [weak self] in
-                let range = await web.textRange(page: page)
-                guard let self, token == self.webShowToken, let range else { return }
-                self.webPageRange = range
-                self.toggleBookmark()
-            }
-            return
-        }
-        let existing = visibleBookmarks
-        if existing.isEmpty {
-            model.addBookBookmark(series: series, chapter: chapter, section: cursor.section, offset: range.lowerBound,
-                                  excerpt: Self.excerpt(webPageText))
-        } else {
-            for bookmark in existing { model.removeBookmark(bookmark) }
-        }
-        Haptics.stateChanged()
-    }
-
-    /// Opens the page holding a place in the text (a bookmark or a
-    /// highlight from the list).
-    func jump(to place: BookTextPlace) async {
-        dwell.reset()
-        guard loadState == .loaded, await ensureLayout(place.section),
-              let web = layouts[place.section] as? BookWebSection,
-              let page = await web.page(forTextOffset: place.offset) else { return }
-        pendingStart = nil
-        edge = nil
-        cursor = BookCursor(section: place.section, page: page)
-        scheduleSave()
-        prefetchNeighbors()
-    }
-
-    /// The page's first words, cut at a word under 40 characters.
-    static func excerpt(_ text: String) -> String {
-        let words = text.split(whereSeparator: \.isWhitespace)
-        var result = ""
-        for word in words {
-            let next = result.isEmpty ? String(word) : result + " " + word
-            if next.count > 40 { break }
-            result = next
-        }
-        return result.isEmpty ? String(text.prefix(40)) : result
     }
 }
 
@@ -1389,9 +1325,10 @@ extension BookReaderSession {
         return (section, .fraction(cursor.fraction(pageCount: pageCount)))
     }
 
-    /// Read Aloud started a sentence: it's marked on its page, and the
-    /// reader turns to that page (another section's too).
-    func followReadAloud(section: Int, words: String, ordinal: Int) {
+    /// Read Aloud started a sentence (or, with `word`, a word in it, in the
+    /// sentence's spaceless text): it's marked on its page, and the reader
+    /// turns to that page (another section's too).
+    func followReadAloud(section: Int, words: String, ordinal: Int, word: Range<Int>? = nil) {
         guard loadState == .loaded else { return }
         readAloudToken += 1
         let token = readAloudToken
@@ -1402,9 +1339,14 @@ extension BookReaderSession {
                 (self.layouts[marked] as? BookWebSection)?.clearReadAloud()
             }
             self.readAloudSection = section
-            let page = await web.markReadAloud(words, ordinal: ordinal)
+            let highlight = ReadAloudHighlight.current
+            let page = await web.markReadAloud(words, ordinal: ordinal, sentence: highlight.marksSentences, word: word)
             guard token == self.readAloudToken else { return }
             let target = BookCursor(section: section, page: page ?? (self.cursor.section == section ? self.cursor.page : 0))
+            // A word turns the page only while the reader is on the page
+            // being read: one turned by hand stays until the next sentence.
+            if word != nil, let followed = self.readAloudPage, followed != self.cursor { return }
+            self.readAloudPage = target
             self.edge = nil
             guard target != self.cursor else { return }
             self.cursor = target
@@ -1418,6 +1360,7 @@ extension BookReaderSession {
         readAloudToken += 1
         if let marked = readAloudSection { (layouts[marked] as? BookWebSection)?.clearReadAloud() }
         readAloudSection = nil
+        readAloudPage = nil
     }
 
     /// Read Aloud finished the chapter: the end card, as turning past the
@@ -1429,6 +1372,147 @@ extension BookReaderSession {
     }
 }
 #endif
+
+// MARK: - Bookmarks
+
+/// A book bookmark keeps a place in the text (`Bookmark.bookOffset`), so
+/// it lands on the right screen page at any text size or orientation.
+/// iPhone/iPad: the top bar's bookmark button. Apple TV: a press of Up, the
+/// controller's Y, and the drawer's Bookmarks tab.
+extension BookReaderSession {
+    /// The places (`Bookmark.bookOffset`) on the page in view; nil until
+    /// measured, and at a chapter's edge.
+    var pageTextRange: Range<Int>? {
+        guard edge == nil else { return nil }
+        #if os(iOS)
+        if currentLayout is BookWebSection { return webPageRange }
+        #endif
+        return (currentLayout as? BookSectionLayout)?.textRange(page: cursor.page)
+    }
+
+    /// Whether the page in view can take a bookmark. iPhone/iPad: the
+    /// button stays while a turned web page is measured, so the bar never
+    /// jumps; a tap waits for `webPageRange`.
+    var canBookmark: Bool {
+        guard loadState == .loaded, edge == nil else { return false }
+        #if os(iOS)
+        if currentLayout is BookWebSection { return true }
+        #endif
+        return currentLayout is BookSectionLayout
+    }
+
+    /// This series' book bookmarks, in reading order.
+    var seriesBookmarks: [Bookmark] { model.bookmarks(for: series.ref).filter { $0.bookOffset != nil } }
+
+    /// Book bookmarks on the page in view.
+    var visibleBookmarks: [Bookmark] {
+        guard loadState == .loaded, let range = pageTextRange else { return [] }
+        // A page with no text (a picture) still holds its first character.
+        let span = range.lowerBound..<max(range.upperBound, range.lowerBound + 1)
+        return seriesBookmarks.filter {
+            $0.chapterID == chapter.id && $0.page == cursor.section && span.contains($0.bookOffset ?? -1)
+        }
+    }
+
+    var isShowingBookmarkedPage: Bool { !visibleBookmarks.isEmpty }
+
+    /// Bookmarks the page in view, or removes its bookmarks. Apple TV says
+    /// so in a notice; a press of Up again undoes it.
+    func toggleBookmark() {
+        guard canBookmark else { return }
+        guard let range = pageTextRange else {
+            #if os(iOS)
+            // Tapped before the turned page was measured: measure it now.
+            guard let web = layouts[cursor.section] as? BookWebSection else { return }
+            let token = webShowToken
+            let page = min(cursor.page, max(0, web.pageCount - 1))
+            Task { [weak self] in
+                let range = await web.textRange(page: page)
+                guard let self, token == self.webShowToken, let range else { return }
+                self.webPageRange = range
+                self.toggleBookmark()
+            }
+            #endif
+            return
+        }
+        let existing = visibleBookmarks
+        if existing.isEmpty {
+            model.addBookBookmark(series: series, chapter: chapter, section: cursor.section, offset: range.lowerBound,
+                                  excerpt: Self.excerpt(pageText))
+            show(ReaderNotice(text: Platform.isTV ? "Bookmarked · Press Up again to remove" : "Bookmarked",
+                              systemImage: "bookmark.fill"))
+        } else {
+            for bookmark in existing { model.removeBookmark(bookmark) }
+            show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash"))
+        }
+        Haptics.stateChanged()
+    }
+
+    /// Opens a book bookmark: its chapter, section and the page with its text.
+    func open(_ bookmark: Bookmark) async {
+        guard let offset = bookmark.bookOffset else { return }
+        isMenuPresented = false
+        if bookmark.chapterID == chapter.id, loadState == .loaded {
+            await jump(to: BookTextPlace(section: bookmark.page, offset: offset))
+        } else if let target = chapters.first(where: { $0.id == bookmark.chapterID }) {
+            await load(chapter: target, at: .text(BookTextPlace(section: bookmark.page, offset: offset)))
+        }
+    }
+
+    /// Opens the page holding a place in this chapter (a bookmark or a
+    /// highlight from the list).
+    func jump(to place: BookTextPlace) async {
+        dwell.reset()
+        guard loadState == .loaded, await ensureLayout(place.section), let layout = layouts[place.section] else { return }
+        // A place that isn't found opens the section's first page.
+        let page = await page(forTextOffset: place.offset, inSection: place.section) ?? 0
+        linkReturn = nil
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: place.section, page: min(page, max(0, layout.pageCount - 1)))
+        scheduleSave()
+        prefetchNeighbors()
+    }
+
+    /// The screen page holding place `offset` of a laid-out section.
+    func page(forTextOffset offset: Int, inSection section: Int) async -> Int? {
+        #if os(iOS)
+        if let web = layouts[section] as? BookWebSection { return await web.page(forTextOffset: offset) }
+        #endif
+        return (layouts[section] as? BookSectionLayout)?.page(forTextOffset: offset)
+    }
+
+    /// The text on the page in view.
+    private var pageText: String {
+        #if os(iOS)
+        if currentLayout is BookWebSection { return webBlocks.map(\.text).joined(separator: "\n") }
+        #endif
+        return (currentLayout as? BookSectionLayout)?.text(onPage: cursor.page) ?? ""
+    }
+
+    /// Apple TV: shows a notice over the page for a moment.
+    private func show(_ notice: ReaderNotice) {
+        #if os(tvOS)
+        self.notice = notice
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.6))
+            if self?.notice?.id == notice.id { self?.notice = nil }
+        }
+        #endif
+    }
+
+    /// The page's first words, cut at a word under 40 characters.
+    static func excerpt(_ text: String) -> String {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        var result = ""
+        for word in words {
+            let next = result.isEmpty ? String(word) : result + " " + word
+            if next.count > 40 { break }
+            result = next
+        }
+        return result.isEmpty ? String(text.prefix(40)) : result
+    }
+}
 
 /// A place in a book's text: a section and a character in it, counted as
 /// `Bookmark.bookOffset` counts.

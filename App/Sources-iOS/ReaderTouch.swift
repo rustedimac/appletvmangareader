@@ -281,8 +281,12 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .presentationCompactAdaptation(.popover)
             .preferredColorScheme(readerScheme)
         }
-        // Two short lines fit the 44 pt row even at large text sizes.
+        // Two short lines fit the 44 pt row even at large text sizes; a
+        // hold shows the title big at the largest ones.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityShowsLargeContentViewer {
+            Text(subtitle.map { "\(title) · \($0)" } ?? title)
+        }
     }
 
     private func twoLineTitle(leading: Bool) -> some View {
@@ -294,9 +298,19 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 
     private var titleText: some View {
         Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1) // full-text: tap opens the whole-title popover
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Shows the full title")
-            .accessibilityAction { showsFullTitle = true }
+            // VoiceOver's button is a 44 pt tall overlay on the line (an
+            // overlay can stand past the line without moving the layout).
+            .accessibilityHidden(true)
+            .overlay {
+                Color.clear
+                    .frame(height: Size.minTarget)
+                    .accessibilityElement()
+                    .accessibilityLabel(title)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Shows the full title")
+                    .accessibilityAction { showsFullTitle = true }
+                    .accessibilityIdentifier("reader.chrome.titleButton")
+            }
     }
 
     /// Primary, not secondary: grey was faint on glass over a white page;
@@ -307,6 +321,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         if let subtitle {
             HStack(spacing: 0) {
                 Text(subtitle).lineLimit(1) // full-text: tap opens the whole-title popover
+                    .accessibilityIdentifier("reader.chrome.subtitle")
                 if let subtitleDetail {
                     Text(" · \(subtitleDetail)")
                         .lineLimit(1) // full-text: fixed label
@@ -343,6 +358,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .background {
                     Color.clear
                         .accessibilityElement()
+                        .accessibilityLabel("Reader Options")
                         .accessibilityIdentifier("reader.options.panel")
                 }
                 // No Done button (John, 2026-11-28): drag the sheet down
