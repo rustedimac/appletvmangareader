@@ -472,10 +472,16 @@ final class BookReaderSession {
     var percent: Int {
         guard sectionCount > 0 else { return 0 }
         let within = pageCount > 0 ? Double(cursor.page + 1) / Double(pageCount) : 0
-        return Int(((Double(cursor.section) + within) / Double(sectionCount) * 100).rounded())
+        return Int(((Double(lastShownSection) + within) / Double(sectionCount) * 100).rounded())
     }
 
-    var isAtEnd: Bool { cursor.isAtEnd(pageCounts: pageCounts, sectionCount: sectionCount) }
+    var isAtEnd: Bool {
+        BookCursor(section: lastShownSection, page: cursor.page).isAtEnd(pageCounts: pageCounts, sectionCount: sectionCount)
+    }
+
+    /// The last section on screen: the cursor's, or the second page of a
+    /// fixed-layout spread, so a book ending on a spread counts as read.
+    private var lastShownSection: Int { webScreen(cursor.section).last ?? cursor.section }
 
     private var chapterIndex: Int? { chapters.firstIndex { $0.id == chapter.id } }
 
@@ -1337,8 +1343,15 @@ extension BookReaderSession {
                 }
             }
             self.webBlocks = blocks
-            self.webPictures = web.pictures
-            self.webLinks = web.links
+            var pictures = web.pictures.map { $0.shown(in: web) }
+            var links = web.links.map { $0.shown(in: web) }
+            for partner in partners {
+                let shift = partner.section > web.section ? 100_000 : -100_000
+                pictures += partner.pictures.map { var p = $0.shown(in: partner); p.order += shift; return p }
+                links += partner.links.map { var l = $0.shown(in: partner); l.order += shift; return l }
+            }
+            self.webPictures = pictures
+            self.webLinks = links
             BookOpenTiming.shown(engine: "webkit")
             let range = await web.textRange(page: page)
             guard token == self.webShowToken else { return }

@@ -211,6 +211,12 @@ final class BookWebSection: NSObject, BookPages {
 
     // MARK: Page style
 
+    static func hex(_ color: UIColor) -> String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+    }
+
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize) -> String {
         let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
@@ -218,11 +224,6 @@ final class BookWebSection: NSObject, BookPages {
         let top = geometry.origins.first?.y ?? 0
         let gap = geometry.origins.count > 1 ? geometry.origins[1].x - left - geometry.columnSize.width : left * 2
         let bottom = max(0, viewport.height - top - geometry.columnSize.height)
-        func hex(_ color: UIColor) -> String {
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            color.getRed(&r, green: &g, blue: &b, alpha: &a)
-            return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
-        }
         let rgb = settings.resolvedTextRGB
         let text = String(format: "#%02x%02x%02x", Int((rgb.0 * 255).rounded()), Int((rgb.1 * 255).rounded()),
                           Int((rgb.2 * 255).rounded()))
@@ -283,9 +284,7 @@ final class BookWebSection: NSObject, BookPages {
     /// scaled into its place. The page is white unless the book colours
     /// it; around it is the theme's ground.
     static func fixedCSS(_ fixed: BookFixedLayout.Placement, settings: BookSettings) -> String {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        settings.theme.backgroundColor.getRed(&r, green: &g, blue: &b, alpha: &a)
-        let ground = String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+        let ground = hex(settings.theme.backgroundColor)
         return """
         html { margin: 0 !important; padding: 0 !important; overflow: hidden !important;
                width: \(fixed.pageWidth)px !important; height: \(fixed.pageHeight)px !important;

@@ -15,6 +15,10 @@ struct BookWebPicture: Hashable {
     var pixelSize: CGSize
     /// Its place among the page's pictures, links and text (VoiceOver).
     var order = 0
+    /// The section it's on, and how far right its web view sits on screen
+    /// (the right page of a fixed-layout spread); set when shown.
+    var section = -1
+    var stageX: CGFloat = 0
 
     init?(_ info: [String: Any]) {
         func number(_ key: String) -> CGFloat { (info[key] as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0 }
@@ -27,6 +31,13 @@ struct BookWebPicture: Hashable {
         order = Int(number("order"))
     }
 
+    func shown(in web: BookWebSection) -> BookWebPicture {
+        var picture = self
+        picture.section = web.section
+        picture.stageX = web.webView.frame.minX
+        return picture
+    }
+
     var zoomFrame: BookPictureZoom.Frame {
         BookPictureZoom.Frame(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height)
     }
@@ -37,6 +48,11 @@ extension BookReaderSession {
     var currentWebSection: BookWebSection? {
         guard edge == nil, loadState == .loaded else { return nil }
         return currentLayout as? BookWebSection
+    }
+
+    /// The web page on screen that holds `section` (either page of a spread).
+    func shownWebSection(_ section: Int) -> BookWebSection? {
+        shownWebSections.first { $0.section == section } ?? currentWebSection
     }
 
     /// The picture under a point in `view`'s coordinates on the page in

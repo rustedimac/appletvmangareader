@@ -77,7 +77,7 @@ final class BookAccessibilityPage: UIView {
                 ? (pictures.count > 1 ? "Picture \(index + 1)" : "Picture") : picture.description
             element.accessibilityTraits = .image
             element.accessibilityHint = "Opens the picture"
-            element.accessibilityFrameInContainerSpace = picture.frame
+            element.accessibilityFrameInContainerSpace = picture.frame.offsetBy(dx: picture.stageX, dy: 0)
             element.accessibilityIdentifier = "book.picture.\(index)"
             element.activate = { [weak self] in self?.openPicture?(picture) }
             items.append((picture.order, element))
@@ -88,6 +88,7 @@ final class BookAccessibilityPage: UIView {
             element.accessibilityTraits = .link
             element.accessibilityHint = link.isNote ? "Shows the note" : nil
             element.accessibilityFrameInContainerSpace = link.rects.reduce(link.rects[0]) { $0.union($1) }
+                .offsetBy(dx: link.stageX, dy: 0)
             element.accessibilityIdentifier = "book.link.\(index)"
             element.activate = { [weak self] in self?.openLink?(link) }
             items.append((link.order, element))
