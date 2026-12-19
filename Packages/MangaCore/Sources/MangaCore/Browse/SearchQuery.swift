@@ -260,8 +260,9 @@ public struct SearchQuery: Equatable, Sendable {
             if let status = state.status { return c.facet(.status(status), s) }
             return c.state(state, s)
         case .since(let field, let days):
+            // No date: not known to be recent, so it's left out.
             let date = field == .added ? s.serverAddedAt : s.latestChapterAt
-            return date.map { c.now.timeIntervalSince($0) <= Double(days) * 86_400 }
+            return date.map { c.now.timeIntervalSince($0) <= Double(days) * 86_400 } ?? false
         case .not(let child):
             return evaluate(child, s, c).map { !$0 }
         case .and(let nodes):
@@ -419,14 +420,14 @@ public struct SearchQuery: Equatable, Sendable {
         }
     }
 
-    /// `30d`, `2w`, `6m`, `1y` or a bare number of days.
+    /// `30d`, `2w`, `6m`, `1y` or a bare number of days, up to 100,000 of
+    /// the unit (more would overflow).
     static func days(_ value: String) -> Int? {
         let v = value.lowercased()
         let units: [Character: Int] = ["d": 1, "w": 7, "m": 30, "y": 365]
-        if let unit = v.last.flatMap({ units[$0] }) {
-            return Int(v.dropLast()).flatMap { $0 > 0 ? $0 * unit : nil }
-        }
-        return Int(v).flatMap { $0 > 0 ? $0 : nil }
+        let unit = v.last.flatMap { units[$0] }
+        return Int(unit == nil ? Substring(v) : v.dropLast())
+            .flatMap { (1...100_000).contains($0) ? $0 * (unit ?? 1) : nil }
     }
 
     // MARK: Parser

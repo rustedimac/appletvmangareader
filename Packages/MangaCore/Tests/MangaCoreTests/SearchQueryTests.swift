@@ -96,6 +96,8 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(root("updated:2w"), .since(.updated, days: 14))
         XCTAssertEqual(root("added:1y"), .since(.added, days: 365))
         XCTAssertEqual(root("added:soon"), .term("added:soon", quoted: false), "a bad age is a word")
+        XCTAssertEqual(root("added:99999999999999999y"), .term("added:99999999999999999y", quoted: false),
+                       "a huge age is a word, not an overflow")
         XCTAssertEqual(root("list:\"to read\""), .filter(.list, "to read", quoted: true))
         XCTAssertEqual(root("shelf:later"), .filter(.list, "later", quoted: false))
         XCTAssertEqual(root("has:notes"), .state(.notes))
@@ -123,8 +125,8 @@ final class SearchQueryTests: XCTestCase {
         check("list:other", false)
         check("-has:notes", false)
         check("hand updated:1d", false)
-        XCTAssertTrue(SearchQuery("added:1d").matches(series("Undated"), context: context),
-                      "no date: the app can't tell, so it's skipped")
+        XCTAssertFalse(SearchQuery("added:1d").matches(series("Undated"), context: context),
+                       "no date: not known to be recent")
     }
 
     func testWave2Suggestions() {
