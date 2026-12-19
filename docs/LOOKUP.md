@@ -184,6 +184,30 @@ without a page to open) and Share Panel (no "Series · Chapter" line).
   the simulator has no camera.
 - Not on Apple TV (no camera).
 
+## PDF text
+
+On iPhone and iPad a PDF page with real text (not a scan) has its words
+picked from the PDF itself (`App/Sources-iOS/PDFTextSelection.swift`,
+PDFKit), with Look Up on or off. The page on screen stays the drawn
+picture; a hold maps the finger's point on it to the PDF page (crop box,
+rotation) and asks PDFKit for the word there.
+
+- A hold on a word picks it after 0.45 s (as on book text), with a tap of haptics.
+  Dragging on stretches the pick word by word (hold then drag: the page
+  doesn't turn, scroll or close meanwhile).
+- On lift, the menu above the lines offers Copy, Look Up (the panel book
+  text uses) and Share. A touch anywhere else, a page turn or another
+  chapter drops the pick; the touch that drops it does nothing else.
+- Only a PDF the app holds whole on the device has words: the `book.pdf`
+  beside drawn pages (Kavita, OPDS, Calibre, folders, once downloaded) or a
+  `PDFFileSource` file already on the device. A Komga PDF (page pictures)
+  or one still downloading reads the picture instead, as below.
+- A page with no words at all (a scan): with Look Up on, the hold reads
+  the picture (OCR) as on a manga page; when that finds nothing, or with
+  Look Up off, the first such hold in a chapter says "No text to select
+  on this page".
+- Apple TV has no PDFKit and no selection.
+
 ## Target language
 
 Everything in the panel can be in another language than English (John,
@@ -198,7 +222,7 @@ series' setting, so every series opens with it. It is a reader setting
 | Part | In the target language? |
 | --- | --- |
 | Translate Sentence | Any language Apple's Translation framework translates Japanese into on the device. The first time, the system offers its language download; offline before that, the panel says so. When the device can't translate into the language at all, the panel says that instead of showing the button. |
-| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English, and **Korean** comes from the Basic Korean Dictionary (KRDict, below). Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
+| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English, **Korean** comes from the Basic Korean Dictionary (KRDict, below), and **Vietnamese, Thai, Indonesian, Mongolian and Arabic** come through KRDict's Korean words, each meaning marked "via Korean" with the Korean word. Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
 | Meanings, other languages | No open Japanese dictionary has meanings in these (Chinese, Italian, Portuguese and the rest; checked 2026-12-13). Korean words KRDict doesn't cover are handled the same way. When Apple's on-device translation from English is installed, the card translates its meanings at once, shows them first, marked "Machine translation", says there is no dictionary in that language, and folds the English meanings under **English meanings**. Before the translation model is downloaded, the card shows English with **Translate Meanings** (the system asks before downloading). |
 | Part-of-speech names, usage notes, Common word, JLPT, kanji details, Speak, Translate Sentence and the panel's other words | Translated for English, German, French, Spanish, Dutch, Swedish, Russian, Hungarian, Slovenian, Italian, Portuguese, Korean and Chinese (simplified and traditional) (`LookupText`). Other languages show these words in English. |
 | Kanji meanings (KANJIDIC2) | French, Spanish and Portuguese where KANJIDIC2 has them (about 2,000 to 2,500 kanji each, mostly school kanji), in the main dictionary file; otherwise English, with a note on the card. |
@@ -265,6 +289,7 @@ Speak opens the Voice page, which says how to download one and has an
 **Open Settings** button (it opens this app's page in the Settings app;
 Read & Speak > Voices has no public link). Look Up picks the best installed
 Japanese voice (Premium, then Enhanced, then default) unless one is chosen
+(the same pick as Read Aloud's Japanese voice, docs/READ_ALOUD.md)
 in Settings > Default Reader Settings > Japanese Look Up > **Voice**, which
 also sets the speaking rate, plays a sample, and says how to download a
 better voice when only the default one is installed (there is no public
@@ -473,6 +498,53 @@ file keeps KRDict's licence (Dictionary Sources and NOTICE.md say so).
 `fetch_sources.sh` downloads KRDict's full JSON each run
 (`krdict.korean.go.kr/dicBatchDownload?seq=223`, no sign-in); if that fails
 the build goes on without Korean and the published Korean file stays.
+Each Korean meaning also carries KRDict's Korean explanation of that sense
+(`LookupSense.explanations`, JSON key `e`), shown under the meaning.
+
+**Vietnamese, Thai, Indonesian, Mongolian and Arabic** (`vie`, `tha`, `ind`,
+`mon`, `ara`) come through Korean: KRDict gives each Korean word human
+translations in these languages, so a JMdict entry matched to a Korean word
+(as above) gets that word's translations. Each sense names the Korean word
+it came through (`LookupSense.via`, key `v`), and the card shows it under
+the meaning ("via Korean 먹다"). Same files, schema and licence as the Korean
+meanings; the manifest's `via` is `kor`.
+
+### Korean dictionary (reading Korean)
+
+The same `--krdict` run also builds a Korean-to-other-languages dictionary
+(`tools/learner-dict/korean.py`). No screen uses these files yet.
+Like every dictionary here they are downloads only; none ship in the app.
+
+- `learner-ko.sqlite.gz` + `learner-ko.json`, schema `ko1`: every KRDict
+  word (lexical unit 단어), as JSON in table `entry(id, json)`: `w` word,
+  `h` homonym number, `p` part of speech, `l` level (0 초급, 1 중급,
+  2 고급), `o` origin (hanja such as 學校, or a loanword's source),
+  `r` pronunciation, `s` senses (`d` Korean definition, `x` up to two
+  examples). Table `form(text, entry)` maps the headword (without the
+  hyphen of an affix such as -었-) and KRDict's own conjugated forms
+  (먹어, 들으니, 추워) to the entry.
+- `learner-ko-<code>.sqlite.gz` + `learner-ko-<code>.json`, schema `kg1`,
+  one per KRDict language (eng, jpn, zho, fre, spa, rus, mon, vie, tha,
+  ind, ara): table `gloss(entry, json)`, a list in sense order of
+  `{"g": [meanings], "d": "explanation in that language"}` or null where
+  KRDict has none.
+
+The workflow publishes a file only above `--min-korean-entries` words
+(40,000); below that last month's files stay.
+
+MangaCore reads these files with `KoreanDictionary` (entries by printed
+form), `KoreanGlossDictionary` (one language's meanings, sense by sense)
+and `KoreanWordFinder`, which looks a printed word up as written, then
+through `KoreanDeinflector`, then by shorter starts of it. The deinflector
+takes off noun particles (은, 에서, 를, ...), the 이다 copula (이에요, 입니다),
+sentence endings (다, 요, ㅂ니다/습니다, the 해 form), connectives (고, 서, 면,
+니까, 지만, ...), modifiers (는, ㄴ/은, ㄹ/을) and the past, future and
+honorific infixes (었, 겠, 시), and undoes the irregular stems (ㄷ, ㅂ, ㅅ, ㅎ,
+르, 으 dropping, ㄹ dropping). Its rules overgenerate; only forms the
+dictionary has are kept. Against KRDict's own 22,233 conjugated verb and
+adjective forms it finds the headword for 99.9% (the rest are mostly
+typing slips in KRDict). Each match lists the endings taken off
+("past (었)", "polite (요)").
 
 ## Testing in the simulator
 

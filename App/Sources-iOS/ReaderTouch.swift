@@ -246,7 +246,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .accessibilityIdentifier("reader.chrome.title")
         .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(title).font(.headline)
+                Text(title).font(AppFont.ui(.headline))
                 if let subtitle {
                     Text(subtitle).font(TextStyle.detail).foregroundStyle(.secondary)
                 }
@@ -259,8 +259,12 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .presentationCompactAdaptation(.popover)
             .preferredColorScheme(readerScheme)
         }
-        // Two short lines fit the 44 pt row even at large text sizes.
+        // Two short lines fit the 44 pt row even at large text sizes; a
+        // hold shows the title big at the largest ones.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityShowsLargeContentViewer {
+            Text(subtitle.map { "\(title) · \($0)" } ?? title)
+        }
     }
 
     private func twoLineTitle(leading: Bool) -> some View {
@@ -272,9 +276,19 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 
     private var titleText: some View {
         Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1) // full-text: tap opens the whole-title popover
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Shows the full title")
-            .accessibilityAction { showsFullTitle = true }
+            // VoiceOver's button is a 44 pt tall overlay on the line (an
+            // overlay can stand past the line without moving the layout).
+            .accessibilityHidden(true)
+            .overlay {
+                Color.clear
+                    .frame(height: Size.minTarget)
+                    .accessibilityElement()
+                    .accessibilityLabel(title)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Shows the full title")
+                    .accessibilityAction { showsFullTitle = true }
+                    .accessibilityIdentifier("reader.chrome.titleButton")
+            }
     }
 
     /// Primary, not secondary: grey was faint on glass over a white page;
@@ -285,6 +299,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         if let subtitle {
             HStack(spacing: 0) {
                 Text(subtitle).lineLimit(1) // full-text: tap opens the whole-title popover
+                    .accessibilityIdentifier("reader.chrome.subtitle")
                 if let subtitleDetail {
                     Text(" · \(subtitleDetail)")
                         .lineLimit(1) // full-text: fixed label
@@ -313,6 +328,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .background {
                     Color.clear
                         .accessibilityElement()
+                        .accessibilityLabel("Reader Options")
                         .accessibilityIdentifier("reader.options.panel")
                 }
                 // No Done button (John, 2026-11-28): drag the sheet down
@@ -349,7 +365,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(panelName: symbol)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
@@ -383,8 +399,8 @@ extension View {
     }
 
     /// The options popover / sheet: the system's glass with the reader's
-    /// dark plate inside it, or a solid dark ground when `opaque`. Values there are white,
-    /// not tinted (`menuValueStyle`): on glass over a white page the tinted
+    /// dark plate inside it, or a solid dark ground when `opaque`. Values there are white
+    /// on both, not tinted (`menuValueStyle`): on glass over a white page the tinted
     /// values nearly vanished (critique batch 2).
     @ViewBuilder
     func readerOptionsBackground(opaque: Bool = false) -> some View {
@@ -392,6 +408,7 @@ extension View {
             // The sheet/popover ground, in the page's scheme (the panel
             // sets `.preferredColorScheme(readerScheme)`).
             presentationBackground(Color(uiColor: .secondarySystemBackground))
+                .environment(\.menuValueStyle, .plain)
         } else {
             background(ReaderBarMetrics.plate.ignoresSafeArea())
                 .environment(\.menuValueStyle, .plain)
@@ -560,7 +577,7 @@ struct ReaderPageBar: View {
                 .accessibilityAddTraits(pagesOpen && !session.showsTextSearch ? .isSelected : [])
                 .accessibilityIdentifier("reader.chrome.pages")
             }
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             // Glyphs stop growing so they keep clear of the capsule and of
             // each other; a long press shows them large (Large Content Viewer).
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
@@ -726,7 +743,7 @@ private struct PageThumbnail: View {
             .frame(width: Self.height * 0.7, height: Self.height)
             .clipShape(RoundedRectangle(cornerRadius: Radius.small))
             Text("\(index + 1)")
-                .font(.caption.monospacedDigit().weight(.semibold))
+                .font(AppFont.numbers(.caption, weight: .semibold))
         }
         .padding(Space.xs)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
@@ -746,8 +763,8 @@ private struct PageThumbnail: View {
 }
 
 /// A glass panel at the bottom of the reader: the one over the bottom bar
-/// (`ReaderTouchChrome.panel`) and the book's note card. It rises a little
-/// and fades in; when it closes it slides down out of its slot from
+/// (`ReaderTouchChrome.panel`) and the book's note and highlight cards. It
+/// rises a little and fades in; when it closes it slides down out of its slot from
 /// wherever it is, a drag included, fading as it goes, like a sheet.
 /// As a removal transition its glass skipped the slide: the panel jumped
 /// down in one frame and faded in place over the page, or the note card

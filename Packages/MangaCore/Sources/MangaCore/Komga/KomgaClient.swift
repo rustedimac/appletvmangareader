@@ -260,6 +260,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         // Series listings carry the books' authors.
         s.authors = dto.booksMetadata.map { Self.uniqueAuthors($0.authors ?? []) }
         s.serverAddedAt = dto.created
+        s.serverReadingStyle = ServerReadingStyle.komga(dto.metadata?.readingDirection)
         return s
     }
 

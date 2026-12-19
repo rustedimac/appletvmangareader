@@ -28,6 +28,9 @@ public extension AppState {
     func defaultReaderSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
         var base = (profileData[profile.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
         guard let style = browse(profile: profile).readingStyle(for: series) else {
+            if let serverStyle = ServerReadingStyle.style(for: series) {
+                return ServerReadingStyle.apply(serverStyle, to: base)
+            }
             if series.format?.readsLeftToRightByDefault == true { base.direction = .leftToRight }
             return base
         }

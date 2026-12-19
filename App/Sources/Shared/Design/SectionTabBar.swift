@@ -37,7 +37,8 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
         HStack(spacing: SectionTabMetrics.tabSpacing) {
             ForEach(tabs) { tab in
                 Button { selection = tab } label: { Text(title(tab)) }
-                    .buttonStyle(SectionTabStyle(isSelected: selection == tab))
+                    .buttonStyle(SectionTabStyle(isSelected: selection == tab,
+                                                 labelHorizontal: SectionTabMetrics.labelHorizontal(tabCount: tabs.count)))
                     #if os(tvOS)
                     // Until focus is in the bar, only the open tab can take
                     // it, so focus arriving from above or below lands there
@@ -80,23 +81,28 @@ enum SectionTabMetrics {
     static let tabSpacing: CGFloat = Space.xs
     /// Track padding around the tabs.
     static let trackInset: CGFloat = Space.xs
-    /// Tab label padding.
-    static let labelHorizontal: CGFloat = Space.m + Space.xs
+    /// Tab label padding: tighter with four tabs or more, so a reader
+    /// drawer's Settings / Chapters / Bookmarks / Search stays inside it.
+    static func labelHorizontal(tabCount: Int) -> CGFloat {
+        tabCount >= 4 ? Space.m : Space.m + Space.xs
+    }
 }
 
 /// One tab: text only, one line, a capsule fill for the open and focused
 /// states. No checkmarks or circles: those mean "a value you pick".
 private struct SectionTabStyle: ButtonStyle {
     let isSelected: Bool
+    let labelHorizontal: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
-        SectionTabLabel(configuration: configuration, isSelected: isSelected)
+        SectionTabLabel(configuration: configuration, isSelected: isSelected, labelHorizontal: labelHorizontal)
     }
 }
 
 private struct SectionTabLabel: View {
     let configuration: ButtonStyleConfiguration
     let isSelected: Bool
+    let labelHorizontal: CGFloat
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
@@ -105,7 +111,7 @@ private struct SectionTabLabel: View {
             .lineLimit(1) // full-text: fixed label
             .fixedSize()
             .foregroundStyle(foreground)
-            .padding(.horizontal, SectionTabMetrics.labelHorizontal)
+            .padding(.horizontal, labelHorizontal)
             .frame(minHeight: Size.minTarget)
             .background(Capsule().fill(fill))
             .shadow(color: .black.opacity(isFocused ? 0.25 : 0), radius: 12, y: 6)

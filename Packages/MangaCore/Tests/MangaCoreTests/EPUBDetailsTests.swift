@@ -384,6 +384,53 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertEqual(overlay.clipIndex(at: 100, in: b), 3)
     }
 
+    /// The W3C test book `mol-timing-synchronization` (w3c/epub-tests,
+    /// shortened: fewer spans and clips, one extra paragraph clip and two
+    /// broken ones added). Copyright W3C, W3C Software and Document License,
+    /// https://www.w3.org/Consortium/Legal/copyright-software. Text from
+    /// Moby-Dick (public domain). Word and sentence clips become Read
+    /// Aloud's pieces, placed in the section's spoken text.
+    func testNarrationPieces() throws {
+        write("EPUB/p2.xhtml", page("""
+        <section id="mobyexcerpt"><p>
+          <span id="c01w00001">Call</span>
+          <span id="c01w00002">me</span>
+          <span id="c01w00003">Ishmael.</span>
+          <span id="c01s0003">It is a way I have of driving off the spleen and regulating the circulation.</span>
+        </p>
+        <p id="c01p0002">There now is your insular city of the Manhattoes.</p></section>
+        """))
+        write("EPUB/mo/p2.smil", """
+        <smil xmlns="http://www.w3.org/ns/SMIL" version="3.0"><body><seq>
+          <par id="word1"><text src="../p2.xhtml#c01w00001"/><audio src="../audio/m.mp4" clipBegin="0:00:29.268" clipEnd="0:00:29.441"/></par>
+          <par id="word3"><text src="../p2.xhtml#c01w00003"/><audio src="../audio/m.mp4" clipBegin="0:00:29.640" clipEnd="0:00:30.397"/></par>
+          <par id="sentence3"><text src="../p2.xhtml#c01s0003"/><audio src="../audio/m.mp4" clipBegin="0:00:44.783" clipEnd="0:00:50.450"/></par>
+          <par id="para2"><text src="../p2.xhtml#c01p0002"/><audio src="../audio/m.mp4" clipBegin="0:00:50.450"/></par>
+          <par id="elsewhere"><text src="../p1.xhtml#s1"/><audio src="../audio/m.mp4"/></par>
+          <par id="missing"><text src="../p2.xhtml#nope"/><audio src="../audio/m.mp4"/></par>
+        </seq></body></smil>
+        """)
+        let p = try package(manifestExtra: """
+            <item id="smil2" href="mo/p2.smil" media-type="application/smil+xml"/>
+            """, itemrefs: ["", ""], itemAttributes: [2: "media-overlay=\"smil2\""])
+        XCTAssertNil(try p.section(0).narration)
+        let section = try p.section(1)
+        let overlay = try XCTUnwrap(section.narration)
+        XCTAssertEqual(overlay.clips.map(\.id), ["word1", "word3", "sentence3", "para2", "missing"],
+                       "a clip reading another page isn't this section's")
+        let pieces = ReadAloudText.narration(overlay, in: section)
+        XCTAssertEqual(pieces.map(\.sentence.text), [
+            "Call", "Ishmael.", "It is a way I have of driving off the spleen and regulating the circulation.",
+            "There now is your insular city of the Manhattoes.", "",
+        ])
+        let text = ReadAloudText.spokenBlocks(section.blocks).compactMap { $0 }.map(ReadAloudText.compact).joined()
+        for (sentence, _) in pieces.prefix(4) {
+            XCTAssertEqual(ReadAloudText.offset(of: ReadAloudText.compact(sentence.text), ordinal: 0, in: text), sentence.start,
+                           "\(sentence.text) starts where the text has it")
+        }
+        XCTAssertEqual(pieces[4].sentence.start, pieces[3].sentence.start, "a missing element keeps the place")
+    }
+
     func testClockValues() {
         XCTAssertEqual(SMILClock.seconds("0:00:29.268")!, 29.268, accuracy: 0.0001)
         XCTAssertEqual(SMILClock.seconds("1:02:03.5"), 3723.5)

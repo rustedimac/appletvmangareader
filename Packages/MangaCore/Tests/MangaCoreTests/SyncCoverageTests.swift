@@ -58,6 +58,9 @@ final class SyncCoverageTests: XCTestCase {
         // Pause Stats and Show Stats are this device's choices for the
         // profile; they have no SyncMapper domain.
         "stats",
+        // Book highlights and their notes follow the profile; they have no
+        // SyncMapper domain yet, so they stay on the device they were made on.
+        "bookHighlights",
     ]
 
     /// `AppState` top-level fields.
@@ -270,6 +273,8 @@ final class SyncCoverageTests: XCTestCase {
             skipsFinished: false)
         data.goals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
         data.stats = StatsPreferences(hidesSection: true)
+        data.bookHighlights = [BookHighlight(series: series, chapterID: "c1", chapterTitle: "Chapter 1", section: 2,
+                                             start: 10, end: 40, text: "a passage", color: .green, note: "why")]
         return data
     }
 

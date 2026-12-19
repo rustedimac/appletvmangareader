@@ -38,7 +38,7 @@ struct PhoneSetupView: View {
                     Text("On a phone or computer on the same network, scan the code or open:")
                         .foregroundStyle(.secondary)
                     Text(address)
-                        .font(.headline.monospaced())
+                        .font(.headline.monospaced()) // font-ok: a code to type, in monospaced SF
                         .accessibilityIdentifier("phoneSetup.address")
                     Text("Type the server's address and login there and press Send. They fill in the form on this Apple TV, which tests the connection; then check it and press \(saveLabel). Nothing leaves your network.")
                         .font(AppFont.ui(.callout))

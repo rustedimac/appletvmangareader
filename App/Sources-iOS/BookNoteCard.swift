@@ -15,12 +15,12 @@ struct BookNoteCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             HStack(spacing: Space.s) {
-                Text("Note").font(.headline)
+                Text("Note").font(AppFont.ui(.headline))
                 Spacer(minLength: Space.s)
                 Button("Go to Note") {
                     Task { await session.go(toSection: note.section, anchor: note.anchor) }
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(AppFont.ui(.subheadline, weight: .semibold))
                 .frame(minHeight: Size.minTarget)
                 .accessibilityIdentifier("book.note.go")
             }
@@ -61,7 +61,7 @@ struct BookNoteCard: View {
 
     private var noteText: some View {
         Text(note.text)
-            .font(.body)
+            .font(AppFont.ui(.body))
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)

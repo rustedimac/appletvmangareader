@@ -49,12 +49,10 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.background")
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
                     .accessibilityIdentifier("readerDefaults.directionCue")
-                Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
-                    .accessibilityIdentifier("readerDefaults.progressStrip")
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the page number is hidden. Series you change in the reader keep their own setting.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
             Section {
@@ -162,10 +160,24 @@ struct ReaderDefaultsView: View {
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
                 bookDirectionRow
+                SettingsPicker("Word by Word Speed",
+                               selection: Binding(get: { model.bookSettings.wordsPerMinute },
+                                                  set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
+                               options: WordByWord.speeds, systemImage: "text.word.spacing") { "\($0) wpm" }
+                    .accessibilityIdentifier("readerDefaults.wordsPerMinute")
+                Toggle("Timing by Word Length",
+                       isOn: Binding(get: { model.bookSettings.timesWordLength },
+                                     set: { var s = model.bookSettings; s.timesWordLength = $0; model.setBookSettings(s) }))
+                    .accessibilityIdentifier("readerDefaults.timesWordLength")
+                SettingsPicker("Book Writing",
+                               selection: Binding(get: { model.bookSettings.writing },
+                                                  set: { var s = model.bookSettings; s.writing = $0; model.setBookSettings(s) }),
+                               options: BookWriting.allCases, systemImage: "character.textbox") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookWriting")
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Series you change in the reader keep their own settings.")
+                SettingsFooter("Book Direction and Book Writing are for EPUB and text books; Automatic follows a Japanese book's own direction and vertical text, which turns right to left. Word by Word shows a book one word at a time; with Timing by Word Length, long words stay up longer. Series you change in the reader keep their own settings.")
             }
 
             Section {

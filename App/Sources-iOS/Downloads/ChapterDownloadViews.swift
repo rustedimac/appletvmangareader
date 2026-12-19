@@ -164,7 +164,7 @@ struct SeriesDownloadGlyph: View {
                 Image(panelName: "arrow.down")
             }
         }
-        .font(.body.weight(.semibold))
+        .font(AppFont.ui(.body, weight: .semibold))
         .foregroundStyle(.tint)
         .frame(width: Size.minTarget, height: Size.minTarget)
         .contentShape(Circle())
@@ -188,7 +188,7 @@ struct SeriesDownloadsLine: View {
                     Text(summary)
                 }
             }
-            .font(.footnote)
+            .font(AppFont.ui(.footnote))
             .foregroundStyle(.secondary)
             .lineLimit(2) // full-text: long-press menu
             .padding(.horizontal, RowCardMetrics.inset)
