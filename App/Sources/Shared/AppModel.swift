@@ -708,6 +708,21 @@ final class AppModel {
         return task
     }
 
+    /// The book reader's place inside a section, for servers that keep one
+    /// (Kavita's `bookScrollId`). Sent once as the book closes, after this
+    /// series' other saves; a failure is dropped, since the section is
+    /// already saved and queued the usual way.
+    func saveBookPlace(chapter: Chapter, series: SeriesSummary, section: Int, path: String) {
+        let ref = chapter.seriesRef
+        guard syncsProgress(to: ref.serverID), !isUntracked(series),
+              let client = client(for: ref)?.unfiltered as? BookScrollSaving else { return }
+        let previous = progressSaves[ref]
+        progressSaves[ref] = Task {
+            await previous?.value
+            try? await client.saveBookPlace(chapter: chapter, libraryID: series.libraryID, section: section, path: path)
+        }
+    }
+
     // MARK: Retrying queued pushes
 
     /// Times the open page reader for the reading log (`ReadingClock`).

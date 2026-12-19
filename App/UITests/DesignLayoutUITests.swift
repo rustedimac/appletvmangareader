@@ -54,27 +54,31 @@ final class DesignLayoutUITests: XCTestCase {
         audit(app, "settings-controls")
         back(app, to: "settings.controls")
 
-        select(app.element("settings.libraryDefaults"))
+        // Settings order: Content & PIN, Customize Home, Library Defaults,
+        // Remote and Controller, servers, Add Server, history and stats rows,
+        // iCloud. The page outgrew 16 presses down then up, so each step goes
+        // the way its row is.
+        select(app.element("settings.libraryDefaults"), .up)
         XCTAssertTrue(pageTitle(app, is: "Library Defaults"))
         audit(app, "settings-library-defaults")
         back(app, to: "settings.libraryDefaults")
 
-        select(app.element("settings.content"))
+        select(app.element("settings.content"), .up)
         XCTAssertTrue(pageTitle(app, is: "Content & PIN"))
         audit(app, "settings-content")
         back(app, to: "settings.content")
 
-        select(app.element("settings.icloud"))
+        select(app.element("settings.icloud"), .down, maxPresses: 30)
         XCTAssertTrue(pageTitle(app, is: "iCloud Sync and Backup"))
         audit(app, "settings-icloud")
         back(app, to: "settings.icloud")
 
-        select(app.element("settings.addServer"))
+        select(app.element("settings.addServer"), .up, maxPresses: 30)
         XCTAssertTrue(app.element("serverEditor.address").waitForExistence(timeout: 5))
         audit(app, "settings-add-server")
         back(app, to: "settings.addServer")
 
-        select(app.element("settings.server.Test Kavita"))
+        select(app.element("settings.server.Test Kavita"), .up)
         // No login yet, so Kavita offers username and password sign-in.
         XCTAssertTrue(app.element("serverEditor.username").waitForExistence(timeout: 5))
         audit(app, "settings-edit-server")
@@ -180,7 +184,7 @@ final class DesignLayoutUITests: XCTestCase {
         XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10))
         audit(app, "welcome")
         checkTitleBesideForm(app, "welcome",
-                             first: app.element("welcome.collection.comics"), last: app.element("welcome.restore"))
+                             first: app.element("welcome.start"), last: app.element("welcome.restore"))
     }
 
     func testServerEditorTitleNeverOverlapsRows() {

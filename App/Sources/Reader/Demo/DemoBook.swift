@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import MangaCore
 
@@ -13,6 +14,12 @@ import MangaCore
 /// Aozora Bunko), with no declared language, for the fonts-per-language
 /// checks (the reader tells it's Japanese from the text). It declares
 /// right-to-left pages, for Book Direction's Automatic.
+///
+/// `-readerBookNarration` swaps the third section for the opening of
+/// Herman Melville's "Moby-Dick" (1851, public domain) with recorded
+/// narration timed word by word and sentence by sentence, as in the W3C
+/// test book `mol-timing-synchronization`, and an audio player on the page.
+/// The recording is code-made silence (a test pattern).
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -97,6 +104,38 @@ struct DemoBookServer: MangaServer, BookProviding {
         ], pageProgression: Self.japanese ? .rightToLeft : nil)
     }
 
+    static var hasNarration: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookNarration") }
+
+    static let narrationSection = """
+    <div class="body"><h1 id="ch3">Loomings</h1>
+    <p><span id="w1">Call</span> <span id="w2">me</span> <span id="w3">Ishmael.</span> <span id="s2">Some years ago&mdash;never mind how long precisely&mdash;having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world.</span> <span id="s3">It is a way I have of driving off the spleen and regulating the circulation.</span></p>
+    <p><audio controls="controls" src="demo-narration.caf" title="Loomings">Audio</audio></p>
+    </div>
+    """
+
+    static let narrationSMIL = """
+    <smil xmlns="http://www.w3.org/ns/SMIL" version="3.0"><body><seq>
+    <par><text src="demo.xhtml#w1"/><audio src="demo-narration.caf" clipBegin="0s" clipEnd="0.4s"/></par>
+    <par><text src="demo.xhtml#w2"/><audio src="demo-narration.caf" clipBegin="0.4s" clipEnd="0.8s"/></par>
+    <par><text src="demo.xhtml#w3"/><audio src="demo-narration.caf" clipBegin="0.8s" clipEnd="1.4s"/></par>
+    <par><text src="demo.xhtml#s2"/><audio src="demo-narration.caf" clipBegin="1.4s" clipEnd="4s"/></par>
+    <par><text src="demo.xhtml#s3"/><audio src="demo-narration.caf" clipBegin="4s" clipEnd="6s"/></par>
+    </seq></body></smil>
+    """
+
+    /// Six seconds of silence for the narration, written once.
+    static let narrationAudio: URL = {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("demo-narration.caf")
+        guard !FileManager.default.fileExists(atPath: url.path),
+              let format = AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8000 * 6),
+              let file = try? AVAudioFile(forWriting: url, settings: format.settings) else { return url }
+        buffer.frameLength = buffer.frameCapacity
+        if let samples = buffer.floatChannelData?[0] { samples.initialize(repeating: 0, count: Int(buffer.frameLength)) }
+        try? file.write(from: buffer)
+        return url
+    }()
+
     static var isLong: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookLong") }
 
     static var hasNotes: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookNotes") }
@@ -114,6 +153,10 @@ struct DemoBookServer: MangaServer, BookProviding {
     /// Section `index`'s HTML; with `-readerBookLong` the first section's
     /// paragraphs come 30 times (about 200,000 characters).
     static func html(_ index: Int) -> String {
+        if index == 2, hasNarration {
+            _ = narrationAudio
+            return narrationSection
+        }
         if index == 0, hasNotes {
             return notesOpening + sections[0] + noteBody
         }
@@ -150,6 +193,10 @@ struct DemoBookServer: MangaServer, BookProviding {
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
         if Self.japanese { return HTMLBookParser().parse(Self.japaneseSection, section: index) }
         var section = HTMLBookParser().parse(Self.html(index), section: index)
+        if index == 2, Self.hasNarration {
+            let base = FileManager.default.temporaryDirectory.appendingPathComponent("demo.smil")
+            section.narration = MediaOverlay(smil: Data(Self.narrationSMIL.utf8), base: base)
+        }
         // `-readerBookImages`: code-drawn plates for the Images gallery.
         section.blocks.append(contentsOf: DemoBookPlates.blocks(forSection: index))
         return section
