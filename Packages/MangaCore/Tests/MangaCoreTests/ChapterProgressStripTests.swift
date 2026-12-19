@@ -26,12 +26,12 @@ final class ChapterProgressStripTests: XCTestCase {
         XCTAssertEqual(ChapterProgressStrip.fraction(page: 0, count: 0), 0)
     }
 
-    func testContentHasNextNumberExceptOnTheLastChapter() {
+    func testContentIsTheChapterAndItsFill() {
         let chapters = [chapter("Chapter 1", number: 1), chapter("Chapter 2", number: 2)]
         XCTAssertEqual(ChapterProgressStrip.content(chapters: chapters, index: 0, lastVisiblePage: 9, pageCount: 20),
-                       .init(current: "1", next: "2", fraction: 0.5))
+                       .init(current: "1", fraction: 0.5))
         XCTAssertEqual(ChapterProgressStrip.content(chapters: chapters, index: 1, lastVisiblePage: 19, pageCount: 20),
-                       .init(current: "2", next: nil, fraction: 1))
+                       .init(current: "2", fraction: 1))
         XCTAssertNil(ChapterProgressStrip.content(chapters: chapters, index: 0, lastVisiblePage: 0, pageCount: 0))
         XCTAssertNil(ChapterProgressStrip.content(chapters: chapters, index: nil, lastVisiblePage: 0, pageCount: 20))
     }
@@ -66,8 +66,8 @@ final class ChapterProgressStripTests: XCTestCase {
         XCTAssertFalse(ReaderMenuItem.progressStrip.differs(.default, from: .default))
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.progressStrip))
         XCTAssertTrue(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.progressStrip))
-        // Apple TV has the row too (its own strip, PR #506).
-        XCTAssertTrue(ReaderMenuOptions.items(for: .default).contains(.progressStrip))
+        // Apple TV has no bar, so no row (John, 2026-12-16).
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.progressStrip))
         let plan = ReaderMenuOptions.plan(for: .default, touch: true)
         XCTAssertTrue(plan.groups.first { $0.group == .display }?.items.contains(.progressStrip) == true)
     }

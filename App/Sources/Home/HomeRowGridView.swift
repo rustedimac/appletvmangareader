@@ -74,9 +74,11 @@ struct HomeRowGridView: View {
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
         }
+        // On the scroll view itself: after the bar's modifiers SwiftUI
+        // also gave it to a container beside the scroll view, two elements.
+        .accessibilityIdentifier("homeGrid.\(route.kind.rawValue)")
         .screenMargins()
         .browseBar(route.title, titled: true, actionCount: 1) { layoutSwitch }
-        .accessibilityIdentifier("homeGrid.\(route.kind.rawValue)")
         .task(id: model.contentKey) { await loadMore() }
     }
 
