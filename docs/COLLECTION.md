@@ -172,6 +172,8 @@ never saved, so guests leave no history or stats behind.
     Up to Date (from read state, so complete from the start); Favorites,
     Bookmarks. The footnote under them says since when time is counted.
   - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
+    The range picked last opens again next time, on this device only
+    (UserDefaults `mangareader.statsRange`; UI tests always start on Month).
     Week, Month and Year are the last 7, 30 and 365 days ending today; All
     starts at the first logged day. Everything below follows the range
     (`ReadingRange`, `AppState.readingSummary`).
