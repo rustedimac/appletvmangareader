@@ -691,6 +691,55 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("wordList.lookup").waitForNonExistence(timeout: 5), "The sheet stayed")
     }
 
+    /// Word List (docs/WORD_LIST.md): a note from the row's ⋯ menu shows
+    /// under the row and search finds it; the Recent chip shows its own
+    /// list (the tutorial's pages aren't counted, so it's empty here).
+    func testWordListNoteAndRecentChip() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        let word = element("lookup.card.word").label
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
+        menu.tap()
+        // Edit Note when an earlier run on this simulator left one.
+        let addNote = app.buttons.matching(NSPredicate(format: "label IN {'Add Note', 'Edit Note'}")).firstMatch
+        XCTAssertTrue(addNote.waitForExistence(slow: 5), "No Add Note:\n\(app.debugDescription)")
+        addNote.tap()
+        let field = element("wordNote.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No note field:\n\(app.debugDescription)")
+        field.tap()
+        if let old = field.value as? String, !old.isEmpty, old != "Add a note" {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        field.typeText("Kansai ending")
+        app.buttons["wordNote.close"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label CONTAINS 'Kansai ending'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 5), "The note isn't on the row:\n\(app.debugDescription)")
+        XCTAssertTrue(row.label.hasPrefix(word), "Row: \(row.label)")
+        attachScreenshot("word-list-note")
+
+        app.buttons["wordList.kind.recent"].tap()
+        XCTAssertTrue(element("wordList.noMatch").waitForExistence(slow: 5), "Recent isn't empty:\n\(app.debugDescription)")
+        XCTAssertFalse(row.exists, "Saved words show under Recent")
+        attachScreenshot("word-list-recent-empty")
+        app.buttons["wordList.kind.all"].tap()
+        XCTAssertTrue(row.waitForExistence(slow: 5), "All doesn't bring the list back")
+        // Leaves the kept list empty for the next run.
+        menu.tap()
+        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
+    }
+
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
     /// plain text). The demo's second page prints 学長 with the furigana
     /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a
