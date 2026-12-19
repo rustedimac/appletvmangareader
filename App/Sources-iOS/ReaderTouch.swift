@@ -771,7 +771,7 @@ struct ReaderPanelSlot: View {
     /// How far the panel rises as it opens: about the gap and half the
     /// page bar under it.
     private static var openTravel: CGFloat { Space.s + Size.minTarget / 2 }
-    /// Room the mask leaves around the panel for its glass and shadow.
+    /// Room the mask leaves above and beside the panel.
     private static let unclipped: CGFloat = 1000
 
     var body: some View {
@@ -788,12 +788,13 @@ struct ReaderPanelSlot: View {
                     .glassMaterializes()
                     .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
                     .offset(y: closing && !reduceMotion ? height : 0)
-                    // Cut off at the slot's bottom while it goes, so it
-                    // never shows under the bar or the home indicator.
+                    // Cut off just below the slot, so a panel sliding or
+                    // dragged down never shows under the bar or the home
+                    // indicator; the gap leaves room for the glass's rim.
                     .mask(alignment: .bottom) {
                         Rectangle().padding(.top, -Self.unclipped)
                             .padding(.horizontal, -Self.unclipped)
-                            .padding(.bottom, closing ? 0 : -Self.unclipped)
+                            .padding(.bottom, -Space.s)
                     }
                     .opacity(closing ? 0 : 1)
                     .allowsHitTesting(panel != nil)

@@ -10,6 +10,7 @@ struct BookNoteCard: View {
     let note: BookNote
     /// Taller notes scroll inside the card.
     static let maxTextHeight: CGFloat = 260
+    @State private var drag: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -32,12 +33,30 @@ struct BookNoteCard: View {
         .padding(.horizontal, Space.l)
         .padding(.bottom, Space.l)
         .padding(.top, Space.xs)
+        // Inside the glass: on the glass view itself, in the slot's glass
+        // group, dragging the card down stopped closing it (2026-12-16).
+        .contentShape(Rectangle())
+        .gesture(dismissDrag)
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
         .modifier(ReaderBarSideInset())
-        .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { session.note = nil } })
+        .offset(y: drag)
         .accessibilityAction(.escape) { session.note = nil }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.note")
+    }
+
+    /// Follows the finger down, like the reader's panels, and closes the
+    /// card past 60 pt or on a flick.
+    private var dismissDrag: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .onChanged { drag = max(0, $0.translation.height) }
+            .onEnded {
+                if $0.translation.height > 60 || $0.predictedEndTranslation.height > 220 {
+                    session.note = nil
+                } else {
+                    withAnimation(.spring(duration: 0.25, bounce: 0)) { drag = 0 }
+                }
+            }
     }
 
     private var noteText: some View {
