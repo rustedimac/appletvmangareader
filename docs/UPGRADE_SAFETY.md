@@ -8,7 +8,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 
 | Data | Where | Type | Fixture (`Tests/MangaCoreTests/Fixtures/SavedData`) |
 | --- | --- | --- | --- |
-| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices, reading goals and Search's recent searches and options, lists of series, Not Tracked and Adult libraries, content levels, the Home layout, Show Favorite Mark, Group by Volume, Chapter Layout, Chapter Progress Bar, Shelf Direction, Chapter Order, book Character and Word Spacing, Show Stats and Pause Stats, the server's reading direction on saved series, Word by Word speed and timing, Book Writing (newest: `appstate-v1-2026-12-15-book-writing.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
+| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices, reading goals and Search's recent searches and options, lists of series, Not Tracked and Adult libraries, content levels, the Home layout, Show Favorite Mark, Group by Volume, Chapter Layout, Chapter Progress Bar, Shelf Direction, Chapter Order, book Character and Word Spacing, Show Stats and Pause Stats, the server's reading direction on saved series, Word by Word speed and timing, Book Writing, Webtoon Distance on sittings (newest: `appstate-v1-2026-12-19-webtoon-distance.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
 | Servers shared by every Apple TV user, with the first login for each | user-independent keychain | `SharedServerDirectory` | `shared-servers-v1.json`, `shared-servers-v2.json`, `shared-servers-v3.json`, `shared-servers-v4.json`, `shared-servers-v5.json`, `shared-servers-v6.json` |
 | Logins, per profile and server | keychain | `ServerCredential` | `credentials-v1.json` |
 | Place inside a book chapter | UserDefaults `mangareader.bookpositions.v1` | `[String: BookPosition]` | `book-positions-v1.json` |
@@ -34,6 +34,14 @@ once at launch (`AppState.adoptSparseReaderOverrides()`) to the settings that
 differ from the profile default, keeping mode and direction, so the series
 reads the same and later default changes reach it. The sparse shape is in
 `appstate-v1-2026-12-06-sparse-overrides.json`.
+
+A reading-log sitting is saved as a short array, `[series, start, end,
+seconds, pages, chapters]`, with a 7th element, centimetres scrolled in the
+vertical reader, only when there is some. Older builds read the first six
+and ignore the rest, so a newer log loads there without loss of the other
+numbers. A Not Tracked entry for a whole server is saved as the id `*` in
+that server's `untrackedCategories`; older builds read it as a library id
+that matches nothing, so they track that server as before.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches.

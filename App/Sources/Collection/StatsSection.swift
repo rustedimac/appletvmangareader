@@ -197,7 +197,14 @@ struct StatsSection: View {
     }
 
     private func tile(_ p: HiddenStatProgress) -> Tile {
-        let value = p.stat == .bingeDay ? Int(p.value).formatted() : Self.duration(p.value)
+        let value: String
+        switch p.stat {
+        case .bingeDay: value = Int(p.value).formatted()
+        case .webtoonDistance:
+            value = Measurement(value: p.value, unit: UnitLength.meters)
+                .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0...1))))
+        default: value = Self.duration(p.value)
+        }
         return Tile(id: p.stat.rawValue, value: value, label: p.stat.title)
     }
 
