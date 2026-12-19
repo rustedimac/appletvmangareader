@@ -40,9 +40,11 @@ final class BookFixedLayoutUITests: XCTestCase {
                        "\(element) never matched \(format)", file: file, line: line)
     }
 
-    /// A text block VoiceOver reads on screen (`BookAccessibilityPage`).
+    /// A text block VoiceOver reads on the page (`BookAccessibilityPage`),
+    /// not the same words elsewhere (the contents list names chapters too).
     private func text(_ words: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'book.block.' AND label CONTAINS %@", words)).firstMatch
     }
 
     private func turnForward() {
