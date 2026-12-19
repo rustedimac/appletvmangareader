@@ -48,10 +48,12 @@ struct BookHighlightCard: View {
         .padding(.horizontal, Space.l)
         .padding(.bottom, Space.l)
         .padding(.top, Space.xs)
+        // Inside the glass, as on the note card: on the glass view itself,
+        // in the slot's glass group, dragging down stopped closing it.
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { close() } })
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
         .modifier(ReaderBarSideInset())
-        .padding(.bottom, Space.s)
-        .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { close() } })
         .accessibilityAction(.escape) { close() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.highlight")

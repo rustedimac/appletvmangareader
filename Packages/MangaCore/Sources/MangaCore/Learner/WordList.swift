@@ -61,6 +61,38 @@ public struct WordList: Codable, Hashable, Sendable {
         }
     }
 
+    /// A backup's entries merged in: ones not here are added, and one saved
+    /// in both keeps the copy changed last. Nothing is removed. Returns how
+    /// many entries changed.
+    @discardableResult
+    public mutating func merge(_ incoming: [WordListEntry]) -> Int {
+        var changed = 0
+        for new in incoming {
+            if let index = entries.firstIndex(where: { $0.id == new.id }) {
+                guard new.updatedAt > entries[index].updatedAt else { continue }
+                entries[index] = new
+            } else {
+                entries.append(new)
+            }
+            changed += 1
+        }
+        if changed > 0 { entries.sort(by: WordListEntry.newestFirst) }
+        return changed
+    }
+
+    /// Pages on a server that a restored backup renamed (local id → the
+    /// backup's, `SyncRemap.servers`) follow it.
+    public mutating func renameServers(_ ids: [UUID: UUID]) {
+        guard !ids.isEmpty else { return }
+        for e in entries.indices {
+            for a in entries[e].appearances.indices {
+                if let new = ids[entries[e].appearances[a].series.ref.serverID] {
+                    entries[e].appearances[a].series.ref.serverID = new
+                }
+            }
+        }
+    }
+
     /// The list narrowed to a kind and a search (word, reading in either
     /// kana, meanings, phrase text, translation, series and chapter).
     public func filtered(_ kind: WordListEntry.Kind?, query: String) -> [WordListEntry] {
