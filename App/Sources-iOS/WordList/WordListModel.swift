@@ -52,6 +52,36 @@ final class WordListModel {
         persist()
     }
 
+    // MARK: Backup
+
+    /// Every profile's saved list, for the JSON backup.
+    static func backupLists(profiles: [UUID]) -> [UUID: WordList] {
+        guard let store = fileStore else { return [:] }
+        return Dictionary(uniqueKeysWithValues: profiles.map { ($0, store.load(profile: $0)) }.filter { !$0.1.isEmpty })
+    }
+
+    /// Merges a restored backup's lists into each profile's (after
+    /// `applySync`, so `remap` has already renamed profiles and servers).
+    /// Returns how many entries changed.
+    func restore(_ lists: [UUID: [WordListEntry]], remap: SyncRemap, model: AppModel) -> Int {
+        guard let store = Self.store(for: model) else { return 0 }
+        var changed = 0
+        for profile in model.state.profiles.map(\.id) {
+            var list = store.load(profile: profile)
+            // A profile here renamed to the backup's: its list moves with it.
+            for (old, new) in remap.profiles where new == profile {
+                list.merge(store.load(profile: old).entries)
+                store.removeProfile(old)
+            }
+            list.renameServers(remap.servers)
+            changed += list.merge(lists[profile] ?? [])
+            store.save(list, profile: profile)
+        }
+        owner = nil
+        bind(model)
+        return changed
+    }
+
     private func persist() {
         guard let owner else { return }
         store?.save(list, profile: owner.profile)
