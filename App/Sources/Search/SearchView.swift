@@ -355,7 +355,7 @@ struct SearchView: View {
     private var operatorSuggestions: (items: [OperatorSuggestion], isValue: Bool) {
         #if os(iOS)
         OperatorSuggestions.build(text: query, tagNames: tagNames ?? [], serverNames: model.servers.map(\.name),
-                                  people: suggestions.people.map(\.name))
+                                  people: suggestions.people.map(\.name), listNames: model.readingLists.map(\.name))
         #else
         ([], false)
         #endif
