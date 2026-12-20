@@ -200,9 +200,6 @@ struct BookmarksSection: View {
         .onPlayButton { Task { await open(highlight) } }
         .contextMenu {
             FullTextSection(highlight.text)
-            #if os(iOS)
-            Button("Copy") { UIPasteboard.general.string = highlight.text }
-            #endif
             Button("Go to Series") { path.append(highlight.series) }
             Button("Remove Highlight", role: .destructive) { model.removeBookHighlight(highlight) }
         }
