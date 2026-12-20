@@ -38,16 +38,18 @@ struct BookPageGeometry: Equatable {
         let isPhonePortrait = viewport.height > viewport.width && viewport.width < 600
         let top: CGFloat = isPhonePortrait ? 124 : 96
         let bottom: CGFloat = 100
-        let gap: CGFloat = 56
         let minColumn: CGFloat = 400
         let height = max(200, viewport.height - top - bottom)
         let usable = max(200, viewport.width - horizontal * 2)
-        let width2 = floor((usable - gap) / 2)
+        // Two columns: the gap between them is the two side margins, so
+        // column plus gap is exactly half the screen and the web page's
+        // column strip tiles screen by screen (no next column peeking in).
+        let gap = horizontal
+        let width2 = (viewport.width - gap * 2) / 2
         if columns >= 2, width2 >= minColumn {
-            let left = floor((viewport.width - (width2 * 2 + gap)) / 2)
             return BookPageGeometry(columnSize: CGSize(width: width2, height: height),
-                                    origins: [CGPoint(x: left, y: top),
-                                              CGPoint(x: left + width2 + gap, y: top)])
+                                    origins: [CGPoint(x: gap / 2, y: top),
+                                              CGPoint(x: gap / 2 + width2 + gap, y: top)])
         }
         // About 75 characters a line at the default size.
         let width = min(usable, 600)
@@ -185,6 +187,28 @@ final class BookSectionLayout: BookPages {
     /// The screen page with place `offset` (as `textRange` counts).
     func page(forTextOffset offset: Int) -> Int {
         page(forCharacter: textIndex.character(atOffset: offset))
+    }
+
+    /// The places of the first run of `text` in the section, if it's there.
+    func textRange(of text: String) -> Range<Int>? {
+        let found = (storage.string as NSString).range(of: text)
+        guard !text.isEmpty, found.location != NSNotFound else { return nil }
+        return textIndex.offset(atCharacter: found.location)..<textIndex.offset(atCharacter: NSMaxRange(found))
+    }
+
+    /// Marks highlights under their text (read-only: Apple TV, and books
+    /// without a web page), in the same see-through colours as the web page.
+    func paint(_ highlights: [BookHighlight], dark: Bool) {
+        // The highlight painter owns `.backgroundColor` on this storage.
+        storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
+        for h in highlights where h.isPlaced {
+            let start = textIndex.character(atOffset: h.start), end = textIndex.character(atOffset: h.end - 1) + 1
+            guard end > start else { continue }
+            let (r, g, b) = h.color.rgb
+            let color = UIColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, // color-ok: highlight colours
+                                alpha: dark ? 0.38 : 0.42)
+            storage.addAttribute(.backgroundColor, value: color, range: NSRange(location: start, length: end - start))
+        }
     }
 
     /// The file a picture attachment came from.

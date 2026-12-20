@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import MangaCore
 
 /// The series, chapter and page a Look Up page is (`LookupSession.wordSource`).
@@ -26,7 +27,8 @@ extension LookupSession {
         return .word(entryID: match.entry.id, text: card.word, reading: card.reading,
                      meanings: card.senses.map { $0.glosses.joined(separator: "; ") },
                      meaningLanguage: inTarget ? (code ?? "eng") : "eng",
-                     partsOfSpeech: card.senses.first?.partsOfSpeech ?? [], jlpt: card.jlpt, isCommon: card.isCommon)
+                     partsOfSpeech: card.senses.first?.partsOfSpeech ?? [], jlpt: card.jlpt, isCommon: card.isCommon,
+                     pitch: card.pitch.first)
     }
 
     /// The selected bubble as a phrase, with its translation when shown.
@@ -50,9 +52,31 @@ extension LookupSession {
         guard let entry else { return }
         switch saveState(entry, in: words) {
         case .saved: words.remove(entry.id)
-        case .notSaved, .savedElsewhere: words.save(entry, at: appearance)
+        case .notSaved, .savedElsewhere:
+            // The bubble's picture, from the page on screen (not from the Word List's sheet).
+            words.save(entry, at: appearance, crop: savedAppearance == nil ? { [weak self] in self?.bubbleCrop() } : nil)
         }
     }
+
+    /// The selected bubble with room around it (as Share Panel first crops
+    /// it), as a JPEG at most `cropSide` pixels on its longer side.
+    func bubbleCrop() -> Data? {
+        guard let selection, let source = picture(of: selection.page), let size = source.pixelSize,
+              size.width > 0, size.height > 0 else { return nil }
+        let box = SharePanelCrop.initial(bubble: selection.bubble.box, region: TextBox(x: 0, y: 0, width: 1, height: 1),
+                                         pixelWidth: Double(size.width), pixelHeight: Double(size.height))
+        let px = SharePanelCrop.pixels(box, pixelWidth: size.width, pixelHeight: size.height)
+        guard let image = source.render(CGRect(x: px.x, y: px.y, width: px.width, height: px.height)) else { return nil }
+        let scale = min(1, Self.cropSide / CGFloat(max(image.width, image.height)))
+        let out = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: out, format: format).jpegData(withCompressionQuality: 0.7) { _ in
+            UIImage(cgImage: image).draw(in: CGRect(origin: .zero, size: out))
+        }
+    }
+
+    static let cropSide: CGFloat = 480
 }
 
 enum WordSaveState {

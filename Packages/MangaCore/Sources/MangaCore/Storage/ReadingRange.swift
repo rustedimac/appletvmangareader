@@ -109,7 +109,11 @@ public extension ReadingActivity {
         } else {
             start = firstDay(calendar: calendar).map { min($0, end) }
         }
-        let list = start.map { days(from: $0, through: end, calendar: calendar) } ?? []
+        return Self.summary(range, days: start.map { days(from: $0, through: end, calendar: calendar) } ?? [])
+    }
+
+    /// Totals, best day and longest streak over `days` (in order, one per day).
+    static func summary(_ range: ReadingRange, days list: [LoggedDay]) -> ReadingRangeSummary {
         let active = list.filter { !$0.reading.isEmpty }
         return ReadingRangeSummary(
             range: range,

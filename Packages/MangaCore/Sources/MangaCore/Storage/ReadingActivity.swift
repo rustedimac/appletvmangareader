@@ -49,14 +49,20 @@ public struct ReadingSession: Codable, Hashable, Sendable {
     public var seconds: Double
     public var pages: Int
     public var chapters: Int
+    /// Metres scrolled in the vertical (webtoon) reader. Saved as a 7th
+    /// element, in whole centimetres, only when there is some; older
+    /// builds read the first six and ignore it.
+    public var metres: Double
 
-    public init(series: Int, start: Int, end: Int, seconds: Double = 0, pages: Int = 0, chapters: Int = 0) {
+    public init(series: Int, start: Int, end: Int, seconds: Double = 0, pages: Int = 0, chapters: Int = 0,
+                metres: Double = 0) {
         self.series = series
         self.start = start
         self.end = end
         self.seconds = seconds
         self.pages = pages
         self.chapters = chapters
+        self.metres = metres
     }
 
     public var reading: ReadingDay { ReadingDay(seconds: seconds, pages: pages, chapters: chapters) }
@@ -69,6 +75,7 @@ public struct ReadingSession: Codable, Hashable, Sendable {
         seconds = try c.decode(Double.self)
         pages = try c.decode(Int.self)
         chapters = try c.decode(Int.self)
+        metres = c.isAtEnd ? 0 : Double(max(try c.decode(Int.self), 0)) / 100
         guard series >= 0, (0..<1440).contains(start), (start..<1440).contains(end), seconds >= 0 else {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "bad session"))
         }
@@ -83,6 +90,8 @@ public struct ReadingSession: Codable, Hashable, Sendable {
         try c.encode(Int(seconds.rounded()))
         try c.encode(pages)
         try c.encode(chapters)
+        let centimetres = Int((metres * 100).rounded())
+        if centimetres > 0 { try c.encode(centimetres) }
     }
 }
 
@@ -267,13 +276,16 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
     }
 
     /// Adds to this device's entry for the day `at` falls on, and, when
-    /// the series is known, to its sitting (`sessions`).
+    /// the series is known, to its sitting (`sessions`). `metres`:
+    /// distance scrolled in the vertical reader, kept on the sitting only.
     public mutating func add(_ reading: ReadingDay, series: String? = nil, at date: Date,
-                             calendar: Calendar = .current) {
-        guard !reading.isEmpty else { return }
+                             calendar: Calendar = .current, metres: Double = 0) {
+        guard !reading.isEmpty || metres > 0 else { return }
         let key = Self.dayKey(for: date, calendar: calendar)
-        let current = days[key]?[deviceID] ?? .zero
-        days[key, default: [:]][deviceID] = current + reading
+        if !reading.isEmpty {
+            let current = days[key]?[deviceID] ?? .zero
+            days[key, default: [:]][deviceID] = current + reading
+        }
         guard let series, !series.isEmpty else { return }
         let index = index(forSeries: series)
         let parts = calendar.dateComponents([.hour, .minute], from: date)
@@ -288,9 +300,10 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
             list[last].seconds += reading.seconds
             list[last].pages += reading.pages
             list[last].chapters += reading.chapters
+            list[last].metres += metres
         } else {
             list.append(ReadingSession(series: index, start: min(began, minute), end: minute, seconds: reading.seconds,
-                                       pages: reading.pages, chapters: reading.chapters))
+                                       pages: reading.pages, chapters: reading.chapters, metres: metres))
         }
         sessions[key, default: [:]][deviceID] = list
     }
@@ -439,13 +452,14 @@ public extension AppState {
     /// Adds reading to the profile's log (see `ReadingActivity`).
     /// With `series`, the time also goes to that series' sitting, which is
     /// what per-series stats are made of. Nothing is added while the
-    /// profile has Pause Stats on (`StatsPreferences`).
+    /// profile has Pause Stats on (`StatsPreferences`). `metres`: distance
+    /// scrolled in the vertical reader (Webtoon Distance).
     mutating func recordReading(_ reading: ReadingDay, series: SeriesRef? = nil, profile: UUID,
-                                at date: Date = Date(), calendar: Calendar = .current) {
-        guard !reading.isEmpty, !statsPreferences(profile: profile).pausesRecording else { return }
+                                at date: Date = Date(), calendar: Calendar = .current, metres: Double = 0) {
+        guard !reading.isEmpty || metres > 0, !statsPreferences(profile: profile).pausesRecording else { return }
         mutateData(profile) { data in
             var activity = data.activity ?? ReadingActivity()
-            activity.add(reading, series: series?.storageKey, at: date, calendar: calendar)
+            activity.add(reading, series: series?.storageKey, at: date, calendar: calendar, metres: metres)
             data.activity = activity
         }
     }

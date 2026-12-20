@@ -116,6 +116,8 @@ struct KavitaSeriesMetadataDTO: Decodable {
     var genres: [KavitaGenreDTO]?
     var tags: [KavitaGenreDTO]?
     var writers: [KavitaPersonDTO]?
+    /// The artists, as Kavita's search counts them.
+    var pencillers: [KavitaPersonDTO]?
     var publicationStatus: Int?
     /// A language code ("en"), empty when not set.
     var language: String?
@@ -236,6 +238,8 @@ struct KavitaFilterV2: Encodable {
         static let genres = 18
         static let libraries = 19
         static let readProgress = 20
+        static let publisher = 10
+        static let formats = 21
     }
 
     /// `FilterComparison`.

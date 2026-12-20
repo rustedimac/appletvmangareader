@@ -64,6 +64,56 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
     }
 
+    /// BOK-32: Slide for Brightness, the page reader's setting, in the
+    /// book: off by default (a slide up the edge does nothing); turned on
+    /// in the options, up and down on a side edge sets the level and never
+    /// turns or closes, and a sideways swipe still turns.
+    func testSlideForBrightness() {
+        launch(["-readerBrightnessSeconds", "30"])
+        wait(page, "value BEGINSWITH '1.1'")
+        let level = element("reader.brightness")
+        func slide(_ x: CGFloat, from y0: CGFloat, to y1: CGFloat) {
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y0))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y1)))
+        }
+        slide(0.9, from: 0.6, to: 0.4)
+        sleep(1)
+        XCTAssertFalse(level.exists, "Slide for Brightness is off by default")
+
+        if !element("reader.chrome.options").exists { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        element("reader.chrome.options").tap()
+        let row = element("book.menu.brightnessSlide")
+        let panel = element("reader.options.panel").firstMatch
+        for _ in 0..<10 where !(row.exists && row.isHittable) {
+            panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
+        XCTAssertTrue(row.isHittable, "No Slide for Brightness row:\n\(app.debugDescription)")
+        row.tap()
+        wait(row, "value == 'On'")
+        shot("book-brightness-row")
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).tap()
+        }
+        for _ in 0..<4 where element("book.menu").exists {
+            element("book.menu").swipeDown(velocity: .fast)
+            sleep(1)
+        }
+        wait(element("book.menu"), "exists == false")
+
+        slide(0.9, from: 0.6, to: 0.45)
+        XCTAssertTrue(level.waitForExistence(slow: 5), "No brightness indicator:\n\(app.debugDescription)")
+        XCTAssertGreaterThan(Int((level.value as? String ?? "").dropLast()) ?? -1, 55, "Sliding up should brighten")
+        // A long slide down the left edge dims, and never closes the book.
+        slide(0.1, from: 0.2, to: 0.85)
+        wait(level, "value == '0%'")
+        XCTAssertTrue(page.exists, "The slide closed the book")
+        wait(page, "value BEGINSWITH '1.1'")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '1.2'")
+    }
+
     /// BOK-24: a hold on text picks the word, dragging stretches it, and
     /// the menu shows on lift; Copy puts it on the pasteboard and drops
     /// the pick; a tap drops it without turning.

@@ -2,7 +2,8 @@ import Foundation
 
 /// A search box query with operators (iPhone and iPad Search, John
 /// 2026-12-07): plain words (all must match), `"phrases"`, `OR`, `NOT` or a
-/// leading `-`, parentheses, `field:value` filters and `is:` states.
+/// leading `-`, parentheses, `field:value` filters, `is:` and `has:`
+/// states, `list:` and `added:`/`updated:` ages (`30d`, `2w`, `6m`, `1y`).
 ///
 /// Parsing never fails: anything it can't read stays plain words. `AND`,
 /// `OR` and `NOT` count only in capitals, so "Pride and Prejudice" is three
@@ -16,29 +17,58 @@ public struct SearchQuery: Equatable, Sendable {
         case filter(Field, String, quoted: Bool)
         case format(ContentFormat)
         case state(State)
+        /// `added:30d`, `updated:2w`: the server's date is within `days`.
+        case since(DateField, days: Int)
         case not(Node)
         case and([Node])
         case or([Node])
     }
 
     public enum Field: String, CaseIterable, Sendable {
-        case title, author, series, genre, tag, server
+        case title, author, series, genre, tag, server, list
 
         /// Other names typed for a field.
         static let aliases: [String: Field] = [
-            "by": .author, "writer": .author, "artist": .author, "label": .tag,
+            "by": .author, "writer": .author, "artist": .author, "label": .tag, "shelf": .list,
         ]
     }
 
-    /// `is:` values: the profile's own data, and a series' publication status.
+    /// `added:` (to the server, Newly Added) and `updated:` (last new
+    /// chapter, Newly Updated).
+    public enum DateField: String, CaseIterable, Sendable {
+        case added, updated
+    }
+
+    /// `is:` values (the profile's own data, and a series' publication
+    /// status) and `has:` values (the profile's bookmarks, notes and
+    /// highlights).
     public enum State: String, CaseIterable, Sendable {
-        case favorite, downloaded, unread, reading, finished, ongoing, completed
+        case favorite, downloaded, unread, reading, finished, ongoing, completed, hiatus, cancelled
+        case bookmarks, notes, highlights
 
         static let aliases: [String: State] = [
             "favourite": .favorite, "fav": .favorite, "offline": .downloaded,
             "started": .reading, "inprogress": .reading, "read": .finished, "done": .finished,
-            "complete": .completed, "ended": .completed,
+            "complete": .completed, "ended": .completed, "canceled": .cancelled, "paused": .hiatus,
+            "bookmark": .bookmarks, "note": .notes, "highlight": .highlights,
         ]
+
+        /// Whether it's typed `has:` rather than `is:`.
+        public var isHas: Bool { [.bookmarks, .notes, .highlights].contains(self) }
+
+        /// How it's typed: `is:favorite`, `has:notes`.
+        public var typed: String { "\(isHas ? "has" : "is"):\(rawValue)" }
+
+        /// The publication status it stands for, if any.
+        public var status: PublicationStatus? {
+            switch self {
+            case .ongoing: return .ongoing
+            case .completed: return .completed
+            case .hiatus: return .hiatus
+            case .cancelled: return .cancelled
+            default: return nil
+            }
+        }
     }
 
     /// `format:` values (`ext:` and `type:` too).
@@ -48,7 +78,8 @@ public struct SearchQuery: Equatable, Sendable {
     ]
 
     /// Field names offered by autocomplete, in order.
-    public static let fieldNames: [String] = ["title:", "author:", "series:", "genre:", "tag:", "format:", "server:", "is:"]
+    public static let fieldNames: [String] = ["title:", "author:", "series:", "genre:", "tag:", "format:", "server:", "is:",
+                                              "list:", "has:", "added:", "updated:"]
 
     public let text: String
     /// Nil when nothing is left to search.
@@ -139,8 +170,7 @@ public struct SearchQuery: Equatable, Sendable {
     private static func collectFacets(_ node: Node, into out: inout [Facet]) {
         switch node {
         case .filter(.genre, let value, _), .filter(.tag, let value, _): out.append(.genre(value))
-        case .state(.ongoing): out.append(.status(.ongoing))
-        case .state(.completed): out.append(.status(.completed))
+        case .state(let state): if let status = state.status { out.append(.status(status)) }
         case .not(let child): collectFacets(child, into: &out)
         case .and(let nodes), .or(let nodes): nodes.forEach { collectFacets($0, into: &out) }
         default: break
@@ -159,9 +189,9 @@ public struct SearchQuery: Equatable, Sendable {
     private static func hasSource(_ node: Node) -> Bool {
         switch node {
         case .term: return true
-        case .filter(let field, _, _): return field != .server
-        case .state(let state): return state == .ongoing || state == .completed
-        case .format, .not: return false
+        case .filter(let field, _, _): return field != .server && field != .list
+        case .state(let state): return state.status != nil
+        case .format, .since, .not: return false
         case .and(let nodes): return nodes.contains(where: hasSource)
         case .or(let nodes): return nodes.allSatisfy(hasSource)
         }
@@ -179,15 +209,22 @@ public struct SearchQuery: Equatable, Sendable {
         public var facet: (Facet, SeriesSummary) -> Bool?
         public var state: (State, SeriesSummary) -> Bool?
         public var serverName: (SeriesSummary) -> String?
+        /// Whether the series is in the profile's list of that name.
+        public var inList: (String, SeriesSummary) -> Bool?
+        public var now: Date
 
         public init(serverFound: @escaping (String, SeriesSummary) -> Bool = { _, _ in false },
                     facet: @escaping (Facet, SeriesSummary) -> Bool? = { _, _ in nil },
                     state: @escaping (State, SeriesSummary) -> Bool? = { _, _ in nil },
-                    serverName: @escaping (SeriesSummary) -> String? = { _ in nil }) {
+                    serverName: @escaping (SeriesSummary) -> String? = { _ in nil },
+                    inList: @escaping (String, SeriesSummary) -> Bool? = { _, _ in nil },
+                    now: Date = Date()) {
             self.serverFound = serverFound
             self.facet = facet
             self.state = state
             self.serverName = serverName
+            self.inList = inList
+            self.now = now
         }
     }
 
@@ -214,15 +251,18 @@ public struct SearchQuery: Equatable, Sendable {
                 return c.facet(.genre(value), s)
             case .server:
                 return c.serverName(s).map { SearchMatch.fold($0).contains(SearchMatch.fold(value)) }
+            case .list:
+                return c.inList(value, s)
             }
         case .format(let format):
             return s.format.map { $0 == format }
         case .state(let state):
-            switch state {
-            case .ongoing: return c.facet(.status(.ongoing), s)
-            case .completed: return c.facet(.status(.completed), s)
-            default: return c.state(state, s)
-            }
+            if let status = state.status { return c.facet(.status(status), s) }
+            return c.state(state, s)
+        case .since(let field, let days):
+            // No date: not known to be recent, so it's left out.
+            let date = field == .added ? s.serverAddedAt : s.latestChapterAt
+            return date.map { c.now.timeIntervalSince($0) <= Double(days) * 86_400 } ?? false
         case .not(let child):
             return evaluate(child, s, c).map { !$0 }
         case .and(let nodes):
@@ -357,7 +397,7 @@ public struct SearchQuery: Equatable, Sendable {
     /// Whether `name` is a field the parser knows.
     static func fieldTarget(_ name: String) -> String? {
         let n = name.lowercased()
-        if n == "is" || n == "format" || n == "ext" || n == "type" { return n }
+        if ["is", "has", "format", "ext", "type", "added", "updated"].contains(n) { return n }
         if Field(rawValue: n) != nil || Field.aliases[n] != nil { return n }
         return nil
     }
@@ -366,15 +406,28 @@ public struct SearchQuery: Equatable, Sendable {
     /// field takes (then the whole thing is a word).
     static func leaf(field name: String, value: String, quoted: Bool) -> Node? {
         switch name {
-        case "is":
+        case "is", "has":
             let v = value.lowercased()
-            return (State(rawValue: v) ?? State.aliases[v]).map(Node.state)
+            guard let state = State(rawValue: v) ?? State.aliases[v], state.isHas == (name == "has") else { return nil }
+            return .state(state)
+        case "added", "updated":
+            return days(value).map { .since(DateField(rawValue: name)!, days: $0) }
         case "format", "ext", "type":
             return formats[value.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))].map(Node.format)
         default:
             guard let field = Field(rawValue: name) ?? Field.aliases[name] else { return nil }
             return .filter(field, value, quoted: quoted)
         }
+    }
+
+    /// `30d`, `2w`, `6m`, `1y` or a bare number of days, up to 100,000 of
+    /// the unit (more would overflow).
+    static func days(_ value: String) -> Int? {
+        let v = value.lowercased()
+        let units: [Character: Int] = ["d": 1, "w": 7, "m": 30, "y": 365]
+        let unit = v.last.flatMap { units[$0] }
+        return Int(unit == nil ? Substring(v) : v.dropLast())
+            .flatMap { (1...100_000).contains($0) ? $0 * (unit ?? 1) : nil }
     }
 
     // MARK: Parser

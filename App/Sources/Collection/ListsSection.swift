@@ -82,7 +82,7 @@ struct ListsSection: View {
         }
         .frame(minHeight: platformValue(tv: 0, touch: Size.minTarget))
         #if os(iOS)
-        // In line with the row text inside the card below.
+        // In line with the row text below.
         .padding(.horizontal, RowCardMetrics.inset)
         #else
         .padding(.vertical, 20)

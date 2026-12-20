@@ -14,7 +14,7 @@ public struct LookupCard: Sendable, Equatable {
         public var via: String?
     }
 
-    public struct Pitch: Sendable, Equatable {
+    public struct Pitch: Codable, Hashable, Sendable {
         public var morae: [String]
         /// High (true) / low per mora.
         public var pattern: [Bool]

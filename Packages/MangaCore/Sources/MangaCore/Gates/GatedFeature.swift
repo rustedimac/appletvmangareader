@@ -29,6 +29,24 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats, Share: a picture of the open range's numbers
     /// (iPhone and iPad).
     case statsShareCard
+    /// The book reader's Bookmarks and Highlights list, Share: the book's
+    /// highlights, bookmarks and notes as Markdown. The marks themselves
+    /// aren't gated.
+    case bookNotesExport
+    /// Word List organizing: status, tags and the tag filter, sorts and
+    /// lookup signals. Entries keep their status and tags either way.
+    case studyOrganize
+    /// Word List, Send to Anki: one entry to AnkiMobile as a note.
+    case studyAnki
+    /// Word List playlists: making, changing and opening them. Saved
+    /// playlists stay in the file either way.
+    case studyPlaylists
+    /// Collection > Stats, Year in Review: one calendar year's numbers and
+    /// most read series, offered in December and January.
+    case statsYearInReview
+    /// Collection > Stats, Monthly Recap: the month just ended, the same
+    /// page as Year in Review, offered in the first week of the next month.
+    case statsMonthlyRecap
 }
 
 /// Answers whether a gated feature can be used. Views get it from their
