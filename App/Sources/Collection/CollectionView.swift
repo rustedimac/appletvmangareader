@@ -115,7 +115,7 @@ struct CollectionView: View {
             .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id) }
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
-            .navigationDestination(for: StatsYearRoute.self) { StatsYearView(year: $0.year, path: $path) }
+            .navigationDestination(for: StatsYearRoute.self) { StatsYearView(route: $0, path: $path) }
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)

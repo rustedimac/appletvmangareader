@@ -36,9 +36,10 @@ extension AppModel {
         return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
     }
 
-    /// The profile's reading in one calendar year (Year in Review).
-    func yearInReview(_ year: Int) -> YearInReview? {
-        state.yearInReview(profile: activeProfile.id, gates: contentGates, year: year)
+    /// The profile's reading in one calendar year (Year in Review), or one
+    /// month of it (Monthly Recap).
+    func yearInReview(_ year: Int, month: Int? = nil) -> YearInReview? {
+        state.yearInReview(profile: activeProfile.id, gates: contentGates, year: year, month: month)
     }
 
     /// Reading, paused and finished series among those read.
@@ -117,7 +118,7 @@ struct StatsSection: View {
                 hideTitlesButton
             }
             .tvFocusSection()
-            yearInReviewButton
+            reviewButtons
             if summary.days.isEmpty {
                 Text("Days you read show up here.")
                     .font(AppFont.ui(.callout))
@@ -239,27 +240,43 @@ struct StatsSection: View {
         .focused($focus, equals: "hideTitles")
     }
 
-    /// "2026 in Review", in December and January (`YearInReview.year`),
-    /// when that year has reading. On its own line under Share and Hide
-    /// Titles, so that row still fits an iPhone and Apple TV's Down from
-    /// the range tabs still lands where it did. UI tests see it only with
-    /// `-yearInReview`, for the running year.
+    /// "November Recap" in the first week of December (`recapMonth`) and
+    /// "2026 in Review" in December and January (`YearInReview.year`),
+    /// each when its days have reading. On their own lines under Share and
+    /// Hide Titles, so that row still fits an iPhone and Apple TV's Down
+    /// from the range tabs still lands where it did. UI tests see them only
+    /// with `-monthlyRecap` (this month) and `-yearInReview` (this year).
     @ViewBuilder
-    private var yearInReviewButton: some View {
+    private var reviewButtons: some View {
+        let now = Date()
+        let arguments = ProcessInfo.processInfo.arguments
+        let thisMonth = (year: Calendar.current.component(.year, from: now), month: Calendar.current.component(.month, from: now))
+        let recap = UITestingSeed.isUITesting
+            ? (arguments.contains("-monthlyRecap") ? thisMonth : nil)
+            : YearInReview.recapMonth(on: now)
         let year = UITestingSeed.isUITesting
-            ? (ProcessInfo.processInfo.arguments.contains("-yearInReview") ? Calendar.current.component(.year, from: Date()) : nil)
-            : YearInReview.year(on: Date())
-        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: model.activeProfile.id, inYear: year) {
-            Button {
-                path.append(StatsYearRoute(year: year))
-            } label: {
-                Label(String(year) + " in Review", panelImage: "calendar")
-            }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("stats.yearInReview")
-            .focused($focus, equals: "yearInReview")
-            .tvFocusSection()
+            ? (arguments.contains("-yearInReview") ? thisMonth.year : nil)
+            : YearInReview.year(on: now)
+        let profile = model.activeProfile.id
+        if featureAccess.isUnlocked(.statsMonthlyRecap), let recap,
+           model.state.hasReading(profile: profile, inYear: recap.year, month: recap.month) {
+            reviewButton(StatsYearRoute(year: recap.year, month: recap.month), id: "monthlyRecap")
         }
+        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: profile, inYear: year) {
+            reviewButton(StatsYearRoute(year: year), id: "yearInReview")
+        }
+    }
+
+    private func reviewButton(_ route: StatsYearRoute, id: String) -> some View {
+        Button {
+            path.append(route)
+        } label: {
+            Label(route.title, panelImage: "calendar")
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("stats.\(id)")
+        .focused($focus, equals: id)
+        .tvFocusSection()
     }
 
     /// The range picked last on this device (Month at first). UI tests

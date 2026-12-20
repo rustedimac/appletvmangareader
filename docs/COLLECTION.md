@@ -250,6 +250,13 @@ never saved, so guests leave no history or stats behind.
     `statsYearInReview` gate, open in every build. UI tests see the button
     only with `-yearInReview`, for the running year. Derived from the
     log; nothing extra is saved.
+  - Monthly Recap (`StatsYearView`, `YearInReview.recapMonth`): in the
+    first seven days of a month, a "November Recap" button for the month
+    just ended, above "2026 in Review", when that month has reading. It
+    opens the same page as Year in Review for that month, with Best Day
+    (its time and date) in place of Busiest Month. Behind the
+    `statsMonthlyRecap` gate, open in every build. UI tests see it only
+    with `-monthlyRecap`, for the running month.
   - Export Reading Log (iPhone and iPad, the same section;
     `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
     through the system's export sheet, one line per sitting, oldest

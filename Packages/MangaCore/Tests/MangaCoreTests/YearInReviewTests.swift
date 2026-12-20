@@ -14,6 +14,9 @@ final class YearInReviewTests: XCTestCase {
         XCTAssertEqual(YearInReview.year(on: day(2027, 1, 31)), 2026)
         XCTAssertNil(YearInReview.year(on: day(2026, 11, 30)))
         XCTAssertNil(YearInReview.year(on: day(2027, 2, 1)))
+        XCTAssertTrue(YearInReview.recapMonth(on: day(2027, 1, 7))! == (2026, 12))
+        XCTAssertTrue(YearInReview.recapMonth(on: day(2026, 12, 1))! == (2026, 11))
+        XCTAssertNil(YearInReview.recapMonth(on: day(2026, 12, 8)))
     }
 
     func testOnlyTheYearsReadingCounts() {
@@ -44,5 +47,15 @@ final class YearInReviewTests: XCTestCase {
         XCTAssertNil(state.yearInReview(profile: me, gates: [:], year: 2024, today: day(2027, 1, 5)))
         XCTAssertTrue(state.hasReading(profile: me, inYear: 2026))
         XCTAssertFalse(state.hasReading(profile: me, inYear: 2024))
+
+        // One month: only March's two days, no busiest month.
+        let march = state.yearInReview(profile: me, gates: [:], year: 2026, month: 3, today: day(2027, 1, 5))!
+        XCTAssertEqual(march.summary.days.count, 31)
+        XCTAssertEqual(march.summary.total.seconds, 60 * 60)
+        XCTAssertNil(march.busiestMonth)
+        XCTAssertEqual(march.series.map(\.series.ref.seriesID), ["a"])
+        XCTAssertTrue(state.hasReading(profile: me, inYear: 2026, month: 7))
+        XCTAssertFalse(state.hasReading(profile: me, inYear: 2026, month: 8))
+        XCTAssertNil(state.yearInReview(profile: me, gates: [:], year: 2026, month: 8, today: day(2027, 1, 5)))
     }
 }
