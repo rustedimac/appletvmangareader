@@ -1330,7 +1330,9 @@ private struct SeriesDetailContent: View {
                         identifier: "chapter.\(chapter.id)")
             .listRowInsets(EdgeInsets(top: 0, leading: RowCardMetrics.inset, bottom: 0, trailing: RowCardMetrics.inset))
             // Rows on the page, no card (John, 2026-12-20: like Apple Music).
-            .listRowBackground(picked ? AppColor.selection : Color.clear)
+            // A picked row's tint reaches past the margin, so the checkbox
+            // and download glyph sit inside it, not on its edge.
+            .listRowBackground((picked ? AppColor.selection : Color.clear).padding(.horizontal, -Space.s))
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Size.icon + Space.m }
             // To the page margin, like the other lists' lines.
             .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }

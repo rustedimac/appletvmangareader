@@ -790,6 +790,11 @@ private struct CategoryGridView: View {
                         Task { await loadMore() }
                     }
                 }
+                #if os(iOS)
+                // List rows reach the margin, where the A–Z letters sit:
+                // the trailing counts keep clear of them.
+                .padding(.trailing, showsList && showsJumpBar ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                #endif
             }
             if let error = pager.errorMessage {
                 BrowseMessage(title: "Couldn't load more", message: error, systemImage: "exclamationmark.triangle") {
