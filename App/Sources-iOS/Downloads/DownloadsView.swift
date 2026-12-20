@@ -132,19 +132,26 @@ struct DownloadsView: View {
             if !editMode.isEditing {
                 Section {
                     DownloadsStorageBar()
+                        .pageListRow(first: true, last: true)
                 }
+                .pageListSection()
                 if !queue.isEmpty {
                     Section {
-                        ForEach(queue) { DownloadQueueRow(entry: $0) }
+                        ForEach(queue) { entry in
+                            DownloadQueueRow(entry: entry)
+                                .pageListRow(first: entry.id == queue.first?.id, last: entry.id == queue.last?.id)
+                        }
                     } header: {
                         queueHeader(queue)
                     }
+                    .pageListSection()
                 }
             }
             if !series.isEmpty {
                 Section {
                     ForEach(series) { item in
                         DownloadedSeriesRow(item: item)
+                            .pageListRow(first: item.id == series.first?.id, last: item.id == series.last?.id)
                             .tag(item.id)
                             // Edit picks rows with check circles; Delete
                             // is at the bottom (no red minus as well).
@@ -156,14 +163,17 @@ struct DownloadsView: View {
                 } header: {
                     SettingsHeader("Downloaded")
                 }
+                .pageListSection()
             }
         }
         .listStyle(.insetGrouped)
+        // Rows on the sheet, no cards (`pageListRow`).
+        .scrollContentBackground(.hidden)
         .environment(\.editMode, $editMode)
         // Always a sheet: its large title sits about 16 pt in, where the
         // List's own inset put the cards 26 pt in on iPad. Plus the safe
         // area (iPhone landscape), which these margins replace.
-        .contentMargins(.leading, DownloadsView.sheetMargin + insets.leading, for: .scrollContent) // margin-ok: lines the cards up with the sheet's large title
+        .contentMargins(.leading, DownloadsView.sheetMargin + insets.leading, for: .scrollContent) // margin-ok: lines the rows up with the sheet's large title
         .contentMargins(.trailing, DownloadsView.sheetMargin + insets.trailing, for: .scrollContent) // margin-ok: as above
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
         .accessibilityIdentifier("downloads.list")
