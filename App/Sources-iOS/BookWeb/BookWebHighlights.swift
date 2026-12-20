@@ -120,9 +120,6 @@ extension BookWebSection {
 /// menu over picked text marks it; a tap on a mark opens its card
 /// (colour, note, Copy, Remove). docs/BOOKS-AND-PDF.md, "Highlights".
 extension BookReaderSession {
-    /// This chapter's highlights, in reading order.
-    var chapterHighlights: [BookHighlight] { model.bookHighlights(for: series.ref, chapterID: chapter.id) }
-
     /// The highlight whose card is open.
     var openHighlight: BookHighlight? {
         guard let id = openHighlightID else { return nil }
@@ -151,16 +148,6 @@ extension BookReaderSession {
             guard let self, token == self.webShowToken else { return }
             self.webHighlightBoxes = boxes
         }
-    }
-
-    /// Brings in the chapter's highlights from the server that keeps them
-    /// (Kavita), then places and sends them in every open section.
-    func syncHighlights() async {
-        guard !model.isGuest, let sync = server.unfiltered as? BookHighlightSyncing else { return }
-        let chapter = self.chapter
-        guard let list = try? await sync.bookHighlights(for: chapter), self.chapter.id == chapter.id else { return }
-        model.mergeServerHighlights(list, series: series, chapter: chapter)
-        for case let web as BookWebSection in layouts.values { await settleHighlights(in: web) }
     }
 
     /// Places the server's highlights on this section's page and sends the

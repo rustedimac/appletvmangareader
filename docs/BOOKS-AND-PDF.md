@@ -423,8 +423,10 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   a bookmark's place, plus the words as they read, so it stays on the
   same words at any text size, orientation or theme. The page draws the
   marks with CSS Custom Highlights (`::highlight(ato-hl-<colour>)`), so
-  they follow the text through every new layout. Apple TV doesn't show
-  them yet.
+  they follow the text through every new layout. Apple TV (and a book
+  read without a web page) shows them read-only: the TextKit page draws
+  each placed highlight under its text in the same colours
+  (`BookSectionLayout.paint`); nothing makes, changes or removes one there.
 - **Kavita highlights** (`BookHighlightSync.swift`,
   `KavitaClient+Annotations.swift`; Kavita 0.8.8 and later). Opening a
   Kavita book fetches the chapter's annotations (`api/Annotation/all`) and
@@ -438,7 +440,9 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   `div` (`serverPaths`); colour (Kavita's five slots: blue, green, yellow,
   pink, purple for its cyan, green, yellow, orange, magenta) and note
   (`update`, the note as a Quill delta and HTML) and Remove (`DELETE`)
-  follow. Downloaded books and guests don't sync.
+  follow. Downloaded books and guests don't sync. Apple TV only fetches
+  and merges; with no wrappers on a TextKit page, it places a new one by
+  its words (the first run of them in its section, `textRange(of:)`).
 - **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
   button opens Bookmarks and Highlights above the bar: the book's
   bookmarks and highlights in reading order with their notes; a row opens

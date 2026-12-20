@@ -187,6 +187,27 @@ final class BookSectionLayout: BookPages {
         page(forCharacter: textIndex.character(atOffset: offset))
     }
 
+    /// The places of the first run of `text` in the section, if it's there.
+    func textRange(of text: String) -> Range<Int>? {
+        let found = (storage.string as NSString).range(of: text)
+        guard !text.isEmpty, found.location != NSNotFound else { return nil }
+        return textIndex.offset(atCharacter: found.location)..<textIndex.offset(atCharacter: NSMaxRange(found))
+    }
+
+    /// Marks highlights under their text (read-only: Apple TV, and books
+    /// without a web page), in the same see-through colours as the web page.
+    func paint(_ highlights: [BookHighlight], dark: Bool) {
+        storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
+        for h in highlights where h.isPlaced {
+            let start = textIndex.character(atOffset: h.start), end = textIndex.character(atOffset: h.end - 1) + 1
+            guard end > start else { continue }
+            let (r, g, b) = h.color.rgb
+            let color = UIColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, // color-ok: highlight colours
+                                alpha: dark ? 0.38 : 0.42)
+            storage.addAttribute(.backgroundColor, value: color, range: NSRange(location: start, length: end - start))
+        }
+    }
+
     /// The file a picture attachment came from.
     static let pictureURLKey = NSAttributedString.Key("atoBookPictureURL")
 
