@@ -117,15 +117,7 @@ extension AppModel {
         state.knownSummary(entry.series, profile: activeProfile.id) ?? entry.summary
     }
 
-    /// The bar's hold menu > Download: the chapters `choice` picks, from
-    /// where the series continues (the series page's own choices).
-    func downloadOnDeck(_ entry: OnDeckEntry, _ choice: DownloadChoice) async throws {
-        guard let downloads, downloads.canDownload else { return }
-        let detail = try await seriesDetail(entry.series)
-        downloads.download(choice, of: detail)
-    }
-
-    /// The bar's hold menu > Mark as Read: the chapter on deck is marked
+    /// The bar's hold menu > Mark Chapter as Read: the chapter on deck is marked
     /// read, and the bar moves on to the next chapter (from its start), or
     /// comes off after the last one, as finishing it in the reader does.
     /// The Undo notice puts the read state, the server's marks and the bar

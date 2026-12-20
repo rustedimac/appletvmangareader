@@ -60,6 +60,11 @@ final class SelectionSession<Item: Identifiable> {
         Haptics.selectionChanged()
     }
 
+    /// The menu's Select for `item`, or nil while already selecting.
+    func menuSelect(_ item: Item) -> (() -> Void)? {
+        isActive ? nil : { [weak self] in self?.begin(with: item.id) }
+    }
+
     func toggle(_ id: Item.ID) {
         if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
         Haptics.selectionChanged()

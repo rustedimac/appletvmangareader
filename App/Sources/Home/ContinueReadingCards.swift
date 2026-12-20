@@ -127,9 +127,6 @@ struct ContinueReadingCard: View {
     var onResume: (ReaderRoute) -> Void
     /// Apple TV's Play/Pause (`PlaySeriesHost`).
     @Environment(\.playSeries) private var playSeries
-    @State private var markError: String?
-    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
-    @State private var confirmsSeriesUnread = false
     /// The text column's height at the default text size (iPhone, iPad):
     /// title, place, bar and the capsule row. Grows with Dynamic Type, and
     /// the card with it once it passes the cover's height.
@@ -166,20 +163,6 @@ struct ContinueReadingCard: View {
     var body: some View {
         content
             .frame(width: width)
-            .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(markError ?? "")
-            }
-            .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
-                Task {
-                    do {
-                        try await model.markSeriesUnread(series.ref)
-                    } catch {
-                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                    }
-                }
-            })
             .onAppear(perform: requestLibraryNameIfNeeded)
             // Again after every Home reload: reading moves the page.
             .task(id: CardLoad(key: key, generation: model.home.generation, isLocked: isLocked)) {
@@ -211,12 +194,12 @@ struct ContinueReadingCard: View {
         .onPlayButton {
             if let route { onResume(route) } else { playSeries?(series) }
         }
-        .contextMenu {
+        .seriesMenu(series, title: [series.title]) {
             Button(action: onOpenSeries) {
                 Label("Open Series", panelImage: "book")
             }
             .accessibilityIdentifier("continueCard.menu.openSeries")
-            menuItems
+            removeItem
         }
         #else
         ZStack(alignment: .bottomTrailing) {
@@ -227,10 +210,7 @@ struct ContinueReadingCard: View {
             .accessibilityLabel(accessibilityTitle(card))
             .accessibilityValue(accessibilityValue(card))
             .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
-            .contextMenu {
-                FullTextSection(series.title, placeLine(card), serverName)
-                menuItems
-            }
+            .seriesMenu(series, title: [series.title, placeLine(card), serverName]) { removeItem }
             if let route, let card {
                 // Over the label's hidden copy of the capsule, so the two
                 // buttons aren't nested. The touch area is 44 pt tall.
@@ -360,18 +340,12 @@ struct ContinueReadingCard: View {
         return parts.joined(separator: ", ")
     }
 
-    @ViewBuilder
-    private var menuItems: some View {
+    /// The card's own item in the shared series menu.
+    private var removeItem: some View {
         Button(role: .destructive, action: onRemove) {
             Label("Remove from Continue Reading", panelImage: "minus.circle")
         }
         .accessibilityIdentifier("poster.menu.removeFromContinueReading")
-        Button {
-            confirmsSeriesUnread = true
-        } label: {
-            Label("Mark Series as Unread", panelImage: "circle")
-        }
-        .accessibilityIdentifier("poster.menu.seriesUnread")
     }
 
     private static var titleFont: Font {
