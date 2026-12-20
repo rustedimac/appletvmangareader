@@ -812,7 +812,10 @@
           "text": "The tide had turned by the time the ferry left",
           "color": "green",
           "note": "Ferry scene: compare with chapter 1",
-          "createdAt": 785000950
+          "createdAt": 785000950,
+          "serverID": 987,
+          "path": "//body/p[12]",
+          "endPath": "//body/p[12]"
         }
       ]
     },
