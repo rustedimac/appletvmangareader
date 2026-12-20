@@ -22,13 +22,13 @@ final class SeriesMenuUITests: XCTestCase {
 
     func testGridAndListMenusMatch() {
         launchLibrary(["-uiTestingAppearance", "dark"])
-        app.buttons["poster.1"].press(forDuration: 1.0)
+        app.buttons["poster.1"].press(forDuration: 1.5)
         expectMenu(["poster.menu.select|Select"] + Self.shared)
         snapshot("series-menu-grid-dark")
         dismissMenu()
 
         showList()
-        app.buttons["poster.1"].press(forDuration: 1.0)
+        app.buttons["poster.1"].press(forDuration: 1.5)
         expectMenu(["poster.menu.select|Select"] + Self.shared)
         snapshot("series-menu-list-dark")
     }
@@ -40,14 +40,14 @@ final class SeriesMenuUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 15), "No Home rows")
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 10), "No poster on Home")
-        poster.press(forDuration: 1.0)
+        poster.press(forDuration: 1.5)
         expectMenu(Self.shared)
         snapshot("series-menu-home-light")
     }
 
     func testDownloadSubmenu() {
         launchLibrary(["-uiTestingAppearance", "light"])
-        app.buttons["poster.1"].press(forDuration: 1.0)
+        app.buttons["poster.1"].press(forDuration: 1.5)
         let download = item("poster.menu.download|Download")
         XCTAssertTrue(download.waitForExistence(slow: 5), "No Download:\n\(app.debugDescription)")
         download.tap()
@@ -64,7 +64,7 @@ final class SeriesMenuUITests: XCTestCase {
 
     func testMarkSeriesReadOffersUndo() {
         launchLibrary()
-        app.buttons["poster.1"].press(forDuration: 1.0)
+        app.buttons["poster.1"].press(forDuration: 1.5)
         let read = item("poster.menu.seriesRead|Mark Series as Read")
         XCTAssertTrue(read.waitForExistence(slow: 5), "No Mark Series as Read")
         read.tap()
@@ -98,7 +98,7 @@ final class SeriesMenuUITests: XCTestCase {
     }
 
     private func dismissMenu() {
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertTrue(item("poster.menu.favorite|Favorite").waitForNonExistence(timeout: 5), "The menu stayed open")
     }
 
