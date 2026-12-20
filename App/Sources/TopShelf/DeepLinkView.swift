@@ -18,6 +18,9 @@ struct DeepLinkRoute: Identifiable {
     /// The On Deck entry it opens, with `zoomSource`: the card's cover.
     /// In the route, so the cover never draws before it is known.
     var onDeckEntry: OnDeckEntry? = nil
+    /// iPhone/iPad: the On Deck bar a Go to Series page zooms out of, so a
+    /// swipe down closes it (`IOSMainTabs`).
+    var seriesZoomSource: String? = nil
 }
 
 extension EnvironmentValues {
