@@ -229,9 +229,14 @@ private struct SelectableText: UIViewRepresentable {
         view.backgroundColor = .clear
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
+        view.adjustsFontForContentSizeCategory = true
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped))
         tap.delegate = context.coordinator
+        // A double tap selects a word; it mustn't open and close the text.
+        for other in view.gestureRecognizers ?? [] {
+            if let double = other as? UITapGestureRecognizer, double.numberOfTapsRequired == 2 { tap.require(toFail: double) }
+        }
         view.addGestureRecognizer(tap)
         context.coordinator.view = view
         return view

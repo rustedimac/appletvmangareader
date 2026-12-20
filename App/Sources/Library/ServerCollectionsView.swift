@@ -173,6 +173,7 @@ private struct CollectionHeader: View {
                 .foregroundStyle(.secondary)
                 .fullTextWraps(1)
             if let summary = collection.summary.map(SeriesDetailView.plainText), !summary.isEmpty {
+                // Callout, as ExpandableText's default `uiFont` (its text view).
                 ExpandableText(text: summary, collapsedLines: 3, identifier: "collection.summary", uiColor: .secondaryLabel)
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)

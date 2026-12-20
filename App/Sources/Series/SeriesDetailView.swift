@@ -706,6 +706,7 @@ private struct SeriesDetailContent: View {
     @ViewBuilder
     private var synopsisBlock: some View {
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
+            // Callout, as ExpandableText's default `uiFont` (its text view).
             ExpandableText(text: synopsis, collapsedLines: SeriesPageMetrics.synopsisLines, identifier: "series.synopsis")
                 .font(AppFont.ui(.callout))
                 // On a phone it ends where the button row ends; wider
