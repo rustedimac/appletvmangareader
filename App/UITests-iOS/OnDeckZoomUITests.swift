@@ -54,13 +54,15 @@ final class OnDeckZoomUITests: XCTestCase {
         sleep(2)
     }
 
-    private func tapClose() {
+    /// Taps Close, bringing the bars up first if they're hidden; with
+    /// `tapping` false only brings them up.
+    private func tapClose(tapping: Bool = true) {
         let close = element("reader.chrome.close")
         if !close.waitForExistence(slow: 3) {
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssertTrue(close.waitForExistence(slow: 5), "No Close button")
-        close.tap()
+        if tapping { close.tap() }
     }
 
     /// Screenshots every 0.3 s through the pause and the slowed card (about
@@ -127,6 +129,43 @@ final class OnDeckZoomUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         keepFrames("\(name), close")
         checkClosedIntoTheBar()
+    }
+
+    /// A reader opened from the series page, not the bar, shrinks into the
+    /// bar as the same card (John, 2026-12-19), also from a swipe and while
+    /// annotating (the page's ground stays under the ink until the card
+    /// takes over). The frames are for a look by eye.
+    func testReaderOpenedElsewhereClosesIntoTheBar() {
+        launch()
+        putASeriesOnDeck()
+        for way in ["Close", "swipe down", "annotating"] {
+            let name = "On Deck zoom, \(device) from the series page, \(way)"
+            let read = element("series.continue")
+            XCTAssertTrue(read.waitForExistence(slow: 10), "No Continue button:\n\(app.debugDescription)")
+            read.tap()
+            XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader didn't open")
+            sleep(3)
+            switch way {
+            case "swipe down":
+                let start = reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+                let end = start.withOffset(CGVector(dx: 0, dy: app.windows.firstMatch.frame.height * 0.4))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+            case "annotating":
+                tapClose(tapping: false)
+                let annotate = element("reader.chrome.annotate")
+                XCTAssertTrue(annotate.waitForExistence(slow: 5), "No Annotate button")
+                annotate.tap()
+                sleep(1)
+                element("reader.chrome.close").tap()
+            default:
+                tapClose()
+            }
+            XCTAssertTrue(element("onDeck.closing").waitForExistence(slow: 5),
+                          "The reader didn't shrink into the bar (\(way))")
+            keepFrames(name)
+            XCTAssertTrue(reader.waitForNonExistence(timeout: 20), "The reader is still open")
+            XCTAssertTrue(bar.waitForExistence(slow: 5), "No On Deck bar after the card")
+        }
     }
 
     /// A pinch on the page zooms the page, never closes the reader.
