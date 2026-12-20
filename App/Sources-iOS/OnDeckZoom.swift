@@ -406,15 +406,23 @@ struct OnDeckCloseHost: ViewModifier {
 
     /// What the reader calls as it closes into On Deck; Reduce Motion, none.
     private var closes: (() -> Void)? {
-        reduceMotion ? nil : { shrinkIntoBar() }
+        reduceMotion ? nil : {
+            let top = OnDeckZoom.closeFrom
+            OnDeckZoom.closeFrom = nil
+            shrinkIntoBar(from: top)
+        }
     }
 
     /// The reader has closed (its session saved the series On Deck).
-    private func shrinkIntoBar() {
-        let top = OnDeckZoom.closeFrom
-        OnDeckZoom.closeFrom = nil
+    private func shrinkIntoBar(from top: CGRect?, tries: Int = 0) {
         guard OnDeckZoom.canCloseIntoBar, let bar = OnDeckZoom.lastBar,
-              let entry = model.onDeckEntry, entry.series == series else { return dismiss() }
+              let entry = model.onDeckEntry, entry.series == series else {
+            // A series going On Deck for the first time: its bar lays out
+            // behind the reader a frame or two after the close saved it.
+            guard OnDeckZoom.isOverTabs, tries < 15 else { return dismiss() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 60) { shrinkIntoBar(from: top, tries: tries + 1) }
+            return
+        }
         var instant = Transaction()
         instant.disablesAnimations = true
         withTransaction(instant) {
