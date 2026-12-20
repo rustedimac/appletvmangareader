@@ -182,6 +182,26 @@ final class WordListTests: XCTestCase {
 
     /// Crops: a save without one keeps the entry's, ones no entry names are pruned, and
     /// deleting the profile deletes them.
+    func testExportTableAndAnkiLink() throws {
+        var list = WordList()
+        var word = nayamu(meanings: ["to worry", "to be troubled"])
+        word.note = "say \"hi\", twice"
+        list.save(word, at: seen(series("1"), page: 7, at: 1))
+        let csv = WordListExport.table(list.entries, format: .csv).split(separator: "\n")
+        XCTAssertEqual(csv[0], "\u{FEFF}Text,Reading,Meaning,Sentence,Source,Note")
+        XCTAssertEqual(csv[1], "悩む,なやむ,to worry; to be troubled,悩むんよね？,Sample Series 1 · Chapter 1 · p. 8,\"say \"\"hi\"\", twice\"")
+        let tsv = WordListExport.table(list.entries, format: .tsv).split(separator: "\n")
+        XCTAssertEqual(tsv[0], "#separator:tab")
+        XCTAssertEqual(tsv[3].split(separator: "\t").count, 6)
+        XCTAssertEqual(WordListExport.cell("=1+1", .csv), "\"'=1+1\"", "no formulas")
+        XCTAssertEqual(WordListExport.cell("-ish", .tsv), "-ish")
+        let url = try XCTUnwrap(WordListExport.ankiURL(list.entries[0]))
+        let items = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(url.scheme, "anki")
+        XCTAssertEqual(items.first { $0.name == "fldFront" }?.value, "悩む")
+        XCTAssertEqual(items.first { $0.name == "fldBack" }?.value?.hasPrefix("なやむ<br>to worry; to be troubled<br>"), true)
+    }
+
     func testBubbleCropsArePrunedAndGoWithTheProfile() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

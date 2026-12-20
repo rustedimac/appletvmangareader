@@ -1,11 +1,13 @@
 import SwiftUI
 import MangaCore
+import UniformTypeIdentifiers
 
 /// Collection > Word List (단어장, docs/WORD_LIST.md): words and phrases
 /// saved from Look Up, newest first. All / Words / Phrases chips and a
 /// search box narrow it; a row opens its dictionary card in Look Up
 /// (`WordLookupSheet`), and its ⋯ menu offers Open Page, Speak, Copy, Add
-/// Note, Go to Series and Remove.
+/// Note, Send to Anki, Go to Series and Remove; Export shares what it shows
+/// as CSV or TSV.
 /// Lives inside `CollectionView`'s scroll view and navigation stack.
 struct WordListSection: View {
     @Environment(AppModel.self) private var model
@@ -16,6 +18,7 @@ struct WordListSection: View {
     @State private var showsRecent = false
     // Organizing (gate studyOrganize, docs/WORD_LIST.md "Organize").
     @Environment(\.featureAccess) private var featureAccess
+    @Environment(\.openURL) private var openURL
     @State private var selectedTags: Set<String> = []
     @State private var sort = WordListSort.newest
     @State private var notSavedOnly = false
@@ -49,7 +52,7 @@ struct WordListSection: View {
                     BookmarkSearchField(query: $query, identifier: "wordList.search",
                                         prompt: "Search words, meanings and series")
                     kindChips
-                    if organizes, !showsRecent, !words.list.isEmpty { organizeBar }
+                    if !showsRecent, !words.list.isEmpty { organizeBar(shown) }
                     if showsRecent, !words.recent.isEmpty { recentHeader }
                     if let errorMessage {
                         Text(errorMessage)
@@ -134,47 +137,80 @@ struct WordListSection: View {
     }
 
     /// Sort, then the tags to narrow by (all picked ones must match).
-    private var organizeBar: some View {
+    private func organizeBar(_ shown: [WordListEntry]) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Menu {
-                Picker("Sort", selection: $sort) {
-                    ForEach(WordListSort.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-            } label: {
-                Label("Sort: \(sort.title)", panelImage: "chevron.up.chevron.down")
-                    .font(AppFont.ui(.callout))
-                    .lineLimit(1) // full-text: fixed label
-                    .frame(minHeight: Size.minTarget)
-                    .contentShape(Rectangle())
+            HStack {
+                if organizes { sortMenu }
+                Spacer(minLength: Space.s)
+                exportMenu(shown)
             }
-            .accessibilityIdentifier("wordList.sort")
-            .accessibilityValue(sort.rawValue)
-            let tags = words.list.allTags(lookups: words.lookups)
-            if !tags.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Space.s) {
-                        ForEach(tags) { tag in
-                            let on = selectedTags.contains(tag.key)
-                            Button(tag.name) {
-                                if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
-                            }
-                            .chipStyle(selected: on)
-                            .accessibilityAddTraits(on ? .isSelected : [])
-                            .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
-                            .accessibilityIdentifier("wordList.tag.\(tag.key)")
-                            .contextMenu {
-                                Button {
-                                    newName = tag.name
-                                    renaming = tag
-                                } label: {
-                                    Label("Rename Tag", panelImage: "pencil")
-                                }
+            if organizes { tagChips }
+        }
+    }
+
+    /// Exports what the list shows now (kind, search, tags and sort).
+    private func exportMenu(_ shown: [WordListEntry]) -> some View {
+        Menu {
+            ForEach(WordListExport.Format.allCases, id: \.self) { format in
+                ShareLink(item: WordListFile(entries: shown, format: format),
+                          preview: SharePreview(WordListFile.name(format))) {
+                    Label("Export as \(format.title)", panelImage: "doc.text")
+                }
+                .accessibilityIdentifier("wordList.export.\(format.rawValue)")
+            }
+        } label: {
+            Label("Export", panelImage: "square.and.arrow.up")
+                .font(AppFont.ui(.callout))
+                .lineLimit(1) // full-text: fixed label
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .disabled(shown.isEmpty)
+        .accessibilityIdentifier("wordList.export")
+    }
+
+    private var sortMenu: some View {
+        Menu {
+            Picker("Sort", selection: $sort) {
+                ForEach(WordListSort.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+        } label: {
+            Label("Sort: \(sort.title)", panelImage: "chevron.up.chevron.down")
+                .font(AppFont.ui(.callout))
+                .lineLimit(1) // full-text: fixed label
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("wordList.sort")
+        .accessibilityValue(sort.rawValue)
+    }
+
+    @ViewBuilder private var tagChips: some View {
+        let tags = words.list.allTags(lookups: words.lookups)
+        if !tags.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Space.s) {
+                    ForEach(tags) { tag in
+                        let on = selectedTags.contains(tag.key)
+                        Button(tag.name) {
+                            if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
+                        }
+                        .chipStyle(selected: on)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
+                        .accessibilityIdentifier("wordList.tag.\(tag.key)")
+                        .contextMenu {
+                            Button {
+                                newName = tag.name
+                                renaming = tag
+                            } label: {
+                                Label("Rename Tag", panelImage: "pencil")
                             }
                         }
                     }
                 }
-                .accessibilityIdentifier("wordList.tags")
             }
+            .accessibilityIdentifier("wordList.tags")
         }
     }
 
@@ -310,6 +346,15 @@ struct WordListSection: View {
                 tagging = entry
             } label: {
                 Label("Tags", panelImage: "tag")
+            }
+        }
+        if !recent, featureAccess.isUnlocked(.studyAnki), let url = WordListExport.ankiURL(entry) {
+            Button {
+                openURL(url) { sent in
+                    if !sent { errorMessage = "Send to Anki needs AnkiMobile on this device." }
+                }
+            } label: {
+                Label("Send to Anki", panelImage: "rectangle.stack")
             }
         }
         if !recent {
@@ -508,5 +553,26 @@ struct WordTagEditor: View {
         guard !tag.isEmpty else { return }
         words.setTag(tag, on: true, automatic: false, for: id)
         newTag = ""
+    }
+}
+
+/// The shown Word List as a CSV or TSV file for the share sheet.
+struct WordListFile: Transferable, Sendable {
+    let entries: [WordListEntry]
+    let format: WordListExport.Format
+
+    static func name(_ format: WordListExport.Format) -> String { "Word List.\(format.rawValue)" }
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { try $0.write() }
+            .exportingCondition { $0.format == .csv }
+        FileRepresentation(exportedContentType: .tabSeparatedText) { try $0.write() }
+            .exportingCondition { $0.format == .tsv }
+    }
+
+    private func write() throws -> SentTransferredFile {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(Self.name(format))
+        try WordListExport.table(entries, format: format).write(to: url, atomically: true, encoding: .utf8)
+        return SentTransferredFile(url)
     }
 }

@@ -85,6 +85,25 @@ iPhone and iPad (Look Up isn't on Apple TV).
   stay in the file and come back when it unlocks. Statuses and tags go
   into backups with the entry; tag renames stay on the device.
 
+## Export
+
+- **Export** sits at the end of the Sort row (free, no gate) and shares
+  what the list shows now (kind, search, tags and sort) as
+  `Word List.csv` or `Word List.tsv` through the share sheet
+  (`WordListExport.table`, `WordListFile`). Columns: Text, Reading,
+  Meaning (meanings joined with "; ", a phrase's translation), Sentence
+  (a word's bubble), Source (Series · Chapter · p. N), Note. The CSV starts
+  with a byte-order mark (so spreadsheets read the Japanese as UTF-8)
+  and a cell starting with = + - or @ gets a ' so it never runs as a
+  formula; the TSV starts with Anki's `#separator`, `#html` and
+  `#columns` lines. Anki, spreadsheets and most flashcard apps import
+  either.
+- **Send to Anki** in a word's ⋯ menu (gate `studyAnki`) opens AnkiMobile's
+  add-note link (`WordListExport.ankiURL`): a Basic note in the Default
+  deck tagged `ato-reader`, the word on the front, reading, meanings,
+  sentence, source and note on the back. Without AnkiMobile the list says
+  so above the rows.
+
 ## What an entry keeps
 
 `WordListEntry` (MangaCore/Learner/WordList.swift):
