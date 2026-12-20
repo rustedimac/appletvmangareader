@@ -561,18 +561,14 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     }
 
     /// Spreads for a chapter under these settings.
-    /// `komaPairs` (panel pairs per 4-koma page, empty unless the reader
-    /// looks for them) turns single pages into panel pairs.
-    public func layout(for sizes: [PageSize?], komaPairs: [Int: Int] = [:]) -> SpreadLayout {
+    public func layout(for sizes: [PageSize?]) -> SpreadLayout {
         // Automatic is resolved by the reader before it gets here
         // (`ReaderSession.layoutSettings`); unresolved, it's a wide screen.
         switch (mode, layout.resolved(portrait: false)) {
         case (.paged, .double):
             return SpreadLayout(sizes: sizes, firstPageAlone: firstPageAlone, shift: shiftPairing)
         case (.paged, .single) where splitWidePages:
-            return SpreadLayout.singles(splitting: sizes, direction: direction).withKoma(komaPairs)
-        case (.paged, .single):
-            return SpreadLayout.singles(pageCount: sizes.count).withKoma(komaPairs)
+            return .singles(splitting: sizes, direction: direction)
         default:
             return .singles(pageCount: sizes.count)
         }

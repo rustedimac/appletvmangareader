@@ -324,3 +324,39 @@ public enum KomaStripDetector {
         return views.filter { $0 == .zero } + strips.reversed().flatMap { $0 }
     }
 }
+
+/// 4-koma reading as a zoom (John, 2026-12-20): the page stays whole and
+/// zoomable, each view (`KomaStripDetector.pairs`) is a place the zoom
+/// steps to and settles on.
+public enum KomaZoom {
+    /// As far as a pinch goes, so a settled view is one a pinch can reach.
+    public static let zoomRange: ClosedRange<Double> = 1...ReaderTouch.maxZoom
+
+    /// The views of a page drawn at `frame`, in content coordinates.
+    public static func regions(_ views: [CropInsets], frame: PageFrame,
+                               origin: (x: Double, y: Double)) -> [ZoomRegion] {
+        views.map { v in
+            ZoomRegion(x: frame.x - origin.x + v.left * frame.width,
+                       y: frame.y - origin.y + v.top * frame.height,
+                       width: frame.width * (1 - v.left - v.right),
+                       height: frame.height * (1 - v.top - v.bottom))
+        }
+    }
+
+    /// The view a pan or pinch that just ended settles on: the nearest,
+    /// when the screen shows about it (center within 30% of the screen,
+    /// zoom within a third of its own). Nil leaves the view where it is.
+    public static func snapIndex(_ viewport: PagedViewport, regions: [ZoomRegion],
+                                 canvas: Extent, screen: Extent) -> Int? {
+        guard let i = HalfPageZoom.nearestIndex(to: viewport, regions: regions, canvas: canvas, screen: screen)
+        else { return nil }
+        let target = HalfPageZoom.viewport(for: regions[i], canvas: canvas, screen: screen, range: zoomRange)
+        let o = viewport.offset(canvas: canvas, screen: screen)
+        let dx = regions[i].midX * viewport.zoom - o.x - screen.width / 2
+        let dy = regions[i].midY * viewport.zoom - o.y - screen.height / 2
+        let ratio = viewport.zoom / target.zoom
+        guard abs(dx) < screen.width * 0.3, abs(dy) < screen.height * 0.3,
+              ratio > 0.75, ratio < 1.33 else { return nil }
+        return i
+    }
+}

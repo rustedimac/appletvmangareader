@@ -98,21 +98,23 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(KomaStripDetector.flipped(ltr), rtl)
     }
 
-    func testFourKomaPagesBecomePanelPairsOthersStayWhole() {
-        let layout = SpreadLayout.singles(pageCount: 3).withKoma([1: 4])
-        XCTAssertEqual(layout.spreads, [.single(0), .koma(1, 0), .koma(1, 1), .koma(1, 2), .koma(1, 3), .single(2)])
-        // A wide page without panels still splits in two.
-        let wide = PageSize(width: 2000, height: 1400), tall = PageSize(width: 1000, height: 1400)
-        let split = SpreadLayout.singles(splitting: [wide, tall], direction: .rightToLeft).withKoma([1: 2])
-        XCTAssertEqual(split.spreads, [.half(0, .right), .half(0, .left), .koma(1, 0), .koma(1, 1)])
-        var settings = ReaderSettings()
-        settings.mode = .paged
-        settings.layout = .single
-        var nav = ReaderNavigator(pageCount: 2, settings: settings, startPage: 1)
-        XCTAssertTrue(nav.setKomaPairs(2, forPage: 1))
-        XCTAssertEqual(nav.currentSpread, .koma(1, 0))
-        // The last page isn't finished until its last pair has been shown.
-        XCTAssertFalse(nav.isChapterComplete)
+    func testZoomSettlesOnANearbyPairOnly() {
+        // A 400 × 800 page on a 400 × 800 screen, two strips: right strip's
+        // top pair, its bottom pair, then the left strip's.
+        let views = [CropInsets(bottom: 0.5, right: 0), CropInsets(top: 0.5, right: 0)].map {
+            CropInsets(top: $0.top, left: 0.5, bottom: $0.bottom, right: 0)
+        }
+        let frame = PageFrame(x: 0, y: 0, width: 400, height: 800)
+        let regions = KomaZoom.regions(views, frame: frame, origin: (0, 0))
+        XCTAssertEqual(regions[1], ZoomRegion(x: 200, y: 400, width: 200, height: 400))
+        let canvas = Extent(width: 400, height: 800), screen = Extent(width: 400, height: 800)
+        let onBottom = HalfPageZoom.viewport(for: regions[1], canvas: canvas, screen: screen, range: KomaZoom.zoomRange)
+        XCTAssertEqual(onBottom.zoom, 2)
+        // Nudged a little: settles on it. Zoomed back out to the page: stays.
+        var nudged = onBottom
+        nudged.y -= 0.1
+        XCTAssertEqual(KomaZoom.snapIndex(nudged, regions: regions, canvas: canvas, screen: screen), 1)
+        XCTAssertNil(KomaZoom.snapIndex(PagedViewport(), regions: regions, canvas: canvas, screen: screen))
     }
 
     func testChapterOpenerStripBesideASplashIsPartial() throws {

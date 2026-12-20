@@ -714,9 +714,11 @@ final class ReaderSession {
     /// the first press past an edge shows the transition card, the second
     /// opens the next (or previous) chapter.
     @discardableResult
-    func turn(_ direction: ScreenDirection) -> PageTurnResult {
+    func turn(_ direction: ScreenDirection, stepsKoma: Bool = true) -> PageTurnResult {
         hideDirectionCue()
         guard loadState == .loaded, !pageTurnsLocked else { return .none }
+        // A tap or key on a 4-koma page moves to its next panel pair first.
+        if stepsKoma, komaStep?(direction) == true { return .none }
         let result = navigator.turn(direction)
         handle(result)
         return result
@@ -818,10 +820,13 @@ final class ReaderSession {
 
     /// 4-koma prototype (John, 2026-12-19): read 4-koma pages two panels
     /// at a time. Test switch only for now: launch with `-reader4koma 1`.
-    /// Single Page layout in the paged reader.
+    /// Single Page layout in the paged reader, iPhone and iPad.
     var detectsKoma: Bool {
-        komaSwitch && settings.mode == .paged && layoutSettings.layout == .single
+        komaSwitch && !Platform.isTV && settings.mode == .paged && layoutSettings.layout == .single
     }
+    /// The paged reader's step to the next or previous pair on a 4-koma
+    /// page; false when there's none that way and the page turns.
+    @ObservationIgnored var komaStep: ((ScreenDirection) -> Bool)?
     private let komaSwitch = UserDefaults.standard.bool(forKey: "reader4koma")
 
     func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
@@ -830,8 +835,6 @@ final class ReaderSession {
     func reportKomaPairs(_ pairs: [CropInsets], forPage page: Int) {
         guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
         komaPairs[page] = pairs
-        // A page with none stays as it is (whole, or split if wide).
-        if !pairs.isEmpty { navigator.setKomaPairs(pairs.count, forPage: page) }
     }
 
     // MARK: Settings
