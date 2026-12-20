@@ -534,7 +534,7 @@ Tokens (`Radius`, `Shared/Design/DesignTokens.swift`):
 
 | Token | iPhone/iPad | Apple TV | Use for |
 | --- | --- | --- | --- |
-| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; progress bars and slider tracks |
+| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; slider tracks. Progress bars are square: `TitleProgressBar`, 4 pt (6 on Apple TV), orange on a grey track |
 | `Radius.sheet` | 38 | — | Our own bottom sheets, matching the system sheet |
 | `Radius.group` | 22 | 20 (`card`) | Cards, card groups, floating panels |
 | `Radius.inner` | 14 | — | Tiles, keys and shapes inside a card |
