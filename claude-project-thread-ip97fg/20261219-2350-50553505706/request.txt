@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: CollectionLookUITests
+Commit: d166694d3618dfebe696ffbf5ad7d34461abe395
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50553505706
+Tests passed: yes
