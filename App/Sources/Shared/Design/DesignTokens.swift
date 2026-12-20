@@ -46,6 +46,8 @@ enum Radius {
     static let poster: CGFloat = 12
     static let card: CGFloat = 20
     static let panel: CGFloat = 32
+    /// Every cover (DESIGN_GUIDE §5): what the card button style gives one.
+    static let cover: CGFloat = poster
 }
 
 enum Size {
@@ -117,6 +119,9 @@ enum Radius {
     /// "Shapes and corner radii"): the reader's Pages panel and its
     /// chapter-finished card.
     static let group: CGFloat = 22
+    /// Every cover, poster or row thumbnail, at every size (DESIGN_GUIDE
+    /// §5, John 2026-12-06: one cover radius).
+    static let cover: CGFloat = 6
 }
 
 enum Size {

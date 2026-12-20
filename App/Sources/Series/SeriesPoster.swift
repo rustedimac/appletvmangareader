@@ -264,7 +264,9 @@ struct SeriesPoster: View {
         PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
                     blurred: model.isBlurred(series))
             .frame(width: width, height: width * 1.5)
+            #if os(tvOS)
             .clipped()
+            #endif
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
             .overlay(alignment: .topLeading) {
                 // Favorites carry a heart in the top-left corner, opposite
@@ -294,7 +296,10 @@ struct SeriesPoster: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (badges.progress == nil ? 0 : ProgressBadge.height))
             }
-            #if os(tvOS)
+            #if os(iOS)
+            // One radius for every cover, its bar and tags inside it.
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+            #else
             .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
             #endif
     }
@@ -920,10 +925,7 @@ struct PosterSlot: View {
         VStack(alignment: .leading, spacing: PosterMetrics.cellSpacing) {
             PosterPlaceholder.fill
                 .frame(width: width, height: width * 1.5)
-                #if os(tvOS)
-                // About the corners the card button style gives a cover.
-                .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
-                #endif
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
             // The caption's room, as `SeriesPoster` reserves it: two title
             // lines, and the author line where the grid shows one.
             VStack(alignment: .leading, spacing: 2) {

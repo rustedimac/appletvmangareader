@@ -550,8 +550,8 @@ private struct SeriesDetailContent: View {
         Button { showsCover = true } label: {
             PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
                 .frame(width: width, height: width * 1.5)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
-                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.cover))
         }
         .buttonStyle(.card)
         .focused($focus, equals: .cover)
@@ -567,7 +567,7 @@ private struct SeriesDetailContent: View {
     private func cover(width: CGFloat) -> some View {
         let image = PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
             .frame(width: width, height: width * 1.5)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
             .shadow(radius: platformValue(tv: 20, touch: 8))
         #if os(iOS)
         // Tap for the cover enlarged over the page (John, 2026-11-29).
