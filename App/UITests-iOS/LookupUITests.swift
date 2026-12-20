@@ -782,16 +782,27 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label CONTAINS 'Known'")).firstMatch
             .waitForExistence(slow: 5), "The row doesn't say Known:\n\(app.debugDescription)")
         attachScreenshot("word-list-organize")
-        // Leaves the kept list empty for the next run.
+        app.buttons["wordList.export"].tap()
+        XCTAssertTrue(element("wordList.export.csv").waitForExistence(slow: 5), "No Export as CSV:\n\(app.debugDescription)")
+        XCTAssertTrue(element("wordList.export.tsv").exists, "No Export as TSV")
+        attachScreenshot("word-list-export")
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
         menu.tap()
-        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Send to Anki"].firstMatch.waitForExistence(slow: 5), "No Send to Anki")
         app.terminate()
 
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-uiTestingTab", "wordList", "-featureGate", "locked",
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList", "-featureGate", "locked",
                                "-lookupDictionaryFixture", Self.fixture]
         app.launch()
-        XCTAssertFalse(app.buttons["wordList.sort"].waitForExistence(timeout: 3), "Sort shows with the gate locked")
+        XCTAssertTrue(app.buttons["wordList.export"].waitForExistence(slow: 15), "Export is free:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["wordList.sort"].exists, "Sort shows with the gate locked")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Remove"].firstMatch.waitForExistence(slow: 5), "No row menu")
+        XCTAssertFalse(app.buttons["Send to Anki"].exists, "Send to Anki shows with the gate locked")
+        XCTAssertFalse(app.buttons["Tags"].exists, "Tags shows with the gate locked")
+        // Leaves the kept list empty for the next run.
+        app.buttons["Remove"].firstMatch.tap()
     }
 
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was

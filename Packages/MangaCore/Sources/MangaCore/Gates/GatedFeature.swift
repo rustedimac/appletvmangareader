@@ -36,6 +36,8 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Word List organizing: status, tags and the tag filter, sorts and
     /// lookup signals. Entries keep their status and tags either way.
     case studyOrganize
+    /// Word List, Send to Anki: one entry to AnkiMobile as a note.
+    case studyAnki
     /// Collection > Stats, Year in Review: one calendar year's numbers and
     /// most read series, offered in December and January.
     case statsYearInReview
