@@ -535,8 +535,8 @@ enum RowCardMetrics {
     }
 }
 
-/// A row-card header: the same look as a form's section header, lined up
-/// with the row text inside the card.
+/// A list header: the same look as a form's section header, lined up
+/// with the row text below it.
 struct RowCardHeader: View {
     let title: String
 
