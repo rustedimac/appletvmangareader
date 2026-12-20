@@ -46,18 +46,18 @@ final class KomaStripsTests: XCTestCase {
 
     func testTwoStripsReadRightStripFirstForRightToLeft() throws {
         let (px, truth) = page()
-        let rtl = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 360, height: 512, direction: .rightToLeft))
+        let rtl = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 360, height: 512, direction: .rightToLeft)?.strips)
         XCTAssertEqual(rtl.count, 2)
         XCTAssertGreaterThan(rtl[0].left, rtl[1].left)
         assertCuts(rtl[0], truth[1])
         assertCuts(rtl[1], truth[0])
-        let ltr = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 360, height: 512, direction: .leftToRight))
+        let ltr = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 360, height: 512, direction: .leftToRight)?.strips)
         XCTAssertLessThan(ltr[0].left, ltr[1].left)
     }
 
     func testOneStripUnevenPanelsNoTitleOffWhitePaper() throws {
         let (px, truth) = page(strips: 1, w: 200, title: false, heights: [1, 1.15, 0.9, 1.05], paper: 236)
-        let strips = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 200, height: 512, direction: .rightToLeft))
+        let strips = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 200, height: 512, direction: .rightToLeft)?.strips)
         XCTAssertEqual(strips.count, 1)
         assertCuts(strips[0], truth[0])
     }
@@ -77,7 +77,7 @@ final class KomaStripsTests: XCTestCase {
 
     func testPairsAreTopThenBottomOfEachStrip() {
         let strip = KomaStrip(left: 0.5, right: 0.9, edges: [0.1, 0.3, 0.5, 0.7, 0.9])
-        let pairs = KomaStripDetector.pairs([strip])
+        let pairs = KomaStripDetector.pairs(KomaPage(strips: [strip], partial: false))
         XCTAssertEqual(pairs.count, 2)
         XCTAssertEqual(pairs[0].top, 0.1, accuracy: 1e-9)
         XCTAssertEqual(pairs[0].bottom, 0.5, accuracy: 1e-9)
@@ -85,6 +85,8 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(pairs[1].bottom, 0.1, accuracy: 1e-9)
         XCTAssertEqual(pairs[0].left, 0.5, accuracy: 1e-9)
         XCTAssertEqual(pairs[0].right, 0.1, accuracy: 1e-9)
+        // A chapter opener shows the whole page first.
+        XCTAssertEqual(KomaStripDetector.pairs(KomaPage(strips: [strip], partial: true)).first, .zero)
     }
 
     func testFourKomaPagesBecomePanelPairsOthersStayWhole() {
@@ -102,5 +104,19 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(nav.currentSpread, .koma(1, 0))
         // The last page isn't finished until its last pair has been shown.
         XCTAssertFalse(nav.isChapterComplete)
+    }
+
+    func testChapterOpenerStripBesideASplashIsPartial() throws {
+        // One strip on the left third, a big solid picture on the right.
+        var (px, truth) = page(strips: 1, w: 200, title: false)
+        let w = 600, h = 512
+        var wide = [UInt8](repeating: 255, count: w * h)
+        for y in 0..<h { for x in 0..<200 { wide[y * w + x] = px[y * 200 + x] } }
+        for y in 30..<480 { for x in 260..<570 { wide[y * w + x] = UInt8(40 + (x * y) % 150) } }
+        px = wide
+        let page = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: w, height: h, direction: .leftToRight))
+        XCTAssertTrue(page.partial)
+        XCTAssertEqual(page.strips.count, 1)
+        assertCuts(page.strips[0], truth[0])
     }
 }
