@@ -2,10 +2,12 @@ import SwiftUI
 import MangaCore
 
 /// Search's Browse lists (plan step 3, John 2026-12-05): every genre, tag
-/// and writer or artist on the profile's servers. A genre or tag opens its
-/// series (`SeriesQuery.tag`), a person their search (`SeriesQuery.search`).
+/// and writer or artist on the profile's servers, and the publication
+/// statuses. A genre or tag opens its series (`SeriesQuery.tag`), a person
+/// their search (`SeriesQuery.search`), a status its series
+/// (`SeriesQuery.status`).
 enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
-    case genres, tags, people
+    case genres, tags, people, status
 
     var id: String { rawValue }
 
@@ -14,6 +16,7 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .genres: return "Genres"
         case .tags: return "Tags"
         case .people: return "Authors and Artists"
+        case .status: return "Status"
         }
     }
 
@@ -25,6 +28,7 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .genres: return "square.grid.3x2"
         case .tags: return "tag"
         case .people: return "person.2"
+        case .status: return "clock"
         }
     }
 }
@@ -119,6 +123,8 @@ struct BrowseListView: View {
             } else {
                 loading
             }
+        case .status:
+            tileGrid(PublicationStatus.allCases.map { (name: $0.title, open: SeriesQuery.status($0)) })
         case .people:
             if let people {
                 letterList(people.map { BrowseRow(id: $0.id, name: $0.name, detail: Self.roleLine($0.roles)) }) { name in
@@ -170,18 +176,42 @@ struct BrowseListView: View {
                                              spacing: platformValue(tv: 40, touch: Space.m))],
                           alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
                     ForEach(items) { facet in
-                        Button { openQuery?(.tag(facet.name)) } label: {
-                            Text(facet.name)
-                                .fullTextWraps(1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("browse.genre.\(facet.name)")
+                        tile(facet.name, id: "browse.genre.\(facet.name)") { openQuery?(.tag(facet.name)) }
                     }
                 }
             }
         }
+    }
+
+    /// The Status page: one tile per status, like the genre tiles.
+    private func tileGrid(_ items: [(name: String, open: SeriesQuery)]) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
+                #if os(tvOS)
+                Text(page.title).font(AppFont.ui(.title3, weight: .bold))
+                #endif
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
+                                             spacing: platformValue(tv: 40, touch: Space.m))],
+                          alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
+                    ForEach(items, id: \.name) { item in
+                        tile(item.name, id: "browse.status.\(item.name)") { openQuery?(item.open) }
+                    }
+                }
+            }
+            .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+        }
+        .screenMargins()
+    }
+
+    private func tile(_ name: String, id: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            Text(name)
+                .fullTextWraps(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier(id)
     }
 
     /// Names under their first letter, in the Library's A–Z groups.
@@ -244,6 +274,8 @@ struct BrowseListView: View {
             let found = await model.browsePeople()
             guard !Task.isCancelled else { return }
             people = found
+        case .status:
+            break
         }
     }
 }

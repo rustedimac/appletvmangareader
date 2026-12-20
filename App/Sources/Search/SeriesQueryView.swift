@@ -14,6 +14,9 @@ enum SeriesQuery: Hashable, Identifiable {
     /// Every server's series with this genre or tag, a shelf per server
     /// (a genre or tag picked from Search's suggestions).
     case tag(String)
+    /// Every server's series with this publication status, a shelf per
+    /// server (Browse > Status).
+    case status(PublicationStatus)
 
     var id: Self { self }
 
@@ -21,7 +24,7 @@ enum SeriesQuery: Hashable, Identifiable {
     var isFacet: Bool {
         switch self {
         case .genre, .tag: return true
-        case .search: return false
+        case .search, .status: return false
         }
     }
 
@@ -29,13 +32,14 @@ enum SeriesQuery: Hashable, Identifiable {
     var isShelvedByServer: Bool {
         switch self {
         case .genre: return false
-        case .search, .tag: return true
+        case .search, .tag, .status: return true
         }
     }
 
     var title: String {
         switch self {
         case .genre(let text, _), .tag(let text): return text
+        case .status(let status): return status.title
         #if os(iOS)
         // In quotes, so a title search's bar doesn't read as the series
         // page itself (the series name alone did, 2026-12-04).
@@ -225,6 +229,9 @@ struct SeriesQueryView: View {
                 case .search:
                     BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
                                   systemImage: "magnifyingglass")
+                case .status:
+                    BrowseMessage(title: "No series", message: "Nothing on your servers is “\(query.title)”.",
+                                  systemImage: "magnifyingglass")
                 }
             }
             .emptyStateFocus()
@@ -307,6 +314,8 @@ struct SeriesQueryView: View {
             return "Results for “\(text)”"
         case .tag(let name):
             return name
+        case .status(let status):
+            return status.title
         }
     }
     #endif
@@ -344,6 +353,20 @@ struct SeriesQueryView: View {
                         (index, await GenreSearch.facet(name, on: client, also: also, without: without,
                                                         filter: filter, sort: sort, cache: cache))
                     }
+                }
+                var out: [(Int, ServerSearchResults)] = []
+                for await item in group { out.append(item) }
+                return out.sorted { $0.0 < $1.0 }.map(\.1)
+            }
+            guard !Task.isCancelled else { return }
+            results = found.filter { !$0.series.isEmpty || $0.errorMessage != nil }
+        case .status(let status):
+            // Only servers that can filter by status: a server that can't
+            // would list everything.
+            let clients = model.servers.map { model.client(for: $0) }.filter { $0.libraryFilterSupport.contains(.status) }
+            let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
+                for (index, client) in clients.enumerated() {
+                    group.addTask { (index, await GenreSearch.run(filter: LibraryFilter(statuses: [status]), on: client)) }
                 }
                 var out: [(Int, ServerSearchResults)] = []
                 for await item in group { out.append(item) }
