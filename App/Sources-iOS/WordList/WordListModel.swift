@@ -145,7 +145,7 @@ final class WordListModel {
             }
             list.renameServers(remap.servers)
             changed += list.merge(lists[profile]?.entries ?? [])
-            list.mergePlaylists(lists[profile]?.playlists ?? [])
+            changed += list.mergePlaylists(lists[profile]?.playlists ?? [])
             store.save(list, profile: profile)
             for old in moved { store.removeProfile(old) }
         }

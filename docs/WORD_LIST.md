@@ -164,7 +164,8 @@ docs/ICLOUD.md) holds every profile's list as `wordListEntry` records, one
 per entry, keyed `<profile>/<entry id>`, and its playlists as
 `wordPlaylist` records (`<profile>/<playlist id>`). Restoring merges: an
 entry or playlist not here is added, one saved in both keeps the copy
-changed last (`WordList.merge`, `mergePlaylists`), and nothing is removed. When the restore matches a
+changed last (`WordList.merge`, `mergePlaylists`), and nothing is removed
+(so an entry or playlist deleted since the backup comes back). When the restore matches a
 profile or server here to the backup's, the list and its pages follow it.
 A guest's restore leaves lists alone. iCloud sync doesn't carry the Word
 List.

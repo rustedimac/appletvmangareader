@@ -95,21 +95,21 @@ public enum MangaBackup {
     /// The backup's Word Lists (entries and playlists), by profile. Not
     /// part of `restorePatch`: the lists live in their own files.
     public static func wordLists(in backup: [SyncRecord]) -> [UUID: WordList] {
-        var out: [UUID: WordList] = [:]
+        var entries: [UUID: [WordListEntry]] = [:], playlists: [UUID: [WordPlaylist]] = [:]
         for record in backup where record.kind == .wordListEntry || record.kind == .wordPlaylist {
             guard let profile = UUID(uuidString: String(record.id.prefix { $0 != "/" })), let payload = record.payload
             else { continue }
-            var list = out[profile] ?? WordList()
             if record.kind == .wordPlaylist {
-                guard let playlist = try? JSONDecoder().decode(WordPlaylist.self, from: payload) else { continue }
-                list.mergePlaylists([playlist])
-            } else {
-                guard let entry = try? JSONDecoder().decode(WordListEntry.self, from: payload) else { continue }
-                list.merge([entry])
+                if let playlist = try? JSONDecoder().decode(WordPlaylist.self, from: payload) { playlists[profile, default: []].append(playlist) }
+            } else if let entry = try? JSONDecoder().decode(WordListEntry.self, from: payload) {
+                entries[profile, default: []].append(entry)
             }
-            out[profile] = list
         }
-        return out
+        return Dictionary(uniqueKeysWithValues: Set(entries.keys).union(playlists.keys).map { profile in
+            var list = WordList(entries: entries[profile] ?? [])
+            list.mergePlaylists(playlists[profile] ?? [])
+            return (profile, list)
+        })
     }
 
     /// The changes that restoring `backup` makes to `state`.
