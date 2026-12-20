@@ -182,6 +182,18 @@ final class SeriesFocusUITests: XCTestCase {
         assertBackLeaves()
     }
 
+    /// "Writer … · Artist …" before the author buttons when the server
+    /// names an artist (John, 2026-12-20); series 7 has a long artist name.
+    func testWriterAndArtistRoles() {
+        for appearance in ["dark", "light"] {
+            open("series:Demo Kavita:7", extra: ["-demoAuthors"], appearance: appearance)
+            XCTAssertTrue(app.buttons["series.author.Pax Holloway"].waitForExistence(timeout: 10), "no writer")
+            XCTAssertTrue(app.buttons["series.author.Bartholomew Featherstonehaugh-Quill"].exists, "no artist")
+            XCTAssertTrue(app.staticTexts["Artist"].exists, "no Artist label")
+            shot("series-credits-\(appearance)")
+        }
+    }
+
     /// Left from Continue is the cover when the tags wrap to two or more
     /// rows and Continue sits below the cover's bottom edge (John,
     /// 2026-12-08). Three tags show before "+N", so the test opens the

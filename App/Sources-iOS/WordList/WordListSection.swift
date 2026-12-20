@@ -73,7 +73,7 @@ struct WordListSection: View {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(shown) { entry in
                                 row(entry, recent: showsRecent)
-                                    .cardRow(first: entry.id == shown.first?.id, last: entry.id == shown.last?.id)
+                                    .cardRow(last: entry.id == shown.last?.id)
                             }
                         }
                         .accessibilityIdentifier("wordList.rows")

@@ -277,6 +277,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             )
             // Kavita sends 0001-01-01 for "never".
             detail.latestChapterAt = Self.realDate(series.lastChapterAddedUtc) ?? Self.realDate(series.lastChapterAdded)
+            if let artists = metadata?.pencillers?.map(\.name), !artists.isEmpty {
+                detail.writers = detail.authors
+                detail.artists = artists
+            }
             detail.webLinks = Self.webLinks(metadata?.webLinks)
             detail.tags = metadata?.tags?.map(\.title)
             detail.language = metadata?.language

@@ -373,6 +373,10 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         let placement = Self.placement(categories: m.categories, source: m.source?.displayName ?? m.source?.name)
         detail.placement = placement.isEmpty ? nil : placement
         detail.serverAddedAt = Self.date(m.inLibraryAt)
+        if let artist = m.artist, !artist.isEmpty {
+            detail.writers = [m.author].compactMap { $0 }.filter { !$0.isEmpty }
+            detail.artists = [artist]
+        }
         return detail
     }
 

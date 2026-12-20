@@ -34,7 +34,7 @@ struct StatsDayView: View {
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(2) // full-text: fixed label
-                        .padding(.horizontal, platformValue(tv: 0, touch: RowCardMetrics.inset)) // margin-ok: lines up with the row text inside the card, like RowCardHeader
+                        .padding(.horizontal, platformValue(tv: 0, touch: RowCardMetrics.inset)) // margin-ok: lines up with the row text, like RowCardHeader
                         .accessibilityIdentifier("stats.day.totals")
                 }
                 if reading.series.isEmpty {
@@ -55,7 +55,6 @@ struct StatsDayView: View {
             .backScrollsToTop()
         }
         .screenMargins()
-        .groupedPageBackground()
         .browseBar(title, titled: true)
         .accessibilityIdentifier("stats.day")
     }

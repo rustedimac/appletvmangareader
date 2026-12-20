@@ -381,6 +381,11 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     public var summary: SeriesSummary
     public var synopsis: String?
     public var authors: [String]
+    /// The writers and artists apart, set when the server names an artist
+    /// (Kavita's pencillers, Suwayomi's artist). Nil otherwise: `authors`
+    /// then stands for everyone. See `credits`.
+    public var writers: [String]? = nil
+    public var artists: [String]? = nil
     public var genres: [String]
     public var status: String?
     /// Chapters sorted in reading order (first to last).
