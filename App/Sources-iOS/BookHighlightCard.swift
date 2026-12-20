@@ -48,10 +48,12 @@ struct BookHighlightCard: View {
         .padding(.horizontal, Space.l)
         .padding(.bottom, Space.l)
         .padding(.top, Space.xs)
+        // Inside the glass, as on the note card: on the glass view itself,
+        // in the slot's glass group, dragging down stopped closing it.
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { close() } })
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
         .modifier(ReaderBarSideInset())
-        .padding(.bottom, Space.s)
-        .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { close() } })
         .accessibilityAction(.escape) { close() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.highlight")
@@ -60,7 +62,6 @@ struct BookHighlightCard: View {
     }
 
     private func swatch(_ color: BookHighlightColor) -> some View {
-        let (r, g, b) = color.rgb
         let picked = color == highlight.color
         return Button {
             var changed = highlight
@@ -69,7 +70,7 @@ struct BookHighlightCard: View {
             model.setBookHighlight(changed)
         } label: {
             Circle()
-                .fill(Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)) // color-ok: highlight colours (BookHighlightColor)
+                .fill(color.swatch)
                 .frame(width: 28, height: 28)
                 .overlay(Circle().strokeBorder(.white, lineWidth: picked ? 3 : 0))
                 .frame(width: Size.minTarget, height: Size.minTarget)

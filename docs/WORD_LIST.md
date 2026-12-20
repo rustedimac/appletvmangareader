@@ -62,4 +62,11 @@ saved over it. Deleting a profile deletes its list.
 A guest's list lives in memory and ends with the guest session. UI tests use
 memory unless they pass `-wordListPersist`.
 
-The Word List is not in the JSON backup or iCloud sync.
+The JSON backup (Settings > iCloud Sync and Backup > Back Up and Restore,
+docs/ICLOUD.md) holds every profile's list as `wordListEntry` records, one
+per entry, keyed `<profile>/<entry id>`. Restoring merges: an entry not here
+is added, one saved in both keeps the copy changed last
+(`WordList.merge`), and nothing is removed. When the restore matches a
+profile or server here to the backup's, the list and its pages follow it.
+A guest's restore leaves lists alone. iCloud sync doesn't carry the Word
+List.

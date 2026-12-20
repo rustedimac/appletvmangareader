@@ -329,6 +329,18 @@ final class BookReaderSession {
         model.setBookSettings(settings)
     }
 
+    // MARK: Slide for Brightness
+
+    /// The page reader's setting, shared: the series' own, else Settings >
+    /// Default Reader Settings > Slide for Brightness.
+    var brightnessSlide: Bool { model.readerSettings(for: series).brightnessSlide }
+
+    /// Saved as the series' own, as the page reader's options save it.
+    func setBrightnessSlide(_ on: Bool) {
+        let old = model.readerSettings(for: series)
+        model.recordReaderSettingsChange(from: old, to: old.with(\.brightnessSlide, on), for: series)
+    }
+
     /// A turn toward one side of the screen (tap, remote, page turner):
     /// forward is to the left in a right-to-left book.
     func turn(toward side: ScreenDirection) async {

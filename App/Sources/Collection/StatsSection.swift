@@ -74,7 +74,7 @@ struct StatsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
     @Binding var path: NavigationPath
-    @State private var range: ReadingRange = .month
+    @State private var range: ReadingRange = StatsSection.savedRange
     @FocusState private var focus: String?
 
     var body: some View {
@@ -95,6 +95,7 @@ struct StatsSection: View {
             SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
                           identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
                           focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
+                .onChange(of: range) { _, picked in UserDefaults.standard.set(picked.rawValue, forKey: Self.rangeKey) }
                 // The whole width is one focus area, so Down from the
                 // section tabs and Up from any day lands on the range tabs.
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -194,6 +195,17 @@ struct StatsSection: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.hiddenStats")
         }
+    }
+
+    static let rangeKey = "mangareader.statsRange"
+
+    /// The range picked last on this device (Month at first). UI tests
+    /// always start on Month, so one test's pick doesn't reach the next.
+    private static var savedRange: ReadingRange {
+        guard !UITestingSeed.isUITesting,
+              let raw = UserDefaults.standard.string(forKey: rangeKey),
+              let picked = ReadingRange(rawValue: raw) else { return .month }
+        return picked
     }
 
     private func tile(_ p: HiddenStatProgress) -> Tile {

@@ -42,10 +42,18 @@ public enum MangaBackup {
 
     // MARK: Export
 
-    public static func export(state: AppState, appVersion: String? = nil, deviceID: String = "backup",
-                              now: Date = Date()) -> Data {
-        let records = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now, joining: true)
-            .values.sorted { $0.key < $1.key }
+    /// `wordLists` are the profiles' Word Lists (docs/WORD_LIST.md), kept
+    /// outside `AppState`: one `wordListEntry` record per entry.
+    public static func export(state: AppState, wordLists: [UUID: WordList] = [:], appVersion: String? = nil,
+                              deviceID: String = "backup", now: Date = Date()) -> Data {
+        let words = wordLists.flatMap { profile, list in
+            list.entries.map { entry in
+                SyncRecord(key: SyncRecord.key(.wordListEntry, "\(profile.uuidString)/\(entry.id)"), kind: .wordListEntry,
+                           payload: try? JSONEncoder().encode(entry), modifiedAt: entry.updatedAt, deviceID: deviceID)
+            }
+        }
+        let records = (Array(SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now,
+                                                    joining: true).values) + words).sorted { $0.key < $1.key }
         let iso = ISO8601DateFormatter()
         let items: [[String: Any]] = records.compactMap { r in
             guard let payload = r.payload,
@@ -78,6 +86,19 @@ public enum MangaBackup {
             let date = (item["modifiedAt"] as? String).flatMap(iso.date(from:)) ?? .distantPast
             return SyncRecord(key: key, kind: SyncKind(kind), payload: payload, modifiedAt: date, deviceID: "backup")
         }
+    }
+
+    /// The backup's Word Lists, by profile. Not part of `restorePatch`: the
+    /// lists live in their own files.
+    public static func wordLists(in backup: [SyncRecord]) -> [UUID: [WordListEntry]] {
+        var out: [UUID: [WordListEntry]] = [:]
+        for record in backup where record.kind == .wordListEntry {
+            guard let profile = UUID(uuidString: String(record.id.prefix { $0 != "/" })),
+                  let entry = record.payload.flatMap({ try? JSONDecoder().decode(WordListEntry.self, from: $0) })
+            else { continue }
+            out[profile, default: []].append(entry)
+        }
+        return out
     }
 
     /// The changes that restoring `backup` makes to `state`.
@@ -140,8 +161,8 @@ public enum MangaBackup {
     }
 
     /// A short summary for the person, e.g. "3 favorites, 12 series' progress".
-    public static func summary(_ effects: SyncApplyEffects) -> String {
-        summary(counts: effects.appliedCount)
+    public static func summary(_ effects: SyncApplyEffects, savedWords: Int = 0) -> String {
+        summary(counts: effects.appliedCount.merging([.wordListEntry: savedWords], uniquingKeysWith: +))
     }
 
     static func summary(counts: [SyncKind: Int]) -> String {
@@ -153,6 +174,7 @@ public enum MangaBackup {
             (.serverSettings, "server setting", "server settings"),
             (.bookmark, "bookmark", "bookmarks"),
             (.readingList, "list", "lists"),
+            (.wordListEntry, "Word List entry", "Word List entries"),
         ]
         let parts = names.compactMap { kind, one, many -> String? in
             guard let n = counts[kind], n > 0 else { return nil }
