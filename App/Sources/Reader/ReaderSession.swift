@@ -835,9 +835,10 @@ final class ReaderSession {
 
     func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
 
-    /// Records a page's panel pairs; a page with none stays whole.
-    func reportKomaPairs(_ pairs: [CropInsets], forPage page: Int) {
-        guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
+    /// Records a page's panel pairs, found for `direction`; a page with
+    /// none stays whole. Pairs found before the direction changed are dropped.
+    func reportKomaPairs(_ pairs: [CropInsets], forPage page: Int, direction: ReadingDirection) {
+        guard direction == settings.direction, pages.indices.contains(page), komaPairs[page] != pairs else { return }
         komaPairs[page] = pairs
     }
 

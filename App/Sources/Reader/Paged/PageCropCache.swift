@@ -37,7 +37,10 @@ final class PageCropCache: @unchecked Sendable {
         let pairs = await Task.detached(priority: .userInitiated) {
             Signposts.interval("4-koma panels") { KomaStripDetector.pairs(in: image, direction: direction) }
         }.value
-        lock.withLock { koma[key] = pairs }
+        lock.withLock {
+            if koma.count >= limit { koma.removeAll() }
+            koma[key] = pairs
+        }
         return pairs
     }
 

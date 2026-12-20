@@ -1334,7 +1334,7 @@ struct PagedReaderView: View {
                 if needsKoma {
                     let pairs = await PageCropCache.shared.komaPairs(for: url, image: page.cgImage, direction: direction)
                     guard reader.chapter.id == chapterID else { return }
-                    reader.reportKomaPairs(pairs, forPage: index)
+                    reader.reportKomaPairs(pairs, forPage: index, direction: direction)
                 }
             }
         }
@@ -1701,9 +1701,10 @@ private struct PageImageView: View {
         if session.detectsKoma, session.komaPairs(ofPage: index) == nil {
             // Before the page shows, so a 4-koma page opens on its first
             // panels instead of whole.
+            let direction = session.settings.direction
             session.reportKomaPairs(await PageCropCache.shared.komaPairs(for: url, image: page.cgImage,
-                                                                      direction: session.settings.direction),
-                                    forPage: index)
+                                                                      direction: direction),
+                                    forPage: index, direction: direction)
         }
         guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
         let find = Task {
