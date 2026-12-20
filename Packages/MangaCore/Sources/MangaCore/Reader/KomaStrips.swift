@@ -313,4 +313,14 @@ public enum KomaStripDetector {
             stride(from: 0, to: s.edges.count - 1, by: 2).map { s.crop(panels: $0, $0 + 1) }
         }
     }
+
+    /// The same views (see `pairs`) for the other reading direction: the
+    /// strips swap order, each strip's own views stay top to bottom.
+    public static func flipped(_ views: [CropInsets]) -> [CropInsets] {
+        var strips: [[CropInsets]] = []
+        for v in views where v != .zero {
+            if strips.last?.last?.left == v.left { strips[strips.count - 1].append(v) } else { strips.append([v]) }
+        }
+        return views.filter { $0 == .zero } + strips.reversed().flatMap { $0 }
+    }
 }

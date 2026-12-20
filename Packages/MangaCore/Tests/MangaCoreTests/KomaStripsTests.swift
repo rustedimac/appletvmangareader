@@ -89,6 +89,15 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(KomaStripDetector.pairs(KomaPage(strips: [strip], partial: true)).first, .zero)
     }
 
+    func testFlippedSwapsStripsKeepsWholePageFirst() {
+        let a = KomaStrip(left: 0.5, right: 0.9, edges: [0.1, 0.3, 0.5, 0.7, 0.9])
+        let b = KomaStrip(left: 0.1, right: 0.45, edges: [0.5, 0.7, 0.9])
+        let rtl = KomaStripDetector.pairs(KomaPage(strips: [a, b], partial: true))
+        let ltr = KomaStripDetector.pairs(KomaPage(strips: [b, a], partial: true))
+        XCTAssertEqual(KomaStripDetector.flipped(rtl), ltr)
+        XCTAssertEqual(KomaStripDetector.flipped(ltr), rtl)
+    }
+
     func testFourKomaPagesBecomePanelPairsOthersStayWhole() {
         let layout = SpreadLayout.singles(pageCount: 3).withKoma([1: 4])
         XCTAssertEqual(layout.spreads, [.single(0), .koma(1, 0), .koma(1, 1), .koma(1, 2), .koma(1, 3), .single(2)])

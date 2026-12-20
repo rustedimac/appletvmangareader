@@ -842,6 +842,9 @@ final class ReaderSession {
         guard newSettings != settings else { return }
         let old = settings
         settings = newSettings
+        // Panel views are kept in reading order; the visible page isn't
+        // detected again, so turn them around here.
+        if old.direction != newSettings.direction { komaPairs = komaPairs.mapValues(KomaStripDetector.flipped) }
         // The vertical reader has no page timer: a paused one would linger.
         if newSettings.mode != .paged { stopAutoTurn() }
         navigator.updateSettings(layoutSettings)
