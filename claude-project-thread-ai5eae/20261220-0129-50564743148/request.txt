@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testWordListNoteAndRecentChip LookupUITests/testTappingASavedWordOpensItsDictionaryCard
+Commit: a0f30e2f33a9c5c778e735782e78222a1ba6e892
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50564743148
+Tests passed: yes
