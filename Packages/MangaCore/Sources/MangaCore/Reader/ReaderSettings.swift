@@ -226,11 +226,6 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
     public var flipsVertically: Bool { self == .vertical || self == .both }
 }
 
-/// Touch screens, paged reader: where a double tap zooms. A double-tap
-/// gesture holds every single tap under it back by the double-tap
-/// interval, so where it listens decides which taps act at once (John,
-/// 2026-11-30: it got in the way of flipping through pages quickly).
-/// Pinch zoom always works. Ignored on Apple TV.
 /// When 4-koma pages are read two panels at a time (John, 2026-12-20):
 /// the default is one of the first three, a series can be set On or Off.
 public enum FourKoma: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -275,6 +270,11 @@ public enum FourKoma: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// Touch screens, paged reader: where a double tap zooms. A double-tap
+/// gesture holds every single tap under it back by the double-tap
+/// interval, so where it listens decides which taps act at once (John,
+/// 2026-11-30: it got in the way of flipping through pages quickly).
+/// Pinch zoom always works. Ignored on Apple TV.
 public enum DoubleTapZoom: String, Codable, CaseIterable, Sendable, Identifiable {
     /// No double tap anywhere: every tap acts at once, pinch to zoom.
     case off

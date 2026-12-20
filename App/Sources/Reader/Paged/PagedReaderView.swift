@@ -665,7 +665,7 @@ struct PagedReaderView: View {
 
     /// A single page's 4-koma views (`KomaStripDetector.pairs`), if it has any.
     private func komaViews(_ spread: Spread) -> [CropInsets]? {
-        guard case .single(let page) = spread, let views = session.komaPairs(ofPage: page), !views.isEmpty
+        guard session.detectsKoma, case .single(let page) = spread, let views = session.komaPairs(ofPage: page), !views.isEmpty
         else { return nil }
         return views
     }
