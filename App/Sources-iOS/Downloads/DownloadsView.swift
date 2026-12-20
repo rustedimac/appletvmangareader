@@ -274,7 +274,8 @@ private struct DownloadQueueRow: View {
             }
         }
         .contextMenu {
-            FullTextSection(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle, entry.seriesTitle, status)
+            FullTextSection(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle, entry.seriesTitle, status,
+                            copy: "\(entry.seriesTitle) \(entry.chapterTitle)")
             if entry.state == .paused || entry.state == .failed {
                 Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
             } else {

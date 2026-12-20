@@ -1284,7 +1284,7 @@ private struct SeriesDetailContent: View {
         let blurred = model.isBlurred(summary)
         return ChapterGrid(chapters: chapters) { chapter in
             let earlier = detail.chapters(before: chapter)
-            ChapterTile(chapter: chapter, server: server, blurred: blurred,
+            ChapterTile(chapter: chapter, seriesTitle: summary.title, server: server, blurred: blurred,
                         open: { open(chapter) },
                         menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: earlier.contains { !$0.isRead },
                                                markRead: { markOne(chapter, read: true) },
@@ -1337,7 +1337,7 @@ private struct SeriesDetailContent: View {
 
     private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool) -> some View {
         let earlier = detail.chapters(before: chapter)
-        let row = ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
+        let row = ChapterRow(chapter: chapter, seriesTitle: summary.title, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
                              hasUnreadBefore: earlier.contains { !$0.isRead },
                              open: { open(chapter) },
                              markRead: { markOne(chapter, read: true) },
@@ -1841,6 +1841,7 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
 
 private struct ChapterRow: View {
     let chapter: Chapter
+    let seriesTitle: String
     /// The release group, when the series has more than one.
     let group: String?
     /// Some chapter before this one is unread.
@@ -1984,7 +1985,8 @@ private struct ChapterRow: View {
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
             .contextMenu {
                 // The whole title and line, which the row can cut.
-                FullTextSection(chapter.title, chapter.detailLine(group: group))
+                // Copies the series and chapter, never the date or pages (John, 2026-12-20).
+                FullTextSection(chapter.title, chapter.detailLine(group: group), copy: "\(seriesTitle) \(chapter.title)")
                 items(prefix: "chapter.menu")
             }
             #if os(tvOS)

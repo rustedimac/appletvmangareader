@@ -1058,8 +1058,8 @@ per platform:
 
 - **iPhone and iPad: long press.** A row, card, poster or label whose text
   can be cut has a long-press menu whose title is the whole text, with Copy
-  Text under it, which copies only the first line (the name, never the
-  server or detail lines; plain "Copy" makes iOS 27 add Ask Siri). A view with a long-press menu of its own puts
+  Text under it, which copies only the name (a chapter: series title and
+  chapter; never the date, pages, server or detail lines; plain "Copy" makes iOS 27 add Ask Siri). A view with a long-press menu of its own puts
   `FullTextSection(title, detail, ...)` first in it; one with none gets
   `.fullTextMenu(title, detail, ...)`. Chapter rows, History, posters,
   bookmarks, Continue Reading and the reader's lists all work this way.

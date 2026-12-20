@@ -30,10 +30,13 @@ import UIKit
 /// line. Nothing on Apple TV, where focus shows the text instead.
 struct FullTextSection: View {
     let text: String
+    private var copy: String?
 
     /// Empty and nil parts are left out; the rest go on their own lines.
-    init(_ parts: String?...) {
+    /// `copy` is what Copy Text copies, when not the first line.
+    init(_ parts: String?..., copy: String? = nil) {
         text = FullText.join(parts)
+        self.copy = copy
     }
 
     init(lines: [String?]) {
@@ -42,7 +45,7 @@ struct FullTextSection: View {
 
     /// Only the first line, the name: never the detail lines under it
     /// (server, place, status). John, 2026-12-20.
-    private var copied: String { String(text.prefix { $0 != "\n" }) }
+    private var copied: String { copy ?? String(text.prefix { $0 != "\n" }) }
 
     var body: some View {
         #if os(iOS)
