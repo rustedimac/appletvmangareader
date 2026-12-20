@@ -260,10 +260,8 @@ never saved, so guests leave no history or stats behind.
     in streaks and goals; progress is saved as always, History still
     lists what was read, and Stats' footnote says it is paused. On iPhone
     and iPad the section is on Settings > History and Privacy.
-  - Tile notes (iPhone and iPad; `StatsNotes`, `StatTile`): every tile
-    has a small info mark, and tapping the tile shows one line on how its
-    number is counted in a popover. Apple TV's tiles take no focus and
-    have no notes.
+  - Tiles (`StatTile`): the label on top, the number under it, so a
+    longer translated label still reads first. No info mark or note.
   - Share (iPhone and iPad; `StatsShareButton`, `StatsShareCard`): the
     button under the range's tiles makes a picture of the open range (its
     days, Time Read, and the range's other tiles) with the ato。 mark and

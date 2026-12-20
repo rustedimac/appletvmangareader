@@ -467,9 +467,9 @@ struct StatsSection: View {
             ForEach(tiles, id: \.id) { tile in
                 Group {
                     if focusable {
-                        TVFocusLift { StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id)) }
+                        TVFocusLift { StatTile(value: tile.value, label: tile.label) }
                     } else {
-                        StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id))
+                        StatTile(value: tile.value, label: tile.label)
                     }
                 }
                 .accessibilityIdentifier("\(prefix).\(tile.id)")
@@ -620,66 +620,23 @@ private extension String {
     func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
 }
 
-/// One number on Collection > Stats: the value large, its label under it.
-/// On iPhone and iPad a tile with a `note` has a small info mark and shows
-/// the note when tapped; Apple TV's tiles are plain.
+/// One number on Collection > Stats: its label, then the value large
+/// under it. Label first so a longer translated label still reads before
+/// the number; no info mark or note (John 2026-12-20).
 struct StatTile: View {
     let value: String
     let label: String
-    var note: String?
-    #if os(iOS)
-    @State private var showsNote = false
-    #endif
-
-    init(value: String, label: String, note: String? = nil) {
-        self.value = value
-        self.label = label
-        self.note = note
-    }
 
     var body: some View {
-        #if os(iOS)
-        if let note {
-            Button {
-                showsNote = true
-            } label: {
-                card.overlay(alignment: .topTrailing) {
-                    Image(panelName: "info.circle")
-                        .font(AppFont.ui(.footnote))
-                        .foregroundStyle(.tertiary)
-                        .padding(Space.xs)
-                        .accessibilityHidden(true)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(note)
-            .popover(isPresented: $showsNote) {
-                Text(note)
-                    .font(AppFont.ui(.callout))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 280, alignment: .leading)
-                    .padding(Space.m)
-                    .presentationCompactAdaptation(.popover)
-                    .accessibilityIdentifier("stats.note")
-            }
-        } else {
-            card
-        }
-        #else
-        card
-        #endif
-    }
-
-    private var card: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(value)
-                .font(AppFont.numbers(.title2, weight: .semibold))
-                .lineLimit(1) // full-text: fixed label
-                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
                 .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .lineLimit(1) // full-text: fixed label
+            Text(value)
+                .font(AppFont.numbers(.title2, weight: .semibold))
+                .lineLimit(1) // full-text: fixed label
+                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)
