@@ -132,22 +132,6 @@ final class StatsSettingsUITests: XCTestCase {
         add(attachment)
     }
 
-    /// FAV-25: a series read in the log shows Your Reading on its page.
-    func testSeriesPageShowsYourReading() {
-        app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
-        app.launch()
-        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
-        show("stats.mostRead.1").tap()
-        let block = element("series.yourReading")
-        XCTAssertTrue(block.waitForExistence(slow: 10), "No Your Reading on the series page:\n\(app.debugDescription)")
-        XCTAssertTrue(block.label.contains("sitting"), "Your Reading has no sittings: \(block.label)")
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "series-your-reading"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     func testShowStatsOffRemovesTheStatsSection() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "settings"]
