@@ -36,6 +36,11 @@ extension AppModel {
         return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
     }
 
+    /// The profile's reading in one calendar year (Year in Review).
+    func yearInReview(_ year: Int) -> YearInReview? {
+        state.yearInReview(profile: activeProfile.id, gates: contentGates, year: year)
+    }
+
     /// Reading, paused and finished series among those read.
     var seriesStates: SeriesStates {
         state.seriesStates(profile: activeProfile.id, gates: contentGates)
@@ -112,6 +117,7 @@ struct StatsSection: View {
                 hideTitlesButton
             }
             .tvFocusSection()
+            yearInReviewButton
             if summary.days.isEmpty {
                 Text("Days you read show up here.")
                     .font(AppFont.ui(.callout))
@@ -231,6 +237,29 @@ struct StatsSection: View {
         .buttonStyle(.bordered)
         .accessibilityIdentifier("stats.hideTitles")
         .focused($focus, equals: "hideTitles")
+    }
+
+    /// "2026 in Review", in December and January (`YearInReview.year`),
+    /// when that year has reading. On its own line under Share and Hide
+    /// Titles, so that row still fits an iPhone and Apple TV's Down from
+    /// the range tabs still lands where it did. UI tests see it only with
+    /// `-yearInReview`, for the running year.
+    @ViewBuilder
+    private var yearInReviewButton: some View {
+        let year = UITestingSeed.isUITesting
+            ? (ProcessInfo.processInfo.arguments.contains("-yearInReview") ? Calendar.current.component(.year, from: Date()) : nil)
+            : YearInReview.year(on: Date())
+        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: model.activeProfile.id, inYear: year) {
+            Button {
+                path.append(StatsYearRoute(year: year))
+            } label: {
+                Label(String(year) + " in Review", panelImage: "calendar")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("stats.yearInReview")
+            .focused($focus, equals: "yearInReview")
+            .tvFocusSection()
+        }
     }
 
     /// The range picked last on this device (Month at first). UI tests
@@ -428,13 +457,19 @@ private extension String {
 /// One number on Collection > Stats: the value large, its label under it.
 /// On iPhone and iPad a tile with a `note` has a small info mark and shows
 /// the note when tapped; Apple TV's tiles are plain.
-private struct StatTile: View {
+struct StatTile: View {
     let value: String
     let label: String
     var note: String?
     #if os(iOS)
     @State private var showsNote = false
     #endif
+
+    init(value: String, label: String, note: String? = nil) {
+        self.value = value
+        self.label = label
+        self.note = note
+    }
 
     var body: some View {
         #if os(iOS)

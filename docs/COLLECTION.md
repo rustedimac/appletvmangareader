@@ -238,6 +238,18 @@ never saved, so guests leave no history or stats behind.
     only when the `statsShareCard` gate is open, which it is in every
     build. UI tests pass `-statsShareCardPreview` to show the card on
     screen in place of the share sheet.
+  - Year in Review (`StatsYearView`, `AppState.yearInReview`): in
+    December (the running year) and January (the year just ended), a
+    "2026 in Review" button on its own line under Share and Hide Titles,
+    when that year has reading. It opens a page with the year's Time
+    Read, Chapters Read, Pages Read, Days Read, Longest Streak, Busiest
+    Month and Series Read, then Most Read (top five, only series the
+    profile can see by name; Hide Titles applies). While the year runs,
+    it ends today. On iPhone and iPad its Share makes the same numbers-only
+    picture as the range's Share, headed "2026 in Review". Behind the
+    `statsYearInReview` gate, open in every build. UI tests see the button
+    only with `-yearInReview`, for the running year. Derived from the
+    log; nothing extra is saved.
   - Export Reading Log (iPhone and iPad, the same section;
     `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
     through the system's export sheet, one line per sitting, oldest
