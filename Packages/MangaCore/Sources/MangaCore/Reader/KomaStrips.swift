@@ -370,6 +370,23 @@ public enum KomaZoom {
         return result
     }
 
+    /// The corner map (John, 2026-12-20: show where on the page you are):
+    /// one column per strip in reading order, two cells per pair, each
+    /// true when `view` shows it. A whole-page view shows them all.
+    public static func mapCells(pairs: [CropInsets], view: CropInsets) -> [[Bool]] {
+        var columns: [(left: Double, right: Double, cells: [Bool])] = []
+        for p in pairs where p != .zero {
+            let shown = view == .zero
+                || (view.left == p.left && view.right == p.right && view.top <= p.top && view.bottom <= p.bottom)
+            if let i = columns.firstIndex(where: { $0.left == p.left && $0.right == p.right }) {
+                columns[i].cells += [shown, shown]
+            } else {
+                columns.append((p.left, p.right, [shown, shown]))
+            }
+        }
+        return columns.map(\.cells)
+    }
+
     /// The view a pan or pinch that just ended settles on: the nearest,
     /// when the screen shows about it (center within 30% of the screen,
     /// zoom within a third of its own). Nil leaves the view where it is.

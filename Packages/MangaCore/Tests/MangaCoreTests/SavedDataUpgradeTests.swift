@@ -287,6 +287,9 @@ enum SavedFormats {
         // Adds `fourKoma` to reader settings (4-Koma Panels). Built on the
         // webtoon-distance fixture, so the newest covers everything.
         "appstate-v1-2026-12-20-four-koma",
+        // Adds `komaView` to reader settings (4-Koma View, iPad). Built on
+        // the four-koma fixture, so the newest covers everything.
+        "appstate-v1-2026-12-20-koma-view",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

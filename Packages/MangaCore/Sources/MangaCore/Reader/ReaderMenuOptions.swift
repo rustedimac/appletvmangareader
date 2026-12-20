@@ -18,6 +18,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case splitWidePages
     /// iPhone and iPad, paged Single Page: 4-koma panel pairs.
     case fourKoma
+    /// iPad: a whole strip or two panels at a time (`KomaView`).
+    case komaView
     case background
     case webtoonWidth
     case autoScroll
@@ -61,6 +63,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .naturalScrolling: return "Natural Scrolling"
         case .splitWidePages: return "Split Wide Pages"
         case .fourKoma: return "4-Koma Panels"
+        case .komaView: return "4-Koma View"
         case .background: return "Background"
         case .webtoonWidth: return "Column Width"
         case .autoScroll: return "Auto-Scroll"
@@ -101,6 +104,7 @@ public extension ReaderMenuItem {
         case .naturalScrolling: return settings.naturalScrolling != defaults.naturalScrolling
         case .splitWidePages: return settings.splitWidePages != defaults.splitWidePages
         case .fourKoma: return settings.fourKoma != defaults.fourKoma
+        case .komaView: return settings.komaView != defaults.komaView
         case .background: return settings.background != defaults.background
         case .webtoonWidth: return settings.webtoonWidth != defaults.webtoonWidth
         case .autoScroll: return false
@@ -274,6 +278,8 @@ public enum ReaderMenuOptions {
             if settings.layout != .single { pages.append(.firstPageAlone) }
             if settings.layout != .double { pages.append(.splitWidePages) }
             if settings.layout != .double { pages.append(.fourKoma) }
+            // Shown on iPad only (the reader menu drops it elsewhere).
+            if settings.layout != .double, settings.fourKoma != .off { pages.append(.komaView) }
             display += [.fit, .cropBorders]
             touch.append(.doubleTapZoom)
             // How far a double tap zooms: nothing to set when it's off.

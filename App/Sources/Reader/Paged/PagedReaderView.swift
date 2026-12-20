@@ -807,7 +807,13 @@ struct PagedReaderView: View {
         guard let komaIndex, session.edge == nil else { return nil }
         let regions = currentKomaRegions
         guard regions.indices.contains(komaIndex) else { return nil }
-        return HalfCue(regions: regions, index: komaIndex, content: currentCanvas, isKoma: true)
+        guard let spread = session.currentSpread, let pairs = komaViews(spread) else { return nil }
+        let shown = shownKomaViews(pairs)
+        guard shown.indices.contains(komaIndex) else { return nil }
+        var cells = KomaZoom.mapCells(pairs: pairs, view: shown[komaIndex])
+        // Columns in reading order; right to left reads the right one first.
+        if settings.direction == .rightToLeft { cells.reverse() }
+        return HalfCue(regions: regions, index: komaIndex, content: currentCanvas, komaCells: cells)
     }
     #endif
 
@@ -1084,7 +1090,7 @@ struct PagedReaderView: View {
     /// A double-tap gesture holds every tap under it back by the
     /// double-tap interval, so cells without one turn the page at once.
     private var doubleTapZones: some View {
-        let grid = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed)
+        let grid = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed && !onKomaPage)
         let cells = (0..<3).flatMap { row in (0..<3).map { col in (row, col) } }
             .filter { grid[$0.0][$0.1] }
         return Color.clear
@@ -1187,17 +1193,24 @@ struct PagedReaderView: View {
         guard let spread = session.currentSpread, container != .zero, let views = komaViews(spread) else { return [] }
         let canvas = spreadLayout(spread, in: container).canvas
         guard let frame = canvas.frames.first else { return [] }
-        // A big screen shows a whole strip, four panels, at a time.
-        let bigScreen = min(container.width, container.height) >= 700
-        let regions = KomaZoom.regions(bigScreen ? KomaZoom.wholeStrips(views) : views,
-                                       frame: frame, origin: canvas.contentOrigin)
-        // Nothing to zoom into (a row of panels as wide as the page, or on a
-        // big screen a strip as tall as the page): whole, all panels showing.
+        let regions = KomaZoom.regions(shownKomaViews(views), frame: frame, origin: canvas.contentOrigin)
+        let strips = showsWholeStrips
+        if strips { return regions.count > 1 ? regions : [] }
+        // Nothing to zoom into (a row of panels as wide as the page): whole.
         let zooms = regions.contains {
-            HalfPageZoom.viewport(for: $0, canvas: canvas.content, screen: screen, range: KomaZoom.zoomRange).zoom
-                > (bigScreen ? 1.4 : 1.15)
+            HalfPageZoom.viewport(for: $0, canvas: canvas.content, screen: screen, range: KomaZoom.zoomRange).zoom > 1.15
         }
         return zooms ? regions : []
+    }
+
+    /// A big screen shows a whole strip, four panels, with the one beside
+    /// it faded, unless 4-Koma View is Two Panels (John, 2026-12-20).
+    private var showsWholeStrips: Bool {
+        min(container.width, container.height) >= 700 && settings.komaView == .strip
+    }
+
+    private func shownKomaViews(_ pairs: [CropInsets]) -> [CropInsets] {
+        showsWholeStrips ? KomaZoom.wholeStrips(pairs) : pairs
     }
 
     private func showKoma(_ index: Int, animated: Bool = true) {
@@ -1785,7 +1798,7 @@ struct PageFailureCard: View {
     }
 }
 
-/// The page hidden around a 4-koma pair, so only its panels show.
+/// The page faded around a 4-koma pair, so its panels stand out.
 private struct KomaDim: View {
     let hole: CGRect
     let color: Color
@@ -1794,7 +1807,7 @@ private struct KomaDim: View {
         Canvas { context, size in
             var path = Path(CGRect(origin: .zero, size: size))
             path.addRect(hole)
-            context.fill(path, with: .color(color), style: FillStyle(eoFill: true))
+            context.fill(path, with: .color(color.opacity(0.85)), style: FillStyle(eoFill: true))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -1872,8 +1885,10 @@ struct HalfCue: Equatable {
     var index: Int
     /// The spread's content size, which the regions are laid out in.
     var content: Extent
-    /// 4-koma panel pairs (iPhone, iPad) rather than halves: the map alone.
-    var isKoma = false
+    /// 4-koma (iPhone, iPad): the page's panels, one column per strip
+    /// left to right, filled where the view is; the map alone, no count.
+    var komaCells: [[Bool]]? = nil
+    var isKoma: Bool { komaCells != nil }
 }
 
 /// The zoom badge in Half Page zoom: a small map of the spread, one cell
@@ -1898,6 +1913,7 @@ private struct HalfCueBadge: View {
     }
 
     private var mapWidth: CGFloat {
+        if let columns = cue.komaCells?.count { return (mapHeight * 0.5 * CGFloat(max(1, columns))).rounded() }
         guard cue.content.height > 0 else { return mapHeight }
         return (mapHeight * CGFloat(cue.content.width / cue.content.height)).rounded()
     }
@@ -1913,13 +1929,23 @@ private struct HalfMap: View {
             // Separate tiles with an even gap between them and at the
             // edges, so every cell (filled or outlined) is the same size.
             let line: CGFloat = Platform.isTV ? 2 : 1
-            let gap: CGFloat = Platform.isTV ? 3 : 2
-            for (i, r) in cue.regions.enumerated() {
-                let cell = CGRect(x: CGFloat(r.x) * sx, y: CGFloat(r.y) * sy,
-                                  width: CGFloat(r.width) * sx, height: CGFloat(r.height) * sy)
-                    .insetBy(dx: gap / 2, dy: gap / 2)
+            // 4-koma cells are small: four to a column.
+            let gap: CGFloat = Platform.isTV ? 3 : cue.isKoma ? 1 : 2
+            // 4-koma: a grid of the page's panels; halves: the real shapes.
+            let tiles: [(CGRect, Bool)] = cue.komaCells.map { columns in
+                let w = size.width / CGFloat(columns.count)
+                return columns.enumerated().flatMap { c, cells in
+                    let h = size.height / CGFloat(max(1, cells.count))
+                    return cells.enumerated().map { (CGRect(x: CGFloat(c) * w, y: CGFloat($0) * h, width: w, height: h), $1) }
+                }
+            } ?? cue.regions.enumerated().map { i, r in
+                (CGRect(x: CGFloat(r.x) * sx, y: CGFloat(r.y) * sy,
+                        width: CGFloat(r.width) * sx, height: CGFloat(r.height) * sy), i == cue.index)
+            }
+            for (rect, filled) in tiles {
+                let cell = rect.insetBy(dx: gap / 2, dy: gap / 2)
                 let shape = Path(roundedRect: cell, cornerRadius: line * 1.5)
-                if i == cue.index {
+                if filled {
                     context.fill(shape, with: .foreground)
                 } else {
                     context.stroke(Path(roundedRect: cell.insetBy(dx: line / 2, dy: line / 2),

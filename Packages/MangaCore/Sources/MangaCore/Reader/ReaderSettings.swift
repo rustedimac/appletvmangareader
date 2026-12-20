@@ -226,6 +226,21 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
     public var flipsVertically: Bool { self == .vertical || self == .both }
 }
 
+/// iPad 4-koma: a whole strip at a time, or two panels like on iPhone.
+public enum KomaView: String, Codable, CaseIterable, Sendable, Identifiable {
+    case strip
+    case pair
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .strip: return "Whole Strip"
+        case .pair: return "Two Panels"
+        }
+    }
+}
+
 /// When 4-koma pages are read two panels at a time (John, 2026-12-20):
 /// the default is one of the first three, a series can be set On or Off.
 public enum FourKoma: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -475,6 +490,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// iPhone and iPad paged reader, Single Page: read 4-koma pages two
     /// panels at a time (`KomaZoom`). Ignored on Apple TV for now.
     public var fourKoma: FourKoma
+    /// iPad: a whole strip or two panels at a time.
+    public var komaView: KomaView
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -503,7 +520,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always,
                 showsProgressStrip: Bool = true,
-                fourKoma: FourKoma = .tagged) {
+                fourKoma: FourKoma = .tagged,
+                komaView: KomaView = .strip) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -532,6 +550,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.pencilDraws = pencilDraws
         self.showsProgressStrip = showsProgressStrip
         self.fourKoma = fourKoma
+        self.komaView = komaView
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -548,6 +567,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case pageTimerBorder
         case showsProgressStrip
         case fourKoma
+        case komaView
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -587,6 +607,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         pencilDraws = value(.pencilDraws, d.pencilDraws)
         showsProgressStrip = value(.showsProgressStrip, d.showsProgressStrip)
         fourKoma = value(.fourKoma, d.fourKoma)
+        komaView = value(.komaView, d.komaView)
     }
 
     public static let `default` = ReaderSettings()

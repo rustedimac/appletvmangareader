@@ -119,6 +119,16 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(KomaZoom.wholeStrips([.zero] + views), [.zero, CropInsets(left: 0.5)])
     }
 
+    func testMapCellsFillWhatTheViewShows() {
+        let pairs = [CropInsets.zero, CropInsets(bottom: 0.5, right: 0.5), CropInsets(top: 0.5, right: 0.5),
+                     CropInsets(left: 0.5, bottom: 0.5), CropInsets(top: 0.5, left: 0.5)]
+        XCTAssertEqual(KomaZoom.mapCells(pairs: pairs, view: pairs[2]),
+                       [[false, false, true, true], [false, false, false, false]])
+        XCTAssertEqual(KomaZoom.mapCells(pairs: pairs, view: CropInsets(left: 0.5)),
+                       [[false, false, false, false], [true, true, true, true]])
+        XCTAssertEqual(KomaZoom.mapCells(pairs: pairs, view: .zero), [[true, true, true, true], [true, true, true, true]])
+    }
+
     func testFourKomaPanelsTurnOnByTagEverywhereOrByHand() {
         XCTAssertTrue(FourKoma.isTag(["Comedy", "4-Koma"]))
         XCTAssertTrue(FourKoma.isTag(["Yonkoma"]))
