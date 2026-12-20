@@ -105,12 +105,7 @@ struct IOSMainTabs: View {
                 if let source = route.zoomSource, let entry = route.onDeckEntry {
                     // Grows out of the bar as a card, and shrinks back into
                     // it on close (`OnDeckZoom`).
-                    OnDeckZoomCover(route: route, entry: entry, source: source) {
-                        // The card already landed on the bar.
-                        var instant = Transaction()
-                        instant.disablesAnimations = true
-                        withTransaction(instant) { onDeckRoute = nil }
-                    }
+                    OnDeckZoomCover(route: route, entry: entry, source: source)
                 } else {
                     DeepLinkView(link: route.link)
                 }
