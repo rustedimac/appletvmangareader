@@ -409,6 +409,7 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("stats.range.week").waitForExistence(timeout: 15), "Stats didn't load")
         XCTAssertFalse(element("stats.goals.daily").exists, "The daily goal shows while locked")
         XCTAssertFalse(element("stats.goals.yearly").exists, "The yearly goal shows while locked")
+        XCTAssertFalse(element("stats.more.goals").exists, "The Goals page row shows while locked")
     }
 
     func testReadingGoalsPageOpensFromSettings() {

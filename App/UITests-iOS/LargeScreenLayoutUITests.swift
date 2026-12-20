@@ -701,6 +701,22 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
         keep("stats-goals-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+
+        // Goals page (FAV-28): the cards, this year's path and the weeks,
+        // on the cards' leading line, then the row to change them.
+        openMoreStats("goals")
+        let path = any["stats.goals.path"], weeks = any["stats.goals.weeks"]
+        XCTAssertTrue(path.waitForExistence(slow: 8), "No yearly path on Goals:\n\(app.debugDescription)")
+        XCTAssertTrue(weeks.exists, "No weeks chart on Goals")
+        XCTAssertLessThan(path.frame.maxY, weeks.frame.minY, "The weeks should be under the path")
+        XCTAssertEqual(path.frame.minX, any["stats.goals.daily"].frame.minX, accuracy: 1, "Path off the cards' leading line")
+        keep("stats-goals-page-portrait")
+        let change = app.buttons["stats.goals.change"]
+        for _ in 0..<6 where !change.isHittable { app.swipeUp() }
+        change.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["goals.daily"].waitForExistence(slow: 8), "Change Goals didn't open the goals")
     }
 
     /// Achievements (FAV-27) behind More Stats: a card per ladder, Time
