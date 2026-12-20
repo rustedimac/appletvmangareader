@@ -718,14 +718,27 @@ final class ReaderSession {
         hideDirectionCue()
         guard loadState == .loaded, !pageTurnsLocked else { return .none }
         // A tap or key on a 4-koma page moves to its next panel pair first.
-        if stepsKoma, komaStep?(direction) == true { return .none }
+        if stepsKoma, komaStep?(direction) == true {
+            // A step is a turn for the page timer and a held key.
+            restartAutoTurnInterval()
+            return .moved
+        }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.forward()) }
-    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: true) else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: false) else { return }; handle(navigator.backward()) }
+
+    /// The page timer (and anything else that reads on) steps through a
+    /// 4-koma page's pairs before the page turns.
+    private func stepKoma(forward: Bool) -> Bool {
+        let side: ScreenDirection = forward == (settings.direction == .leftToRight) ? .right : .left
+        guard komaStep?(side) == true else { return false }
+        restartAutoTurnInterval()
+        return true
+    }
 
     private func handle(_ result: PageTurnResult) {
         switch result {

@@ -139,7 +139,10 @@ public enum KomaStripDetector {
             guard let edges = cuts(ink: ink, width: width, columns: throughColumnsRemoved(ink: ink, width: width, x0: a, x1: b, y0: y0, y1: y1),
                                    y0: y0, y1: y1, panels: panels),
                   // A strip of four panels is tall and narrow.
-                  Double(y1 - y0) > Double(b - a) * 1.2 else { return nil }
+                  Double(y1 - y0) > Double(b - a) * 1.2,
+                  // Panels side by side make a row layout, not a strip.
+                  !zip(edges, edges.dropFirst()).contains(where: { splitsSideways(ink: ink, width: width, x0: a, x1: b, y0: $0, y1: $1) })
+            else { return nil }
             return KomaStrip(left: Double(a) / Double(width), right: Double(b + 1) / Double(width),
                              edges: edges.map { Double($0) / Double(height) })
         }
@@ -182,6 +185,15 @@ public enum KomaStripDetector {
             top = below
         }
         return nil
+    }
+
+    /// Whether an empty column runs down the middle of a panel's band, so
+    /// it's two panels side by side (A Channel, Birdwatching rows). A real
+    /// panel's top and bottom borders ink every column across it.
+    static func splitsSideways(ink: [Bool], width: Int, x0: Int, x1: Int, y0: Int, y1: Int) -> Bool {
+        let from = x0 + (x1 - x0) * 3 / 10, to = x0 + (x1 - x0) * 7 / 10
+        guard to > from, y1 > y0 else { return false }
+        return (from...to).contains { x in !(y0..<y1).contains { ink[$0 * width + x] } }
     }
 
     /// Runs of inked columns between `from` and `to`, split by empty ones.
@@ -341,6 +353,21 @@ public enum KomaZoom {
                        width: frame.width * (1 - v.left - v.right),
                        height: frame.height * (1 - v.top - v.bottom))
         }
+    }
+
+    /// The same page as one view per strip (all four panels), for a big
+    /// screen. A whole-page view stays first.
+    public static func wholeStrips(_ views: [CropInsets]) -> [CropInsets] {
+        var result: [CropInsets] = []
+        for v in views {
+            if v != .zero, let last = result.last, last != .zero, last.left == v.left, last.right == v.right {
+                result[result.count - 1] = CropInsets(top: min(last.top, v.top), left: v.left,
+                                                      bottom: min(last.bottom, v.bottom), right: v.right)
+            } else {
+                result.append(v)
+            }
+        }
+        return result
     }
 
     /// The view a pan or pinch that just ended settles on: the nearest,

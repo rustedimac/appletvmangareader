@@ -115,6 +115,8 @@ final class KomaStripsTests: XCTestCase {
         nudged.y -= 0.1
         XCTAssertEqual(KomaZoom.snapIndex(nudged, regions: regions, canvas: canvas, screen: screen), 1)
         XCTAssertNil(KomaZoom.snapIndex(PagedViewport(), regions: regions, canvas: canvas, screen: screen))
+        // A big screen joins each strip's pairs into one view.
+        XCTAssertEqual(KomaZoom.wholeStrips([.zero] + views), [.zero, CropInsets(left: 0.5)])
     }
 
     func testFourKomaPanelsTurnOnByTagEverywhereOrByHand() {
@@ -178,6 +180,22 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(KomaStripDetector.pairs(page).count, 3)
         let ltr = try XCTUnwrap(KomaStripDetector.detect(luma: opener(), width: 360, height: 512, direction: .leftToRight))
         XCTAssertLessThan(ltr.strips[0].left, ltr.strips[1].left)
+    }
+
+    func testRowsOfPanelsSideBySideAreNotAStrip() {
+        // A Channel's layout: two rows of two panels, then a wide picture.
+        // No gutter runs the full height, so it looks like one strip, but
+        // its top "panels" each have an empty column down the middle.
+        let w = 360, h = 512
+        var px = [UInt8](repeating: 255, count: w * h)
+        func box(_ x0: Int, _ y0: Int, _ x1: Int, _ y1: Int) {
+            for y in y0..<y1 { for x in x0..<x1 where y < y0 + 2 || y >= y1 - 2 || x < x0 + 2 || x >= x1 - 2 || (x + y) % 9 == 0 {
+                px[y * w + x] = 0
+            } }
+        }
+        for (y0, y1) in [(24, 130), (138, 244)] { box(24, y0, 176, y1); box(184, y0, 336, y1) }
+        box(24, 252, 336, 370); box(24, 378, 336, 488)
+        XCTAssertNil(KomaStripDetector.detect(luma: px, width: w, height: h, direction: .rightToLeft))
     }
 
     func testRowOfPanelsIsNotASplash() {
