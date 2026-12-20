@@ -292,6 +292,6 @@ final class OnDeckUITests: XCTestCase {
     func testMangaHasNoReadAloudControls() {
         launch(["-demoOnDeck"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
-        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].exists, "Read Aloud controls on a manga")
+        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].waitForExistence(timeout: 2), "Read Aloud controls on a manga")
     }
 }
