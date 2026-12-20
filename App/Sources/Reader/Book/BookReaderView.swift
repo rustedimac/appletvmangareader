@@ -287,6 +287,8 @@ struct BookReaderView: View {
         .animation(.easeOut(duration: 0.2), value: session?.openHighlightID)
         // A highlight added, recoloured, removed or put back: the marks follow.
         .onChange(of: session?.chapterHighlights) { _, _ in session?.paintHighlights() }
+        // Picking text hides the bars, so its menu never sits under them.
+        .onChange(of: session?.textSelection != nil) { _, picked in if picked { chromeVisible = false } }
         // After following a link, the bars bring the way back (↩ above the bar).
         .onChange(of: session?.linkReturn) { _, back in if back != nil { chromeVisible = true } }
         .confirmationDialog("Open this link?",

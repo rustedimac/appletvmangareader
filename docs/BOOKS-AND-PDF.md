@@ -154,7 +154,10 @@ Suwayomi goes through the image readers; format labels don't apply.
     screen-sized pages (one or two columns; `BookPageGeometry`). On
     iPhone and iPad text is drawn at half the TV point size (34 → 17 pt),
     margins are 9% of the width, two columns only when each is at least
-    400 pt wide, otherwise one column of at most 600 pt. Columns is
+    400 pt wide (then the side margins are 4.5% and the gap between the
+    columns 9%, so column and gap make exactly half the screen and the web
+    page's columns tile page by page), otherwise one column of at most
+    600 pt. Columns is
     Automatic by default (one upright, two on a wide screen, like the
     manga reader's Page Layout), or One or Two. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
