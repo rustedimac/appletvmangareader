@@ -136,12 +136,13 @@ public struct SpreadLayout: Hashable, Sendable {
         return SpreadLayout(spreads: spreads)
     }
 
-    /// Single-page layout with 4-koma pages read two panels at a time.
-    /// `komaPairs` is how many panel pairs each detected page has; any
-    /// other page (a cover, a regular manga page) stays whole.
-    public static func singles(pageCount: Int, komaPairs: [Int: Int]) -> SpreadLayout {
-        SpreadLayout(spreads: (0..<pageCount).flatMap { page -> [Spread] in
-            guard let n = komaPairs[page], n > 0 else { return [.single(page)] }
+    /// This single-page layout with 4-koma pages read two panels at a
+    /// time. `komaPairs` is how many panel pairs each detected page has;
+    /// every other spread (a cover, a regular page, a split wide page)
+    /// stays as it is.
+    public func withKoma(_ komaPairs: [Int: Int]) -> SpreadLayout {
+        SpreadLayout(spreads: spreads.flatMap { spread -> [Spread] in
+            guard case .single(let page) = spread, let n = komaPairs[page], n > 0 else { return [spread] }
             return (0..<n).map { .koma(page, $0) }
         })
     }

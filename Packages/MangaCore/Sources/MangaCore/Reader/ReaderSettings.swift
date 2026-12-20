@@ -569,10 +569,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         switch (mode, layout.resolved(portrait: false)) {
         case (.paged, .double):
             return SpreadLayout(sizes: sizes, firstPageAlone: firstPageAlone, shift: shiftPairing)
-        case (.paged, .single) where !komaPairs.isEmpty:
-            return .singles(pageCount: sizes.count, komaPairs: komaPairs)
         case (.paged, .single) where splitWidePages:
-            return .singles(splitting: sizes, direction: direction)
+            return SpreadLayout.singles(splitting: sizes, direction: direction).withKoma(komaPairs)
+        case (.paged, .single):
+            return SpreadLayout.singles(pageCount: sizes.count).withKoma(komaPairs)
         default:
             return .singles(pageCount: sizes.count)
         }

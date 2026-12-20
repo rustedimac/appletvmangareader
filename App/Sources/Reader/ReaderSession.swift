@@ -820,9 +820,9 @@ final class ReaderSession {
     /// at a time. Test switch only for now: launch with `-reader4koma 1`.
     /// Single Page layout in the paged reader.
     var detectsKoma: Bool {
-        UserDefaults.standard.bool(forKey: "reader4koma")
-            && settings.mode == .paged && layoutSettings.layout == .single
+        komaSwitch && settings.mode == .paged && layoutSettings.layout == .single
     }
+    private let komaSwitch = UserDefaults.standard.bool(forKey: "reader4koma")
 
     func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
 
@@ -830,7 +830,8 @@ final class ReaderSession {
     func reportKomaPairs(_ pairs: [CropInsets], forPage page: Int) {
         guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
         komaPairs[page] = pairs
-        navigator.setKomaPairs(pairs.count, forPage: page)
+        // A page with none stays as it is (whole, or split if wide).
+        if !pairs.isEmpty { navigator.setKomaPairs(pairs.count, forPage: page) }
     }
 
     // MARK: Settings

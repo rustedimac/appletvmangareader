@@ -88,8 +88,12 @@ final class KomaStripsTests: XCTestCase {
     }
 
     func testFourKomaPagesBecomePanelPairsOthersStayWhole() {
-        let layout = SpreadLayout.singles(pageCount: 3, komaPairs: [1: 4])
+        let layout = SpreadLayout.singles(pageCount: 3).withKoma([1: 4])
         XCTAssertEqual(layout.spreads, [.single(0), .koma(1, 0), .koma(1, 1), .koma(1, 2), .koma(1, 3), .single(2)])
+        // A wide page without panels still splits in two.
+        let wide = PageSize(width: 2000, height: 1400), tall = PageSize(width: 1000, height: 1400)
+        let split = SpreadLayout.singles(splitting: [wide, tall], direction: .rightToLeft).withKoma([1: 2])
+        XCTAssertEqual(split.spreads, [.half(0, .right), .half(0, .left), .koma(1, 0), .koma(1, 1)])
         var settings = ReaderSettings()
         settings.mode = .paged
         settings.layout = .single
