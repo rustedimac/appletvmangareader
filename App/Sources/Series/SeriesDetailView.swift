@@ -1341,7 +1341,8 @@ private struct SeriesDetailContent: View {
 
     private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool) -> some View {
         let earlier = detail.chapters(before: chapter)
-        let row = ChapterRow(chapter: chapter, seriesTitle: summary.title, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
+        let probe = (detail.chapters.firstIndex { $0.id == chapter.id } ?? 0) % 4
+        let row = ChapterRow(chapter: chapter, seriesTitle: summary.title, probe: probe, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
                              hasUnreadBefore: earlier.contains { !$0.isRead },
                              open: { open(chapter) },
                              markRead: { markOne(chapter, read: true) },
@@ -1367,7 +1368,7 @@ private struct SeriesDetailContent: View {
             // read chapter (John, 2026-12-13), like Mail's read swipe.
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 // None while selecting: a slide picks chapters then.
-                if !chapterSelection.isActive {
+                if !chapterSelection.isActive, probe != 1, probe != 3 {
                     let read = chapter.readState == .read
                     Button { markOne(chapter, read: !read) } label: {
                         Label(read ? "Mark as Unread" : "Mark as Read", panelImage: read ? "circle" : "checkmark.circle")
@@ -1846,6 +1847,8 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
 private struct ChapterRow: View {
     let chapter: Chapter
     let seriesTitle: String
+    /// TEST ONLY (Ask Siri probe): 0 as shipped, 1 no swipe, 2 no Copy Text, 3 one-item menu, no swipe.
+    var probe = 0
     /// The release group, when the series has more than one.
     let group: String?
     /// Some chapter before this one is unread.
@@ -1987,11 +1990,16 @@ private struct ChapterRow: View {
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton(perform: open)
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
+            .overlay(alignment: .center) { Text("V\(probe)").font(.headline).foregroundStyle(.red) }
             .contextMenu {
-                // The whole title and line, which the row can cut.
-                // Copies the series and chapter, never the date or pages (John, 2026-12-20).
-                FullTextSection(chapter.title, chapter.detailLine(group: group), copy: "\(seriesTitle) \(chapter.title)")
-                items(prefix: "chapter.menu")
+                if probe == 3 {
+                    Button("Test Item") {}
+                } else {
+                    if probe != 2 {
+                        FullTextSection(chapter.title, chapter.detailLine(group: group), copy: "\(seriesTitle) \(chapter.title)")
+                    }
+                    items(prefix: "chapter.menu")
+                }
             }
             #if os(tvOS)
             .modifier(OptionalFocus(binding: listFocus, value: chapter.id))
