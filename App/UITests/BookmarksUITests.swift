@@ -281,6 +281,7 @@ final class BookmarksUITests: XCTestCase {
         launchLibrary(tab: "stats", extra: ["-demoHistory", "-featureGate", "locked"])
         XCTAssertTrue(element("stats.more.whatYouRead").waitForExistence(timeout: 15), "Stats didn't load")
         XCTAssertFalse(element("stats.more.patterns").exists, "Reading Patterns shows while locked")
+        XCTAssertFalse(element("stats.more.achievements").exists, "Achievements shows while locked")
         XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows while locked")
         choose(element("stats.more.whatYouRead"))
         XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 10), "What You Read didn't open")
@@ -322,6 +323,22 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
         XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         attachScreenshot("stats-patterns")
+
+        // Achievements (FAV-27): the demo's reading passes the first hour.
+        remote.press(.menu)
+        XCTAssertTrue(element("stats.more.achievements").waitForExistence(timeout: 10), "Back didn't return to Stats")
+        choose(element("stats.more.achievements"))
+        let time = element("stats.achievement.timeRead")
+        XCTAssertTrue(time.waitForExistence(timeout: 10), "Achievements didn't open")
+        XCTAssertTrue(time.label.contains("1 h"), "Time Read should show its first step: \(time.label)")
+        // The cards take focus, so Down walks the page (it scrolls only by focus).
+        for _ in 0..<3 where !focused.identifier.hasPrefix("stats.achievement.") {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(focused.identifier.hasPrefix("stats.achievement."),
+                      "No ladder card took focus. Focus: \(focusedDescription())")
+        attachScreenshot("stats-achievements")
     }
 
     func testStatsRangeAndDayOpen() {

@@ -142,7 +142,10 @@ struct StatsSection: View {
             }
         }
         moreStats(chapters: stats.chaptersRead)
-        hiddenStats
+        // With Achievements open, the hidden stats reached live there.
+        if !featureAccess.isUnlocked(.statsAchievements) {
+            hiddenStats(title: "Hidden Stats")
+        }
         // Last: under Year and All it is the longest part.
         if !summary.days.isEmpty, StatsPart.calendar.isOpen {
             StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
@@ -182,6 +185,9 @@ struct StatsSection: View {
                     StatsSplits(splits: model.readingSplits(summary))
                 }
             }
+        case .achievements:
+            StatsAchievements(ladders: achievements)
+            hiddenStats(title: "Secret", focusable: true)
         case .allTime:
             tileGrid(Array(tiles(model.readingStats).dropFirst(2)), prefix: "stats")
         }
@@ -221,6 +227,10 @@ struct StatsSection: View {
                     moreRow(.patterns, detail: nil)
                 }
                 moreRow(.whatYouRead, detail: nil)
+                if featureAccess.isUnlocked(.statsAchievements) {
+                    let reached = achievements.reduce(0) { $0 + $1.reached.count }
+                    moreRow(.achievements, detail: reached == 1 ? "1 step" : "\(reached.formatted()) steps")
+                }
                 moreRow(.allTime, detail: chapters == 1 ? "1 chapter" : "\(chapters.formatted()) chapters")
             }
             .tvFocusSection()
@@ -283,21 +293,27 @@ struct StatsSection: View {
         }
     }
 
+    /// The ladders, from the whole log.
+    private var achievements: [AchievementProgress] {
+        model.state.achievements(profile: model.activeProfile.id, seriesFinished: model.seriesStates.finished)
+    }
+
     /// Stats that unlock at milestones, over the whole log whatever range
     /// is open. A stat not reached yet leaves nothing on screen (John,
     /// 2026-12-15), and so does the section until the first one is.
+    /// On the Achievements page they are the Secret group.
     @ViewBuilder
-    private var hiddenStats: some View {
+    private func hiddenStats(title: String, focusable: Bool = false) -> some View {
         let reached = featureAccess.isUnlocked(.statsHidden)
             ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates,
                                     onTV: Self.isTV).filter(\.isUnlocked) : []
         if !reached.isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text("Hidden Stats")
+                Text(title)
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                tileGrid(reached.map(tile), prefix: "stats.hidden")
+                tileGrid(reached.map(tile), prefix: "stats.hidden", focusable: focusable)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.hiddenStats")
@@ -413,13 +429,21 @@ struct StatsSection: View {
         var id: Date { day }
     }
 
-    private func tileGrid(_ tiles: [Tile], prefix: String) -> some View {
+    /// `focusable`: each tile takes focus on Apple TV (`TVFocusLift`), for
+    /// a page whose only other content can't (Achievements' Secret).
+    private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                      alignment: .leading)],
                   alignment: .leading, spacing: StatsMetrics.gap) {
             ForEach(tiles, id: \.id) { tile in
-                StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id))
-                    .accessibilityIdentifier("\(prefix).\(tile.id)")
+                Group {
+                    if focusable {
+                        TVFocusLift { StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id)) }
+                    } else {
+                        StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id))
+                    }
+                }
+                .accessibilityIdentifier("\(prefix).\(tile.id)")
             }
         }
     }
@@ -665,6 +689,8 @@ enum StatsPage: String, Hashable {
     /// Reading, Paused and Finished, genres and tags, and the time by
     /// format, server and author (`statsBreakdowns` for all but genres).
     case whatYouRead
+    /// The ladders and the hidden stats reached (`statsAchievements`).
+    case achievements
     /// Chapters and series read, up to date, favorites and bookmarks.
     case allTime
 
@@ -672,6 +698,7 @@ enum StatsPage: String, Hashable {
         switch self {
         case .patterns: "Reading Patterns"
         case .whatYouRead: "What You Read"
+        case .achievements: "Achievements"
         case .allTime: "All Time"
         }
     }

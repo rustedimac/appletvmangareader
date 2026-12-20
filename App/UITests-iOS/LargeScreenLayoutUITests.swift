@@ -703,17 +703,27 @@ final class LargeScreenLayoutUITests: XCTestCase {
         keep("stats-goals-landscape")
     }
 
-    /// Hidden Stats (FAV-16) under More Stats, on the page's leading
-    /// line: Marathon and Webtoon Distance are reached by the demo's long
-    /// sitting; Night Owl isn't, so it isn't there at all.
-    func testStatsHiddenStats() {
+    /// Achievements (FAV-27) behind More Stats: a card per ladder, Time
+    /// Read first with its first step reached by the demo's reading; under
+    /// them the hidden stats reached as Secret (FAV-16), on the cards'
+    /// leading line: Marathon and Webtoon Distance are reached by the
+    /// demo's long sitting; Night Owl isn't, so it isn't there at all, and
+    /// Stats itself has no Hidden Stats.
+    func testStatsAchievements() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-demoHiddenStats", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
-        let hidden = any["stats.hiddenStats"], more = any["stats.more"]
-        XCTAssertTrue(hidden.waitForExistence(slow: 15), "No Hidden Stats on Stats:\n\(app.debugDescription)")
-        XCTAssertEqual(hidden.frame.minX, any["stats.ranges"].frame.minX, accuracy: 1, "Hidden Stats off the page's leading line")
-        XCTAssertLessThan(more.frame.maxY, hidden.frame.minY, "Hidden Stats should be under More Stats")
+        XCTAssertTrue(any["stats.more"].waitForExistence(slow: 15), "No More Stats on Stats:\n\(app.debugDescription)")
+        XCTAssertFalse(any["stats.hiddenStats"].exists, "Hidden Stats should be on Achievements")
+        openMoreStats("achievements")
+        let time = any["stats.achievement.timeRead"], hidden = any["stats.hiddenStats"]
+        XCTAssertTrue(time.waitForExistence(slow: 8), "No Time Read ladder:\n\(app.debugDescription)")
+        XCTAssertTrue(time.label.contains("Time Read") && time.label.contains("1 h"), "Time Read should show its first step: \(time.label)")
+        XCTAssertTrue(any["stats.achievement.streak"].exists, "No Days in a Row ladder")
+        keep("stats-achievements-portrait")
+        XCTAssertTrue(hidden.exists, "No Secret group:\n\(app.debugDescription)")
+        XCTAssertEqual(hidden.frame.minX, time.frame.minX, accuracy: 1, "Secret off the cards' leading line")
+        XCTAssertLessThan(time.frame.maxY, hidden.frame.minY, "Secret should be under the ladders")
         // Up until the tiles are in the upper half (they are drawn lazily).
         for _ in 0..<8 where hidden.frame.minY > app.frame.height / 2 { app.swipeUp() }
         let marathon = any["stats.hidden.marathon"], nightOwl = any["stats.hidden.nightOwl"]
@@ -725,8 +735,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         keep("stats-hidden-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
-        for _ in 0..<8 where hidden.frame.minY > app.frame.height / 2 { app.swipeUp() }
-        keep("stats-hidden-landscape")
+        keep("stats-achievements-landscape")
+        XCUIDevice.shared.orientation = .portrait
     }
 
     /// More Stats (FAV-26): the rows sit under Most Read, and Reading

@@ -170,13 +170,27 @@ never saved, so guests leave no history or stats behind.
 - Stats, from the top (`StatsSection`): Today and Streak, the goal cards,
   the footnote, the range tabs and the range's tiles, Share and Hide
   Titles, Year in Review and Monthly Recap, the chart, Most Read, More
-  Stats, Hidden Stats, then the calendar.
+  Stats, then the calendar (Hidden Stats sits above it only while the
+  Achievements gate is closed).
   - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
-    Patterns (only while its gate is open), What You Read and All Time
-    (with the chapters read), on the page's leading line; a row opens its
+    Patterns (only while its gate is open), What You Read, Achievements
+    (only while `statsAchievements` is open, with the steps reached) and
+    All Time (with the chapters read), on the page's leading line; a row opens its
     page. Reading Patterns and What You Read have their own range tabs,
     which start on the range picked last and change it for Stats too;
-    All Time has no range.
+    All Time and Achievements have no range.
+  - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
+    card per ladder, worked out from the whole log each time (nothing is
+    saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
+    500, 1,000), Pages Read (1,000, 10,000, 100,000), all from the day
+    totals, so they count every series like Stats' own totals; Days in a
+    Row (7, 30, 100, the longest run); Series Finished (1, 10, 50, from
+    `seriesStates`, so only series the profile can see by name, and with
+    no dates, as read state keeps none). A card shows the number, a bar
+    toward the next step and each step reached with the day the running
+    total first reached it. Under the cards, the hidden stats reached, as
+    Secret. On Apple TV each card and Secret tile takes focus and lifts
+    a little (`TVFocusLift`), because the page scrolls only by focus.
   - Tiles for now: Today, Streak (from the log) on Stats; Chapters Read,
     Series Read, Up to Date (from read state, so complete from the start),
     Favorites and Bookmarks on More Stats > All Time. The footnote under
@@ -285,8 +299,8 @@ never saved, so guests leave no history or stats behind.
     all. Days kept only as totals have none. A title that starts with
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
-  - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under More
-    Stats and above the calendar, up to six tiles, each absent (no tile,
+  - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
+    Achievements page (under More Stats on Stats while that gate is closed), up to six tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
