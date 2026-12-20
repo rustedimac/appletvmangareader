@@ -146,6 +146,7 @@ final class SeriesFocusMapUITests: XCTestCase {
         check(edges, chapterLine: ["series.release", "series.chapterLayout", "series.sort"])
         XCTAssertEqual(bare(edges["series.bookmark.1-2L.4 right"]), "series.release", "Right from the bookmark")
         XCTAssertEqual(bare(edges["~series.release left"] ?? edges["series.release left"]), "series.bookmark.1-2L.4", "Left from All Releases")
+        XCTAssertEqual(bare(edges["series.bookmark.1-2L.4 down"]), "series.release", "Down from the bookmark")
         // Down from the order arrow is the first chapter row, not its "…".
         XCTAssertEqual(edges["series.sort down"], "chapter.1-1L", "Down from the order arrow")
     }
@@ -155,5 +156,6 @@ final class SeriesFocusMapUITests: XCTestCase {
         let edges = walk("grid")
         check(edges, chapterLine: ["series.chapterLayout", "series.sort"])
         XCTAssertEqual(bare(edges["series.continue down"]), "series.chapterLayout", "Down from Continue")
+        XCTAssertEqual(bare(edges["series.cover down"]), "series.chapterLayout", "Down from the cover")
     }
 }

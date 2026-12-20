@@ -1243,6 +1243,11 @@ private struct SeriesDetailContent: View {
                 // row or grid tile and Down from the row above stop here
                 // (the grid's tiles went past it to Continue).
                 .tvFocusSection()
+                #if os(tvOS)
+                // From the bookmarks or the cover: its first button, not
+                // the one tvOS remembers.
+                .defaultFocus($focus, chapterLineEntry(all), priority: .userInitiated)
+                #endif
                 let showsGroups = all.showsChapterGroups
                 let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
                 if let sections = volumeSections(chapters) {
@@ -1664,6 +1669,15 @@ private struct SeriesDetailContent: View {
         return shown(detail).chapters.isEmpty ? nil : .layout
     }
 
+    /// Where focus lands entering the Chapters line from the bookmarks or
+    /// the cover. Nil (from the chapters below): as tvOS picks.
+    private func chapterLineEntry(_ detail: SeriesDetail) -> Field? {
+        switch focus {
+        case .bookmark, .cover: return chapterLineStart(detail)
+        default: return nil
+        }
+    }
+
     /// The Chapters line's buttons: Up is More, the button above, not the
     /// bookmarks (John, 2026-12-08); Left from the first is the bookmarks,
     /// when the series has any.
@@ -1676,7 +1690,10 @@ private struct SeriesDetailContent: View {
         // Down from the order arrow: the first chapter row, not its "…"
         // under the arrow (a grid's tiles are found as they are).
         case .down where focus == .sort && model.browsePreferences.chapterLayout(for: series.ref) != .grid:
-            if let first = detail.map(shown)?.displayChapters(newestFirst: newestFirst).first { chapterFocus = first.id }
+            // After tvOS's own move, which would land on the "…".
+            if let first = detail.map(shown)?.displayChapters(newestFirst: newestFirst).first {
+                DispatchQueue.main.async { chapterFocus = first.id }
+            }
         default:
             break
         }
