@@ -73,8 +73,8 @@ final class SearchFlowUITests: XCTestCase {
     func testStatusTileOpensAStatusPage() {
         let app = XCUIApplication.launched(tab: "search", extra: ["-demoServers"])
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10), "no search field: \(fieldsSummary(app))")
-        _ = focus(app.element("browse.tile.genres"), .down)
-        select(app.element("browse.tile.status"), .right) // the fourth tile, on the same row
+        _ = focus(app.element("browse.tile.people"), .down)
+        select(app.element("browse.tile.status"), .right) // right of People, on the same row
         XCTAssertTrue(app.element("browse.status").waitForExistence(timeout: 10), "the Status tile didn't open its page")
         select(app.element("browse.status.Ongoing"), .left) // the first tile
         XCTAssertTrue(app.element("seriesQuery").waitForExistence(timeout: 10), "Ongoing didn't open its series")
