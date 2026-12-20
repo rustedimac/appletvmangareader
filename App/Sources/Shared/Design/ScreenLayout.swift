@@ -517,11 +517,11 @@ extension View {
 #if os(iOS)
 extension View {
     /// A row of a SwiftUI `List` drawn on the page like `RowCard`'s rows
-    /// (John, 2026-12-20: like Apple Music): no card, the row 16 pt in,
-    /// where its section header starts, lines only between rows, running
-    /// to that margin. Put the rows' sections in `pageListSection()`.
+    /// (John, 2026-12-20: like Apple Music): no card, the row at the
+    /// system's side inset, where its section header starts (16 pt compact,
+    /// 20 regular), lines only between rows, running to that margin. Put the rows' sections in `pageListSection()`.
     func pageListRow(first: Bool, last: Bool) -> some View {
-        listRowInsets(EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
+        listRowInsets(.vertical, Space.s)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden, edges: first ? .top : [])
             .listRowSeparator(.hidden, edges: last ? .bottom : [])

@@ -215,6 +215,7 @@ private struct DownloadedSeriesRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: long-press menu
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
         }
         .accessibilityElement(children: .combine)
