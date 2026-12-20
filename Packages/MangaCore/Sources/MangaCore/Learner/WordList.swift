@@ -6,6 +6,9 @@ import Foundation
 public struct WordList: Codable, Hashable, Sendable {
     /// Newest first (by `updatedAt`).
     public private(set) var entries: [WordListEntry]
+    /// Tag renames, old name → new (`WordListOrganize.swift`): an automatic
+    /// tag renamed shows its new name on every entry.
+    public var renamedTags: [String: String]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)
@@ -157,6 +160,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var pitch: LookupCard.Pitch?
     /// The person's own note (searchable).
     public var note: String?
+    /// New, Learning or Known; nil is New.
+    public var status: WordStatus?
+    /// The person's own tags.
+    public var tags: [String]?
+    /// Automatic tags taken off this entry (by their automatic name).
+    public var removedTags: [String]?
     /// The file name of a small picture of the bubble it was first saved
     /// from (`FileWordListStore.cropURL`); kept on the device only.
     public var crop: String?

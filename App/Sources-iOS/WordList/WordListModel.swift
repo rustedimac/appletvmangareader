@@ -74,6 +74,34 @@ final class WordListModel {
         persist()
     }
 
+    // MARK: Organize (gate studyOrganize)
+
+    func setStatus(_ status: WordStatus, for id: String) {
+        list.setStatus(status, for: id)
+        persist()
+    }
+
+    func setTag(_ key: String, on: Bool, automatic: Bool, for id: String) {
+        list.setTag(key, on: on, automatic: automatic, for: id)
+        persist()
+    }
+
+    func renameTag(_ tag: WordTag, to name: String) {
+        list.renameTag(tag, to: name)
+        persist()
+    }
+
+    /// Undo for a rename or a status change: the whole list as it was.
+    func setList(_ old: WordList) {
+        list = old
+        persist()
+    }
+
+    /// How often Recently Looked Up says a word was looked up.
+    func lookups(_ entry: WordListEntry) -> WordLookups {
+        recent.entry(entry.id).map { WordLookups(count: $0.timesSeen, last: $0.updatedAt) } ?? WordLookups()
+    }
+
     /// Undo for Remove.
     func restore(_ entry: WordListEntry) {
         list.restore(entry)
@@ -122,6 +150,10 @@ final class WordListModel {
         guard LookupRecents.isOn, let owner else { return }
         recent.save(entry, at: appearance)
         recent.keepNewest(WordList.recentLimit)
+        if list.entry(entry.id)?.status == .known {
+            list.lookedUpAgain(entry.id)
+            persist()
+        }
         recentStore?.save(recent, profile: owner.profile)
     }
 

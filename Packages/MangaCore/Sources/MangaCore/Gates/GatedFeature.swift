@@ -33,6 +33,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// highlights, bookmarks and notes as Markdown. The marks themselves
     /// aren't gated.
     case bookNotesExport
+    /// Word List organizing: status, tags and the tag filter, sorts and
+    /// lookup signals. Entries keep their status and tags either way.
+    case studyOrganize
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

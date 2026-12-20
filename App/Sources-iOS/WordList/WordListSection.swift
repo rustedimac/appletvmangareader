@@ -14,6 +14,14 @@ struct WordListSection: View {
     @State private var kind: WordListEntry.Kind?
     /// Showing Recently Looked Up instead of the saved list.
     @State private var showsRecent = false
+    // Organizing (gate studyOrganize, docs/WORD_LIST.md "Organize").
+    @Environment(\.featureAccess) private var featureAccess
+    @State private var selectedTags: Set<String> = []
+    @State private var sort = WordListSort.newest
+    @State private var notSavedOnly = false
+    @State private var tagging: WordListEntry?
+    @State private var renaming: WordTag?
+    @State private var newName = ""
     @State private var query = ""
     @State private var reader: ReaderRoute?
     @State private var opening: String?
@@ -36,11 +44,12 @@ struct WordListSection: View {
                               message: "While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase.",
                               systemImage: "character.book.closed")
             } else {
-                let shown = showsRecent ? words.recent.filtered(nil, query: query) : words.list.filtered(kind, query: query)
+                let shown = shownEntries
                 LazyVStack(alignment: .leading, spacing: Space.l) {
                     BookmarkSearchField(query: $query, identifier: "wordList.search",
                                         prompt: "Search words, meanings and series")
                     kindChips
+                    if organizes, !showsRecent, !words.list.isEmpty { organizeBar }
                     if showsRecent, !words.recent.isEmpty { recentHeader }
                     if let errorMessage {
                         Text(errorMessage)
@@ -81,6 +90,23 @@ struct WordListSection: View {
             })
             .slideUpSheet()
         }
+        .sheet(item: $tagging) { entry in
+            WordTagEditor(id: entry.id, words: words)
+                .outsideTabMenu()
+        }
+        .alert("Rename Tag", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newName) // design-ok: a system alert field
+                .accessibilityIdentifier("wordList.tag.renameField")
+            Button("Rename") {
+                guard let tag = renaming else { return }
+                let old = words.list
+                words.renameTag(tag, to: newName)
+                model.offerUndo("Renamed \u{201C}\(tag.name)\u{201D}") { words.setList(old) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Renames the tag on every word.")
+        }
         .sheet(item: $noting) { entry in
             NoteEditor(isNew: entry.note == nil, header: entry.text,
                        footer: "Notes stay in this app; they're searchable in Word List.",
@@ -90,6 +116,66 @@ struct WordListSection: View {
                 .outsideTabMenu()
         }
         .onDisappear { speaker?.stopSpeaking() }
+    }
+
+    private var organizes: Bool { featureAccess.isUnlocked(.studyOrganize) }
+
+    /// The rows: the list or Recent, searched, then (when organizing is
+    /// open) narrowed to the picked tags and sorted.
+    private var shownEntries: [WordListEntry] {
+        if showsRecent {
+            let found = words.recent.filtered(nil, query: query)
+            guard organizes, notSavedOnly else { return found }
+            return found.filter { !words.list.contains($0.id) }.sorted { $0.timesSeen > $1.timesSeen }
+        }
+        let found = words.list.filtered(kind, query: query)
+        guard organizes else { return found }
+        return words.list.organized(found, tags: selectedTags, sort: sort, lookups: words.lookups)
+    }
+
+    /// Sort, then the tags to narrow by (all picked ones must match).
+    private var organizeBar: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Menu {
+                Picker("Sort", selection: $sort) {
+                    ForEach(WordListSort.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            } label: {
+                Label("Sort: \(sort.title)", panelImage: "chevron.up.chevron.down")
+                    .font(AppFont.ui(.callout))
+                    .lineLimit(1) // full-text: fixed label
+                    .frame(minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("wordList.sort")
+            .accessibilityValue(sort.rawValue)
+            let tags = words.list.allTags(lookups: words.lookups)
+            if !tags.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Space.s) {
+                        ForEach(tags) { tag in
+                            let on = selectedTags.contains(tag.key)
+                            Button(tag.name) {
+                                if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
+                            }
+                            .chipStyle(selected: on)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                            .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
+                            .accessibilityIdentifier("wordList.tag.\(tag.key)")
+                            .contextMenu {
+                                Button {
+                                    newName = tag.name
+                                    renaming = tag
+                                } label: {
+                                    Label("Rename Tag", panelImage: "pencil")
+                                }
+                            }
+                        }
+                    }
+                }
+                .accessibilityIdentifier("wordList.tags")
+            }
+        }
     }
 
     private var emptyKindMessage: String {
@@ -106,6 +192,12 @@ struct WordListSection: View {
             Text(words.recent.entries.count == 1 ? "1 word" : "\(words.recent.entries.count) words")
                 .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
+            if organizes {
+                Button("Not Saved Yet") { notSavedOnly.toggle() }
+                    .chipStyle(selected: notSavedOnly)
+                    .accessibilityAddTraits(notSavedOnly ? .isSelected : [])
+                    .accessibilityIdentifier("wordList.recent.notSaved")
+            }
             Spacer(minLength: 0)
             Button("Clear", role: .destructive) {
                 let old = words.clearRecent()
@@ -201,6 +293,24 @@ struct WordListSection: View {
             UIPasteboard.general.string = entry.text
         } label: {
             Label("Copy", panelImage: "doc.on.doc")
+        }
+        if !recent, organizes {
+            Menu {
+                Picker("Status", selection: Binding(get: { entry.status ?? .new }, set: { status in
+                    let old = words.list
+                    words.setStatus(status, for: entry.id)
+                    model.offerUndo("Marked \u{201C}\(entry.text)\u{201D} \(status.title)") { words.setList(old) }
+                })) {
+                    ForEach(WordStatus.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            } label: {
+                Label("Status: \((entry.status ?? .new).title)", panelImage: "checklist")
+            }
+            Button {
+                tagging = entry
+            } label: {
+                Label("Tags", panelImage: "tag")
+            }
         }
         if !recent {
             Button {
@@ -320,6 +430,83 @@ struct WordListRow: View {
         if !seen.chapterTitle.isEmpty { parts.append(seen.chapterTitle) }
         parts.append(seen.pageLabel)
         if entry.timesSeen > 1 { parts.append("\(countVerb) \(entry.timesSeen) times") }
+        if let status = entry.status { parts.append(status.title) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// A Word List entry's tags (gate studyOrganize): its automatic tags, each
+/// with a switch to take it off or put it back, the person's own tags from
+/// the whole list to add or remove, and a field for a new one. Applies as
+/// it's changed; no Save.
+struct WordTagEditor: View {
+    let id: String
+    let words: WordListModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var newTag = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let entry = words.entry(id) {
+                    let lookups = words.lookups(entry)
+                    let removed = Set(entry.removedTags ?? [])
+                    let automatic = WordList.automaticTagKeys(entry, lookups: lookups)
+                    Section {
+                        ForEach(automatic, id: \.self) { key in
+                            Toggle(words.list.renamedTags?[key] ?? key, isOn: Binding(
+                                get: { !removed.contains(key) },
+                                set: { words.setTag(key, on: $0, automatic: true, for: id) }))
+                            .accessibilityIdentifier("wordTags.auto.\(key)")
+                        }
+                    } header: {
+                        SettingsHeader("Automatic")
+                    } footer: {
+                        SettingsFooter("From the word itself: series, JLPT level, word type, status, and Keeps coming up after 3 lookups.")
+                    }
+                    Section {
+                        let own = Set(entry.tags ?? [])
+                        ForEach(yourTags(entry), id: \.self) { key in
+                            Toggle(words.list.renamedTags?[key] ?? key, isOn: Binding(
+                                get: { own.contains(key) },
+                                set: { words.setTag(key, on: $0, automatic: false, for: id) }))
+                            .accessibilityIdentifier("wordTags.own.\(key)")
+                        }
+                        TextField("New Tag", text: $newTag)
+                            .font(SettingsFieldFont.text)
+                            .characterLimit(.layerName, text: $newTag)
+                            .submitLabel(.done)
+                            .onSubmit(addTag)
+                            .accessibilityIdentifier("wordTags.new")
+                    } header: {
+                        SettingsHeader("Your Tags")
+                    }
+                }
+            }
+            .settingsPage(words.entry(id)?.text ?? "Tags", systemImage: "tag")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label("Close", panelImage: "xmark")
+                    }
+                    .accessibilityIdentifier("wordTags.close")
+                }
+            }
+        }
+    }
+
+    /// Every tag of the person's on the list, then this entry's.
+    private func yourTags(_ entry: WordListEntry) -> [String] {
+        let all = words.list.allTags(lookups: words.lookups).filter { !$0.isAutomatic }.map(\.key)
+        return all + (entry.tags ?? []).filter { !all.contains($0) }
+    }
+
+    private func addTag() {
+        let tag = newTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !tag.isEmpty else { return }
+        words.setTag(tag, on: true, automatic: false, for: id)
+        newTag = ""
     }
 }
