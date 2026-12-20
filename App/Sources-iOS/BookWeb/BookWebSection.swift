@@ -377,6 +377,17 @@ final class BookWebSection: NSObject, BookPages {
     const body = document.body;
     let end = document.getElementById('ato-strip-end');
     if (end) end.remove();
+    // Vertical text can still be settling (an iPad mini's first pass ran a
+    // column over): wait until the strip stops changing, at most a second.
+    const strip = () => vertical ? root.scrollHeight : root.scrollWidth;
+    // Two frames, or 50 ms where a page off screen gets no frames.
+    const frames = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),
+                                       new Promise(r => setTimeout(r, 50))]);
+    const until = Date.now() + 1000;
+    for (let was = -1, now = strip(); now !== was && Date.now() < until; now = strip()) {
+        was = now;
+        await frames();
+    }
     const step = vertical ? height : width;
     // Where the content really ends along the strip: its last letter
     // (columns fill in reading order) or a picture past it. Not every
