@@ -394,7 +394,11 @@ private struct SettingsTitleMode: ViewModifier {
 
     func body(content: Content) -> some View {
         if isTabRoot {
-            content.browseBar(title)
+            // The profile card starts where the other tabs' content does
+            // under the bar, not a grouped list's extra space lower.
+            content
+                .browseBar(title)
+                .contentMargins(.top, Space.l + Space.xs, for: .scrollContent) // margin-ok: top only, level with Library's "Servers" header (measured 20 pt)
         } else {
             // Every pushed page: the small title in the bar beside Back,
             // never a large title under it (John 2026-12-08). A long title

@@ -63,6 +63,9 @@ final class SettingsTitleUITests: XCTestCase {
         let cardFrame: CGRect = card.frame
         XCTAssertGreaterThan(cardFrame.minY, titleFrame.maxY,
                              "The profile card (\(cardFrame.minY)) starts above the title's bottom (\(titleFrame.maxY))")
+        // Not a grouped list's extra space lower (47 pt before, Library's first row 32).
+        XCTAssertLessThan(cardFrame.minY - titleFrame.maxY, 34,
+                          "The profile card starts \(cardFrame.minY - titleFrame.maxY) pt under the title")
     }
 
     // MARK: Server Type picker
