@@ -1,8 +1,8 @@
 import Foundation
 
-/// The series page's Your Reading: everything the profile's reading log
-/// holds for one series (docs/COLLECTION.md). Derived from the sittings;
-/// nothing extra is saved.
+/// Everything the profile's reading log holds for one series. Derived from
+/// the sittings; nothing extra is saved. Not shown anywhere at the moment:
+/// the series page's Your Reading block was taken off (John, 2026-12-20).
 public struct SeriesReadingTotals: Hashable, Sendable {
     public var reading: ReadingDay
     public var sittings: Int
