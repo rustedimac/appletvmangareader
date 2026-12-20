@@ -231,6 +231,50 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
 /// interval, so where it listens decides which taps act at once (John,
 /// 2026-11-30: it got in the way of flipping through pages quickly).
 /// Pinch zoom always works. Ignored on Apple TV.
+/// When 4-koma pages are read two panels at a time (John, 2026-12-20):
+/// the default is one of the first three, a series can be set On or Off.
+public enum FourKoma: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// Series with a 4-Koma genre or tag on the server.
+    case tagged
+    /// Every series: pages that don't look like 4-koma show whole.
+    case automatic
+    case off
+    case on
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .tagged: return "4-Koma Tag Only"
+        case .automatic: return "Automatic"
+        case .off: return "Off"
+        case .on: return "On"
+        }
+    }
+
+    /// The choices in Default Reader Settings, and for one series.
+    public static let defaultChoices: [FourKoma] = [.tagged, .automatic, .off]
+    public static let seriesChoices: [FourKoma] = [.on, .off]
+
+    /// Whether pages are looked at as 4-koma, for a series that does or
+    /// doesn't have the tag.
+    public func isOn(tagged: Bool) -> Bool {
+        switch self {
+        case .on, .automatic: return true
+        case .tagged: return tagged
+        case .off: return false
+        }
+    }
+
+    /// "4-Koma", "4koma", "Yonkoma" and the like, in genres or tags.
+    public static func isTag(_ names: [String]) -> Bool {
+        names.contains { name in
+            let key = name.lowercased().filter { $0.isLetter || $0.isNumber }
+            return key == "4koma" || key == "yonkoma"
+        }
+    }
+}
+
 public enum DoubleTapZoom: String, Codable, CaseIterable, Sendable, Identifiable {
     /// No double tap anywhere: every tap acts at once, pinch to zoom.
     case off
@@ -428,6 +472,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// controls are hidden (`ChapterProgressStrip`). On by default.
     /// Ignored on Apple TV for now.
     public var showsProgressStrip: Bool
+    /// iPhone and iPad paged reader, Single Page: read 4-koma pages two
+    /// panels at a time (`KomaZoom`). Ignored on Apple TV for now.
+    public var fourKoma: FourKoma
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -455,7 +502,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 lookUp: Bool = true,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always,
-                showsProgressStrip: Bool = true) {
+                showsProgressStrip: Bool = true,
+                fourKoma: FourKoma = .tagged) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -483,6 +531,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.lookUpLanguage = lookUpLanguage
         self.pencilDraws = pencilDraws
         self.showsProgressStrip = showsProgressStrip
+        self.fourKoma = fourKoma
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -498,6 +547,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case halfPageZoom
         case pageTimerBorder
         case showsProgressStrip
+        case fourKoma
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -536,6 +586,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)
         showsProgressStrip = value(.showsProgressStrip, d.showsProgressStrip)
+        fourKoma = value(.fourKoma, d.fourKoma)
     }
 
     public static let `default` = ReaderSettings()

@@ -284,6 +284,9 @@ enum SavedFormats {
         // element, in centimetres (Webtoon Distance). Built on the
         // book-highlight-sync fixture, so the newest covers everything.
         "appstate-v1-2026-12-19-webtoon-distance",
+        // Adds `fourKoma` to reader settings (4-Koma Panels). Built on the
+        // webtoon-distance fixture, so the newest covers everything.
+        "appstate-v1-2026-12-20-four-koma",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

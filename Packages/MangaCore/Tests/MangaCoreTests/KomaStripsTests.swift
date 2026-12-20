@@ -117,6 +117,23 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertNil(KomaZoom.snapIndex(PagedViewport(), regions: regions, canvas: canvas, screen: screen))
     }
 
+    func testFourKomaPanelsTurnOnByTagEverywhereOrByHand() {
+        XCTAssertTrue(FourKoma.isTag(["Comedy", "4-Koma"]))
+        XCTAssertTrue(FourKoma.isTag(["Yonkoma"]))
+        XCTAssertFalse(FourKoma.isTag(["Comedy", "Slice of Life"]))
+        XCTAssertEqual(ReaderSettings().fourKoma, .tagged)
+        XCTAssertTrue(FourKoma.tagged.isOn(tagged: true))
+        XCTAssertFalse(FourKoma.tagged.isOn(tagged: false))
+        XCTAssertTrue(FourKoma.automatic.isOn(tagged: false))
+        XCTAssertTrue(FourKoma.on.isOn(tagged: false))
+        XCTAssertFalse(FourKoma.off.isOn(tagged: true))
+        // A series turned on by hand keeps its own value.
+        XCTAssertTrue(ReaderMenuItem.fourKoma.differs(ReaderSettings(fourKoma: .on), from: .default))
+        // iPhone and iPad only, and not with two pages side by side.
+        XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(layout: .single)).contains(.fourKoma))
+        XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(layout: .double), touch: true).contains(.fourKoma))
+    }
+
     func testChapterOpenerStripBesideASplashIsPartial() throws {
         // One strip on the left third, a big solid picture on the right.
         var (px, truth) = page(strips: 1, w: 200, title: false)

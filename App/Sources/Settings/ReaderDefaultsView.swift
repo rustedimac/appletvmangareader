@@ -189,10 +189,13 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.firstPageAlone")
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
+                SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
+                               options: FourKoma.defaultChoices, systemImage: "rectangle.split.1x2") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.fourKoma")
             } header: {
                 SettingsHeader(ReaderMenuSection.pages.title)
             } footer: {
-                SettingsFooter("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout.")
+                SettingsFooter("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout. 4-Koma Panels zooms in on two panels of a four-panel strip at a time in single-page layout: for series tagged 4-Koma on the server, for every series (Automatic; other pages show whole), or never. Each series can be turned on or off in the reader.")
             }
 
             Section {

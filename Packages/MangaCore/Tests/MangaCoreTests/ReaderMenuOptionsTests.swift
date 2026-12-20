@@ -17,7 +17,7 @@ final class ReaderMenuOptionsTests: XCTestCase {
 
         let touch = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single), touch: true)
         XCTAssertEqual(touch.everyday, [.mode, .layout, .direction, .fit])
-        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .cropBorders, .background, .directionCue,
+        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .fourKoma, .cropBorders, .background, .directionCue,
                                                 .progressStrip, .orientationLock])
         XCTAssertEqual(touch.groups[1].items.first, .tapZones)
 

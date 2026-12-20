@@ -818,12 +818,16 @@ final class ReaderSession {
         if blankSides[page] != margins.blank { blankSides[page] = margins.blank }
     }
 
-    /// 4-koma prototype (John, 2026-12-19): read 4-koma pages two panels
-    /// at a time. Test switch only for now: launch with `-reader4koma 1`.
-    /// Single Page layout in the paged reader, iPhone and iPad.
+    /// 4-koma (John, 2026-12-19): read 4-koma pages two panels at a time,
+    /// per the 4-Koma Panels setting. Single Page layout in the paged
+    /// reader, iPhone and iPad. `-reader4koma 1` turns it on everywhere.
     var detectsKoma: Bool {
-        komaSwitch && !Platform.isTV && settings.mode == .paged && layoutSettings.layout == .single
+        komaIsOn && !Platform.isTV && settings.mode == .paged && layoutSettings.layout == .single
     }
+    var komaIsOn: Bool { komaSwitch || settings.fourKoma.isOn(tagged: seriesHasKomaTag) }
+    /// The series has a 4-Koma genre or tag on its server (`FourKoma.isTag`).
+    private(set) var seriesHasKomaTag = false
+    func noteSeriesTags(_ names: [String]) { seriesHasKomaTag = FourKoma.isTag(names) }
     /// The paged reader's step to the next or previous pair on a 4-koma
     /// page; false when there's none that way and the page turns.
     @ObservationIgnored var komaStep: ((ScreenDirection) -> Bool)?

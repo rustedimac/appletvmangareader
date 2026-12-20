@@ -512,7 +512,7 @@ struct ReaderMenu: View {
     private func row(_ item: ReaderMenuItem) -> some View {
         switch item {
         case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
-             .pencilDraws, .pageTimerBorder:
+             .pencilDraws, .pageTimerBorder, .fourKoma:
             pickerRow(.setting(item))
         case .doubleTapZoom:
             pickerRow(.setting(item))
@@ -681,6 +681,10 @@ struct ReaderMenu: View {
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
+            case .fourKoma:
+                // A series is On or Off; its default shows as what it does.
+                return spec(item, FourKoma.seriesChoices.map { ($0, $0.rawValue, $0.title) },
+                            selected: session.komaIsOn ? FourKoma.on : .off) { set(\.fourKoma, $0) }
             case .pageTimerBorder:
                 return spec(item, PageTimerBorder.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pageTimerBorder,

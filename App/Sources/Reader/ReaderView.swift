@@ -366,6 +366,14 @@ struct ReaderView: View {
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
             session = s
+            // 4-Koma Tag Only: the series' genres and tags say whether it's 4-koma.
+            if tutorial == nil, !Platform.isTV, s.settings.fourKoma == .tagged {
+                let id = series.ref.seriesID
+                Task { [weak s] in
+                    guard let detail = try? await client.seriesDetail(id) else { return }
+                    s?.noteSeriesTags(detail.genres + (detail.tags ?? []))
+                }
+            }
             #if os(iOS)
             // A swipe that closes into On Deck skips its slide off the
             // screen: the card back into the bar takes it from there.

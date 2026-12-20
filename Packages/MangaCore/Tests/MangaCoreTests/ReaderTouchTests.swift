@@ -500,7 +500,7 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(paged.map(\.section), [.reading, .pages, .display, .touch])
         XCTAssertEqual(paged.map(\.items), [
             [.mode, .direction],
-            [.layout, .firstPageAlone, .splitWidePages],
+            [.layout, .firstPageAlone, .splitWidePages, .fourKoma],
             [.fit, .cropBorders, .background, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
         ])
