@@ -51,9 +51,10 @@ struct BookReaderView: View {
     }
 
     /// The bars stay up while the options or a panel is open, and hide
-    /// while a picture is out of the page.
+    /// while a picture is out of the page or a swipe to close pulls the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
-        !session.isPictureZoomed && (chromeVisible || session.isMenuPresented || session.panel != nil)
+        !session.isPictureZoomed && !closeDrag.isPulled
+            && (chromeVisible || session.isMenuPresented || session.panel != nil)
     }
 
     /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
@@ -137,7 +138,6 @@ struct BookReaderView: View {
     /// On Deck, the book shrinks back into it (docs/ON_DECK.md).
     private func closeBook() {
         if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
-            if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
             session?.close()
             OnDeckZoom.afterTestPause { closesIntoOnDeck() }
             return
@@ -275,13 +275,14 @@ struct BookReaderView: View {
             #endif
         }
         #if os(iOS)
-        .readerCloseDragEffect(closeDrag)
+        .readerCloseDragEffect(closeDrag, moves: true)
         // The On Deck zoom's picture over the loading screen lifts once a
         // page shows (or the book can't open).
         .onChange(of: showsSomething, initial: true) { _, shown in
             if shown { showedPage?() }
         }
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
+        .animation(.easeOut(duration: 0.2), value: closeDrag.isPulled)
         .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
         .animation(.easeOut(duration: 0.2), value: session?.note)
         .animation(.easeOut(duration: 0.2), value: session?.openHighlightID)
@@ -372,10 +373,7 @@ struct BookReaderView: View {
             // A swipe that closes into On Deck skips its slide off the
             // screen: the card back into the bar takes it from there.
             if closesIntoOnDeck != nil {
-                closeDrag.isCard = true
                 closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
-                let ref = series.ref
-                closeDrag.willPull = { OnDeckZoom.keepPicture(of: ref) }
             }
             #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in

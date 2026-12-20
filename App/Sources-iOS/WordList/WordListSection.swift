@@ -73,7 +73,7 @@ struct WordListSection: View {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(shown) { entry in
                                 row(entry, recent: showsRecent)
-                                    .cardRow(first: entry.id == shown.first?.id, last: entry.id == shown.last?.id)
+                                    .cardRow(last: entry.id == shown.last?.id)
                             }
                         }
                         .accessibilityIdentifier("wordList.rows")
@@ -450,7 +450,7 @@ struct WordListSection: View {
         Button {
             UIPasteboard.general.string = entry.text
         } label: {
-            Label("Copy", panelImage: "doc.on.doc")
+            Label("Copy Word", panelImage: "doc.on.doc")
         }
         if !recent, organizes {
             Menu {

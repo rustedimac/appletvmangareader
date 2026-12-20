@@ -258,7 +258,7 @@ final class BookmarksUITests: XCTestCase {
         choose(element("collection.section.stats"))
         let chart = element("stats.chart")
         XCTAssertTrue(chart.waitForExistence(timeout: 10), "Stats didn't open")
-        XCTAssertTrue(element("stats.chapters").exists)
+        XCTAssertTrue(element("stats.more.allTime").exists, "No All Time row under More Stats")
         XCTAssertLessThan(element("stats.footnote").frame.maxY, element("stats.ranges").frame.minY,
                           "The footnote isn't between the tiles and the range tabs")
     }
@@ -271,18 +271,74 @@ final class BookmarksUITests: XCTestCase {
     }
 
     /// Stats: the range tabs switch the range; Down from them goes through
-    /// Most Read to the calendar's days, past Genres and Tags; a day opens
-    /// what was read on it, each title opening its series. -demoHistory
-    /// reads series 1 and then 2 today.
-    /// With the feature gate locked (only a test can lock it), Reading
-    /// Patterns isn't drawn and the rest of Stats is.
+    /// Most Read and More Stats to the calendar's days; a day opens what was
+    /// read on it, each title opening its series. -demoHistory reads series
+    /// 1 and then 2 today.
+    /// With the feature gate locked (only a test can lock it), More Stats
+    /// has no Reading Patterns row and What You Read shows only Genres and
+    /// Tags.
     func testStatsPatternsHideWhenLocked() {
         launchLibrary(tab: "stats", extra: ["-demoHistory", "-featureGate", "locked"])
-        XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 15), "Stats didn't load")
-        XCTAssertFalse(element("stats.weekdays").exists, "Reading Patterns shows while locked")
+        XCTAssertTrue(element("stats.more.whatYouRead").waitForExistence(timeout: 15), "Stats didn't load")
+        XCTAssertFalse(element("stats.more.patterns").exists, "Reading Patterns shows while locked")
+        XCTAssertFalse(element("stats.more.achievements").exists, "Achievements shows while locked")
         XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows while locked")
+        choose(element("stats.more.whatYouRead"))
+        XCTAssertTrue(element("stats.genres").waitForExistence(timeout: 10), "What You Read didn't open")
         XCTAssertFalse(element("stats.authors").exists, "Authors shows while locked")
         XCTAssertFalse(element("stats.reading").exists, "The Reading tile shows while locked")
+    }
+
+    /// More Stats (FAV-26): each row opens its page. What You Read, this
+    /// month: Mystery (series 2 and 5, 152 min) leads Comedy (series 1 and
+    /// 4, 112 min), every series has the tag "Demo", and with one server
+    /// and one format only Authors shows. Reading Patterns: the demo
+    /// reading is at 9 and 12.
+    func testStatsMorePagesOpen() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory"])
+        let more = element("stats.more.whatYouRead")
+        XCTAssertTrue(more.waitForExistence(timeout: 15), "No More Stats on Stats")
+        XCTAssertLessThan(element("stats.mostRead").frame.maxY, more.frame.minY, "More Stats should be under Most Read")
+        XCTAssertFalse(element("stats.genres").exists, "Genres should be behind More Stats")
+        choose(more)
+        XCTAssertTrue(element("stats.page.whatYouRead").waitForExistence(timeout: 10), "What You Read didn't open")
+        choose(element("stats.range.month"))
+        let mystery = element("stats.facet.genre.mystery"), comedy = element("stats.facet.genre.comedy")
+        XCTAssertTrue(mystery.waitForExistence(timeout: 8), "Mystery isn't under Genres")
+        XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
+        XCTAssertTrue(element("stats.facet.tag.demo").exists, "Demo isn't under Tags")
+        let authors = element("stats.authors")
+        XCTAssertTrue(authors.exists, "No Authors under Genres")
+        XCTAssertLessThan(element("stats.genres").frame.maxY, authors.frame.minY, "Authors should be under Genres")
+        XCTAssertFalse(element("stats.formats").exists, "Formats shows with one format")
+        XCTAssertFalse(element("stats.servers").exists, "Servers shows with one server")
+        attachScreenshot("stats-what-you-read")
+
+        remote.press(.menu)
+        XCTAssertTrue(element("stats.more.patterns").waitForExistence(timeout: 10), "Back didn't return to Stats")
+        choose(element("stats.more.patterns"))
+        XCTAssertTrue(element("stats.page.patterns").waitForExistence(timeout: 10), "Reading Patterns didn't open")
+        let weekdays = element("stats.weekdays"), dayParts = element("stats.dayParts")
+        XCTAssertTrue(weekdays.waitForExistence(timeout: 8), "No Days of the Week")
+        XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
+        XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
+        attachScreenshot("stats-patterns")
+
+        // Achievements (FAV-27): the demo's reading passes the first hour.
+        remote.press(.menu)
+        XCTAssertTrue(element("stats.more.achievements").waitForExistence(timeout: 10), "Back didn't return to Stats")
+        choose(element("stats.more.achievements"))
+        let time = element("stats.achievement.timeRead")
+        XCTAssertTrue(time.waitForExistence(timeout: 10), "Achievements didn't open")
+        XCTAssertTrue(time.label.contains("1 h"), "Time Read should show its first step: \(time.label)")
+        // The cards take focus, so Down walks the page (it scrolls only by focus).
+        for _ in 0..<3 where !focused.identifier.hasPrefix("stats.achievement.") {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(focused.identifier.hasPrefix("stats.achievement."),
+                      "No ladder card took focus. Focus: \(focusedDescription())")
+        attachScreenshot("stats-achievements")
     }
 
     func testStatsRangeAndDayOpen() {
@@ -291,27 +347,6 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(week.waitForExistence(timeout: 15), "No range tabs on Stats")
         XCTAssertTrue(element("stats.range.month").isSelected, "Stats should open on Month")
         attachScreenshot("stats-month")
-        // Genres and Tags, this month: Mystery (series 2 and 5, 152 min)
-        // leads Comedy (series 1 and 4, 112 min); every series has the
-        // tag "Demo".
-        let mystery = element("stats.facet.genre.mystery"), comedy = element("stats.facet.genre.comedy")
-        XCTAssertTrue(mystery.waitForExistence(timeout: 8), "Mystery isn't under Genres")
-        XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
-        XCTAssertTrue(element("stats.facet.tag.demo").exists, "Demo isn't under Tags")
-        XCTAssertLessThan(element("stats.mostRead").frame.maxY, element("stats.genres").frame.minY,
-                          "Genres should be under Most Read")
-        // Reading Patterns under them: the demo reading is at 9 and 12.
-        let weekdays = element("stats.weekdays"), dayParts = element("stats.dayParts")
-        XCTAssertTrue(weekdays.exists, "No Days of the Week under Genres")
-        XCTAssertLessThan(element("stats.genres").frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
-        XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
-        // What You Read under them: one server and one format, so only Authors.
-        let authors = element("stats.authors")
-        XCTAssertTrue(authors.exists, "No Authors under Reading Patterns")
-        XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
-        XCTAssertFalse(element("stats.formats").exists, "Formats shows with one format")
-        XCTAssertFalse(element("stats.servers").exists, "Servers shows with one server")
-        XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         choose(week)
         wait(week, "isSelected == true")
 
@@ -325,7 +360,7 @@ final class BookmarksUITests: XCTestCase {
         let top = element("stats.mostRead.1"), next = element("stats.mostRead.2")
         XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 1 isn't under Most Read")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
-        XCTAssertLessThan(element("stats.genres").frame.maxY, today.frame.minY, "The calendar should be under Genres")
+        XCTAssertLessThan(element("stats.more").frame.maxY, today.frame.minY, "The calendar should be under More Stats")
         // Hidden Stats (FAV-16): nothing is reached here, so nothing shows.
         XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows before any is reached")
         remote.press(.down)
@@ -337,7 +372,8 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(focused.identifier.hasPrefix("stats.mostRead."),
                       "Down from Hide Titles didn't reach Most Read. Focus: \(focusedDescription())")
         attachScreenshot("stats-week-most-read")
-        for _ in 0..<8 where !focused.identifier.hasPrefix("stats.day.") {
+        // Past More Stats' rows.
+        for _ in 0..<12 where !focused.identifier.hasPrefix("stats.day.") {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.6)
         }

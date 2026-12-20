@@ -42,6 +42,7 @@ struct ChapterTile: View {
     /// The series page's selection (iPhone and iPad; nil on Apple TV).
     @Environment(\.chapterSelection) private var selection
     let chapter: Chapter
+    let seriesTitle: String
     let server: MangaServer?
     /// The series' content level blurs its covers (`ContentLevel.blursCover`).
     let blurred: Bool
@@ -90,7 +91,7 @@ struct ChapterTile: View {
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton(perform: open)
             .contextMenu {
-                FullTextSection(chapter.title, chapter.detailLine(group: nil))
+                FullTextSection(chapter.title, chapter.detailLine(group: nil), copy: "\(seriesTitle) \(chapter.title)")
                 menu
             }
     }
