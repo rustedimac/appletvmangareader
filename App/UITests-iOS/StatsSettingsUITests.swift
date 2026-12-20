@@ -61,6 +61,36 @@ final class StatsSettingsUITests: XCTestCase {
         add(attachment)
     }
 
+    /// The visual elements sheet's marks (John 2026-12-20), in Light and
+    /// Dark: the orange goal ring and square bars, the streak's week of
+    /// dots, and Continue Reading cards with the square bar.
+    func testRingsBarsAndWeekDotsInLightAndDark() {
+        for appearance in ["light", "dark"] {
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals",
+                                   "-uiTestingAppearance", appearance, "-uiTestingTab", "stats"]
+            app.launch()
+            XCTAssertTrue(element("stats.goals.daily").waitForExistence(slow: 15), "No goal ring:\n\(app.debugDescription)")
+            XCTAssertTrue(element("stats.streak").exists, "No Streak tile")
+            keep("stats-rings-\(appearance)")
+
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoContinueReading", "-continueReadingStyle", "card",
+                                   "-uiTestingAppearance", appearance]
+            app.launch()
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.'")).firstMatch
+                .waitForExistence(slow: 15), "No Continue Reading card:\n\(app.debugDescription)")
+            keep("home-cards-\(appearance)")
+        }
+    }
+
+    private func keep(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// FAV-20: Share under the range's tiles makes a card with the range's
     /// numbers; with the gate locked there is no Share.
     func testShareMakesACardOfTheRange() {
