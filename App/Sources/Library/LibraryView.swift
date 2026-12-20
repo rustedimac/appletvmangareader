@@ -295,16 +295,13 @@ struct ServerLibraryView: View {
             await load()
         }
         #if os(iOS)
-        // While selecting: how many are picked, with Select All and Done in
-        // place of the library's icons, and the actions at the bottom.
-        .browseBar(selection.isActive ? selection.title : server.name, titled: true,
-                   actionCount: selection.isActive ? 3 : barActionCount) {
-            if selection.isActive {
-                SelectionBarButtons(session: selection)
-            } else {
-                barActions
-            }
+        // While selecting: Select All, how many are picked and Done in place
+        // of the title and the library's icons, and the actions at the bottom.
+        .browseBar(server.name, titled: true, actionCount: barActionCount,
+                   showsTitle: !selection.isActive, showsActions: !selection.isActive) {
+            barActions
         }
+        .selectionTopBar(selection)
         .modifier(LibrarySelectionBar(session: selection))
         // Another library's series aren't the ones picked.
         .onChange(of: selected?.id) { selection.end() }

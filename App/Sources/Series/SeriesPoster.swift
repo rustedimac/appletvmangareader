@@ -130,6 +130,7 @@ struct SeriesPoster: View {
             // it did before the title joined the button.
             .contentShape(.contextMenuPreview, TopRect(height: width * 1.5))
         }
+        .selectionRing(selection?.isSelected(series.id) == true, coverHeight: width * 1.5)
         #endif
     }
 
@@ -280,7 +281,6 @@ struct SeriesPoster: View {
                         .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
                 }
             }
-            .selectionRing(selection?.isSelected(series.id) == true)
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
