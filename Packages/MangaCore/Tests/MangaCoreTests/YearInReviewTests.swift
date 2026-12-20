@@ -42,5 +42,7 @@ final class YearInReviewTests: XCTestCase {
         // While the year runs it ends today; a year without reading has none.
         XCTAssertEqual(state.yearInReview(profile: me, gates: [:], year: 2026, today: day(2026, 7, 1))?.summary.days.count, 182)
         XCTAssertNil(state.yearInReview(profile: me, gates: [:], year: 2024, today: day(2027, 1, 5)))
+        XCTAssertTrue(state.hasReading(profile: me, inYear: 2026))
+        XCTAssertFalse(state.hasReading(profile: me, inYear: 2024))
     }
 }

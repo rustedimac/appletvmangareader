@@ -26,6 +26,15 @@ public struct YearInReview: Hashable, Sendable {
 }
 
 public extension AppState {
+    /// Whether the profile read anything in `year`: a cheap check for
+    /// Stats' "2026 in Review" button, without building the review.
+    func hasReading(profile: UUID, inYear year: Int) -> Bool {
+        let prefix = String(format: "%04d-", year)
+        return profileData[profile.uuidString]?.activity?.days.contains {
+            $0.key.hasPrefix(prefix) && !$0.value.values.reduce(.zero, +).isEmpty
+        } ?? false
+    }
+
     /// The profile's reading in `year`; nil when it read nothing that year.
     func yearInReview(profile: UUID, gates: [UUID: SeriesGate], year: Int, today: Date = Date(),
                       calendar: Calendar = .current) -> YearInReview? {

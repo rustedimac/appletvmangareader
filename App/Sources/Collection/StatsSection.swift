@@ -249,7 +249,7 @@ struct StatsSection: View {
         let year = UITestingSeed.isUITesting
             ? (ProcessInfo.processInfo.arguments.contains("-yearInReview") ? Calendar.current.component(.year, from: Date()) : nil)
             : YearInReview.year(on: Date())
-        if featureAccess.isUnlocked(.statsYearInReview), let year, model.yearInReview(year) != nil {
+        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: model.activeProfile.id, inYear: year) {
             Button {
                 path.append(StatsYearRoute(year: year))
             } label: {
