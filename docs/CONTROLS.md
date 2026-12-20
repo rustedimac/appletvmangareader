@@ -413,6 +413,7 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
 | Vertical reader | Close (✕); swipe right (down scrolls) | Escape | Menu: options, page number, auto-scroll, then the reader |
 | Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
+| On Deck's Go to Series page (it zooms out of the bar) | ✕, or swipe down (the system's zoom: it shrinks back into the bar) | ✕, Escape | – |
 | A Top Shelf / `atoreader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
 | Settings choice panel | – (system pop-up menu) | – | Menu |
 

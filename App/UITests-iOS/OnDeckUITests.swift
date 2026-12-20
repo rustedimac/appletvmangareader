@@ -123,6 +123,15 @@ final class OnDeckUITests: XCTestCase {
         element("onDeck.menu.openSeries").tap()
         XCTAssertTrue(element("deepLink.close").waitForExistence(slow: 15),
                       "Go to Series didn't open the series page:\n\(app.debugDescription)")
+        // It zoomed out of the bar, so a swipe down closes it, not only
+        // its ✕ (John, 2026-12-20).
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)),
+                   withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(element("deepLink.close").waitForNonExistence(timeout: 5 * ciSlow),
+                      "A swipe down didn't close the series page:\n\(app.debugDescription)")
+        XCTAssertTrue(bar.waitForExistence(slow: 5), "The bar didn't come back")
     }
 
     /// Add to List > New List…: the name prompt's keyboard hides the bar,
