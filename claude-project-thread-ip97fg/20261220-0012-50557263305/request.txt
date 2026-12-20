@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionLookUITests ScreenMarginsUITests DownloadsScreenUITests/testDownloadsSitsInTheCollectionBar
+Commit: 585a4396df6121882997c17159436a0ad6ca471c
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50557263305
+Tests passed: yes
