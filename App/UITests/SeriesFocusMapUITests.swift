@@ -1,9 +1,15 @@
 import XCTest
 
 /// TV-SERIES-FOCUS-MAP: walks the Apple TV series page's focus graph from
-/// Continue (every button, then Up, Down, Left and Right from each) and
-/// prints it, one "from -dir-> to" line each, so a run shows every dead
-/// end and one-way path at once.
+/// Continue (every button, then Up, Down, Left and Right from each),
+/// prints it ("from -dir-> to", one line each) and checks it (John,
+/// 2026-12-20: buttons reachable only one way):
+/// - the Chapters line's first button (All Releases, else Chapter
+///   Layout) is reached from above and below, Up from any of them is More,
+///   and Down from More is the line's first button;
+/// - Up from a chapter row or grid tile at the top is the Chapters line;
+/// - Down from the description is Continue, and the cover's Right goes
+///   back to Continue after Left from it.
 final class SeriesFocusMapUITests: XCTestCase {
     private let remote = XCUIRemote.shared
     private var app: XCUIApplication!
@@ -56,12 +62,15 @@ final class SeriesFocusMapUITests: XCTestCase {
         return false
     }
 
-    private func walk(_ name: String) {
+    /// "from dir" -> where focus went.
+    @discardableResult
+    private func walk(_ name: String) -> [String: String] {
         launch()
         let dirs: [(XCUIRemote.Button, String)] = [(.up, "up"), (.down, "down"), (.left, "left"), (.right, "right")]
         var paths: [String: [XCUIRemote.Button]] = ["series.continue": []]
         var queue = ["series.continue"]
         var lines: [String] = []
+        var edges: [String: String] = [:]
         var chapters: [String] = []
         while !queue.isEmpty, lines.count < 200 {
             let node = queue.removeFirst()
@@ -75,6 +84,7 @@ final class SeriesFocusMapUITests: XCTestCase {
                 settle()
                 let to = focused()
                 lines.append("\(node) -\(label)-> \(to == node ? "STAYS" : to)")
+                edges["\(node) \(label)"] = to
                 if paths[to] == nil, to != "none", explores(to, chapters: &chapters) {
                     paths[to] = path + [button]
                     queue.append(to)
@@ -92,21 +102,51 @@ final class SeriesFocusMapUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         app.terminate()
+        return edges
+    }
+
+    private func bare(_ id: String?) -> String? { id.map { $0.hasPrefix("~") ? String($0.dropFirst()) : $0 } }
+
+    /// The checks in the header comment, on one walked map.
+    private func check(_ edges: [String: String], chapterLine line: [String],
+                       file: StaticString = #filePath, line number: UInt = #line) {
+        func edge(_ from: String, _ dir: String) -> String? {
+            bare(edges.first { $0.key == "\(from) \(dir)" || $0.key == "~\(from) \(dir)" }?.value)
+        }
+        for button in line {
+            let sources = Set(edges.filter { bare($0.value) == button }.map { bare(String($0.key.split(separator: " ").dropLast().joined(separator: " ")))! })
+                .subtracting([button])
+            // The line's first button from above and below; the rest at
+            // least from the one before them.
+            XCTAssertGreaterThanOrEqual(sources.count, button == line.first ? 2 : 1, "\(button) is reached only from \(sources)",
+                                        file: file, line: number)
+            XCTAssertEqual(edge(button, "up"), "series.more", "Up from \(button)", file: file, line: number)
+        }
+        XCTAssertEqual(edge("series.more", "down"), line.first, "Down from More", file: file, line: number)
+        // Up from a chapter at the top (row or tile) is the Chapters line.
+        let ups = edges.filter { $0.key.hasPrefix("chapter.") && $0.key.hasSuffix(" up") }
+        XCTAssertTrue(ups.contains { line.contains(bare($0.value) ?? "") }, "Up from the chapters: \(ups)",
+                      file: file, line: number)
+        XCTAssertEqual(edge("series.synopsis", "down"), "series.continue", "Down from the description", file: file, line: number)
+        XCTAssertEqual(edge("series.cover", "right"), "series.continue", "Right from the cover", file: file, line: number)
     }
 
     func testMapPlainSeries() {
         args = ["-uiTesting", "-demoServers", "-uiTestingOpenLink", "series:Demo Kavita:3"]
-        walk("plain")
+        check(walk("plain"), chapterLine: ["series.chapterLayout", "series.sort"])
     }
 
     func testMapBookmarkAndReleases() {
         args = ["-uiTesting", "-demoServers", "-uiTestingOpenLink", "series:Demo Suwayomi:1",
                 "-demoReleases", "-demoReleaseBookmark"]
-        walk("bookmark+releases")
+        let edges = walk("bookmark+releases")
+        check(edges, chapterLine: ["series.release", "series.chapterLayout", "series.sort"])
+        XCTAssertEqual(bare(edges["series.bookmark.1-2L.4 right"]), "series.release", "Right from the bookmark")
+        XCTAssertEqual(bare(edges["~series.release left"] ?? edges["series.release left"]), "series.bookmark.1-2L.4", "Left from All Releases")
     }
 
     func testMapGrid() {
         args = ["-uiTesting", "-demoServers", "-demoChapterGrid", "-uiTestingOpenLink", "series:Demo Kavita:7"]
-        walk("grid")
+        check(walk("grid"), chapterLine: ["series.chapterLayout", "series.sort"])
     }
 }

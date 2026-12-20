@@ -185,6 +185,8 @@ private struct SeriesDetailContent: View {
         case favorite
         case sort
         case more
+        /// Chapter Layout, on the Chapters line.
+        case layout
         /// The Release menu ("All Releases") on the Chapters line.
         case release
         case bookmark(String)
@@ -193,6 +195,8 @@ private struct SeriesDetailContent: View {
     #if os(tvOS)
     /// The bookmark card that last had focus, for Left from All Releases.
     @State private var lastBookmark: String?
+    /// The header item focus came to the cover from, for Right back to it.
+    @State private var coverReturn: Field?
     #endif
 
     var body: some View {
@@ -209,8 +213,9 @@ private struct SeriesDetailContent: View {
         #endif
         .defaultFocus($focus, .primary)
         #if os(tvOS)
-        .onChange(of: focus) { _, now in
+        .onChange(of: focus) { old, now in
             if case .bookmark(let id) = now { lastBookmark = id }
+            if now == .cover, let old, isHeaderField(old) { coverReturn = old }
         }
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
@@ -550,6 +555,9 @@ private struct SeriesDetailContent: View {
         }
         .buttonStyle(.card)
         .focused($focus, equals: .cover)
+        // Right goes back to where Left came from (Right alone found the
+        // server line, whatever was left of the cover).
+        .onMoveCommand { if $0 == .right { focus = coverReturn ?? (hasContinue ? .primary : .title) } }
         .accessibilityLabel("Cover of \(summary.title)")
         .accessibilityHint("Shows the cover larger")
         .accessibilityIdentifier("series.cover")
@@ -677,6 +685,8 @@ private struct SeriesDetailContent: View {
     private var aboutBlock: some View {
         lookupChips
         synopsisBlock
+            // Down is Continue, the row's start (it found Favorite).
+            .onMoveCommand { if $0 == .down, hasContinue { focus = .primary } }
     }
     #endif
 
@@ -987,6 +997,7 @@ private struct SeriesDetailContent: View {
             }
             #if os(tvOS)
             .focused($focus, equals: .sort)
+            .onMoveCommand(perform: chapterLineMove)
             #else
             .buttonStyle(.borderless)
             #endif
@@ -1102,19 +1113,7 @@ private struct SeriesDetailContent: View {
             }
             #if os(tvOS)
             .focused($focus, equals: .release)
-            .onMoveCommand { direction in
-                switch direction {
-                // Left: the bookmarks, when the series has any (nothing
-                // is to the left on the Chapters line). Up: More, the
-                // button above, not the bookmarks (John, 2026-12-08).
-                case .left:
-                    if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
-                case .up:
-                    focus = .more
-                default:
-                    break
-                }
-            }
+            .onMoveCommand(perform: chapterLineMove)
             #endif
             .accessibilityLabel("Release")
             .accessibilityValue(picked ?? "All Releases")
@@ -1213,6 +1212,10 @@ private struct SeriesDetailContent: View {
                     chapterLayoutSwitch
                     sortArrow
                 }
+                // Its own row for focus, page wide: Up from any chapter
+                // row or grid tile and Down from the row above stop here
+                // (the grid's tiles went past it to Continue).
+                .tvFocusSection()
                 let showsGroups = all.showsChapterGroups
                 let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
                 if let sections = volumeSections(chapters) {
@@ -1302,6 +1305,9 @@ private struct SeriesDetailContent: View {
         }
         #if os(iOS)
         .buttonStyle(.borderless)
+        #else
+        .focused($focus, equals: .layout)
+        .onMoveCommand(perform: chapterLineMove)
         #endif
         .accessibilityLabel("Show Chapters as \(next.title)")
         .accessibilityValue(layout.title)
@@ -1583,8 +1589,8 @@ private struct SeriesDetailContent: View {
     /// when the series has one.
     private func rightFromLastBookmark(_ detail: SeriesDetail) -> (() -> Void)? {
         #if os(tvOS)
-        guard !detail.releaseGroups.isEmpty else { return nil }
-        return { focus = .release }
+        guard let first = chapterLineStart(detail) else { return nil }
+        return { focus = first }
         #else
         return nil
         #endif
@@ -1611,9 +1617,38 @@ private struct SeriesDetailContent: View {
         case .primary, .favorite:
             return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) }
         case .more:
-            return detail.releaseGroups.isEmpty ? nil : .release
+            return chapterLineStart(detail)
         default:
             return nil
+        }
+    }
+
+    /// The Chapters line's first button: All Releases, or Chapter Layout.
+    /// Nil when the page has no chapters (no line).
+    private func chapterLineStart(_ detail: SeriesDetail) -> Field? {
+        if !detail.releaseGroups.isEmpty { return .release }
+        return shown(detail).chapters.isEmpty ? nil : .layout
+    }
+
+    /// The Chapters line's buttons: Up is More, the button above, not the
+    /// bookmarks (John, 2026-12-08); Left from the first is the bookmarks,
+    /// when the series has any.
+    private func chapterLineMove(_ direction: MoveCommandDirection) {
+        switch direction {
+        case .up:
+            focus = .more
+        case .left where focus == detail.flatMap(chapterLineStart):
+            if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
+        default:
+            break
+        }
+    }
+
+    /// The header's own items (the cover's Right goes back to one).
+    private func isHeaderField(_ field: Field) -> Bool {
+        switch field {
+        case .bookmark, .release, .layout, .sort, .cover: return false
+        default: return true
         }
     }
 
@@ -1621,7 +1656,7 @@ private struct SeriesDetailContent: View {
     /// Releases, Continue from a bookmark. Nil: the nearest item.
     private var headerEntry: Field? {
         switch focus {
-        case .release: return .more
+        case .release, .layout, .sort: return .more
         case .bookmark: return hasContinue ? .primary : nil
         default: return nil
         }
