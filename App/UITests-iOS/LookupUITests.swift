@@ -823,7 +823,8 @@ final class LookupUITests: XCTestCase {
         let newPlaylist = app.buttons["wordList.playlist.new"]
         XCTAssertTrue(newPlaylist.waitForExistence(slow: 15), "No New Playlist:\n\(app.debugDescription)")
         newPlaylist.tap()
-        let field = app.textFields["wordList.playlist.nameField"]
+        // An alert's field doesn't keep its identifier.
+        let field = app.alerts.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(slow: 5), "No name field:\n\(app.debugDescription)")
         field.typeText("Study")
         app.buttons["Create"].tap()
