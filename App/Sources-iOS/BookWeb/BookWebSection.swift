@@ -377,16 +377,44 @@ final class BookWebSection: NSObject, BookPages {
     const body = document.body;
     let end = document.getElementById('ato-strip-end');
     if (end) end.remove();
+    // Vertical text can still be settling (an iPad mini's first pass ran a
+    // column over): wait until the strip stops changing, at most a second.
+    const strip = () => vertical ? root.scrollHeight : root.scrollWidth;
+    // Two frames, or 50 ms where a page off screen gets no frames.
+    const frames = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),
+                                       new Promise(r => setTimeout(r, 50))]);
+    const until = Date.now() + 1000;
+    for (let was = -1, now = strip(); now !== was && Date.now() < until; now = strip()) {
+        was = now;
+        await frames();
+    }
     const step = vertical ? height : width;
-    // Where the content really ends along the strip. The strip itself
-    // (scrollWidth) runs a margin past the last column, and a last
-    // paragraph's bottom margin can spill into an empty column.
+    // Where the content really ends along the strip: its last letter
+    // (columns fill in reading order) or a picture past it. Not every
+    // line's fragments: the strip (scrollWidth) runs a margin past the last
+    // column, white space can spill into an empty column, and WebKit can
+    // report a vertical line's fragment one column down.
     let total = step;
+    const reach = (r) => {
+        if (r.width || r.height) total = Math.max(total, atoAlong(r) + (vertical ? r.height : r.width));
+    };
     if (body) {
+        const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        const texts = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (/\\S/.test(node.nodeValue)) texts.push(node);
+        }
+        // The last letter that is drawn (a hidden one has no box).
         const range = document.createRange();
-        range.selectNodeContents(body);
-        for (const r of range.getClientRects()) {
-            if (r.width || r.height) total = Math.max(total, atoAlong(r) + (vertical ? r.height : r.width));
+        for (let k = texts.length - 1; k >= 0; k--) {
+            const i = texts[k].nodeValue.search(/\\S\\s*$/);
+            range.setStart(texts[k], i);
+            range.setEnd(texts[k], i + 1);
+            const boxes = [...range.getClientRects()].filter(r => r.width || r.height);
+            if (boxes.length) { boxes.forEach(reach); break; }
+        }
+        for (const el of body.querySelectorAll('img, svg, video, audio, image, canvas, object, math, table, hr')) {
+            reach(el.getBoundingClientRect());
         }
     }
     // Whole screens to scroll through, so the last page isn't pulled back
