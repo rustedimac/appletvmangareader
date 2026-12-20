@@ -200,6 +200,8 @@ final class BookReaderSession {
     var webHighlightBoxes: [BookHighlightBoxes] = []
     /// The highlight whose card (colour, note) is open.
     var openHighlightID: UUID?
+    /// Highlights on their way to the server, so none is sent twice.
+    @ObservationIgnored var sendingHighlights = Set<UUID>()
     /// A web address a tapped link goes to, waiting for a yes.
     var webLink: URL?
     /// Text picked by a hold (`BookTextSelection`), with the Copy menu.
@@ -564,6 +566,10 @@ final class BookReaderSession {
         #endif
         self.chapter = chapter
         loadState = .loading
+        #if os(iOS)
+        // Kavita's highlights for this book, beside the manifest.
+        Task { await syncHighlights() }
+        #endif
         do {
             // Asked beside the manifest so it costs no extra wait.
             let server = self.server
@@ -1258,6 +1264,7 @@ extension BookReaderSession {
         case .section(let web):
             usesWeb = true
             web.paint(chapterHighlights.filter { $0.section == index })
+            Task { await settleHighlights(in: web) }
             noteScript(ofText: web.sampleText)
             if web.declaresVertical { declaresVertical = true }
             if layouts[index] == nil {

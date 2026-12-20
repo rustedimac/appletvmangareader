@@ -276,6 +276,10 @@ enum SavedFormats {
         // vertical Japanese on iPhone and iPad). Built on the
         // book-highlights fixture, so the newest covers everything.
         "appstate-v1-2026-12-15-book-writing",
+        // A book highlight's Kavita annotation (`serverID`, `path`,
+        // `endPath`). Built on the book-writing fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-15-book-highlight-sync",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
