@@ -73,6 +73,9 @@ final class StatsSettingsUITests: XCTestCase {
             XCTAssertTrue(element("stats.goals.daily").waitForExistence(slow: 15), "No goal ring:\n\(app.debugDescription)")
             XCTAssertTrue(element("stats.streak").exists, "No Streak tile")
             keep("stats-rings-\(appearance)")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            keep("stats-rings-\(appearance)-landscape")
+            XCUIDevice.shared.orientation = .portrait
 
             app = XCUIApplication()
             app.launchArguments = ["-uiTesting", "-demoServers", "-demoContinueReading", "-continueReadingStyle", "card",
@@ -81,6 +84,9 @@ final class StatsSettingsUITests: XCTestCase {
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.'")).firstMatch
                 .waitForExistence(slow: 15), "No Continue Reading card:\n\(app.debugDescription)")
             keep("home-cards-\(appearance)")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            keep("home-cards-\(appearance)-landscape")
+            XCUIDevice.shared.orientation = .portrait
         }
     }
 
