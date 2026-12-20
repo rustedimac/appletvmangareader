@@ -330,8 +330,12 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows before any is reached")
         remote.press(.down)
         Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(focused.identifier, "stats.hideTitles",
+                       "Down from the range tabs didn't reach Hide Titles (FAV-22). Focus: \(focusedDescription())")
+        remote.press(.down)
+        Thread.sleep(forTimeInterval: 0.6)
         XCTAssertTrue(focused.identifier.hasPrefix("stats.mostRead."),
-                      "Down from the range tabs didn't reach Most Read. Focus: \(focusedDescription())")
+                      "Down from Hide Titles didn't reach Most Read. Focus: \(focusedDescription())")
         attachScreenshot("stats-week-most-read")
         for _ in 0..<8 where !focused.identifier.hasPrefix("stats.day.") {
             remote.press(.down)

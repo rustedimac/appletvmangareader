@@ -77,6 +77,27 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertFalse(element("stats.share").exists, "Share shows with its gate locked")
     }
 
+    /// Hide Titles (FAV-22): Most Read keeps its rows and numbers but no
+    /// title; Show Titles brings them back.
+    func testHideTitlesKeepsTheNumbers() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        let top = show("stats.mostRead.1")
+        let title = top.label
+        XCTAssertFalse(title.contains("Title hidden"), "Titles hidden before Hide Titles: \(title)")
+        show("stats.hideTitles").tap()
+        let hidden = show("stats.mostRead.1")
+        XCTAssertTrue(hidden.label.contains("Title hidden"), "Most Read still names its series: \(hidden.label)")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-hide-titles"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        show("stats.hideTitles").tap()
+        XCTAssertFalse(show("stats.mostRead.1").label.contains("Title hidden"), "Show Titles didn't bring them back")
+    }
+
     func testShowStatsOffRemovesTheStatsSection() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "settings"]
