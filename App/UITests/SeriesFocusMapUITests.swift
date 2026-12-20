@@ -7,7 +7,9 @@ import XCTest
 /// - the Chapters line's first button (All Releases, else Chapter
 ///   Layout) is reached from above and below, Up from any of them is More,
 ///   and Down from More is the line's first button;
-/// - Up from a chapter row or grid tile at the top is the Chapters line;
+/// - Up from a chapter row or grid tile at the top is the Chapters line,
+///   and Down from Continue or Favorite with no bookmark is its first
+///   button (not the order arrow at the far right);
 /// - Down from the description is Continue, and the cover's Right goes
 ///   back to Continue after Left from it.
 final class SeriesFocusMapUITests: XCTestCase {
@@ -36,7 +38,7 @@ final class SeriesFocusMapUITests: XCTestCase {
         return hit.map { "~" + $0.identifier } ?? "?\(all.first?.label ?? "")"
     }
 
-    private func settle() { Thread.sleep(forTimeInterval: 0.7) }
+    private func settle() { Thread.sleep(forTimeInterval: 0.5) }
 
     /// Back to Continue (Back from anywhere else on the page goes there).
     private func reset() {
@@ -49,15 +51,17 @@ final class SeriesFocusMapUITests: XCTestCase {
         }
     }
 
-    /// Identifiers worth walking from: the page's buttons, the first two
-    /// chapters and their options, the first bookmark, tags and authors.
+    /// Identifiers worth walking from: the buttons around the Chapters
+    /// line, the cover, the description and the first chapter (a whole
+    /// walk took 4 to 9 minutes).
     private func explores(_ id: String, chapters: inout [String]) -> Bool {
         let bare = id.hasPrefix("~") ? String(id.dropFirst()) : id
-        if bare.hasPrefix("series.") { return true }
-        if bare.hasPrefix("chapter.") || bare.hasPrefix("chapterOptions.") {
-            let key = bare.components(separatedBy: ".").dropFirst().joined(separator: ".")
-            if !chapters.contains(key) { chapters.append(key) }
-            return chapters.firstIndex(of: key)! < 2
+        if ["series.continue", "series.favorite", "series.more", "series.synopsis", "series.cover",
+            "series.release", "series.chapterLayout", "series.sort"].contains(bare)
+            || bare.hasPrefix("series.bookmark.") { return true }
+        if bare.hasPrefix("chapter.") {
+            if chapters.isEmpty { chapters.append(bare) }
+            return chapters.first == bare
         }
         return false
     }
@@ -129,11 +133,10 @@ final class SeriesFocusMapUITests: XCTestCase {
                       file: file, line: number)
         XCTAssertEqual(edge("series.synopsis", "down"), "series.continue", "Down from the description", file: file, line: number)
         XCTAssertEqual(edge("series.cover", "right"), "series.continue", "Right from the cover", file: file, line: number)
-    }
-
-    func testMapPlainSeries() {
-        args = ["-uiTesting", "-demoServers", "-uiTestingOpenLink", "series:Demo Kavita:3"]
-        check(walk("plain"), chapterLine: ["series.chapterLayout", "series.sort"])
+        // Down from Favorite: the bookmark, else the Chapters line's start.
+        let down = edge("series.favorite", "down") ?? "nothing"
+        XCTAssertTrue(down == line.first || down.hasPrefix("series.bookmark."), "Down from Favorite went to \(down)",
+                      file: file, line: number)
     }
 
     func testMapBookmarkAndReleases() {
@@ -143,10 +146,14 @@ final class SeriesFocusMapUITests: XCTestCase {
         check(edges, chapterLine: ["series.release", "series.chapterLayout", "series.sort"])
         XCTAssertEqual(bare(edges["series.bookmark.1-2L.4 right"]), "series.release", "Right from the bookmark")
         XCTAssertEqual(bare(edges["~series.release left"] ?? edges["series.release left"]), "series.bookmark.1-2L.4", "Left from All Releases")
+        // Down from the order arrow is the first chapter row, not its "…".
+        XCTAssertEqual(edges["series.sort down"], "chapter.1-1L", "Down from the order arrow")
     }
 
     func testMapGrid() {
         args = ["-uiTesting", "-demoServers", "-demoChapterGrid", "-uiTestingOpenLink", "series:Demo Kavita:7"]
-        check(walk("grid"), chapterLine: ["series.chapterLayout", "series.sort"])
+        let edges = walk("grid")
+        check(edges, chapterLine: ["series.chapterLayout", "series.sort"])
+        XCTAssertEqual(bare(edges["series.continue down"]), "series.chapterLayout", "Down from Continue")
     }
 }

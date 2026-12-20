@@ -1642,12 +1642,14 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands moving Down from the buttons into the bookmarks
     /// and chapters (John, 2026-12-08): Continue and Favorite go to the
-    /// first bookmark, More to All Releases. Nil: the
-    /// nearest item, as tvOS picks.
+    /// first bookmark (else the Chapters line's first button), More to the
+    /// Chapters line's first button. Nil: the nearest item, as tvOS picks.
     private func lowerEntry(_ detail: SeriesDetail) -> Field? {
         switch focus {
         case .primary, .favorite:
-            return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) }
+            // Else the Chapters line's first button: tvOS picked the
+            // order arrow at the far right, the nearest below.
+            return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) } ?? chapterLineStart(detail)
         case .more:
             return chapterLineStart(detail)
         default:
@@ -1671,6 +1673,10 @@ private struct SeriesDetailContent: View {
             focus = .more
         case .left where focus == detail.flatMap(chapterLineStart):
             if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
+        // Down from the order arrow: the first chapter row, not its "…"
+        // under the arrow (a grid's tiles are found as they are).
+        case .down where focus == .sort && model.browsePreferences.chapterLayout(for: series.ref) != .grid:
+            if let first = detail.map(shown)?.displayChapters(newestFirst: newestFirst).first { chapterFocus = first.id }
         default:
             break
         }
