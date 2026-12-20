@@ -505,7 +505,6 @@ private struct SeriesDetailContent: View {
                     }
                     .frame(minHeight: coverWidth * 1.5, alignment: .top)
                     synopsisBlock
-                    SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
                 }
                 .frame(maxWidth: Size.readableText, alignment: .leading)
             }
@@ -523,7 +522,6 @@ private struct SeriesDetailContent: View {
                 }
                 actions
                 synopsisBlock
-                SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
             }
         } else {
             HStack(alignment: .top, spacing: Space.xl) {
@@ -533,7 +531,6 @@ private struct SeriesDetailContent: View {
                     tagLine
                     actions.padding(.vertical, Space.xs)
                     synopsisBlock
-                    SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
                 }
                 // Lines stay readable on a wide iPad.
                 .frame(maxWidth: Size.readableText, alignment: .leading)
@@ -686,7 +683,6 @@ private struct SeriesDetailContent: View {
     private var aboutBlock: some View {
         lookupChips
         synopsisBlock
-        SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
     }
     #endif
 

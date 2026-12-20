@@ -282,9 +282,10 @@ def sim_info():
 
 
 # Never deleted by delete-sim: the maintainer's own simulators, GameScanner's,
-# and the standing CI / UI-test ones (docs/CI.md).
+# the standing CI / UI-test ones (docs/CI.md) and the checklist tours' own
+# "checklist ..." ones (tools/checklist_run.py).
 KEEP_UDIDS = ("07BBADF0", "4EBA8AC3", "05B57BD2", "A53651BB")
-KEEP_NAMES = re.compile(r"gamescanner|john|^CI |^Apple TV$|^LT |^ann-|^iPhone 18 Pro|^iPhone 17$|^iPad mini \(A1[0-9] Pro\)$|^iPad mini \(A20 Pro\)$", re.I)
+KEEP_NAMES = re.compile(r"gamescanner|john|^CI |^checklist |^Apple TV$|^LT |^ann-|^iPhone 18 Pro|^iPhone 17$|^iPad mini \(A1[0-9] Pro\)$|^iPad mini \(A20 Pro\)$", re.I)
 
 
 SIM_DEVICES = os.path.join(HOME, "Library", "Developer", "CoreSimulator", "Devices")
@@ -1666,7 +1667,7 @@ def ac_self_test():
     assert judge([("#1", "MERGED"), ("#2", None)])[0] == "unknown"
     assert judge([("#1", "MERGED")], quiet=False)[0] == "open"
     for name in ("John's iPhone", "GameScanner iPad", "CI Apple TV 3", "Apple TV", "iPhone 18 Pro Max", "iPhone 17",
-                 "iPad mini (A20 Pro)"):
+                 "iPad mini (A20 Pro)", "checklist iPad mini"):
         assert KEEP_NAMES.search(name), name
     for name in ("PR292v3 Apple TV", "switch-rows iPhone", "vpinch iPad mini"):
         assert not KEEP_NAMES.search(name), name

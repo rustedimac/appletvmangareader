@@ -185,6 +185,32 @@ struct StatsSection: View {
                     StatsSplits(splits: model.readingSplits(summary))
                 }
             }
+        case .goals:
+            let profile = model.activeProfile.id
+            StatsGoals(daily: model.state.dailyGoalProgress(profile: profile),
+                       yearly: model.state.yearlyGoalPace(profile: profile))
+            StatsGoalCharts(path: model.state.yearlyGoalPath(profile: profile),
+                            weeks: model.state.dailyGoalWeeks(profile: profile))
+            if model.readingGoals.isEmpty {
+                Text("No goal set. A goal adds a ring for today and a line for the year here.")
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("stats.goals.none")
+            }
+            RowCard(tvSpacing: 12) {
+                NavigationLink {
+                    ReadingGoalsView()
+                } label: {
+                    Text(model.readingGoals.isEmpty ? "Set Goals" : "Change Goals")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
+                        .rowChevron()
+                }
+                .listRowButtonStyle()
+                .accessibilityIdentifier("stats.goals.change")
+            }
+            .tvFocusSection()
         case .achievements:
             StatsAchievements(ladders: achievements)
             hiddenStats(title: "Secret", focusable: true)
@@ -227,6 +253,9 @@ struct StatsSection: View {
                     moreRow(.patterns, detail: nil)
                 }
                 moreRow(.whatYouRead, detail: nil)
+                if featureAccess.isUnlocked(.statsGoals) {
+                    moreRow(.goals, detail: nil)
+                }
                 if featureAccess.isUnlocked(.statsAchievements) {
                     let reached = achievements.reduce(0) { $0 + $1.reached.count }
                     moreRow(.achievements, detail: reached == 1 ? "1 step" : "\(reached.formatted()) steps")
@@ -689,6 +718,9 @@ enum StatsPage: String, Hashable {
     /// Reading, Paused and Finished, genres and tags, and the time by
     /// format, server and author (`statsBreakdowns` for all but genres).
     case whatYouRead
+    /// The goal cards, this year's path and the daily goal by week, and a
+    /// row to set the goals (`statsGoals`).
+    case goals
     /// The ladders and the hidden stats reached (`statsAchievements`).
     case achievements
     /// Chapters and series read, up to date, favorites and bookmarks.
@@ -698,6 +730,7 @@ enum StatsPage: String, Hashable {
         switch self {
         case .patterns: "Reading Patterns"
         case .whatYouRead: "What You Read"
+        case .goals: "Goals"
         case .achievements: "Achievements"
         case .allTime: "All Time"
         }

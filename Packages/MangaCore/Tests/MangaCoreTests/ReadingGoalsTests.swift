@@ -32,6 +32,8 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertNil(state.profileData[profile.uuidString]?.goals, "no goals are saved as nothing")
         XCTAssertNil(state.dailyGoalProgress(profile: profile, now: date(7, 2), calendar: calendar))
         XCTAssertNil(state.yearlyGoalPace(profile: profile, now: date(7, 2), calendar: calendar))
+        XCTAssertNil(state.yearlyGoalPath(profile: profile, now: date(7, 2), calendar: calendar))
+        XCTAssertNil(state.dailyGoalWeeks(profile: profile, now: date(7, 2), calendar: calendar))
     }
 
     func testTheDailyGoalCountsTodaysWholeMinutes() {
@@ -64,5 +66,25 @@ final class ReadingGoalsTests: XCTestCase {
     func testAGoalBelowOneReadsAsNone() throws {
         let goals = try JSONDecoder().decode(ReadingGoals.self, from: Data(#"{"dailyMinutes":0,"yearlyChapters":"many"}"#.utf8))
         XCTAssertTrue(goals.isEmpty)
+    }
+
+    /// Goals page (FAV-28): the path adds up this year's chapters day by
+    /// day; each week counts the days that reached the daily goal.
+    func testThePathAddsUpTheYearAndWeeksCountMetDays() {
+        let (state, profile) = state(ReadingGoals(dailyMinutes: 25, yearlyChapters: 100))
+        let path = state.yearlyGoalPath(profile: profile, now: date(7, 3), calendar: calendar)
+        XCTAssertEqual(path?.goal, 100)
+        XCTAssertEqual(path?.points.first?.day, date(1, 1, hour: 0))
+        XCTAssertEqual(path?.points.last?.day, date(7, 3, hour: 0))
+        XCTAssertEqual(path?.points.first { $0.day == date(3, 1, hour: 0) }?.chapters, 30)
+        XCTAssertEqual(path?.points.last?.chapters, 50, "last year's chapters stay out")
+
+        var monday = calendar
+        monday.firstWeekday = 2
+        let weeks = state.dailyGoalWeeks(profile: profile, weeks: 2, now: date(7, 3), calendar: monday)
+        XCTAssertEqual(weeks?.count, 2)
+        // Thursday 2 July 2026: 25 min 59 s meets 25 min; the week before has none.
+        XCTAssertEqual(weeks?.map(\.daysMet), [0, 1])
+        XCTAssertEqual(weeks?.last?.start, date(6, 29, hour: 0))
     }
 }
