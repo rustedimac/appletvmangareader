@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LookupUITests/testWordListNoteAndRecentChip LookupUITests/testTappingASavedWordOpensItsDictionaryCard
+Commit: b39819d6374ed9fa3894e31b4e084db6883b8bd1
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50555637789
+Tests passed: no (exit 65)
