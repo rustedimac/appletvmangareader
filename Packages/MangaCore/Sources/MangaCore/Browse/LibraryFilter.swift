@@ -113,6 +113,10 @@ public struct LibraryFilterSupport: OptionSet, Hashable, Sendable {
     public static let status = LibraryFilterSupport(rawValue: 1 << 0)
     public static let readProgress = LibraryFilterSupport(rawValue: 1 << 1)
     public static let genres = LibraryFilterSupport(rawValue: 1 << 2)
+    /// Browse > Publishers (Kavita, Komga).
+    public static let publishers = LibraryFilterSupport(rawValue: 1 << 3)
+    /// Browse > Format (Kavita).
+    public static let formats = LibraryFilterSupport(rawValue: 1 << 4)
 
     public static let all: LibraryFilterSupport = [.status, .readProgress, .genres]
 }
@@ -126,6 +130,9 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
     /// Genre names as the server spells them. Matched without regard to
     /// case or accents.
     public var genres: Set<String>
+    /// Browse pages only (Publishers, Format); never saved.
+    public var publishers: Set<String> = []
+    public var formats: Set<ContentFormat> = []
 
     public static let empty = LibraryFilter()
 
@@ -156,13 +163,17 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         if !genres.isEmpty { try c.encode(genres.sorted(), forKey: .genres) }
     }
 
-    public var isEmpty: Bool { statuses.isEmpty && readProgress == .any && genres.isEmpty }
+    public var isEmpty: Bool {
+        statuses.isEmpty && readProgress == .any && genres.isEmpty && publishers.isEmpty && formats.isEmpty
+    }
 
     /// A stable string for this filter, for view identity and `.task(id:)`.
     public var key: String {
         let status = statuses.map(\.rawValue).sorted().joined(separator: ",")
         let genre = genres.map(Self.fold).sorted().joined(separator: ",")
-        return "s:\(status);r:\(readProgress.rawValue);g:\(genre)"
+        let publisher = publishers.map(Self.fold).sorted().joined(separator: ",")
+        let format = formats.map(\.rawValue).sorted().joined(separator: ",")
+        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format)"
     }
 
     /// How many parts are set, for the "2 filters" label.
@@ -184,9 +195,12 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
 
     /// Only the parts `support` covers.
     public func limited(to support: LibraryFilterSupport) -> LibraryFilter {
-        LibraryFilter(statuses: support.contains(.status) ? statuses : [],
-                      readProgress: support.contains(.readProgress) ? readProgress : .any,
-                      genres: support.contains(.genres) ? genres : [])
+        var out = LibraryFilter(statuses: support.contains(.status) ? statuses : [],
+                                readProgress: support.contains(.readProgress) ? readProgress : .any,
+                                genres: support.contains(.genres) ? genres : [])
+        out.publishers = support.contains(.publishers) ? publishers : []
+        out.formats = support.contains(.formats) ? formats : []
+        return out
     }
 
     /// The parts a whole-library default may set. Genres are left out:
