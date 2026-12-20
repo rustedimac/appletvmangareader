@@ -98,6 +98,22 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertFalse(show("stats.mostRead.1").label.contains("Title hidden"), "Show Titles didn't bring them back")
     }
 
+    /// FAV-23: "2026 in Review" opens the year's numbers and Most Read.
+    func testYearInReviewOpensTheYear() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-yearInReview", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.yearInReview").tap()
+        XCTAssertTrue(element("stats.year.time").waitForExistence(slow: 8),
+                      "Year in Review didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.year.busiestMonth").exists, "No Busiest Month tile")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-year-in-review"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testShowStatsOffRemovesTheStatsSection() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "settings"]

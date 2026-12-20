@@ -280,6 +280,10 @@ enum SavedFormats {
         // `endPath`). Built on the book-writing fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-15-book-highlight-sync",
+        // A sitting keeps metres scrolled in the vertical reader as a 7th
+        // element, in centimetres (Webtoon Distance). Built on the
+        // book-highlight-sync fixture, so the newest covers everything.
+        "appstate-v1-2026-12-19-webtoon-distance",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -840,10 +844,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         // server at a time; it's never saved in the filter itself.
         // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
         // only in memory (not in its `CodingKeys`); the check below shows
-        // nothing new is written.
+        // nothing new is written. `LibraryFilter.publishers` and `.formats`
+        // belong to Browse pages and are never encoded.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
-                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead"])
+                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead",
+                          "LibraryFilter.publishers", "LibraryFilter.formats"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))

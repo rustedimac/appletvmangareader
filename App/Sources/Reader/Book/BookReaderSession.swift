@@ -64,6 +64,9 @@ final class BookReaderSession {
     /// Laid-out sections: `BookWebSection` on iPhone/iPad when the server
     /// can hand over the page itself, `BookSectionLayout` otherwise.
     private(set) var layouts: [Int: any BookPages] = [:]
+    /// Where TextKit pages put the server's unplaced highlights (by their
+    /// words), for this chapter only.
+    private(set) var guessedHighlights: [UUID: Range<Int>] = [:]
     /// Non-nil while the start or end card is showing.
     private(set) var edge: ChapterEdge?
     var isMenuPresented = false {
@@ -565,11 +568,10 @@ final class BookReaderSession {
         openHighlightID = nil
         #endif
         self.chapter = chapter
+        guessedHighlights = [:]
         loadState = .loading
-        #if os(iOS)
         // Kavita's highlights for this book, beside the manifest.
         Task { await syncHighlights() }
-        #endif
         do {
             // Asked beside the manifest so it costs no extra wait.
             let server = self.server
@@ -695,6 +697,7 @@ final class BookReaderSession {
         if layouts[index] == nil {
             layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
                                                      images: images)
+            placeHighlights()
         }
         return true
     }
@@ -1586,6 +1589,49 @@ extension BookReaderSession {
             result = next
         }
         return result.isEmpty ? String(text.prefix(40)) : result
+    }
+}
+
+// MARK: - Highlights (both engines)
+
+/// Highlights are made on iPhone and iPad (`BookWebHighlights.swift`);
+/// TextKit pages (Apple TV) show them read-only.
+extension BookReaderSession {
+    /// This chapter's highlights, in reading order.
+    var chapterHighlights: [BookHighlight] { model.bookHighlights(for: series.ref, chapterID: chapter.id) }
+
+    /// Brings in the chapter's highlights from the server that keeps them
+    /// (Kavita), then places them (and on iPhone and iPad sends the app's
+    /// own) in every open section.
+    func syncHighlights() async {
+        guard !model.isGuest, let sync = server.unfiltered as? BookHighlightSyncing else { return }
+        let chapter = self.chapter
+        guard let list = try? await sync.bookHighlights(for: chapter), self.chapter.id == chapter.id else { return }
+        model.mergeServerHighlights(list, series: series, chapter: chapter)
+        #if os(iOS)
+        for case let web as BookWebSection in layouts.values { await settleHighlights(in: web) }
+        #endif
+        placeHighlights()
+    }
+
+    /// TextKit pages find the server's new highlights by their words. A
+    /// guess (the first run of them) is never saved, so iPhone and iPad
+    /// still place it exactly from Kavita's page.
+    func placeHighlights() {
+        for h in chapterHighlights where !h.isPlaced && guessedHighlights[h.id] == nil {
+            guard let layout = layouts[h.section] as? BookSectionLayout, let range = layout.textRange(of: h.text) else { continue }
+            guessedHighlights[h.id] = range
+        }
+    }
+
+    /// A section's highlights as a TextKit page draws them, guesses included.
+    func shownHighlights(section: Int) -> [BookHighlight] {
+        chapterHighlights.filter { $0.section == section }.map { h in
+            guard !h.isPlaced, let guess = guessedHighlights[h.id] else { return h }
+            var shown = h
+            (shown.start, shown.end) = (guess.lowerBound, guess.upperBound)
+            return shown
+        }
     }
 }
 

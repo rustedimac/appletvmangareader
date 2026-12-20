@@ -26,6 +26,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private var currentChapterID: String?
     private var settings: ReaderSettings
     private var scale: CGFloat = 1
+    /// The offset at the last scroll, for Webtoon Distance; nil after a
+    /// move that isn't reading.
+    private var lastScrollY: CGFloat?
     private var viewport: CGSize = .zero
     private var columnX = 0
     /// Page to put at the top once the strip has a size.
@@ -287,6 +290,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         layoutGeneration += 1
         lastVisibleKey = nil
         scrollView.contentSize = .zero
+        lastScrollY = nil
         scrollView.contentOffset = .zero
     }
 
@@ -372,6 +376,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             let clamped = min(max(0, target), layout.maxOffset(viewport: vp.height))
             let y = points(clamped)
             if abs(y - scrollView.contentOffset.y) > 0.01 {
+                lastScrollY = nil // Keeping the place, not reading: no distance.
                 scrollView.contentOffset = CGPoint(x: 0, y: y)
             }
         }
@@ -889,7 +894,18 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        noteScrolled(to: scrollView.contentOffset.y)
         updateVisible()
+    }
+
+    /// Adds the strip's movement to Webtoon Distance. A jump or a relayout
+    /// moves more than a screen at once, which reading never does, so
+    /// those don't count.
+    private func noteScrolled(to y: CGFloat) {
+        defer { lastScrollY = y }
+        guard let last = lastScrollY, viewport.height > 0, session.loadState == .loaded else { return }
+        let moved = abs(y - last)
+        if moved > 0, moved < viewport.height { session.noteScrolled(points: moved) }
     }
 
     #if os(iOS)
