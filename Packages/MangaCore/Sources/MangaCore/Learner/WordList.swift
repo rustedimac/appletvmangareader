@@ -5,7 +5,7 @@ import Foundation
 /// opened again. Kept per profile on the device (`WordListStoring`).
 public struct WordList: Codable, Hashable, Sendable {
     /// Newest first (by `updatedAt`).
-    public private(set) var entries: [WordListEntry]
+    public internal(set) var entries: [WordListEntry]
     /// Tag renames, old name → new (`WordListOrganize.swift`): an automatic
     /// tag renamed shows its new name on every entry.
     public var renamedTags: [String: String]?
