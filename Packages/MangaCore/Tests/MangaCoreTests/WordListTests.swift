@@ -151,10 +151,49 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(local.merge(lists[p] ?? []), 1, "only the phrase is new; the word changed later here")
         XCTAssertEqual(local.entry(nayamu().id)?.meanings, ["newer here"])
         XCTAssertEqual(local.merge(lists[p] ?? []), 0)
+        var noted = try XCTUnwrap(local.entry(nayamu().id))
+        noted.note = "from the other device"
+        XCTAssertEqual(local.merge([noted]), 1, "a note from the same save comes across")
+        XCTAssertEqual(local.entry(nayamu().id)?.note, "from the other device")
 
         let renamed = UUID()
         local.renameServers([server: renamed])
         XCTAssertTrue(local.entries.flatMap(\.appearances).allSatisfy { $0.series.ref.serverID == renamed })
         XCTAssertTrue(MangaBackup.summary(SyncApplyEffects(), savedWords: 2).contains("2 Word List entries"))
+    }
+
+    func testNotesAreSearchableAndKeepTheEntrysPlace() {
+        var list = WordList()
+        list.save(nayamu(), at: seen(series("1"), page: 1, at: 10))
+        list.save(.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20)), at: seen(series("1"), page: 2, at: 20))
+        list.setNote("Kansai ending", for: nayamu().id)
+        XCTAssertEqual(list.entries.map(\.kind), [.phrase, .word], "a note doesn't move the entry")
+        XCTAssertEqual(list.filtered(nil, query: "kansai").map(\.id), [nayamu().id])
+        list.setNote(String(repeating: "あ", count: 600), for: nayamu().id)
+        XCTAssertEqual(list.entry(nayamu().id)?.note?.count, TextLimit.bookmarkNote.max)
+        list.setNote("  \n", for: nayamu().id)
+        XCTAssertNil(list.entry(nayamu().id)?.note)
+    }
+
+    /// Crops: a save without one keeps the entry's, ones no entry names are pruned, and
+    /// deleting the profile deletes them.
+    func testBubbleCropsArePrunedAndGoWithTheProfile() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = FileWordListStore(root: root)
+        let p = UUID()
+        let first = try XCTUnwrap(store.saveCrop(Data("a".utf8), profile: p))
+        let stray = try XCTUnwrap(store.saveCrop(Data("b".utf8), profile: p))
+        var word = nayamu()
+        word.crop = first
+        var list = WordList()
+        list.save(word, at: seen(series("1"), page: 1, at: 10))
+        list.save(nayamu(20), at: seen(series("1"), page: 2, at: 20))
+        XCTAssertEqual(list.entries[0].crop, first, "one crop per entry")
+        store.pruneCrops(keeping: list, profile: p)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.cropURL(first, profile: p).path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.cropURL(stray, profile: p).path))
+        store.removeProfile(p)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.cropURL(first, profile: p).path))
     }
 }

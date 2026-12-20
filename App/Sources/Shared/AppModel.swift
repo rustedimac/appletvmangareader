@@ -339,6 +339,7 @@ final class AppModel {
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         // And their Word List (docs/WORD_LIST.md).
         FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
+        FileWordListStore.recentRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         #if os(iOS)
         downloads?.removeOwner(id)
         #endif
