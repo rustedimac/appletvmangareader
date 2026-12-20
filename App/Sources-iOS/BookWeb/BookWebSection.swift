@@ -378,21 +378,29 @@ final class BookWebSection: NSObject, BookPages {
     let end = document.getElementById('ato-strip-end');
     if (end) end.remove();
     const step = vertical ? height : width;
-    // Where the content really ends along the strip: the last visible
-    // letter or picture. The strip itself (scrollWidth) runs a margin past
-    // the last column, and a last paragraph's margin or the white space
-    // after it can spill into an empty column.
+    // Where the content really ends along the strip: its last letter
+    // (columns fill in reading order) or a picture past it. Not every
+    // line's fragments: the strip (scrollWidth) runs a margin past the last
+    // column, white space can spill into an empty column, and WebKit can
+    // report a vertical line's fragment one column down.
     let total = step;
     const reach = (r) => {
         if (r.width || r.height) total = Math.max(total, atoAlong(r) + (vertical ? r.height : r.width));
     };
     if (body) {
         const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-        const range = document.createRange();
+        const texts = [];
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (!/\\S/.test(node.nodeValue)) continue;
-            range.selectNodeContents(node);
-            for (const r of range.getClientRects()) reach(r);
+            if (/\\S/.test(node.nodeValue)) texts.push(node);
+        }
+        // The last letter that is drawn (a hidden one has no box).
+        const range = document.createRange();
+        for (let k = texts.length - 1; k >= 0; k--) {
+            const i = texts[k].nodeValue.search(/\\S\\s*$/);
+            range.setStart(texts[k], i);
+            range.setEnd(texts[k], i + 1);
+            const boxes = [...range.getClientRects()].filter(r => r.width || r.height);
+            if (boxes.length) { boxes.forEach(reach); break; }
         }
         for (const el of body.querySelectorAll('img, svg, video, audio, image, canvas, object, math, table, hr')) {
             reach(el.getBoundingClientRect());
