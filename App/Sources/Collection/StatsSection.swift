@@ -96,6 +96,8 @@ struct StatsSection: View {
                 mainContent(summary)
             }
         }
+        // A page may have changed the range: pick it up on the way back.
+        .onAppear { range = Self.savedRange }
         .task(id: range) {
             if page == .whatYouRead, StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range)) }
         }
@@ -132,10 +134,7 @@ struct StatsSection: View {
         .tvFocusSection()
         reviewButtons
         if summary.days.isEmpty {
-            Text("Days you read show up here.")
-                .font(AppFont.ui(.callout))
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("stats.empty")
+            emptyPage
         } else {
             chart(summary)
             if StatsPart.mostRead.isOpen {
