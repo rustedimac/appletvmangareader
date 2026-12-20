@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SeriesLookUITests/testWriterAndArtistLine SeriesPageControlsUITests/testDescriptionOpensUnderItsArrow SeriesPageControlsUITests/testSidewaysDescriptionAndSortArrow
+Commit: e24f952e0aa0892f95cdd143abe2d1ed0d9ff3a4
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50605209259
+Tests passed: no (exit 65)
