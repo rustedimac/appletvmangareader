@@ -206,7 +206,7 @@ private struct DownloadedSeriesRow: View {
             HStack(spacing: Space.m) {
                 PosterImage(url: item.series.coverURL, server: model.client(for: item.series.ref), blurred: item.isBlurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(item.series.title)
                         .lineLimit(2) // full-text: long-press menu

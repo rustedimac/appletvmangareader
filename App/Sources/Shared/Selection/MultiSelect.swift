@@ -225,7 +225,7 @@ extension View {
     func selectionRing(_ isSelected: Bool) -> some View {
         overlay {
             if isSelected {
-                RoundedRectangle(cornerRadius: Radius.poster)
+                RoundedRectangle(cornerRadius: Radius.cover)
                     .strokeBorder(AppColor.tintFill, lineWidth: SelectionMetrics.ring)
                     .accessibilityHidden(true)
             }

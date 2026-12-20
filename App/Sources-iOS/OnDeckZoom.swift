@@ -271,7 +271,7 @@ private struct OnDeckCard: View, Animatable {
                     .frame(width: window.width, height: window.height)
             }
             card(clamped: clamped)
-            cover(clamped: clamped)
+            cover
         }
         .frame(width: window.width, height: window.height, alignment: .topLeading)
     }
@@ -313,13 +313,12 @@ private struct OnDeckCard: View, Animatable {
 
     /// The cover: one picture from the bar's thumbnail to the middle of the
     /// card's full frame (after a swipe, where the finger left the page).
-    private func cover(clamped: CGFloat) -> some View {
+    private var cover: some View {
         let frame = Self.mix(OnDeckZoom.thumbnailFrame(in: bar), OnDeckZoom.bigCoverFrame(in: top), progress)
-        let radius = OnDeckMetrics.coverRadius + (Radius.poster - OnDeckMetrics.coverRadius) * clamped
         return PosterImage(url: entry.coverURL, server: model.client(for: entry.series), title: "",
                            blurred: model.onDeckCoverIsBlurred(entry))
             .frame(width: max(0, frame.width), height: max(0, frame.height))
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover, style: .continuous))
             .opacity(Double(min(max(coverShown, 0), 1)))
             .offset(x: frame.minX, y: frame.minY)
     }

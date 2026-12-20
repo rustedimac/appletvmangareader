@@ -272,7 +272,7 @@ enum OnDeckMetrics {
     /// Manga covers are about 2:3.
     static let coverAspect: CGFloat = 0.7
     /// Cover art keeps its own small radius (John's radius rule, 2026-12-04).
-    static let coverRadius: CGFloat = 6
+    static let coverRadius: CGFloat = Radius.cover
     static let gap: CGFloat = 10
     /// From the capsule's leading end to the cover: where the capsule's
     /// curve is at the cover's corners, plus the same margin the cover has
