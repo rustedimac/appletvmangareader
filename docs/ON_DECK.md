@@ -17,7 +17,8 @@ viewer to the bottom row right above the menu in a widget form."
 - Holding it opens its menu (John, 2026-12-13): the whole title and line
   with Copy (`FullTextSection`), then **Go to Series** (the series page over
   the tabs with a ✕, as from Siri or a link; a Blurred and Locked series asks
-  for the PIN), **Favorite**, **Add to List** (`CollectionMenuItems`),
+  for the PIN; it zooms out of the bar and a swipe down shrinks it back in,
+  John 2026-12-20), **Favorite**, **Add to List** (`CollectionMenuItems`),
   **Download** (Next 5 Unread, Next 10 Unread, Unread Chapters, from where the
   series continues; not for a guest) and **Mark as Read** (the chapter on
   deck; the bar moves on to the next chapter from its start, or comes off
