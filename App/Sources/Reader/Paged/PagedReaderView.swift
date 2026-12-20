@@ -98,6 +98,13 @@ struct PagedReaderView: View {
     /// 4-koma: the panel pair the zoom is settled on (`KomaZoom`). Nil
     /// while moved off it by hand, or on a page that isn't 4-koma.
     @State private var komaIndex: Int?
+    /// The screen's safe area, which a settled 4-koma view keeps inside.
+    @State private var safeInsets = EdgeInsets()
+    /// How far the page slides so the settled view sits in the middle of
+    /// the screen where the zoom alone can't put it there: a whole strip on
+    /// iPad, or a top pair whose title would sit under the Dynamic Island
+    /// (John, 2026-12-20). Set once per settle, so a pan still moves the page.
+    @State private var komaShift = CGSize.zero
     @Environment(\.colorScheme) private var colorScheme
     /// Swipe down to close: moves the whole reader, bars included
     /// (ReaderCloseDrag.swift).
@@ -140,7 +147,7 @@ struct PagedReaderView: View {
                         #endif
                         // Nothing a slot draws reaches into the one beside it.
                         .clipped()
-                        .offset(x: slot.x)
+                        .offset(x: slot.x, y: slot.y)
                         // Spreads come and go with no fade: a neighbor
                         // that faded in during a fast swipe left a black
                         // blank and ghosted pages (John, 2026-12-05).
@@ -214,6 +221,13 @@ struct PagedReaderView: View {
             .onChange(of: geo.size, initial: true) { _, size in
                 container = size
             }
+            #if os(iOS)
+            .onChange(of: geo.safeAreaInsets, initial: true) { _, insets in
+                safeInsets = insets
+                // A turn of the device moves the safe area after the size.
+                if let komaIndex { showKoma(komaIndex, animated: false) }
+            }
+            #endif
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
@@ -268,6 +282,7 @@ struct PagedReaderView: View {
         .onAppear { session.komaStep = stepKoma }
         // Pairs found, or the page reshaped (a turn of the device): back on
         // the pair, or onto the first one.
+        .onChange(of: komaIndex) { _, index in if index == nil { komaShift = .zero } }
         .onChange(of: currentKomaRegions) { _, regions in
             if let komaIndex, regions.indices.contains(komaIndex) {
                 showKoma(komaIndex, animated: false)
@@ -329,6 +344,7 @@ struct PagedReaderView: View {
         /// What a pinch draws instead of `viewport` (current spread only).
         var transform: ZoomTransform? = nil
         var x: CGFloat
+        var y: CGFloat = 0
         var id: PageNeighbor { item }
     }
 
@@ -346,7 +362,8 @@ struct PagedReaderView: View {
         // art meets art (John, 2026-12-06, 2026-12-13), else a screen away.
         // Both slots sit on whole device pixels, so no hairline shows.
         let x = (swipeOffset * displayScale).rounded() / displayScale
-        result[0].x = x
+        result[0].x = x + komaShift.width
+        result[0].y = komaShift.height
         if swipeOffset == 0 { swipeJoins.decided.removeAll() }
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
@@ -475,7 +492,7 @@ struct PagedReaderView: View {
             // The paper too, so ink stays readable on it under Night.
             .inkFollowsNight(session.settings.picture)
             .frame(width: size.width, height: size.height)
-            .offset(x: swipeOffset)
+            .offset(x: swipeOffset + komaShift.width, y: komaShift.height)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
             .accessibilityHidden(true)
     }
@@ -1196,9 +1213,10 @@ struct PagedReaderView: View {
         let regions = KomaZoom.regions(shownKomaViews(views), frame: frame, origin: canvas.contentOrigin)
         let strips = showsWholeStrips
         if strips { return regions.count > 1 ? regions : [] }
-        // Nothing to zoom into (a row of panels as wide as the page): whole.
+        // Nothing worth zooming into (a row of panels as wide as the page, or
+        // one strip nearly as wide, WORKING!! fits at 1.16): whole.
         let zooms = regions.contains {
-            HalfPageZoom.viewport(for: $0, canvas: canvas.content, screen: screen, range: KomaZoom.zoomRange).zoom > 1.15
+            HalfPageZoom.viewport(for: $0, canvas: canvas.content, screen: screen, range: KomaZoom.zoomRange).zoom > 1.4
         }
         return zooms ? regions : []
     }
@@ -1216,14 +1234,36 @@ struct PagedReaderView: View {
     private func showKoma(_ index: Int, animated: Bool = true) {
         let regions = currentKomaRegions
         guard regions.indices.contains(index) else { return }
-        let next = HalfPageZoom.viewport(for: regions[index], canvas: currentCanvas, screen: screen,
+        let next = HalfPageZoom.viewport(for: komaPadded(regions[index]), canvas: currentCanvas, screen: screen,
                                          range: KomaZoom.zoomRange)
-        komaIndex = index
+        let r = komaPadded(regions[index]), o = next.offset(canvas: currentCanvas, screen: screen)
+        let shift = CGSize(width: screen.width / 2 - (r.midX * next.zoom - o.x),
+                           height: screen.height / 2 - (r.midY * next.zoom - o.y))
         if animated, !reduceMotion {
-            withAnimation(.easeInOut(duration: 0.3)) { viewport = next }
+            withAnimation(.easeInOut(duration: 0.3)) {
+                komaIndex = index
+                viewport = next
+                komaShift = shift
+            }
         } else {
+            komaIndex = index
             viewport = next
+            komaShift = shift
         }
+    }
+
+
+    /// A view with room around it for the safe area plus a margin, so its
+    /// panels clear the Dynamic Island and home bar and never touch the
+    /// screen's edges (John, 2026-12-20).
+    private func komaPadded(_ r: ZoomRegion) -> ZoomRegion {
+        let m = Double(Space.l)
+        let l = Double(safeInsets.leading) + m, t = Double(safeInsets.top) + m
+        let w = l + Double(safeInsets.trailing) + m, h = t + Double(safeInsets.bottom) + m
+        guard r.width > 0, r.height > 0, screen.width > w, screen.height > h else { return r }
+        let z = min(KomaZoom.zoomRange.upperBound,
+                    max(1, min((screen.width - w) / r.width, (screen.height - h) / r.height)))
+        return ZoomRegion(x: r.x - l / z, y: r.y - t / z, width: r.width + w / z, height: r.height + h / z)
     }
 
     /// A new page opens on its first pair, or reading back its last.
@@ -1294,7 +1334,7 @@ struct PagedReaderView: View {
         guard regions.indices.contains(komaIndex) else { return nil }
         let r = regions[komaIndex], z = viewport.zoom
         let o = viewport.offset(canvas: currentCanvas, screen: screen)
-        return CGRect(x: r.x * z - o.x, y: r.y * z - o.y, width: r.width * z, height: r.height * z)
+        return CGRect(x: r.x * z - o.x + komaShift.width, y: r.y * z - o.y + komaShift.height, width: r.width * z, height: r.height * z)
     }
 
     private func doubleTapZoom() {
