@@ -174,15 +174,12 @@ never saved, so guests leave no history or stats behind.
   - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
     The range picked last opens again next time, on this device only
     (UserDefaults `mangareader.statsRange`; UI tests always start on Month).
-<<<<<<< HEAD
   - Hide Titles / Show Titles (`StatsSection.hidesTitles`), a button under
     the range's tiles (beside Share on iPhone and iPad): Most Read and the
     day pages keep their rows and numbers but show no cover and "Title
     hidden" instead of the title, for a screen other people can see. Kept
     per device (UserDefaults `mangareader.statsHidesTitles`); UI tests start
     with it off.
-=======
->>>>>>> origin/main
     Week, Month and Year are the last 7, 30 and 365 days ending today; All
     starts at the first logged day. Everything below follows the range
     (`ReadingRange`, `AppState.readingSummary`).

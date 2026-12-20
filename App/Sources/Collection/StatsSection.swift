@@ -205,7 +205,6 @@ struct StatsSection: View {
     }
 
     static let rangeKey = "mangareader.statsRange"
-<<<<<<< HEAD
     static let hidesTitlesKey = "mangareader.statsHidesTitles"
 
     /// Hide Titles: Stats and its day pages show no series titles or
@@ -233,8 +232,6 @@ struct StatsSection: View {
         .accessibilityIdentifier("stats.hideTitles")
         .focused($focus, equals: "hideTitles")
     }
-=======
->>>>>>> origin/main
 
     /// The range picked last on this device (Month at first). UI tests
     /// always start on Month, so one test's pick doesn't reach the next.
