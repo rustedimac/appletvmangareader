@@ -34,6 +34,9 @@ final class SeriesReadingTests: XCTestCase {
             Chapter(id: "3", seriesRef: ref, title: "3", number: 3, pageCount: 30),
         ]
         XCTAssertEqual(TimeLeft.seriesPagesLeft(chapters), 45)
+        chapters[2].pageCount = 0
+        XCTAssertNil(TimeLeft.seriesPagesLeft(chapters), "An unread chapter's pages aren't known")
+        chapters[2].pageCount = 30
         chapters[2].format = .epub
         XCTAssertNil(TimeLeft.seriesPagesLeft(chapters))
     }

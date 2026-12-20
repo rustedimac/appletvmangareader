@@ -14,13 +14,15 @@ public struct SeriesReadingTotals: Hashable, Sendable {
 public extension ReadingActivity {
     /// The sittings of the series stored under `key`; nil when there are none.
     func readingTotals(series key: String, calendar: Calendar = .current) -> SeriesReadingTotals? {
-        guard let index = seriesKeys.firstIndex(of: key) else { return nil }
+        // A server remap can leave the same key at two indices.
+        let indices = Set(seriesKeys.indices.filter { seriesKeys[$0] == key })
+        guard !indices.isEmpty else { return nil }
         var reading = ReadingDay.zero
         var sittings = 0
         var first: String?
         var last: String?
         for (day, devices) in sessions {
-            for session in devices.values.joined() where session.series == index {
+            for session in devices.values.joined() where indices.contains(session.series) {
                 reading = reading + session.reading
                 sittings += 1
                 if first.map({ day < $0 }) ?? true { first = day }
@@ -44,9 +46,13 @@ public extension AppState {
 public extension TimeLeft {
     /// Pages left in a series' chapters not marked read: each one's pages
     /// past the last page read. Nil when any chapter is an EPUB or text
-    /// book, whose counts are sections, not pages.
+    /// book, whose counts are sections, not pages, or when an unread
+    /// chapter's page count isn't known yet (0, as servers report chapters
+    /// never opened).
     static func seriesPagesLeft(_ chapters: [Chapter]) -> Int? {
-        guard !chapters.contains(where: { $0.format == .epub || $0.format == .text }) else { return nil }
+        guard !chapters.contains(where: {
+            $0.format == .epub || $0.format == .text || (!$0.isRead && $0.pageCount == 0)
+        }) else { return nil }
         return chapters.filter { !$0.isRead }.reduce(0) { $0 + max(0, $1.pageCount - $1.lastPageRead) }
     }
 }
