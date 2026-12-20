@@ -2,10 +2,12 @@ import SwiftUI
 import MangaCore
 
 /// Search's Browse lists (plan step 3, John 2026-12-05): every genre, tag
-/// and writer or artist on the profile's servers. A genre or tag opens its
-/// series (`SeriesQuery.tag`), a person their search (`SeriesQuery.search`).
+/// and writer or artist on the profile's servers, and the publication
+/// statuses. A genre or tag opens its series (`SeriesQuery.tag`), a person
+/// their search (`SeriesQuery.search`), a status its series
+/// (`SeriesQuery.status`).
 enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
-    case genres, tags, people
+    case genres, tags, people, status
 
     var id: String { rawValue }
 
@@ -14,6 +16,7 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .genres: return "Genres"
         case .tags: return "Tags"
         case .people: return "Authors and Artists"
+        case .status: return "Status"
         }
     }
 
@@ -25,6 +28,7 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .genres: return "square.grid.3x2"
         case .tags: return "tag"
         case .people: return "person.2"
+        case .status: return "clock"
         }
     }
 }
@@ -119,6 +123,12 @@ struct BrowseListView: View {
             } else {
                 loading
             }
+        case .status:
+            tilePage {
+                tileGrid(PublicationStatus.allCases) { status in
+                    tile(status.title, id: "browse.status.\(status.title)") { openQuery?(.status(status)) }
+                }
+            }
         case .people:
             if let people {
                 letterList(people.map { BrowseRow(id: $0.id, name: $0.name, detail: Self.roleLine($0.roles)) }) { name in
@@ -145,19 +155,11 @@ struct BrowseListView: View {
         if all.isEmpty {
             empty("Your servers list no genres.")
         } else {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
-                    #if os(tvOS)
-                    Text(page.title).font(AppFont.ui(.title3, weight: .bold))
-                    #endif
-                    // The page title already says Genres.
-                    genreSection(nil, all.filter { $0.kind == .genre })
-                    genreSection("Demographics", all.filter { $0.kind == .demographic })
-                }
-                .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
-                .backScrollsToTop()
+            tilePage {
+                // The page title already says Genres.
+                genreSection(nil, all.filter { $0.kind == .genre })
+                genreSection("Demographics", all.filter { $0.kind == .demographic })
             }
-            .screenMargins()
         }
     }
 
@@ -166,22 +168,46 @@ struct BrowseListView: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
                 if let title { SettingsHeader(title) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
-                                             spacing: platformValue(tv: 40, touch: Space.m))],
-                          alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
-                    ForEach(items) { facet in
-                        Button { openQuery?(.tag(facet.name)) } label: {
-                            Text(facet.name)
-                                .fullTextWraps(1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("browse.genre.\(facet.name)")
-                    }
+                tileGrid(items) { facet in
+                    tile(facet.name, id: "browse.genre.\(facet.name)") { openQuery?(.tag(facet.name)) }
                 }
             }
         }
+    }
+
+    /// The Genres and Status pages' scrolling shell.
+    private func tilePage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                #if os(tvOS)
+                Text(page.title).font(AppFont.ui(.title3, weight: .bold))
+                #endif
+                content()
+            }
+            .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            .backScrollsToTop()
+        }
+        .screenMargins()
+    }
+
+    private func tileGrid<Item: Identifiable, Tile: View>(_ items: [Item],
+                                                          @ViewBuilder tile: @escaping (Item) -> Tile) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
+                                     spacing: platformValue(tv: 40, touch: Space.m))],
+                  alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
+            ForEach(items, content: tile)
+        }
+    }
+
+    private func tile(_ name: String, id: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            Text(name)
+                .fullTextWraps(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier(id)
     }
 
     /// Names under their first letter, in the Library's A–Z groups.
@@ -244,6 +270,8 @@ struct BrowseListView: View {
             let found = await model.browsePeople()
             guard !Task.isCancelled else { return }
             people = found
+        case .status:
+            break
         }
     }
 }
