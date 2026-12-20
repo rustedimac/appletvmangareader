@@ -96,8 +96,6 @@ extension KavitaClient {
     /// Kavita's `PersonRole.Penciller` and `PersonRole.Artist`.
     static let artistRoles = [4, 2]
 
-    /// Writers and artists (pencillers) on the server: one people-by-role
-    /// call per role on 0.8+, else 0.7's people list, which names roles.
     /// Kavita's `PersonRole.Publisher`.
     static let publisherRole = 10
 
@@ -114,6 +112,8 @@ extension KavitaClient {
         }
     }
 
+    /// Writers and artists (pencillers) on the server: one people-by-role
+    /// call per role on 0.8+, else 0.7's people list, which names roles.
     public func people() async throws -> [Person] {
         let libraries = scopedLibraryIDs
         if libraries?.isEmpty == true { return [] }
