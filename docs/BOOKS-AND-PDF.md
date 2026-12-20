@@ -442,7 +442,9 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   (`update`, the note as a Quill delta and HTML) and Remove (`DELETE`)
   follow. Downloaded books and guests don't sync. Apple TV only fetches
   and merges; with no wrappers on a TextKit page, it places a new one by
-  its words (the first run of them in its section, `textRange(of:)`).
+  its words (the first run of them in its section, `textRange(of:)`),
+  a guess kept in memory and never saved, so iPhone and iPad still place
+  it exactly.
 - **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
   button opens Bookmarks and Highlights above the bar: the book's
   bookmarks and highlights in reading order with their notes; a row opens
