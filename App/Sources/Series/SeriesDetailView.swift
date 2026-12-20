@@ -821,7 +821,7 @@ private struct SeriesDetailContent: View {
                         // The comma rides inside the name's button, so the
                         // platter never covers it half-way.
                         Button { searchInApp(name) } label: {
-                            Text(index < credit.names.count - 1 ? name + ", " : name).fullTextOnFocus(1)
+                            Text(index < credit.names.count - 1 ? name + ", " : name)
                         }
                         .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
                         .focused($focus, equals: .author("\(group) \(name)"))
