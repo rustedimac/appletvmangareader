@@ -216,7 +216,8 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertEqual(triples, ["19:0:1", "10:5:12", "21:5:0,1"])
         let lookup = mock.lastRequest(containing: "people-by-role")?.url?.absoluteString ?? ""
         XCTAssertTrue(lookup.contains("role=10") && lookup.contains("libraryIds=1"), lookup)
-        XCTAssertEqual(try await client.publishers(), ["Harbor Press", "Other House"])
+        let publishers = try await client.publishers()
+        XCTAssertEqual(publishers, ["Harbor Press", "Other House"])
 
         filter.publishers = ["Gone"]
         let none = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending, filter: filter)
