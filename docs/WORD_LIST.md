@@ -61,6 +61,30 @@ iPhone and iPad (Look Up isn't on Apple TV).
   (`FileWordListStore.recentRoot()`), never in backups or sync; deleting
   the profile deletes it. A guest's ends with the session.
 
+## Organize
+
+- Each word has a **status**: New (until set), Learning or Known, set
+  from the row's ⋯ menu > Status (Undo). Looking a Known word up on a page
+  again moves it back to Learning.
+- **Tags** filter the list from a chip row under the Kind chips; picking
+  several shows entries that have all of them. Automatic tags come from
+  what an entry already holds: its series titles, the JLPT level (N1-N5),
+  the word type (Verb, Adjective, Adverb, Expression, Noun), the status,
+  and **Keeps coming up** once a word has been looked up 3 times (very
+  basic words such as の or する never get it). The ⋯ menu's **Tags**
+  sheet switches automatic tags off for that entry and adds or removes
+  the person's own tags; a long press on a chip renames a tag across the
+  list (Undo). Removing or renaming never changes the entry's data.
+- **Sort** (the menu at the start of the chip row): Newest, Kana Order,
+  Most Looked Up, Fading (looked up often but not lately), Common in Your
+  Manga (seen in the most series).
+- Recent has **Not Saved Yet** beside Clear: words looked up but not in
+  the list, most looked up first.
+- The tools sit behind the `studyOrganize` gate. With it locked the sort
+  menu, tag chips, Status and Tags are hidden; saved statuses and tags
+  stay in the file and come back when it unlocks. Statuses and tags go
+  into backups with the entry; tag renames stay on the device.
+
 ## What an entry keeps
 
 `WordListEntry` (MangaCore/Learner/WordList.swift):

@@ -18,7 +18,9 @@ final class WordListModel {
     /// Recently Looked Up: words shown on a page's Look Up card, saved or
     /// not, each with how often (`timesSeen`), newest first, at most
     /// `WordList.recentLimit`.
-    private(set) var recent = WordList()
+    private(set) var recent = WordList() { didSet { lookupTable = Self.counts(recent) } }
+    /// `recent`'s counts by entry id, built once per change for sorts and tags.
+    @ObservationIgnored private var lookupTable: [String: WordLookups] = [:]
 
     @ObservationIgnored private var owner: Owner?
     @ObservationIgnored private var store: (any WordListStoring)?
@@ -74,6 +76,37 @@ final class WordListModel {
         persist()
     }
 
+    // MARK: Organize (gate studyOrganize)
+
+    func setStatus(_ status: WordStatus, for id: String) {
+        list.setStatus(status, for: id)
+        persist()
+    }
+
+    func setTag(_ key: String, on: Bool, automatic: Bool, for id: String) {
+        list.setTag(key, on: on, automatic: automatic, for: id)
+        persist()
+    }
+
+    func renameTag(_ tag: WordTag, to name: String) {
+        list.renameTag(tag, to: name)
+        persist()
+    }
+
+    /// Undo for a rename or a status change: the whole list as it was.
+    func setList(_ old: WordList) {
+        list = old
+        persist()
+    }
+
+    /// How often Recently Looked Up says a word was looked up.
+    func lookups(_ entry: WordListEntry) -> WordLookups { lookupTable[entry.id] ?? WordLookups() }
+
+    private static func counts(_ recent: WordList) -> [String: WordLookups] {
+        Dictionary(recent.entries.map { ($0.id, WordLookups(count: $0.timesSeen, last: $0.updatedAt)) },
+                   uniquingKeysWith: { a, _ in a })
+    }
+
     /// Undo for Remove.
     func restore(_ entry: WordListEntry) {
         list.restore(entry)
@@ -122,6 +155,10 @@ final class WordListModel {
         guard LookupRecents.isOn, let owner else { return }
         recent.save(entry, at: appearance)
         recent.keepNewest(WordList.recentLimit)
+        if list.entry(entry.id)?.status == .known {
+            list.lookedUpAgain(entry.id)
+            persist()
+        }
         recentStore?.save(recent, profile: owner.profile)
     }
 

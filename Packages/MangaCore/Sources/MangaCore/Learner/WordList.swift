@@ -5,7 +5,10 @@ import Foundation
 /// opened again. Kept per profile on the device (`WordListStoring`).
 public struct WordList: Codable, Hashable, Sendable {
     /// Newest first (by `updatedAt`).
-    public private(set) var entries: [WordListEntry]
+    public internal(set) var entries: [WordListEntry]
+    /// Tag renames, old name → new (`WordListOrganize.swift`): an automatic
+    /// tag renamed shows its new name on every entry.
+    public var renamedTags: [String: String]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)
@@ -85,10 +88,15 @@ public struct WordList: Codable, Hashable, Sendable {
         var changed = 0
         for new in incoming {
             if let index = entries.firstIndex(where: { $0.id == new.id }) {
-                if new.updatedAt == entries[index].updatedAt, entries[index].note == nil, new.note != nil {
-                    // A note doesn't change the date: same save, note written on the other side.
-                    entries[index].note = new.note
-                    changed += 1
+                if new.updatedAt == entries[index].updatedAt {
+                    // Notes, status and tags don't change the date: same save,
+                    // filled in on the other side.
+                    var e = entries[index]
+                    e.note = e.note ?? new.note
+                    e.status = e.status ?? new.status
+                    e.tags = e.tags ?? new.tags
+                    e.removedTags = e.removedTags ?? new.removedTags
+                    if e != entries[index] { entries[index] = e; changed += 1 }
                     continue
                 }
                 guard new.updatedAt > entries[index].updatedAt else { continue }
@@ -157,6 +165,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var pitch: LookupCard.Pitch?
     /// The person's own note (searchable).
     public var note: String?
+    /// New, Learning or Known; nil is New.
+    public var status: WordStatus?
+    /// The person's own tags.
+    public var tags: [String]?
+    /// Automatic tags taken off this entry (by their automatic name).
+    public var removedTags: [String]?
     /// The file name of a small picture of the bubble it was first saved
     /// from (`FileWordListStore.cropURL`); kept on the device only.
     public var crop: String?

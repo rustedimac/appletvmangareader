@@ -743,6 +743,57 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
     }
 
+    /// Word List organizing (docs/WORD_LIST.md, "Organize"): Tags in the
+    /// row menu adds one of your own, its chip narrows the list, and the
+    /// row says the status picked. With the gate locked the tools hide.
+    func testWordListTagsAndStatus() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["wordList.sort"].exists, "No Sort")
+        menu.tap()
+        app.buttons["Tags"].firstMatch.tap()
+        let field = element("wordTags.new")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No tag editor:\n\(app.debugDescription)")
+        field.tap()
+        field.typeText("Review\n")
+        XCTAssertTrue(element("wordTags.own.Review").waitForExistence(slow: 5), "Review wasn't added")
+        attachScreenshot("word-list-tags")
+        app.buttons["wordTags.close"].tap()
+        let chip = app.buttons["wordList.tag.Review"]
+        XCTAssertTrue(chip.waitForExistence(slow: 5), "No Review chip:\n\(app.debugDescription)")
+        chip.tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 5), "The tagged word is filtered out")
+        menu.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Status'")).firstMatch.tap()
+        app.buttons["Known"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label CONTAINS 'Known'")).firstMatch
+            .waitForExistence(slow: 5), "The row doesn't say Known:\n\(app.debugDescription)")
+        attachScreenshot("word-list-organize")
+        // Leaves the kept list empty for the next run.
+        menu.tap()
+        app.buttons["Remove"].firstMatch.tap()
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-uiTestingTab", "wordList", "-featureGate", "locked",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        XCTAssertFalse(app.buttons["wordList.sort"].waitForExistence(timeout: 3), "Sort shows with the gate locked")
+    }
+
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
     /// plain text). The demo's second page prints 学長 with the furigana
     /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a
