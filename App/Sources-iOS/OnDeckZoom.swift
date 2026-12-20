@@ -47,11 +47,15 @@ enum OnDeckZoom {
     /// The bar laid out last: the one on screen now (each iPhone tab's bar
     /// sits in the same place). A reader opened anywhere else closes into it.
     static var lastBar: CGRect?
+    /// The window's size when `lastBar` was laid out: after a rotation
+    /// under the reader the bar has moved, and the reader slides away as usual.
+    private static var lastBarWindow: CGSize = .zero
 
     /// Records where bar `source` is now.
     static func barMoved(_ source: String, to frame: CGRect) {
         barFrames[source] = frame
         lastBar = frame
+        lastBarWindow = windowSize
     }
 
     /// A picture of the tapped bar, taken as it opens: the card's first
@@ -173,7 +177,7 @@ enum OnDeckZoom {
 
     /// Whether a closing reader can shrink into a bar now: it sits right
     /// over the tabs and a bar has been laid out. Else the usual slide.
-    static var canCloseIntoBar: Bool { isOverTabs && lastBar != nil }
+    static var canCloseIntoBar: Bool { isOverTabs && lastBar != nil && lastBarWindow == windowSize }
 
     /// The topmost presented screen's view (the reader's cover).
     private static func topPresentedView() -> UIView? {
@@ -372,16 +376,19 @@ private struct OnDeckCard: View, Animatable {
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: Self.radius(progress, bar: bar), style: .continuous))
-        // Closing, the card thins out over the last stretch, so the real
-        // bar under it takes over.
-        .opacity(closing ? Double(Self.ramp(clamped, from: 0, to: 0.2)) : 1)
+        // Closing, the card thins out only as it reaches the bar's size, so
+        // the real bar under it takes over where the card lands (a fifth of
+        // the way out it was still three bars tall).
+        .opacity(closing ? Double(Self.ramp(clamped, from: 0, to: 0.04)) : 1)
         .shadow(color: .black.opacity(Double(0.25 * clamped)), radius: 6 + 18 * clamped, y: 3 + 9 * clamped)
         .offset(x: frame.minX, y: frame.minY)
     }
 
     /// The cover: one picture from the bar's thumbnail to the middle.
     private func cover(clamped: CGFloat, pictureOpacity: CGFloat) -> some View {
-        let frame = Self.mix(OnDeckZoom.thumbnailFrame(in: bar), OnDeckZoom.bigCoverFrame(in: window), progress)
+        // In the middle of the card's full frame: after a swipe, where the
+        // finger left the reader, so the cover starts inside the card.
+        let frame = Self.mix(OnDeckZoom.thumbnailFrame(in: bar), OnDeckZoom.bigCoverFrame(in: top), progress)
         let radius = OnDeckMetrics.coverRadius + (Radius.poster - OnDeckMetrics.coverRadius) * clamped
         return PosterImage(url: entry.coverURL, server: model.client(for: entry.series), title: "",
                            blurred: model.onDeckCoverIsBlurred(entry))
