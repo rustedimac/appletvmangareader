@@ -14,13 +14,20 @@ final class StatsSettingsUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    /// Scrolls Settings until `id` is on screen.
+    /// Scrolls the page until `id` is on screen: down first, then back up
+    /// for a control above where the page is (Hide Titles sits above Most
+    /// Read since More Stats moved the main page round).
     @discardableResult
     private func show(_ id: String) -> XCUIElement {
         let row = element(id)
         var swipes = 0
         while !(row.exists && row.isHittable), swipes < 12 {
             app.swipeUp()
+            swipes += 1
+        }
+        swipes = 0
+        while !(row.exists && row.isHittable), swipes < 12 {
+            app.swipeDown()
             swipes += 1
         }
         XCTAssertTrue(row.exists && row.isHittable, "No \(id) on screen:\n\(app.debugDescription)")
