@@ -378,15 +378,24 @@ final class BookWebSection: NSObject, BookPages {
     let end = document.getElementById('ato-strip-end');
     if (end) end.remove();
     const step = vertical ? height : width;
-    // Where the content really ends along the strip. The strip itself
-    // (scrollWidth) runs a margin past the last column, and a last
-    // paragraph's bottom margin can spill into an empty column.
+    // Where the content really ends along the strip: the last visible
+    // letter or picture. The strip itself (scrollWidth) runs a margin past
+    // the last column, and a last paragraph's margin or the white space
+    // after it can spill into an empty column.
     let total = step;
+    const reach = (r) => {
+        if (r.width || r.height) total = Math.max(total, atoAlong(r) + (vertical ? r.height : r.width));
+    };
     if (body) {
+        const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
         const range = document.createRange();
-        range.selectNodeContents(body);
-        for (const r of range.getClientRects()) {
-            if (r.width || r.height) total = Math.max(total, atoAlong(r) + (vertical ? r.height : r.width));
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!/\\S/.test(node.nodeValue)) continue;
+            range.selectNodeContents(node);
+            for (const r of range.getClientRects()) reach(r);
+        }
+        for (const el of body.querySelectorAll('img, svg, video, audio, image, canvas, object, math, table, hr')) {
+            reach(el.getBoundingClientRect());
         }
     }
     // Whole screens to scroll through, so the last page isn't pulled back
