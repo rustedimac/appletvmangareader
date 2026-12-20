@@ -507,6 +507,27 @@ How it works: [LOOKUP.md](LOOKUP.md). Tests use a small fixture dictionary
 6. Fill in the record (section 5). For each fail: ID, severity, what you
    saw, how to reproduce. File S1/S2 as issues or backlog items.
 
+### Checklist tours
+
+Walks through the maintainer's checklist items (kept with the project's
+files, not here) that stop at each step for a screenshot and the element
+tree, in Light and Dark and, on an iPad, upright and turned. A Claude run
+on the Mac looks at them afterwards against the item's pass text. They are
+not checks of their own and never run in CI: each is skipped unless
+`TEST_RUNNER_CHECKLIST_TOURS=1` is set.
+
+```
+tools/checklist_run.py [--devices "iPhone,iPad Pro 13,iPad mini"] [TourClass ...]
+```
+
+builds once through the Mac's build queue, runs every
+`App/UITests-iOS/Tour*UITests.swift` (or the classes named) on each
+device's own "checklist <device>" simulator through the simulator queue,
+and writes the result bundles, the sorted pictures and `results.json`
+under `~/Developer/Agentic/_threads/checklist/runs/`. A tour subclasses
+`ChecklistTour` and calls `eachLook` and `checkpoint`. Tours so far:
+`TourCoverTagsUITests`.
+
 ## 5. Recording a run
 
 Keep run records out of the repository: they name home servers and real
