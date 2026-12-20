@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SeriesLookUITests/testWriterAndArtistLine SeriesPageControlsUITests/testDescriptionOpensUnderItsArrow SeriesPageControlsUITests/testSidewaysDescriptionAndSortArrow
+Commit: e8bc94a70c8ea327d9f7e19ca527b4eeb7270ddf
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50607477414
+Tests passed: yes
