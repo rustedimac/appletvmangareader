@@ -78,7 +78,6 @@ struct CollectionView: View {
     var body: some View {
         NavigationStack(path: $path) {
             pages
-            .groupedPageBackground(Self.isGrouped(section))
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        showsActions: model.downloads?.canDownload == true || offersCameraLookUp) {
@@ -152,11 +151,6 @@ struct CollectionView: View {
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
     }
 
-    /// Sections whose rows sit on the grouped background, like Settings.
-    private static func isGrouped(_ section: CollectionSection) -> Bool {
-        [.lists, .bookmarks, .wordList, .history].contains(section)
-    }
-
     #if os(tvOS)
     private var pages: some View {
         ScrollView(.vertical) {
@@ -207,7 +201,6 @@ struct CollectionView: View {
                         // and lines up with the title.
                         .safeAreaPadding(.leading, sideInsets.leading)
                         .safeAreaPadding(.trailing, sideInsets.trailing)
-                        .groupedPageBackground(Self.isGrouped(s))
                         .containerRelativeFrame(.horizontal)
                         .id(s)
                     }

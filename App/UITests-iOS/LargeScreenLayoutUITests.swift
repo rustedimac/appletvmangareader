@@ -465,7 +465,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
     /// mini in landscape.
     private var isLargeCanvas: Bool { app.windows.firstMatch.frame.width >= 1000 }
 
-    /// On a large canvas the series page's chapter card keeps to the 700 pt
+    /// On a large canvas the series page's chapter rows keep to the 700 pt
     /// form column on the content margin, like Settings' forms (rows were
     /// 888 pt on a 13-inch iPad).
     func testSeriesChaptersKeepToTheFormColumnOnALargeCanvas() {
@@ -475,12 +475,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(slow: 10), "No chapter rows:\n\(app.debugDescription)")
         let frame: CGRect = row.frame
         let cover: CGRect = app.descendants(matching: .any)["series.cover"].firstMatch.frame
-        // The row text starts the card's inset (16 pt) inside its edge; the
-        // card's edge is the cover's, the content margin.
-        let cardLeading: CGFloat = frame.minX - 16
-        XCTAssertEqual(cardLeading, cover.minX, accuracy: 1, "The chapter card isn't on the content margin: \(frame), cover \(cover)")
+        // The rows sit on the content margin, the cover's edge.
+        XCTAssertEqual(frame.minX, cover.minX, accuracy: 1, "The chapter rows aren't on the content margin: \(frame), cover \(cover)")
         if isLargeCanvas {
-            XCTAssertLessThanOrEqual(frame.maxX + 16 - cardLeading, 701, "The chapter card is wider than the form column: \(frame)")
+            XCTAssertLessThanOrEqual(frame.maxX - frame.minX, 701, "The chapter rows are wider than the form column: \(frame)")
         }
     }
 
