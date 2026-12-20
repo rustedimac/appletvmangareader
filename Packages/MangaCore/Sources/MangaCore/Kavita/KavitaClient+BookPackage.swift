@@ -13,7 +13,19 @@ import FoundationNetworking
 extension KavitaClient {
     /// The book's fixed pages and the way they turn; nil when it has no
     /// fixed pages or its file can't be read this way.
+    /// Read once per book while the app runs: opening a book asks for its
+    /// manifest more than once. Apple TV doesn't show fixed pages.
     func fixedLayout(of chapter: Chapter) async -> KavitaFixedLayout? {
+        #if os(tvOS)
+        return nil
+        #else
+        return await KavitaFixedLayoutCache.shared.value("\(config.baseURL.absoluteString)#\(chapter.id)") {
+            await self.readFixedLayout(of: chapter)
+        }
+        #endif
+    }
+
+    private func readFixedLayout(of chapter: Chapter) async -> KavitaFixedLayout? {
         try? await withAuth { client in
             var request = try pdfDownloadRequest(chapter, client: client)
             request.setValue("*/*", forHTTPHeaderField: "Accept")
@@ -87,4 +99,17 @@ struct KavitaFixedLayout: Equatable {
     /// One per spine item, as Kavita counts its pages.
     var pages: [BookFixedLayout.Page?]
     var progression: ReadingDirection?
+}
+
+/// One read per book, shared by everyone who asks while it runs.
+private actor KavitaFixedLayoutCache {
+    static let shared = KavitaFixedLayoutCache()
+    private var reads: [String: Task<KavitaFixedLayout?, Never>] = [:]
+
+    func value(_ key: String, read: @escaping @Sendable () async -> KavitaFixedLayout?) async -> KavitaFixedLayout? {
+        if let running = reads[key] { return await running.value }
+        let task = Task { await read() }
+        reads[key] = task
+        return await task.value
+    }
 }
