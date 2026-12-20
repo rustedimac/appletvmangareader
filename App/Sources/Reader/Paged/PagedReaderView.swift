@@ -1260,7 +1260,10 @@ struct PagedReaderView: View {
     private func settleKoma(dx: Double, dy: Double, velocity: Double) -> Bool {
         let regions = currentKomaRegions
         guard !regions.isEmpty else { return false }
-        if abs(dx) > abs(dy), let side = PageSwipe.release(offset: 0, dx: dx, velocity: velocity, width: Double(container.width)) {
+        // Settled on a pair, a swipe's length steps; moved off it by hand
+        // (free zoom), only a flick does, so a slow drag still pans.
+        if abs(dx) > abs(dy), let side = PageSwipe.release(offset: komaIndex == nil ? 0 : dx, dx: dx, velocity: velocity,
+                                                           width: Double(container.width)) {
             if !stepKoma(side) { turn(side) }
             return true
         }
