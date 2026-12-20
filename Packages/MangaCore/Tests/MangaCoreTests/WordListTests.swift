@@ -141,16 +141,19 @@ final class WordListTests: XCTestCase {
         var source = WordList()
         source.save(nayamu(), at: seen(series("1"), page: 3, at: 10))
         source.save(.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20)), at: seen(series("1"), page: 4, at: 20))
+        let mine = source.addPlaylist("Chapter 1", now: Date(timeIntervalSince1970: 30))
+        source.setEntry(nayamu().id, in: mine, true, now: Date(timeIntervalSince1970: 30))
         let data = MangaBackup.export(state: SyncFixtures.populated(), wordLists: [p: source])
         let lists = MangaBackup.wordLists(in: try MangaBackup.parse(data))
-        XCTAssertEqual(lists[p]?.count, 2)
-        XCTAssertEqual(Set(lists[p] ?? []), Set(source.entries))
+        XCTAssertEqual(lists[p]?.entries.count, 2)
+        XCTAssertEqual(Set(lists[p]?.entries ?? []), Set(source.entries))
+        XCTAssertEqual(lists[p]?.playlists, source.playlists)
 
         var local = WordList()
         local.save(nayamu(30, meanings: ["newer here"]), at: seen(series("2"), page: 1, at: 30))
-        XCTAssertEqual(local.merge(lists[p] ?? []), 1, "only the phrase is new; the word changed later here")
+        XCTAssertEqual(local.merge(lists[p]?.entries ?? []), 1, "only the phrase is new; the word changed later here")
         XCTAssertEqual(local.entry(nayamu().id)?.meanings, ["newer here"])
-        XCTAssertEqual(local.merge(lists[p] ?? []), 0)
+        XCTAssertEqual(local.merge(lists[p]?.entries ?? []), 0)
         var noted = try XCTUnwrap(local.entry(nayamu().id))
         noted.note = "from the other device"
         XCTAssertEqual(local.merge([noted]), 1, "a note from the same save comes across")
@@ -182,6 +185,26 @@ final class WordListTests: XCTestCase {
 
     /// Crops: a save without one keeps the entry's, ones no entry names are pruned, and
     /// deleting the profile deletes them.
+    func testPlaylistsKeepTheirOwnOrder() {
+        var list = WordList()
+        let a = nayamu(), b = WordListEntry.phrase(text: "何悩んでるん"), c = WordListEntry.phrase(text: "そうなん")
+        for e in [a, b, c] { list.save(e, at: nil) }
+        let id = list.addPlaylist("  Hard ones ")
+        XCTAssertEqual(list.playlist(id)?.name, "Hard ones")
+        for e in [c, a, b] { list.setEntry(e.id, in: id, true) }
+        XCTAssertEqual(list.entries(in: id).map(\.id), [c.id, a.id, b.id], "the order they were added, not newest")
+        list.move(b.id, in: id, by: -1)
+        XCTAssertEqual(list.entries(in: id).map(\.id), [c.id, b.id, a.id])
+        list.remove(c.id)
+        XCTAssertEqual(list.entries(in: id).map(\.id), [b.id, a.id], "a removed entry is skipped")
+        list.move(b.id, in: id, by: -1)
+        XCTAssertEqual(list.entries(in: id).first?.id, b.id, "already first among the shown ones")
+        list.setEntry(a.id, in: id, false)
+        XCTAssertEqual(list.entries(in: id).map(\.id), [b.id])
+        list.removePlaylist(id)
+        XCTAssertNil(list.playlists)
+    }
+
     func testExportTableAndAnkiLink() throws {
         var list = WordList()
         var word = nayamu(meanings: ["to worry", "to be troubled"])

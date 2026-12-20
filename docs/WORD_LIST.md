@@ -85,6 +85,21 @@ iPhone and iPad (Look Up isn't on Apple TV).
   stay in the file and come back when it unlocks. Statuses and tags go
   into backups with the entry; tag renames stay on the device.
 
+## Playlists
+
+- Hand-made groups in the person's own order (`WordPlaylist`, stored on
+  the list as `playlists`), gate `studyPlaylists`. A chip row under the
+  kind chips lists them with **New Playlist** at the end; a tap opens one
+  (a second tap closes it), a long press renames or deletes it (Undo).
+- A word's ⋯ menu has **Add to Playlist**: each playlist with a check
+  when the word is in it (a tap adds it at the end or takes it out, with
+  Undo), and New Playlist, which makes one with that word in it.
+- An open playlist shows its entries in its order; kind chips, search and
+  tags still narrow it, Sort is hidden, and the ⋯ menu adds **Move Up**
+  and **Move Down**. Export shares it in that order. A removed word stays
+  in the playlist's ids and comes back with Undo; it isn't shown.
+- Locked: the chips and menu items hide; saved playlists stay.
+
 ## Export
 
 - **Export** sits at the end of the Sort row (free, no gate) and shares
@@ -146,9 +161,10 @@ memory unless they pass `-wordListPersist`.
 
 The JSON backup (Settings > iCloud Sync and Backup > Back Up and Restore,
 docs/ICLOUD.md) holds every profile's list as `wordListEntry` records, one
-per entry, keyed `<profile>/<entry id>`. Restoring merges: an entry not here
-is added, one saved in both keeps the copy changed last
-(`WordList.merge`), and nothing is removed. When the restore matches a
+per entry, keyed `<profile>/<entry id>`, and its playlists as
+`wordPlaylist` records (`<profile>/<playlist id>`). Restoring merges: an
+entry or playlist not here is added, one saved in both keeps the copy
+changed last (`WordList.merge`, `mergePlaylists`), and nothing is removed. When the restore matches a
 profile or server here to the backup's, the list and its pages follow it.
 A guest's restore leaves lists alone. iCloud sync doesn't carry the Word
 List.

@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// saved from Look Up, newest first. All / Words / Phrases chips and a
 /// search box narrow it; a row opens its dictionary card in Look Up
 /// (`WordLookupSheet`), and its ⋯ menu offers Open Page, Speak, Copy, Add
-/// Note, Send to Anki, Go to Series and Remove; Export shares what it shows
+/// Note, Add to Playlist, Send to Anki, Go to Series and Remove; Export shares what it shows
 /// as CSV or TSV.
 /// Lives inside `CollectionView`'s scroll view and navigation stack.
 struct WordListSection: View {
@@ -25,6 +25,10 @@ struct WordListSection: View {
     @State private var tagging: WordListEntry?
     @State private var renaming: WordTag?
     @State private var newName = ""
+    /// The open playlist (gate studyPlaylists); nil is the whole list.
+    @State private var playlist: UUID?
+    @State private var naming: PlaylistNaming?
+    @State private var playlistName = ""
     @State private var query = ""
     @State private var reader: ReaderRoute?
     @State private var opening: String?
@@ -52,6 +56,7 @@ struct WordListSection: View {
                     BookmarkSearchField(query: $query, identifier: "wordList.search",
                                         prompt: "Search words, meanings and series")
                     kindChips
+                    if makesPlaylists, !showsRecent, !words.list.isEmpty { playlistChips }
                     if !showsRecent, !words.list.isEmpty { organizeBar(shown) }
                     if showsRecent, !words.recent.isEmpty { recentHeader }
                     if let errorMessage {
@@ -97,6 +102,13 @@ struct WordListSection: View {
             WordTagEditor(id: entry.id, words: words)
                 .outsideTabMenu()
         }
+        .alert(naming?.id == nil ? "New Playlist" : "Rename Playlist",
+               isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
+            TextField("Name", text: $playlistName) // design-ok: a system alert field
+                .accessibilityIdentifier("wordList.playlist.nameField")
+            Button(naming?.id == nil ? "Create" : "Rename") { namePlaylist() }
+            Button("Cancel", role: .cancel) {}
+        }
         .alert("Rename Tag", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newName) // design-ok: a system alert field
                 .accessibilityIdentifier("wordList.tag.renameField")
@@ -122,6 +134,12 @@ struct WordListSection: View {
     }
 
     private var organizes: Bool { featureAccess.isUnlocked(.studyOrganize) }
+    private var makesPlaylists: Bool { featureAccess.isUnlocked(.studyPlaylists) }
+    /// The open playlist, while it exists and the gate is open.
+    private var openPlaylist: UUID? {
+        guard makesPlaylists, let playlist, words.list.playlist(playlist) != nil else { return nil }
+        return playlist
+    }
 
     /// The rows: the list or Recent, searched, then (when organizing is
     /// open) narrowed to the picked tags and sorted.
@@ -131,16 +149,22 @@ struct WordListSection: View {
             guard organizes, notSavedOnly else { return found }
             return found.filter { !words.list.contains($0.id) }.sorted { $0.timesSeen > $1.timesSeen }
         }
-        let found = words.list.filtered(kind, query: query)
+        var found = words.list.filtered(kind, query: query)
+        if let open = openPlaylist {
+            let kept = Set(found.map(\.id))
+            found = words.list.entries(in: open).filter { kept.contains($0.id) }
+        }
         guard organizes else { return found }
-        return words.list.organized(found, tags: selectedTags, sort: sort, lookups: words.lookups)
+        // A playlist keeps its own order.
+        return words.list.organized(found, tags: selectedTags, sort: openPlaylist == nil ? sort : .newest,
+                                    lookups: words.lookups)
     }
 
     /// Sort, then the tags to narrow by (all picked ones must match).
     private func organizeBar(_ shown: [WordListEntry]) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
             HStack {
-                if organizes { sortMenu }
+                if organizes, openPlaylist == nil { sortMenu }
                 Spacer(minLength: Space.s)
                 exportMenu(shown)
             }
@@ -219,6 +243,7 @@ struct WordListSection: View {
             return LookupRecents.isOn ? "Words you look up while reading show here."
                 : "Keep Recently Looked Up is off (Settings > Default Reader Settings > Japanese Look Up)."
         }
+        if openPlaylist != nil { return "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }
         return kind == .phrase ? "No saved phrases yet." : "No saved words yet."
     }
 
@@ -241,6 +266,103 @@ struct WordListSection: View {
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("wordList.recent.clear")
+        }
+    }
+
+    // MARK: Playlists (gate studyPlaylists)
+
+    /// The person's playlists: a tap opens one (again closes it), a long
+    /// press renames or deletes it; New Playlist at the end.
+    private var playlistChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Space.s) {
+                ForEach(words.list.playlists ?? []) { list in
+                    let on = openPlaylist == list.id
+                    Button(list.name) { playlist = on ? nil : list.id }
+                        .chipStyle(selected: on)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .accessibilityIdentifier("wordList.playlist.\(list.name)")
+                        .contextMenu {
+                            Button {
+                                playlistName = list.name
+                                naming = PlaylistNaming(id: list.id)
+                            } label: {
+                                Label("Rename Playlist", panelImage: "pencil")
+                            }
+                            Button(role: .destructive) {
+                                let old = words.list
+                                words.change { $0.removePlaylist(list.id) }
+                                model.offerUndo("Deleted \u{201C}\(list.name)\u{201D}") { words.setList(old) }
+                            } label: {
+                                Label("Delete Playlist", panelImage: "trash")
+                            }
+                        }
+                }
+                Button {
+                    playlistName = ""
+                    naming = PlaylistNaming()
+                } label: {
+                    Label("New Playlist", panelImage: "plus")
+                }
+                .chipStyle()
+                .accessibilityIdentifier("wordList.playlist.new")
+            }
+        }
+        .accessibilityIdentifier("wordList.playlists")
+    }
+
+    /// Creates (and opens, or adds the row's word to) a playlist, or renames one.
+    private func namePlaylist() {
+        guard let naming else { return }
+        let name = String(playlistName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(TextLimit.layerName.max))
+        guard !name.isEmpty else { return }
+        if let id = naming.id {
+            let old = words.list
+            words.change { $0.renamePlaylist(id, to: name) }
+            model.offerUndo("Renamed \u{201C}\(name)\u{201D}") { words.setList(old) }
+            return
+        }
+        var made: UUID?
+        words.change { list in
+            let id = list.addPlaylist(name)
+            if let entry = naming.entry { list.setEntry(entry, in: id, true) }
+            made = id
+        }
+        if naming.entry == nil { playlist = made }
+    }
+
+    @ViewBuilder private func playlistItems(_ entry: WordListEntry) -> some View {
+        Menu {
+            ForEach(words.list.playlists ?? []) { list in
+                let isIn = list.entryIDs.contains(entry.id)
+                Button {
+                    let old = words.list
+                    words.change { $0.setEntry(entry.id, in: list.id, !isIn) }
+                    if isIn { model.offerUndo("Took \u{201C}\(entry.text)\u{201D} out of \(list.name)") { words.setList(old) } }
+                } label: {
+                    if isIn { Label(list.name, panelImage: "checkmark") } else { Text(list.name) }
+                }
+            }
+            Button {
+                playlistName = ""
+                naming = PlaylistNaming(entry: entry.id)
+            } label: {
+                Label("New Playlist", panelImage: "plus")
+            }
+        } label: {
+            Label("Add to Playlist", panelImage: "text.badge.plus")
+        }
+        if let open = openPlaylist {
+            Button {
+                words.change { $0.move(entry.id, in: open, by: -1) }
+            } label: {
+                Label("Move Up", panelImage: "arrow.up")
+            }
+            Button {
+                words.change { $0.move(entry.id, in: open, by: 1) }
+            } label: {
+                Label("Move Down", panelImage: "arrow.down")
+            }
         }
     }
 
@@ -348,6 +470,7 @@ struct WordListSection: View {
                 Label("Tags", panelImage: "tag")
             }
         }
+        if !recent, makesPlaylists { playlistItems(entry) }
         if !recent, featureAccess.isUnlocked(.studyAnki), let url = WordListExport.ankiURL(entry) {
             Button {
                 openURL(url) { sent in
@@ -575,4 +698,11 @@ struct WordListFile: Transferable, Sendable {
         try WordListExport.table(entries, format: format).write(to: url, atomically: true, encoding: .utf8)
         return SentTransferredFile(url)
     }
+}
+
+/// The playlist name alert: a new playlist (for a row's word, or opened
+/// when made from the chip row) or a rename.
+struct PlaylistNaming {
+    var id: UUID?
+    var entry: String?
 }

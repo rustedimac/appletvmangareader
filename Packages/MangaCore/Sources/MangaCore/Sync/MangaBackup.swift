@@ -50,6 +50,10 @@ public enum MangaBackup {
             list.entries.map { entry in
                 SyncRecord(key: SyncRecord.key(.wordListEntry, "\(profile.uuidString)/\(entry.id)"), kind: .wordListEntry,
                            payload: try? JSONEncoder().encode(entry), modifiedAt: entry.updatedAt, deviceID: deviceID)
+            } + (list.playlists ?? []).map { playlist in
+                SyncRecord(key: SyncRecord.key(.wordPlaylist, "\(profile.uuidString)/\(playlist.id.uuidString)"),
+                           kind: .wordPlaylist, payload: try? JSONEncoder().encode(playlist),
+                           modifiedAt: playlist.updatedAt, deviceID: deviceID)
             }
         }
         let records = (Array(SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now,
@@ -88,15 +92,22 @@ public enum MangaBackup {
         }
     }
 
-    /// The backup's Word Lists, by profile. Not part of `restorePatch`: the
-    /// lists live in their own files.
-    public static func wordLists(in backup: [SyncRecord]) -> [UUID: [WordListEntry]] {
-        var out: [UUID: [WordListEntry]] = [:]
-        for record in backup where record.kind == .wordListEntry {
-            guard let profile = UUID(uuidString: String(record.id.prefix { $0 != "/" })),
-                  let entry = record.payload.flatMap({ try? JSONDecoder().decode(WordListEntry.self, from: $0) })
+    /// The backup's Word Lists (entries and playlists), by profile. Not
+    /// part of `restorePatch`: the lists live in their own files.
+    public static func wordLists(in backup: [SyncRecord]) -> [UUID: WordList] {
+        var out: [UUID: WordList] = [:]
+        for record in backup where record.kind == .wordListEntry || record.kind == .wordPlaylist {
+            guard let profile = UUID(uuidString: String(record.id.prefix { $0 != "/" })), let payload = record.payload
             else { continue }
-            out[profile, default: []].append(entry)
+            var list = out[profile] ?? WordList()
+            if record.kind == .wordPlaylist {
+                guard let playlist = try? JSONDecoder().decode(WordPlaylist.self, from: payload) else { continue }
+                list.mergePlaylists([playlist])
+            } else {
+                guard let entry = try? JSONDecoder().decode(WordListEntry.self, from: payload) else { continue }
+                list.merge([entry])
+            }
+            out[profile] = list
         }
         return out
     }

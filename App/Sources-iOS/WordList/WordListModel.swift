@@ -93,6 +93,12 @@ final class WordListModel {
         persist()
     }
 
+    /// Playlist changes (gate studyPlaylists), saved at once.
+    func change(_ edit: (inout WordList) -> Void) {
+        edit(&list)
+        persist()
+    }
+
     /// Undo for a rename or a status change: the whole list as it was.
     func setList(_ old: WordList) {
         list = old
@@ -124,7 +130,7 @@ final class WordListModel {
     /// Merges a restored backup's lists into each profile's (after
     /// `applySync`, so `remap` has already renamed profiles and servers).
     /// Returns how many entries changed.
-    func restore(_ lists: [UUID: [WordListEntry]], remap: SyncRemap, model: AppModel) -> Int {
+    func restore(_ lists: [UUID: WordList], remap: SyncRemap, model: AppModel) -> Int {
         guard let store = Self.store(for: model, file: Self.fileStore, test: Self.testStore) else { return 0 }
         var changed = 0
         for profile in model.state.profiles.map(\.id) {
@@ -132,9 +138,14 @@ final class WordListModel {
             // A profile here renamed to the backup's: its list moves with it
             // (the old file goes only once the merged one is saved).
             let moved = remap.profiles.filter { $0.value == profile }.map(\.key)
-            for old in moved { list.merge(store.load(profile: old).entries) }
+            for old in moved {
+                let moving = store.load(profile: old)
+                list.merge(moving.entries)
+                list.mergePlaylists(moving.playlists ?? [])
+            }
             list.renameServers(remap.servers)
-            changed += list.merge(lists[profile] ?? [])
+            changed += list.merge(lists[profile]?.entries ?? [])
+            list.mergePlaylists(lists[profile]?.playlists ?? [])
             store.save(list, profile: profile)
             for old in moved { store.removeProfile(old) }
         }
