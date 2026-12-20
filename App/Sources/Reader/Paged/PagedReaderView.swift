@@ -1191,9 +1191,11 @@ struct PagedReaderView: View {
         let bigScreen = min(container.width, container.height) >= 700
         let regions = KomaZoom.regions(bigScreen ? KomaZoom.wholeStrips(views) : views,
                                        frame: frame, origin: canvas.contentOrigin)
-        // Nothing to zoom into (a row of panels as wide as the page): whole.
+        // Nothing to zoom into (a row of panels as wide as the page, or on a
+        // big screen a strip as tall as the page): whole, all panels showing.
         let zooms = regions.contains {
-            HalfPageZoom.viewport(for: $0, canvas: canvas.content, screen: screen, range: KomaZoom.zoomRange).zoom > 1.15
+            HalfPageZoom.viewport(for: $0, canvas: canvas.content, screen: screen, range: KomaZoom.zoomRange).zoom
+                > (bigScreen ? 1.4 : 1.15)
         }
         return zooms ? regions : []
     }
