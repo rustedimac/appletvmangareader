@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: StatsSettingsUITests/testRingsBarsAndWeekDotsInLightAndDark
+Commit: bb0b9405bbaf80b63101497c76b38dc2f64e2553
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50688163515
+Tests passed: yes
