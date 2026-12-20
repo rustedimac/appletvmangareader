@@ -691,7 +691,6 @@ struct StatsPageView: View {
                 .backScrollsToTop()
         }
         .screenMargins()
-        .groupedPageBackground()
         .browseBar(page.title, titled: true)
         .accessibilityIdentifier("stats.page.\(page.rawValue)")
     }
