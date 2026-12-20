@@ -342,11 +342,10 @@ private struct SeriesDetailContent: View {
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
         .listSectionSpacing(0)
-        // Cards at the page margin with their own corners; the clear rows'
-        // sections stay flat (no corners to clip their text). The margins
+        // Every section flat, its rows on the page margin (no card). The margins
         // are the List's whole side safe area (the screen's and the page
         // margin's): content margins replace it, and short of it the cells
-        // reach past their content and lose their corners (landscape, iPad).
+        // reach past their content (landscape, iPad).
         .contentMargins(.leading, sideInsets.leading, for: .scrollContent) // margin-ok: the page's own margin (MarginRule) for the cards
         .contentMargins(.trailing, sideInsets.trailing, for: .scrollContent) // margin-ok: as above
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
@@ -1123,7 +1122,7 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// The Chapters line, then the chapters: one card of rows, a card per
+    /// The Chapters line, then the chapters: one run of rows, a run per
     /// volume under its header (Group by Volume), or a grid of covers.
     @ViewBuilder
     private func chapterSections(_ detail: SeriesDetail, all: SeriesDetail) -> some View {
@@ -1142,7 +1141,7 @@ private struct SeriesDetailContent: View {
             Section {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     // Release sits at the header's trailing end, its text
-                    // on the card's row inset like the header's.
+                    // on the page margin like the header's.
                     HStack(alignment: .center, spacing: Space.m) {
                         RowCardHeader("Chapters")
                         Spacer(minLength: 0)
@@ -1164,7 +1163,7 @@ private struct SeriesDetailContent: View {
             }
             .modifier(NoListSectionSideMargins())
             if let sections = volumeSections(chapters) {
-                // Group by Volume: a card per volume under its header.
+                // Group by Volume: each volume's rows under its header.
                 ForEach(sections) { section in
                     Section {
                         VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
@@ -1191,6 +1190,10 @@ private struct SeriesDetailContent: View {
             Section {
                 ForEach(chapters) { chapter in
                     chapterRow(chapter, detail: detail, showsGroups: showsGroups)
+                        // Lines only between rows, not above the first
+                        // or below the last (the section's own).
+                        .listRowSeparator(.hidden, edges: chapter.id == chapters.first?.id ? .top : [])
+                        .listRowSeparator(.hidden, edges: chapter.id == chapters.last?.id ? .bottom : [])
                 }
             }
             .modifier(NoListSectionSideMargins())
@@ -1329,6 +1332,8 @@ private struct SeriesDetailContent: View {
             // Rows on the page, no card (John, 2026-12-20: like Apple Music).
             .listRowBackground(picked ? AppColor.selection : Color.clear)
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Size.icon + Space.m }
+            // To the page margin, like the other lists' lines.
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
             // Swipe right all the way: Mark as Read, or Mark as Unread on a
             // read chapter (John, 2026-12-13), like Mail's read swipe.
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -2126,7 +2131,7 @@ extension View {
     }
 }
 
-/// The page's cards reach the page margins, like the header above them.
+/// The page's sections reach the page margins, like the header above them.
 private struct NoListSectionSideMargins: ViewModifier {
     func body(content: Content) -> some View {
         content.listSectionMargins(.horizontal, 0)

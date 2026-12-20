@@ -410,8 +410,8 @@ extension View {
         environment(\.titleOnReadingColumn, true)
     }
 
-    /// A page of row cards on the grouped background (iPhone and iPad), like
-    /// Settings. Nothing on tvOS.
+    /// A page of cards (stat tiles) on the grouped background (iPhone and
+    /// iPad). Nothing on tvOS.
     @ViewBuilder func groupedPageBackground() -> some View {
         #if os(tvOS)
         self
