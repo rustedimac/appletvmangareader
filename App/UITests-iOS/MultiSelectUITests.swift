@@ -134,9 +134,16 @@ final class MultiSelectUITests: XCTestCase {
         startSelecting(first, menuItem: "chapter.menu.select")
         let two = app.buttons["chapter.7-2"], four = app.buttons["chapter.7-4"]
         XCTAssertTrue(four.waitForExistence(slow: 5), "No chapter 4")
+        // DIAG (temporary): where the rows are and where the slide starts.
+        print("DIAG window \(app.windows.firstMatch.frame) orientation \(XCUIDevice.shared.orientation.rawValue)")
+        for n in 1...5 { let b = app.buttons["chapter.7-\(n)"]; print("DIAG 7-\(n) \(b.frame) hittable \(b.isHittable) value \(String(describing: b.value))") }
+        print("DIAG start \(two.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).screenPoint)")
+        snapshot("diag-before-slide")
         two.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: four.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)),
                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        snapshot("diag-after-slide")
+        for n in 1...5 { let b = app.buttons["chapter.7-\(n)"]; print("DIAG after 7-\(n) value \(String(describing: b.value))") }
         for id in ["chapter.7-1", "chapter.7-2", "chapter.7-3", "chapter.7-4"] {
             expectValue(app.buttons[id], "Selected")
         }
