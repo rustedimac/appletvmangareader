@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: HomeLibraryLookUITests/testHomeAndLibraryPortrait
+Commit: 720d1b730f3c3cb2d5977e5ceaa858b713ef0375
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50669079632
+Tests passed: yes
