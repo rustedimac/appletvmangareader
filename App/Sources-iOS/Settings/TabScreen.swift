@@ -46,12 +46,22 @@ private struct UntitledTabRoot: ViewModifier {
     let title: String
     let scrolls: Bool
 
+    /// Rows that scroll under the status bar get a top margin and fade out
+    /// there; a fixed top row (Collection's) needs neither.
+    @ViewBuilder private func rows(_ content: Content) -> some View {
+        if scrolls {
+            content
+                .contentMargins(.top, TabScreenMetrics.rootTopMargin, for: .scrollContent)
+                .overlay(alignment: .top) { StatusBarFade() }
+        } else {
+            content
+        }
+    }
+
     func body(content: Content) -> some View {
-        content
+        rows(content)
             .navigationTitle(title)
             .toolbar(.hidden, for: .navigationBar)
-            .contentMargins(.top, scrolls ? TabScreenMetrics.rootTopMargin : nil, for: .scrollContent)
-            .overlay(alignment: .top) { if scrolls { StatusBarFade() } }
             // The screen's heading: nothing visible says "Settings", so
             // VoiceOver gets it here, first in reading order.
             .overlay(alignment: .topLeading) {

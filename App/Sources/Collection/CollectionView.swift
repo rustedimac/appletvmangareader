@@ -259,7 +259,7 @@ struct CollectionView: View {
         if usesIPadTabMenu {
             // The column's sides by hand: the margin rule would also add
             // the page-end room under the row.
-            let side = Layout.iPadColumnInset(available: topRowWidth)
+            let side = Layout.iPadColumnInset(available: topRowWidth > 0 ? topRowWidth : Layout.windowWidth)
             segments
                 .padding(.leading, side)
                 .padding(.trailing, max(side, CollectionTopRow.circle + IPadTabMenuMetrics.edge + Space.s))
