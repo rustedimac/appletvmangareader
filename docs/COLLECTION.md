@@ -291,15 +291,6 @@ never saved, so guests leave no history or stats behind.
     (its time and date) in place of Busiest Month. Behind the
     `statsMonthlyRecap` gate, open in every build. UI tests see it only
     with `-monthlyRecap`, for the running month.
-  - Your Reading on the series page (`SeriesYourReading`,
-    `AppState.seriesReading`, `TimeLeft.seriesPagesLeft`): under the
-    synopsis, the series' time, pages and sittings from the reading log,
-    the first and latest day read, and "About 3 hr left at your pace" for
-    the pages left in chapters not marked read (the reader's own pace for
-    the series, else for its reading mode). No time left for EPUB and text
-    books, whose counts are sections. Nothing shows when the series has
-    no sittings, for a guest, or while Show Stats is off; a Blurred and
-    Locked series asks for the PIN before the page shows. Free, no gate.
   - Export Reading Log (iPhone and iPad, the same section;
     `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
     through the system's export sheet, one line per sitting, oldest

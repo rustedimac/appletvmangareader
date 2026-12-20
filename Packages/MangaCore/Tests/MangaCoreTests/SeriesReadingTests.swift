@@ -1,7 +1,7 @@
 import XCTest
 @testable import MangaCore
 
-/// The series page's Your Reading (TESTING_GUIDE FAV-25).
+/// One series' totals from the reading log, and the pages left in it.
 final class SeriesReadingTests: XCTestCase {
     private let server = UUID()
 
