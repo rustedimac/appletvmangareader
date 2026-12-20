@@ -166,7 +166,7 @@ struct IOSMainTabs: View {
                 .frame(width: bottom.padWidth)
                 // Where the reader's card grows out of and shrinks back into.
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-                    OnDeckZoom.barFrames[OnDeckZoom.padSource] = $0
+                    OnDeckZoom.barMoved(OnDeckZoom.padSource, to: $0)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
@@ -400,7 +400,7 @@ private struct TabScreen<Content: View>: View {
             .offset(x: dx)
             // Where the reader's card grows out of and shrinks back into.
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-                OnDeckZoom.barFrames[zoomSource] = $0
+                OnDeckZoom.barMoved(zoomSource, to: $0)
             }
             // Each tab draws its own bar: hidden for the moment before its
             // inset is measured, so a tab's first visit doesn't show it

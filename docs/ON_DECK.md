@@ -72,8 +72,12 @@ over, then the cover goes with no animation of its own.
   system's usual presentation.
 - A series that asks for the PIN opens as before (the PIN screen isn't the
   reader).
-- A reader opened elsewhere (Home, a series page) opens and closes as
-  before; the bar then comes up from the bottom.
+- A reader opened elsewhere (Home, a series page, a list, a link) opens
+  with the usual slide and closes into the bar the same way
+  (`OnDeckCloseHost`, John 2026-12-19), unless another cover is under it
+  (a series page opened from a link) or no bar has been laid out yet.
+- Closing, the card's ground turns from the page's colour into the bar's
+  frosted one as it shrinks, so no black (or white) card lands on the bar.
 - A close that doesn't leave the series On Deck (end of the last chapter,
   On Deck off) has no bar to go into: the reader closes as it would from
   anywhere else.

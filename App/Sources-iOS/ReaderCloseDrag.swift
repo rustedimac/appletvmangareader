@@ -74,7 +74,9 @@ final class ReaderCloseDrag {
     /// play on top).
     func finish(close: @escaping () -> Void) {
         guard !isLeaving, !zoomedHome else { return }
-        if zoomsOnClose?() == true {
+        // A reader over another cover, or before any bar was laid out,
+        // slides off as usual: the card would have nowhere to go.
+        if zoomsOnClose?() == true, OnDeckZoom.canCloseIntoBar {
             // Into the On Deck bar from here (John, 2026-12-09): the card
             // takes the reader from where the finger left it, as Music's
             // player shrinks into its mini player from mid-swipe.

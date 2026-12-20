@@ -289,6 +289,7 @@ struct DeepLinkView: View {
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
                    startPage: chapter.id == chapterID ? page : nil)
+            .closesIntoOnDeck(series.ref)
             // Like ReaderHost: the reader's bars follow the page.
             .readerKnowsAppLook()
     }
