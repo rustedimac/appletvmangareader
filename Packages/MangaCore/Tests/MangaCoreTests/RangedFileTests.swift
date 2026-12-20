@@ -122,8 +122,10 @@ final class RangeServer: HTTPTransport, @unchecked Sendable {
             lock.withLock { _requests += 1; _served += source.count }
             return (source, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
-        let parts = header.dropFirst(6).split(separator: "-").compactMap { Int($0) }
-        let start = parts[0], end = min(parts[1], source.count - 1)
+        let parts = header.dropFirst(6).split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
+        // "bytes=-N" is the last N bytes.
+        let start = parts[0] ?? max(0, source.count - parts[1]!)
+        let end = parts[0] == nil ? source.count - 1 : min(parts[1]!, source.count - 1)
         let body = source[start...end]
         lock.withLock { _requests += 1; _served += body.count }
         let headers = ["Content-Range": "bytes \(start)-\(end)/\(source.count)", "Accept-Ranges": "bytes"]

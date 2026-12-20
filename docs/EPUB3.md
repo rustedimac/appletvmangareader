@@ -41,7 +41,7 @@ Parts not listed are not handled.
 | Reflowable text: headings, paragraphs, lists, quotes, pre, rules, images, inline styles | Shown | `HTMLBookParser` |
 | Picture-only EPUBs open in the image readers | Shown | `EPUBPackage.imagePages` |
 | Page direction (`page-progression-direction`, older `primary-writing-mode`) | Shown for Japanese books | Book Direction Automatic turns right to left when a Japanese book declares it (`BookDirection`, `BookManifest.pageProgression`). Writing mode: read (`EPUBDetails.writingMode`); vertical books turn right to left (Book Writing) |
-| Fixed layout (`rendition:layout`, per-page overrides, `rendition:spread`, page sides, page size; older Apple and Kindle switches) | Shown (iPhone, iPad); read (Apple TV) | `BookFixedLayout`, `BookWebSection.fixed`. Each fixed page is one screen, drawn at its own size (`<meta name="viewport">` or the SVG `viewBox`) with the book's own styles and scaled to fit; a page that doesn't say its size fills the screen. In landscape (or always, for `spread-both`) two pages share the screen as a spread, paired from the first page by their sides and meeting in the middle; `page-spread-center` and `spread-none` pages stand alone. Spreads turn as one. A pinch, hold or double tap zooms the whole page (picture viewer). A declared right-to-left fixed-layout book turns right to left under Book Direction Automatic, in any language. The reader's text settings don't apply to fixed pages. Books whose every page is one picture still open in the image readers. Books read from the file (folders, OPDS, Komga, Calibre, downloads) only: Kavita streams pages without the package file, so its books read as reflowable |
+| Fixed layout (`rendition:layout`, per-page overrides, `rendition:spread`, page sides, page size; older Apple and Kindle switches) | Shown (iPhone, iPad); read (Apple TV) | `BookFixedLayout`, `BookWebSection.fixed`. Each fixed page is one screen, drawn at its own size (`<meta name="viewport">` or the SVG `viewBox`) with the book's own styles and scaled to fit; a page that doesn't say its size fills the screen. In landscape (or always, for `spread-both`) two pages share the screen as a spread, paired from the first page by their sides and meeting in the middle; `page-spread-center` and `spread-none` pages stand alone. Spreads turn as one. A pinch, hold or double tap zooms the whole page (picture viewer). A declared right-to-left fixed-layout book turns right to left under Book Direction Automatic, in any language. The reader's text settings don't apply to fixed pages. Books whose every page is one picture still open in the image readers. Kavita streams pages without the package file, so for its books the app reads the package itself from the book file (`api/Reader/pdf`, which sends any book file and answers range requests): the ZIP's directory, `container.xml`, the OPF and the first fixed page, a few small requests, never the whole book; every fixed page takes the first page's size unless the server's page count differs, when the book stays reflowable |
 | `rendition:orientation` | Read | `EPUBDetails.orientation` |
 | Pages outside the reading order (`linear="no"`) | Read | `EPUBDetails.readingOrder` |
 | Foreign spine items with a manifest fallback | Shown | `OPFDetails.readableID` |
@@ -71,9 +71,10 @@ Parts not listed are not handled.
   numbers still count every spine item (they match Kavita's page numbers);
   page turning should walk `readingOrder`, and links may open the rest.
 - **Kavita** serves EPUBs one page at a time as HTML, without the package
-  file, so the package-level "Read" rows (fixed layout, narration,
-  direction, landmarks, print pages) don't reach Kavita books; the parser
-  rows do.
+  file, so the package-level "Read" rows (narration, landmarks, print
+  pages) don't reach Kavita books; the parser rows do. Fixed layout and
+  page direction do: `KavitaClient+BookPackage.swift` reads them from the
+  book file through range requests.
 - Narration clips point at element ids; `BookSection.anchors[id]` gives
   the block and the UTF-16 range in its `plainText` (furigana readings are
   not counted). 170 of the 176 clips in the W3C books resolve; the other 6

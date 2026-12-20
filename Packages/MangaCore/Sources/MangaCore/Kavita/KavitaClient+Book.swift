@@ -6,12 +6,17 @@ import FoundationNetworking
 /// EPUB reading through Kavita's book API (`BookController`). Kavita
 /// serves an EPUB one spine item at a time as scoped HTML; the app parses
 /// that into blocks and lays it out itself, because tvOS has no WebKit.
+/// Fixed-layout pages are read from the book file's package document
+/// (`KavitaClient+BookPackage.swift`).
 /// PDFs don't come through here: the app downloads the file and draws
 /// its pages itself (`KavitaClient.pdfPages(for:)`), and they open in the
 /// image readers.
 extension KavitaClient: BookProviding, BookScrollSaving {
     public func bookManifest(for chapter: Chapter) async throws -> BookManifest {
-        try await withAuth { client in
+        // Fixed pages and their direction come from the book file itself
+        // (`fixedLayout(of:)`): Kavita's book API leaves them out.
+        async let fixed = chapter.format == .epub ? fixedLayout(of: chapter) : nil
+        var manifest = try await withAuth { client in
             let info: KavitaBookInfoDTO = try await client.get("api/Book/\(chapter.id)/book-info")
             // The table of contents is a nice extra; a book without one
             // still opens.
@@ -20,6 +25,13 @@ extension KavitaClient: BookProviding, BookScrollSaving {
             let count = max(info.pages ?? 0, chapter.pageCount)
             return BookManifest(title: title, sectionCount: count, toc: Self.tocEntries(items, sectionCount: count))
         }
+        // Kavita counts spine items as pages too; a different count would
+        // put pages on the wrong side, so the book stays reflowable.
+        if let fixed = await fixed, fixed.pages.count == manifest.sectionCount {
+            manifest.fixedPages = fixed.pages
+            manifest.pageProgression = fixed.progression
+        }
+        return manifest
     }
 
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
