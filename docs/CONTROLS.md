@@ -32,7 +32,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
-| Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
+| Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). The notice reads "Bookmarked page 3 · Press Up again to remove". A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
 | Click down / up, zoomed with Half Page | Next / previous half page, in reading order. Down on the last half turns the page and opens the next one on its first half; Up on the first half goes back to the previous page's last half |
 | Swipe while zoomed (or Fit Width / Fit Height) | The view moves the way your finger goes (swipe right to see more of the right side); it stops at the page's own edges, never showing the black bars beside it. With Natural Scrolling on, the page follows your finger instead |
@@ -49,7 +49,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Play/Pause | Start or stop auto-scroll |
 | Tap the touch surface | Show the page number and reading info; they stay up while you scroll until the next tap (or Menu) |
 | Swipe up / down | Scroll, with momentum. The strip trails the finger closely and evenly; the little roll of a finger lifting off is ignored, and only a real flick coasts. While auto-scrolling: faster / slower. |
-| Click up / down | Scroll a step; clicks in a row add up without the strip changing speed abruptly; hold to keep scrolling, and letting go eases to a stop. While auto-scrolling: faster / slower. |
+| Click up / down | Scroll a step; clicks in a row add up without the strip changing speed abruptly; hold to keep scrolling, and letting go eases to a stop. While auto-scrolling: faster / slower, for this reading only (the options save a speed). |
 | Click left / right | Previous / next page |
 | Click | Retry a page that didn't load |
 | Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
@@ -162,12 +162,14 @@ the options are open. With Reduce Motion it steps every half second.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
+| Click up | Bookmark the page, or remove its bookmark; a notice says "Bookmarked · Press Up again to remove". A swipe or a controller's d-pad never bookmarks |
 | Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
 | Hold Select (page with a picture) | Zoom the page's first picture: fitted to the screen (a small one at its own size). Click: 1.5x, 2x, back. Left / right: the page's other pictures. Swipe: pan when it's bigger than the screen. Menu: back to the book |
 | Menu (Back) | Close the zoomed picture or the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
-book (its Contents entries). On iPhone and iPad the bottom bar is the
+book (its Contents entries) and Y bookmarks the page. The options'
+Bookmarks tab lists the series' book bookmarks with their first words. On iPhone and iPad the bottom bar is the
 image readers' bar with Chapters in place of Pages, plus Images: Chapters
 slides up the Contents list with Previous and Next Chapter, Images the
 book's pictures (tap one to open its page). The slider moves through the
@@ -180,6 +182,20 @@ size and it goes back, let go bigger and it stays full screen. Holding a
 finger on a picture, or a double tap on it, opens it full screen too. In
 full screen: pinch, pan, double tap to zoom in or back; a tap, a swipe
 down or Esc puts it back in the page (BOOKS-AND-PDF.md, "Picture zoom").
+
+**Slide for Brightness** (iPhone and iPad, off by default). With it on in the
+book's options (the page reader's setting: per series, default in Default
+Reader Settings), sliding up or down on the left or right quarter of the page
+sets the screen's brightness, with the level pill, as in the page reader; it
+never turns the page or closes the book. In the middle half a swipe down still
+closes, and sideways swipes, taps, a hold on text and pictures work as before.
+
+**VoiceOver** (iPhone and iPad). Swipe through the page's paragraphs,
+headings, links and pictures; the rotor's Headings, Links and Images
+jump between them. A three-finger swipe turns the page and says where you
+are; Read All turns the pages itself. A double tap on text shows or hides
+the bars. The two-finger double tap starts or pauses Read Aloud
+(BOOKS-AND-PDF.md, "VoiceOver").
 
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on

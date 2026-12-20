@@ -1,0 +1,61 @@
+import XCTest
+@testable import MangaCore
+
+final class WordListOrganizeTests: XCTestCase {
+    let server = UUID()
+
+    func seen(_ series: String, page: Int = 1) -> WordAppearance {
+        WordAppearance(series: SeriesSummary(ref: SeriesRef(serverID: server, seriesID: series), title: "Sample Series \(series)", coverURL: nil),
+                       chapterID: "c1", chapterTitle: "Chapter 1", page: page, sentence: "悩むんよね？",
+                       date: Date(timeIntervalSince1970: 10))
+    }
+
+    func nayamu() -> WordListEntry {
+        .word(entryID: 1_589_480, text: "悩む", reading: "なやむ", meanings: ["to be worried"], meaningLanguage: "eng",
+              partsOfSpeech: ["godan verb", "intransitive"], jlpt: 3, isCommon: true, now: Date(timeIntervalSince1970: 10))
+    }
+
+    func testAutomaticTagsCanBeRemovedRenamedAndAddedTo() {
+        var list = WordList()
+        list.save(nayamu(), at: seen("1"))
+        let id = nayamu().id
+        XCTAssertEqual(list.tags(of: list.entry(id)!).map(\.name), ["Sample Series 1", "N3", "Verb", "New"])
+        XCTAssertEqual(list.tags(of: list.entry(id)!, lookups: WordLookups(count: 3)).last?.name, WordList.keepsComingUp)
+
+        list.setTag("N3", on: false, automatic: true, for: id)
+        list.setTag("Chapter 3 review", on: true, automatic: false, for: id)
+        list.setStatus(.known, for: id)
+        list.renameTag(WordTag(key: "Verb", name: "Verb", isAutomatic: true), to: "動詞")
+        let tags = list.tags(of: list.entry(id)!)
+        XCTAssertEqual(tags.map(\.name), ["Sample Series 1", "動詞", "Known", "Chapter 3 review"])
+        XCTAssertEqual(tags.map(\.isAutomatic), [true, true, true, false])
+
+        list.lookedUpAgain(id)
+        XCTAssertEqual(list.entry(id)?.status, .learning, "looked up again after Known")
+        XCTAssertEqual(list.organized(list.entries, tags: ["Verb", "Chapter 3 review"], sort: .newest, lookups: { _ in WordLookups() }).count, 1)
+        XCTAssertEqual(list.organized(list.entries, tags: ["N3"], sort: .newest, lookups: { _ in WordLookups() }).count, 0)
+    }
+
+    func testSorts() {
+        var list = WordList()
+        list.save(nayamu(), at: seen("1"))
+        list.save(.word(entryID: 1, text: "魚", reading: "さかな", meanings: ["fish"], meaningLanguage: "eng",
+                        now: Date(timeIntervalSince1970: 20)), at: seen("1"))
+        list.save(.word(entryID: 1, text: "魚", reading: "さかな", meanings: ["fish"], meaningLanguage: "eng"), at: seen("2"))
+        let fish = list.entries.first { $0.text == "魚" }!.id
+        XCTAssertEqual(list.organized(list.entries, tags: [], sort: .kana, lookups: { _ in WordLookups() }).map(\.text), ["魚", "悩む"])
+        XCTAssertEqual(list.organized(list.entries, tags: [], sort: .common, lookups: { _ in WordLookups() }).first?.id, fish)
+        let counts = [nayamu().id: WordLookups(count: 5, last: Date(timeIntervalSinceNow: -30 * 86_400)),
+                      fish: WordLookups(count: 6, last: Date())]
+        XCTAssertEqual(list.organized(list.entries, tags: [], sort: .mostLookedUp, lookups: { counts[$0.id] ?? WordLookups() }).first?.id, fish)
+        XCTAssertEqual(list.organized(list.entries, tags: [], sort: .fading, lookups: { counts[$0.id] ?? WordLookups() }).first?.id, nayamu().id)
+    }
+
+    func testWordTypes() {
+        XCTAssertEqual(WordList.wordType(["adverbial noun"]), "Noun")
+        XCTAssertEqual(WordList.wordType(["な-adjective", "noun"]), "Adjective")
+        XCTAssertEqual(WordList.wordType(["と-adverb"]), "Adverb")
+        XCTAssertEqual(WordList.wordType(["する verb", "noun"]), "Verb")
+        XCTAssertNil(WordList.wordType(["particle"]))
+    }
+}

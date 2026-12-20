@@ -14,8 +14,8 @@ struct LibraryView: View {
             Group {
                 if model.servers.isEmpty {
                     BrowseMessage(title: "No servers yet",
-                                  message: "Add a Kavita or Suwayomi server in Settings to browse its library.",
-                                  systemImage: "server.rack")
+                                  message: "Add a Kavita, Komga, Suwayomi or OPDS server to browse its library.",
+                                  systemImage: "server.rack", offersAddServer: true)
                         .screenMargins()
                         .modifier(LibraryRootBar())
                 } else if model.servers.count == 1, let server = model.servers.first {
@@ -92,7 +92,6 @@ private struct ServerListView: View {
             .backScrollsToTop()
         }
         .readableScrollColumn()
-        .groupedPageBackground()
     }
 
     private func row(_ server: ServerConfig) -> some View {
@@ -478,6 +477,11 @@ struct ServerLibraryView: View {
                         CategoryGridView(server: server, category: selected, options: options, filter: filter,
                                          display: model.libraryDisplay(server, selected), seed: seed,
                                          jump: jump, indexLetters: $indexLetters, proxy: proxy)
+                            #if os(iOS)
+                            // List rows reach the margin, where the A–Z
+                            // letters sit: the trailing counts keep clear.
+                            .padding(.trailing, showsList && showsJumpBar ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                            #endif
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.
                             // Apple TV: Back from anywhere in the grid goes to
@@ -559,7 +563,7 @@ struct ServerLibraryView: View {
     private var serverHeading: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(server.name)
-                .font(.title3.bold())
+                .font(AppFont.ui(.title3, weight: .bold))
                 .fullTextWraps(1)
             ServerStatsLine(server: server)
         }
@@ -580,7 +584,7 @@ struct ServerLibraryView: View {
             let isRandom = options.sort == .random
             HStack(spacing: Space.l) {
                 Text(focusedOption.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .accessibilityIdentifier("library.optionName")
@@ -633,7 +637,7 @@ struct ServerLibraryView: View {
     /// the symbol's own proportions (Collections' symbol is taller).
     private func optionIcon(_ systemName: String) -> some View {
         Image(panelName: systemName)
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
     }
 

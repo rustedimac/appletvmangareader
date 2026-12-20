@@ -236,7 +236,7 @@ private struct SeriesDetailContent: View {
             if chapterSelection.isActive {
                 ToolbarItem(placement: .principal) {
                     Text(chapterSelection.title)
-                        .font(.headline)
+                        .font(AppFont.ui(.headline))
                         .accessibilityIdentifier("select.title")
                 }
             }
@@ -315,7 +315,7 @@ private struct SeriesDetailContent: View {
     /// iPhone and iPad: a List, so chapter rows get the system's own swipe
     /// actions (a full swipe marks a chapter read or unread, John
     /// 2026-12-13). The header, bookmarks and Chapters line are clear rows;
-    /// each card of chapters is an inset-grouped section.
+    /// the chapter rows sit on the page with the list's separators (no card).
     private var page: some View {
         List {
             Section { header.plainListRow() }
@@ -325,7 +325,7 @@ private struct SeriesDetailContent: View {
                     Section {
                         SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
                                                focus: $focus, focusKey: { bookmarkField($0) },
-                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1) }
+                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
                             .padding(.top, Space.l)
                             // Room for the header's 44 pt target, which
                             // reaches past the row when it's collapsed (the
@@ -359,11 +359,10 @@ private struct SeriesDetailContent: View {
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
         .listSectionSpacing(0)
-        // Cards at the page margin with their own corners; the clear rows'
-        // sections stay flat (no corners to clip their text). The margins
+        // Every section flat, its rows on the page margin (no card). The margins
         // are the List's whole side safe area (the screen's and the page
         // margin's): content margins replace it, and short of it the cells
-        // reach past their content and lose their corners (landscape, iPad).
+        // reach past their content (landscape, iPad).
         .contentMargins(.leading, sideInsets.leading, for: .scrollContent) // margin-ok: the page's own margin (MarginRule) for the cards
         .contentMargins(.trailing, sideInsets.trailing, for: .scrollContent) // margin-ok: as above
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
@@ -418,7 +417,7 @@ private struct SeriesDetailContent: View {
                     VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                         SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
                                                focus: $focus, focusKey: { bookmarkField($0) },
-                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1) }
+                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
                         chapterList(shown(detail), all: detail)
                     }
                     #if os(tvOS)
@@ -520,6 +519,7 @@ private struct SeriesDetailContent: View {
                     }
                     .frame(minHeight: coverWidth * 1.5, alignment: .top)
                     synopsisBlock
+                    SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
                 }
                 .frame(maxWidth: Size.readableText, alignment: .leading)
             }
@@ -537,6 +537,7 @@ private struct SeriesDetailContent: View {
                 }
                 actions
                 synopsisBlock
+                SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
             }
         } else {
             HStack(alignment: .top, spacing: Space.xl) {
@@ -546,6 +547,7 @@ private struct SeriesDetailContent: View {
                     tagLine
                     actions.padding(.vertical, Space.xs)
                     synopsisBlock
+                    SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
                 }
                 // Lines stay readable on a wide iPad.
                 .frame(maxWidth: Size.readableText, alignment: .leading)
@@ -639,7 +641,7 @@ private struct SeriesDetailContent: View {
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
                 .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
                 .overlay(alignment: .topLeading) {
-                    lookupAnchor(.author, tap: metaTap, lineHeight: Self.lineHeight(.body))
+                    lookupAnchor(.author, tap: metaTap, lineHeight: AppFont.uiFont(.body).lineHeight)
                 }
                 .accessibilityIdentifier("series.meta")
         }
@@ -694,6 +696,7 @@ private struct SeriesDetailContent: View {
     private var aboutBlock: some View {
         lookupChips
         synopsisBlock
+        SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
     }
     #endif
 
@@ -776,13 +779,6 @@ private struct SeriesDetailContent: View {
             .padding(.top, line * lineHeight)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-
-    /// One line of `style` at the current text size.
-    private static func lineHeight(_ style: UIFont.TextStyle, bold: Bool = false) -> CGFloat {
-        let font = UIFont.preferredFont(forTextStyle: style)
-        guard bold, let descriptor = font.fontDescriptor.withSymbolicTraits(.traitBold) else { return font.lineHeight }
-        return UIFont(descriptor: descriptor, size: 0).lineHeight
     }
 
     /// Search in App / Search the Web for a lookup from `source`, attached
@@ -922,7 +918,6 @@ private struct SeriesDetailContent: View {
         HStack(spacing: 30) {
             continueButton
             favoriteButton
-            sortButton
             moreMenu
         }
         #else
@@ -990,45 +985,37 @@ private struct SeriesDetailContent: View {
             ?? !(model.browsePreferences.chaptersOldestFirst || UITestingSeed.chaptersStartOldestFirst)
     }
 
-    #if os(tvOS)
-    @ViewBuilder
-    private var sortButton: some View {
-        if let detail, detail.chapters.count > 1 {
-            Button {
-                newestFirstOverride = !newestFirst
-            } label: {
-                Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
-            }
-            #if os(tvOS)
-            .focused($focus, equals: .sort)
-            #endif
-            .accessibilityIdentifier("series.sort")
-        }
-    }
-    #else
     /// The chapter order, at the trailing end of the Chapters line, its
     /// glyph over the rows' download marks: one tap flips it, no menu
     /// (John, 2026-12-14). It looks and sits like the Chapter Layout switch
-    /// beside it.
+    /// beside it, on Apple TV too (John, 2026-12-16).
     @ViewBuilder
     private var sortArrow: some View {
         if let detail, detail.chapters.count > 1 {
             Button {
                 newestFirstOverride = !newestFirst
             } label: {
+                #if os(tvOS)
                 Image(panelName: "arrow.up.arrow.down")
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.body, weight: .semibold))
+                #else
+                Image(panelName: "arrow.up.arrow.down")
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .frame(width: Size.icon, height: Size.minTarget)
                     .contentShape(Rectangle())
+                #endif
             }
+            #if os(tvOS)
+            .focused($focus, equals: .sort)
+            #else
             .buttonStyle(.borderless)
+            #endif
             .accessibilityLabel("Chapter Order")
             .accessibilityValue(newestFirst ? "Newest First" : "Oldest First")
             .accessibilityHint(newestFirst ? "Lists the oldest chapters first" : "Lists the newest chapters first")
             .accessibilityIdentifier("series.sort")
         }
     }
-    #endif
 
     @ViewBuilder
     private var moreMenu: some View {
@@ -1156,7 +1143,7 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// The Chapters line, then the chapters: one card of rows, a card per
+    /// The Chapters line, then the chapters: one run of rows, a run per
     /// volume under its header (Group by Volume), or a grid of covers.
     @ViewBuilder
     private func chapterSections(_ detail: SeriesDetail, all: SeriesDetail) -> some View {
@@ -1175,7 +1162,7 @@ private struct SeriesDetailContent: View {
             Section {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     // Release sits at the header's trailing end, its text
-                    // on the card's row inset like the header's.
+                    // on the page margin like the header's.
                     HStack(alignment: .center, spacing: Space.m) {
                         RowCardHeader("Chapters")
                         Spacer(minLength: 0)
@@ -1197,7 +1184,7 @@ private struct SeriesDetailContent: View {
             }
             .modifier(NoListSectionSideMargins())
             if let sections = volumeSections(chapters) {
-                // Group by Volume: a card per volume under its header.
+                // Group by Volume: each volume's rows under its header.
                 ForEach(sections) { section in
                     Section {
                         VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
@@ -1214,7 +1201,7 @@ private struct SeriesDetailContent: View {
         }
     }
 
-    /// One card of chapter rows, or their grid of covers.
+    /// The chapter rows, straight on the page, or their grid of covers.
     @ViewBuilder
     private func chapterCard(_ chapters: [Chapter], detail: SeriesDetail, showsGroups: Bool, showsGrid: Bool) -> some View {
         if showsGrid {
@@ -1224,8 +1211,13 @@ private struct SeriesDetailContent: View {
             Section {
                 ForEach(chapters) { chapter in
                     chapterRow(chapter, detail: detail, showsGroups: showsGroups)
+                        // Lines only between rows, not above the first
+                        // or below the last (the section's own).
+                        .listRowSeparator(.hidden, edges: chapter.id == chapters.first?.id ? .top : [])
+                        .listRowSeparator(.hidden, edges: chapter.id == chapters.last?.id ? .bottom : [])
                 }
             }
+            .modifier(NoListSectionSideMargins())
         }
     }
     #else
@@ -1244,6 +1236,7 @@ private struct SeriesDetailContent: View {
                     Spacer(minLength: 0)
                     releaseMenu(all)
                     chapterLayoutSwitch
+                    sortArrow
                 }
                 let showsGroups = all.showsChapterGroups
                 let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
@@ -1324,10 +1317,10 @@ private struct SeriesDetailContent: View {
         } label: {
             #if os(tvOS)
             Image(panelName: next.symbolName)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
             #else
             Image(panelName: next.symbolName)
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .frame(width: Size.icon, height: Size.minTarget)
                 .contentShape(Rectangle())
             #endif
@@ -1357,8 +1350,13 @@ private struct SeriesDetailContent: View {
             .selectable(in: chapterSelection, item: chapter, label: chapter.title,
                         identifier: "chapter.\(chapter.id)")
             .listRowInsets(EdgeInsets(top: 0, leading: RowCardMetrics.inset, bottom: 0, trailing: RowCardMetrics.inset))
-            .listRowBackground(picked ? AppColor.selection : Color(uiColor: .secondarySystemBackground))
+            // Rows on the page, no card (John, 2026-12-20: like Apple Music).
+            // A picked row's tint reaches past the margin, so the checkbox
+            // and download glyph sit inside it, not on its edge.
+            .listRowBackground((picked ? AppColor.selection : Color.clear).padding(.horizontal, -Space.s))
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Size.icon + Space.m }
+            // To the page margin, like the other lists' lines.
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
             // Swipe right all the way: Mark as Read, or Mark as Unread on a
             // read chapter (John, 2026-12-13), like Mail's read swipe.
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -1657,13 +1655,13 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands moving Down from the buttons into the bookmarks
     /// and chapters (John, 2026-12-08): Continue and Favorite go to the
-    /// first bookmark, the sort button and More to All Releases. Nil: the
+    /// first bookmark, More to All Releases. Nil: the
     /// nearest item, as tvOS picks.
     private func lowerEntry(_ detail: SeriesDetail) -> Field? {
         switch focus {
         case .primary, .favorite:
             return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) }
-        case .sort, .more:
+        case .more:
             return detail.releaseGroups.isEmpty ? nil : .release
         default:
             return nil
@@ -1693,7 +1691,7 @@ private struct SeriesDetailContent: View {
         #endif
     }
 
-    private func open(_ chapter: Chapter, page: Int? = nil) {
+    private func open(_ chapter: Chapter, page: Int? = nil, bookOffset: Int? = nil) {
         guard let detail else { return }
         #if os(tvOS)
         chapterHold.stopJumping()
@@ -1703,7 +1701,8 @@ private struct SeriesDetailContent: View {
             return
         }
         #endif
-        reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page)
+        reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page,
+                             startBookOffset: bookOffset)
     }
 
     /// A many-chapter change: Apple TV asks first, iPhone and iPad do it
@@ -1889,7 +1888,7 @@ private struct ChapterRow: View {
         // Touch: no "…" (John, 2026-12-01: the long-press menu has every
         // item, and the row was cramped). The download control takes the
         // trailing end instead, its target the whole trailing end of the
-        // row, full height and out to the card's edge
+        // row, full height and out to the row's edge
         // (`RowCardMetrics.trailingTarget`), the glyph at the row inset.
         // A row with no download control gives the title the full width.
         if hasTrailingControl {
@@ -2098,7 +2097,7 @@ private struct ChapterRow: View {
                          diameter: SeriesPageMetrics.hereRing)
         case .read:
             Image(panelName: "checkmark")
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
     }
@@ -2176,7 +2175,7 @@ extension View {
     }
 }
 
-/// The page's cards reach the page margins, like the header above them.
+/// The page's sections reach the page margins, like the header above them.
 private struct NoListSectionSideMargins: ViewModifier {
     func body(content: Content) -> some View {
         content.listSectionMargins(.horizontal, 0)

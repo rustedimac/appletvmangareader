@@ -85,8 +85,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// the book reader's Light and Sepia pages showed through the glass and
     /// washed out its white titles and blue values (John, 2026-12-04).
     var opaqueOptions: Bool = false
-    // Internal, not private (see below).
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
     @Environment(\.horizontalSizeClass) var sizeClass
@@ -112,29 +110,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
-            if let panel {
-                panel
-                    // Its own glass group: in the bars' group the glass
-                    // ignored the fade and cut out in one frame.
-                    .glassGroup()
-                    .padding(.bottom, Space.s)
-                    // Its glass fades in and out with it. In the bars' glass
-                    // group the default morph merged it into the page bar on
-                    // closing, so it vanished at once (John, 2026-12-04),
-                    // and the glass ignored an animated opacity.
-                    .glassMaterializes()
-                    // A short slide, so it has faded before reaching the
-                    // page bar rather than passing over it; under the bar
-                    // either way.
-                    .zIndex(-1)
-                    // The animation rides on the transition only: an
-                    // .animation on the bars also animated the strip's
-                    // first layout, so it opened a few pages off and
-                    // jumped to the current one (2026-12-05).
-                    .transition((reduceMotion ? AnyTransition.opacity
-                                              : .offset(y: Self.panelTravel).combined(with: .opacity))
-                                    .animation(panelAnimation))
-            }
+            ReaderPanelSlot(panel: panel)
+                // Under the bar, so it slides away behind it.
+                .zIndex(-1)
             bottom(AnyView(optionsButton))
         }
         .modifier(ReaderBottomBarPlacement())
@@ -268,7 +246,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .accessibilityIdentifier("reader.chrome.title")
         .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(title).font(.headline)
+                Text(title).font(AppFont.ui(.headline))
                 if let subtitle {
                     Text(subtitle).font(TextStyle.detail).foregroundStyle(.secondary)
                 }
@@ -281,8 +259,12 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .presentationCompactAdaptation(.popover)
             .preferredColorScheme(readerScheme)
         }
-        // Two short lines fit the 44 pt row even at large text sizes.
+        // Two short lines fit the 44 pt row even at large text sizes; a
+        // hold shows the title big at the largest ones.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityShowsLargeContentViewer {
+            Text(subtitle.map { "\(title) · \($0)" } ?? title)
+        }
     }
 
     private func twoLineTitle(leading: Bool) -> some View {
@@ -294,9 +276,19 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 
     private var titleText: some View {
         Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1) // full-text: tap opens the whole-title popover
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Shows the full title")
-            .accessibilityAction { showsFullTitle = true }
+            // VoiceOver's button is a 44 pt tall overlay on the line (an
+            // overlay can stand past the line without moving the layout).
+            .accessibilityHidden(true)
+            .overlay {
+                Color.clear
+                    .frame(height: Size.minTarget)
+                    .accessibilityElement()
+                    .accessibilityLabel(title)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Shows the full title")
+                    .accessibilityAction { showsFullTitle = true }
+                    .accessibilityIdentifier("reader.chrome.titleButton")
+            }
     }
 
     /// Primary, not secondary: grey was faint on glass over a white page;
@@ -307,6 +299,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         if let subtitle {
             HStack(spacing: 0) {
                 Text(subtitle).lineLimit(1) // full-text: tap opens the whole-title popover
+                    .accessibilityIdentifier("reader.chrome.subtitle")
                 if let subtitleDetail {
                     Text(" · \(subtitleDetail)")
                         .lineLimit(1) // full-text: fixed label
@@ -317,14 +310,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             }
             .textStyle(.readerSubtitle)
         }
-    }
-
-    /// How far the panel slides as it comes and goes: about the gap and
-    /// half the page bar under it.
-    private static var panelTravel: CGFloat { Space.s + Size.minTarget / 2 }
-
-    private var panelAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
     }
 
     private var endsInButton: Bool {
@@ -343,6 +328,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .background {
                     Color.clear
                         .accessibilityElement()
+                        .accessibilityLabel("Reader Options")
                         .accessibilityIdentifier("reader.options.panel")
                 }
                 // No Done button (John, 2026-11-28): drag the sheet down
@@ -379,7 +365,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(panelName: symbol)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
@@ -413,8 +399,8 @@ extension View {
     }
 
     /// The options popover / sheet: the system's glass with the reader's
-    /// dark plate inside it, or a solid dark ground when `opaque`. Values there are white,
-    /// not tinted (`menuValueStyle`): on glass over a white page the tinted
+    /// dark plate inside it, or a solid dark ground when `opaque`. Values there are white
+    /// on both, not tinted (`menuValueStyle`): on glass over a white page the tinted
     /// values nearly vanished (critique batch 2).
     @ViewBuilder
     func readerOptionsBackground(opaque: Bool = false) -> some View {
@@ -422,6 +408,7 @@ extension View {
             // The sheet/popover ground, in the page's scheme (the panel
             // sets `.preferredColorScheme(readerScheme)`).
             presentationBackground(Color(uiColor: .secondarySystemBackground))
+                .environment(\.menuValueStyle, .plain)
         } else {
             background(ReaderBarMetrics.plate.ignoresSafeArea())
                 .environment(\.menuValueStyle, .plain)
@@ -590,7 +577,7 @@ struct ReaderPageBar: View {
                 .accessibilityAddTraits(pagesOpen && !session.showsTextSearch ? .isSelected : [])
                 .accessibilityIdentifier("reader.chrome.pages")
             }
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             // Glyphs stop growing so they keep clear of the capsule and of
             // each other; a long press shows them large (Large Content Viewer).
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
@@ -756,7 +743,7 @@ private struct PageThumbnail: View {
             .frame(width: Self.height * 0.7, height: Self.height)
             .clipShape(RoundedRectangle(cornerRadius: Radius.small))
             Text("\(index + 1)")
-                .font(.caption.monospacedDigit().weight(.semibold))
+                .font(AppFont.numbers(.caption, weight: .semibold))
         }
         .padding(Space.xs)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
@@ -772,5 +759,91 @@ private struct PageThumbnail: View {
             guard !Task.isCancelled, let loaded = try? await images.load(url), !Task.isCancelled else { return }
             image = UIImage(cgImage: loaded.cgImage)
         }
+    }
+}
+
+/// A glass panel at the bottom of the reader: the one over the bottom bar
+/// (`ReaderTouchChrome.panel`) and the book's note and highlight cards. It
+/// rises a little and fades in; when it closes it slides down out of its slot from
+/// wherever it is, a drag included, fading as it goes, like a sheet.
+/// As a removal transition its glass skipped the slide: the panel jumped
+/// down in one frame and faded in place over the page, or the note card
+/// vanished at once (John, 2026-12-15). So the slot keeps the closed panel
+/// on screen and animates it away.
+struct ReaderPanelSlot: View {
+    let panel: AnyView?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The panel last shown, kept while it slides away. A box, not state:
+    /// it's written as the body reads `panel`, and nothing redraws on it.
+    @State private var last = Box()
+    @State private var closing = false
+    @State private var height: CGFloat = 0
+
+    private final class Box {
+        var panel: AnyView?
+        /// Bumped on every close and reopen, so only the latest close clears.
+        var change = 0
+    }
+
+    /// How far the panel rises as it opens: about the gap and half the
+    /// page bar under it.
+    private static var openTravel: CGFloat { Space.s + Size.minTarget / 2 }
+    /// Room the mask leaves above and beside the panel.
+    private static let unclipped: CGFloat = 1000
+
+    var body: some View {
+        if let panel { last.panel = panel }
+        return Group {
+            if let shown = panel ?? last.panel {
+                shown
+                    // Its own glass group: in the bars' group the glass
+                    // ignored the fade and cut out in one frame.
+                    .glassGroup()
+                    .padding(.bottom, Space.s)
+                    // Its glass fades in with it. In the bars' glass group
+                    // the default morph merged it into the page bar.
+                    .glassMaterializes()
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+                    .offset(y: closing && !reduceMotion ? height : 0)
+                    // Cut off just below the slot, so a panel sliding or
+                    // dragged down never shows under the bar or the home
+                    // indicator; the gap leaves room for the glass's rim.
+                    .mask(alignment: .bottom) {
+                        Rectangle().padding(.top, -Self.unclipped)
+                            .padding(.horizontal, -Self.unclipped)
+                            .padding(.bottom, -Space.s)
+                    }
+                    .opacity(closing ? 0 : 1)
+                    .allowsHitTesting(panel != nil)
+                    .accessibilityHidden(panel == nil)
+                    // The animation rides on the transition only: an
+                    // .animation on the bars also animated the strip's
+                    // first layout, so it opened a few pages off and
+                    // jumped to the current one (2026-12-05).
+                    .transition(.asymmetric(insertion: (reduceMotion ? AnyTransition.opacity
+                                                                     : .offset(y: Self.openTravel).combined(with: .opacity))
+                                                            .animation(animation),
+                                            removal: .identity))
+            }
+        }
+        .onChange(of: panel == nil) { _, isClosed in
+            last.change += 1
+            let change = last.change
+            if isClosed {
+                withAnimation(animation) { closing = true } completion: {
+                    // Reopened (or closed again) meanwhile: leave it.
+                    guard last.change == change else { return }
+                    last.panel = nil
+                    closing = false
+                }
+            } else {
+                // Reopened while sliding away: it rises back.
+                withAnimation(animation) { closing = false }
+            }
+        }
+    }
+
+    private var animation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
     }
 }

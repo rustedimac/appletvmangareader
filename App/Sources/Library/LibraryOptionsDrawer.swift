@@ -118,14 +118,14 @@ struct LibraryOptionsDrawer: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text("Sort & View")
-                .font(.title3.bold())
+                .font(AppFont.ui(.title3, weight: .bold))
                 .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("libraryOptions.title")
             Text(options.isEmpty
                  ? "\(category.name) uses your Library Defaults."
                  : "\(category.name) has its own settings. Reset to Default uses your Library Defaults again.")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("libraryOptions.scope")
@@ -164,7 +164,7 @@ struct LibraryOptionsDrawer: View {
                 Text(options.filter == nil
                      ? "Filters: Library Defaults (\(defaults.filter.limited(to: support).summary))"
                      : "Filters: this library's own")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true) // full-text: wraps
                     // In line with the row titles below; the button's
@@ -285,7 +285,7 @@ struct LibraryOptionsDrawer: View {
         case .genres:
             if let genreError {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Couldn't load genres").font(.headline)
+                    Text("Couldn't load genres").font(AppFont.ui(.headline))
                     PanelFootnote(genreError)
                     Button("Try Again") { Task { await loadGenres() } }
                         .focused($focus, equals: "\(key).any")
@@ -398,7 +398,7 @@ struct PanelMultiChoiceList: View {
         let noneOn = !choices.contains { isOn($0.id) }
         VStack(alignment: .leading, spacing: Space.s) {
             Text(title)
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
@@ -425,7 +425,7 @@ struct PanelMultiChoiceList: View {
         Button(action: action) {
             HStack(spacing: Space.m) {
                 Image(panelName: on ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row of any-of-many filters
-                    .font(.body.weight(.semibold))
+                    .font(AppFont.ui(.body, weight: .semibold))
                     .accessibilityHidden(true)
                 Text(title)
                     .fullTextOnFocus(1)

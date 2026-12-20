@@ -85,14 +85,14 @@ struct OnDeckBar: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(AppFont.ui(.subheadline, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1) // full-text: long-press menu
                 // Primary, not grey: grey is faint on glass over busy
                 // pages (DESIGN_GUIDE, "Glass and transparency"); the
                 // smaller, lighter type keeps it under the title.
                 Text(detailLine)
-                    .font(.footnote)
+                    .font(AppFont.ui(.footnote))
                     .foregroundStyle(.primary)
                     .lineLimit(1) // full-text: long-press menu
             }

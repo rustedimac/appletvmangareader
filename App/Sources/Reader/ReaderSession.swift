@@ -466,6 +466,10 @@ final class ReaderSession {
     func start() async {
         guard !started else { return }
         started = true
+        #if os(iOS)
+        // A manga opens: Read Aloud's book is done (its Live Activity goes).
+        BookReadAloud.shared.stop()
+        #endif
         if !isTutorial { model.noteReading(series) }
         await load(chapter: chapter, startPage: initialPage)
     }
@@ -822,14 +826,17 @@ final class ReaderSession {
         model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
 
-    /// Sets the auto-scroll / page-turn speed and saves it for the profile.
-    /// Only named steps are used (`WebtoonAutoScroll.steps`).
-    func setAutoScrollLevel(_ level: Int) {
+    /// Sets the auto-scroll / page-turn speed. Only named steps are used
+    /// (`WebtoonAutoScroll.steps`). The options' steppers save it for the
+    /// profile; a swipe, click or key while auto-scrolling (`save: false`)
+    /// changes it for this reading only, so a stray touch never becomes
+    /// the speed every later chapter starts at.
+    func setAutoScrollLevel(_ level: Int, save: Bool = true) {
         let level = WebtoonAutoScroll.nearestStep(level)
         guard level != autoScrollLevel else { return }
         autoScrollLevel = level
         restartAutoTurnInterval()
-        model.setAutoScrollLevel(level)
+        if save { model.setAutoScrollLevel(level) }
         note(.changeSpeed)
     }
 
@@ -1213,6 +1220,19 @@ final class ReaderSession {
         guard !isTutorial, let progress = pendingProgress else { return }
         visitedPages[progress.chapterID] = progress.page
         model.notePageShown(chapter: chapter, series: series, page: progress.page)
+    }
+
+    /// The vertical strip moved by `points` (Webtoon Distance). A point is
+    /// about 0.17 mm on iPhone and iPad and about 0.6 mm on a living-room
+    /// TV, so the distance is roughly what the eye followed.
+    func noteScrolled(points: CGFloat) {
+        guard !isTutorial else { return }
+        #if os(tvOS)
+        let metresPerPoint = 0.0006
+        #else
+        let metresPerPoint = 0.00017
+        #endif
+        model.noteScrolled(metres: Double(points) * metresPerPoint)
     }
 
     /// Whether a save that's due should wait for the strip to rest.

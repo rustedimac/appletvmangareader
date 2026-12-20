@@ -327,6 +327,9 @@ public struct BookSection: Hashable, Sendable {
     /// Spacing, indents and sizes the book's styles give each block, by
     /// block index. Blocks without an entry use the reader's defaults.
     public var blockStyles: [Int: BookBlockStyle] = [:]
+    /// The book's recorded narration for this section (EPUB 3 media
+    /// overlay), when it has one; Read Aloud plays it instead of speaking.
+    public var narration: MediaOverlay?
 
     public init(index: Int, blocks: [BookBlock]) {
         self.index = index
@@ -366,8 +369,12 @@ public protocol BookProviding: MangaServer {
     /// Section `index` as its own page for a web engine (iPhone and iPad),
     /// or nil when this server only gives parsed sections.
     func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument?
+    /// Where the server's own reader left off inside a section, if it
+    /// keeps that (Kavita's `bookScrollId`).
+    func bookScrollMark(for chapter: Chapter) async -> BookScrollMark?
 }
 
 extension BookProviding {
     public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? { nil }
+    public func bookScrollMark(for chapter: Chapter) async -> BookScrollMark? { nil }
 }

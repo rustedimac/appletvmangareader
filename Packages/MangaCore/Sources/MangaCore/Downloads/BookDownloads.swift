@@ -127,4 +127,37 @@ public final class OfflineBookServer: OfflineServer, BookProviding, @unchecked S
         if let local = book(chapter) { return try local.document(index) }
         return try await online?.bookDocument(index, of: chapter)
     }
+
+    /// Downloaded books aren't Kavita's pages, so its path may not fit them.
+    public func bookScrollMark(for chapter: Chapter) async -> BookScrollMark? {
+        book(chapter) == nil ? await online?.bookScrollMark(for: chapter) : nil
+    }
+}
+
+/// Highlights go to the server behind the download. A downloaded book's
+/// pages aren't the server's, so its list (and new highlights, which need
+/// the server's page paths) waits until the book is read online.
+extension OfflineBookServer: BookHighlightSyncing {
+    private func sync(_ chapter: Chapter?) throws -> BookHighlightSyncing {
+        guard let online = online as? BookHighlightSyncing, chapter.map({ book($0) == nil }) ?? true else {
+            throw MangaError.notFound
+        }
+        return online
+    }
+
+    public func bookHighlights(for chapter: Chapter) async throws -> [ServerBookHighlight] {
+        try await sync(chapter).bookHighlights(for: chapter)
+    }
+
+    public func addBookHighlight(_ highlight: BookHighlight, chapter: Chapter) async throws -> Int {
+        try await sync(chapter).addBookHighlight(highlight, chapter: chapter)
+    }
+
+    public func updateBookHighlight(_ highlight: BookHighlight) async throws {
+        try await sync(nil).updateBookHighlight(highlight)
+    }
+
+    public func removeBookHighlight(serverID: Int) async throws {
+        try await sync(nil).removeBookHighlight(serverID: serverID)
+    }
 }

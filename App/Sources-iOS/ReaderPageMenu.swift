@@ -17,6 +17,10 @@ import MangaCore
 // the held word to the character under the finger (`LookupSession.drag`);
 // the page doesn't swipe, scroll or close meanwhile. A move before that is a
 // swipe or scroll, as always.
+//
+// PDF pages with words (`PDFTextSelection`): a hold on a word selects it
+// instead, Look Up on or off, and a drag extends it; on lift, Copy, Look Up
+// and Share. A scanned page reads the picture as above (Look Up on).
 
 extension View {
     /// Adds the page hold to an image reader.
@@ -36,6 +40,8 @@ private struct ReaderPageMenu: ViewModifier {
     @State private var holdTask: Task<Void, Never>?
     /// The finger now down, while Look Up reads under it.
     @State private var press: Press?
+    /// Text picked on a PDF page.
+    @State private var pdf = PDFTextSelection()
 
     /// One hold's state, shared with its task (a class, so the task sees a
     /// lift that happens while it reads).
@@ -111,6 +117,21 @@ private struct ReaderPageMenu: ViewModifier {
                     guard session.holdConsumesRelease else { return }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
                 }, including: gestureMask)
+            .background {
+                if session.chapter.format == .pdf {
+                    PDFTextHoldLayer(session: session, selection: pdf, canHold: canHold) { lookupSpot(at: $0) }
+                }
+            }
+            .task(id: session.chapter.id) { if session.chapter.format == .pdf { await pdf.prepare(session) } }
+            // Outside the gestures above, so a tap on its menu isn't a touch off the pick.
+            .overlay {
+                if session.chapter.format == .pdf { PDFSelectionOverlay(selection: pdf) }
+            }
+            .onChange(of: session.currentPage) { pdf.clear() }
+            .onChange(of: session.chapter.id) { pdf.clear() }
+            // The pick sits at fixed screen places: anything that moves the page drops it.
+            .onChange(of: session.isZoomed) { pdf.clear() }
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in pdf.clear() }
     }
 
     /// While ink is being drawn, the page's own gestures stay out of the way.
@@ -128,6 +149,10 @@ private struct ReaderPageMenu: ViewModifier {
     /// and if the finger stays, Look Up opens on it. Look Up off: nothing
     /// happens here.
     private func pressBegan(at point: CGPoint) {
+        if session.chapter.format == .pdf, canHold, let spot = lookupSpot(at: point) {
+            pdfPressBegan(spot)
+            return
+        }
         guard session.settings.lookUp, canHold else {
             Self.log.debug("hold: Look Up off or no hold here (lookUp \(session.settings.lookUp), canHold \(canHold))")
             return
@@ -139,37 +164,69 @@ private struct ReaderPageMenu: ViewModifier {
         holdTask?.cancel()
         let current = Press()
         press = current
-        let hold = LookupSession.holdDuration
+        holdTask = Task { @MainActor in _ = await lookUpHold(spot, current) }
+    }
+
+    /// A hold on a PDF page: a word under the finger is the window hold's
+    /// (`PDFTextHoldLayer`); on a page with no words, Look Up reads the picture
+    /// (when on), and if that finds nothing the page says it has no text.
+    private func pdfPressBegan(_ spot: LookupSession.Spot) {
+        holdTask?.cancel()
+        let current = Press()
+        press = current
         holdTask = Task { @MainActor in
-            // A move, or a lift before the hold passed, cancels this task (`cancelPress`).
-            let hit = await session.lookup.read(at: spot)
-            current.reading = false
-            Self.log.debug("hold: read at \(spot.x), \(spot.y) found \(hit == nil ? "nothing" : "a bubble", privacy: .public), cancelled \(Task.isCancelled), lifted \(current.lifted)")
-            guard let hit, !Task.isCancelled else { return }
-            if current.lifted {
-                // Held, then let go before the read finished: open now.
-                open(hit, after: current, consumesRelease: false)
+            let found = await pdf.find(at: spot, in: session)
+            guard !Task.isCancelled else { return }
+            // A word: the window hold picks it (`PDFTextHoldLayer`), and
+            // this press lets go so its moves don't release that hold.
+            if case .word = found {
+                if press === current { press = nil }
                 return
             }
-            current.hit = hit
-            // The panel opens as soon as both the hold and the read are
-            // done: no extra wait after a read that outlasted the hold.
-            if hold - current.elapsed > 0.02 {
-                session.lookup.beginPress(hit, duration: hold - current.elapsed, start: current.elapsed / hold)
-            }
-            // Past the page hold, the finger's moves are Look Up's (hold then drag).
-            let untilOwned = max(0, ReaderTouch.holdDuration - current.elapsed)
-            if untilOwned > 0 { try? await Task.sleep(for: .seconds(untilOwned)) }
-            guard !Task.isCancelled, session.lookup.pressing == hit || session.lookup.pressing == nil else { return }
-            current.owns = true
-            session.lookup.holdTouch()
-            let rest = hold - current.elapsed
-            if rest > 0.02 {
-                try? await Task.sleep(for: .seconds(rest))
-                guard !Task.isCancelled, session.lookup.pressing == hit else { return }
-            }
-            open(hit, after: current)
+            if session.settings.lookUp, await lookUpHold(spot, current) { return }
+            current.reading = false
+            guard case .pictureOnly = found else { return }
+            let rest = LookupSession.holdDuration - current.elapsed
+            if rest > 0 { try? await Task.sleep(for: .seconds(rest)) }
+            guard !Task.isCancelled, !current.lifted, pdf.shouldTellPictureOnly(session) else { return }
+            session.show(ReaderNotice(text: "No text to select on this page", systemImage: "text.page.slash"))
         }
+    }
+
+    /// Reads the text under a hold and opens Look Up on it when the hold
+    /// lasts `LookupSession.holdDuration`. False when there's no text there.
+    /// A move, or a lift before the hold passed, cancels it (`cancelPress`).
+    private func lookUpHold(_ spot: LookupSession.Spot, _ current: Press) async -> Bool {
+        let hold = LookupSession.holdDuration
+        let hit = await session.lookup.read(at: spot)
+        current.reading = false
+        Self.log.debug("hold: read at \(spot.x), \(spot.y) found \(hit == nil ? "nothing" : "a bubble", privacy: .public), cancelled \(Task.isCancelled), lifted \(current.lifted)")
+        guard let hit else { return false }
+        guard !Task.isCancelled else { return true }
+        if current.lifted {
+            // Held, then let go before the read finished: open now.
+            open(hit, after: current, consumesRelease: false)
+            return true
+        }
+        current.hit = hit
+        // The panel opens as soon as both the hold and the read are
+        // done: no extra wait after a read that outlasted the hold.
+        if hold - current.elapsed > 0.02 {
+            session.lookup.beginPress(hit, duration: hold - current.elapsed, start: current.elapsed / hold)
+        }
+        // Past the page hold, the finger's moves are Look Up's (hold then drag).
+        let untilOwned = max(0, ReaderTouch.holdDuration - current.elapsed)
+        if untilOwned > 0 { try? await Task.sleep(for: .seconds(untilOwned)) }
+        guard !Task.isCancelled, session.lookup.pressing == hit || session.lookup.pressing == nil else { return true }
+        current.owns = true
+        session.lookup.holdTouch()
+        let rest = hold - current.elapsed
+        if rest > 0.02 {
+            try? await Task.sleep(for: .seconds(rest))
+            guard !Task.isCancelled, session.lookup.pressing == hit else { return true }
+        }
+        open(hit, after: current)
+        return true
     }
 
     /// The hold on text opens Look Up: a tap of feedback, and (with the
@@ -198,9 +255,11 @@ private struct ReaderPageMenu: ViewModifier {
     private func cancelPress() {
         holdTask?.cancel()
         holdTask = nil
+        // Only its own hold: a PDF word's window hold may own the finger.
+        let held = press != nil
         press = nil
         session.lookup.endPress()
-        session.lookup.releaseTouch()
+        if held { session.lookup.releaseTouch() }
     }
 
     /// The page point under the finger: the vertical reader asks its strip

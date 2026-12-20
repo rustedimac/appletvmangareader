@@ -145,6 +145,10 @@ public protocol MangaServer: Sendable {
     /// and Artists list. Empty where the server can't list them.
     func people() async throws -> [Person]
 
+    /// The publishers on the server, for Search's Publishers list. Empty
+    /// where the server can't filter by publisher (`.publishers`).
+    func publishers() async throws -> [String]
+
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
@@ -155,9 +159,16 @@ public protocol MangaServer: Sendable {
     /// `hiddenSeriesIDs(for:)` once for each level the filter uses
     /// (`ContentFilter.part(_:)`); `ContentFilteredServer` caches it.
     func seriesGate(for filter: ContentFilter) async throws -> SeriesGate
+
+    /// How the server says a series reads, for a summary that doesn't say
+    /// (one saved before the app kept it, or listed before the server's
+    /// libraries were). Default: what the summary says.
+    func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle?
 }
 
 public extension MangaServer {
+    func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? { series.serverReadingStyle }
+
     /// None: finding a first page through `pages(for:)` opens the chapter
     /// (Calibre downloads the book, Suwayomi has the server fetch it from
     /// its source), too much for every tile of a grid.
@@ -167,6 +178,8 @@ public extension MangaServer {
     func contentFacets() async throws -> ContentFacets { ContentFacets() }
 
     func people() async throws -> [Person] { [] }
+
+    func publishers() async throws -> [String] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.

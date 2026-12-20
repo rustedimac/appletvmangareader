@@ -43,7 +43,7 @@ struct BlindPINPadView: View {
                     .font(.system(size: 50))
                     .foregroundStyle(.secondary)
                 Text(title)
-                    .font(.title2.weight(.semibold))
+                    .font(AppFont.ui(.title2, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("pin.title")
                 if let message {

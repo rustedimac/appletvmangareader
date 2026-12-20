@@ -58,7 +58,7 @@ struct HomeRowGridView: View {
                 // with the layout switch on the right margin.
                 HStack(alignment: .center, spacing: Space.l) {
                     Text(route.title)
-                        .font(.title3.bold())
+                        .font(AppFont.ui(.title3, weight: .bold))
                         .fullTextWraps(2)
                         .accessibilityIdentifier("homeGrid.title")
                     Spacer(minLength: 0)
@@ -74,9 +74,11 @@ struct HomeRowGridView: View {
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
         }
+        // On the scroll view itself: after the bar's modifiers SwiftUI
+        // also gave it to a container beside the scroll view, two elements.
+        .accessibilityIdentifier("homeGrid.\(route.kind.rawValue)")
         .screenMargins()
         .browseBar(route.title, titled: true, actionCount: 1) { layoutSwitch }
-        .accessibilityIdentifier("homeGrid.\(route.kind.rawValue)")
         .task(id: model.contentKey) { await loadMore() }
     }
 
@@ -112,7 +114,7 @@ struct HomeRowGridView: View {
         } label: {
             #if os(tvOS)
             Image(panelName: next.symbolName)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
             #else
             Label("Show as \(next.title)", panelImage: next.symbolName)

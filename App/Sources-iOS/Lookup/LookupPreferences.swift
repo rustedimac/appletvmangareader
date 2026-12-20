@@ -103,6 +103,16 @@ enum LookupModelPick {
     static var isEligibleDevice: Bool { OnDeviceSensePicker.isEligibleDevice }
 }
 
+/// Whether words looked up on a page go into Recently Looked Up
+/// (Collection > Word List > Recent). One setting for the device, on by
+/// default; turning it off keeps what is there until it's cleared.
+enum LookupRecents {
+    static let key = "lookup.keepRecent"
+    static let standard = true
+
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? standard }
+}
+
 /// The voices Look Up speaks with (docs/LOOKUP.md, "Voices").
 ///
 /// Apps can use the voices `AVSpeechSynthesisVoice.speechVoices()` lists:
@@ -114,6 +124,14 @@ enum LookupVoices {
     static let japanese = "ja-JP"
     /// The chosen Japanese voice's identifier; empty or missing picks the best installed one.
     static let voiceKey = "lookup.voice.ja"
+
+    /// Where a language's chosen voice is kept: one voice per language for
+    /// the whole app, as in Settings > Accessibility > Read & Speak >
+    /// Voices. Japanese keeps Look Up's key, so both pick the same voice.
+    static func voiceKey(for language: String) -> String {
+        let code = LookupLanguage.normalized(language)
+        return code == "ja" ? voiceKey : "voice.\(code)"
+    }
     static let rateKey = "lookup.speechRate"
     /// Speaking speed as a multiple of `baseRate`.
     static let rates: [Double] = [0.7, 0.85, 1.0, 1.15]
@@ -203,16 +221,17 @@ enum LookupVoices {
         identifier.lowercased().contains(".eloquence.")
     }
 
-    /// The voice to speak a language with: the chosen Japanese voice, or
+    /// The voice to speak a language with: the language's chosen voice, or
     /// the best installed one. Nil when the language has no usable voice
     /// (Speak then offers to get one, `LookupVoiceSettingsView`).
     static func voice(for language: String) -> AVSpeechSynthesisVoice? {
-        if LookupLanguage.normalized(language) == "ja",
-           let id = UserDefaults.standard.string(forKey: voiceKey), !id.isEmpty,
+        if let id = UserDefaults.standard.string(forKey: voiceKey(for: language)), !id.isEmpty,
            let chosen = AVSpeechSynthesisVoice(identifier: id), !isSpecial(chosen) {
             return chosen
         }
-        if let best = voices(for: language).first { return best }
+        // The list isn't read on the main thread (it can take minutes on a
+        // cold device): the language's default voice until it's in.
+        if installedIfLoaded == nil { preload() } else if let best = voices(for: language).first { return best }
         return AVSpeechSynthesisVoice(language: language).flatMap { isSpecial($0) ? nil : $0 }
     }
 

@@ -36,6 +36,12 @@ extension AppModel {
         return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
     }
 
+    /// The profile's reading in one calendar year (Year in Review), or one
+    /// month of it (Monthly Recap).
+    func yearInReview(_ year: Int, month: Int? = nil) -> YearInReview? {
+        state.yearInReview(profile: activeProfile.id, gates: contentGates, year: year, month: month)
+    }
+
     /// Reading, paused and finished series among those read.
     var seriesStates: SeriesStates {
         state.seriesStates(profile: activeProfile.id, gates: contentGates)
@@ -74,8 +80,10 @@ struct StatsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
     @Binding var path: NavigationPath
-    @State private var range: ReadingRange = .month
+    @State private var range: ReadingRange = StatsSection.savedRange
     @FocusState private var focus: String?
+    /// Hide Titles, as shown; the rows are built from it.
+    @State private var titlesHidden = StatsSection.hidesTitles
 
     var body: some View {
         let stats = model.readingStats
@@ -95,16 +103,22 @@ struct StatsSection: View {
             SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
                           identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
                           focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
+                .onChange(of: range) { _, picked in UserDefaults.standard.set(picked.rawValue, forKey: Self.rangeKey) }
                 // The whole width is one focus area, so Down from the
                 // section tabs and Up from any day lands on the range tabs.
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .tvFocusSection()
             tileGrid(tiles(summary), prefix: "stats.range")
-            #if os(iOS)
-            if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
-                StatsShareButton(card: card)
+            HStack(spacing: Space.s) {
+                #if os(iOS)
+                if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
+                    StatsShareButton(card: card)
+                }
+                #endif
+                hideTitlesButton
             }
-            #endif
+            .tvFocusSection()
+            reviewButtons
             if summary.days.isEmpty {
                 Text("Days you read show up here.")
                     .font(AppFont.ui(.callout))
@@ -163,7 +177,8 @@ struct StatsSection: View {
                     ForEach(series) { entry in
                         StatsSeriesRow(series: entry.series, detail: detail(entry),
                                        trailing: Self.duration(entry.reading.seconds),
-                                       identifier: "stats.mostRead.\(entry.series.ref.seriesID)") {
+                                       identifier: "stats.mostRead.\(entry.series.ref.seriesID)",
+                                       hidesTitle: titlesHidden) {
                             path.append(entry.series)
                         }
                     }
@@ -181,7 +196,8 @@ struct StatsSection: View {
     @ViewBuilder
     private var hiddenStats: some View {
         let reached = featureAccess.isUnlocked(.statsHidden)
-            ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates).filter(\.isUnlocked) : []
+            ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates,
+                                    onTV: Self.isTV).filter(\.isUnlocked) : []
         if !reached.isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Hidden Stats")
@@ -195,8 +211,92 @@ struct StatsSection: View {
         }
     }
 
+    static let rangeKey = "mangareader.statsRange"
+    static let hidesTitlesKey = "mangareader.statsHidesTitles"
+
+    /// Hide Titles: Stats and its day pages show no series titles or
+    /// covers, only the numbers, for a screen others can see. Kept per
+    /// device; UI tests always start with it off.
+    static var hidesTitles: Bool {
+        UITestingSeed.isUITesting ? uiTestingHidesTitles : UserDefaults.standard.bool(forKey: hidesTitlesKey)
+    }
+
+    /// UI tests: the switch lasts for the launch only.
+    @MainActor private static var uiTestingHidesTitles = false
+
+    private var hideTitlesButton: some View {
+        Button {
+            titlesHidden.toggle()
+            if UITestingSeed.isUITesting {
+                Self.uiTestingHidesTitles = titlesHidden
+            } else {
+                UserDefaults.standard.set(titlesHidden, forKey: Self.hidesTitlesKey)
+            }
+        } label: {
+            Label(titlesHidden ? "Show Titles" : "Hide Titles", panelImage: titlesHidden ? "eye" : "eye.slash")
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("stats.hideTitles")
+        .focused($focus, equals: "hideTitles")
+    }
+
+    /// "November Recap" in the first week of December (`recapMonth`) and
+    /// "2026 in Review" in December and January (`YearInReview.year`),
+    /// each when its days have reading. On their own lines under Share and
+    /// Hide Titles, so that row still fits an iPhone and Apple TV's Down
+    /// from the range tabs still lands where it did. UI tests see them only
+    /// with `-monthlyRecap` (this month) and `-yearInReview` (this year).
+    @ViewBuilder
+    private var reviewButtons: some View {
+        let now = Date()
+        let arguments = ProcessInfo.processInfo.arguments
+        let thisMonth = (year: Calendar.current.component(.year, from: now), month: Calendar.current.component(.month, from: now))
+        let recap = UITestingSeed.isUITesting
+            ? (arguments.contains("-monthlyRecap") ? thisMonth : nil)
+            : YearInReview.recapMonth(on: now)
+        let year = UITestingSeed.isUITesting
+            ? (arguments.contains("-yearInReview") ? thisMonth.year : nil)
+            : YearInReview.year(on: now)
+        let profile = model.activeProfile.id
+        if featureAccess.isUnlocked(.statsMonthlyRecap), let recap,
+           model.state.hasReading(profile: profile, inYear: recap.year, month: recap.month) {
+            reviewButton(StatsYearRoute(year: recap.year, month: recap.month), id: "monthlyRecap")
+        }
+        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: profile, inYear: year) {
+            reviewButton(StatsYearRoute(year: year), id: "yearInReview")
+        }
+    }
+
+    private func reviewButton(_ route: StatsYearRoute, id: String) -> some View {
+        Button {
+            path.append(route)
+        } label: {
+            Label(route.title, panelImage: "calendar")
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("stats.\(id)")
+        .focused($focus, equals: id)
+        .tvFocusSection()
+    }
+
+    /// The range picked last on this device (Month at first). UI tests
+    /// always start on Month, so one test's pick doesn't reach the next.
+    private static var savedRange: ReadingRange {
+        guard !UITestingSeed.isUITesting,
+              let raw = UserDefaults.standard.string(forKey: rangeKey),
+              let picked = ReadingRange(rawValue: raw) else { return .month }
+        return picked
+    }
+
     private func tile(_ p: HiddenStatProgress) -> Tile {
-        let value = p.stat == .bingeDay ? Int(p.value).formatted() : Self.duration(p.value)
+        let value: String
+        switch p.stat {
+        case .bingeDay: value = Int(p.value).formatted()
+        case .webtoonDistance:
+            value = Measurement(value: p.value, unit: UnitLength.meters)
+                .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0...1))))
+        default: value = Self.duration(p.value)
+        }
         return Tile(id: p.stat.rawValue, value: value, label: p.stat.title)
     }
 
@@ -341,6 +441,12 @@ struct StatsSection: View {
         return "Reading time and pages are counted since \(start.formatted(date: .long, time: .omitted)). " + counts
     }
 
+    #if os(tvOS)
+    static let isTV = true
+    #else
+    static let isTV = false
+    #endif
+
     static func days(_ count: Int) -> String { count == 1 ? "1 day" : "\(count) days" }
 
     /// "1h 5m", "12m", "0m": short enough for the narrowest tile.
@@ -368,13 +474,19 @@ private extension String {
 /// One number on Collection > Stats: the value large, its label under it.
 /// On iPhone and iPad a tile with a `note` has a small info mark and shows
 /// the note when tapped; Apple TV's tiles are plain.
-private struct StatTile: View {
+struct StatTile: View {
     let value: String
     let label: String
     var note: String?
     #if os(iOS)
     @State private var showsNote = false
     #endif
+
+    init(value: String, label: String, note: String? = nil) {
+        self.value = value
+        self.label = label
+        self.note = note
+    }
 
     var body: some View {
         #if os(iOS)

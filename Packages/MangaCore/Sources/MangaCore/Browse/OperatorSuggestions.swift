@@ -20,10 +20,11 @@ public enum OperatorSuggestions {
     ///   - text: the query as typed so far.
     ///   - tagNames: genre and tag names the profile may see.
     ///   - people: authors and artists found for the text so far.
+    ///   - listNames: the profile's lists.
     /// - Returns: the suggestions, and whether they are values of a field
     ///   being typed (then they come before the other suggestions).
     public static func build(text: String, tagNames: [String], serverNames: [String],
-                             people: [String]) -> (items: [OperatorSuggestion], isValue: Bool) {
+                             people: [String], listNames: [String] = []) -> (items: [OperatorSuggestion], isValue: Bool) {
         let (head, word) = lastWord(of: text)
         guard !word.isEmpty else { return ([], false) }
         let sign = word.hasPrefix("-") ? "-" : ""
@@ -33,7 +34,8 @@ public enum OperatorSuggestions {
             let name = String(token[..<colon]).lowercased()
             guard SearchQuery.fieldTarget(name) != nil else { return ([], false) }
             let value = String(token[token.index(after: colon)...]).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
-            let options = values(for: name, tagNames: tagNames, serverNames: serverNames, people: people)
+            let options = values(for: name, tagNames: tagNames, serverNames: serverNames, people: people,
+                                 listNames: listNames)
             let v = SearchMatch.fold(value)
             var seen = Set<String>()
             let picked = options
@@ -59,10 +61,35 @@ public enum OperatorSuggestions {
             out.append(OperatorSuggestion(label: sign + field.name, detail: field.detail, completion: head + sign + field.name))
         }
         for state in SearchQuery.State.allCases where state.rawValue.hasPrefix(t) {
-            let shown = "is:\(state.rawValue)"
+            let shown = state.typed
             out.append(OperatorSuggestion(label: sign + shown, detail: stateDetail(state), completion: head + sign + shown + " "))
         }
         return (Array(out.prefix(limit)), false)
+    }
+
+    /// The word to match genre and tag names against when other words come
+    /// before it (`lantern myst` gives "myst"), or nil when the query is one
+    /// word, ends in a space, or its last word is already a field
+    /// (`genre:myst` gets the field's own values).
+    public static func facetWord(of text: String) -> String? {
+        let (head, word) = lastWord(of: text)
+        let token = word.hasPrefix("-") ? String(word.dropFirst()) : word
+        guard !head.trimmingCharacters(in: .whitespaces).isEmpty, !token.isEmpty,
+              !token.contains(":"), !token.contains("\"") else { return nil }
+        return token
+    }
+
+    /// The query with a picked genre or tag in place of its last word:
+    /// `lantern myst` and Mystery give `lantern genre:Mystery `. A leading
+    /// minus stays. A genre picked mid-query adds to the query rather than
+    /// opening the genre's page (John, 2026-12-15). Nil when `facetWord`
+    /// is nil.
+    public static func facetCompletion(text: String, name: String, kind: GenreVocabulary.Kind) -> String? {
+        guard facetWord(of: text) != nil else { return nil }
+        let (head, word) = lastWord(of: text)
+        let sign = word.hasPrefix("-") ? "-" : ""
+        let field = kind == .tag ? "tag:" : "genre:"
+        return head + sign + field + quoted(name) + " "
     }
 
     /// The query before its last word, and the last word. A word with an
@@ -88,6 +115,8 @@ public enum OperatorSuggestions {
         ("title:", "Title contains"), ("author:", "Writer or artist"), ("series:", "Series name"),
         ("genre:", "Genre"), ("tag:", "Tag"), ("format:", "EPUB, PDF, CBZ or text"),
         ("server:", "Only this server"), ("is:", "Favorite, unread, reading, finished…"),
+        ("list:", "In your list"), ("has:", "Bookmarks, notes or highlights"),
+        ("added:", "Added to the server within, like 30d"), ("updated:", "New chapter within, like 7d"),
     ]
 
     static func stateDetail(_ state: SearchQuery.State) -> String {
@@ -99,13 +128,21 @@ public enum OperatorSuggestions {
         case .finished: return "Every chapter read"
         case .ongoing: return "Still being published"
         case .completed: return "No longer being published"
+        case .hiatus: return "On a publishing break"
+        case .cancelled: return "Stopped before the end"
+        case .bookmarks: return "You bookmarked a page"
+        case .notes: return "You wrote a note"
+        case .highlights: return "You highlighted a passage"
         }
     }
 
     private static func values(for name: String, tagNames: [String], serverNames: [String],
-                               people: [String]) -> [(value: String, detail: String)] {
+                               people: [String], listNames: [String]) -> [(value: String, detail: String)] {
         switch name {
-        case "is": return SearchQuery.State.allCases.map { ($0.rawValue, stateDetail($0)) }
+        case "is", "has":
+            return SearchQuery.State.allCases.filter { $0.isHas == (name == "has") }.map { ($0.rawValue, stateDetail($0)) }
+        case "added", "updated": return [("7d", "Past week"), ("30d", "Past month"), ("1y", "Past year")]
+        case "list", "shelf": return listNames.map { ($0, "Your list") }
         case "format", "ext", "type":
             return [("epub", "EPUB books"), ("pdf", "PDFs"), ("cbz", "Comic archives and folders"), ("txt", "Text files")]
         case "genre", "tag", "label":

@@ -75,7 +75,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
 
     /// Komga filters series on the server (`seriesStatus`, `readStatus`
     /// and `genre` search conditions). It keeps title order.
-    public var libraryFilterSupport: LibraryFilterSupport { .all }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.publishers) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -105,6 +105,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         // A name matches the genre or the tag of that name: the app treats both
         // as one chip list (GenreVocabulary), so a tag chip opens its series too.
         parts.append(.any(filter.genres.sorted().flatMap { [.is(field: "genre", value: $0), .is(field: "tag", value: $0)] }))
+        parts.append(.any(filter.publishers.sorted().map { .is(field: "publisher", value: $0) }))
         return .all(parts)
     }
 
@@ -260,6 +261,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         // Series listings carry the books' authors.
         s.authors = dto.booksMetadata.map { Self.uniqueAuthors($0.authors ?? []) }
         s.serverAddedAt = dto.created
+        s.serverReadingStyle = ServerReadingStyle.komga(dto.metadata?.readingDirection)
         return s
     }
 

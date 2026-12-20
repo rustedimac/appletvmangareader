@@ -19,6 +19,8 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// Library ids to show; nil shows every library.
     public let categoryScope: Set<String>?
     private let tokenCache = TokenCache()
+    /// Each library's type, by library id (`ServerReadingStyle.kavita`).
+    let libraryTypes = KavitaLibraryTypes()
     /// Where PDF chapters are downloaded and drawn (`pdfPages(for:)`).
     var archives: LocalArchiveCache = .shared
 
@@ -96,8 +98,11 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
 
     func authed() async throws -> HTTPClient {
         guard !apiKey.isEmpty else { throw MangaError.missingCredential }
+        // Names this app and device in Kavita's reading history.
+        let identity = Self.identity?.headers ?? [:]
         guard await tokenCache.usesJWT else {
-            return HTTPClient(baseURL: config.baseURL, transport: transport, defaultHeaders: ["x-api-key": apiKey])
+            return HTTPClient(baseURL: config.baseURL, transport: transport,
+                              defaultHeaders: identity.merging(["x-api-key": apiKey]) { $1 })
         }
         let token: String
         if let cached = await tokenCache.token {
@@ -108,7 +113,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             token = fresh
         }
         return HTTPClient(baseURL: config.baseURL, transport: transport,
-                          defaultHeaders: ["Authorization": "Bearer \(token)"])
+                          defaultHeaders: identity.merging(["Authorization": "Bearer \(token)"]) { $1 })
     }
 
     /// Runs a call. On 401 with the key header, falls back to a JWT once
@@ -141,6 +146,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
 
     public func categories() async throws -> [MangaCategory] {
         let libraries: [KavitaLibraryDTO] = try await withAuth { try await $0.get("api/Library/libraries") }
+        libraryTypes.store(libraries)
         return libraries.enumerated()
             .map { index, lib in MangaCategory(id: String(lib.id), name: lib.name, order: index) }
             .filter { categoryScope?.contains($0.id) ?? true }
@@ -153,6 +159,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
         let libraries = scopedLibraryIDs
         if libraries?.isEmpty == true { return [] }
+        await loadLibraryTypes()
         switch feed {
         case .continueReading:
             // On Deck filters by one library (0 = all). With several picked,
@@ -185,6 +192,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                 var s = SeriesSummary(ref: ref($0.seriesId), title: $0.seriesName ?? "Untitled",
                                       coverURL: coverURL(seriesID: $0.seriesId), libraryID: $0.libraryId.map(String.init))
                 s.feedDate = Self.realDate($0.created)
+                s.serverReadingStyle = readingStyle(libraryID: $0.libraryId)
                 return s
             }
             return Array(all.scoped(to: categoryScope).prefix(limit))
@@ -198,13 +206,16 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     public func search(_ query: String) async throws -> [SeriesSummary] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, scopedLibraryIDs?.isEmpty != true else { return [] }
+        await loadLibraryTypes()
         let group: KavitaSearchResultGroupDTO = try await withAuth {
             try await $0.get("api/Search/search", query: ["queryString": trimmed, "includeChapterAndFiles": "false"])
         }
         // Kavita's search has no library filter.
         let titles = (group.series ?? []).map {
-            SeriesSummary(ref: ref($0.seriesId), title: $0.name, coverURL: coverURL(seriesID: $0.seriesId),
-                          libraryID: $0.libraryId.map(String.init), format: ContentFormat(kavitaFormat: $0.format))
+            var s = SeriesSummary(ref: ref($0.seriesId), title: $0.name, coverURL: coverURL(seriesID: $0.seriesId),
+                                  libraryID: $0.libraryId.map(String.init), format: ContentFormat(kavitaFormat: $0.format))
+            s.serverReadingStyle = readingStyle(libraryID: $0.libraryId)
+            return s
         }
         let people = (group.persons ?? []).map(\.id)
         let genres = (group.genres ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
@@ -366,11 +377,16 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// Kavita works out the volume, series and library from the chapter, so
     /// only the chapter id and page matter; the rest is sent when known.
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
+        try await postProgress(chapter: chapter, libraryID: libraryID, page: page, completed: completed, scroll: nil)
+    }
+
+    func postProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool, scroll: String?) async throws {
         guard let chapterID = Int(chapter.id) else { throw MangaError.notFound }
         let body = KavitaProgressDTO(volumeId: chapter.volumeID.flatMap(Int.init) ?? 0, chapterId: chapterID,
                                      pageNum: completed ? max(chapter.pageCount, page + 1) : max(0, page),
                                      seriesId: Int(chapter.seriesRef.seriesID) ?? 0,
-                                     libraryId: libraryID.flatMap(Int.init) ?? 0)
+                                     libraryId: libraryID.flatMap(Int.init) ?? 0,
+                                     bookScrollId: scroll)
         try await withAuth { try await $0.postIgnoringResponse("api/Reader/progress", body: body) }
     }
 
@@ -427,7 +443,36 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                               format: ContentFormat(kavitaFormat: dto.format))
         s.serverAddedAt = Self.realDate(dto.created)
         s.latestChapterAt = Self.realDate(dto.lastChapterAdded)
+        s.serverReadingStyle = readingStyle(libraryID: dto.libraryId)
         return s
+    }
+
+    /// How a series in this library reads, from the library's type.
+    func readingStyle(libraryID: Int?) -> LibraryReadingStyle? {
+        ServerReadingStyle.kavita(libraryType: libraryID.flatMap { libraryTypes.type(of: $0) })
+    }
+
+    /// A saved summary, or one listed before the library types were known:
+    /// looks its library's type up.
+    public func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? {
+        if let style = series.serverReadingStyle { return style }
+        guard let id = series.libraryID.flatMap(Int.init) else { return nil }
+        await loadLibraryTypes()
+        return readingStyle(libraryID: id)
+    }
+
+    /// Fetches the library types once per client, for listings made before
+    /// the libraries were (Home, Search). A failure isn't retried by every
+    /// listing: the types stay unknown and those series start in the
+    /// default direction until the client is made again or the libraries
+    /// are listed.
+    func loadLibraryTypes() async {
+        guard !libraryTypes.isLoaded else { return }
+        if let libraries: [KavitaLibraryDTO] = try? await withAuth({ try await $0.get("api/Library/libraries") }) {
+            libraryTypes.store(libraries)
+        } else {
+            libraryTypes.store([])
+        }
     }
 
     /// `summary(_:)` with the date that orders a Home feed.

@@ -465,7 +465,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
     /// mini in landscape.
     private var isLargeCanvas: Bool { app.windows.firstMatch.frame.width >= 1000 }
 
-    /// On a large canvas the series page's chapter card keeps to the 700 pt
+    /// On a large canvas the series page's chapter rows keep to the 700 pt
     /// form column on the content margin, like Settings' forms (rows were
     /// 888 pt on a 13-inch iPad).
     func testSeriesChaptersKeepToTheFormColumnOnALargeCanvas() {
@@ -475,12 +475,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(slow: 10), "No chapter rows:\n\(app.debugDescription)")
         let frame: CGRect = row.frame
         let cover: CGRect = app.descendants(matching: .any)["series.cover"].firstMatch.frame
-        // The row text starts the card's inset (16 pt) inside its edge; the
-        // card's edge is the cover's, the content margin.
-        let cardLeading: CGFloat = frame.minX - 16
-        XCTAssertEqual(cardLeading, cover.minX, accuracy: 1, "The chapter card isn't on the content margin: \(frame), cover \(cover)")
+        // The rows sit on the content margin, the cover's edge.
+        XCTAssertEqual(frame.minX, cover.minX, accuracy: 1, "The chapter rows aren't on the content margin: \(frame), cover \(cover)")
         if isLargeCanvas {
-            XCTAssertLessThanOrEqual(frame.maxX + 16 - cardLeading, 701, "The chapter card is wider than the form column: \(frame)")
+            XCTAssertLessThanOrEqual(frame.maxX - frame.minX, 701, "The chapter rows are wider than the form column: \(frame)")
         }
     }
 
@@ -706,8 +704,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
     }
 
     /// Hidden Stats (FAV-16) under What You Read, on the page's leading
-    /// line: Marathon is reached by the demo's long sitting; Night Owl
-    /// isn't, so it isn't there at all.
+    /// line: Marathon and Webtoon Distance are reached by the demo's long
+    /// sitting; Night Owl isn't, so it isn't there at all.
     func testStatsHiddenStats() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-demoHiddenStats", "-uiTestingTab", "stats"])
@@ -722,6 +720,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(marathon.waitForExistence(slow: 5), "No Marathon tile")
         XCTAssertTrue(marathon.label.contains("Marathon"), "Marathon should be unlocked: \(marathon.label)")
         XCTAssertFalse(nightOwl.exists, "Night Owl shows before it is reached")
+        let distance = any["stats.hidden.webtoonDistance"]
+        XCTAssertTrue(distance.exists && distance.label.contains("Webtoon Distance"), "No Webtoon Distance tile")
         keep("stats-hidden-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)

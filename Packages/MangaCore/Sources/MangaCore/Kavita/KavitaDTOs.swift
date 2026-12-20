@@ -180,12 +180,21 @@ struct KavitaFileDimensionDTO: Decodable {
     var isWide: Bool?
 }
 
+/// `ProgressDto` as `api/Reader/get-progress` returns it.
+struct KavitaReadProgressDTO: Decodable {
+    var pageNum: Int?
+    var bookScrollId: String?
+    var lastModifiedUtc: String?
+}
+
 struct KavitaProgressDTO: Encodable {
     var volumeId: Int
     var chapterId: Int
     var pageNum: Int
     var seriesId: Int
     var libraryId: Int
+    /// The web reader's place in the section; left out when nil.
+    var bookScrollId: String?
 }
 
 /// `MarkReadDto`, for `api/Reader/mark-unread`.
@@ -227,6 +236,8 @@ struct KavitaFilterV2: Encodable {
         static let genres = 18
         static let libraries = 19
         static let readProgress = 20
+        static let publisher = 10
+        static let formats = 21
     }
 
     /// `FilterComparison`.
