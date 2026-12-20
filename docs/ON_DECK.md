@@ -14,15 +14,16 @@ viewer to the bottom row right above the menu in a widget form."
   Aloud player is set.
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
-- Holding it opens its menu (John, 2026-12-13): the whole title and line
-  with Copy (`FullTextSection`), then **Go to Series** (the series page over
-  the tabs with a ✕, as from Siri or a link; a Blurred and Locked series asks
-  for the PIN), **Favorite**, **Add to List** (`CollectionMenuItems`),
-  **Download** (Next 5 Unread, Next 10 Unread, Unread Chapters, from where the
-  series continues; not for a guest) and **Mark as Read** (the chapter on
-  deck; the bar moves on to the next chapter from its start, or comes off
-  after the last one, `OnDeckRule.next(after:chapters:)`; a spinner shows while the server answers, and the Undo notice puts the read mark and the bar back). An Ask Siri item, if
-  one shows, comes from iOS itself: the app adds no Siri items to its menus.
+- Holding it opens the shared series menu (docs/CONTROLS.md, "Series
+  long-press menu"; John, 2026-12-20) with two items of its own after the
+  title: **Go to Series** (the series page over the tabs with a ✕, as from
+  Siri or a link; a Blurred and Locked series asks for the PIN) and **Mark
+  Chapter as Read** (the chapter on deck; the bar moves on to the next
+  chapter from its start, or comes off after the last one,
+  `OnDeckRule.next(after:chapters:)`; a spinner shows while the server
+  answers, and the Undo notice puts the read mark and the bar back). An Ask
+  Siri item, if one shows, comes from iOS itself: the app adds no Siri items
+  to its menus.
 - A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
   it keeps moving off the way it was swiped and fades out as it goes, never
   sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.

@@ -108,14 +108,14 @@ final class OnDeckUITests: XCTestCase {
 
     /// The second line starts with where the reader stopped (John,
     /// 2026-12-13), and holding the bar opens its menu: Go to Series,
-    /// Favorite, Add to List, Download and Mark as Read.
+    /// Favorite, Add to List, Download and Mark Chapter as Read.
     func testHoldMenuAndChapterFirst() {
         launch(["-demoOnDeck"])
         XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
         let value = String(describing: bar.value ?? "")
         XCTAssertTrue(value.hasPrefix("Chapter 3"), "The chapter isn't first: \(value)")
         bar.press(forDuration: 1.0)
-        for id in ["onDeck.menu.openSeries", "poster.menu.favorite", "listMenu", "onDeck.menu.download",
+        for id in ["onDeck.menu.openSeries", "poster.menu.favorite", "listMenu", "poster.menu.download",
                    "onDeck.menu.markRead"] {
             let item = id == "listMenu" ? app.buttons["Add to List"] : element(id)
             XCTAssertTrue(item.waitForExistence(slow: 5), "No \(id) in the hold menu:\n\(app.debugDescription)")

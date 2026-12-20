@@ -110,8 +110,7 @@ struct HistorySection: View {
         .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
         // Apple TV: Play/Pause opens the reader, Select the series page.
         .playOpensReader(entry.series)
-        .contextMenu {
-            FullTextSection(entry.series.title, detail(entry))
+        .seriesMenu(entry.series, title: [entry.series.title, detail(entry)]) {
             Button("Go to Series") { path.append(entry.series) }
             Button("Remove from History", role: .destructive) {
                 if Platform.isTV { confirmsRemove = entry } else { model.hideFromHistory(entry.series.ref) }

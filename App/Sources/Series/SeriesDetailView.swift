@@ -1001,22 +1001,23 @@ private struct SeriesDetailContent: View {
     private var moreMenu: some View {
         if let detail {
             Menu {
+                // The series long-press menu's order (docs/CONTROLS.md):
+                // Add to List, then the whole-series marks.
+                AddToListMenu(series: summary, prompt: $listPrompt) // series-menu-ok: page menu, same order
                 Button {
                     bulk(.read(detail.chapters.filter { !$0.isRead }, previous: false))
                 } label: {
-                    Label("Mark Series as Read", panelImage: "checkmark.circle")
+                    Label("Mark Series as Read", panelImage: "checkmark.circle") // series-menu-ok: the series page "…" menu
                 }
                 .disabled(detail.chapters.allSatisfy(\.isRead))
                 .accessibilityIdentifier("series.more.read")
                 Button {
                     bulk(.seriesUnread(hadProgress: detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }))
                 } label: {
-                    Label("Mark Series as Unread", panelImage: "circle")
+                    Label("Mark Series as Unread", panelImage: "circle") // series-menu-ok: the series page "…" menu
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
-                // The profile's own lists (Collection > Lists).
-                AddToListMenu(series: summary, prompt: $listPrompt)
                 // Only with a tracker signed in (docs/TRACKERS.md).
                 if model.showsTrackers && model.hasActiveTracker {
                     Button {

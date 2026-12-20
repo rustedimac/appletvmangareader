@@ -547,6 +547,29 @@ Only when the parental PIN was set as **Remote Buttons**
 | Menu / Back | Leave |
 | Swipes, taps | Nothing |
 
+## Series long-press menu (every screen)
+
+Every place a series can be held (Home rows and Continue Reading cards,
+Library grid and list, Collection, Search, See All, History, the On Deck
+bar) shows the same menu, built once in `App/Sources/Series/SeriesMenu.swift`
+(John, 2026-12-20). In order:
+
+1. The whole title and lines, with Copy (iPhone and iPad).
+2. Select, where the page can select.
+3. The place's own items: Remove from Continue Reading, Open Series, Go to
+   Series, Remove from History, Mark Chapter as Read (On Deck).
+4. Favorite, Add to List (and Move, Remove from List on a list's page).
+5. Mark Series as Read, Mark Series as Unread (Undo, see below).
+6. Download (iPhone and iPad, not for a guest): Next 5 Unread, Next 10
+   Unread, Unread Chapters, All Chapters (greyed while offline), then Delete
+   Downloads, greyed until the series has downloaded chapters; it asks first.
+
+The series page's "…" menu keeps the same order for what it shares (Add to
+List, Mark Series as Read, Mark Series as Unread); Favorite and Download have
+their own buttons there. Chapter menus never offer whole-series marks.
+`tools/check_series_menu.py` (CI) fails when a series menu is built anywhere
+else. An Ask Siri item, if one shows, comes from iOS itself.
+
 ## Undo and confirmations (every screen)
 
 A feature you didn't ask for should never act on you (audit 2026-12-04).
@@ -554,12 +577,12 @@ One rule for actions that change or remove saved things:
 
 | The action | iPhone and iPad | Apple TV |
 | --- | --- | --- |
-| Can be put back exactly: Mark Series as Read / Unread, Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
+| Can be put back exactly: Mark Series as Read / Unread (series page and every series long-press menu), Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
 | Takes one thing out of a list: Remove from Continue Reading, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the system's own swipe action, and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
-| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page, Mark Series as Unread from a poster or list row, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets

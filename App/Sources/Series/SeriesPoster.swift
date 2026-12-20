@@ -47,7 +47,7 @@ extension EnvironmentValues {
 /// A focusable poster that opens series detail. Lifts on focus (card
 /// button style) and shows `PosterBadges`: unread chapters or a check in
 /// the corner, a progress bar, and the series' size under the title.
-/// Long-press offers Mark Series as Unread.
+/// Long-press opens the shared series menu (`seriesMenu`).
 struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
@@ -72,11 +72,6 @@ struct SeriesPoster: View {
     /// Replaces the line under the title whatever the caption setting
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
-    @State private var markError: String?
-    /// Asks for a new list's name (Add to List > New List).
-    @State private var listPrompt: ListNamePrompt?
-    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
-    @State private var confirmsSeriesUnread = false
     /// Whether this poster's button has focus (moves the title down).
     @FocusState private var isPosterFocused: Bool
 
@@ -87,21 +82,6 @@ struct SeriesPoster: View {
             // While selecting, a tap picks the series (`selectable`).
             .selectable(in: selection, item: series, label: accessibilityTitle,
                         identifier: "poster.\(series.ref.seriesID)")
-            .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(markError ?? "")
-            }
-            .listNamePrompt($listPrompt)
-            .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
-                Task {
-                    do {
-                        try await model.markSeriesUnread(series.ref)
-                    } catch {
-                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                    }
-                }
-            })
             // Grids that fill right to left flip only the layout, not the text.
             .environment(\.layoutDirection, .leftToRight)
             .onAppear {
@@ -380,26 +360,13 @@ struct SeriesPoster: View {
             .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the reader, Select the series page.
             .playOpensReader(series)
-            .contextMenu {
-                // The whole title and lines, which the poster can cut.
-                FullTextSection(lines: fullTextLines)
-                // Select: this series, then more (Library grids).
-                if let selection, !selection.isActive {
-                    SelectMenuItem(identifier: "poster.menu.select") { selection.begin(with: series.id) }
-                }
+            .seriesMenu(series, title: fullTextLines, select: selection?.menuSelect(series)) {
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
                         Label("Remove from Continue Reading", panelImage: "minus.circle")
                     }
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
-                CollectionMenuItems(series: series, prompt: $listPrompt)
-                Button {
-                    confirmsSeriesUnread = true
-                } label: {
-                    Label("Mark Series as Unread", panelImage: "circle")
-                }
-                .accessibilityIdentifier("poster.menu.seriesUnread")
             }
         if let focus {
             base.focused(focus, equals: series.ref)
@@ -1067,19 +1034,3 @@ struct FormatBadge: View {
     }
 }
 
-/// "Mark Series as Unread" from a poster's or list row's menu. No chapter
-/// list is at hand there to put back with Undo, so it asks first on every
-/// device (the series page offers Undo on iPhone and iPad instead).
-struct ConfirmSeriesUnread: ViewModifier {
-    @Binding var isPresented: Bool
-    let perform: @MainActor () -> Void
-
-    func body(content: Content) -> some View {
-        content.alert("Mark the whole series as unread?", isPresented: $isPresented) {
-            Button("Mark as Unread", role: .destructive, action: perform)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Every chapter shows as unread and your place in the series is cleared.")
-        }
-    }
-}
