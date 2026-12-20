@@ -14,6 +14,7 @@ struct ReaderDefaultsView: View {
     @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
     @AppStorage(LookupModelPick.key) private var lookupModelPick = LookupModelPick.standard
     @AppStorage(LookupChipColors.key) private var lookupChipColors = LookupChipColors.standard
+    @AppStorage(LookupRecents.key) private var lookupRecents = LookupRecents.standard
     #endif
 
     private var settings: Binding<ReaderSettings> {
@@ -49,12 +50,10 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.background")
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
                     .accessibilityIdentifier("readerDefaults.directionCue")
-                Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
-                    .accessibilityIdentifier("readerDefaults.progressStrip")
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the page number is hidden. Series you change in the reader keep their own setting.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
             Section {
@@ -171,10 +170,15 @@ struct ReaderDefaultsView: View {
                        isOn: Binding(get: { model.bookSettings.timesWordLength },
                                      set: { var s = model.bookSettings; s.timesWordLength = $0; model.setBookSettings(s) }))
                     .accessibilityIdentifier("readerDefaults.timesWordLength")
+                SettingsPicker("Book Writing",
+                               selection: Binding(get: { model.bookSettings.writing },
+                                                  set: { var s = model.bookSettings; s.writing = $0; model.setBookSettings(s) }),
+                               options: BookWriting.allCases, systemImage: "character.textbox") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookWriting")
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Word by Word shows a book one word at a time; with Timing by Word Length, long words stay up longer. Series you change in the reader keep their own settings.")
+                SettingsFooter("Book Direction and Book Writing are for EPUB and text books; Automatic follows a Japanese book's own direction and vertical text, which turns right to left. Word by Word shows a book one word at a time; with Timing by Word Length, long words stay up longer. Series you change in the reader keep their own settings.")
             }
 
             Section {
@@ -288,6 +292,10 @@ struct ReaderDefaultsView: View {
                     }
                     .accessibilityIdentifier("readerDefaults.lookUpModelPick")
                 }
+                Toggle(isOn: $lookupRecents) {
+                    Label("Keep Recently Looked Up", panelImage: "clock.arrow.circlepath")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpRecents")
                 NavigationLink {
                     LookupVoiceSettingsView()
                 } label: {
@@ -303,7 +311,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Chip Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Chip Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. Keep Recently Looked Up lists the words you look up under Collection > Word List > Recent, on this \(Platform.deviceName) only; turning it off keeps what's there until you clear it. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

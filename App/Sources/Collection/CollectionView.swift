@@ -78,7 +78,6 @@ struct CollectionView: View {
     var body: some View {
         NavigationStack(path: $path) {
             pages
-            .groupedPageBackground(Self.isGrouped(section))
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        showsActions: model.downloads?.canDownload == true || offersCameraLookUp) {
@@ -115,6 +114,8 @@ struct CollectionView: View {
             .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id) }
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
+            .navigationDestination(for: StatsPageRoute.self) { StatsPageView(page: $0.page, path: $path) }
+            .navigationDestination(for: StatsYearRoute.self) { StatsYearView(route: $0, path: $path) }
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
@@ -149,11 +150,6 @@ struct CollectionView: View {
         }
         // "Open Stats in Ato Reader" and the like (docs/SHORTCUTS.md).
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
-    }
-
-    /// Sections whose rows sit on the grouped background, like Settings.
-    private static func isGrouped(_ section: CollectionSection) -> Bool {
-        [.lists, .bookmarks, .wordList, .history].contains(section)
     }
 
     #if os(tvOS)
@@ -206,7 +202,6 @@ struct CollectionView: View {
                         // and lines up with the title.
                         .safeAreaPadding(.leading, sideInsets.leading)
                         .safeAreaPadding(.trailing, sideInsets.trailing)
-                        .groupedPageBackground(Self.isGrouped(s))
                         .containerRelativeFrame(.horizontal)
                         .id(s)
                     }

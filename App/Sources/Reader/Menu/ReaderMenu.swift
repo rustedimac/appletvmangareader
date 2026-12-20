@@ -551,9 +551,7 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.showsProgressStrip) {
                 set(\.showsProgressStrip, !settings.showsProgressStrip)
             }
-            PanelFootnote(Platform.isTV
-                          ? "A thin line at the bottom shows how far you are in the chapter while the page number is hidden."
-                          : "A thin line at the bottom shows how far you are in the chapter while the controls are hidden.",
+            PanelFootnote("A thin line at the bottom shows how far you are in the chapter while the controls are hidden.",
                           leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         case .brightnessSlide:
             toggleRow(item, isOn: settings.brightnessSlide) {

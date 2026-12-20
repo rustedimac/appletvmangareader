@@ -77,6 +77,77 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertFalse(element("stats.share").exists, "Share shows with its gate locked")
     }
 
+    /// Hide Titles (FAV-22): Most Read keeps its rows and numbers but no
+    /// title; Show Titles brings them back.
+    func testHideTitlesKeepsTheNumbers() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        let top = show("stats.mostRead.1")
+        let title = top.label
+        XCTAssertFalse(title.contains("Title hidden"), "Titles hidden before Hide Titles: \(title)")
+        show("stats.hideTitles").tap()
+        let hidden = show("stats.mostRead.1")
+        XCTAssertTrue(hidden.label.contains("Title hidden"), "Most Read still names its series: \(hidden.label)")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-hide-titles"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        show("stats.hideTitles").tap()
+        XCTAssertFalse(show("stats.mostRead.1").label.contains("Title hidden"), "Show Titles didn't bring them back")
+    }
+
+    /// FAV-23: "2026 in Review" opens the year's numbers and Most Read.
+    func testYearInReviewOpensTheYear() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-yearInReview", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.yearInReview").tap()
+        XCTAssertTrue(element("stats.year.time").waitForExistence(slow: 8),
+                      "Year in Review didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.year.busiestMonth").exists, "No Busiest Month tile")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-year-in-review"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// FAV-24: "December Recap" opens the month's numbers, with Best Day.
+    func testMonthlyRecapOpensTheMonth() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-monthlyRecap", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        XCTAssertFalse(element("stats.yearInReview").exists, "Year in Review shows without -yearInReview")
+        show("stats.monthlyRecap").tap()
+        XCTAssertTrue(element("stats.year.time").waitForExistence(slow: 8),
+                      "Monthly Recap didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.year.best").exists, "No Best Day tile")
+        XCTAssertFalse(element("stats.year.busiestMonth").exists, "A month has no Busiest Month")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-monthly-recap"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// FAV-25: a series read in the log shows Your Reading on its page.
+    func testSeriesPageShowsYourReading() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.mostRead.1").tap()
+        let block = element("series.yourReading")
+        XCTAssertTrue(block.waitForExistence(slow: 10), "No Your Reading on the series page:\n\(app.debugDescription)")
+        XCTAssertTrue(block.label.contains("sitting"), "Your Reading has no sittings: \(block.label)")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "series-your-reading"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testShowStatsOffRemovesTheStatsSection() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "settings"]

@@ -677,9 +677,9 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5), "No dictionary card:\n\(app.debugDescription)")
         XCTAssertEqual(card.label, word)
         XCTAssertTrue(element("lookup.sentence").label.contains(word), "Sentence: \(element("lookup.sentence").label)")
-        // The demo is the tutorial, whose pages aren't saved with a word:
-        // no page to open, so no Open Page (a library page shows one).
-        XCTAssertFalse(app.buttons["wordList.lookup.openPage"].exists, "Open Page without a page")
+        // The demo reader's pages are placed (not the tutorial's), so the
+        // word keeps its page and the sheet offers Open Page.
+        XCTAssertTrue(app.buttons["wordList.lookup.openPage"].exists, "No Open Page:\n\(app.debugDescription)")
         attachScreenshot("word-list-lookup")
         // Saved here says so; a tap takes it out of the list, as in the reader.
         let saved = app.buttons["lookup.card.saveWord"]
@@ -689,6 +689,165 @@ final class LookupUITests: XCTestCase {
                                         timeout: 3), .completed, "Not removed: \(saved.label)")
         app.buttons["lookup.close"].tap()
         XCTAssertTrue(element("wordList.lookup").waitForNonExistence(timeout: 5), "The sheet stayed")
+    }
+
+    /// Word List (docs/WORD_LIST.md): a note from the row's ⋯ menu shows
+    /// under the row; the Recent chip lists the word looked up in the demo
+    /// reader (without the note), and Clear empties it.
+    func testWordListNoteAndRecentChip() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        let word = element("lookup.card.word").label
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
+        menu.tap()
+        // Edit Note when an earlier run on this simulator left one.
+        let addNote = app.buttons.matching(NSPredicate(format: "label IN {'Add Note', 'Edit Note'}")).firstMatch
+        XCTAssertTrue(addNote.waitForExistence(slow: 5), "No Add Note:\n\(app.debugDescription)")
+        addNote.tap()
+        let field = element("wordNote.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No note field:\n\(app.debugDescription)")
+        field.tap()
+        if let old = field.value as? String, !old.isEmpty, old != "Add a note" {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        field.typeText("Kansai ending")
+        app.buttons["wordNote.close"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label CONTAINS 'Kansai ending'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 5), "The note isn't on the row:\n\(app.debugDescription)")
+        XCTAssertTrue(row.label.hasPrefix(word), "Row: \(row.label)")
+        attachScreenshot("word-list-note")
+
+        app.buttons["wordList.kind.recent"].tap()
+        let recent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label BEGINSWITH %@", word)).firstMatch
+        XCTAssertTrue(recent.waitForExistence(slow: 5), "\(word) isn't in Recent:\n\(app.debugDescription)")
+        XCTAssertFalse(row.exists, "Recent shows the saved entry's note")
+        attachScreenshot("word-list-recent")
+        app.buttons["wordList.recent.clear"].tap()
+        XCTAssertTrue(element("wordList.noMatch").waitForExistence(slow: 5), "Clear left rows:\n\(app.debugDescription)")
+        app.buttons["wordList.kind.all"].tap()
+        XCTAssertTrue(row.waitForExistence(slow: 5), "All doesn't bring the list back")
+        // Leaves the kept list empty for the next run.
+        menu.tap()
+        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
+    }
+
+    /// Word List organizing (docs/WORD_LIST.md, "Organize"): Tags in the
+    /// row menu adds one of your own, its chip narrows the list, and the
+    /// row says the status picked. With the gate locked the tools hide.
+    func testWordListTagsAndStatus() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["wordList.sort"].exists, "No Sort")
+        menu.tap()
+        app.buttons["Tags"].firstMatch.tap()
+        let field = element("wordTags.new")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No tag editor:\n\(app.debugDescription)")
+        field.tap()
+        field.typeText("Review\n")
+        XCTAssertTrue(element("wordTags.own.Review").waitForExistence(slow: 5), "Review wasn't added")
+        attachScreenshot("word-list-tags")
+        app.buttons["wordTags.close"].tap()
+        let chip = app.buttons["wordList.tag.Review"]
+        XCTAssertTrue(chip.waitForExistence(slow: 5), "No Review chip:\n\(app.debugDescription)")
+        chip.tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 5), "The tagged word is filtered out")
+        menu.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Status'")).firstMatch.tap()
+        app.buttons["Known"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label CONTAINS 'Known'")).firstMatch
+            .waitForExistence(slow: 5), "The row doesn't say Known:\n\(app.debugDescription)")
+        attachScreenshot("word-list-organize")
+        app.buttons["wordList.export"].tap()
+        XCTAssertTrue(element("wordList.export.csv").waitForExistence(slow: 5), "No Export as CSV:\n\(app.debugDescription)")
+        XCTAssertTrue(element("wordList.export.tsv").exists, "No Export as TSV")
+        attachScreenshot("word-list-export")
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        menu.tap()
+        XCTAssertTrue(app.buttons["Send to Anki"].firstMatch.waitForExistence(slow: 5), "No Send to Anki")
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList", "-featureGate", "locked",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        XCTAssertTrue(app.buttons["wordList.export"].waitForExistence(slow: 15), "Export is free:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["wordList.sort"].exists, "Sort shows with the gate locked")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Remove"].firstMatch.waitForExistence(slow: 5), "No row menu")
+        XCTAssertFalse(app.buttons["Send to Anki"].exists, "Send to Anki shows with the gate locked")
+        XCTAssertFalse(app.buttons["Tags"].exists, "Tags shows with the gate locked")
+        // Leaves the kept list empty for the next run.
+        app.buttons["Remove"].firstMatch.tap()
+    }
+
+    /// A playlist from the chip row, a word added from its ⋯ menu, and the
+    /// open playlist showing it without Sort.
+    func testWordListPlaylist() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let newPlaylist = app.buttons["wordList.playlist.new"]
+        XCTAssertTrue(newPlaylist.waitForExistence(slow: 15), "No New Playlist:\n\(app.debugDescription)")
+        newPlaylist.tap()
+        // An alert's field doesn't keep its identifier.
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No name field:\n\(app.debugDescription)")
+        field.typeText("Study")
+        app.buttons["Create"].tap()
+        let chip = app.buttons["wordList.playlist.Study"]
+        XCTAssertTrue(chip.waitForExistence(slow: 5), "No Study chip:\n\(app.debugDescription)")
+        XCTAssertTrue(element("wordList.noMatch").waitForExistence(slow: 5), "The new playlist isn't open and empty")
+        XCTAssertFalse(app.buttons["wordList.sort"].exists, "Sort shows in a playlist")
+        chip.tap()
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No row menu:\n\(app.debugDescription)")
+        menu.tap()
+        app.buttons["Add to Playlist"].firstMatch.tap()
+        app.buttons["Study"].firstMatch.tap()
+        chip.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+            .waitForExistence(slow: 5), "The word isn't in the playlist:\n\(app.debugDescription)")
+        attachScreenshot("word-list-playlist")
+        // Leaves the kept list empty for the next run.
+        chip.press(forDuration: 1)
+        app.buttons["Delete Playlist"].firstMatch.tap()
+        XCTAssertFalse(chip.waitForExistence(timeout: 3), "The playlist wasn't deleted")
+        menu.tap()
+        app.buttons["Remove"].firstMatch.tap()
     }
 
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was

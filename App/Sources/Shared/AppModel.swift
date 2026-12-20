@@ -339,6 +339,7 @@ final class AppModel {
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         // And their Word List (docs/WORD_LIST.md).
         FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
+        FileWordListStore.recentRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         #if os(iOS)
         downloads?.removeOwner(id)
         #endif
@@ -597,11 +598,15 @@ final class AppModel {
         // Pages shown while the strip moved (`notePageShown`) count too.
         var reading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
         pendingReading = .zero
+        let metres = pendingMetres
+        pendingMetres = 0
         if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
-            if !untracked { $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now) }
+            if !untracked {
+                $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now, metres: metres)
+            }
         }
         readingClockSeries = chapter.seriesRef
         readingClockUntracked = untracked
@@ -631,10 +636,19 @@ final class AppModel {
     func stopReadingClock() {
         let reading = pendingReading + readingClock.stop()
         pendingReading = .zero
-        guard !reading.isEmpty, !readingClockUntracked else { return }
+        let metres = pendingMetres
+        pendingMetres = 0
+        guard !reading.isEmpty || metres > 0, !readingClockUntracked else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
-        update { $0.recordReading(reading, series: series, profile: profile) }
+        update { $0.recordReading(reading, series: series, profile: profile, metres: metres) }
+    }
+
+    /// The vertical strip moved by `metres` (Webtoon Distance). Kept with
+    /// the next save of the reading log, and dropped there for a Not
+    /// Tracked series.
+    func noteScrolled(metres: Double) {
+        pendingMetres += metres
     }
 
     /// The page to open `chapter` at when none was asked for.
@@ -708,6 +722,21 @@ final class AppModel {
         return task
     }
 
+    /// The book reader's place inside a section, for servers that keep one
+    /// (Kavita's `bookScrollId`). Sent once as the book closes, after this
+    /// series' other saves; a failure is dropped, since the section is
+    /// already saved and queued the usual way.
+    func saveBookPlace(chapter: Chapter, series: SeriesSummary, section: Int, path: String) {
+        let ref = chapter.seriesRef
+        guard syncsProgress(to: ref.serverID), !isUntracked(series),
+              let client = client(for: ref)?.unfiltered as? BookScrollSaving else { return }
+        let previous = progressSaves[ref]
+        progressSaves[ref] = Task {
+            await previous?.value
+            try? await client.saveBookPlace(chapter: chapter, libraryID: series.libraryID, section: section, path: path)
+        }
+    }
+
     // MARK: Retrying queued pushes
 
     /// Times the open page reader for the reading log (`ReadingClock`).
@@ -720,6 +749,8 @@ final class AppModel {
     @ObservationIgnored var readingClockUntracked = false
     /// Reading timed by `notePageShown`, not saved yet.
     @ObservationIgnored var pendingReading = ReadingDay.zero
+    /// Metres scrolled in the vertical strip, not saved yet.
+    @ObservationIgnored var pendingMetres = 0.0
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -1200,6 +1231,14 @@ final class AppModel {
     var visibleBookmarks: [Bookmark] {
         let allowed = Set(visibleSeries(bookmarks.map(\.series), upTo: .strictestOpen).map(\.ref))
         return bookmarks.filter { allowed.contains($0.series.ref) }
+    }
+
+    /// The active profile's book highlights, newest first, filtered like
+    /// `visibleBookmarks`.
+    var visibleBookHighlights: [BookHighlight] {
+        let all = state.bookHighlights(profile: activeProfile.id)
+        let allowed = Set(visibleSeries(all.map(\.series), upTo: .strictestOpen).map(\.ref))
+        return all.filter { allowed.contains($0.series.ref) }
     }
 
     // MARK: Parental PIN

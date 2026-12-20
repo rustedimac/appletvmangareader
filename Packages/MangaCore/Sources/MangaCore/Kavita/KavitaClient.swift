@@ -277,6 +277,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             )
             // Kavita sends 0001-01-01 for "never".
             detail.latestChapterAt = Self.realDate(series.lastChapterAddedUtc) ?? Self.realDate(series.lastChapterAdded)
+            if let artists = metadata?.pencillers?.map(\.name), !artists.isEmpty {
+                detail.writers = detail.authors
+                detail.artists = artists
+            }
             detail.webLinks = Self.webLinks(metadata?.webLinks)
             detail.tags = metadata?.tags?.map(\.title)
             detail.language = metadata?.language
@@ -377,11 +381,16 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// Kavita works out the volume, series and library from the chapter, so
     /// only the chapter id and page matter; the rest is sent when known.
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
+        try await postProgress(chapter: chapter, libraryID: libraryID, page: page, completed: completed, scroll: nil)
+    }
+
+    func postProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool, scroll: String?) async throws {
         guard let chapterID = Int(chapter.id) else { throw MangaError.notFound }
         let body = KavitaProgressDTO(volumeId: chapter.volumeID.flatMap(Int.init) ?? 0, chapterId: chapterID,
                                      pageNum: completed ? max(chapter.pageCount, page + 1) : max(0, page),
                                      seriesId: Int(chapter.seriesRef.seriesID) ?? 0,
-                                     libraryId: libraryID.flatMap(Int.init) ?? 0)
+                                     libraryId: libraryID.flatMap(Int.init) ?? 0,
+                                     bookScrollId: scroll)
         try await withAuth { try await $0.postIgnoringResponse("api/Reader/progress", body: body) }
     }
 

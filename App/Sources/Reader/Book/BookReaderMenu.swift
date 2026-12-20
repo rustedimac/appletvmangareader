@@ -206,8 +206,19 @@ struct BookReaderMenu: View {
                 }
                 .focused($focus, equals: "dimPictures")
                 .accessibilityIdentifier("book.menu.dimPictures")
+                #if os(iOS)
+                // The screen's light, beside the page's colours; the same
+                // setting as the page reader's (Default Reader Settings).
+                PanelValueRow(title: ReaderMenuItem.brightnessSlide.title, isOn: session.brightnessSlide) {
+                    session.setBrightnessSlide(!session.brightnessSlide)
+                }
+                .accessibilityIdentifier("book.menu.brightnessSlide")
+                #endif
                 groupDivider
                 pickerRow("direction")
+                #if os(iOS)
+                pickerRow("writing")
+                #endif
                 pickerRow("spacing")
                 pickerRow("characterSpacing")
                 // Japanese and Chinese have no spaces between words.
@@ -342,6 +353,15 @@ struct BookReaderMenu: View {
             return makeSpec(key, "Direction", options,
                             selected: settings.seriesDirection(for: session.series.ref)?.rawValue ?? "default") {
                 session.setDirection(BookDirection(rawValue: $0))
+            }
+        case "writing":
+            // This series; Default follows Settings > Default Reader
+            // Settings > Book Writing. Vertical turns right to left.
+            let options: [(String, String, String)] = [("default", "default", "Default: \(settings.writing.title)")]
+                + BookWriting.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
+            return makeSpec(key, "Writing", options,
+                            selected: settings.seriesWriting(for: session.series.ref)?.rawValue ?? "default") {
+                session.setWriting(BookWriting(rawValue: $0))
             }
         case "font":
             let library = BookFontLibrary.shared

@@ -18,6 +18,9 @@ struct DeepLinkRoute: Identifiable {
     /// The On Deck entry it opens, with `zoomSource`: the card's cover.
     /// In the route, so the cover never draws before it is known.
     var onDeckEntry: OnDeckEntry? = nil
+    /// iPhone/iPad: the On Deck bar a Go to Series page zooms out of, so a
+    /// swipe down closes it (`IOSMainTabs`).
+    var seriesZoomSource: String? = nil
 }
 
 extension EnvironmentValues {
@@ -289,6 +292,7 @@ struct DeepLinkView: View {
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
                    startPage: chapter.id == chapterID ? page : nil)
+            .closesIntoOnDeck(series.ref)
             // Like ReaderHost: the reader's bars follow the page.
             .readerKnowsAppLook()
     }

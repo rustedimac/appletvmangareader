@@ -5,7 +5,12 @@ import Foundation
 /// opened again. Kept per profile on the device (`WordListStoring`).
 public struct WordList: Codable, Hashable, Sendable {
     /// Newest first (by `updatedAt`).
-    public private(set) var entries: [WordListEntry]
+    public internal(set) var entries: [WordListEntry]
+    /// Tag renames, old name → new (`WordListOrganize.swift`): an automatic
+    /// tag renamed shows its new name on every entry.
+    public var renamedTags: [String: String]?
+    /// Hand-made playlists (`WordPlaylists.swift`), in the order made.
+    public var playlists: [WordPlaylist]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)
@@ -61,8 +66,67 @@ public struct WordList: Codable, Hashable, Sendable {
         }
     }
 
+    /// Recently Looked Up keeps this many words (docs/WORD_LIST.md).
+    public static let recentLimit = 500
+
+    /// Drops the oldest entries past `limit`.
+    public mutating func keepNewest(_ limit: Int) {
+        if entries.count > limit { entries.removeLast(entries.count - limit) }
+    }
+
+    /// Sets an entry's note. Whitespace alone clears it; otherwise it's kept
+    /// as typed, up to `TextLimit.bookmarkNote`. The entry keeps its place.
+    public mutating func setNote(_ note: String, for id: String) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        let blank = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        entries[index].note = blank ? nil : String(note.prefix(TextLimit.bookmarkNote.max))
+    }
+
+    /// A backup's entries merged in: ones not here are added, and one saved
+    /// in both keeps the copy changed last. Nothing is removed. Returns how
+    /// many entries changed.
+    @discardableResult
+    public mutating func merge(_ incoming: [WordListEntry]) -> Int {
+        var changed = 0
+        for new in incoming {
+            if let index = entries.firstIndex(where: { $0.id == new.id }) {
+                if new.updatedAt == entries[index].updatedAt {
+                    // Notes, status and tags don't change the date: same save,
+                    // filled in on the other side.
+                    var e = entries[index]
+                    e.note = e.note ?? new.note
+                    e.status = e.status ?? new.status
+                    e.tags = e.tags ?? new.tags
+                    e.removedTags = e.removedTags ?? new.removedTags
+                    if e != entries[index] { entries[index] = e; changed += 1 }
+                    continue
+                }
+                guard new.updatedAt > entries[index].updatedAt else { continue }
+                entries[index] = new
+            } else {
+                entries.append(new)
+            }
+            changed += 1
+        }
+        if changed > 0 { entries.sort(by: WordListEntry.newestFirst) }
+        return changed
+    }
+
+    /// Pages on a server that a restored backup renamed (local id → the
+    /// backup's, `SyncRemap.servers`) follow it.
+    public mutating func renameServers(_ ids: [UUID: UUID]) {
+        guard !ids.isEmpty else { return }
+        for e in entries.indices {
+            for a in entries[e].appearances.indices {
+                if let new = ids[entries[e].appearances[a].series.ref.serverID] {
+                    entries[e].appearances[a].series.ref.serverID = new
+                }
+            }
+        }
+    }
+
     /// The list narrowed to a kind and a search (word, reading in either
-    /// kana, meanings, phrase text, translation, series and chapter).
+    /// kana, meanings, phrase text, translation, note, series and chapter).
     public func filtered(_ kind: WordListEntry.Kind?, query: String) -> [WordListEntry] {
         let q = WordListEntry.searchKey(query)
         return entries.filter { e in
@@ -99,6 +163,19 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var partsOfSpeech: [String]
     public var jlpt: Int?
     public var isCommon: Bool
+    /// A word's pitch accent, as the Look Up card showed it.
+    public var pitch: LookupCard.Pitch?
+    /// The person's own note (searchable).
+    public var note: String?
+    /// New, Learning or Known; nil is New.
+    public var status: WordStatus?
+    /// The person's own tags.
+    public var tags: [String]?
+    /// Automatic tags taken off this entry (by their automatic name).
+    public var removedTags: [String]?
+    /// The file name of a small picture of the bubble it was first saved
+    /// from (`FileWordListStore.cropURL`); kept on the device only.
+    public var crop: String?
     /// A phrase's translation, when Translate Sentence was used before saving.
     public var translation: String?
     /// The pages it was seen on, newest first, at most `maxAppearances`.
@@ -113,8 +190,9 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public init(id: String, kind: Kind, language: String, text: String, reading: String? = nil, entryID: Int? = nil,
                 meanings: [String] = [], meaningLanguage: String = "eng", partsOfSpeech: [String] = [],
-                jlpt: Int? = nil, isCommon: Bool = false, translation: String? = nil,
-                appearances: [WordAppearance] = [], timesSeen: Int = 0, createdAt: Date = Date(), updatedAt: Date? = nil) {
+                jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil, note: String? = nil,
+                translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
+                createdAt: Date = Date(), updatedAt: Date? = nil) {
         self.id = id
         self.kind = kind
         self.language = language
@@ -126,6 +204,8 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         self.partsOfSpeech = partsOfSpeech
         self.jlpt = jlpt
         self.isCommon = isCommon
+        self.pitch = pitch
+        self.note = note
         self.translation = translation
         self.appearances = appearances
         self.timesSeen = timesSeen
@@ -148,11 +228,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public static func word(language: String = "ja", entryID: Int?, text: String, reading: String?,
                             meanings: [String], meaningLanguage: String, partsOfSpeech: [String] = [],
-                            jlpt: Int? = nil, isCommon: Bool = false, now: Date = Date()) -> WordListEntry {
+                            jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
+                            now: Date = Date()) -> WordListEntry {
         WordListEntry(id: wordID(language: language, entryID: entryID, text: text, reading: reading), kind: .word,
                       language: language, text: text, reading: reading, entryID: entryID, meanings: meanings,
                       meaningLanguage: meaningLanguage, partsOfSpeech: partsOfSpeech, jlpt: jlpt,
-                      isCommon: isCommon, createdAt: now)
+                      isCommon: isCommon, pitch: pitch, createdAt: now)
     }
 
     public static func phrase(language: String = "ja", text: String, translation: String? = nil,
@@ -185,6 +266,9 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         if !newer.partsOfSpeech.isEmpty { partsOfSpeech = newer.partsOfSpeech }
         jlpt = newer.jlpt ?? jlpt
         isCommon = newer.isCommon || isCommon
+        pitch = newer.pitch ?? pitch
+        // A new crop only comes when this device had no picture for it.
+        crop = newer.crop ?? crop
         if let t = newer.translation, !t.isEmpty { translation = t }
     }
 
@@ -206,7 +290,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     }
 
     func matches(_ key: String) -> Bool {
-        var fields = [text, reading ?? "", translation ?? ""] + meanings
+        var fields = [text, reading ?? "", translation ?? "", note ?? ""] + meanings
         for a in appearances { fields += [a.series.title, a.chapterTitle] }
         return fields.contains { Self.searchKey($0).contains(key) }
     }
@@ -286,6 +370,12 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
         return base.appendingPathComponent("WordList", isDirectory: true)
     }
 
+    /// `Application Support/WordList/Recent`: Recently Looked Up, one list
+    /// per profile like the Word List, never in backups.
+    public static func recentRoot() -> URL? {
+        defaultRoot()?.appendingPathComponent("Recent", isDirectory: true)
+    }
+
     private func url(_ profile: UUID) -> URL {
         root.appendingPathComponent("\(profile.uuidString).json")
     }
@@ -319,6 +409,36 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         try? files.removeItem(at: url(profile))
         try? files.removeItem(at: url(profile).appendingPathExtension("unreadable"))
+        try? files.removeItem(at: crops(profile))
+    }
+
+    // MARK: Bubble crops
+
+    /// `<root>/Crops/<profile>/`: one small picture per entry, never in backups.
+    private func crops(_ profile: UUID) -> URL {
+        root.appendingPathComponent("Crops", isDirectory: true).appendingPathComponent(profile.uuidString, isDirectory: true)
+    }
+
+    public func cropURL(_ name: String, profile: UUID) -> URL {
+        crops(profile).appendingPathComponent(name)
+    }
+
+    /// Writes a crop; returns its file name for `WordListEntry.crop`.
+    public func saveCrop(_ data: Data, profile: UUID) -> String? {
+        let name = UUID().uuidString + ".jpg"
+        let folder = crops(profile)
+        try? files.createDirectory(at: folder, withIntermediateDirectories: true)
+        return (try? data.write(to: folder.appendingPathComponent(name), options: .atomic)) == nil ? nil : name
+    }
+
+    /// Deletes crops no entry of `list` names (removed entries, once their
+    /// Undo is long gone: the app calls this when it loads the list).
+    public func pruneCrops(keeping list: WordList, profile: UUID) {
+        let kept = Set(list.entries.compactMap(\.crop))
+        let names = (try? files.contentsOfDirectory(atPath: crops(profile).path)) ?? []
+        for name in names where !kept.contains(name) {
+            try? files.removeItem(at: cropURL(name, profile: profile))
+        }
     }
 }
 

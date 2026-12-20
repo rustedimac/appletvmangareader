@@ -214,6 +214,9 @@ struct BookBarPanel: View {
             case .search:
                 BookSearchPanel(session: session, onHeaderDrag: { drag = max(0, $0) },
                                 onHeaderDragEnd: { end($0, predicted: $1) })
+            case .marks:
+                BookMarksList(session: session, onHeaderDrag: { drag = max(0, $0) },
+                              onHeaderDragEnd: { end($0, predicted: $1) })
             }
         }
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
@@ -221,11 +224,11 @@ struct BookBarPanel: View {
         .offset(y: drag)
         .accessibilityAction(.escape) { session.panel = nil }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(panel == .chapters ? "book.chaptersPanel" : panel == .images ? "book.imagesPanel" : "book.searchPanel")
+        .accessibilityIdentifier("book.\(panel)Panel")
     }
 
     private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: 6)
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { drag = max(0, $0.translation.height) }
             .onEnded { end($0.translation.height, predicted: $0.predictedEndTranslation.height) }
     }
@@ -269,7 +272,7 @@ struct BookPanelHeader<Trailing: View>: View {
         .padding(.bottom, Space.s)
         .contentShape(Rectangle())
         .fullTextMenu(title, detail)
-        .gesture(DragGesture(minimumDistance: 6)
+        .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { onDrag($0.translation.height) }
             .onEnded { onDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
     }
@@ -311,6 +314,14 @@ private struct BookChaptersList: View {
                 }
                 .accessibilityLabel("Images")
                 .accessibilityIdentifier("book.chapters.images")
+                Button { session.panel = .marks } label: {
+                    Image(panelName: "bookmark")
+                        .font(AppFont.ui(.body, weight: .semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Bookmarks and Highlights")
+                .accessibilityIdentifier("book.chapters.marks")
                 if session.hasChapterNav {
                     arrow(forward: false)
                     arrow(forward: true)

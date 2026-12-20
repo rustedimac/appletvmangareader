@@ -154,7 +154,10 @@ Suwayomi goes through the image readers; format labels don't apply.
     screen-sized pages (one or two columns; `BookPageGeometry`). On
     iPhone and iPad text is drawn at half the TV point size (34 → 17 pt),
     margins are 9% of the width, two columns only when each is at least
-    400 pt wide, otherwise one column of at most 600 pt. Columns is
+    400 pt wide (then the side margins are 4.5% and the gap between the
+    columns 9%, so column and gap make exactly half the screen and the web
+    page's columns tile page by page), otherwise one column of at most
+    600 pt. Columns is
     Automatic by default (one upright, two on a wide screen, like the
     manga reader's Page Layout), or One or Two. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
@@ -162,7 +165,10 @@ Suwayomi goes through the image readers; format labels don't apply.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
-    brightness on the Dark theme, off by default) and Layout (Direction, line spacing,
+    brightness on the Dark theme, off by default; and on iPhone and iPad Slide for
+    Brightness, the page reader's setting, per series with its default in
+    Default Reader Settings: up or down on the left or right quarter sets the
+    screen's brightness and never turns or closes) and Layout (Direction, line spacing,
     Character Spacing, Word Spacing, columns, Justify).
   - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
     or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
@@ -290,7 +296,12 @@ Suwayomi goes through the image readers; format labels don't apply.
     older one, the book opens on the screen page holding that paragraph
     (`BookScrollMark`): iPhone and iPad find the path's element in the
     page; Apple TV goes to the `id("…")` the path starts from. Downloaded
-    books skip it. The app sends no `bookScrollId` of its own.
+    books skip it. On iPhone and iPad, closing a book also sends the
+    paragraph at the top of the screen in the same form (`id("…")`, or `//body`
+    when no element above it has an id, then `/tag[n]` steps,
+    `BookScrollMark.kavitaPath`) with the section,
+    through the usual `api/Reader/progress` call (`BookScrollSaving`),
+    once and only if the place moved; nothing waits for it.
 
 ## Book engine
 
@@ -312,9 +323,27 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 - **Pages.** The app's own script sets a style on the page: CSS columns as
   wide as `BookPageGeometry`'s, the reader's text size, line spacing,
   theme colours and margins (`!important`, so they win over the book's),
-  horizontal writing. It waits for the book's fonts, then measures the
-  page count (content width over screen width), the page of every `id`
+  and the writing (below). It waits for the book's fonts, then measures the
+  page count (strip length over screen size), the page of every `id`
   (Contents entries) and of every picture (Images).
+- **Vertical writing** (Book Writing, `BookWriting`). Settings > Default
+  Reader Settings > Book Writing (Automatic default, Horizontal, Vertical)
+  and the reader's Writing row for one series (`seriesWritings`; Default
+  goes back). Automatic sets a section vertically when the book reads as
+  Japanese and the section's own style is `vertical-rl` (on `html`,
+  `body` or its first child, read before the reader's style goes on), so
+  it needs no package file. Vertical: `writing-mode: vertical-rl` on the page, one column a
+  screen, its lines as tall as the text area; the columns stack down, so
+  a screen page is one viewport tall and turning scrolls down
+  (`BookWebSection.step`, `offset(ofPage:)`; every page-finding script
+  measures with `atoAlong`). The book keeps its own writing inside
+  (upright digits with `text-combine-upright`, sideways tables); WebKit
+  sets ruby beside the line. A book with a vertical section turns right to
+  left whatever Book Direction says (`BookReaderSession.readingDirection`),
+  so tap zones, swipe, keys and the bar's slider follow. Places are kept as
+  a share of the section's pages, as before. Apple TV draws books across
+  (TextKit); the Writing rows are iPhone/iPad only. Not built: two
+  vertical pages side by side on a wide screen.
 - **Fonts.** The page's font is the one picked for the book's script
   (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
   block quotes use the quote face. WebKit can't see fonts the app
@@ -388,6 +417,47 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   with `BookTextIndex` (MangaCore), the same count over the parsed text
   (readings marked `BookSectionLayout.readingKey`); list markers the parser
   writes out can put a TV place a few characters off the web count.
+- **Highlights** (`BookWebHighlights.swift`, `BookHighlightCard.swift`;
+  MangaCore `BookHighlight`). Highlight in the text menu marks the pick in
+  the colour used last in the chapter (yellow at first: five colours,
+  `BookHighlightColor`) and opens its card at the bottom: colours, Add a
+  Note, Copy, Remove (with Undo). A tap on a mark opens its card. A
+  highlight is saved per profile as the section and a range counted like
+  a bookmark's place, plus the words as they read, so it stays on the
+  same words at any text size, orientation or theme. The page draws the
+  marks with CSS Custom Highlights (`::highlight(ato-hl-<colour>)`), so
+  they follow the text through every new layout. Apple TV (and a book
+  read without a web page) shows them read-only: the TextKit page draws
+  each placed highlight under its text in the same colours
+  (`BookSectionLayout.paint`); nothing makes, changes or removes one there.
+- **Kavita highlights** (`BookHighlightSync.swift`,
+  `KavitaClient+Annotations.swift`; Kavita 0.8.8 and later). Opening a
+  Kavita book fetches the chapter's annotations (`api/Annotation/all`) and
+  merges them (`AppState.mergeServerHighlights`): the server decides for
+  every highlight with a `serverID`; new ones arrive unplaced (`start`
+  -1). Kavita's page wraps each of the user's highlights in
+  `<app-epub-highlight data-annotation-id>`, so when a section opens the
+  wrapped text gives its range (`serverHighlightPlaces`). A highlight made
+  in the app is sent (`api/Annotation/create`) once its section is open,
+  with XPaths to its first and last blocks counted from Kavita's wrapping
+  `div` (`serverPaths`); colour (Kavita's five slots: blue, green, yellow,
+  pink, purple for its cyan, green, yellow, orange, magenta) and note
+  (`update`, the note as a Quill delta and HTML) and Remove (`DELETE`)
+  follow. Downloaded books and guests don't sync. Apple TV only fetches
+  and merges; with no wrappers on a TextKit page, it places a new one by
+  its words (the first run of them in its section, `textRange(of:)`),
+  a guess kept in memory and never saved, so iPhone and iPad still place
+  it exactly.
+- **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
+  button opens Bookmarks and Highlights above the bar: the book's
+  bookmarks and highlights in reading order with their notes; a row opens
+  its place (`BookReaderSession.jump(to:)`). Its share button sends the
+  book's highlights, bookmarks and notes as Markdown in reading order
+  (`BookNotesExport`), when the `bookNotesExport` gate is open, which it
+  is in every build.
+  Collection > Bookmarks lists every book's highlights too, under their
+  series after its bookmarks, filtered by the search box and the content
+  levels like bookmarks.
 - **Keeping the place.** A new text size, setting or screen size goes back
   to the first character that was on screen before the first of those
   changes (not to the same share of the section), so turning sideways and

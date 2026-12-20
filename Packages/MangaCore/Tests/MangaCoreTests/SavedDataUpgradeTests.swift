@@ -268,6 +268,22 @@ enum SavedFormats {
         // text). Built on the book-dim-off fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-15-book-bookmarks",
+        // Adds a profile's `bookHighlights` (a passage marked in a book, with
+        // its colour and note). Built on the book-bookmarks fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-15-book-highlights",
+        // Adds `writing` and `seriesWritings` to book settings (Book Writing:
+        // vertical Japanese on iPhone and iPad). Built on the
+        // book-highlights fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-book-writing",
+        // A book highlight's Kavita annotation (`serverID`, `path`,
+        // `endPath`). Built on the book-writing fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-15-book-highlight-sync",
+        // A sitting keeps metres scrolled in the vertical reader as a 7th
+        // element, in centimetres (Webtoon Distance). Built on the
+        // book-highlight-sync fixture, so the newest covers everything.
+        "appstate-v1-2026-12-19-webtoon-distance",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -284,6 +300,11 @@ enum SavedFormats {
         "profileData.*.bookmarks[].series", "profileData.*.bookmarks[].series.ref",
         "profileData.*.bookmarks[].series.ref.serverID", "profileData.*.bookmarks[].series.ref.seriesID",
         "profileData.*.bookmarks[].chapterID", "profileData.*.bookmarks[].page",
+        "profileData.*.bookHighlights[].id", "profileData.*.bookHighlights[].series",
+        "profileData.*.bookHighlights[].series.ref", "profileData.*.bookHighlights[].series.ref.serverID",
+        "profileData.*.bookHighlights[].series.ref.seriesID", "profileData.*.bookHighlights[].chapterID",
+        "profileData.*.bookHighlights[].section", "profileData.*.bookHighlights[].start",
+        "profileData.*.bookHighlights[].end",
         "profileData.*.browse.caughtUp[].series", "profileData.*.browse.caughtUp[].series.ref",
         "profileData.*.browse.caughtUp[].series.ref.serverID", "profileData.*.browse.caughtUp[].series.ref.seriesID",
         "profileData.*.progress.*.series.ref", "profileData.*.progress.*.series.ref.serverID",
@@ -823,10 +844,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         // server at a time; it's never saved in the filter itself.
         // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
         // only in memory (not in its `CodingKeys`); the check below shows
-        // nothing new is written.
+        // nothing new is written. `LibraryFilter.publishers` and `.formats`
+        // belong to Browse pages and are never encoded.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
-                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead"])
+                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead",
+                          "LibraryFilter.publishers", "LibraryFilter.formats"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))

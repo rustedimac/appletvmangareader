@@ -64,6 +64,9 @@ final class BookReaderSession {
     /// Laid-out sections: `BookWebSection` on iPhone/iPad when the server
     /// can hand over the page itself, `BookSectionLayout` otherwise.
     private(set) var layouts: [Int: any BookPages] = [:]
+    /// Where TextKit pages put the server's unplaced highlights (by their
+    /// words), for this chapter only.
+    private(set) var guessedHighlights: [UUID: Range<Int>] = [:]
     /// Non-nil while the start or end card is showing.
     private(set) var edge: ChapterEdge?
     var isMenuPresented = false {
@@ -81,7 +84,7 @@ final class BookReaderSession {
     var positionLineCovered = false
 
     /// iPhone/iPad: the panel open above the bottom bar (`BookPageBar`).
-    enum Panel: Equatable { case chapters, images, search }
+    enum Panel: Equatable { case chapters, images, search, marks }
     var panel: Panel? {
         didSet {
             if panel == .images { loadGallery() }
@@ -130,6 +133,9 @@ final class BookReaderSession {
     /// The script the book's text turned out to be in, from the first
     /// section with enough text (`BookScript.detect`).
     private(set) var detectedScript: BookScript?
+    /// A section's own style set it vertically (`BookWebSection`), so
+    /// Automatic writing reads the book vertically.
+    private(set) var declaresVertical = false
 
     /// Menu (Back): closes the drawer's open choices, then the drawer.
     /// False when the drawer is closed, so the caller closes the reader.
@@ -174,7 +180,7 @@ final class BookReaderSession {
     @ObservationIgnored private var usesWeb: Bool?
     @ObservationIgnored private var webLoads: [Int: Task<WebLoad, Never>] = [:]
     @ObservationIgnored private var webRelayout: Task<Void, Never>?
-    @ObservationIgnored private var webShowToken = 0
+    @ObservationIgnored var webShowToken = 0
     /// Read Aloud's latest sentence, and the section its mark is in.
     @ObservationIgnored var readAloudToken = 0
     @ObservationIgnored var readAloudSection: Int?
@@ -193,6 +199,12 @@ final class BookReaderSession {
     /// The characters on the page in view (`BookWebSection.textRange`), for
     /// bookmarks; nil until measured, and on pages that aren't web pages.
     private(set) var webPageRange: Range<Int>?
+    /// The highlights on the page in view, where their lines are.
+    var webHighlightBoxes: [BookHighlightBoxes] = []
+    /// The highlight whose card (colour, note) is open.
+    var openHighlightID: UUID?
+    /// Highlights on their way to the server, so none is sent twice.
+    @ObservationIgnored var sendingHighlights = Set<UUID>()
     /// A web address a tapped link goes to, waiting for a yes.
     var webLink: URL?
     /// Text picked by a hold (`BookTextSelection`), with the Copy menu.
@@ -224,6 +236,9 @@ final class BookReaderSession {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var lastSaved: Saved?
+    /// The place the book opened at or last sent to the server
+    /// (`sendPlace`), so closing twice or unmoved sends nothing.
+    @ObservationIgnored private var placeSent: BookCursor?
     /// Where to land once the first layout exists (the screen size may not
     /// be known yet when the chapter loads).
     @ObservationIgnored private var pendingStart: (fraction: Double, toEnd: Bool)?
@@ -278,10 +293,33 @@ final class BookReaderSession {
     var bookDirection: BookDirection { settings.direction(for: series.ref) }
 
     /// Which way pages turn here: Automatic follows the book only when it
-    /// reads as Japanese or has fixed-layout pages.
+    /// reads as Japanese or has fixed-layout pages. A book set vertically
+    /// always turns right to left.
     var readingDirection: ReadingDirection {
-        bookDirection.resolved(progression: manifest?.pageProgression, script: script,
-                               fixedLayout: manifest?.fixedPages.isEmpty == false)
+        if isVertical { return .rightToLeft }
+        return bookDirection.resolved(progression: manifest?.pageProgression, script: script,
+                                      fixedLayout: manifest?.fixedPages.isEmpty == false)
+    }
+
+    // MARK: Writing (iPhone and iPad)
+
+    /// The series' writing setting, or the profile's default.
+    var bookWriting: BookWriting { settings.writing(for: series.ref) }
+
+    /// Whether this book reads vertically: by the setting, or (Automatic)
+    /// because a section of it set itself vertically. Apple TV draws
+    /// books across.
+    var isVertical: Bool {
+        #if os(iOS)
+        return bookWriting.isVertical(declared: declaresVertical, script: script)
+        #else
+        return false
+        #endif
+    }
+
+    /// nil goes back to the default. The pages are cut again.
+    func setWriting(_ writing: BookWriting?) {
+        updateSettings(settings.withWriting(writing, for: series.ref))
     }
 
     /// nil goes back to the default. Nothing moves on the page, so no
@@ -295,6 +333,18 @@ final class BookReaderSession {
     func setWordsPerMinute(_ speed: Int?) {
         settings = settings.withWordsPerMinute(speed, for: series.ref)
         model.setBookSettings(settings)
+    }
+
+    // MARK: Slide for Brightness
+
+    /// The page reader's setting, shared: the series' own, else Settings >
+    /// Default Reader Settings > Slide for Brightness.
+    var brightnessSlide: Bool { model.readerSettings(for: series).brightnessSlide }
+
+    /// Saved as the series' own, as the page reader's options save it.
+    func setBrightnessSlide(_ on: Bool) {
+        let old = model.readerSettings(for: series)
+        model.recordReaderSettingsChange(from: old, to: old.with(\.brightnessSlide, on), for: series)
     }
 
     /// A turn toward one side of the screen (tap, remote, page turner):
@@ -537,9 +587,13 @@ final class BookReaderSession {
         linkReturn = nil
         #if os(iOS)
         resetWeb()
+        openHighlightID = nil
         #endif
         self.chapter = chapter
+        guessedHighlights = [:]
         loadState = .loading
+        // Kavita's highlights for this book, beside the manifest.
+        Task { await syncHighlights() }
         do {
             // Asked beside the manifest so it costs no extra wait.
             let server = self.server
@@ -602,6 +656,7 @@ final class BookReaderSession {
                 cursor = BookCursor(section: section, page: 0)
                 pendingStart = (fraction, start == .end)
             }
+            placeSent = cursor
             // Starts the reading clock when the book opens where the
             // cursor already was.
             noteScreenShown()
@@ -664,6 +719,7 @@ final class BookReaderSession {
         if layouts[index] == nil {
             layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
                                                      images: images)
+            placeHighlights()
         }
         return true
     }
@@ -1106,8 +1162,31 @@ final class BookReaderSession {
 
     @ObservationIgnored private var refreshedOnClose = false
 
+    /// Tells a server that keeps it (Kavita) which paragraph is at the top
+    /// of the screen, once as the book closes, so its own reader opens
+    /// there. Off the reading path: nothing waits for it.
+    private func sendPlace() {
+        #if os(iOS)
+        guard loadState == .loaded, cursor != placeSent, !(edge == .end || isAtEnd),
+              let web = currentLayout as? BookWebSection else { return }
+        placeSent = cursor
+        let place = cursor
+        let chapter = self.chapter
+        let series = self.series
+        let model = self.model
+        Task {
+            guard let path = await web.scrollPath(page: place.page) else {
+                Logger(subsystem: "com.rustedimac.MangaReader", category: "Book").notice("No place found to send to the server")
+                return
+            }
+            model.saveBookPlace(chapter: chapter, series: series, section: place.section, path: path)
+        }
+        #endif
+    }
+
     func close() {
         flushProgress()
+        sendPlace()
         savePace()
         // Counts the screen that was showing (`AppModel.stopReadingClock`).
         model.stopReadingClock()
@@ -1203,7 +1282,8 @@ extension BookReaderSession {
                 self.webStage.add(web.webView)
                 web.onProcessEnded = { [weak self] web in self?.webPageEnded(web) }
                 do {
-                    try await web.load(document, settings: self.settings, script: self.script, viewport: self.viewport)
+                    try await web.load(document, settings: self.settings, script: self.script,
+                                       writing: self.bookWriting, viewport: self.viewport)
                 } catch {
                     BookWebPool.shared.give(web.webView)
                     return .failed
@@ -1222,13 +1302,16 @@ extension BookReaderSession {
         switch result {
         case .section(let web):
             usesWeb = true
+            web.paint(chapterHighlights.filter { $0.section == index })
+            Task { await settleHighlights(in: web) }
             noteScript(ofText: web.sampleText)
+            if web.declaresVertical { declaresVertical = true }
             if layouts[index] == nil {
                 // Laid out for an older size or settings while it loaded.
                 let placement = fixedPlacement(index)
                 if web.viewport != viewport || web.settings != settings || web.script != script || web.fixed != placement {
                     web.fixed = placement
-                    await web.layout(settings: settings, script: script, viewport: viewport)
+                    await web.layout(settings: settings, script: script, writing: bookWriting, viewport: viewport)
                 }
                 layouts[index] = web
             }
@@ -1262,6 +1345,7 @@ extension BookReaderSession {
         webRelayout?.cancel()
         let settings = self.settings
         let script = self.script
+        let writing = bookWriting
         let viewport = self.viewport
         let chapterID = chapter.id
         webRelayout = Task { [weak self] in
@@ -1272,7 +1356,7 @@ extension BookReaderSession {
             for web in sections.filter({ $0.section == current }) + sections.filter({ $0.section != current }) {
                 guard !Task.isCancelled else { return }
                 web.fixed = self.fixedPlacement(web.section)
-                await web.layout(settings: settings, script: script, viewport: viewport)
+                await web.layout(settings: settings, script: script, writing: writing, viewport: viewport)
             }
             guard !Task.isCancelled, self.chapter.id == chapterID else { return }
             self.webRelayout = nil
@@ -1325,6 +1409,7 @@ extension BookReaderSession {
         webPictures = []
         webLinks = []
         webPageRange = nil
+        webHighlightBoxes = []
         webShowToken += 1
         let token = webShowToken
         Task { [weak self] in
@@ -1353,6 +1438,7 @@ extension BookReaderSession {
             self.webPictures = pictures
             self.webLinks = links
             BookOpenTiming.shown(engine: "webkit")
+            self.measureHighlights()
             let range = await web.textRange(page: page)
             guard token == self.webShowToken else { return }
             self.webPageRange = range
@@ -1538,18 +1624,25 @@ extension BookReaderSession {
         guard let offset = bookmark.bookOffset else { return }
         isMenuPresented = false
         if bookmark.chapterID == chapter.id, loadState == .loaded {
-            dwell.reset()
-            guard await ensureLayout(bookmark.page), let layout = layouts[bookmark.page] else { return }
-            let page = await page(forTextOffset: offset, inSection: bookmark.page) ?? 0
-            linkReturn = nil
-            pendingStart = nil
-            edge = nil
-            cursor = BookCursor(section: bookmark.page, page: min(page, max(0, layout.pageCount - 1)))
-            scheduleSave()
-            prefetchNeighbors()
+            await jump(to: BookTextPlace(section: bookmark.page, offset: offset))
         } else if let target = chapters.first(where: { $0.id == bookmark.chapterID }) {
             await load(chapter: target, at: .text(BookTextPlace(section: bookmark.page, offset: offset)))
         }
+    }
+
+    /// Opens the page holding a place in this chapter (a bookmark or a
+    /// highlight from the list).
+    func jump(to place: BookTextPlace) async {
+        dwell.reset()
+        guard loadState == .loaded, await ensureLayout(place.section), let layout = layouts[place.section] else { return }
+        // A place that isn't found opens the section's first page.
+        let page = await page(forTextOffset: place.offset, inSection: place.section) ?? 0
+        linkReturn = nil
+        pendingStart = nil
+        edge = nil
+        cursor = BookCursor(section: place.section, page: min(page, max(0, layout.pageCount - 1)))
+        scheduleSave()
+        prefetchNeighbors()
     }
 
     /// The screen page holding place `offset` of a laid-out section.
@@ -1589,6 +1682,49 @@ extension BookReaderSession {
             result = next
         }
         return result.isEmpty ? String(text.prefix(40)) : result
+    }
+}
+
+// MARK: - Highlights (both engines)
+
+/// Highlights are made on iPhone and iPad (`BookWebHighlights.swift`);
+/// TextKit pages (Apple TV) show them read-only.
+extension BookReaderSession {
+    /// This chapter's highlights, in reading order.
+    var chapterHighlights: [BookHighlight] { model.bookHighlights(for: series.ref, chapterID: chapter.id) }
+
+    /// Brings in the chapter's highlights from the server that keeps them
+    /// (Kavita), then places them (and on iPhone and iPad sends the app's
+    /// own) in every open section.
+    func syncHighlights() async {
+        guard !model.isGuest, let sync = server.unfiltered as? BookHighlightSyncing else { return }
+        let chapter = self.chapter
+        guard let list = try? await sync.bookHighlights(for: chapter), self.chapter.id == chapter.id else { return }
+        model.mergeServerHighlights(list, series: series, chapter: chapter)
+        #if os(iOS)
+        for case let web as BookWebSection in layouts.values { await settleHighlights(in: web) }
+        #endif
+        placeHighlights()
+    }
+
+    /// TextKit pages find the server's new highlights by their words. A
+    /// guess (the first run of them) is never saved, so iPhone and iPad
+    /// still place it exactly from Kavita's page.
+    func placeHighlights() {
+        for h in chapterHighlights where !h.isPlaced && guessedHighlights[h.id] == nil {
+            guard let layout = layouts[h.section] as? BookSectionLayout, let range = layout.textRange(of: h.text) else { continue }
+            guessedHighlights[h.id] = range
+        }
+    }
+
+    /// A section's highlights as a TextKit page draws them, guesses included.
+    func shownHighlights(section: Int) -> [BookHighlight] {
+        chapterHighlights.filter { $0.section == section }.map { h in
+            guard !h.isPlaced, let guess = guessedHighlights[h.id] else { return h }
+            var shown = h
+            (shown.start, shown.end) = (guess.lowerBound, guess.upperBound)
+            return shown
+        }
     }
 }
 

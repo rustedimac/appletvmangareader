@@ -1,6 +1,6 @@
 import XCTest
 
-/// BOK-32 on iPhone and iPad: fixed-layout EPUBs in the WebKit book reader
+/// BOK-35 on iPhone and iPad: fixed-layout EPUBs in the WebKit book reader
 /// (`BookFixedLayout`, `BookWebSection.fixed`). The demo Alice made fixed
 /// (`-readerBookFixed`): three 600 × 800 pages, the first a right-hand
 /// cover. Each page is one screen; in landscape pages 2 and 3 share the
