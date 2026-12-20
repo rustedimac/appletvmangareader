@@ -304,7 +304,11 @@ private struct SeriesDetailContent: View {
     /// the chapter rows sit on the page with the list's separators (no card).
     private var page: some View {
         List {
-            Section { header.plainListRow() }
+            Section { header.plainListRow()
+                #if os(iOS)
+                .background(NoListDrag())
+                #endif
+            }
                 .pageListSection()
             if let detail {
                 if !model.bookmarks(for: series.ref).isEmpty {
