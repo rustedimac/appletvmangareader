@@ -298,7 +298,7 @@ private struct SeriesDetailContent: View {
     /// iPhone and iPad: a List, so chapter rows get the system's own swipe
     /// actions (a full swipe marks a chapter read or unread, John
     /// 2026-12-13). The header, bookmarks and Chapters line are clear rows;
-    /// each card of chapters is an inset-grouped section.
+    /// the chapter rows sit on the page with the list's separators (no card).
     private var page: some View {
         List {
             Section { header.plainListRow() }
@@ -1181,7 +1181,7 @@ private struct SeriesDetailContent: View {
         }
     }
 
-    /// One card of chapter rows, or their grid of covers.
+    /// The chapter rows, straight on the page, or their grid of covers.
     @ViewBuilder
     private func chapterCard(_ chapters: [Chapter], detail: SeriesDetail, showsGroups: Bool, showsGrid: Bool) -> some View {
         if showsGrid {
@@ -1193,6 +1193,7 @@ private struct SeriesDetailContent: View {
                     chapterRow(chapter, detail: detail, showsGroups: showsGroups)
                 }
             }
+            .modifier(NoListSectionSideMargins())
         }
     }
     #else
@@ -1325,7 +1326,8 @@ private struct SeriesDetailContent: View {
             .selectable(in: chapterSelection, item: chapter, label: chapter.title,
                         identifier: "chapter.\(chapter.id)")
             .listRowInsets(EdgeInsets(top: 0, leading: RowCardMetrics.inset, bottom: 0, trailing: RowCardMetrics.inset))
-            .listRowBackground(picked ? AppColor.selection : Color(uiColor: .secondarySystemBackground))
+            // Rows on the page, no card (John, 2026-12-20: like Apple Music).
+            .listRowBackground(picked ? AppColor.selection : Color.clear)
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Size.icon + Space.m }
             // Swipe right all the way: Mark as Read, or Mark as Unread on a
             // read chapter (John, 2026-12-13), like Mail's read swipe.
@@ -1837,7 +1839,7 @@ private struct ChapterRow: View {
         // Touch: no "…" (John, 2026-12-01: the long-press menu has every
         // item, and the row was cramped). The download control takes the
         // trailing end instead, its target the whole trailing end of the
-        // row, full height and out to the card's edge
+        // row, full height and out to the row's edge
         // (`RowCardMetrics.trailingTarget`), the glyph at the row inset.
         // A row with no download control gives the title the full width.
         if hasTrailingControl {

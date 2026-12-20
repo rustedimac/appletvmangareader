@@ -92,7 +92,6 @@ private struct ServerListView: View {
             .backScrollsToTop()
         }
         .readableScrollColumn()
-        .groupedPageBackground()
     }
 
     private func row(_ server: ServerConfig) -> some View {

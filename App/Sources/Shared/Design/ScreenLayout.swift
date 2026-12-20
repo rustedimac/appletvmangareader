@@ -421,20 +421,6 @@ extension View {
         #endif
     }
 
-    /// The grouped background only while `isOn` (a screen whose sections
-    /// differ, like Collection: Bookmarks' row cards on it, Favorites'
-    /// posters on the plain background).
-    /// The same view either way, so switching keeps scroll position and
-    /// focus.
-    @ViewBuilder func groupedPageBackground(_ isOn: Bool) -> some View {
-        #if os(tvOS)
-        self
-        #else
-        background(Color(uiColor: isOn ? .systemGroupedBackground : .systemBackground))
-            .environment(\.isGroupedPage, isOn)
-        #endif
-    }
-
     /// Padding that only the TV layout has (its old literal numbers). On
     /// iPhone and iPad the screen margin rule places the content instead.
     @ViewBuilder func tvPadding(_ edges: Edge.Set, _ length: CGFloat) -> some View {
@@ -446,12 +432,12 @@ extension View {
     }
 }
 
-/// Rows in one card, like an inset-grouped list (iPhone and iPad): a
-/// rounded platter, the content margin inside it, and a separator between
-/// rows that starts at the row text (`separatorLeading` from the row's
-/// leading edge, e.g. past an icon column). Use it for lists of rows on
-/// pages that aren't a `Form` (Library servers, chapters, bookmarks). The
-/// rows use `.listRowButtonStyle()`.
+/// A list of rows on iPhone and iPad: rows straight on the page, no card,
+/// like Apple Music's track lists (John, 2026-12-20), with a thin separator
+/// between rows that starts at the row text (`separatorLeading` from the
+/// row's leading edge, e.g. past an icon column) and runs to the page
+/// margin. Use it for lists of rows on pages that aren't a `Form` (Library
+/// servers, bookmarks, history). The rows use `.listRowButtonStyle()`.
 ///
 /// tvOS: a plain stack with `tvSpacing`, as before (rows are focus
 /// platters there).
@@ -459,7 +445,6 @@ struct RowCard<Content: View>: View {
     var tvSpacing: CGFloat
     var separatorLeading: CGFloat = 0
     @ViewBuilder var content: Content
-    @Environment(\.isGroupedPage) private var isGroupedPage
 
     var body: some View {
         #if os(tvOS)
@@ -468,23 +453,15 @@ struct RowCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Group(subviews: content) { rows in
                 ForEach(rows) { row in
-                    row.padding(.horizontal, RowCardMetrics.inset)
+                    row
                     if row.id != rows.last?.id {
-                        Divider().padding(.leading, RowCardMetrics.inset + separatorLeading)
+                        Divider().padding(.leading, separatorLeading)
                     }
                 }
             }
         }
-        .background(cardColor, in: RoundedRectangle(cornerRadius: Radius.card))
         #endif
     }
-
-    #if os(iOS)
-    private var cardColor: Color {
-        // A white card on the grey grouped page; a grey one on a plain page.
-        Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
-    }
-    #endif
 }
 
 extension View {
@@ -519,46 +496,29 @@ private struct CardBackground: ViewModifier {
 }
 
 extension View {
-    /// One row of a card drawn row by row, for long lazy lists (a series'
-    /// chapters) where `RowCard` would build every row at once: the card
-    /// color behind the row, rounded corners on the first and last row, and
-    /// a separator under every row but the last. Nothing on tvOS.
-    @ViewBuilder func cardRow(first: Bool, last: Bool, separatorLeading: CGFloat = 0) -> some View {
+    /// One row of a `RowCard` list drawn row by row, for long lazy lists
+    /// (the series list, the word list) where `RowCard` would build every
+    /// row at once: a separator under every row but the last. Nothing on
+    /// tvOS.
+    @ViewBuilder func cardRow(last: Bool, separatorLeading: CGFloat = 0) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(CardRowModifier(first: first, last: last, separatorLeading: separatorLeading))
+        VStack(alignment: .leading, spacing: 0) {
+            self
+            if !last {
+                Divider().padding(.leading, separatorLeading)
+            }
+        }
         #endif
     }
 }
 
-#if os(iOS)
-private struct CardRowModifier: ViewModifier {
-    let first: Bool
-    let last: Bool
-    let separatorLeading: CGFloat
-    @Environment(\.isGroupedPage) private var isGroupedPage
-
-    func body(content: Content) -> some View {
-        let top: CGFloat = first ? Radius.card : 0
-        let bottom: CGFloat = last ? Radius.card : 0
-        let shape = UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
-                                           bottomTrailingRadius: bottom, topTrailingRadius: top)
-        let color = Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
-        VStack(alignment: .leading, spacing: 0) {
-            content.padding(.horizontal, RowCardMetrics.inset)
-            if !last {
-                Divider().padding(.leading, RowCardMetrics.inset + separatorLeading)
-            }
-        }
-        .background(color, in: shape)
-    }
-}
-#endif
-
 enum RowCardMetrics {
-    /// Row content inset inside a card (the system's cell margin).
-    static let inset: CGFloat = Space.l
+    /// Row content inset from the list's edge: none on iPhone and iPad,
+    /// where rows sit on the page margin with no card around them (John,
+    /// 2026-12-20); the old card inset on Apple TV.
+    static let inset: CGFloat = platformValue(tv: Space.l, touch: 0)
 
     /// iPhone and iPad: space between a row's text and the separators above
     /// and below it, in card rows with a title over a detail line (servers,
@@ -568,7 +528,7 @@ enum RowCardMetrics {
 
     /// iPhone and iPad: width of the touch target for a small trailing
     /// control in a row (a chapter's or reading-list entry's "…"), from the
-    /// card's edge inward, the row's full height. The glyph stays at the
+    /// row's trailing edge inward, the row's full height. The glyph stays at the
     /// row inset; only the target grows. Wider where the row has the room.
     static func trailingTarget(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
         sizeClass == .regular ? 88 : 64
