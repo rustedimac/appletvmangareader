@@ -14,6 +14,11 @@ struct ExpandableText: View {
     let text: String
     var collapsedLines = 2
     let identifier: String
+    /// The font and color the caller sets with `.font`/`.foregroundStyle`,
+    /// for the UIKit text view that draws the selectable text (iPhone and
+    /// iPad).
+    var uiFont = AppFont.uiFont(.callout)
+    var uiColor = UIColor.label
 
     @State private var expanded = false
     @State private var fullHeight: CGFloat = 0
@@ -88,50 +93,46 @@ struct ExpandableText: View {
     @ViewBuilder
     private var touchBody: some View {
         if truncates {
-            // VoiceOver's element is a clear block the size of what shows,
-            // with the text drawn over it: an element built on the text
-            // itself took the whole laid-out text's frame, past the cut and
-            // over the Chapters line. The arrow below has its own element.
-            Rectangle()
-                .fill(.clear)
-                .frame(maxWidth: .infinity)
-                .frame(height: expanded ? fullHeight : max(0, collapsedHeight - lineHeight / 2))
-                .accessibilityElement()
+            // Selectable text (John, 2026-12-20): hold to pick a word or a
+            // range, Select All copies the whole text even while it's cut.
+            // A tap opens or closes it unless it clears a selection.
+            // VoiceOver's element is the shown block, not the laid-out text
+            // (which ran past the cut and over the Chapters line).
+            SelectableText(text: text, font: uiFont, color: uiColor, onTap: toggle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: expanded ? nil : max(0, collapsedHeight - lineHeight / 2), alignment: .top)
+                .clipped()
+                .mask { fade }
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(text)
                 .accessibilityAddTraits(.isStaticText)
                 .accessibilityValue(expanded ? "expanded" : "collapsed")
                 .accessibilityIdentifier(identifier)
-                .overlay(alignment: .top) {
-                    Text(text)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityHidden(true)
-                }
-                .clipped()
-                .mask { fade }
                 .background { measurements }
                 .padding(.bottom, lineHeight / 2)
                 .overlay(alignment: .bottom) { arrow }
-                .contentShape(Rectangle())
-                .onTapGesture(perform: toggle)
         } else {
-            Text(text)
+            SelectableText(text: text, font: uiFont, color: uiColor, onTap: nil)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background { measurements }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(text)
+                .accessibilityAddTraits(.isStaticText)
                 .accessibilityIdentifier(identifier)
+                .background { measurements }
         }
     }
 
     /// The down arrow (up once open), centered in the half line under the
-    /// text, its target reaching past it.
+    /// text; the whole band takes the tap.
     private var arrow: some View {
         Button(action: toggle) {
             Image(panelName: "chevron.down")
                 .font(AppFont.ui(.caption, weight: .bold))
                 .foregroundStyle(.tint)
                 .rotationEffect(.degrees(expanded ? 180 : 0))
-                .frame(width: Size.minTarget, height: lineHeight / 2)
-                .contentShape(Rectangle().inset(by: -Space.m))
+                .frame(maxWidth: .infinity)
+                .frame(height: lineHeight / 2)
+                .contentShape(Rectangle().inset(by: -Space.xs))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(expanded ? "Show Less" : "Show More")
@@ -198,3 +199,61 @@ struct ExpandableText: View {
         .accessibilityHidden(true)
     }
 }
+
+#if !os(tvOS)
+/// Read-only text that can be selected and copied (hold for a word, drag
+/// the handles, Select All), drawn with no insets so it lines up with the
+/// SwiftUI `Text` it is measured as. `onTap` runs on a plain tap that isn't
+/// clearing a selection.
+private struct SelectableText: UIViewRepresentable {
+    let text: String
+    let font: UIFont
+    let color: UIColor
+    let onTap: (() -> Void)?
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.isEditable = false
+        view.isSelectable = true
+        view.isScrollEnabled = false
+        view.backgroundColor = .clear
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped))
+        tap.delegate = context.coordinator
+        view.addGestureRecognizer(tap)
+        context.coordinator.view = view
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        context.coordinator.onTap = onTap
+        if view.text != text { view.text = text }
+        view.font = font
+        view.textColor = color
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        let width = proposal.width ?? UIView.layoutFittingExpandedSize.width
+        return CGSize(width: width, height: uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        weak var view: UITextView?
+        var onTap: (() -> Void)?
+
+        @objc func tapped() { onTap?() }
+
+        /// Not while text is selected: that tap only clears the selection.
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            onTap != nil && view?.selectedRange.length == 0
+        }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+}
+#endif

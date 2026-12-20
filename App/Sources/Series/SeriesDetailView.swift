@@ -617,7 +617,8 @@ private struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
-        .fullTextMenu(summary.title)
+        // No long-press menu: the title is never cut now, and a menu here
+        // lifted the whole header, so the description couldn't be selected.
         if let line = metaText {
             // The author names are links (`handleLookup`). A link inside
             // Text has no frame of its own, so the choices hang off a
@@ -674,7 +675,6 @@ private struct SeriesDetailContent: View {
             .accessibilityLabel(location)
             .accessibilityHint("Opens this library")
             .accessibilityIdentifier("series.location")
-            .fullTextMenu(location)
         }
     }
 

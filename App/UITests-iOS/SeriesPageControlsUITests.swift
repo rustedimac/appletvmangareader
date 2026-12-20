@@ -97,6 +97,14 @@ final class SeriesPageControlsUITests: XCTestCase {
         synopsis.tap()
         expectValue(synopsis, "expanded")
         XCTAssertEqual(synopsis.frame.minY, closed.minY, accuracy: 1, "Opening scrolled the page")
+
+        // Holding selects text to copy (John, 2026-12-20), with the text's
+        // own menu, not the header's, and doesn't open or close it.
+        synopsis.press(forDuration: 1.2)
+        let copy = app.descendants(matching: .any).matching(identifier: "Copy").firstMatch
+        XCTAssertTrue(copy.waitForExistence(slow: 5), "No Copy after holding the description")
+        XCTAssertEqual(synopsis.value as? String, "expanded", "Holding toggled the description")
+        snapshot("description-selected-dark")
     }
 
     /// Newest first by default; one tap on the arrow lists the oldest first,
