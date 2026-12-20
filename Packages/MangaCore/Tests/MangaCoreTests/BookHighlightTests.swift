@@ -91,5 +91,8 @@ final class BookHighlightTests: XCTestCase {
         XCTAssertEqual(json["commentHtml"] as? String, "<p>a &lt; b</p>")
         XCTAssertEqual(json["comment"] as? String, #"{"ops":[{"insert":"a < b\n"}]}"#)
         XCTAssertEqual([json["chapterId"], json["volumeId"], json["seriesId"], json["pageNumber"]] as? [Int], [42, 9, 7, 3])
+        var back = KavitaAnnotationDTO(h, volumeID: "9")
+        back.commentPlainText = "a &lt; b &amp;amp; c"
+        XCTAssertEqual(back.note, "a < b &amp; c", "Kavita's escapes undone once")
     }
 }

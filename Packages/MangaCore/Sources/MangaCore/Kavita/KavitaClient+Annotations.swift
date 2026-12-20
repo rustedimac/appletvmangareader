@@ -17,7 +17,7 @@ extension KavitaClient: BookHighlightSyncing {
         return items.map { dto in
             ServerBookHighlight(id: dto.id, section: dto.pageNumber, path: dto.xPath, endPath: dto.endingXPath ?? dto.xPath,
                                 text: dto.selectedText ?? "",
-                                note: (dto.commentPlainText ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+                                note: dto.note,
                                 color: Self.slotColors[min(max(0, dto.selectedSlotIndex), Self.slotColors.count - 1)],
                                 createdAt: BookScrollMark.kavitaDate(dto.createdUtc) ?? Date())
         }
@@ -64,6 +64,13 @@ struct KavitaAnnotationDTO: Codable {
     var libraryId: Int
     var ownerUserId: Int
     var createdUtc: String?
+
+    /// The note as typed. Kavita makes `commentPlainText` from the HTML, so
+    /// it comes back with &lt; &gt; &amp; still escaped (Kavita 0.9.1).
+    var note: String {
+        (commentPlainText ?? "").replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&amp;", with: "&").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     init(_ h: BookHighlight, volumeID: String?) {
         id = h.serverID ?? 0
