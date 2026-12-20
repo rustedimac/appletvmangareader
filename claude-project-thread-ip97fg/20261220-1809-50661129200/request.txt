@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionLookUITests/testCollectionPortrait BookmarkNotesUITests ScreenMarginsUITests
+Commit: 6535ee421b287883fae91c152282eab069f05188
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50661129200
+Tests passed: yes
