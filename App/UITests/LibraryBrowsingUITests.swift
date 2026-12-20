@@ -675,6 +675,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         // The chapter list is current on the first return, not the next
         // one (John, 2026-11-26: it lagged one reader visit behind).
         let chapter3 = app.buttons["chapter.1-3"]
+        // The lazy list builds only the rows near the screen: with the
+        // header as tall as it is now, chapter 3 sits just below the edge
+        // until chapter 2 has focus.
+        if !chapter3.waitForExistence(timeout: 3) { moveFocus(to: app.buttons["chapter.1-2"]) }
         XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
         wait(chapter3, "value == 'read'", timeout: 10)
         // Chapter 4's row sits below the screen while focus is on Continue,
