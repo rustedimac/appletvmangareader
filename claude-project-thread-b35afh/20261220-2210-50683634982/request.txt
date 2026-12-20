@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: BookmarksUITests/testStatsGoalsShowWhenSet HomeServerRowsUITests/testContinueReadingCardOption
+Commit: 11df1eb2671a624d34180ff400ed52e19a26eac4
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50683634982
+Tests passed: yes
