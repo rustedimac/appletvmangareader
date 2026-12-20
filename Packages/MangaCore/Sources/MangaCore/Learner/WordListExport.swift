@@ -12,11 +12,19 @@ public enum WordListExport {
 
     public static let columns = ["Text", "Reading", "Meaning", "Sentence", "Source", "Note"]
 
-    /// A header row, then one row per entry, in the order given.
+    /// A header, then one row per entry, in the order given. CSV starts
+    /// with a byte-order mark so spreadsheets read it as UTF-8; TSV uses
+    /// Anki's header lines so the header isn't imported as a card.
     public static func table(_ entries: [WordListEntry], format: Format) -> String {
-        let rows = [columns] + entries.map(fields)
-        return rows.map { $0.map { cell($0, format) }.joined(separator: format == .csv ? "," : "\t") }
-            .joined(separator: "\n") + "\n"
+        let body = entries.map(fields)
+        switch format {
+        case .csv:
+            return "\u{FEFF}" + ([columns] + body).map { $0.map { cell($0, .csv) }.joined(separator: ",") }
+                .joined(separator: "\n") + "\n"
+        case .tsv:
+            return (["#separator:tab", "#html:false", "#columns:" + columns.joined(separator: "\t")]
+                + body.map { $0.map { cell($0, .tsv) }.joined(separator: "\t") }).joined(separator: "\n") + "\n"
+        }
     }
 
     /// AnkiMobile's add-note link: a Basic note in the Default deck, tagged
@@ -45,7 +53,10 @@ public enum WordListExport {
             return s.replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "\r\n", with: " ")
                 .replacingOccurrences(of: "\n", with: " ")
         case .csv:
-            guard s.contains(where: { ",\"\n\r".contains($0) }) else { return s }
+            // A leading = + - @ would run as a spreadsheet formula.
+            let formula = s.first.map { "=+-@\t\r".contains($0) } == true
+            let s = formula ? "'" + s : s
+            guard formula || s.contains(where: { ",\"\n\r".contains($0) }) else { return s }
             return "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\""
         }
     }
