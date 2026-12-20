@@ -41,11 +41,14 @@ def simulator(device):
         for s in sims:
             if "iOS" in runtime and s["name"] == name and s.get("isAvailable", True):
                 return s["udid"]
-    runtimes = [r for r in json.loads(sh("xcrun", "simctl", "list", "runtimes", "iOS", "-j"))["runtimes"] if r["isAvailable"]]
-    runtime = max(runtimes, key=lambda r: [int(p) for p in r["version"].split(".")])
-    types = [t for t in runtime["supportedDeviceTypes"] if re.search(DEVICE_TYPE[device], t["name"])]
-    if not types:
-        sys.exit(f"No {device} simulator type on iOS {runtime['version']}")
+    # Newest runtime that runs this device: a model-only runtime (e.g. the
+    # foldable's) can share the newest version number.
+    runtimes = [(r, [t for t in r["supportedDeviceTypes"] if re.search(DEVICE_TYPE[device], t["name"])])
+                for r in json.loads(sh("xcrun", "simctl", "list", "runtimes", "iOS", "-j"))["runtimes"] if r["isAvailable"]]
+    runtimes = [(r, t) for r, t in runtimes if t]
+    if not runtimes:
+        sys.exit(f"No iOS runtime runs a {device} simulator")
+    runtime, types = max(runtimes, key=lambda rt: [int(p) for p in rt[0]["version"].split(".")])
     kind = max(types, key=lambda t: t["name"])["identifier"]
     return sh("xcrun", "simctl", "create", name, kind, runtime["identifier"]).strip()
 

@@ -6,7 +6,7 @@ import XCTest
 /// overlapping, even padding (`CoverTagsUITests` asserts the geometry).
 final class TourCoverTagsUITests: ChecklistTour {
     func testCoverTags() {
-        eachLook(["-demoServers", "-demoProgress", "-demoCoverTags"]) { look in
+        eachLook(["-demoServers", "-demoProgress", "-demoContinueReading", "-demoCoverTags"]) { look in
             XCTAssertTrue(app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.coverPercent.'")).firstMatch
                 .waitForExistence(slow: 15), "No cover tags on Home (\(look))")
