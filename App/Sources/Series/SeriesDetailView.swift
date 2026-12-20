@@ -80,6 +80,11 @@ private struct SeriesDetailContent: View {
     /// The chapters picked after Select in a chapter's menu (docs/IOS.md,
     /// "Selecting several").
     @State private var chapterSelection = SelectionSession<Chapter>()
+    #if os(iOS)
+    /// The chapter row a short swipe left open (`rowSwipe`); a scroll or
+    /// another row's swipe closes it, as in a system List.
+    @State private var openSwipeRow: String?
+    #endif
     /// Share Book… from a chapter's hold menu.
     @State private var bookShare: BookShareRequest?
     #endif
@@ -339,6 +344,10 @@ private struct SeriesDetailContent: View {
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
+        .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }
+        // Text scrolled up fades out under the bar's buttons, as the List's
+        // edge effect did.
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .environment(\.chapterSelection, chapterSelection)
         // While selecting, a sideways slide that starts on a chapter picks
         // the chapters it passes; a slide up or down still scrolls.
@@ -1330,7 +1339,8 @@ private struct SeriesDetailContent: View {
             // while selecting: a slide picks chapters then.
             .rowSwipe(read ? "Mark as Unread" : "Mark as Read", symbol: read ? "circle" : "checkmark.circle",
                       identifier: read ? "chapter.swipe.unread" : "chapter.swipe.read",
-                      enabled: !chapterSelection.isActive) { markOne(chapter, read: !read) }
+                      enabled: !chapterSelection.isActive,
+                      id: chapter.id, openRow: $openSwipeRow) { markOne(chapter, read: !read) }
             // Rows on the page, no card (John, 2026-12-20: like Apple Music).
             // A picked row's tint reaches past the margin, so the checkbox
             // and download glyph sit inside it, not on its edge.

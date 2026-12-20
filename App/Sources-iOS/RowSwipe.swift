@@ -8,10 +8,13 @@ import UIKit
 // cell (a chapter grid shrank to fit) (John, 2026-12-20).
 
 extension View {
-    /// Swipe right to reveal `title`; a full swipe runs `action`.
+    /// Swipe right to reveal `title`; a full swipe runs `action`. One row
+    /// stays open at a time: `openRow` holds its `id`, and setting it to
+    /// anything else (another row, nil on scroll) closes this one.
     func rowSwipe(_ title: String, symbol: String, identifier: String, enabled: Bool,
-                  action: @escaping () -> Void) -> some View {
-        modifier(RowSwipe(title: title, symbol: symbol, identifier: identifier, enabled: enabled, action: action))
+                  id: String, openRow: Binding<String?>, action: @escaping () -> Void) -> some View {
+        modifier(RowSwipe(title: title, symbol: symbol, identifier: identifier, enabled: enabled,
+                          id: id, openRow: openRow, action: action))
     }
 }
 
@@ -20,6 +23,8 @@ private struct RowSwipe: ViewModifier {
     let symbol: String
     let identifier: String
     let enabled: Bool
+    let id: String
+    @Binding var openRow: String?
     let action: () -> Void
 
     @State private var offset: CGFloat = 0
@@ -58,6 +63,7 @@ private struct RowSwipe: ViewModifier {
             .clipped()
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .gesture(RowSwipeRecognizer(enabled: enabled, isOpen: offset > 0, changed: { dx in
+                if openRow != id { openRow = id }
                 offset = max(0, (offset > 0 ? button : 0) + dx)
             }, ended: { dx, velocity in
                 if offset > width * 0.5 || (velocity > 900 && offset > button) {
@@ -67,6 +73,7 @@ private struct RowSwipe: ViewModifier {
                 }
             }))
             .accessibilityAction(named: title, action)
+            .onChange(of: openRow) { if $1 != id, offset > 0 { settle(0) } }
     }
 
     private func run() {
@@ -75,6 +82,7 @@ private struct RowSwipe: ViewModifier {
     }
 
     private func settle(_ to: CGFloat) {
+        if to > 0 { openRow = id } else if openRow == id { openRow = nil }
         withAnimation(.snappy(duration: 0.25)) { offset = to }
     }
 }
