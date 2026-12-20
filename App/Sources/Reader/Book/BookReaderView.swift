@@ -558,7 +558,7 @@ private struct BookReaderSurface: View {
                 } else if let layout = session.currentLayout as? BookSectionLayout, session.loadState == .loaded {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
                     BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
-                                   highlights: session.chapterHighlights.filter { $0.section == layout.section },
+                                   highlights: session.shownHighlights(section: layout.section),
                                    dark: session.settings.theme == .dark)
                         .accessibilityElement()
                         .accessibilityIdentifier("book.page")

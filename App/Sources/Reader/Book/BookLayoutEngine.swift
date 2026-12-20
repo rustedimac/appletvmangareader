@@ -197,6 +197,7 @@ final class BookSectionLayout: BookPages {
     /// Marks highlights under their text (read-only: Apple TV, and books
     /// without a web page), in the same see-through colours as the web page.
     func paint(_ highlights: [BookHighlight], dark: Bool) {
+        // The highlight painter owns `.backgroundColor` on this storage.
         storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
         for h in highlights where h.isPlaced {
             let start = textIndex.character(atOffset: h.start), end = textIndex.character(atOffset: h.end - 1) + 1

@@ -64,6 +64,9 @@ final class BookReaderSession {
     /// Laid-out sections: `BookWebSection` on iPhone/iPad when the server
     /// can hand over the page itself, `BookSectionLayout` otherwise.
     private(set) var layouts: [Int: any BookPages] = [:]
+    /// Where TextKit pages put the server's unplaced highlights (by their
+    /// words), for this chapter only.
+    private(set) var guessedHighlights: [UUID: Range<Int>] = [:]
     /// Non-nil while the start or end card is showing.
     private(set) var edge: ChapterEdge?
     var isMenuPresented = false {
@@ -565,6 +568,7 @@ final class BookReaderSession {
         openHighlightID = nil
         #endif
         self.chapter = chapter
+        guessedHighlights = [:]
         loadState = .loading
         // Kavita's highlights for this book, beside the manifest.
         Task { await syncHighlights() }
@@ -1610,12 +1614,23 @@ extension BookReaderSession {
         placeHighlights()
     }
 
-    /// TextKit pages find the server's new highlights by their words.
+    /// TextKit pages find the server's new highlights by their words. A
+    /// guess (the first run of them) is never saved, so iPhone and iPad
+    /// still place it exactly from Kavita's page.
     func placeHighlights() {
-        for var h in chapterHighlights where !h.isPlaced {
+        for h in chapterHighlights where !h.isPlaced && guessedHighlights[h.id] == nil {
             guard let layout = layouts[h.section] as? BookSectionLayout, let range = layout.textRange(of: h.text) else { continue }
-            (h.start, h.end) = (range.lowerBound, range.upperBound)
-            model.setBookHighlight(h)
+            guessedHighlights[h.id] = range
+        }
+    }
+
+    /// A section's highlights as a TextKit page draws them, guesses included.
+    func shownHighlights(section: Int) -> [BookHighlight] {
+        chapterHighlights.filter { $0.section == section }.map { h in
+            guard !h.isPlaced, let guess = guessedHighlights[h.id] else { return h }
+            var shown = h
+            (shown.start, shown.end) = (guess.lowerBound, guess.upperBound)
+            return shown
         }
     }
 }
