@@ -38,6 +38,12 @@ public enum WordListExport {
         return URL(string: "anki://x-callback-url/addnote?" + query)
     }
 
+    /// "魚 (さかな): fish", for Shortcuts.
+    public static func line(_ e: WordListEntry) -> String {
+        let f = fields(e)
+        return f[0] + (f[1].isEmpty ? "" : " (\(f[1]))") + (f[2].isEmpty ? "" : ": \(f[2])")
+    }
+
     static func fields(_ e: WordListEntry) -> [String] {
         let meaning = e.kind == .phrase ? (e.translation ?? "") : e.meanings.joined(separator: "; ")
         let sentence = e.kind == .word ? (e.latest?.sentence ?? "") : ""

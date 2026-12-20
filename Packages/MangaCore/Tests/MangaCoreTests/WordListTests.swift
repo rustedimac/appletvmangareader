@@ -218,6 +218,8 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(tsv[3].split(separator: "\t").count, 6)
         XCTAssertEqual(WordListExport.cell("=1+1", .csv), "\"'=1+1\"", "no formulas")
         XCTAssertEqual(WordListExport.cell("-ish", .tsv), "-ish")
+        XCTAssertEqual(WordListExport.line(list.entries[0]), "悩む (なやむ): to worry; to be troubled")
+        XCTAssertEqual(WordListExport.line(.phrase(text: "そうなん")), "そうなん")
         let url = try XCTUnwrap(WordListExport.ankiURL(list.entries[0]))
         let items = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertEqual(url.scheme, "anki")

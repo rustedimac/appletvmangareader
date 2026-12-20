@@ -118,6 +118,9 @@ iPhone and iPad (Look Up isn't on Apple TV).
   deck tagged `ato-reader`, the word on the front, reading, meanings,
   sentence, source and note on the back. Without AnkiMobile the list says
   so above the rows.
+- In the Shortcuts app (free): **Get Word List** returns one line per
+  entry and **Add to Word List** saves text as a phrase
+  (`WordListShortcuts.swift`, docs/SHORTCUTS.md).
 
 ## What an entry keeps
 
