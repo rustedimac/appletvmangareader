@@ -96,28 +96,38 @@ struct ExpandableText: View {
             // Selectable text (John, 2026-12-20): hold to pick a word or a
             // range, Select All copies the whole text even while it's cut.
             // A tap opens or closes it unless it clears a selection.
-            // VoiceOver's element is the shown block, not the laid-out text
-            // (which ran past the cut and over the Chapters line).
+            // VoiceOver's element is a clear block the size of what shows:
+            // one on the text view took its whole laid-out height, past the
+            // cut and over the Chapters line.
             SelectableText(text: text, font: uiFont, color: uiColor, onTap: toggle)
+                .accessibilityHidden(true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: expanded ? nil : max(0, collapsedHeight - lineHeight / 2), alignment: .top)
                 .clipped()
                 .mask { fade }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(text)
-                .accessibilityAddTraits(.isStaticText)
-                .accessibilityValue(expanded ? "expanded" : "collapsed")
-                .accessibilityIdentifier(identifier)
+                .background {
+                    // The element is this block, the size of what shows.
+                    Rectangle().fill(.clear)
+                        .accessibilityElement()
+                        .accessibilityLabel(text)
+                        .accessibilityAddTraits(.isStaticText)
+                        .accessibilityValue(expanded ? "expanded" : "collapsed")
+                        .accessibilityIdentifier(identifier)
+                }
                 .background { measurements }
                 .padding(.bottom, lineHeight / 2)
                 .overlay(alignment: .bottom) { arrow }
         } else {
             SelectableText(text: text, font: uiFont, color: uiColor, onTap: nil)
+                .accessibilityHidden(true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(text)
-                .accessibilityAddTraits(.isStaticText)
-                .accessibilityIdentifier(identifier)
+                .background {
+                    Rectangle().fill(.clear)
+                        .accessibilityElement()
+                        .accessibilityLabel(text)
+                        .accessibilityAddTraits(.isStaticText)
+                        .accessibilityIdentifier(identifier)
+                }
                 .background { measurements }
         }
     }
