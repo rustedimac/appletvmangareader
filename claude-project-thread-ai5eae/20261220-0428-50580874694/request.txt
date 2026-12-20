@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testWordListTagsAndStatus
+Commit: 22111834fa6a8f56fb5be1c7da7ad2380eb79455
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50580874694
+Tests passed: yes
