@@ -228,7 +228,7 @@ final class MultiSelectUITests: XCTestCase {
     }
 
     /// Select All, the count and Done on one line, left to right, with
-    /// clear space between them, and no back button.
+    /// clear space between them, and no back button or ✕.
     private func assertBarStandsApart(file: StaticString = #filePath, line: UInt = #line) {
         let all = app.buttons["select.all"].frame, title = app.staticTexts["select.title"].frame,
             done = app.buttons["select.done"].frame
@@ -236,6 +236,8 @@ final class MultiSelectUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(done.minX - title.maxX, 8, "The count runs into Done", file: file, line: line)
         XCTAssertEqual(all.midY, done.midY, accuracy: 2, "Select All and Done aren't on one line", file: file, line: line)
         XCTAssertFalse(app.navigationBars.buttons["BackButton"].exists, "The back button stayed beside Select All",
+                       file: file, line: line)
+        XCTAssertFalse(app.buttons["deepLink.close"].exists, "A linked page's ✕ stayed beside Select All",
                        file: file, line: line)
     }
 

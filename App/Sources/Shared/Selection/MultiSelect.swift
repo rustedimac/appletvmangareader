@@ -322,6 +322,13 @@ struct SelectMenuItem: View {
 }
 
 #if os(iOS)
+/// Whether a page under this view is selecting: a close button of the
+/// page's host (a linked series page's ✕) steps aside for Select All too.
+struct SelectingKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 extension View {
     /// While `session` selects, the top bar is Select All (Deselect All
     /// once everything is picked), the count and Done, each on its own,
@@ -329,6 +336,7 @@ extension View {
     /// The three in one trailing group were cramped (John, 2026-12-20).
     func selectionTopBar<Item: Identifiable>(_ session: SelectionSession<Item>) -> some View {
         navigationBarBackButtonHidden(session.isActive)
+            .preference(key: SelectingKey.self, value: session.isActive)
             .toolbar {
                 if session.isActive {
                     ToolbarItem(placement: .topBarLeading) {
