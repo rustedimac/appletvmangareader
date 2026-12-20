@@ -49,13 +49,16 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
         content
             .contextMenu { items }
             .modifier(OwnPrompt(prompt: $ownPrompt, hosts: externalPrompt == nil))
-            .confirmDestructive(confirmsMark == true ? "Mark the whole series as read?" : "Mark the whole series as unread?",
-                                isPresented: Binding(get: { confirmsMark != nil }, set: { if !$0 { confirmsMark = nil } }),
-                                action: confirmsMark == true ? "Mark as Read" : "Mark as Unread",
-                                actionID: "poster.menu.markConfirm",
-                                message: confirmsMark == true ? "Every chapter shows as read."
-                                    : "Every chapter shows as unread and your place in the series is cleared.") {
-                if let read = confirmsMark { mark(read: read) }
+            // An alert like the series page's own bulk marks (Apple TV only).
+            .alert(confirmsMark == true ? "Mark the whole series as read?" : "Mark the whole series as unread?",
+                   isPresented: Binding(get: { confirmsMark != nil }, set: { if !$0 { confirmsMark = nil } }),
+                   presenting: confirmsMark) { read in
+                Button(read ? "Mark as Read" : "Mark as Unread", role: .destructive) { mark(read: read) }
+                    .accessibilityIdentifier("poster.menu.markConfirm")
+                Button("Cancel", role: .cancel) {}
+            } message: { read in
+                Text(read ? "Every chapter shows as read."
+                     : "Every chapter shows as unread and your place in the series is cleared.")
             }
             .confirmDestructive(deleteTitle, isPresented: $confirmsDelete, action: "Delete Downloads",
                                 actionID: "poster.menu.deleteDownloads.confirm", message: "They can be downloaded again.") {
