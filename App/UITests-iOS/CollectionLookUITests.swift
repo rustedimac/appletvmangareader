@@ -29,18 +29,18 @@ final class CollectionLookUITests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         for appearance in ["light", "dark"] {
             launch(appearance)
-            for section in ["bookmarks", "favorites", "lists", "wordList", "history", "stats"] {
+            for section in ["bookmarks", "favorites", "lists", "wordList", "history", "downloads"] {
                 let tab = app.descendants(matching: .any)["collection.section.\(section)"].firstMatch
                 XCTAssertTrue(tab.waitForExistence(slow: 5), "No \(section) tab")
                 tab.tap()
                 sleep(1)
                 snapshot("collection-\(name)-\(appearance)-\(section)")
             }
-            let downloads = app.buttons["collection.downloads"]
-            XCTAssertTrue(downloads.waitForExistence(slow: 5), "No Downloads button")
-            downloads.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["downloads.storage"].waitForExistence(slow: 10))
-            snapshot("collection-\(name)-\(appearance)-downloads")
+            let stats = app.buttons["collection.stats"]
+            XCTAssertTrue(stats.waitForExistence(slow: 5), "No Stats button")
+            stats.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["stats.page.stats"].waitForExistence(slow: 10))
+            snapshot("collection-\(name)-\(appearance)-stats")
         }
     }
 

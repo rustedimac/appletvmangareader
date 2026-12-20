@@ -151,8 +151,8 @@ share sheet, which runs outside the app and doesn't show in screenshots.
 
 ## Camera Look Up
 
-Look Up on a printed page: **Look Up a Photo**, the camera button in
-Collection > Word List's bar, opens a full screen where the person takes a
+Look Up on a printed page: **Look Up a Photo**, the floating camera button
+at the bottom trailing corner of Collection > Word List, opens a full screen where the person takes a
 photo of a page (**Take Photo**, on devices with a camera) or picks one
 (**Choose Photo**, the system photo picker, which needs no permission). A
 tap on Japanese text in the photo opens the same Look Up panel as in the

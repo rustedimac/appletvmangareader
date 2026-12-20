@@ -83,46 +83,57 @@ struct StatsShareCard: View {
 /// share sheet.
 struct StatsShareButton: View {
     let card: StatsShareCard
-    @State private var shared: SharedFile?
-    /// UI tests only (`-statsShareCardPreview`): Share shows the card on
-    /// screen instead of the share sheet, which screenshots can't capture.
-    @State private var preview: SharedFile?
-    private static let showsCardPreview = ProcessInfo.processInfo.arguments.contains("-statsShareCardPreview")
-
-    private struct SharedFile: Identifiable {
-        let id = UUID()
-        let url: URL
-    }
+    @State private var shared: StatsShareFile?
 
     var body: some View {
         Button {
-            guard let url = card.file() else { return }
-            if Self.showsCardPreview {
-                preview = SharedFile(url: url)
-            } else {
-                shared = SharedFile(url: url)
-            }
+            shared = card.file().map { StatsShareFile(url: $0) }
         } label: {
             Label("Share", panelImage: "square.and.arrow.up")
         }
         .buttonStyle(.bordered)
         .accessibilityIdentifier("stats.share")
-        .sheet(item: $shared) { file in
-            SharePanelActivity(items: [file.url]) { _ in shared = nil }
-                .ignoresSafeArea()
-        }
-        .fullScreenCover(item: $preview) { file in
-            ZStack {
-                Color.black.ignoresSafeArea()
-                if let image = UIImage(contentsOfFile: file.url.path) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .padding(Space.xl)
-                        .accessibilityIdentifier("stats.shareCard")
-                }
+        .statsShareSheet($shared)
+    }
+}
+
+/// A share card's image file, to share.
+struct StatsShareFile: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+extension View {
+    /// The share sheet for a card's file. UI tests only
+    /// (`-statsShareCardPreview`): the card on screen instead, which
+    /// screenshots can capture and the share sheet they can't.
+    func statsShareSheet(_ file: Binding<StatsShareFile?>) -> some View {
+        modifier(StatsShareSheet(file: file))
+    }
+}
+
+private struct StatsShareSheet: ViewModifier {
+    @Binding var file: StatsShareFile?
+    private static let showsCardPreview = ProcessInfo.processInfo.arguments.contains("-statsShareCardPreview")
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: Self.showsCardPreview ? .constant(nil) : $file) { file in
+                SharePanelActivity(items: [file.url]) { _ in self.file = nil }
+                    .ignoresSafeArea()
             }
-            .onTapGesture { preview = nil }
-        }
+            .fullScreenCover(item: Self.showsCardPreview ? $file : .constant(nil)) { file in
+                ZStack {
+                    Color.black.ignoresSafeArea()
+                    if let image = UIImage(contentsOfFile: file.url.path) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .padding(Space.xl)
+                            .accessibilityIdentifier("stats.shareCard")
+                    }
+                }
+                .onTapGesture { self.file = nil }
+            }
     }
 }

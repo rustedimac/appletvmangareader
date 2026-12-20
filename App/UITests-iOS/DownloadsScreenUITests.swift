@@ -44,10 +44,10 @@ final class DownloadsScreenUITests: XCTestCase {
 
     private func openDownloads() {
         tab("Collection")
-        let button = app.buttons["collection.downloads"]
-        XCTAssertTrue(button.waitForExistence(slow: 10), "No Downloads button in the Collection bar")
-        button.tap()
-        XCTAssertTrue(element("downloads.storage").waitForExistence(slow: 10), "The Downloads screen didn't open")
+        let pill = element("collection.section.downloads")
+        XCTAssertTrue(pill.waitForExistence(slow: 10), "No Downloads section in Collection")
+        pill.tap()
+        XCTAssertTrue(element("downloads.storage").waitForExistence(slow: 10), "The Downloads section didn't open")
     }
 
     private func expectGone(_ element: XCUIElement, timeout: TimeInterval = 5,
@@ -65,11 +65,12 @@ final class DownloadsScreenUITests: XCTestCase {
                        file: file, line: line)
     }
 
-    /// Downloads is an icon button on the Collection bar row, trailing,
-    /// as tall as the bar's other controls.
-    func testDownloadsSitsInTheCollectionBar() {
+    /// Stats is an icon button on the Collection bar row, trailing, as
+    /// tall as the bar's other controls (where Downloads was, John
+    /// 2026-12-20); it opens the Stats page.
+    func testStatsSitsInTheCollectionBar() {
         tab("Collection")
-        let downloads = app.buttons["collection.downloads"]
+        let downloads = app.buttons["collection.stats"]
         XCTAssertTrue(downloads.waitForExistence(slow: 10))
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(downloads.frame.midX, window.midX, "Not on the trailing side of the bar")
@@ -82,7 +83,7 @@ final class DownloadsScreenUITests: XCTestCase {
         // iPad: the section segments sit in the bar too; they aren't icons.
         let sectionsFrame: CGRect = sections.frame
         let siblings = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex
-            .filter { $0.identifier != "collection.downloads" && $0.frame.height > 30 }
+            .filter { $0.identifier != "collection.stats" && $0.frame.height > 30 }
             .filter { !sectionsFrame.intersects($0.frame) }
         for sibling in siblings {
             XCTAssertEqual(downloads.frame.height, sibling.frame.height, accuracy: 1,
@@ -91,6 +92,8 @@ final class DownloadsScreenUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom != .pad {
             XCTAssertLessThan(downloads.frame.maxY, sectionsFrame.minY, "Not in the bar above the section tabs")
         }
+        downloads.tap()
+        XCTAssertTrue(element("stats.page.stats").waitForExistence(slow: 10), "Stats didn't open:\n\(app.debugDescription)")
     }
 
     /// Storage bar, the queue in order with each state, and the series,
