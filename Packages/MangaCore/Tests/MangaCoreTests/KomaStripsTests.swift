@@ -119,4 +119,41 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(page.strips.count, 1)
         assertCuts(page.strips[0], truth[0])
     }
+
+    /// A code-drawn chapter opener, 360 × 512: art over the top (one solid
+    /// splash, or a picture per column when `splash` is false), then two columns
+    /// of two bordered panels under an empty band.
+    private func opener(splash: Bool = true) -> [UInt8] {
+        let w = 360, h = 512
+        var px = [UInt8](repeating: 255, count: w * h)
+        func fill(_ x0: Int, _ y0: Int, _ x1: Int, _ y1: Int, _ v: UInt8) {
+            for y in y0..<y1 { for x in x0..<x1 { px[y * w + x] = v } }
+        }
+        func box(_ x0: Int, _ y0: Int, _ x1: Int, _ y1: Int) {
+            fill(x0, y0, x1, y0 + 2, 0); fill(x0, y1 - 2, x1, y1, 0)
+            fill(x0, y0, x0 + 2, y1, 0); fill(x1 - 2, y0, x1, y1, 0)
+            for y in (y0 + 4)..<(y1 - 4) { fill(x0 + 4 + (y * 7) % (x1 - x0 - 12), y, x0 + 10 + (y * 7) % (x1 - x0 - 12), y + 1, 60) }
+        }
+        let sw = 148, columns = [24, 188]
+        if splash { fill(24, 24, 336, 260, 90) } else { for x in columns { fill(x, 24, x + sw, 260, 90) } }
+        for x in columns { box(x, 276, x + sw, 382); box(x, 390, x + sw, 496) }
+        return px
+    }
+
+    func testTwoPanelStripsUnderASplashArePartial() throws {
+        let page = try XCTUnwrap(KomaStripDetector.detect(luma: opener(), width: 360, height: 512, direction: .rightToLeft))
+        XCTAssertTrue(page.partial)
+        XCTAssertEqual(page.strips.map(\.edges.count), [3, 3])
+        XCTAssertGreaterThan(page.strips[0].left, page.strips[1].left)
+        XCTAssertEqual(page.strips[0].edges[1] * 512, 386, accuracy: 3)
+        // The whole page, then one view per strip.
+        XCTAssertEqual(KomaStripDetector.pairs(page).count, 3)
+        let ltr = try XCTUnwrap(KomaStripDetector.detect(luma: opener(), width: 360, height: 512, direction: .leftToRight))
+        XCTAssertLessThan(ltr.strips[0].left, ltr.strips[1].left)
+    }
+
+    func testRowOfPanelsIsNotASplash() {
+        // Art above that stops at the gutter is a row of panels, not a splash.
+        XCTAssertNil(KomaStripDetector.detect(luma: opener(splash: false), width: 360, height: 512, direction: .rightToLeft))
+    }
 }

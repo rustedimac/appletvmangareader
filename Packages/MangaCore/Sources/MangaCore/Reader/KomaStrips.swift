@@ -1,15 +1,16 @@
 import Foundation
 import CoreGraphics
 
-/// One 4-koma strip on a page: four panels stacked top to bottom.
+/// One 4-koma strip on a page: four panels stacked top to bottom (two
+/// under a chapter opener's splash, where a strip is split over pages).
 /// All values are fractions of the page's width (`left`, `right`) or
 /// height (`edges`), so they apply to the full image whatever size the
 /// detector looked at.
 public struct KomaStrip: Hashable, Sendable {
     public var left: Double
     public var right: Double
-    /// Five lines: the strip's top, the three cuts between panels (each in
-    /// the middle of its gutter), and the strip's bottom.
+    /// The strip's top, the cuts between panels (each in the middle of its
+    /// gutter), and the strip's bottom: five lines, or three for two panels.
     public var edges: [Double]
 
     public init(left: Double, right: Double, edges: [Double]) {
@@ -51,8 +52,9 @@ public struct KomaPage: Hashable, Sendable {
 ///   can't push a cut far, because each cut only looks near its own line.
 /// - A title box above a strip stays with the first panel, even when it is
 ///   about as tall as a panel.
-/// - A chapter opener may set one strip beside a splash illustration: then
-///   only the strip is cut, and the page is marked partial.
+/// - A chapter opener may set one strip beside a splash illustration, or
+///   strips (often of two panels) under one: then only the strips are cut,
+///   and the page is marked partial.
 ///
 /// It is cheap (a few milliseconds on a 512-pixel grayscale thumbnail) and
 /// gives the same answer every time. When the page doesn't fit (a cover, a
@@ -88,6 +90,12 @@ public enum KomaStripDetector {
     /// look like 4-koma. `luma` is row-major grayscale, `width × height`.
     public static func detect(luma: [UInt8], width: Int, height: Int,
                               direction: ReadingDirection) -> KomaPage? {
+        detect(luma: luma, width: width, height: height, direction: direction, panels: 4, splash: true)
+    }
+
+    /// `panels` per strip; `splash`: also look for strips under a splash.
+    static func detect(luma: [UInt8], width: Int, height: Int, direction: ReadingDirection,
+                       panels: Int, splash: Bool) -> KomaPage? {
         guard width >= 16, height >= 32, luma.count >= width * height else { return nil }
         // Paper is the brightest common tone; dark pages aren't 4-koma.
         var histogram = [Int](repeating: 0, count: 256)
@@ -129,7 +137,7 @@ public enum KomaStripDetector {
 
         func strip(_ a: Int, _ b: Int) -> KomaStrip? {
             guard let edges = cuts(ink: ink, width: width, columns: throughColumnsRemoved(ink: ink, width: width, x0: a, x1: b, y0: y0, y1: y1),
-                                   y0: y0, y1: y1),
+                                   y0: y0, y1: y1, panels: panels),
                   // A strip of four panels is tall and narrow.
                   Double(y1 - y0) > Double(b - a) * 1.2 else { return nil }
             return KomaStrip(left: Double(a) / Double(width), right: Double(b + 1) / Double(width),
@@ -143,7 +151,37 @@ public enum KomaStripDetector {
             .filter { $0.1 - $0.0 > span / 4 && Double(y1 - y0) >= Double($0.1 - $0.0) * minSideStripRatio }
         if direction == .rightToLeft { sides.reverse() }
         let found = sides.compactMap { strip($0.0, $0.1) }
-        return found.isEmpty ? nil : KomaPage(strips: found, partial: true)
+        if !found.isEmpty { return KomaPage(strips: found, partial: true) }
+
+        // A chapter opener: two strips under a splash or colour title, past
+        // an empty band across the page in its top two thirds (a splash often
+        // takes just over half). Look at what's below as a page of its own.
+        guard splash else { return nil }
+        var top = y0
+        while top < y0 + (y1 - y0) * 2 / 3, let gap = rowInk[top...(y0 + (y1 - y0) * 2 / 3)].firstIndex(where: { $0 / Double(width) < emptyLine }),
+              let below = rowInk[gap...y1].firstIndex(where: { $0 / Double(width) >= emptyLine }) {
+            let h = height - below
+            for n in [4, 2] {
+                guard let page = detect(luma: Array(luma[(below * width)..<(height * width)]), width: width, height: h,
+                                        direction: direction, panels: n, splash: false),
+                      page.strips.count == 2, !page.partial else { continue }
+                // Matching strips under art at least a panel tall whose lower
+                // half spans their gutter: a row of panels, a cover or a
+                // credits page don't fit that.
+                let xs = page.strips.map { (Int($0.left * Double(width)), Int($0.right * Double(width))) }.sorted { $0.0 < $1.0 }
+                let w0 = Double(xs[0].1 - xs[0].0), w1 = Double(xs[1].1 - xs[1].0)
+                guard max(w0, w1) / min(w0, w1) <= 1.25, xs[0].1 <= xs[1].0,
+                      Double(gap - y0) >= (page.strips[0].edges[1] - page.strips[0].edges[0]) * Double(h),
+                      (xs[0].1...min(xs[1].0, width - 1)).allSatisfy({ x in
+                          Double(((y0 + gap) / 2..<gap).filter { ink[$0 * width + x] }.count) >= Double(gap - y0) / 2 * emptyLine
+                      }) else { break }
+                return KomaPage(strips: page.strips.map {
+                    KomaStrip(left: $0.left, right: $0.right, edges: $0.edges.map { (Double(below) + $0 * Double(h)) / Double(height) })
+                }, partial: true)
+            }
+            top = below
+        }
+        return nil
     }
 
     /// Runs of inked columns between `from` and `to`, split by empty ones.
@@ -157,9 +195,9 @@ public enum KomaStripDetector {
         return spans
     }
 
-    /// The five edges of one strip in thumbnail rows, or nil if three clean
-    /// gutters aren't there.
-    static func cuts(ink: [Bool], width: Int, columns: [Int], y0: Int, y1: Int) -> [Int]? {
+    /// The edges of one strip of `panels` in thumbnail rows, or nil if its
+    /// clean gutters aren't there.
+    static func cuts(ink: [Bool], width: Int, columns: [Int], y0: Int, y1: Int, panels: Int = 4) -> [Int]? {
         guard !columns.isEmpty else { return nil }
         let w = Double(columns.count)
         var profile = [Double](repeating: 0, count: y1 - y0 + 1)
@@ -171,7 +209,7 @@ public enum KomaStripDetector {
         // Trim the strip's own empty top and bottom.
         guard let first = profile.firstIndex(where: { $0 > 0.02 }),
               let last = profile.lastIndex(where: { $0 > 0.02 }) else { return nil }
-        if let edges = fit(profile, top: first, last: last) { return edges.map { y0 + $0 } }
+        if let edges = fit(profile, top: first, last: last, panels: panels) { return edges.map { y0 + $0 } }
         // A tall title block: fit the panels below it, then give it to panel 1.
         // Only on a narrow strip: on a wide page this swallows a real row.
         guard Double(last - first) >= w * minSideStripRatio else { return nil }
@@ -179,7 +217,7 @@ public enum KomaStripDetector {
         while let gap = profile[(top + 1)...last].firstIndex(where: { $0 <= maxCutInk }),
               let below = profile[gap...last].firstIndex(where: { $0 > maxCutInk }),
               Double(below - first) <= Double(last - first) * maxTitle {
-            if var edges = fit(profile, top: below, last: last) {
+            if var edges = fit(profile, top: below, last: last, panels: panels) {
                 edges[0] = first
                 return edges.map { y0 + $0 }
             }
@@ -188,13 +226,13 @@ public enum KomaStripDetector {
         return nil
     }
 
-    /// The five edges of four panels between `top` and `last` of a strip's
-    /// ink profile, or nil if three clean gutters aren't there.
-    static func fit(_ profile: [Double], top: Int, last: Int) -> [Int]? {
+    /// The edges of `panels` panels between `top` and `last` of a strip's
+    /// ink profile, or nil if their clean gutters aren't there.
+    static func fit(_ profile: [Double], top: Int, last: Int, panels: Int = 4) -> [Int]? {
         let length = Double(last - top)
         var edges = [top]
-        for k in 1...3 {
-            let target = Double(top) + length * Double(k) / 4
+        for k in 1..<panels {
+            let target = Double(top) + length * Double(k) / Double(panels)
             let from = max(top + 1, Int(target - length * cutWindow))
             let to = min(last - 1, Int(target + length * cutWindow))
             guard from < to else { return nil }
@@ -268,9 +306,11 @@ public enum KomaStripDetector {
     }
 
     /// The views of a page in reading order: the whole page first when it
-    /// has other art (a partial page), then each strip's top pair and
-    /// bottom pair, as crops of the page.
+    /// has other art (a partial page), then each strip's panels two at a
+    /// time, as crops of the page.
     public static func pairs(_ page: KomaPage) -> [CropInsets] {
-        (page.partial ? [.zero] : []) + page.strips.flatMap { [$0.crop(panels: 0, 1), $0.crop(panels: 2, 3)] }
+        (page.partial ? [.zero] : []) + page.strips.flatMap { s in
+            stride(from: 0, to: s.edges.count - 1, by: 2).map { s.crop(panels: $0, $0 + 1) }
+        }
     }
 }
