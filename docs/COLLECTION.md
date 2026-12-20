@@ -173,12 +173,22 @@ never saved, so guests leave no history or stats behind.
   Stats, then the calendar (Hidden Stats sits above it only while the
   Achievements gate is closed).
   - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
-    Patterns (only while its gate is open), What You Read, Achievements
+    Patterns (only while its gate is open), What You Read, Goals (only
+    while `statsGoals` is open), Achievements
     (only while `statsAchievements` is open, with the steps reached) and
     All Time (with the chapters read), on the page's leading line; a row opens its
     page. Reading Patterns and What You Read have their own range tabs,
     which start on the range picked last and change it for Stats too;
     All Time and Achievements have no range.
+  - Goals (`StatsGoalCharts`, `AppState.yearlyGoalPath`,
+    `dailyGoalWeeks`): the goal cards again, then Chapters This Year, a
+    line of the chapters finished so far this calendar year against a
+    dashed even pace from nothing on the first day to the goal on the
+    last, then how many days of each of the last eight calendar weeks
+    reached the daily goal (bars out of 7). Each chart shows only with its
+    goal; with none, one line says so. A Set Goals / Change Goals row
+    pushes Reading Goals (the same page as in Settings). Plain: the charts
+    take no focus on Apple TV; the row does.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
