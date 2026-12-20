@@ -160,7 +160,7 @@ final class LibraryFilterTests: XCTestCase {
         mock.on("GET", "api/Metadata/genres", body: #"[{"id":4,"title":"Mystery"},{"id":9,"title":"Comedy"},{"id":2,"title":"Drama"}]"#)
         mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Lights","libraryId":1}]"#)
         let client = kavita(mock)
-        XCTAssertEqual(client.libraryFilterSupport, .all)
+        XCTAssertEqual(client.libraryFilterSupport, LibraryFilterSupport.all.union([.publishers, .formats]))
         let filter = LibraryFilter(statuses: [.completed, .ongoing], readProgress: .inProgress, genres: ["comedy", "mystery"])
         let page = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending, filter: filter)
         XCTAssertEqual(page.items.map(\.title), ["Harbor Lights"])
@@ -199,6 +199,34 @@ final class LibraryFilterTests: XCTestCase {
         let triples = statements.map { "\($0["field"] as? Int ?? -1):\($0["comparison"] as? Int ?? -1):\($0["value"] as? String ?? "")" }
         XCTAssertEqual(triples, ["19:0:1", "6:5:7"])
         XCTAssertTrue(mock.lastRequest(containing: "api/Metadata/tags")?.url?.absoluteString.contains("libraryIds=1") ?? false)
+    }
+
+    func testPublisherAndFormatFilters() async throws {
+        let mock = MockTransport()
+        mock.on("GET", "api/Metadata/people-by-role", body: #"[{"id":12,"name":"Harbor Press"},{"id":13,"name":"Other House"}]"#)
+        mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Lights","libraryId":1}]"#)
+        let client = kavita(mock)
+        var filter = LibraryFilter()
+        filter.publishers = ["harbor press"]
+        filter.formats = [.images]
+        _ = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending, filter: filter)
+        let body = jsonBody(mock.lastRequest(containing: "api/Series/v2"))
+        let statements = try XCTUnwrap(body["statements"] as? [[String: Any]])
+        let triples = statements.map { "\($0["field"] as? Int ?? -1):\($0["comparison"] as? Int ?? -1):\($0["value"] as? String ?? "")" }
+        XCTAssertEqual(triples, ["19:0:1", "10:5:12", "21:5:0,1"])
+        let lookup = mock.lastRequest(containing: "people-by-role")?.url?.absoluteString ?? ""
+        XCTAssertTrue(lookup.contains("role=10") && lookup.contains("libraryIds=1"), lookup)
+        XCTAssertEqual(try await client.publishers(), ["Harbor Press", "Other House"])
+
+        filter.publishers = ["Gone"]
+        let none = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending, filter: filter)
+        XCTAssertTrue(none.items.isEmpty, "an unknown publisher matches nothing")
+
+        let komga = try XCTUnwrap(KomgaClient.condition(library: "LIB", filter: LibraryFilter.empty.withPublisher("Harbor Press")))
+        let json = String(decoding: try JSONEncoder().encode(komga), as: UTF8.self)
+        XCTAssertTrue(json.contains("\"publisher\"") && json.contains("Harbor Press"), json)
+        XCTAssertTrue(filter.limited(to: .all).publishers.isEmpty, "a server without the support never gets it")
+        XCTAssertEqual(try JSONEncoder().encode(filter), try JSONEncoder().encode(LibraryFilter()), "page-only parts aren't saved")
     }
 
     func testKavitaReadProgressStatements() {
@@ -326,5 +354,13 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertEqual(comedy, 10)
         let detail = try await server.seriesDetail("5")
         XCTAssertEqual(detail.status, PublicationStatus.hiatus.title)
+    }
+}
+
+private extension LibraryFilter {
+    func withPublisher(_ name: String) -> LibraryFilter {
+        var out = self
+        out.publishers = [name]
+        return out
     }
 }

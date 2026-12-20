@@ -98,6 +98,22 @@ extension KavitaClient {
 
     /// Writers and artists (pencillers) on the server: one people-by-role
     /// call per role on 0.8+, else 0.7's people list, which names roles.
+    /// Kavita's `PersonRole.Publisher`.
+    static let publisherRole = 10
+
+    /// Publishers in the libraries the profile uses.
+    public func publishers() async throws -> [String] {
+        try await publisherRefs(libraryIDs: scopedLibraryIDs).map(\.name)
+    }
+
+    func publisherRefs(libraryIDs: [Int]?) async throws -> [KavitaPersonRefDTO] {
+        if libraryIDs?.isEmpty == true { return [] }
+        let scope = libraryIDs?.map(String.init).joined(separator: ",")
+        return try await withAuth {
+            try await $0.get("api/Metadata/people-by-role", query: ["role": String(Self.publisherRole), "libraryIds": scope])
+        }
+    }
+
     public func people() async throws -> [Person] {
         let libraries = scopedLibraryIDs
         if libraries?.isEmpty == true { return [] }

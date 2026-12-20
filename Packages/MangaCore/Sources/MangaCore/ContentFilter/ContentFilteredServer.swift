@@ -270,6 +270,9 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     /// writers of hidden series are looked up and kept only if a search
     /// for them finds a series this profile sees. The dropped names are
     /// cached like the gate.
+    /// Names only: a publisher's series are filtered when its page lists them.
+    public func publishers() async throws -> [String] { try await base.publishers() }
+
     public func people() async throws -> [Person] {
         let all = try await base.people()
         let hidden = try await gate().hidden

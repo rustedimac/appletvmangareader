@@ -66,6 +66,12 @@ extension KomgaClient {
 extension KomgaClient {
     /// Writers and artists (pencillers) of the libraries this profile
     /// imports, from one unpaged `api/v2/authors` call.
+    /// Publishers in the libraries the profile uses.
+    public func publishers() async throws -> [String] {
+        if scopedLibraryIDs?.isEmpty == true { return [] }
+        return try await http.get("api/v1/publishers", query: ["library_id": scopedLibraryIDs?.joined(separator: ",")])
+    }
+
     public func people() async throws -> [Person] {
         if scopedLibraryIDs?.isEmpty == true { return [] }
         let page: KomgaPage<KomgaAuthorDTO> = try await http.get(
