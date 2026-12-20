@@ -767,7 +767,7 @@ final class LibraryBrowsingUITests: XCTestCase {
     /// Home's At a Glance row (HOM-16): one focusable line, at most half
     /// the Continue Reading card's height, that opens Stats.
     func testHomeGlanceRow() {
-        launch(["-demoHistory", "-demoGoals"])
+        launch(["-demoContinueReading", "-demoHistory", "-demoGoals"])
         let glance = app.buttons["home.glance"]
         XCTAssertTrue(glance.waitForExistence(timeout: 15), "No At a Glance row on Home:\n\(app.debugDescription)")
         let card = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'continueCard\\\\.[0-9]+'")).firstMatch

@@ -691,7 +691,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
     /// (John, 2026-12-20), and it opens Stats.
     func testHomeGlanceRow() {
         XCUIDevice.shared.orientation = .portrait
-        launch(["-demoServers", "-demoHistory", "-demoGoals", "-continueReadingStyle", "card"])
+        launch(["-demoServers", "-demoContinueReading", "-demoHistory", "-demoGoals", "-continueReadingStyle", "card"])
         let any = app.descendants(matching: .any)
         let glance = app.buttons["home.glance"]
         XCTAssertTrue(glance.waitForExistence(slow: 15), "No At a Glance row on Home:\n\(app.debugDescription)")
