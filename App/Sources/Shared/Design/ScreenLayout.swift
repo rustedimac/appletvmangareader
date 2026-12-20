@@ -517,19 +517,19 @@ extension View {
 #if os(iOS)
 extension View {
     /// A row of a SwiftUI `List` drawn on the page like `RowCard`'s rows
-    /// (John, 2026-12-20: like Apple Music): no card, the row on the page
-    /// margin, lines only between rows, running to the margin. Put the
-    /// rows' sections in `pageListSection()`.
+    /// (John, 2026-12-20: like Apple Music): no card, the row 16 pt in,
+    /// where its section header starts, lines only between rows, running
+    /// to that margin. Put the rows' sections in `pageListSection()`.
     func pageListRow(first: Bool, last: Bool) -> some View {
-        listRowInsets(EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0))
+        listRowInsets(EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden, edges: first ? .top : [])
             .listRowSeparator(.hidden, edges: last ? .bottom : [])
             .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
     }
 
-    /// A `List` section of `pageListRow` rows: no side margins of its own,
-    /// so the rows reach the page margin.
+    /// A `List` section with no side margins of its own (List content
+    /// margins don't move it then; the safe area does).
     func pageListSection() -> some View {
         listSectionMargins(.horizontal, 0)
     }

@@ -58,16 +58,12 @@ extension AppModel {
 /// the downloaded series, newest first. Swipe a series
 /// to delete it; Edit deletes several. iPhone and iPad only.
 struct DownloadsView: View {
-    /// The sheet's large-title inset.
-    static let sheetMargin: CGFloat = 16
-
     @Environment(AppModel.self) private var model
     @State private var editMode: EditMode = .inactive
     @State private var selection: Set<SeriesRef> = []
     /// Delete (n) asks first: downloads can't be put back without
     /// downloading them again.
     @State private var confirmsDelete = false
-    @State private var insets = EdgeInsets()
     @State private var path = NavigationPath()
 
     var body: some View {
@@ -170,12 +166,6 @@ struct DownloadsView: View {
         // Rows on the sheet, no cards (`pageListRow`).
         .scrollContentBackground(.hidden)
         .environment(\.editMode, $editMode)
-        // Always a sheet: its large title sits about 16 pt in, where the
-        // List's own inset put the cards 26 pt in on iPad. Plus the safe
-        // area (iPhone landscape), which these margins replace.
-        .contentMargins(.leading, DownloadsView.sheetMargin + insets.leading, for: .scrollContent) // margin-ok: lines the rows up with the sheet's large title
-        .contentMargins(.trailing, DownloadsView.sheetMargin + insets.trailing, for: .scrollContent) // margin-ok: as above
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
         .accessibilityIdentifier("downloads.list")
     }
 

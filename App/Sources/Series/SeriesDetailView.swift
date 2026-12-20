@@ -302,7 +302,7 @@ private struct SeriesDetailContent: View {
     private var page: some View {
         List {
             Section { header.plainListRow() }
-                .modifier(NoListSectionSideMargins())
+                .pageListSection()
             if let detail {
                 if !model.bookmarks(for: series.ref).isEmpty {
                     Section {
@@ -317,7 +317,7 @@ private struct SeriesDetailContent: View {
                             .padding(.bottom, Space.m)
                             .plainListRow()
                     }
-                    .modifier(NoListSectionSideMargins())
+                    .pageListSection()
                 }
                 chapterSections(shown(detail), all: detail)
             } else if let errorMessage {
@@ -327,14 +327,14 @@ private struct SeriesDetailContent: View {
                         .padding(.top, Space.l)
                         .plainListRow()
                 }
-                .modifier(NoListSectionSideMargins())
+                .pageListSection()
             } else {
                 Section {
                     ProgressView().frame(maxWidth: .infinity)
                         .padding(.top, Space.l)
                         .plainListRow()
                 }
-                .modifier(NoListSectionSideMargins())
+                .pageListSection()
             }
         }
         .listStyle(.insetGrouped)
@@ -1137,7 +1137,7 @@ private struct SeriesDetailContent: View {
                     .padding(.top, Space.xl)
                     .plainListRow()
             }
-            .modifier(NoListSectionSideMargins())
+            .pageListSection()
         } else {
             let chapters = detail.displayChapters(newestFirst: newestFirst)
             let showsGroups = all.showsChapterGroups
@@ -1165,7 +1165,7 @@ private struct SeriesDetailContent: View {
                 .padding(.bottom, Space.s)
                 .plainListRow()
             }
-            .modifier(NoListSectionSideMargins())
+            .pageListSection()
             if let sections = volumeSections(chapters) {
                 // Group by Volume: each volume's rows under its header.
                 ForEach(sections) { section in
@@ -1175,7 +1175,7 @@ private struct SeriesDetailContent: View {
                                      markUnread: { bulk(.volume(section, read: false)) })
                             .plainListRow()
                     }
-                    .modifier(NoListSectionSideMargins())
+                    .pageListSection()
                     chapterCard(section.chapters, detail: detail, showsGroups: showsGroups, showsGrid: showsGrid)
                 }
             } else {
@@ -1189,7 +1189,7 @@ private struct SeriesDetailContent: View {
     private func chapterCard(_ chapters: [Chapter], detail: SeriesDetail, showsGroups: Bool, showsGrid: Bool) -> some View {
         if showsGrid {
             Section { chapterGrid(chapters, detail: detail).plainListRow() }
-                .modifier(NoListSectionSideMargins())
+                .pageListSection()
         } else {
             Section {
                 ForEach(chapters) { chapter in
@@ -1200,7 +1200,7 @@ private struct SeriesDetailContent: View {
                         .listRowSeparator(.hidden, edges: chapter.id == chapters.last?.id ? .bottom : [])
                 }
             }
-            .modifier(NoListSectionSideMargins())
+            .pageListSection()
         }
     }
     #else
@@ -2134,13 +2134,6 @@ extension View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-    }
-}
-
-/// The page's sections reach the page margins, like the header above them.
-private struct NoListSectionSideMargins: ViewModifier {
-    func body(content: Content) -> some View {
-        content.listSectionMargins(.horizontal, 0)
     }
 }
 
