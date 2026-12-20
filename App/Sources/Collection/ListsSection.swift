@@ -171,7 +171,7 @@ private struct ListCover: View {
             }
         }
         .frame(width: ListRowMetrics.coverWidth, height: ListRowMetrics.coverWidth * 1.5)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
         .accessibilityHidden(true)
     }
 }

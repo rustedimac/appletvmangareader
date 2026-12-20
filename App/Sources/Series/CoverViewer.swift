@@ -53,7 +53,7 @@ struct CoverViewer: View {
                     // limits (the other way round it filled the width).
                     .aspectRatio(2 / 3, contentMode: .fit)
                     .frame(maxWidth: maxWidth, maxHeight: maxHeight)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .shadow(color: .black.opacity(0.5), radius: 24, y: 8)
                     .scaleEffect(zoom)
                     .offset(offset)

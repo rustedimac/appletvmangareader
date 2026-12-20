@@ -471,9 +471,9 @@ struct StatsSection: View {
             ForEach(tiles, id: \.id) { tile in
                 Group {
                     if focusable {
-                        TVFocusLift { StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id), week: tile.week) }
+                        TVFocusLift { StatTile(value: tile.value, label: tile.label, week: tile.week) }
                     } else {
-                        StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id), week: tile.week)
+                        StatTile(value: tile.value, label: tile.label, week: tile.week)
                     }
                 }
                 .accessibilityIdentifier("\(prefix).\(tile.id)")
@@ -624,68 +624,24 @@ private extension String {
     func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
 }
 
-/// One number on Collection > Stats: the value large, its label under it.
-/// On iPhone and iPad a tile with a `note` has a small info mark and shows
-/// the note when tapped; Apple TV's tiles are plain.
+/// One number on Collection > Stats: its label, then the value large
+/// under it. Label first so a longer translated label still reads before
+/// the number; no info mark or note (John 2026-12-20).
 struct StatTile: View {
     let value: String
     let label: String
-    var note: String?
-    var week: [ReadingDay?]?
-    #if os(iOS)
-    @State private var showsNote = false
-    #endif
-
-    init(value: String, label: String, note: String? = nil, week: [ReadingDay?]? = nil) {
-        self.value = value
-        self.label = label
-        self.note = note
-        self.week = week
-    }
+    var week: [ReadingDay?]? = nil
 
     var body: some View {
-        #if os(iOS)
-        if let note {
-            Button {
-                showsNote = true
-            } label: {
-                card.overlay(alignment: .topTrailing) {
-                    Image(panelName: "info.circle")
-                        .font(AppFont.ui(.footnote))
-                        .foregroundStyle(.tertiary)
-                        .padding(Space.xs)
-                        .accessibilityHidden(true)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(note)
-            .popover(isPresented: $showsNote) {
-                Text(note)
-                    .font(AppFont.ui(.callout))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 280, alignment: .leading)
-                    .padding(Space.m)
-                    .presentationCompactAdaptation(.popover)
-                    .accessibilityIdentifier("stats.note")
-            }
-        } else {
-            card
-        }
-        #else
-        card
-        #endif
-    }
-
-    private var card: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(value)
-                .font(AppFont.numbers(.title2, weight: .semibold))
-                .lineLimit(1) // full-text: fixed label
-                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
                 .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .lineLimit(1) // full-text: fixed label
+            Text(value)
+                .font(AppFont.numbers(.title2, weight: .semibold))
+                .lineLimit(1) // full-text: fixed label
+                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             if let week {
                 WeekDots(days: week).padding(.top, Space.xs)
             }

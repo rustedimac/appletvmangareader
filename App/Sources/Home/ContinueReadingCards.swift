@@ -1,8 +1,8 @@
 import SwiftUI
 import MangaCore
 
-/// Sizes of a Continue Reading card. The corner radii are concentric: the
-/// cover's radius is the card's minus the padding between them.
+/// Sizes of a Continue Reading card. Its cover has the one cover radius
+/// (`Radius.cover`), as every cover does.
 enum ContinueCardMetrics {
     /// Card edge to the cover and the text. Apple TV: a thin frame round
     /// the cover (the mockup's Home card, look job 12).
@@ -10,7 +10,7 @@ enum ContinueCardMetrics {
     /// The card's corners (iPhone, iPad). Apple TV's card button draws its
     /// own.
     static let radius: CGFloat = Radius.panel
-    static var coverRadius: CGFloat { platformValue(tv: Radius.poster, touch: radius - padding) }
+    static var coverRadius: CGFloat { Radius.cover }
     /// Apple TV: a full poster, as wide as the posters beside it.
     static let coverWidth: CGFloat = platformValue(tv: Grid.posterWidth, touch: 76)
     static var coverHeight: CGFloat { coverWidth * 1.5 }

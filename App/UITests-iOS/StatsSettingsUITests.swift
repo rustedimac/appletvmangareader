@@ -44,19 +44,17 @@ final class StatsSettingsUITests: XCTestCase {
         if inBar.exists { inBar.tap() } else if button.exists { button.tap() } else { cell.tap() }
     }
 
-    /// FAV-19: tapping a Stats tile shows how it is counted.
-    func testATileExplainsItself() {
+    /// FAV-19: a Stats tile reads its label before its number and has no
+    /// note to open.
+    func testATileReadsLabelFirst() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
         app.launch()
         let today = element("stats.today")
         XCTAssertTrue(today.waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
-        today.tap()
-        let note = element("stats.note")
-        XCTAssertTrue(note.waitForExistence(slow: 5), "No explanation after tapping Today:\n\(app.debugDescription)")
-        XCTAssertTrue(note.label.contains("today"), "Not Today's explanation: \(note.label)")
+        XCTAssertTrue(today.label.hasPrefix("Today"), "Label not first: \(today.label)")
         let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "stats-tile-note"
+        attachment.name = "stats-tiles"
         attachment.lifetime = .keepAlways
         add(attachment)
     }
@@ -73,9 +71,9 @@ final class StatsSettingsUITests: XCTestCase {
             XCTAssertTrue(element("stats.goals.daily").waitForExistence(slow: 15), "No goal ring:\n\(app.debugDescription)")
             XCTAssertTrue(element("stats.streak").exists, "No Streak tile")
             keep("stats-rings-\(appearance)")
-            XCUIDevice.shared.orientation = .landscapeLeft
+            turn(.landscapeLeft)
             keep("stats-rings-\(appearance)-landscape")
-            XCUIDevice.shared.orientation = .portrait
+            turn(.portrait)
 
             app = XCUIApplication()
             app.launchArguments = ["-uiTesting", "-demoServers", "-demoContinueReading", "-continueReadingStyle", "card",
@@ -84,10 +82,24 @@ final class StatsSettingsUITests: XCTestCase {
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.'")).firstMatch
                 .waitForExistence(slow: 15), "No Continue Reading card:\n\(app.debugDescription)")
             keep("home-cards-\(appearance)")
-            XCUIDevice.shared.orientation = .landscapeLeft
+            turn(.landscapeLeft)
             keep("home-cards-\(appearance)-landscape")
-            XCUIDevice.shared.orientation = .portrait
+            turn(.portrait)
         }
+    }
+
+    /// Turns the device and waits until the window has turned, so the
+    /// screenshot isn't taken mid-rotation.
+    private func turn(_ orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        let window = app.windows.firstMatch
+        let wide = orientation.isLandscape
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (window.frame.width > window.frame.height) == wide
+        }, object: nil)
+        XCTWaiter().wait(for: [turned], timeout: 10 * ciSlow)
+        // The rotation animation outlasts the frame change; nothing to wait for on screen.
+        Thread.sleep(forTimeInterval: 0.6 * ciSlow)
     }
 
     private func keep(_ name: String) {
