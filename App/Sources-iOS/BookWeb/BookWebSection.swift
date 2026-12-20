@@ -375,9 +375,22 @@ final class BookWebSection: NSObject, BookPages {
     if (marks) marks.remove();
     const root = document.documentElement;
     const body = document.body;
-    const total = vertical ? Math.max(root.scrollHeight, body ? body.scrollHeight : 0)
-                           : Math.max(root.scrollWidth, body ? body.scrollWidth : 0);
+    let end = document.getElementById('ato-strip-end');
+    if (end) end.remove();
+    // The strip ends one margin after the last column: without it, the
+    // columns fill whole half or whole screens.
+    const trailing = body ? parseFloat(getComputedStyle(body)[vertical ? 'paddingBottom' : 'paddingRight']) || 0 : 0;
+    const total = (vertical ? Math.max(root.scrollHeight, body ? body.scrollHeight : 0)
+                            : Math.max(root.scrollWidth, body ? body.scrollWidth : 0)) - trailing;
     const step = vertical ? height : width;
+    // Whole screens to scroll through, so the last page isn't pulled back
+    // to the strip's end (a lone last column half a screen off).
+    const pages = Math.max(1, Math.ceil(total / step - 0.01));
+    end = document.createElement('div');
+    end.id = 'ato-strip-end';
+    end.style.cssText = 'position:absolute;width:1px;height:1px;pointer-events:none;'
+        + (vertical ? 'left:0;top:' : 'top:0;left:') + (pages * step - 1) + 'px';
+    root.appendChild(end);
     const pageOf = (el) => {
         const r = el.getBoundingClientRect();
         if (r.width === 0 && r.height === 0 && !el.firstChild) {
