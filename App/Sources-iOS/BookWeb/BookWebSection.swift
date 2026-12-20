@@ -377,12 +377,18 @@ final class BookWebSection: NSObject, BookPages {
     const body = document.body;
     let end = document.getElementById('ato-strip-end');
     if (end) end.remove();
-    // The strip ends one margin after the last column: without it, the
-    // columns fill whole half or whole screens.
-    const trailing = body ? parseFloat(getComputedStyle(body)[vertical ? 'paddingBottom' : 'paddingRight']) || 0 : 0;
-    const total = (vertical ? Math.max(root.scrollHeight, body ? body.scrollHeight : 0)
-                            : Math.max(root.scrollWidth, body ? body.scrollWidth : 0)) - trailing;
     const step = vertical ? height : width;
+    // Where the content really ends along the strip. The strip itself
+    // (scrollWidth) runs a margin past the last column, and a last
+    // paragraph's bottom margin can spill into an empty column.
+    let total = step;
+    if (body) {
+        const range = document.createRange();
+        range.selectNodeContents(body);
+        for (const r of range.getClientRects()) {
+            if (r.width || r.height) total = Math.max(total, atoAlong(r) + (vertical ? r.height : r.width));
+        }
+    }
     // Whole screens to scroll through, so the last page isn't pulled back
     // to the strip's end (a lone last column half a screen off).
     const pages = Math.max(1, Math.ceil(total / step - 0.01));
