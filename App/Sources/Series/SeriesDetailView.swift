@@ -1018,7 +1018,7 @@ private struct SeriesDetailContent: View {
             }
             #if os(tvOS)
             .focused($focus, equals: .sort)
-            .onMoveCommand(perform: chapterLineMove)
+            .onMoveCommand { chapterLineMove($0, from: .sort) }
             #else
             .buttonStyle(.borderless)
             #endif
@@ -1135,7 +1135,7 @@ private struct SeriesDetailContent: View {
             }
             #if os(tvOS)
             .focused($focus, equals: .release)
-            .onMoveCommand(perform: chapterLineMove)
+            .onMoveCommand { chapterLineMove($0, from: .release) }
             #endif
             .accessibilityLabel("Release")
             .accessibilityValue(picked ?? "All Releases")
@@ -1339,7 +1339,7 @@ private struct SeriesDetailContent: View {
         .buttonStyle(.borderless)
         #else
         .focused($focus, equals: .layout)
-        .onMoveCommand(perform: chapterLineMove)
+        .onMoveCommand { chapterLineMove($0, from: .layout) }
         #endif
         .accessibilityLabel("Show Chapters as \(next.title)")
         .accessibilityValue(layout.title)
@@ -1681,15 +1681,17 @@ private struct SeriesDetailContent: View {
     /// The Chapters line's buttons: Up is More, the button above, not the
     /// bookmarks (John, 2026-12-08); Left from the first is the bookmarks,
     /// when the series has any.
-    private func chapterLineMove(_ direction: MoveCommandDirection) {
+    /// `from`: the button the press came from (`focus` may already hold
+    /// where tvOS moved).
+    private func chapterLineMove(_ direction: MoveCommandDirection, from: Field) {
         switch direction {
         case .up:
             focus = .more
-        case .left where focus == detail.flatMap(chapterLineStart):
+        case .left where from == detail.flatMap(chapterLineStart):
             if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
         // Down from the order arrow: the first chapter row, not its "…"
         // under the arrow (a grid's tiles are found as they are).
-        case .down where focus == .sort && model.browsePreferences.chapterLayout(for: series.ref) != .grid:
+        case .down where from == .sort && model.browsePreferences.chapterLayout(for: series.ref) != .grid:
             // After tvOS's own move, which would land on the "…".
             if let first = detail.map(shown)?.displayChapters(newestFirst: newestFirst).first {
                 DispatchQueue.main.async { chapterFocus = first.id }
