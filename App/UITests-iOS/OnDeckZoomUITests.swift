@@ -155,8 +155,13 @@ final class OnDeckZoomUITests: XCTestCase {
                 let annotate = element("reader.chrome.annotate")
                 XCTAssertTrue(annotate.waitForExistence(slow: 5), "No Annotate button")
                 annotate.tap()
+                // A stroke on the page, then Annotate off (Close is off the
+                // bar while annotating): the ink stays over the page's ground.
+                let from = reader.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+                from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 120, dy: 40)))
+                annotate.tap()
                 sleep(1)
-                element("reader.chrome.close").tap()
+                tapClose()
             default:
                 tapClose()
             }
