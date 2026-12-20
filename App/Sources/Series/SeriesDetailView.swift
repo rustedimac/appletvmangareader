@@ -297,15 +297,15 @@ private struct SeriesDetailContent: View {
 
     #if os(iOS)
     /// The List's whole side safe area (`page`).
-    @State private var sideInsets = EdgeInsets()
-    /// iPhone and iPad: a List, so chapter rows get the system's own swipe
-    /// actions (a full swipe marks a chapter read or unread, John
-    /// 2026-12-13). The header, bookmarks and Chapters line are clear rows;
-    /// the chapter rows sit on the page with the list's separators (no card).
+    /// iPhone and iPad: a plain scroll view, not a List: inside a system
+    /// List, iOS 27 adds Ask Siri to every long-press menu and lifts the
+    /// whole cell, so a chapter grid shrank to fit (John, 2026-12-20). The
+    /// chapter rows sit on the page with separators between them (no card)
+    /// and keep their full swipe to mark read (`rowSwipe`).
     private var page: some View {
-        List {
-            Section { header.plainListRow() }
-                .pageListSection()
+        ScrollView(.vertical) {
+          LazyVStack(alignment: .leading, spacing: 0) {
+            header
             if let detail {
                 if !model.bookmarks(for: series.ref).isEmpty {
                     Section {
@@ -318,9 +318,7 @@ private struct SeriesDetailContent: View {
                             // row's cell would cut it); the Chapters line
                             // takes the same off its own top.
                             .padding(.bottom, Space.m)
-                            .plainListRow()
                     }
-                    .pageListSection()
                 }
                 chapterSections(shown(detail), all: detail)
             } else if let errorMessage {
@@ -328,33 +326,18 @@ private struct SeriesDetailContent: View {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
                                   systemImage: "exclamationmark.triangle") { Task { await load() } }
                         .padding(.top, Space.l)
-                        .plainListRow()
                 }
-                .pageListSection()
             } else {
                 Section {
                     ProgressView().frame(maxWidth: .infinity)
                         .padding(.top, Space.l)
-                        .plainListRow()
                 }
-                .pageListSection()
             }
+          }
         }
-        .listStyle(.insetGrouped)
         // Text with no font of its own (the author line, the location)
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
-        .listSectionSpacing(0)
-        // Every section flat, its rows on the page margin (no card). The margins
-        // are the List's whole side safe area (the screen's and the page
-        // margin's): content margins replace it, and short of it the cells
-        // reach past their content (landscape, iPad).
-        .contentMargins(.leading, sideInsets.leading, for: .scrollContent) // margin-ok: the page's own margin (MarginRule) for the cards
-        .contentMargins(.trailing, sideInsets.trailing, for: .scrollContent) // margin-ok: as above
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
-        .environment(\.defaultMinListRowHeight, 0)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.top, 0, for: .scrollContent) // margin-ok: top, not a side; the header starts under the bar as before
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
         .environment(\.chapterSelection, chapterSelection)
         // While selecting, a sideways slide that starts on a chapter picks
@@ -1154,9 +1137,7 @@ private struct SeriesDetailContent: View {
                 BrowseMessage(title: "No chapters", message: "This series has no chapters on the server yet.",
                               systemImage: "doc")
                     .padding(.top, Space.xl)
-                    .plainListRow()
             }
-            .pageListSection()
         } else {
             let chapters = detail.displayChapters(newestFirst: newestFirst)
             let showsGroups = all.showsChapterGroups
@@ -1182,9 +1163,7 @@ private struct SeriesDetailContent: View {
                 }
                 .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xl : Space.xl - Space.m)
                 .padding(.bottom, Space.s)
-                .plainListRow()
             }
-            .pageListSection()
             if let sections = volumeSections(chapters) {
                 // Group by Volume: each volume's rows under its header.
                 ForEach(sections) { section in
@@ -1192,9 +1171,7 @@ private struct SeriesDetailContent: View {
                         VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
                                      markRead: { bulk(.volume(section, read: true)) },
                                      markUnread: { bulk(.volume(section, read: false)) })
-                            .plainListRow()
                     }
-                    .pageListSection()
                     chapterCard(section.chapters, detail: detail, showsGroups: showsGroups, showsGrid: showsGrid)
                 }
             } else {
@@ -1207,19 +1184,15 @@ private struct SeriesDetailContent: View {
     @ViewBuilder
     private func chapterCard(_ chapters: [Chapter], detail: SeriesDetail, showsGroups: Bool, showsGrid: Bool) -> some View {
         if showsGrid {
-            Section { chapterGrid(chapters, detail: detail).plainListRow() }
-                .pageListSection()
+            chapterGrid(chapters, detail: detail)
         } else {
             Section {
                 ForEach(chapters) { chapter in
                     chapterRow(chapter, detail: detail, showsGroups: showsGroups)
-                        // Lines only between rows, not above the first
-                        // or below the last (the section's own).
-                        .listRowSeparator(.hidden, edges: chapter.id == chapters.first?.id ? .top : [])
-                        .listRowSeparator(.hidden, edges: chapter.id == chapters.last?.id ? .bottom : [])
+                        // Lines between rows, from the title to the margin.
+                        .cardRow(last: chapter.id == chapters.last?.id, separatorLeading: Size.icon + Space.m)
                 }
             }
-            .pageListSection()
         }
     }
     #else
@@ -1346,32 +1319,22 @@ private struct SeriesDetailContent: View {
                              listFocus: $chapterFocus)
         #if os(iOS)
         let picked = chapterSelection.isSelected(chapter.id)
+        let read = chapter.readState == .read
         return row
             .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
             // While selecting, a tap picks the chapter (`selectable`).
             .selectable(in: chapterSelection, item: chapter, label: chapter.title,
                         identifier: "chapter.\(chapter.id)")
-            .listRowInsets(EdgeInsets(top: 0, leading: RowCardMetrics.inset, bottom: 0, trailing: RowCardMetrics.inset))
+            // Swipe right all the way: Mark as Read, or Mark as Unread on a
+            // read chapter (John, 2026-12-13), like Mail's read swipe. None
+            // while selecting: a slide picks chapters then.
+            .rowSwipe(read ? "Mark as Unread" : "Mark as Read", symbol: read ? "circle" : "checkmark.circle",
+                      identifier: read ? "chapter.swipe.unread" : "chapter.swipe.read",
+                      enabled: !chapterSelection.isActive) { markOne(chapter, read: !read) }
             // Rows on the page, no card (John, 2026-12-20: like Apple Music).
             // A picked row's tint reaches past the margin, so the checkbox
             // and download glyph sit inside it, not on its edge.
-            .listRowBackground((picked ? AppColor.selection : Color.clear).padding(.horizontal, -Space.s))
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Size.icon + Space.m }
-            // To the page margin, like the other lists' lines.
-            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
-            // Swipe right all the way: Mark as Read, or Mark as Unread on a
-            // read chapter (John, 2026-12-13), like Mail's read swipe.
-            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                // None while selecting: a slide picks chapters then.
-                if !chapterSelection.isActive {
-                    let read = chapter.readState == .read
-                    Button { markOne(chapter, read: !read) } label: {
-                        Label(read ? "Mark as Unread" : "Mark as Read", panelImage: read ? "circle" : "checkmark.circle")
-                    }
-                    .tint(AppColor.tintFill)
-                    .accessibilityIdentifier(read ? "chapter.swipe.unread" : "chapter.swipe.read")
-                }
-            }
+            .background((picked ? AppColor.selection : Color.clear).padding(.horizontal, -Space.s))
         #else
         return row
         #endif
@@ -2145,20 +2108,6 @@ private struct LookupChoices: ViewModifier {
 }
 #endif
 
-#if os(iOS)
-extension View {
-    /// A List row that isn't a card: no background, insets or separator,
-    /// and buttons that keep their own targets (a row's plain buttons would
-    /// otherwise all fire on a tap anywhere in it).
-    func plainListRow() -> some View {
-        buttonStyle(.borderless)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-    }
-}
-
-#endif
 
 /// A chapter's long-press items (and, on Apple TV, its options menu): read
 /// marks, and on iPhone and iPad its download. Rows and grid tiles share them.
