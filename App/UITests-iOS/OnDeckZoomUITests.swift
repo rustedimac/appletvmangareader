@@ -39,7 +39,7 @@ final class OnDeckZoomUITests: XCTestCase {
     }
 
     /// Opens Home's first poster and reads from Continue, then closes the
-    /// reader (at normal speed) so the series is On Deck.
+    /// reader so the series is On Deck.
     private func putASeriesOnDeck() {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home:\n\(app.debugDescription)")
@@ -50,8 +50,9 @@ final class OnDeckZoomUITests: XCTestCase {
         XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader didn't open")
         tapClose()
         XCTAssertTrue(bar.waitForExistence(slow: 10), "No On Deck bar:\n\(app.debugDescription)")
-        // The bar now sits over the series page, as Music's sits over a page.
-        sleep(2)
+        // The bar now sits over the series page, as Music's sits over a page;
+        // the slowed card lands on it about 5.5 s after the Close.
+        sleep(8)
     }
 
     /// Taps Close, bringing the bars up first if they're hidden; with
