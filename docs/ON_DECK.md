@@ -14,15 +14,17 @@ viewer to the bottom row right above the menu in a widget form."
   Aloud player is set.
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
-- Holding it opens its menu (John, 2026-12-13): the whole title and line
-  with Copy (`FullTextSection`), then **Go to Series** (the series page over
-  the tabs with a ✕, as from Siri or a link; a Blurred and Locked series asks
-  for the PIN), **Favorite**, **Add to List** (`CollectionMenuItems`),
-  **Download** (Next 5 Unread, Next 10 Unread, Unread Chapters, from where the
-  series continues; not for a guest) and **Mark as Read** (the chapter on
-  deck; the bar moves on to the next chapter from its start, or comes off
-  after the last one, `OnDeckRule.next(after:chapters:)`; a spinner shows while the server answers, and the Undo notice puts the read mark and the bar back). An Ask Siri item, if
-  one shows, comes from iOS itself: the app adds no Siri items to its menus.
+- Holding it opens the shared series menu (docs/CONTROLS.md, "Series
+  long-press menu"; John, 2026-12-20) with two items of its own after the
+  title: **Go to Series** (the series page over the tabs with a ✕, as from
+  Siri or a link; a Blurred and Locked series asks for the PIN; it zooms out
+  of the bar and a swipe down shrinks it back in, John 2026-12-20) and **Mark
+  Chapter as Read** (the chapter on deck; the bar moves on to the next
+  chapter from its start, or comes off after the last one,
+  `OnDeckRule.next(after:chapters:)`; a spinner shows while the server
+  answers, and the Undo notice puts the read mark and the bar back). An Ask
+  Siri item, if one shows, comes from iOS itself: the app adds no Siri items
+  to its menus.
 - A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
   it keeps moving off the way it was swiped and fades out as it goes, never
   sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.
@@ -50,34 +52,34 @@ one progress, from the bar (0) to full screen (1), draws in step:
   one picture the whole way.
 - **The bar's own row** (a picture of the bar taken at the tap) rides the
   card's top edge and is gone by a quarter of the way.
-- **The reader** fades in over the full card once it shows its page
+- **The reader** dissolves in over the full card (0.28 s, the cover under it) once it shows its page
   (`readerShowedPage`, from the image readers, the book reader and the
   link's error page), at most 4 s after opening. Its bars never ride up
   mid-screen.
 
-Closing (Close, swipe, ⌘W) before the last page of the last chapter runs it
-backwards: the reader calls `readerClosesIntoOnDeck` instead of dismissing,
-and the card comes back over it with a picture of the reader as it was left
-(`OnDeckZoom.keepPicture`), which gives way to the cover as the card
-shrinks; the card thins out over the last stretch so the bar itself takes
-over, then the cover goes with no animation of its own.
+Closing (Close, swipe, ⌘W) before the last page of the last chapter, however
+the reader was opened (`OnDeckCloseHost`, John 2026-12-19/20): the reader
+calls `readerClosesIntoOnDeck` instead of dismissing; it dissolves where it is
+while a card, clear at first and frosted like the bar's glass by 40% of the
+way, shrinks from the reader's frame into the bar with the cover dissolving in
+on it (0.28 s, `OnDeckZoom.dissolveAnimation`, the same dissolve as opening);
+the card thins out only as it reaches the bar's size, so the bar itself takes
+over, then the cover goes with no animation of its own. No picture of the
+reader is taken, so nothing stalls as the close starts.
 
 - **Swipe to close** (down, or right in the vertical reader) is the
-  reader's own (`ReaderCloseDrag`). Opened from the bar, the reader comes
-  away as one solid rounded card, its ground with it, over the screen
-  behind dimmed (`ReaderCloseDrag.isCard`). A swipe that closes hands the
-  card to the shrink from where the finger let it go
-  (`OnDeckZoom.closeFrom`), with no spring back to full screen first.
+  reader's own (`ReaderCloseDrag`): only the page follows the finger; the
+  bars fade where they are as the pull starts and the page background fades
+  by a third of the screen down. A swipe that closes hands over to the card
+  from where the finger let the page go (`OnDeckZoom.closeFrom`).
 - **Reduce Motion:** no card; the reader opens and closes with the
   system's usual presentation.
 - A series that asks for the PIN opens as before (the PIN screen isn't the
   reader).
 - A reader opened elsewhere (Home, a series page, a list, a link) opens
-  with the usual slide and closes into the bar the same way
-  (`OnDeckCloseHost`, John 2026-12-19), unless another cover is under it
-  (a series page opened from a link) or no bar has been laid out yet.
-- Closing, the card's ground turns from the page's colour into the bar's
-  frosted one as it shrinks, so no black (or white) card lands on the bar.
+  with the usual slide and closes into the bar the same way, unless another
+  cover is under it (a series page opened from a link), no bar has been
+  laid out yet, or the window changed size since.
 - A close that doesn't leave the series On Deck (end of the last chapter,
   On Deck off) has no bar to go into: the reader closes as it would from
   anywhere else.

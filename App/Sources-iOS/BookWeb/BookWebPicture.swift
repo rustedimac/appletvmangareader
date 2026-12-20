@@ -15,6 +15,10 @@ struct BookWebPicture: Hashable {
     var pixelSize: CGSize
     /// Its place among the page's pictures, links and text (VoiceOver).
     var order = 0
+    /// The section it's on, and how far right its web view sits on screen
+    /// (the right page of a fixed-layout spread); set when shown.
+    var section = -1
+    var stageX: CGFloat = 0
 
     init?(_ info: [String: Any]) {
         func number(_ key: String) -> CGFloat { (info[key] as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0 }
@@ -25,6 +29,13 @@ struct BookWebPicture: Hashable {
         description = (info["alt"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         pixelSize = CGSize(width: number("naturalWidth"), height: number("naturalHeight"))
         order = Int(number("order"))
+    }
+
+    func shown(in web: BookWebSection) -> BookWebPicture {
+        var picture = self
+        picture.section = web.section
+        picture.stageX = web.webView.frame.minX
+        return picture
     }
 
     var zoomFrame: BookPictureZoom.Frame {
@@ -39,14 +50,25 @@ extension BookReaderSession {
         return currentLayout as? BookWebSection
     }
 
+    /// The web page on screen that holds `section` (either page of a spread).
+    func shownWebSection(_ section: Int) -> BookWebSection? {
+        shownWebSections.first { $0.section == section } ?? currentWebSection
+    }
+
     /// The picture under a point in `view`'s coordinates on the page in
     /// view (`BookPictureZoom` rules: ornaments never, a little slop at
     /// the edges), and the page it's on.
     func picture(at point: CGPoint, in view: UIView) -> (BookWebSection, BookWebPicture)? {
-        guard let web = currentWebSection, !webPictures.isEmpty else { return nil }
-        let local = view.convert(point, to: web.webView)
-        let pictures = webPictures
-        return BookPictureZoom.picture(atX: local.x, y: local.y, in: pictures.map(\.zoomFrame)).map { (web, pictures[$0]) }
+        guard !webPictures.isEmpty else { return nil }
+        // Both pages of a fixed-layout spread.
+        for web in shownWebSections {
+            let local = view.convert(point, to: web.webView)
+            let pictures = web.pictures
+            if let hit = BookPictureZoom.picture(atX: local.x, y: local.y, in: pictures.map(\.zoomFrame)) {
+                return (web, pictures[hit])
+            }
+        }
+        return nil
     }
 }
 

@@ -14,13 +14,20 @@ final class StatsSettingsUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    /// Scrolls Settings until `id` is on screen.
+    /// Scrolls the page until `id` is on screen: down first, then back up
+    /// for a control above where the page is (Hide Titles sits above Most
+    /// Read since More Stats moved the main page round).
     @discardableResult
     private func show(_ id: String) -> XCUIElement {
         let row = element(id)
         var swipes = 0
         while !(row.exists && row.isHittable), swipes < 12 {
             app.swipeUp()
+            swipes += 1
+        }
+        swipes = 0
+        while !(row.exists && row.isHittable), swipes < 12 {
+            app.swipeDown()
             swipes += 1
         }
         XCTAssertTrue(row.exists && row.isHittable, "No \(id) on screen:\n\(app.debugDescription)")
@@ -128,22 +135,6 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertFalse(element("stats.year.busiestMonth").exists, "A month has no Busiest Month")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "stats-monthly-recap"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
-    /// FAV-25: a series read in the log shows Your Reading on its page.
-    func testSeriesPageShowsYourReading() {
-        app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
-        app.launch()
-        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
-        show("stats.mostRead.1").tap()
-        let block = element("series.yourReading")
-        XCTAssertTrue(block.waitForExistence(slow: 10), "No Your Reading on the series page:\n\(app.debugDescription)")
-        XCTAssertTrue(block.label.contains("sitting"), "Your Reading has no sittings: \(block.label)")
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "series-your-reading"
         attachment.lifetime = .keepAlways
         add(attachment)
     }

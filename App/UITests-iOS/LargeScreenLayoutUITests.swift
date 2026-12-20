@@ -701,19 +701,45 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
         keep("stats-goals-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+
+        // Goals page (FAV-28): the cards, this year's path and the weeks,
+        // on the cards' leading line, then the row to change them.
+        openMoreStats("goals")
+        let path = any["stats.goals.path"], weeks = any["stats.goals.weeks"]
+        XCTAssertTrue(path.waitForExistence(slow: 8), "No yearly path on Goals:\n\(app.debugDescription)")
+        XCTAssertTrue(weeks.exists, "No weeks chart on Goals")
+        XCTAssertLessThan(path.frame.maxY, weeks.frame.minY, "The weeks should be under the path")
+        XCTAssertEqual(path.frame.minX, any["stats.goals.daily"].frame.minX, accuracy: 1, "Path off the cards' leading line")
+        keep("stats-goals-page-portrait")
+        let change = app.buttons["stats.goals.change"]
+        for _ in 0..<6 where !change.isHittable { app.swipeUp() }
+        change.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["goals.daily"].waitForExistence(slow: 8), "Change Goals didn't open the goals")
     }
 
-    /// Hidden Stats (FAV-16) under What You Read, on the page's leading
-    /// line: Marathon and Webtoon Distance are reached by the demo's long
-    /// sitting; Night Owl isn't, so it isn't there at all.
-    func testStatsHiddenStats() {
+    /// Achievements (FAV-27) behind More Stats: a card per ladder, Time
+    /// Read first with its first step reached by the demo's reading; under
+    /// them the hidden stats reached as Secret (FAV-16), on the cards'
+    /// leading line: Marathon and Webtoon Distance are reached by the
+    /// demo's long sitting; Night Owl isn't, so it isn't there at all, and
+    /// Stats itself has no Hidden Stats.
+    func testStatsAchievements() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-demoHiddenStats", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
-        let hidden = any["stats.hiddenStats"], weekdays = any["stats.weekdays"]
-        XCTAssertTrue(hidden.waitForExistence(slow: 15), "No Hidden Stats on Stats:\n\(app.debugDescription)")
-        XCTAssertEqual(hidden.frame.minX, weekdays.frame.minX, accuracy: 1, "Hidden Stats off the page's leading line")
-        XCTAssertLessThan(weekdays.frame.maxY, hidden.frame.minY, "Hidden Stats should be under Reading Patterns")
+        XCTAssertTrue(any["stats.more"].waitForExistence(slow: 15), "No More Stats on Stats:\n\(app.debugDescription)")
+        XCTAssertFalse(any["stats.hiddenStats"].exists, "Hidden Stats should be on Achievements")
+        openMoreStats("achievements")
+        let time = any["stats.achievement.timeRead"], hidden = any["stats.hiddenStats"]
+        XCTAssertTrue(time.waitForExistence(slow: 8), "No Time Read ladder:\n\(app.debugDescription)")
+        XCTAssertTrue(time.label.contains("Time Read") && time.label.contains("1 h"), "Time Read should show its first step: \(time.label)")
+        XCTAssertTrue(any["stats.achievement.streak"].exists, "No Days in a Row ladder")
+        keep("stats-achievements-portrait")
+        XCTAssertTrue(hidden.exists, "No Secret group:\n\(app.debugDescription)")
+        XCTAssertEqual(hidden.frame.minX, time.frame.minX, accuracy: 1, "Secret off the cards' leading line")
+        XCTAssertLessThan(time.frame.maxY, hidden.frame.minY, "Secret should be under the ladders")
         // Up until the tiles are in the upper half (they are drawn lazily).
         for _ in 0..<8 where hidden.frame.minY > app.frame.height / 2 { app.swipeUp() }
         let marathon = any["stats.hidden.marathon"], nightOwl = any["stats.hidden.nightOwl"]
@@ -725,20 +751,27 @@ final class LargeScreenLayoutUITests: XCTestCase {
         keep("stats-hidden-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
-        for _ in 0..<8 where hidden.frame.minY > app.frame.height / 2 { app.swipeUp() }
-        keep("stats-hidden-landscape")
+        keep("stats-achievements-landscape")
+        XCUIDevice.shared.orientation = .portrait
     }
 
-    /// Reading Patterns under Genres and Tags, on their leading line: Days
-    /// of the Week and Time of Day (the demo reading is at 9 and 12).
+    /// More Stats (FAV-26): the rows sit under Most Read, and Reading
+    /// Patterns opens on its own page, on the range tabs' leading line:
+    /// Days of the Week and Time of Day (the demo reading is at 9 and 12).
     func testStatsReadingPatterns() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
-        let weekdays = any["stats.weekdays"], genres = any["stats.genres"]
-        XCTAssertTrue(weekdays.waitForExistence(timeout: 15), "No Days of the Week on Stats:\n\(app.debugDescription)")
-        XCTAssertEqual(weekdays.frame.minX, genres.frame.minX, accuracy: 1, "Days of the Week off Genres' leading line")
-        XCTAssertLessThan(genres.frame.maxY, weekdays.frame.minY, "Days of the Week should be under Genres")
+        XCTAssertTrue(any["stats.more"].waitForExistence(slow: 15), "No More Stats on Stats:\n\(app.debugDescription)")
+        XCTAssertLessThan(any["stats.mostRead"].frame.maxY, any["stats.more"].frame.minY, "More Stats should be under Most Read")
+        XCTAssertFalse(any["stats.weekdays"].exists, "Reading Patterns should be behind More Stats")
+        for _ in 0..<8 where !app.buttons["stats.more.allTime"].isHittable { app.swipeUp() }
+        keep("stats-more-portrait")
+        openMoreStats("patterns")
+        let weekdays = any["stats.weekdays"], ranges = any["stats.ranges"]
+        XCTAssertTrue(weekdays.waitForExistence(slow: 8), "No Days of the Week:\n\(app.debugDescription)")
+        XCTAssertEqual(weekdays.frame.minX, ranges.frame.minX, accuracy: 1, "Days of the Week off the range tabs' leading line")
+        XCTAssertLessThan(ranges.frame.maxY, weekdays.frame.minY, "Days of the Week should be under the range tabs")
         XCTAssertTrue(any["stats.dayParts"].exists, "No Time of Day")
         XCTAssertTrue(any["stats.pattern.morning"].exists, "No Morning bar")
         // Up until the lists are in the upper half, for the screenshots.
@@ -751,16 +784,17 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// What You Read (FAV-14): Authors under Reading Patterns on the same
-    /// leading line, most time first, and the Reading tile with the others.
+    /// What You Read (FAV-14, FAV-26), behind More Stats: Authors under
+    /// Genres on the same leading line.
     func testStatsWhatYouRead() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-demoAuthors", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
-        let authors = any["stats.authors"], weekdays = any["stats.weekdays"]
-        XCTAssertTrue(authors.waitForExistence(slow: 15), "No Authors on Stats:\n\(app.debugDescription)")
-        XCTAssertEqual(authors.frame.minX, weekdays.frame.minX, accuracy: 1, "Authors off Reading Patterns' leading line")
-        XCTAssertLessThan(weekdays.frame.maxY, authors.frame.minY, "Authors should be under Reading Patterns")
+        openMoreStats("whatYouRead")
+        let authors = any["stats.authors"], genres = any["stats.genres"]
+        XCTAssertTrue(authors.waitForExistence(slow: 8), "No Authors on What You Read:\n\(app.debugDescription)")
+        XCTAssertEqual(authors.frame.minX, genres.frame.minX, accuracy: 1, "Authors off Genres' leading line")
+        XCTAssertLessThan(genres.frame.maxY, authors.frame.minY, "Authors should be under Genres")
         // Up until the list is in the upper half, for the screenshots.
         for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-what-you-read-portrait")
@@ -772,8 +806,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
     }
 
     /// The same screens in Dark, for the screenshots; the year's months
-    /// are there under Most Read, Genres and Tags, and a Most Read row
-    /// opens a series.
+    /// are there under Most Read and More Stats, What You Read keeps the
+    /// year, and a Most Read row opens a series.
     func testStatsYearInDark() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
@@ -790,19 +824,37 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let top = any["stats.mostRead.2"], next = any["stats.mostRead.1"]
         XCTAssertTrue(top.waitForExistence(slow: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
-        // Genres and Tags between Most Read and the calendar: Mystery
-        // (series 2 and 5, 152 min) leads Comedy (series 1 and 4, 112 min).
-        let mystery = any["stats.facet.genre.mystery"], comedy = any["stats.facet.genre.comedy"]
-        XCTAssertTrue(mystery.exists, "Mystery isn't under Genres:\n\(app.debugDescription)")
-        XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
-        XCTAssertTrue(any["stats.facet.tag.demo"].exists, "Demo isn't under Tags")
-        let genres: CGRect = any["stats.genres"].frame
-        XCTAssertLessThan(any["stats.mostRead"].frame.maxY, genres.minY, "Genres should be under Most Read")
-        XCTAssertLessThan(genres.maxY, app.buttons["stats.day.\(todayKey)"].frame.minY, "The calendar should be under Genres")
-        XCTAssertEqual(genres.minX, any["stats.mostRead"].frame.minX, accuracy: 1, "Genres off Most Read's leading line")
+        let more: CGRect = any["stats.more"].frame
+        XCTAssertLessThan(any["stats.mostRead"].frame.maxY, more.minY, "More Stats should be under Most Read")
+        XCTAssertLessThan(more.maxY, app.buttons["stats.day.\(todayKey)"].frame.minY, "The calendar should be under More Stats")
+        XCTAssertEqual(more.minX, any["stats.mostRead"].frame.minX, accuracy: 1, "More Stats off Most Read's leading line")
         for _ in 0..<12 where !top.isHittable { app.swipeUp() }
         keep("stats-most-read-dark")
+
+        // What You Read opens on the year: Mystery (series 2 and 5, 152
+        // min) leads Comedy (series 1 and 4, 112 min).
+        openMoreStats("whatYouRead")
+        XCTAssertTrue(any["stats.range.year"].isSelected, "What You Read should open on the range picked last")
+        let mystery = any["stats.facet.genre.mystery"], comedy = any["stats.facet.genre.comedy"]
+        XCTAssertTrue(mystery.waitForExistence(slow: 8), "Mystery isn't under Genres:\n\(app.debugDescription)")
+        XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
+        XCTAssertTrue(any["stats.facet.tag.demo"].exists, "Demo isn't under Tags")
+        keep("stats-what-you-read-dark")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(top.waitForExistence(slow: 8), "Back didn't return to Stats")
+        for _ in 0..<12 where !top.isHittable { app.swipeUp() }
         top.tap()
         XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(slow: 10), "Most Read didn't open the series")
+    }
+
+    /// Scrolls Collection > Stats to a More Stats row and opens its page.
+    private func openMoreStats(_ page: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.buttons["stats.more.\(page)"]
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No \(page) row under More Stats:\n\(app.debugDescription)",
+                      file: file, line: line)
+        for _ in 0..<12 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["stats.page.\(page)"].waitForExistence(slow: 8),
+                      "The \(page) page didn't open", file: file, line: line)
     }
 }

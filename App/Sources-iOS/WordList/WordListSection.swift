@@ -450,7 +450,7 @@ struct WordListSection: View {
         Button {
             UIPasteboard.general.string = entry.text
         } label: {
-            Label("Copy", panelImage: "doc.on.doc")
+            Label("Copy Word", panelImage: "doc.on.doc")
         }
         if !recent, organizes {
             Menu {

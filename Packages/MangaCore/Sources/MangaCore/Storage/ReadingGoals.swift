@@ -88,3 +88,58 @@ public extension AppState {
                               perWeekToReach: perWeek)
     }
 }
+
+/// The yearly goal over the calendar year so far: chapters finished by the
+/// end of each day, for the path chart on Stats > More Stats > Goals.
+public struct YearlyGoalPath: Hashable, Sendable {
+    public struct Point: Hashable, Sendable {
+        public var day: Date
+        /// Chapters finished from the year's first day through `day`.
+        public var chapters: Int
+    }
+
+    public var goal: Int
+    /// The year's first day and the first day of the next year.
+    public var year: DateInterval
+    /// One per day from the year's first day through today.
+    public var points: [Point]
+}
+
+/// How many days of one week met the daily goal.
+public struct DailyGoalWeek: Hashable, Sendable {
+    /// The week's first day (the calendar's first weekday).
+    public var start: Date
+    public var daysMet: Int
+}
+
+public extension AppState {
+    /// This calendar year's chapters, day by day; nil without a yearly goal.
+    func yearlyGoalPath(profile: UUID, now: Date = Date(), calendar: Calendar = .current) -> YearlyGoalPath? {
+        guard let goal = goals(profile: profile).yearlyChapters,
+              let year = calendar.dateInterval(of: .year, for: now) else { return nil }
+        let days = profileData[profile.uuidString]?.activity?
+            .days(from: year.start, through: now, calendar: calendar) ?? []
+        var total = 0
+        let points = days.map { day -> YearlyGoalPath.Point in
+            total += day.reading.chapters
+            return YearlyGoalPath.Point(day: day.day, chapters: total)
+        }
+        return YearlyGoalPath(goal: goal, year: year, points: points)
+    }
+
+    /// The last `weeks` calendar weeks, oldest first, this one last (so far),
+    /// with how many of their days reached the daily goal; nil without one.
+    func dailyGoalWeeks(profile: UUID, weeks: Int = 8, now: Date = Date(),
+                        calendar: Calendar = .current) -> [DailyGoalWeek]? {
+        guard let goal = goals(profile: profile).dailyMinutes,
+              let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start,
+              let first = calendar.date(byAdding: .weekOfYear, value: -(weeks - 1), to: thisWeek) else { return nil }
+        let days = profileData[profile.uuidString]?.activity?.days(from: first, through: now, calendar: calendar) ?? []
+        return (0..<weeks).compactMap { index in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: index, to: first),
+                  let end = calendar.date(byAdding: .day, value: 7, to: start) else { return nil }
+            let met = days.filter { $0.day >= start && $0.day < end && $0.reading.seconds >= Double(goal * 60) }.count
+            return DailyGoalWeek(start: start, daysMet: met)
+        }
+    }
+}

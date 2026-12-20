@@ -71,6 +71,10 @@ on iOS 27 (70 pt from the window edge on an iPhone 17 Pro), 16 pt on iOS 26
 (78 pt); before iOS 26 system forms keep 20 pt there, and so does content. An
 iPhone SE in landscape has no side safe area and keeps 20 pt.
 
+Every main tab has its name in the bar row, drawn by `browseBar` (Home has
+the ato。 mark there, and Collection on iPad its sections instead); no tab
+hides its bar (John 2026-12-20: every tab has a header title or none does).
+
 `browseBar` draws a tab root's title on the content line
 (`Layout.contentLine(in:)`: the leading edge and safe-area inset of the
 navigation bar it sits in, plus this margin, so a form sheet on iPad uses
@@ -85,10 +89,10 @@ literal number to line them up; both come from this rule.
 | Screen | Modifier |
 | --- | --- |
 | Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
-| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge Settings has no large title to line up with: the tab root has none and every page pushed from it has the small title in the bar beside Back (John 2026-12-08). |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge Settings' root has its title in the bar row like every tab, and every page pushed from it has the small title in the bar beside Back (John 2026-12-08). |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
-| The series page (iPhone and iPad) | An inset-grouped `List` on `iPadReadingScrollColumn()`, its side content margins the List's whole side safe area, so the chapter rows sit on the page margin with the list's own separators and no card (on iPad the reading column keeps them at most 700 pt); header, bookmarks and Chapters line are clear rows |
+| The series page (iPhone and iPad) | A plain `ScrollView` on `iPadReadingScrollColumn()`, never a system `List` (in one, iOS 27 adds Ask Siri to every long-press menu and lifts the whole cell, so a chapter grid shrank; John 2026-12-20): chapter rows on the page margin with `cardRow` separators and no card (on iPad the reading column keeps them at most 700 pt), their full swipe to mark read from `rowSwipe` |
 
 The A–Z index is an overlay in the trailing margin, like the system section
 index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
@@ -1054,7 +1058,8 @@ per platform:
 
 - **iPhone and iPad: long press.** A row, card, poster or label whose text
   can be cut has a long-press menu whose title is the whole text, with Copy
-  under it. A view with a long-press menu of its own puts
+  Text under it, which copies only the name (a chapter: series title and
+  chapter; never the date, pages, server or detail lines; plain "Copy" makes iOS 27 add Ask Siri). A view with a long-press menu of its own puts
   `FullTextSection(title, detail, ...)` first in it; one with none gets
   `.fullTextMenu(title, detail, ...)`. Chapter rows, History, posters,
   bookmarks, Continue Reading and the reader's lists all work this way.

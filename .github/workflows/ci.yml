@@ -115,6 +115,7 @@ jobs:
       # Settings apply as they change; only the server form has Save.
       - run: python3 tools/check_save_buttons.py
       - run: python3 tools/check_switch_rows.py
+      - run: python3 tools/check_series_menu.py
       # App text uses the app typefaces, not the system font (tools/check_fonts.py).
       - run: python3 tools/check_fonts.py
       # Cut-off text always says where the whole text is (tools/check_full_text.py).

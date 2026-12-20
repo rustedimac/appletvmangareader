@@ -5,8 +5,8 @@ import MangaCore
 /// closed before the end, shrunk to a glass capsule just above the tab bar
 /// (iPhone) or on the floating menu's row (iPad). Cover, title, then the
 /// author and where the reader stopped; nothing else. A tap opens the reader
-/// there again; a sideways swipe puts it away; holding it opens a menu (Go
-/// to Series, Favorite, Add to List, Download, Mark as Read). An EPUB adds
+/// there again; a sideways swipe puts it away; holding it opens the shared series
+/// menu (`seriesMenu`) with Go to Series and Mark Chapter as Read first. An EPUB adds
 /// Read Aloud's controls when a Read Aloud player is set (`ReadAloudSlot`).
 /// See docs/ON_DECK.md.
 struct OnDeckBar: View {
@@ -29,7 +29,7 @@ struct OnDeckBar: View {
     /// here: the prompt's keyboard hides the bar, which would take the
     /// prompt with it.
     @Binding var listPrompt: ListNamePrompt?
-    /// A hold-menu action that failed (Download, Mark as Read).
+    /// A hold-menu action that failed (Mark Chapter as Read).
     @State private var failure: OnDeckFailure?
     /// Hold-menu actions waiting on the server: a spinner shows while any is.
     @State private var busy = 0
@@ -109,59 +109,24 @@ struct OnDeckBar: View {
         .accessibilityAction { onOpen() }
         .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
         .accessibilityIdentifier("onDeck.open")
-        .contextMenu { menu }
+        .seriesMenu(model.onDeckSummary(entry), title: [entry.title, detailLine], listPrompt: $listPrompt) {
+            Button(action: onOpenSeries) {
+                Label("Go to Series", panelImage: "book")
+            }
+            .accessibilityIdentifier("onDeck.menu.openSeries")
+            Button {
+                run("Couldn't mark as read") { try await model.markOnDeckRead(entry) }
+            } label: {
+                Label("Mark Chapter as Read", panelImage: "checkmark.circle")
+            }
+            .accessibilityIdentifier("onDeck.menu.markRead")
+        }
     }
 
     /// "Chapter 12 · Author": where the reader stopped comes first, so a
     /// narrow bar cuts the author, never the chapter (John, 2026-12-13).
     private var detailLine: String {
         [entry.label, entry.author].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    /// The hold menu (John, 2026-12-13): the whole title and line first
-    /// (`FullTextSection`), then Go to Series, Favorite, Add to List,
-    /// Download and Mark as Read.
-    @ViewBuilder
-    private var menu: some View {
-        FullTextSection(entry.title, detailLine)
-        Button(action: onOpenSeries) {
-            Label("Go to Series", panelImage: "book")
-        }
-        .accessibilityIdentifier("onDeck.menu.openSeries")
-        CollectionMenuItems(series: model.onDeckSummary(entry), prompt: $listPrompt)
-        if let downloads = model.downloads, downloads.canDownload {
-            Menu {
-                ForEach(Self.downloadChoices, id: \.self) { choice in
-                    Button {
-                        run("Couldn't download") { try await model.downloadOnDeck(entry, choice) }
-                    } label: {
-                        Text(choice.title)
-                    }
-                    .accessibilityIdentifier("onDeck.menu.download.\(Self.identifier(choice))")
-                }
-            } label: {
-                Label("Download", panelImage: "arrow.down.circle")
-            }
-            .accessibilityIdentifier("onDeck.menu.download")
-        }
-        Button {
-            run("Couldn't mark as read") { try await model.markOnDeckRead(entry) }
-        } label: {
-            Label("Mark as Read", panelImage: "checkmark.circle")
-        }
-        .accessibilityIdentifier("onDeck.menu.markRead")
-    }
-
-    /// From where the series continues; All Chapters stays on the series
-    /// page, where the whole list shows.
-    private static let downloadChoices: [DownloadChoice] = [.nextUnread(5), .nextUnread(10), .unread]
-
-    private static func identifier(_ choice: DownloadChoice) -> String {
-        switch choice {
-        case .all: return "all"
-        case .unread: return "unread"
-        case .nextUnread(let n): return "next\(n)"
-        }
     }
 
     private func run(_ title: String, _ action: @escaping () async throws -> Void) {

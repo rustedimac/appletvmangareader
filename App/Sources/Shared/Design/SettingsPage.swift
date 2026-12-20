@@ -384,21 +384,21 @@ enum SettingsFieldFont {
 }
 
 #if os(iOS)
-/// A settings page's title (the Look update, John 2026-12-07). A tab's
-/// root (Settings) has none: its first card is the top of the screen and
-/// the selected tab names it (`untitledTabRoot`). A pushed page keeps its
-/// title, the system's large title in the title face
-/// (`PageTitleAppearance`), which folds into the bar as the page scrolls.
-/// The old reason for small titles (a large one opened small under the
-/// iPad top tab bar's inline bar and sprang back, 2026-12-01) went with
-/// that bar (PR #258).
+/// A settings page's title. A tab's root (Settings) has its name in the bar
+/// row like every other tab (`browseBar`, John 2026-12-20: every main tab
+/// has its header title or none does). A pushed page has the small title
+/// in the bar beside Back (John 2026-12-08).
 private struct SettingsTitleMode: ViewModifier {
     let title: String
     let isTabRoot: Bool
 
     func body(content: Content) -> some View {
         if isTabRoot {
-            content.untitledTabRoot(title)
+            // The profile card starts where the other tabs' content does
+            // under the bar, not a grouped list's extra space lower.
+            content
+                .browseBar(title)
+                .contentMargins(.top, Space.l + Space.xs, for: .scrollContent) // margin-ok: top only, level with Library's "Servers" header (measured 20 pt)
         } else {
             // Every pushed page: the small title in the bar beside Back,
             // never a large title under it (John 2026-12-08). A long title
