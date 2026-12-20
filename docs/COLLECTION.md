@@ -184,7 +184,9 @@ never saved, so guests leave no history or stats behind.
     starts at the first logged day. Everything below follows the range
     (`ReadingRange`, `AppState.readingSummary`).
   - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
-    Day (with its date) and Longest Streak inside the range.
+    Day (with its date) and Longest Streak inside the range. Pages Read
+    counts a screen of an EPUB or text book as a page, so a book's count
+    changes with its text size.
   - Minutes read per day (Swift Charts); per month for Year and All.
   - Most Read: up to five series read longest in the range, most time
     first, with cover, pages and time; a row opens the series. Only series
@@ -246,14 +248,19 @@ never saved, so guests leave no history or stats behind.
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
-    Read and above the calendar, up to five tiles, each absent (no tile,
+    Read and above the calendar, up to six tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
     5 to 7 AM), Marathon (one sitting of 2 hours), Binge Day (20
-    chapters in one day) and, on Apple TV only, Couch Time (10 hours read
+    chapters in one day), Webtoon Distance (1 km scrolled in the vertical
+    reader) and, on Apple TV only, Couch Time (10 hours read
     on this Apple TV, from the sittings it logged itself). Reached, a tile shows its number: the time, the
-    longest sitting, the most chapters in a day. Nothing extra is saved:
+    longest sitting, the most chapters in a day, the distance. The
+    distance is the strip's movement on screen (a point counts as about
+    0.17 mm on iPhone and iPad, 0.6 mm on Apple TV; jumps and relayouts
+    don't count), kept on each sitting (`ReadingSession.metres`, saved as
+    a 7th element in centimetres that older builds ignore). Nothing else is saved:
     the tiles follow the log, so clearing reading time takes them away
     again.
     Only sittings of series the profile can see by name count
