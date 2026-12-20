@@ -124,7 +124,11 @@ struct BrowseListView: View {
                 loading
             }
         case .status:
-            tileGrid(PublicationStatus.allCases.map { (name: $0.title, open: SeriesQuery.status($0)) })
+            tilePage {
+                tileGrid(PublicationStatus.allCases) { status in
+                    tile(status.title, id: "browse.status.\(status.title)") { openQuery?(.status(status)) }
+                }
+            }
         case .people:
             if let people {
                 letterList(people.map { BrowseRow(id: $0.id, name: $0.name, detail: Self.roleLine($0.roles)) }) { name in
@@ -151,19 +155,11 @@ struct BrowseListView: View {
         if all.isEmpty {
             empty("Your servers list no genres.")
         } else {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
-                    #if os(tvOS)
-                    Text(page.title).font(AppFont.ui(.title3, weight: .bold))
-                    #endif
-                    // The page title already says Genres.
-                    genreSection(nil, all.filter { $0.kind == .genre })
-                    genreSection("Demographics", all.filter { $0.kind == .demographic })
-                }
-                .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
-                .backScrollsToTop()
+            tilePage {
+                // The page title already says Genres.
+                genreSection(nil, all.filter { $0.kind == .genre })
+                genreSection("Demographics", all.filter { $0.kind == .demographic })
             }
-            .screenMargins()
         }
     }
 
@@ -172,35 +168,35 @@ struct BrowseListView: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
                 if let title { SettingsHeader(title) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
-                                             spacing: platformValue(tv: 40, touch: Space.m))],
-                          alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
-                    ForEach(items) { facet in
-                        tile(facet.name, id: "browse.genre.\(facet.name)") { openQuery?(.tag(facet.name)) }
-                    }
+                tileGrid(items) { facet in
+                    tile(facet.name, id: "browse.genre.\(facet.name)") { openQuery?(.tag(facet.name)) }
                 }
             }
         }
     }
 
-    /// The Status page: one tile per status, like the genre tiles.
-    private func tileGrid(_ items: [(name: String, open: SeriesQuery)]) -> some View {
+    /// The Genres and Status pages' scrolling shell.
+    private func tilePage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
+            VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                 #if os(tvOS)
                 Text(page.title).font(AppFont.ui(.title3, weight: .bold))
                 #endif
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
-                                             spacing: platformValue(tv: 40, touch: Space.m))],
-                          alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
-                    ForEach(items, id: \.name) { item in
-                        tile(item.name, id: "browse.status.\(item.name)") { openQuery?(item.open) }
-                    }
-                }
+                content()
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            .backScrollsToTop()
         }
         .screenMargins()
+    }
+
+    private func tileGrid<Item: Identifiable, Tile: View>(_ items: [Item],
+                                                          @ViewBuilder tile: @escaping (Item) -> Tile) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
+                                     spacing: platformValue(tv: 40, touch: Space.m))],
+                  alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
+            ForEach(items, content: tile)
+        }
     }
 
     private func tile(_ name: String, id: String, open: @escaping () -> Void) -> some View {

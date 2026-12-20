@@ -140,6 +140,8 @@ struct SeriesQueryView: View {
     @State private var savedList: String?
     @State private var saveFailed = false
     @State private var narrowCache = GenreRefCache()
+    /// Servers a Status page asked (those that can filter by status).
+    @State private var statusServerCount: Int?
     #if os(tvOS)
     /// The first result takes focus once the results are in, so Back goes
     /// back a page instead of leaving the app from the tab bar (John,
@@ -230,7 +232,9 @@ struct SeriesQueryView: View {
                     BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
                                   systemImage: "magnifyingglass")
                 case .status:
-                    BrowseMessage(title: "No series", message: "Nothing on your servers is “\(query.title)”.",
+                    BrowseMessage(title: "No series",
+                                  message: statusServerCount == 0 ? "Your servers can't filter by status."
+                                      : "Nothing on your servers is “\(query.title)”.",
                                   systemImage: "magnifyingglass")
                 }
             }
@@ -364,6 +368,7 @@ struct SeriesQueryView: View {
             // Only servers that can filter by status: a server that can't
             // would list everything.
             let clients = model.servers.map { model.client(for: $0) }.filter { $0.libraryFilterSupport.contains(.status) }
+            statusServerCount = clients.count
             let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
                 for (index, client) in clients.enumerated() {
                     group.addTask { (index, await GenreSearch.run(filter: LibraryFilter(statuses: [status]), on: client)) }
