@@ -47,6 +47,23 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertEqual(met.dailyGoalProgress(profile: p, now: date(7, 2), calendar: calendar)?.fraction, 1)
     }
 
+    /// Home's At a Glance row (HOM-16): the goal while unlocked, else
+    /// today's minutes, then the streak; nothing to show means no row.
+    func testHomeGlanceShowsTheGoalOrMinutesAndTheStreak() {
+        let (state, profile) = state(ReadingGoals(dailyMinutes: 30))
+        let today = date(7, 2, hour: 23)
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: true, now: today, calendar: calendar).parts,
+                       ["25 of 30 min today", "1-day streak"])
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: today, calendar: calendar).parts,
+                       ["25 min today", "1-day streak"])
+        // The next day: no minutes yet, the streak holds until a whole day passes.
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 3), calendar: calendar).parts,
+                       ["1-day streak"])
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 9), calendar: calendar).parts, [])
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: true, now: date(7, 9), calendar: calendar).parts,
+                       ["0 of 30 min today"], "a set goal shows even before reading")
+    }
+
     func testTheYearlyGoalComparesThisYearWithAnEvenPace() {
         let (state, profile) = state(ReadingGoals(yearlyChapters: 365))
         // 2 July is day 183 of 365: on pace is 183, 50 are read.

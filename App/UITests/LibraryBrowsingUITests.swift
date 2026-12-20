@@ -764,6 +764,22 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
     }
 
+    /// Home's At a Glance row (HOM-16): one focusable line, at most half
+    /// the Continue Reading card's height, that opens Stats.
+    func testHomeGlanceRow() {
+        launch(["-demoHistory", "-demoGoals"])
+        let glance = app.buttons["home.glance"]
+        XCTAssertTrue(glance.waitForExistence(timeout: 15), "No At a Glance row on Home:\n\(app.debugDescription)")
+        let card = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'continueCard\\\\.[0-9]+'")).firstMatch
+        XCTAssertTrue(card.exists, "No Continue Reading card")
+        XCTAssertLessThanOrEqual(glance.frame.height, card.frame.height / 2, "Taller than half a card")
+        XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
+        XCTAssertTrue(moveFocus(to: glance), "At a Glance never took focus")
+        remote.press(.select)
+        XCTAssertTrue(app.descendants(matching: .any)["stats.goals.daily"].waitForExistence(timeout: 10),
+                      "At a Glance didn't open Stats")
+    }
+
     func testHideAndReorderHomeRows() {
         launch()
         let updated = app.staticTexts["shelf.recentlyUpdated"]
