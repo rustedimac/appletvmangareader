@@ -198,7 +198,13 @@ struct StatsSection: View {
         SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
                       identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
-            .onChange(of: range) { _, picked in UserDefaults.standard.set(picked.rawValue, forKey: Self.rangeKey) }
+            .onChange(of: range) { _, picked in
+                if UITestingSeed.isUITesting {
+                    Self.uiTestingRange = picked
+                } else {
+                    UserDefaults.standard.set(picked.rawValue, forKey: Self.rangeKey)
+                }
+            }
             // The whole width is one focus area, so Down from the
             // section tabs and Up from any day lands on the range tabs.
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -310,6 +316,9 @@ struct StatsSection: View {
 
     /// UI tests: the switch lasts for the launch only.
     @MainActor private static var uiTestingHidesTitles = false
+    /// UI tests: the range picked lasts for the launch only, so each test
+    /// starts on Month and a More Stats page still follows the pick.
+    @MainActor private static var uiTestingRange = ReadingRange.month
 
     private var hideTitlesButton: some View {
         Button {
@@ -369,8 +378,8 @@ struct StatsSection: View {
     /// The range picked last on this device (Month at first). UI tests
     /// always start on Month, so one test's pick doesn't reach the next.
     private static var savedRange: ReadingRange {
-        guard !UITestingSeed.isUITesting,
-              let raw = UserDefaults.standard.string(forKey: rangeKey),
+        if UITestingSeed.isUITesting { return uiTestingRange }
+        guard let raw = UserDefaults.standard.string(forKey: rangeKey),
               let picked = ReadingRange(rawValue: raw) else { return .month }
         return picked
     }
