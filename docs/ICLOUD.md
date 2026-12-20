@@ -19,7 +19,7 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Home rows (order, hidden, merged or per-server rows, where posters name their server), poster size, poster caption, per-library sort, filters, reading direction and grid order; Library Defaults; Continue Reading removals; Up to Date | |
 | Whether the profile finished the first-run welcome (its Free Library picks travel as the library choice above) | Content filters (a parental control behind each device's PIN) |
 | Bookmarks (each page, or each place in a book's text, with its note; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
-| Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | Book highlights and their notes (they stay on the device they were made on) |
+| Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | Book highlights and their notes, through iCloud (highlights in a Kavita book sync with the Kavita server instead, see docs/BOOKS-AND-PDF.md; other books keep them on the device they were made on) |
 | Removing the built-in Free Library (so another device doesn't add it back) | |
 | Lists (Collection > Lists): each list with its name, series, order and sort, plus the default sort. A list changed on two devices at once keeps the later version whole | |
 | Reading log (time, pages and chapters per day, and the sittings that say which series; one record per day and device, so devices add up), series removed from History, when History & Stats were cleared | This device's id in the reading log |
