@@ -257,11 +257,12 @@ struct CollectionView: View {
     /// short of them where the column is that wide (iPad mini).
     @ViewBuilder private var topRow: some View {
         if usesIPadTabMenu {
-            let room = max(0, CollectionTopRow.circle + IPadTabMenuMetrics.edge + Space.s
-                           - Layout.iPadColumnInset(available: topRowWidth))
+            // The column's sides by hand: the margin rule would also add
+            // the page-end room under the row.
+            let side = Layout.iPadColumnInset(available: topRowWidth)
             segments
-                .padding(.trailing, room)
-                .iPadReadingScrollColumn()
+                .padding(.leading, side)
+                .padding(.trailing, max(side, CollectionTopRow.circle + IPadTabMenuMetrics.edge + Space.s))
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { topRowWidth = $0 }
                 .overlay(alignment: .trailing) {
