@@ -41,6 +41,9 @@ struct IOSMainTabs: View {
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onDeckRoute: DeepLinkRoute?
+    /// Go to Series zooms out of the bar and back into it, so the system's
+    /// swipe down (and edge swipe) closes it, not only its ✕.
+    @Namespace private var seriesZoom
     /// The On Deck bar's Add to List > New List… prompt. Kept here, outside
     /// the bar: its keyboard hides the bar.
     @State private var onDeckListPrompt: ListNamePrompt?
@@ -105,12 +108,10 @@ struct IOSMainTabs: View {
                 if let source = route.zoomSource, let entry = route.onDeckEntry {
                     // Grows out of the bar as a card, and shrinks back into
                     // it on close (`OnDeckZoom`).
-                    OnDeckZoomCover(route: route, entry: entry, source: source) {
-                        // The card already landed on the bar.
-                        var instant = Transaction()
-                        instant.disablesAnimations = true
-                        withTransaction(instant) { onDeckRoute = nil }
-                    }
+                    OnDeckZoomCover(route: route, entry: entry, source: source)
+                } else if let source = route.seriesZoomSource {
+                    DeepLinkView(link: route.link)
+                        .navigationTransition(.zoom(sourceID: source, in: seriesZoom))
                 } else {
                     DeepLinkView(link: route.link)
                 }
@@ -152,7 +153,9 @@ struct IOSMainTabs: View {
     /// The hold menu's Go to Series: the series page over the tabs, with
     /// a ✕, as from Siri or a link.
     private func openOnDeckSeries(_ entry: OnDeckEntry) {
-        onDeckRoute = DeepLinkRoute(link: .series(entry.series, profile: nil))
+        var route = DeepLinkRoute(link: .series(entry.series, profile: nil))
+        route.seriesZoomSource = usesMenu ? OnDeckZoom.padSource : OnDeckZoom.source(tab: tab)
+        onDeckRoute = route
     }
 
     /// iPad: on the menu's row at the leading edge, as tall as the menu,
@@ -164,6 +167,7 @@ struct IOSMainTabs: View {
                       onOpenSeries: { openOnDeckSeries(entry) }, onDismiss: { dismissOnDeck() },
                       listPrompt: $onDeckListPrompt)
                 .frame(width: bottom.padWidth)
+                .matchedTransitionSource(id: OnDeckZoom.padSource, in: seriesZoom)
                 // Where the reader's card grows out of and shrinks back into.
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
                     OnDeckZoom.barMoved(OnDeckZoom.padSource, to: $0)
@@ -263,7 +267,7 @@ struct IOSMainTabs: View {
     /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(_ value: String, @ViewBuilder _ content: () -> Content) -> some View {
         TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
-                  zoomSource: OnDeckZoom.source(tab: value),
+                  zoomSource: OnDeckZoom.source(tab: value), seriesZoom: seriesZoom,
                   onOpen: openOnDeck, onOpenSeries: openOnDeckSeries, onDismiss: dismissOnDeck,
                   listPrompt: $onDeckListPrompt, content: content()
                     .navigationResetTab(value))
@@ -317,6 +321,8 @@ private struct TabScreen<Content: View>: View {
     let sizeClass: UserInterfaceSizeClass?
     /// This tab's bar's zoom source (`OnDeckZoom`).
     let zoomSource: String
+    /// Go to Series' zoom (`IOSMainTabs.seriesZoom`).
+    let seriesZoom: Namespace.ID
     let onOpen: (OnDeckEntry) -> Void
     let onOpenSeries: (OnDeckEntry) -> Void
     let onDismiss: () -> Void
@@ -396,6 +402,7 @@ private struct TabScreen<Content: View>: View {
         return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
                          onOpenSeries: { onOpenSeries(entry) }, onDismiss: onDismiss, listPrompt: $listPrompt)
             .frame(width: max(width, 0))
+            .matchedTransitionSource(id: zoomSource, in: seriesZoom)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .offset(x: dx)
             // Where the reader's card grows out of and shrinks back into.

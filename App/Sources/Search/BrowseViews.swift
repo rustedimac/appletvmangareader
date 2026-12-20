@@ -282,8 +282,9 @@ struct BrowseListView: View {
             let letters = Dictionary(grouping: rows) { AlphabetIndex.letter(for: $0.name) }
             List {
                 ForEach(AlphabetIndex.letters(present: Set(letters.keys)), id: \.self) { letter in
+                    let group = letters[letter] ?? []
                     Section(settingsHeader: letter) {
-                        ForEach(letters[letter] ?? []) { row in
+                        ForEach(group) { row in
                             Button { open(row.name) } label: {
                                 HStack(spacing: Space.m) {
                                     Text(row.name).fullTextOnFocus(1)
@@ -302,12 +303,19 @@ struct BrowseListView: View {
                                 .contentShape(Rectangle())
                             }
                             .accessibilityIdentifier("browse.row.\(row.name)")
+                            #if os(iOS)
+                            .pageListRow(first: row.id == group.first?.id, last: row.id == group.last?.id)
+                            #endif
                         }
                     }
+                    #if os(iOS)
+                    .pageListSection()
+                    #endif
                 }
             }
             #if os(iOS)
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
             #else
             .listStyle(.grouped)
             #endif

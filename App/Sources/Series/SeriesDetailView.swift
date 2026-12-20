@@ -30,6 +30,9 @@ struct SeriesDetailView: View {
     static func plainText(_ s: String) -> String {
         s.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            // Markdown bold ("**Alternative titles:**" from MangaDex) as
+            // plain words; "- " list lines read fine as they are.
+            .replacingOccurrences(of: "\\*\\*(.+?)\\*\\*", with: "$1", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
@@ -298,11 +301,11 @@ private struct SeriesDetailContent: View {
     /// iPhone and iPad: a List, so chapter rows get the system's own swipe
     /// actions (a full swipe marks a chapter read or unread, John
     /// 2026-12-13). The header, bookmarks and Chapters line are clear rows;
-    /// each card of chapters is an inset-grouped section.
+    /// the chapter rows sit on the page with the list's separators (no card).
     private var page: some View {
         List {
             Section { header.plainListRow() }
-                .modifier(NoListSectionSideMargins())
+                .pageListSection()
             if let detail {
                 if !model.bookmarks(for: series.ref).isEmpty {
                     Section {
@@ -317,7 +320,7 @@ private struct SeriesDetailContent: View {
                             .padding(.bottom, Space.m)
                             .plainListRow()
                     }
-                    .modifier(NoListSectionSideMargins())
+                    .pageListSection()
                 }
                 chapterSections(shown(detail), all: detail)
             } else if let errorMessage {
@@ -327,14 +330,14 @@ private struct SeriesDetailContent: View {
                         .padding(.top, Space.l)
                         .plainListRow()
                 }
-                .modifier(NoListSectionSideMargins())
+                .pageListSection()
             } else {
                 Section {
                     ProgressView().frame(maxWidth: .infinity)
                         .padding(.top, Space.l)
                         .plainListRow()
                 }
-                .modifier(NoListSectionSideMargins())
+                .pageListSection()
             }
         }
         .listStyle(.insetGrouped)
@@ -342,11 +345,10 @@ private struct SeriesDetailContent: View {
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
         .listSectionSpacing(0)
-        // Cards at the page margin with their own corners; the clear rows'
-        // sections stay flat (no corners to clip their text). The margins
+        // Every section flat, its rows on the page margin (no card). The margins
         // are the List's whole side safe area (the screen's and the page
         // margin's): content margins replace it, and short of it the cells
-        // reach past their content and lose their corners (landscape, iPad).
+        // reach past their content (landscape, iPad).
         .contentMargins(.leading, sideInsets.leading, for: .scrollContent) // margin-ok: the page's own margin (MarginRule) for the cards
         .contentMargins(.trailing, sideInsets.trailing, for: .scrollContent) // margin-ok: as above
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
@@ -503,6 +505,7 @@ private struct SeriesDetailContent: View {
                     }
                     .frame(minHeight: coverWidth * 1.5, alignment: .top)
                     synopsisBlock
+                    SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
                 }
                 .frame(maxWidth: Size.readableText, alignment: .leading)
             }
@@ -520,6 +523,7 @@ private struct SeriesDetailContent: View {
                 }
                 actions
                 synopsisBlock
+                SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
             }
         } else {
             HStack(alignment: .top, spacing: Space.xl) {
@@ -529,6 +533,7 @@ private struct SeriesDetailContent: View {
                     tagLine
                     actions.padding(.vertical, Space.xs)
                     synopsisBlock
+                    SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
                 }
                 // Lines stay readable on a wide iPad.
                 .frame(maxWidth: Size.readableText, alignment: .leading)
@@ -592,10 +597,13 @@ private struct SeriesDetailContent: View {
             // can't draw), as the Look mockup's series page. title2, not
             // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
             // larger size cut "Ember Chronicles 1" to one line.
+            // Every header line wraps in full, never "…" (John,
+            // 2026-12-20); fixed vertically so a tight proposal can't cut
+            // it either (it cut "1 of 27 read" on some series).
             Text(summary.title)
                 .font(AppFont.title(.title2, for: summary.title))
-                .lineLimit(2) // full-text: long-press menu; tap opens choices headed with the whole title
                 .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(SpatialTapGesture().onEnded { titleTap = $0.location })
@@ -611,7 +619,8 @@ private struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
-        .fullTextMenu(summary.title)
+        // No long-press menu: the title is never cut now, and a menu here
+        // lifted the whole header, so the description couldn't be selected.
         if let line = metaText {
             // The author names are links (`handleLookup`). A link inside
             // Text has no frame of its own, so the choices hang off a
@@ -619,6 +628,7 @@ private struct SeriesDetailContent: View {
             // the line when VoiceOver opens the link).
             Text(line)
                 .foregroundStyle(metaStyle)
+                .fixedSize(horizontal: false, vertical: true)
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
                 .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
                 .overlay(alignment: .topLeading) {
@@ -632,7 +642,7 @@ private struct SeriesDetailContent: View {
         Button { searchInApp(summary.title) } label: {
             Text(summary.title)
                 .font(AppFont.title(.title, for: summary.title))
-                .fullTextOnFocus(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(LookupTextStyle())
         .focused($focus, equals: .title)
@@ -654,7 +664,7 @@ private struct SeriesDetailContent: View {
             } label: {
                 Label(MetaLine.wrapping(location), panelImage: server.kind.symbolName)
                     .multilineTextAlignment(.leading)
-                    .fullTextWraps(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             #if os(iOS)
             // In the tint, like the author links on the line above.
@@ -667,7 +677,6 @@ private struct SeriesDetailContent: View {
             .accessibilityLabel(location)
             .accessibilityHint("Opens this library")
             .accessibilityIdentifier("series.location")
-            .fullTextMenu(location)
         }
     }
 
@@ -677,6 +686,7 @@ private struct SeriesDetailContent: View {
     private var aboutBlock: some View {
         lookupChips
         synopsisBlock
+        SeriesYourReading(series: series.ref, chapters: detail?.chapters ?? [])
     }
     #endif
 
@@ -699,6 +709,7 @@ private struct SeriesDetailContent: View {
     @ViewBuilder
     private var synopsisBlock: some View {
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
+            // Callout, as ExpandableText's default `uiFont` (its text view).
             ExpandableText(text: synopsis, collapsedLines: SeriesPageMetrics.synopsisLines, identifier: "series.synopsis")
                 .font(AppFont.ui(.callout))
                 // On a phone it ends where the button row ends; wider
@@ -708,16 +719,21 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// Authors, then `metaDetails`, with each author name a link to search
-    /// for them.
+    /// "Writer A · Artist B" (or the authors with no role), then
+    /// `metaDetails`, with each name a link to search for them. A role
+    /// stays on the line of its first name.
     private var metaText: AttributedString? {
         guard let detail else { return nil }
         var out = AttributedString()
-        for (index, name) in detail.authors.enumerated() {
-            if index > 0 { out += AttributedString(", ") }
-            var run = AttributedString(name)
-            run.link = Self.lookupURL(name)
-            out += run
+        for credit in detail.credits {
+            if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
+            if let role = credit.role { out += AttributedString(MetaLine.whole(role) + MetaLine.noBreakSpace) }
+            for (index, name) in credit.names.enumerated() {
+                if index > 0 { out += AttributedString(", ") }
+                var run = AttributedString(name)
+                run.link = Self.lookupURL(name)
+                out += run
+            }
         }
         for part in metaDetails(detail) {
             if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
@@ -797,26 +813,31 @@ private struct SeriesDetailContent: View {
     /// platter (`Space.xs` past it) stays clear of the dot after it.
     @ViewBuilder
     private func metaLine(_ detail: SeriesDetail) -> some View {
-        let authors = detail.authors.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let credits = detail.credits
         let parts = metaDetails(detail)
-        if !authors.isEmpty || !parts.isEmpty {
+        if !credits.isEmpty || !parts.isEmpty {
             FlowLayout(spacing: 0, lineSpacing: 0) {
-                ForEach(Array(authors.enumerated()), id: \.element) { index, name in
-                    // The comma rides inside the name's button, so the
-                    // platter never covers it half-way.
-                    Button { searchInApp(name) } label: {
-                        Text(index < authors.count - 1 ? name + ", " : name).fullTextOnFocus(1)
+                ForEach(Array(credits.enumerated()), id: \.offset) { group, credit in
+                    if group > 0 { metaDot.padding(.leading, Space.xxs) }
+                    // "Writer", "Artist": plain text before the names.
+                    if let role = credit.role { metaText(role).padding(.trailing, Space.xs) }
+                    ForEach(Array(credit.names.enumerated()), id: \.offset) { index, name in
+                        // The comma rides inside the name's button, so the
+                        // platter never covers it half-way.
+                        Button { searchInApp(name) } label: {
+                            Text(index < credit.names.count - 1 ? name + ", " : name)
+                        }
+                        .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
+                        .focused($focus, equals: .author("\(group) \(name)"))
+                        .accessibilityLabel(credit.role.map { "\($0) \(name)" } ?? name)
+                        .accessibilityHint("Shows this author's series")
+                        .accessibilityIdentifier("series.author.\(name)")
                     }
-                    .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
-                    .focused($focus, equals: .author(name))
-                    .accessibilityLabel(name)
-                    .accessibilityHint("Shows this author's series")
-                    .accessibilityIdentifier("series.author.\(name)")
                 }
                 if !parts.isEmpty {
                     HStack(spacing: 0) {
                         ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                            if index > 0 || !authors.isEmpty {
+                            if index > 0 || !credits.isEmpty {
                                 // `Space.xxs` more after a name, so its
                                 // focus platter doesn't touch the dot.
                                 metaDot.padding(.leading, index == 0 ? Space.xxs : 0)
@@ -1124,7 +1145,7 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// The Chapters line, then the chapters: one card of rows, a card per
+    /// The Chapters line, then the chapters: one run of rows, a run per
     /// volume under its header (Group by Volume), or a grid of covers.
     @ViewBuilder
     private func chapterSections(_ detail: SeriesDetail, all: SeriesDetail) -> some View {
@@ -1135,7 +1156,7 @@ private struct SeriesDetailContent: View {
                     .padding(.top, Space.xl)
                     .plainListRow()
             }
-            .modifier(NoListSectionSideMargins())
+            .pageListSection()
         } else {
             let chapters = detail.displayChapters(newestFirst: newestFirst)
             let showsGroups = all.showsChapterGroups
@@ -1143,7 +1164,7 @@ private struct SeriesDetailContent: View {
             Section {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     // Release sits at the header's trailing end, its text
-                    // on the card's row inset like the header's.
+                    // on the page margin like the header's.
                     HStack(alignment: .center, spacing: Space.m) {
                         RowCardHeader("Chapters")
                         Spacer(minLength: 0)
@@ -1163,9 +1184,9 @@ private struct SeriesDetailContent: View {
                 .padding(.bottom, Space.s)
                 .plainListRow()
             }
-            .modifier(NoListSectionSideMargins())
+            .pageListSection()
             if let sections = volumeSections(chapters) {
-                // Group by Volume: a card per volume under its header.
+                // Group by Volume: each volume's rows under its header.
                 ForEach(sections) { section in
                     Section {
                         VolumeHeader(section: section, isFirst: section.id == sections.first?.id,
@@ -1173,7 +1194,7 @@ private struct SeriesDetailContent: View {
                                      markUnread: { bulk(.volume(section, read: false)) })
                             .plainListRow()
                     }
-                    .modifier(NoListSectionSideMargins())
+                    .pageListSection()
                     chapterCard(section.chapters, detail: detail, showsGroups: showsGroups, showsGrid: showsGrid)
                 }
             } else {
@@ -1182,18 +1203,23 @@ private struct SeriesDetailContent: View {
         }
     }
 
-    /// One card of chapter rows, or their grid of covers.
+    /// The chapter rows, straight on the page, or their grid of covers.
     @ViewBuilder
     private func chapterCard(_ chapters: [Chapter], detail: SeriesDetail, showsGroups: Bool, showsGrid: Bool) -> some View {
         if showsGrid {
             Section { chapterGrid(chapters, detail: detail).plainListRow() }
-                .modifier(NoListSectionSideMargins())
+                .pageListSection()
         } else {
             Section {
                 ForEach(chapters) { chapter in
                     chapterRow(chapter, detail: detail, showsGroups: showsGroups)
+                        // Lines only between rows, not above the first
+                        // or below the last (the section's own).
+                        .listRowSeparator(.hidden, edges: chapter.id == chapters.first?.id ? .top : [])
+                        .listRowSeparator(.hidden, edges: chapter.id == chapters.last?.id ? .bottom : [])
                 }
             }
+            .pageListSection()
         }
     }
     #else
@@ -1326,8 +1352,13 @@ private struct SeriesDetailContent: View {
             .selectable(in: chapterSelection, item: chapter, label: chapter.title,
                         identifier: "chapter.\(chapter.id)")
             .listRowInsets(EdgeInsets(top: 0, leading: RowCardMetrics.inset, bottom: 0, trailing: RowCardMetrics.inset))
-            .listRowBackground(picked ? AppColor.selection : Color(uiColor: .secondarySystemBackground))
+            // Rows on the page, no card (John, 2026-12-20: like Apple Music).
+            // A picked row's tint reaches past the margin, so the checkbox
+            // and download glyph sit inside it, not on its edge.
+            .listRowBackground((picked ? AppColor.selection : Color.clear).padding(.horizontal, -Space.s))
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Size.icon + Space.m }
+            // To the page margin, like the other lists' lines.
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
             // Swipe right all the way: Mark as Read, or Mark as Unread on a
             // read chapter (John, 2026-12-13), like Mail's read swipe.
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -1838,7 +1869,7 @@ private struct ChapterRow: View {
         // Touch: no "…" (John, 2026-12-01: the long-press menu has every
         // item, and the row was cramped). The download control takes the
         // trailing end instead, its target the whole trailing end of the
-        // row, full height and out to the card's edge
+        // row, full height and out to the row's edge
         // (`RowCardMetrics.trailingTarget`), the glyph at the row inset.
         // A row with no download control gives the title the full width.
         if hasTrailingControl {
@@ -2122,13 +2153,6 @@ extension View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-    }
-}
-
-/// The page's cards reach the page margins, like the header above them.
-private struct NoListSectionSideMargins: ViewModifier {
-    func body(content: Content) -> some View {
-        content.listSectionMargins(.horizontal, 0)
     }
 }
 

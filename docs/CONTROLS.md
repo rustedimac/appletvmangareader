@@ -323,15 +323,18 @@ starts at once, so pages turn as fast as you can swipe, like Photos (John,
 `App/Sources-iOS/PageSwipeRecognizer.swift`.
 
 **Swipe down to close** (page, PDF and book readers). A swipe straight down in the
-middle half of the page pulls the page and the bars (when they're up) down
-with the finger, shrinking a little, while the page background stays where it
-is and fades, so the screen the reader was opened from shows through, like
+middle half of the page pulls the page down with the finger, shrinking a
+little; the bars (when they're up) fade where they are as the pull starts, and
+the page background stays where it is and fades by a third of the screen down,
+the same for a flick or a slow drag (John, 2026-12-20), so the screen the
+reader was opened from shows through, like
 closing a photo in Photos (John, 2026-12-04 and 2026-12-06). In the book
 reader the paper is the page, so it moves and fades with the text. Let go far
 enough down (or quickly) and the page carries on down until it's off the
 screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`).
 When the close leaves the series On Deck, the reader instead closes into the
-On Deck bar from where the finger left it, shrinking onto it as one card
+On Deck bar from where the finger left it: the page dissolves into the cover
+on a frosted card that shrinks onto the bar
 (docs/ON_DECK.md, "Opening from and closing into the bar"). It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
@@ -413,6 +416,7 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
 | Vertical reader | Close (✕); swipe right (down scrolls) | Escape | Menu: options, page number, auto-scroll, then the reader |
 | Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
+| On Deck's Go to Series page (it zooms out of the bar) | ✕, or swipe down (the system's zoom: it shrinks back into the bar) | ✕, Escape | – |
 | A Top Shelf / `atoreader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
 | Settings choice panel | – (system pop-up menu) | – | Menu |
 
