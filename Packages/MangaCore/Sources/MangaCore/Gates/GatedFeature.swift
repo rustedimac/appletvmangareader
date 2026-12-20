@@ -39,6 +39,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats, Year in Review: one calendar year's numbers and
     /// most read series, offered in December and January.
     case statsYearInReview
+    /// Collection > Stats, Monthly Recap: the month just ended, the same
+    /// page as Year in Review, offered in the first week of the next month.
+    case statsMonthlyRecap
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

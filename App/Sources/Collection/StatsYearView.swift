@@ -1,23 +1,32 @@
 import SwiftUI
 import MangaCore
 
-/// A year picked from "2026 in Review" on Collection > Stats.
+/// A year ("2026 in Review") or a month ("November Recap") picked on
+/// Collection > Stats.
 struct StatsYearRoute: Hashable {
     let year: Int
+    var month: Int?
+
+    /// "2026 in Review", or "November Recap".
+    var title: String {
+        guard let month else { return String(year) + " in Review" }
+        return Calendar.current.standaloneMonthSymbols[(month - 1) % 12] + " Recap"
+    }
 }
 
-/// Year in Review (docs/COLLECTION.md): one calendar year of the reading
-/// log. Its numbers, then the series read longest that the profile can see
-/// by name (Hide Titles applies), and on iPhone and iPad a Share picture of
-/// the numbers only: no series, no covers.
+/// Year in Review and Monthly Recap (docs/COLLECTION.md): one calendar
+/// year, or one month, of the reading log. Its numbers (a month has Best
+/// Day where a year has Busiest Month), then the series read longest that
+/// the profile can see by name (Hide Titles applies), and on iPhone and
+/// iPad a Share picture of the numbers only: no series, no covers.
 struct StatsYearView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
-    let year: Int
+    let route: StatsYearRoute
     @Binding var path: NavigationPath
 
     var body: some View {
-        let review = model.yearInReview(year)
+        let review = model.yearInReview(route.year, month: route.month)
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                 #if os(tvOS)
@@ -47,7 +56,7 @@ struct StatsYearView: View {
                     #endif
                     mostRead(Array(review.series.prefix(StatsMetrics.mostReadCount)))
                 } else {
-                    BrowseMessage(title: "Nothing read", message: "Reading in \(String(year)) shows up here.",
+                    BrowseMessage(title: "Nothing read", message: "Nothing was read in this stretch.",
                                   systemImage: "calendar")
                         .emptyStateFocus()
                 }
@@ -63,8 +72,7 @@ struct StatsYearView: View {
         .accessibilityIdentifier("stats.year")
     }
 
-    /// "2026 in Review".
-    private var title: String { String(year) + " in Review" }
+    private var title: String { route.title }
 
     private struct Number { let id: String; let value: String; let label: String }
 
@@ -78,8 +86,12 @@ struct StatsYearView: View {
             Number(id: "days", value: review.summary.activeDays.formatted(), label: "Days Read"),
             Number(id: "longestStreak", value: StatsSection.days(review.summary.longestStreak?.days ?? 0),
                    label: "Longest Streak"),
-            Number(id: "busiestMonth", value: review.busiestMonth?.month.formatted(.dateTime.month(.wide)) ?? "–",
-                   label: "Busiest Month"),
+            review.month == nil
+                ? Number(id: "busiestMonth", value: review.busiestMonth?.month.formatted(.dateTime.month(.wide)) ?? "–",
+                         label: "Busiest Month")
+                : Number(id: "best", value: StatsSection.duration(review.summary.bestDay?.reading.seconds ?? 0),
+                         label: review.summary.bestDay.map { "Best Day, \($0.day.formatted(.dateTime.month(.abbreviated).day()))" }
+                            ?? "Best Day"),
             Number(id: "series", value: review.series.count.formatted(), label: "Series Read"),
         ]
     }

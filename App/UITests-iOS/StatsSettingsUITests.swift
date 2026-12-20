@@ -114,6 +114,24 @@ final class StatsSettingsUITests: XCTestCase {
         add(attachment)
     }
 
+    /// FAV-24: "December Recap" opens the month's numbers, with Best Day.
+    func testMonthlyRecapOpensTheMonth() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-monthlyRecap", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        XCTAssertFalse(element("stats.yearInReview").exists, "Year in Review shows without -yearInReview")
+        show("stats.monthlyRecap").tap()
+        XCTAssertTrue(element("stats.year.time").waitForExistence(slow: 8),
+                      "Monthly Recap didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.year.best").exists, "No Best Day tile")
+        XCTAssertFalse(element("stats.year.busiestMonth").exists, "A month has no Busiest Month")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-monthly-recap"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testShowStatsOffRemovesTheStatsSection() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "settings"]
