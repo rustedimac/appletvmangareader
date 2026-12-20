@@ -46,6 +46,13 @@ final class BookWebSection: NSObject, BookPages {
     private(set) var pictures: [BookWebPicture] = []
     /// The links on the page in view (`BookWebLink`), measured with it.
     private(set) var links: [BookWebLink] = []
+    /// Set for a fixed-layout page (`BookFixedLayout`): the page keeps the
+    /// size it was designed at, scaled to fit its place on screen (the
+    /// whole screen, or one half of a spread), and is one screen page.
+    /// The reader sets it before each layout.
+    var fixed: BookFixedLayout.Placement?
+    /// The part of the screen this page's web view covers.
+    var box: CGSize { fixed.map { CGSize(width: $0.boxWidth, height: $0.boxHeight) } ?? viewport }
     /// The page's text, block by block, for VoiceOver.
     private(set) var blocks: [BookWebBlock] = []
     /// Audio and video on the page in view (`BookWebMedia`), measured with it.
@@ -140,26 +147,32 @@ final class BookWebSection: NSObject, BookPages {
         self.viewport = viewport
         self.settings = settings
         self.script = script
-        webView.frame = CGRect(origin: .zero, size: viewport)
+        let fixed = self.fixed
+        webView.frame = CGRect(x: fixed?.boxX ?? 0, y: 0, width: box.width, height: box.height)
         webView.backgroundColor = settings.theme.backgroundColor
         webView.scrollView.backgroundColor = settings.theme.backgroundColor
         // The page says whether its style is vertical (`BookWriting`), so
         // Automatic gets both styles to pick from.
         let either = writing.isVertical(declared: true, script: script) != writing.isVertical(declared: false, script: script)
         let result = try? await webView.callAsyncJavaScript(Self.layoutScript, arguments: [
-            "css": Self.css(settings, script: script, viewport: viewport, vertical: false),
+            // A fixed page keeps the book's own style and writing.
+            "css": fixed.map { Self.fixedCSS($0, settings: settings) } ?? Self.css(settings, script: script, viewport: viewport, vertical: false),
             "verticalCSS": Self.css(settings, script: script, viewport: viewport, vertical: true),
-            "writing": either ? "auto" : writing.isVertical(declared: false, script: script) ? "vertical" : "horizontal",
-            "width": Double(viewport.width),
-            "height": Double(viewport.height),
+            "writing": fixed != nil ? "horizontal" : either ? "auto" : writing.isVertical(declared: false, script: script) ? "vertical" : "horizontal",
+            "width": Double(box.width),
+            "height": Double(box.height),
             "lang": script.languageTag,
+            "fixed": fixed != nil,
         ], in: nil, contentWorld: .defaultClient)
         let info = result as? [String: Any] ?? [:]
         isVertical = (info["vertical"] as? NSNumber)?.boolValue ?? false
         declaresVertical = (info["declared"] as? NSNumber)?.boolValue ?? false
         let length = (info["length"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? step
         let empty = (info["empty"] as? NSNumber)?.boolValue ?? false
-        pageCount = empty ? 0 : max(1, Int((length / max(1, step) - 0.01).rounded(.up)))
+        pageCount = fixed != nil ? 1 : empty ? 0 : max(1, Int((length / max(1, step) - 0.01).rounded(.up)))
+        // WebKit may have zoomed to the page's own viewport before the
+        // app's style replaced it.
+        if fixed != nil, webView.scrollView.zoomScale != 1 { webView.scrollView.setZoomScale(1, animated: false) }
         anchorPages = (info["anchors"] as? [String: NSNumber])?.mapValues(\.intValue) ?? [:]
         var pictures: [String: Int] = [:]
         for case (let src, let page as NSNumber) in (info["images"] as? [String: Any]) ?? [:] {
@@ -202,7 +215,7 @@ final class BookWebSection: NSObject, BookPages {
         let start = offset(ofPage: page)
         webView.scrollView.setContentOffset(start, animated: false)
         let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
-            "x": Double(start.x), "y": Double(start.y), "width": Double(viewport.width), "height": Double(viewport.height),
+            "x": Double(start.x), "y": Double(start.y), "width": Double(box.width), "height": Double(box.height),
             "minimum": BookPictureZoom.minimumSide,
         ], in: nil, contentWorld: .defaultClient)
         // A relayout's scroll to the start (`layoutScript`) can reach the
@@ -212,6 +225,14 @@ final class BookWebSection: NSObject, BookPages {
         }
         let info = result as? [String: Any] ?? [:]
         pictures = ((info["pictures"] as? [[String: Any]]) ?? []).compactMap(BookWebPicture.init)
+        if let fixed {
+            // A fixed page zooms as a whole, like a manga page: the
+            // picture viewer lifts the page itself (`BookPictureViewer`).
+            pictures = [BookWebPicture([
+                "x": fixed.x, "y": fixed.y, "width": fixed.pageWidth * fixed.scale,
+                "height": fixed.pageHeight * fixed.scale, "alt": "Page",
+            ])].compactMap { $0 }
+        }
         links = ((info["links"] as? [[String: Any]]) ?? []).compactMap(BookWebLink.init)
         blocks = ((info["blocks"] as? [[String: Any]]) ?? []).compactMap(BookWebBlock.init)
         media = ((info["media"] as? [[String: Any]]) ?? []).compactMap(BookWebMedia.init)
@@ -223,6 +244,12 @@ final class BookWebSection: NSObject, BookPages {
 
     // MARK: Page style
 
+    static func hex(_ color: UIColor) -> String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+    }
+
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false) -> String {
         let geometry = BookPageGeometry.make(viewport: viewport,
                                              columns: vertical ? 1 : settings.columns(width: viewport.width, height: viewport.height))
@@ -231,11 +258,6 @@ final class BookWebSection: NSObject, BookPages {
         let top = geometry.origins.first?.y ?? 0
         let gap = geometry.origins.count > 1 ? geometry.origins[1].x - left - geometry.columnSize.width : left * 2
         let bottom = max(0, viewport.height - top - geometry.columnSize.height)
-        func hex(_ color: UIColor) -> String {
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            color.getRed(&r, green: &g, blue: &b, alpha: &a)
-            return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
-        }
         let rgb = settings.resolvedTextRGB
         let text = String(format: "#%02x%02x%02x", Int((rgb.0 * 255).rounded()), Int((rgb.1 * 255).rounded()),
                           Int((rgb.2 * 255).rounded()))
@@ -321,6 +343,24 @@ final class BookWebSection: NSObject, BookPages {
         """
     }
 
+    /// A fixed-layout page: drawn at its own size with the book's own
+    /// styles (the reader's text settings don't apply), then moved and
+    /// scaled into its place. The page is white unless the book colours
+    /// it; around it is the theme's ground.
+    static func fixedCSS(_ fixed: BookFixedLayout.Placement, settings: BookSettings) -> String {
+        let ground = hex(settings.theme.backgroundColor)
+        return """
+        html { margin: 0 !important; padding: 0 !important; overflow: hidden !important;
+               width: \(fixed.pageWidth)px !important; height: \(fixed.pageHeight)px !important;
+               min-width: 0 !important; max-width: none !important; min-height: 0 !important;
+               transform-origin: 0 0 !important;
+               transform: translate(\(fixed.x)px, \(fixed.y)px) scale(\(fixed.scale)) !important;
+               background: \(ground) !important;
+               -webkit-text-size-adjust: none !important; text-size-adjust: none !important; }
+        :where(body) { margin: 0; width: 100%; height: 100%; overflow: hidden; background-color: #fff; }
+        """
+    }
+
     /// Where a box starts along the page strip: from the left, or from the
     /// top when the section is vertical. Every script that finds a page
     /// measures with it.
@@ -357,11 +397,16 @@ final class BookWebSection: NSObject, BookPages {
     if (!document.documentElement.getAttribute('lang') && !document.documentElement.getAttribute('xml:lang')) {
         document.documentElement.setAttribute('lang', lang);
     }
-    if (!document.querySelector('meta[name=viewport]')) {
-        const meta = document.createElement('meta');
-        meta.setAttribute('name', 'viewport');
+    // A fixed page names its own size in its viewport; the app scales
+    // it instead (its style above), so the web view itself never zooms.
+    let meta = document.querySelector('meta[name=viewport]');
+    if (!meta || fixed) {
+        if (!meta) {
+            meta = document.createElement('meta');
+            meta.setAttribute('name', 'viewport');
+            (document.head || document.documentElement).appendChild(meta);
+        }
         meta.setAttribute('content', 'width=device-width, initial-scale=1');
-        (document.head || document.documentElement).appendChild(meta);
     }
     // The book's fonts, at most a second: a font that never arrives
     // mustn't hold the page back.
