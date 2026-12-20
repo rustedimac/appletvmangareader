@@ -163,11 +163,14 @@ struct BookReaderView: View {
                         tapped(location, session: session)
                     }
                     // Swipe down closes the book, as it closes the page
-                    // reader (docs/CONTROLS.md, "Closing and going back").
+                    // reader (docs/CONTROLS.md, "Closing and going back");
+                    // up and down on a side edge sets the brightness when
+                    // Slide for Brightness is on.
                     .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
                                                 && session.note == nil && session.openHighlightID == nil
                                                 && !session.isPictureZoomed
-                                                && !session.isSelectingText) { closeBook() }
+                                                && !session.isSelectingText,
+                                            brightness: session.brightnessSlide) { closeBook() }
                     // Sideways swipes turn, the page sliding with the finger.
                     .bookSwipeToTurn(session: session, isEnabled: !session.isMenuPresented && session.panel == nil
                                                 && session.note == nil && session.openHighlightID == nil
@@ -240,29 +243,35 @@ struct BookReaderView: View {
                 WordByWordView(player: player)
                     .transition(.opacity)
             }
-            if let session, let note = session.note {
+            if let session, session.note != nil {
                 // A tap anywhere else closes the note.
                 Color.clear
                     .contentShape(Rectangle())
                     .ignoresSafeArea()
                     .onTapGesture { session.note = nil }
                     .accessibilityHidden(true)
-                BookNoteCard(session: session, note: note)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            if let session, let highlight = session.openHighlight {
+            if let session {
+                ReaderPanelSlot(panel: session.note.map { AnyView(BookNoteCard(session: session, note: $0)) })
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            if let session, session.openHighlight != nil {
                 // A tap anywhere else closes the card (the note is kept).
                 Color.clear
                     .contentShape(Rectangle())
                     .ignoresSafeArea()
                     .onTapGesture { session.openHighlightID = nil }
                     .accessibilityHidden(true)
-                BookHighlightCard(session: session, highlight: highlight)
-                    .id(highlight.id)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            if let session {
+                ReaderPanelSlot(panel: session.openHighlight.map {
+                    AnyView(BookHighlightCard(session: session, highlight: $0).id($0.id))
+                })
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            // The brightness level while a finger slides on a side edge.
+            ReaderBrightnessIndicator()
+                .ignoresSafeArea()
             #endif
         }
         #if os(iOS)
@@ -278,6 +287,8 @@ struct BookReaderView: View {
         .animation(.easeOut(duration: 0.2), value: session?.openHighlightID)
         // A highlight added, recoloured, removed or put back: the marks follow.
         .onChange(of: session?.chapterHighlights) { _, _ in session?.paintHighlights() }
+        // Picking text hides the bars, so its menu never sits under them.
+        .onChange(of: session?.textSelection != nil) { _, picked in if picked { chromeVisible = false } }
         // After following a link, the bars bring the way back (↩ above the bar).
         .onChange(of: session?.linkReturn) { _, back in if back != nil { chromeVisible = true } }
         .confirmationDialog("Open this link?",
@@ -293,7 +304,15 @@ struct BookReaderView: View {
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
                                      onClose: { closeBook() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            // The brightness set by sliding belongs to the reader.
+            ReaderScreenBrightness.shared.readerClosed()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { ReaderScreenBrightness.shared.appLeft() }
+            if phase == .active { ReaderScreenBrightness.shared.appReturned() }
+        }
         .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
         #else
         .ignoresSafeArea()
@@ -540,7 +559,9 @@ private struct BookReaderSurface: View {
                     BookEdgeCard(session: session, edge: edge)
                 } else if let layout = session.currentLayout as? BookSectionLayout, session.loadState == .loaded {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
-                    BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor)
+                    BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
+                                   highlights: session.shownHighlights(section: layout.section),
+                                   dark: session.settings.theme == .dark)
                         .accessibilityElement()
                         .accessibilityIdentifier("book.page")
                         .accessibilityLabel(layout.text(onPage: page))
@@ -571,6 +592,8 @@ private struct BookPageCanvas: UIViewRepresentable {
     let layout: BookSectionLayout
     let page: Int
     let background: UIColor
+    let highlights: [BookHighlight]
+    let dark: Bool
 
     func makeUIView(context: Context) -> BookPageCanvasView {
         let view = BookPageCanvasView()
@@ -581,9 +604,12 @@ private struct BookPageCanvas: UIViewRepresentable {
 
     func updateUIView(_ view: BookPageCanvasView, context: Context) {
         view.backgroundColor = background
-        if view.layout !== layout || view.page != page {
+        if view.layout !== layout || view.page != page || view.highlights != highlights || view.dark != dark {
+            layout.paint(highlights, dark: dark)
             view.layout = layout
             view.page = page
+            view.highlights = highlights
+            view.dark = dark
             view.setNeedsDisplay()
         }
     }
@@ -592,6 +618,8 @@ private struct BookPageCanvas: UIViewRepresentable {
 final class BookPageCanvasView: UIView {
     var layout: BookSectionLayout?
     var page = 0
+    var highlights: [BookHighlight] = []
+    var dark = false
 
     override func draw(_ rect: CGRect) {
         layout?.draw(page: page)

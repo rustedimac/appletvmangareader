@@ -2,10 +2,12 @@ import SwiftUI
 import MangaCore
 
 /// Search's Browse lists (plan step 3, John 2026-12-05): every genre, tag
-/// and writer or artist on the profile's servers. A genre or tag opens its
-/// series (`SeriesQuery.tag`), a person their search (`SeriesQuery.search`).
+/// and writer or artist on the profile's servers, the publication
+/// statuses, publishers and formats. A genre or tag opens its series
+/// (`SeriesQuery.tag`), a person their search (`SeriesQuery.search`), a
+/// status, publisher or format its series (`SeriesQuery.serverFilter`).
 enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
-    case genres, tags, people
+    case genres, tags, people, status, publishers, format
 
     var id: String { rawValue }
 
@@ -14,6 +16,20 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .genres: return "Genres"
         case .tags: return "Tags"
         case .people: return "Authors and Artists"
+        case .status: return "Status"
+        case .publishers: return "Publishers"
+        case .format: return "Format"
+        }
+    }
+
+    /// The filter a server needs for this page; nil when every server
+    /// can list it. A tile shows only when some server has it.
+    var needs: LibraryFilterSupport? {
+        switch self {
+        case .genres, .tags, .people: return nil
+        case .status: return .status
+        case .publishers: return .publishers
+        case .format: return .formats
         }
     }
 
@@ -25,6 +41,9 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .genres: return "square.grid.3x2"
         case .tags: return "tag"
         case .people: return "person.2"
+        case .status: return "clock"
+        case .publishers: return "newspaper"
+        case .format: return "doc"
         }
     }
 }
@@ -54,12 +73,43 @@ extension AppModel {
         }
         return Person.merged(lists)
     }
+
+    /// Publishers on the profile's servers, each name once, A–Z.
+    func browsePublishers() async -> [String] {
+        let clients = servers.map { client(for: $0) }.filter { $0.libraryFilterSupport.contains(.publishers) }
+        let names = await withTaskGroup(of: [String].self) { group in
+            for c in clients { group.addTask { (try? await c.publishers()) ?? [] } }
+            var out: [String] = []
+            for await list in group { out += list }
+            return out
+        }
+        return LibraryFilter.genreList(names)
+    }
+
+    /// The Browse tiles the profile's servers can fill.
+    var browsePages: [BrowsePage] {
+        let support = servers.reduce(into: LibraryFilterSupport()) { $0.formUnion(client(for: $1).libraryFilterSupport) }
+        return BrowsePage.allCases.filter { $0.needs.map(support.contains) ?? true }
+    }
+}
+
+extension ContentFormat {
+    /// Browse > Format's name for it.
+    var browseTitle: String {
+        switch self {
+        case .images: return "Comics and Manga"
+        case .epub: return "EPUB"
+        case .pdf: return "PDF"
+        case .text: return "Text"
+        }
+    }
 }
 
 /// The Browse tiles under the search field. Buttons, not links: on Apple
 /// TV the page sits in `TVSearchField`'s own hosting controller, where a
 /// link can't reach the NavigationStack.
 struct BrowseTiles: View {
+    @Environment(AppModel.self) private var model
     let open: (BrowsePage) -> Void
 
     var body: some View {
@@ -68,7 +118,7 @@ struct BrowseTiles: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 360, touch: 150)),
                                          spacing: platformValue(tv: 40, touch: Space.m))],
                       alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
-                ForEach(BrowsePage.allCases) { page in
+                ForEach(model.browsePages) { page in
                     Button { open(page) } label: {
                         Label(page.tileTitle, panelImage: page.symbol)
                             .lineLimit(1) // full-text: fixed label
@@ -94,6 +144,7 @@ struct BrowseListView: View {
 
     @State private var facets: [BrowseFacet]?
     @State private var people: [Person]?
+    @State private var publishers: [String]?
 
     var body: some View {
         content
@@ -118,6 +169,26 @@ struct BrowseListView: View {
                 }
             } else {
                 loading
+            }
+        case .format:
+            tilePage {
+                tileGrid([ContentFormat.images, .epub, .pdf]) { format in
+                    tile(format.browseTitle, id: "browse.format.\(format.rawValue)") { openQuery?(.format(format)) }
+                }
+            }
+        case .publishers:
+            if let publishers {
+                letterList(publishers.map { BrowseRow(id: $0, name: $0, detail: nil) }) { name in
+                    openQuery?(.publisher(name))
+                }
+            } else {
+                loading
+            }
+        case .status:
+            tilePage {
+                tileGrid(PublicationStatus.allCases) { status in
+                    tile(status.title, id: "browse.status.\(status.title)") { openQuery?(.status(status)) }
+                }
             }
         case .people:
             if let people {
@@ -145,19 +216,11 @@ struct BrowseListView: View {
         if all.isEmpty {
             empty("Your servers list no genres.")
         } else {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
-                    #if os(tvOS)
-                    Text(page.title).font(AppFont.ui(.title3, weight: .bold))
-                    #endif
-                    // The page title already says Genres.
-                    genreSection(nil, all.filter { $0.kind == .genre })
-                    genreSection("Demographics", all.filter { $0.kind == .demographic })
-                }
-                .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
-                .backScrollsToTop()
+            tilePage {
+                // The page title already says Genres.
+                genreSection(nil, all.filter { $0.kind == .genre })
+                genreSection("Demographics", all.filter { $0.kind == .demographic })
             }
-            .screenMargins()
         }
     }
 
@@ -166,22 +229,46 @@ struct BrowseListView: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
                 if let title { SettingsHeader(title) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
-                                             spacing: platformValue(tv: 40, touch: Space.m))],
-                          alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
-                    ForEach(items) { facet in
-                        Button { openQuery?(.tag(facet.name)) } label: {
-                            Text(facet.name)
-                                .fullTextWraps(1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("browse.genre.\(facet.name)")
-                    }
+                tileGrid(items) { facet in
+                    tile(facet.name, id: "browse.genre.\(facet.name)") { openQuery?(.tag(facet.name)) }
                 }
             }
         }
+    }
+
+    /// The Genres and Status pages' scrolling shell.
+    private func tilePage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                #if os(tvOS)
+                Text(page.title).font(AppFont.ui(.title3, weight: .bold))
+                #endif
+                content()
+            }
+            .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            .backScrollsToTop()
+        }
+        .screenMargins()
+    }
+
+    private func tileGrid<Item: Hashable, Tile: View>(_ items: [Item],
+                                                          @ViewBuilder tile: @escaping (Item) -> Tile) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
+                                     spacing: platformValue(tv: 40, touch: Space.m))],
+                  alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
+            ForEach(items, id: \.self, content: tile)
+        }
+    }
+
+    private func tile(_ name: String, id: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            Text(name)
+                .fullTextWraps(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier(id)
     }
 
     /// Names under their first letter, in the Library's A–Z groups.
@@ -189,7 +276,8 @@ struct BrowseListView: View {
     private func letterList(_ rows: [BrowseRow],
                             open: @escaping (String) -> Void) -> some View {
         if rows.isEmpty {
-            empty(page == .tags ? "Your servers list no tags." : "Your servers name no writers or artists.")
+            empty(page == .tags ? "Your servers list no tags."
+                  : page == .publishers ? "Your servers name no publishers." : "Your servers name no writers or artists.")
         } else {
             let letters = Dictionary(grouping: rows) { AlphabetIndex.letter(for: $0.name) }
             List {
@@ -244,6 +332,12 @@ struct BrowseListView: View {
             let found = await model.browsePeople()
             guard !Task.isCancelled else { return }
             people = found
+        case .publishers:
+            let found = await model.browsePublishers()
+            guard !Task.isCancelled else { return }
+            publishers = found
+        case .status, .format:
+            break
         }
     }
 }

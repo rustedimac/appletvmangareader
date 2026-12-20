@@ -154,7 +154,10 @@ Suwayomi goes through the image readers; format labels don't apply.
     screen-sized pages (one or two columns; `BookPageGeometry`). On
     iPhone and iPad text is drawn at half the TV point size (34 → 17 pt),
     margins are 9% of the width, two columns only when each is at least
-    400 pt wide, otherwise one column of at most 600 pt. Columns is
+    400 pt wide (then the side margins are 4.5% and the gap between the
+    columns 9%, so column and gap make exactly half the screen and the web
+    page's columns tile page by page), otherwise one column of at most
+    600 pt. Columns is
     Automatic by default (one upright, two on a wide screen, like the
     manga reader's Page Layout), or One or Two. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
@@ -162,7 +165,10 @@ Suwayomi goes through the image readers; format labels don't apply.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
-    brightness on the Dark theme, off by default) and Layout (Direction, line spacing,
+    brightness on the Dark theme, off by default; and on iPhone and iPad Slide for
+    Brightness, the page reader's setting, per series with its default in
+    Default Reader Settings: up or down on the left or right quarter sets the
+    screen's brightness and never turns or closes) and Layout (Direction, line spacing,
     Character Spacing, Word Spacing, columns, Justify).
   - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
     or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
@@ -420,12 +426,38 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   a bookmark's place, plus the words as they read, so it stays on the
   same words at any text size, orientation or theme. The page draws the
   marks with CSS Custom Highlights (`::highlight(ato-hl-<colour>)`), so
-  they follow the text through every new layout. Highlights stay in the
-  app (no server sync yet) and Apple TV doesn't show them yet.
+  they follow the text through every new layout. Apple TV (and a book
+  read without a web page) shows them read-only: the TextKit page draws
+  each placed highlight under its text in the same colours
+  (`BookSectionLayout.paint`); nothing makes, changes or removes one there.
+- **Kavita highlights** (`BookHighlightSync.swift`,
+  `KavitaClient+Annotations.swift`; Kavita 0.8.8 and later). Opening a
+  Kavita book fetches the chapter's annotations (`api/Annotation/all`) and
+  merges them (`AppState.mergeServerHighlights`): the server decides for
+  every highlight with a `serverID`; new ones arrive unplaced (`start`
+  -1). Kavita's page wraps each of the user's highlights in
+  `<app-epub-highlight data-annotation-id>`, so when a section opens the
+  wrapped text gives its range (`serverHighlightPlaces`). A highlight made
+  in the app is sent (`api/Annotation/create`) once its section is open,
+  with XPaths to its first and last blocks counted from Kavita's wrapping
+  `div` (`serverPaths`); colour (Kavita's five slots: blue, green, yellow,
+  pink, purple for its cyan, green, yellow, orange, magenta) and note
+  (`update`, the note as a Quill delta and HTML) and Remove (`DELETE`)
+  follow. Downloaded books and guests don't sync. Apple TV only fetches
+  and merges; with no wrappers on a TextKit page, it places a new one by
+  its words (the first run of them in its section, `textRange(of:)`),
+  a guess kept in memory and never saved, so iPhone and iPad still place
+  it exactly.
 - **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
   button opens Bookmarks and Highlights above the bar: the book's
   bookmarks and highlights in reading order with their notes; a row opens
-  its place (`BookReaderSession.jump(to:)`).
+  its place (`BookReaderSession.jump(to:)`). Its share button sends the
+  book's highlights, bookmarks and notes as Markdown in reading order
+  (`BookNotesExport`), when the `bookNotesExport` gate is open, which it
+  is in every build.
+  Collection > Bookmarks lists every book's highlights too, under their
+  series after its bookmarks, filtered by the search box and the content
+  levels like bookmarks.
 - **Keeping the place.** A new text size, setting or screen size goes back
   to the first character that was on screen before the first of those
   changes (not to the same share of the section), so turning sideways and

@@ -49,6 +49,56 @@ extension BookWebSection {
         }
     }
 
+    /// Where the server's highlights are in this page: Kavita sends its
+    /// page with each of the user's highlights wrapped in
+    /// `<app-epub-highlight data-annotation-id="…">`. Server id to range.
+    func serverHighlightPlaces() async -> [Int: Range<Int>] {
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.offsetOfScript + """
+        const R = atoIndex();
+        const out = {};
+        for (const el of document.querySelectorAll('app-epub-highlight[data-annotation-id]')) {
+            const id = el.getAttribute('data-annotation-id');
+            const s = atoOffset(R, el, 0), e = atoOffset(R, el, el.childNodes.length);
+            if (e <= s) continue;
+            out[id] = out[id] ? [Math.min(out[id][0], s), Math.max(out[id][1], e)] : [s, e];
+        }
+        return out;
+        """, arguments: [:], in: nil, contentWorld: .defaultClient) as? [String: [NSNumber]]
+        var places: [Int: Range<Int>] = [:]
+        for (id, pair) in result ?? [:] where pair.count == 2 {
+            if let id = Int(id), pair[0].intValue < pair[1].intValue { places[id] = pair[0].intValue..<pair[1].intValue }
+        }
+        return places
+    }
+
+    /// Kavita's XPaths to the blocks a range starts and ends in, counted
+    /// from the page Kavita sent (its one wrapping `div` stands for the
+    /// book's `body`), or nil when a block isn't in it.
+    func serverPaths(start: Int, end: Int) async -> (String, String)? {
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + """
+        const R = atoIndex();
+        if (start < 0 || end > R.text.length || start >= end) return null;
+        const body = document.body;
+        const root = body.children.length === 1 && body.firstElementChild.tagName === 'DIV' ? body.firstElementChild : body;
+        const path = (node) => {
+            let e = node.parentElement;
+            while (e && e !== root && getComputedStyle(e).display.startsWith('inline')) e = e.parentElement;
+            const parts = [];
+            while (e && e !== root) {
+                let i = 1;
+                for (const s of e.parentElement.children) { if (s === e) break; if (s.tagName === e.tagName) i++; }
+                parts.unshift(e.tagName.toLowerCase() + '[' + i + ']');
+                e = e.parentElement;
+            }
+            return e === root && parts.length ? '//body/' + parts.join('/') : null;
+        };
+        const a = path(R.nodes[start]), b = path(R.nodes[end - 1]);
+        return a && b ? [a, b] : null;
+        """, arguments: ["start": start, "end": end], in: nil, contentWorld: .defaultClient) as? [String]
+        guard let result, result.count == 2 else { return nil }
+        return (result[0], result[1])
+    }
+
     private static let boxesScript = """
     const R = atoIndex();
     const out = [];
@@ -70,9 +120,6 @@ extension BookWebSection {
 /// menu over picked text marks it; a tap on a mark opens its card
 /// (colour, note, Copy, Remove). docs/BOOKS-AND-PDF.md, "Highlights".
 extension BookReaderSession {
-    /// This chapter's highlights, in reading order.
-    var chapterHighlights: [BookHighlight] { model.bookHighlights(for: series.ref, chapterID: chapter.id) }
-
     /// The highlight whose card is open.
     var openHighlight: BookHighlight? {
         guard let id = openHighlightID else { return nil }
@@ -103,6 +150,41 @@ extension BookReaderSession {
         }
     }
 
+    /// Places the server's highlights on this section's page and sends the
+    /// app's own ones there, once the page can name their blocks.
+    func settleHighlights(in web: BookWebSection) async {
+        let here = chapterHighlights.filter { $0.section == web.section }
+        if here.contains(where: { !$0.isPlaced && $0.serverID != nil }) {
+            let places = await web.serverHighlightPlaces()
+            for var h in here where !h.isPlaced {
+                guard let id = h.serverID, let range = places[id] else { continue }
+                (h.start, h.end) = (range.lowerBound, range.upperBound)
+                model.setBookHighlight(h)
+            }
+        }
+        guard !model.isGuest, let sync = server.unfiltered as? BookHighlightSyncing else { return }
+        let chapter = self.chapter
+        for unsent in here where unsent.serverID == nil && unsent.isPlaced && !sendingHighlights.contains(unsent.id) {
+            sendingHighlights.insert(unsent.id)
+            defer { sendingHighlights.remove(unsent.id) }
+            // Another run may have sent it since `here` was read.
+            guard var h = chapterHighlights.first(where: { $0.id == unsent.id }), h.serverID == nil,
+                  let paths = await web.serverPaths(start: h.start, end: h.end) else { continue }
+            (h.path, h.endPath) = paths
+            guard let id = try? await sync.addBookHighlight(h, chapter: chapter) else { continue }
+            guard let now = chapterHighlights.first(where: { $0.id == h.id }) else {
+                // Removed while on its way.
+                try? await sync.removeBookHighlight(serverID: id)
+                continue
+            }
+            var sent = now
+            (sent.serverID, sent.path, sent.endPath) = (id, h.path, h.endPath)
+            model.setBookHighlight(sent)
+            // A colour or note picked while it was on its way.
+            if now.color != h.color || now.note != h.note { try? await sync.updateBookHighlight(sent) }
+        }
+    }
+
     /// Highlights the picked text in the last colour used and opens its
     /// card, for a note or another colour.
     func highlightSelection() {
@@ -114,6 +196,7 @@ extension BookReaderSession {
         model.setBookHighlight(highlight)
         clearTextSelection()
         openHighlightID = highlight.id
+        Task { await settleHighlights(in: web) }
     }
 
     /// The highlight under a point in `view`'s coordinates.

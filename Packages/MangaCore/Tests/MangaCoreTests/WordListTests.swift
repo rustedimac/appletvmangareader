@@ -132,4 +132,118 @@ final class WordListTests: XCTestCase {
         XCTAssertTrue(store.load(profile: p).isEmpty)
         XCTAssertEqual(try Data(contentsOf: file.appendingPathExtension("unreadable")), Data("not json".utf8))
     }
+
+    /// Backup round trip: each profile's entries come back; restoring merges
+    /// (the later copy wins, nothing is removed) and pages follow a server
+    /// the restore renamed.
+    func testBackupRoundTripMergesAndRenamesServers() throws {
+        let p = UUID()
+        var source = WordList()
+        source.save(nayamu(), at: seen(series("1"), page: 3, at: 10))
+        source.save(.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20)), at: seen(series("1"), page: 4, at: 20))
+        let mine = source.addPlaylist("Chapter 1", now: Date(timeIntervalSince1970: 30))
+        source.setEntry(nayamu().id, in: mine, true, now: Date(timeIntervalSince1970: 30))
+        let data = MangaBackup.export(state: SyncFixtures.populated(), wordLists: [p: source])
+        let lists = MangaBackup.wordLists(in: try MangaBackup.parse(data))
+        XCTAssertEqual(lists[p]?.entries.count, 2)
+        XCTAssertEqual(Set(lists[p]?.entries ?? []), Set(source.entries))
+        XCTAssertEqual(lists[p]?.playlists, source.playlists)
+
+        var local = WordList()
+        local.save(nayamu(30, meanings: ["newer here"]), at: seen(series("2"), page: 1, at: 30))
+        XCTAssertEqual(local.merge(lists[p]?.entries ?? []), 1, "only the phrase is new; the word changed later here")
+        XCTAssertEqual(local.entry(nayamu().id)?.meanings, ["newer here"])
+        XCTAssertEqual(local.merge(lists[p]?.entries ?? []), 0)
+        var noted = try XCTUnwrap(local.entry(nayamu().id))
+        noted.note = "from the other device"
+        XCTAssertEqual(local.merge([noted]), 1, "a note from the same save comes across")
+        XCTAssertEqual(local.entry(nayamu().id)?.note, "from the other device")
+        noted.status = .known
+        noted.tags = ["Review"]
+        XCTAssertEqual(local.merge([noted]), 1, "status and tags from the same save come across")
+        XCTAssertEqual(local.entry(nayamu().id)?.status, .known)
+        XCTAssertEqual(local.entry(nayamu().id)?.tags, ["Review"])
+
+        let renamed = UUID()
+        local.renameServers([server: renamed])
+        XCTAssertTrue(local.entries.flatMap(\.appearances).allSatisfy { $0.series.ref.serverID == renamed })
+        XCTAssertTrue(MangaBackup.summary(SyncApplyEffects(), savedWords: 2).contains("2 Word List entries"))
+    }
+
+    func testNotesAreSearchableAndKeepTheEntrysPlace() {
+        var list = WordList()
+        list.save(nayamu(), at: seen(series("1"), page: 1, at: 10))
+        list.save(.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20)), at: seen(series("1"), page: 2, at: 20))
+        list.setNote("Kansai ending", for: nayamu().id)
+        XCTAssertEqual(list.entries.map(\.kind), [.phrase, .word], "a note doesn't move the entry")
+        XCTAssertEqual(list.filtered(nil, query: "kansai").map(\.id), [nayamu().id])
+        list.setNote(String(repeating: "あ", count: 600), for: nayamu().id)
+        XCTAssertEqual(list.entry(nayamu().id)?.note?.count, TextLimit.bookmarkNote.max)
+        list.setNote("  \n", for: nayamu().id)
+        XCTAssertNil(list.entry(nayamu().id)?.note)
+    }
+
+    /// Crops: a save without one keeps the entry's, ones no entry names are pruned, and
+    /// deleting the profile deletes them.
+    func testPlaylistsKeepTheirOwnOrder() {
+        var list = WordList()
+        let a = nayamu(), b = WordListEntry.phrase(text: "何悩んでるん"), c = WordListEntry.phrase(text: "そうなん")
+        for e in [a, b, c] { list.save(e, at: nil) }
+        let id = list.addPlaylist("  Hard ones ")
+        XCTAssertEqual(list.playlist(id)?.name, "Hard ones")
+        for e in [c, a, b] { list.setEntry(e.id, in: id, true) }
+        XCTAssertEqual(list.entries(in: id).map(\.id), [c.id, a.id, b.id], "the order they were added, not newest")
+        list.move(b.id, in: id, by: -1)
+        XCTAssertEqual(list.entries(in: id).map(\.id), [c.id, b.id, a.id])
+        list.remove(c.id)
+        XCTAssertEqual(list.entries(in: id).map(\.id), [b.id, a.id], "a removed entry is skipped")
+        list.move(b.id, in: id, by: -1)
+        XCTAssertEqual(list.entries(in: id).first?.id, b.id, "already first among the shown ones")
+        list.setEntry(a.id, in: id, false)
+        XCTAssertEqual(list.entries(in: id).map(\.id), [b.id])
+        list.removePlaylist(id)
+        XCTAssertNil(list.playlists)
+    }
+
+    func testExportTableAndAnkiLink() throws {
+        var list = WordList()
+        var word = nayamu(meanings: ["to worry", "to be troubled"])
+        word.note = "say \"hi\", twice"
+        list.save(word, at: seen(series("1"), page: 7, at: 1))
+        let csv = WordListExport.table(list.entries, format: .csv).split(separator: "\n")
+        XCTAssertEqual(csv[0], "\u{FEFF}Text,Reading,Meaning,Sentence,Source,Note")
+        XCTAssertEqual(csv[1], "悩む,なやむ,to worry; to be troubled,悩むんよね？,Sample Series 1 · Chapter 1 · p. 8,\"say \"\"hi\"\", twice\"")
+        let tsv = WordListExport.table(list.entries, format: .tsv).split(separator: "\n")
+        XCTAssertEqual(tsv[0], "#separator:tab")
+        XCTAssertEqual(tsv[3].split(separator: "\t").count, 6)
+        XCTAssertEqual(WordListExport.cell("=1+1", .csv), "\"'=1+1\"", "no formulas")
+        XCTAssertEqual(WordListExport.cell("-ish", .tsv), "-ish")
+        XCTAssertEqual(WordListExport.line(list.entries[0]), "悩む (なやむ): to worry; to be troubled")
+        XCTAssertEqual(WordListExport.line(.phrase(text: "そうなん")), "そうなん")
+        let url = try XCTUnwrap(WordListExport.ankiURL(list.entries[0]))
+        let items = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(url.scheme, "anki")
+        XCTAssertEqual(items.first { $0.name == "fldFront" }?.value, "悩む")
+        XCTAssertEqual(items.first { $0.name == "fldBack" }?.value?.hasPrefix("なやむ<br>to worry; to be troubled<br>"), true)
+    }
+
+    func testBubbleCropsArePrunedAndGoWithTheProfile() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = FileWordListStore(root: root)
+        let p = UUID()
+        let first = try XCTUnwrap(store.saveCrop(Data("a".utf8), profile: p))
+        let stray = try XCTUnwrap(store.saveCrop(Data("b".utf8), profile: p))
+        var word = nayamu()
+        word.crop = first
+        var list = WordList()
+        list.save(word, at: seen(series("1"), page: 1, at: 10))
+        list.save(nayamu(20), at: seen(series("1"), page: 2, at: 20))
+        XCTAssertEqual(list.entries[0].crop, first, "one crop per entry")
+        store.pruneCrops(keeping: list, profile: p)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.cropURL(first, profile: p).path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.cropURL(stray, profile: p).path))
+        store.removeProfile(p)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.cropURL(first, profile: p).path))
+    }
 }

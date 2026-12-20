@@ -37,10 +37,20 @@ public struct BookHighlight: Codable, Hashable, Identifiable, Sendable {
     /// The reader's note (`TextLimit.bookmarkNote`), empty when none.
     public var note: String
     public var createdAt: Date
+    /// The server's id for it (Kavita's annotation), nil while only the
+    /// app has it.
+    public var serverID: Int?
+    /// Kavita's XPaths to the blocks the highlight starts and ends in.
+    public var path: String
+    public var endPath: String
+
+    /// Whether `start..<end` is known. A highlight from the server has
+    /// only paths and words until its section is open (`start` is -1).
+    public var isPlaced: Bool { start >= 0 && end > start }
 
     public init(id: UUID = UUID(), series: SeriesSummary, chapterID: String, chapterTitle: String, section: Int,
                 start: Int, end: Int, text: String, color: BookHighlightColor = .yellow, note: String = "",
-                createdAt: Date = Date()) {
+                createdAt: Date = Date(), serverID: Int? = nil, path: String = "", endPath: String = "") {
         self.id = id
         self.series = series
         self.chapterID = chapterID
@@ -52,10 +62,14 @@ public struct BookHighlight: Codable, Hashable, Identifiable, Sendable {
         self.color = color
         self.note = note
         self.createdAt = createdAt
+        self.serverID = serverID
+        self.path = path
+        self.endPath = endPath
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, series, chapterID, chapterTitle, section, start, end, text, color, note, createdAt
+        case serverID, path, endPath
     }
 
     public init(from decoder: Decoder) throws {
@@ -72,6 +86,35 @@ public struct BookHighlight: Codable, Hashable, Identifiable, Sendable {
         color = c.tolerant(.color, default: .yellow)
         note = c.tolerant(.note, default: "")
         createdAt = c.tolerant(.createdAt, default: .distantPast)
+        serverID = c.tolerant(.serverID)
+        path = c.tolerant(.path, default: "")
+        endPath = c.tolerant(.endPath, default: "")
+    }
+}
+
+public extension BookHighlight {
+    /// Whether every word of a Collection search is in the words, the note,
+    /// the chapter or the series title.
+    func matches(_ query: String) -> Bool {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        let fields = [text, note, chapterTitle, series.title]
+        return words.allSatisfy { word in
+            fields.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+    }
+}
+
+/// A book's highlights, bookmarks and notes as Markdown, in reading order:
+/// the book's title, then each highlight as a quote and each bookmark as a
+/// line with its first words, a note under either.
+public enum BookNotesExport {
+    public static func markdown(title: String, highlights: [BookHighlight], bookmarks: [Bookmark]) -> String {
+        let marks = highlights.map { ($0.section, $0.start, "> " + $0.text.replacingOccurrences(of: "\n", with: "\n> "), $0.note) }
+            + bookmarks.map { ($0.page, $0.bookOffset ?? 0, "Bookmark: " + $0.pageLabel, $0.note) }
+        let body = marks.sorted { ($0.0, $0.1) < ($1.0, $1.1) }.map { _, _, line, note in
+            note.isEmpty ? line : line + "\n\n" + note
+        }
+        return (["# " + title] + body).joined(separator: "\n\n") + "\n"
     }
 }
 
@@ -104,5 +147,36 @@ public extension AppState {
 
     mutating func removeBookHighlight(_ id: UUID, profile: UUID) {
         mutateData(profile) { data in data.bookHighlights.removeAll { $0.id == id } }
+    }
+
+    /// Takes a chapter's highlights as the server has them: the server
+    /// decides for every highlight it has an id for (gone there, gone
+    /// here); new ones come in unplaced (`isPlaced` false) until their
+    /// section is open. Highlights not sent yet stay.
+    mutating func mergeServerHighlights(_ server: [ServerBookHighlight], series: SeriesSummary, chapterID: String,
+                                        chapterTitle: String, profile: UUID) {
+        let byID = Dictionary(server.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        mutateData(profile) { data in
+            var known = Set<Int>()
+            data.bookHighlights = data.bookHighlights.compactMap { local in
+                guard local.series.ref == series.ref, local.chapterID == chapterID, let id = local.serverID else { return local }
+                guard let remote = byID[id] else { return nil }
+                known.insert(id)
+                var h = local
+                h.color = remote.color
+                h.note = String(remote.note.prefix(TextLimit.bookmarkNote.max))
+                if remote.text != local.text || remote.section != local.section {
+                    (h.text, h.section, h.start, h.end) = (remote.text, remote.section, -1, -1)
+                }
+                return h
+            }
+            for remote in server where !known.contains(remote.id) {
+                data.bookHighlights.append(BookHighlight(
+                    series: series, chapterID: chapterID, chapterTitle: chapterTitle, section: remote.section,
+                    start: -1, end: -1, text: remote.text, color: remote.color,
+                    note: String(remote.note.prefix(TextLimit.bookmarkNote.max)), createdAt: remote.createdAt,
+                    serverID: remote.id, path: remote.path, endPath: remote.endPath))
+            }
+        }
     }
 }

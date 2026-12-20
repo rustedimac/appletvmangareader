@@ -236,6 +236,8 @@ struct KavitaFilterV2: Encodable {
         static let genres = 18
         static let libraries = 19
         static let readProgress = 20
+        static let publisher = 10
+        static let formats = 21
     }
 
     /// `FilterComparison`.

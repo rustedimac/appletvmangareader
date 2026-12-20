@@ -14,6 +14,7 @@ struct ReaderDefaultsView: View {
     @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
     @AppStorage(LookupModelPick.key) private var lookupModelPick = LookupModelPick.standard
     @AppStorage(LookupChipColors.key) private var lookupChipColors = LookupChipColors.standard
+    @AppStorage(LookupRecents.key) private var lookupRecents = LookupRecents.standard
     #endif
 
     private var settings: Binding<ReaderSettings> {
@@ -291,6 +292,10 @@ struct ReaderDefaultsView: View {
                     }
                     .accessibilityIdentifier("readerDefaults.lookUpModelPick")
                 }
+                Toggle(isOn: $lookupRecents) {
+                    Label("Keep Recently Looked Up", panelImage: "clock.arrow.circlepath")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpRecents")
                 NavigationLink {
                     LookupVoiceSettingsView()
                 } label: {
@@ -306,7 +311,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Chip Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Chip Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. Keep Recently Looked Up lists the words you look up under Collection > Word List > Recent, on this \(Platform.deviceName) only; turning it off keeps what's there until you clear it. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

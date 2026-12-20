@@ -1251,6 +1251,19 @@ final class ReaderSession {
         model.notePageShown(chapter: chapter, series: series, page: progress.page)
     }
 
+    /// The vertical strip moved by `points` (Webtoon Distance). A point is
+    /// about 0.17 mm on iPhone and iPad and about 0.6 mm on a living-room
+    /// TV, so the distance is roughly what the eye followed.
+    func noteScrolled(points: CGFloat) {
+        guard !isTutorial else { return }
+        #if os(tvOS)
+        let metresPerPoint = 0.0006
+        #else
+        let metresPerPoint = 0.00017
+        #endif
+        model.noteScrolled(metres: Double(points) * metresPerPoint)
+    }
+
     /// Whether a save that's due should wait for the strip to rest.
     private func saveWaitsForStrip() -> Bool {
         guard stripIsMoving else { return false }

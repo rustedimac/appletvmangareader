@@ -10,6 +10,7 @@ struct BookMarksList: View {
     var onHeaderDrag: (CGFloat) -> Void
     var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.featureAccess) private var featureAccess
 
     /// A bookmark or a highlight, at its place in the book.
     private enum Mark: Identifiable {
@@ -26,7 +27,7 @@ struct BookMarksList: View {
         var place: BookTextPlace {
             switch self {
             case .bookmark(let b): return BookTextPlace(section: b.page, offset: b.bookOffset ?? 0)
-            case .highlight(let h): return BookTextPlace(section: h.section, offset: h.start)
+            case .highlight(let h): return BookTextPlace(section: h.section, offset: max(0, h.start))
             }
         }
     }
@@ -45,6 +46,16 @@ struct BookMarksList: View {
         VStack(spacing: 0) {
             BookPanelHeader(title: "Bookmarks and Highlights", detail: detail(marks),
                             detailIdentifier: "book.marks.label", onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) {
+                if !marks.isEmpty && featureAccess.isUnlocked(.bookNotesExport) {
+                    ShareLink(item: markdown(marks)) {
+                        Image(panelName: "square.and.arrow.up")
+                            .font(AppFont.ui(.body, weight: .semibold))
+                            .frame(width: Size.minTarget, height: Size.minTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Share Highlights and Notes")
+                    .accessibilityIdentifier("book.marks.share")
+                }
                 Button { session.panel = .chapters } label: {
                     Image(panelName: "list.bullet")
                         .font(AppFont.ui(.body, weight: .semibold))
@@ -78,6 +89,21 @@ struct BookMarksList: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.marks")
+    }
+
+    /// The book's marks and notes as Markdown (`BookNotesExport`).
+    private func markdown(_ marks: [Mark]) -> String {
+        var highlights: [BookHighlight] = [], bookmarks: [Bookmark] = []
+        for mark in marks {
+            switch mark {
+            case .bookmark(let b): bookmarks.append(b)
+            case .highlight(let h): highlights.append(h)
+            }
+        }
+        let chapter = session.chapter.title
+        let title = chapter.isEmpty || chapter == session.series.title ? session.series.title
+            : "\(session.series.title) · \(chapter)"
+        return BookNotesExport.markdown(title: title, highlights: highlights, bookmarks: bookmarks)
     }
 
     private func detail(_ marks: [Mark]) -> String {
@@ -124,9 +150,8 @@ struct BookMarksList: View {
                 .foregroundStyle(.red)
                 .accessibilityLabel("Bookmark")
         case .highlight(let h):
-            let (r, g, b) = h.color.rgb
             Circle()
-                .fill(Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)) // color-ok: highlight colours (BookHighlightColor)
+                .fill(h.color.swatch)
                 .frame(width: 14, height: 14)
                 .accessibilityLabel("\(h.color.title) highlight")
         }

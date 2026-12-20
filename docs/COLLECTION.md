@@ -50,7 +50,7 @@ Wi-Fi backup and restore carry the same records.
 | --- | --- | --- |
 | Favorites | `ProfileData.favorites` | none |
 | Lists | `ProfileData.readingLists` (MangaCore `ReadingLists`) | lists, their series and sorts (#282) |
-| Bookmarks | `ProfileData.bookmarks` | none |
+| Bookmarks | `ProfileData.bookmarks`, `ProfileData.bookHighlights` (book highlights, after the series' bookmarks; a row opens the book on its words, the menu offers Copy and Remove) | none |
 | Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
 | Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings); `AppState.seriesFacets` (genres and tags of series read) |
@@ -172,11 +172,21 @@ never saved, so guests leave no history or stats behind.
     Up to Date (from read state, so complete from the start); Favorites,
     Bookmarks. The footnote under them says since when time is counted.
   - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
+    The range picked last opens again next time, on this device only
+    (UserDefaults `mangareader.statsRange`; UI tests always start on Month).
+  - Hide Titles / Show Titles (`StatsSection.hidesTitles`), a button under
+    the range's tiles (beside Share on iPhone and iPad): Most Read and the
+    day pages keep their rows and numbers but show no cover and "Title
+    hidden" instead of the title, for a screen other people can see. Kept
+    per device (UserDefaults `mangareader.statsHidesTitles`); UI tests start
+    with it off.
     Week, Month and Year are the last 7, 30 and 365 days ending today; All
     starts at the first logged day. Everything below follows the range
     (`ReadingRange`, `AppState.readingSummary`).
   - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
-    Day (with its date) and Longest Streak inside the range.
+    Day (with its date) and Longest Streak inside the range. Pages Read
+    counts a screen of an EPUB or text book as a page, so a book's count
+    changes with its text size.
   - Minutes read per day (Swift Charts); per month for Year and All.
   - Most Read: up to five series read longest in the range, most time
     first, with cover, pages and time; a row opens the series. Only series
@@ -228,6 +238,25 @@ never saved, so guests leave no history or stats behind.
     only when the `statsShareCard` gate is open, which it is in every
     build. UI tests pass `-statsShareCardPreview` to show the card on
     screen in place of the share sheet.
+  - Year in Review (`StatsYearView`, `AppState.yearInReview`): in
+    December (the running year) and January (the year just ended), a
+    "2026 in Review" button on its own line under Share and Hide Titles,
+    when that year has reading. It opens a page with the year's Time
+    Read, Chapters Read, Pages Read, Days Read, Longest Streak, Busiest
+    Month and Series Read, then Most Read (top five, only series the
+    profile can see by name; Hide Titles applies). While the year runs,
+    it ends today. On iPhone and iPad its Share makes the same numbers-only
+    picture as the range's Share, headed "2026 in Review". Behind the
+    `statsYearInReview` gate, open in every build. UI tests see the button
+    only with `-yearInReview`, for the running year. Derived from the
+    log; nothing extra is saved.
+  - Monthly Recap (`StatsYearView`, `YearInReview.recapMonth`): in the
+    first seven days of a month, a "November Recap" button for the month
+    just ended, above "2026 in Review", when that month has reading. It
+    opens the same page as Year in Review for that month, with Best Day
+    (its time and date) in place of Busiest Month. Behind the
+    `statsMonthlyRecap` gate, open in every build. UI tests see it only
+    with `-monthlyRecap`, for the running month.
   - Export Reading Log (iPhone and iPad, the same section;
     `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
     through the system's export sheet, one line per sitting, oldest
@@ -238,14 +267,19 @@ never saved, so guests leave no history or stats behind.
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
-    Read and above the calendar, up to five tiles, each absent (no tile,
+    Read and above the calendar, up to six tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
     5 to 7 AM), Marathon (one sitting of 2 hours), Binge Day (20
-    chapters in one day) and, on Apple TV only, Couch Time (10 hours read
+    chapters in one day), Webtoon Distance (1 km scrolled in the vertical
+    reader) and, on Apple TV only, Couch Time (10 hours read
     on this Apple TV, from the sittings it logged itself). Reached, a tile shows its number: the time, the
-    longest sitting, the most chapters in a day. Nothing extra is saved:
+    longest sitting, the most chapters in a day, the distance. The
+    distance is the strip's movement on screen (a point counts as about
+    0.17 mm on iPhone and iPad, 0.6 mm on Apple TV; jumps and relayouts
+    don't count), kept on each sitting (`ReadingSession.metres`, saved as
+    a 7th element in centimetres that older builds ignore). Nothing else is saved:
     the tiles follow the log, so clearing reading time takes them away
     again.
     Only sittings of series the profile can see by name count
