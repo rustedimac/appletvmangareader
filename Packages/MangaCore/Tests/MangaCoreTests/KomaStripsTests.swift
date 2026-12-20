@@ -1,0 +1,102 @@
+import XCTest
+@testable import MangaCore
+
+final class KomaStripsTests: XCTestCase {
+    /// A code-drawn 4-koma page: `strips` columns of four bordered panels
+    /// with "art" lines inside, white gutters between. Returns the pixels
+    /// and the true gutter rows of each strip, left strip first.
+    private func page(strips: Int = 2, w: Int = 360, h: Int = 512, title: Bool = true,
+                      heights: [Double] = [1, 1, 1, 1], paper: UInt8 = 255) -> ([UInt8], [[Int]]) {
+        var px = [UInt8](repeating: paper, count: w * h)
+        func fill(_ x0: Int, _ y0: Int, _ x1: Int, _ y1: Int, _ v: UInt8) {
+            for y in max(0, y0)..<min(h, y1) { for x in max(0, x0)..<min(w, x1) { px[y * w + x] = v } }
+        }
+        func box(_ x0: Int, _ y0: Int, _ x1: Int, _ y1: Int) {
+            fill(x0, y0, x1, y0 + 2, 0); fill(x0, y1 - 2, x1, y1, 0)
+            fill(x0, y0, x0 + 2, y1, 0); fill(x1 - 2, y0, x1, y1, 0)
+            // Diagonal-ish art so rows inside a panel carry ink.
+            for y in (y0 + 4)..<max(y0 + 4, y1 - 4) { fill(x0 + 4 + (y * 7) % max(1, x1 - x0 - 12), y, x0 + 10 + (y * 7) % max(1, x1 - x0 - 12), y + 1, 60) }
+        }
+        let margin = 24, gap = 16, gutter = 8
+        let sw = (w - 2 * margin - (strips - 1) * gap) / strips
+        var truth: [[Int]] = []
+        for s in 0..<strips {
+            let x0 = margin + s * (sw + gap)
+            var y = margin
+            if title { box(x0, y, x0 + sw, y + 20); y += 20 + gutter }
+            let avail = Double(h - margin - y - 3 * gutter)
+            let total = heights.reduce(0, +)
+            var cuts: [Int] = []
+            for (i, f) in heights.enumerated() {
+                let ph = Int(avail * f / total)
+                box(x0, y, x0 + sw, y + ph)
+                y += ph
+                if i < 3 { cuts.append(y + gutter / 2); y += gutter }
+            }
+            truth.append(cuts)
+        }
+        return (px, truth)
+    }
+
+    private func assertCuts(_ strip: KomaStrip, _ truth: [Int], h: Int = 512, file: StaticString = #filePath, line: UInt = #line) {
+        for (found, want) in zip(strip.edges[1...3], truth) {
+            XCTAssertEqual(found * Double(h), Double(want), accuracy: 3, file: file, line: line)
+        }
+    }
+
+    func testTwoStripsReadRightStripFirstForRightToLeft() throws {
+        let (px, truth) = page()
+        let rtl = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 360, height: 512, direction: .rightToLeft))
+        XCTAssertEqual(rtl.count, 2)
+        XCTAssertGreaterThan(rtl[0].left, rtl[1].left)
+        assertCuts(rtl[0], truth[1])
+        assertCuts(rtl[1], truth[0])
+        let ltr = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 360, height: 512, direction: .leftToRight))
+        XCTAssertLessThan(ltr[0].left, ltr[1].left)
+    }
+
+    func testOneStripUnevenPanelsNoTitleOffWhitePaper() throws {
+        let (px, truth) = page(strips: 1, w: 200, title: false, heights: [1, 1.15, 0.9, 1.05], paper: 236)
+        let strips = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 200, height: 512, direction: .rightToLeft))
+        XCTAssertEqual(strips.count, 1)
+        assertCuts(strips[0], truth[0])
+    }
+
+    func testPagesThatArentFourKomaShowWhole() {
+        // A blank page, a dark page and a full-bleed picture.
+        let blank = [UInt8](repeating: 255, count: 200 * 300)
+        XCTAssertNil(KomaStripDetector.detect(luma: blank, width: 200, height: 300, direction: .rightToLeft))
+        let dark = [UInt8](repeating: 20, count: 200 * 300)
+        XCTAssertNil(KomaStripDetector.detect(luma: dark, width: 200, height: 300, direction: .rightToLeft))
+        let art = (0..<(200 * 300)).map { UInt8(($0 * 37) % 200) }
+        XCTAssertNil(KomaStripDetector.detect(luma: art, width: 200, height: 300, direction: .rightToLeft))
+        // Two big panels (a regular manga page) don't fit four.
+        let (twoPanels, _) = page(strips: 1, w: 200, title: false, heights: [1, 0.2, 1, 0.2])
+        XCTAssertNil(KomaStripDetector.detect(luma: twoPanels, width: 200, height: 512, direction: .rightToLeft))
+    }
+
+    func testPairsAreTopThenBottomOfEachStrip() {
+        let strip = KomaStrip(left: 0.5, right: 0.9, edges: [0.1, 0.3, 0.5, 0.7, 0.9])
+        let pairs = KomaStripDetector.pairs([strip])
+        XCTAssertEqual(pairs.count, 2)
+        XCTAssertEqual(pairs[0].top, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(pairs[0].bottom, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(pairs[1].top, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(pairs[1].bottom, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(pairs[0].left, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(pairs[0].right, 0.1, accuracy: 1e-9)
+    }
+
+    func testFourKomaPagesBecomePanelPairsOthersStayWhole() {
+        let layout = SpreadLayout.singles(pageCount: 3, komaPairs: [1: 4])
+        XCTAssertEqual(layout.spreads, [.single(0), .koma(1, 0), .koma(1, 1), .koma(1, 2), .koma(1, 3), .single(2)])
+        var settings = ReaderSettings()
+        settings.mode = .paged
+        settings.layout = .single
+        var nav = ReaderNavigator(pageCount: 2, settings: settings, startPage: 1)
+        XCTAssertTrue(nav.setKomaPairs(2, forPage: 1))
+        XCTAssertEqual(nav.currentSpread, .koma(1, 0))
+        // The last page isn't finished until its last pair has been shown.
+        XCTAssertFalse(nav.isChapterComplete)
+    }
+}

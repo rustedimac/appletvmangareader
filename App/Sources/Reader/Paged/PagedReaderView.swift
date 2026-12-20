@@ -373,6 +373,7 @@ struct PagedReaderView: View {
         let order = spread.screenOrder(settings.direction)
         guard let page = side == .right ? order.last : order.first else { return nil }
         if let half = spread.half, half != (side == .right ? .right : .left) { return false }
+        if spread.komaPair != nil { return false }
         return session.blankSides(ofPage: page)?.isBlank(side)
     }
 
@@ -465,7 +466,9 @@ struct PagedReaderView: View {
         let order = spread.screenOrder(settings.direction)
         let half = spread.half
         let crops: [CropInsets]
-        if !settings.cropBorders {
+        if let pair = spread.komaPair, let pairs = session.komaPairs(ofPage: spread.first), pairs.indices.contains(pair) {
+            crops = [pairs[pair]]
+        } else if !settings.cropBorders {
             crops = order.map { _ in .zero }
         } else if let half {
             crops = order.map { SpreadCrop.half(session.crop(ofPage: $0), half) }
@@ -505,7 +508,9 @@ struct PagedReaderView: View {
     private func targetPixels(_ container: CGSize) -> CGSize {
         let w = (container.width * displayScale).rounded()
         let h = (container.height * displayScale).rounded()
-        let headroom: CGFloat = settings.cropBorders ? 1.2 : 1
+        // A 4-koma panel pair is about a quarter of its page, shown screen
+        // size: decode the page larger so the panels stay sharp.
+        let headroom: CGFloat = session.detectsKoma ? 2.5 : settings.cropBorders ? 1.2 : 1
         switch settings.fit {
         case .screen: return CGSize(width: (w * headroom).rounded(), height: (h * headroom).rounded())
         case .width: return CGSize(width: (w * headroom).rounded(), height: (h * 3).rounded())
@@ -1163,20 +1168,30 @@ struct PagedReaderView: View {
             pipeline.prefetch(Array(halfURLs), server: reader.server, targetSize: halves.targetSize,
                               onPixelSize: onSize)
         }
-        guard reader.detectsMargins else { return }
+        let direction = settings.direction
         for url in urls where cropTasks[url] == nil {
-            guard let index = byURL[url], reader.blankSides(ofPage: index) == nil else { continue }
-            if let hit = PageCropCache.shared.cached(url) {
+            guard let index = byURL[url] else { continue }
+            var needsMargins = reader.detectsMargins && reader.blankSides(ofPage: index) == nil
+            let needsKoma = reader.detectsKoma && reader.komaPairs(ofPage: index) == nil
+            if needsMargins, let hit = PageCropCache.shared.cached(url) {
                 reader.reportMargins(hit, forPage: index)
-                continue
+                needsMargins = false
             }
+            guard needsMargins || needsKoma else { continue }
             let images = halfURLs.contains(url) ? halves : whole
             cropTasks[url] = Task {
                 defer { cropTasks[url] = nil }
                 guard let page = try? await images.load(url), !Task.isCancelled else { return }
-                let margins = await PageCropCache.shared.margins(for: url, image: page.cgImage)
-                guard reader.chapter.id == chapterID else { return }
-                reader.reportMargins(margins, forPage: index)
+                if needsMargins {
+                    let margins = await PageCropCache.shared.margins(for: url, image: page.cgImage)
+                    guard reader.chapter.id == chapterID else { return }
+                    reader.reportMargins(margins, forPage: index)
+                }
+                if needsKoma {
+                    let pairs = await PageCropCache.shared.komaPairs(for: url, image: page.cgImage, direction: direction)
+                    guard reader.chapter.id == chapterID else { return }
+                    reader.reportKomaPairs(pairs, forPage: index)
+                }
             }
         }
     }
@@ -1538,8 +1553,15 @@ private struct PageImageView: View {
     /// Finds the page's margins. With Crop Borders on the page waits for
     /// them; otherwise (only the swipe's blank sides need them) it doesn't.
     private func detectCrop(_ url: URL, _ page: LoadedImage) async {
-        guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
         let session = session, index = index
+        if session.detectsKoma, session.komaPairs(ofPage: index) == nil {
+            // Before the page shows, so a 4-koma page opens on its first
+            // panels instead of whole.
+            session.reportKomaPairs(await PageCropCache.shared.komaPairs(for: url, image: page.cgImage,
+                                                                      direction: session.settings.direction),
+                                    forPage: index)
+        }
+        guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
         let find = Task {
             session.reportMargins(await PageCropCache.shared.margins(for: url, image: page.cgImage), forPage: index)
         }
@@ -1650,6 +1672,9 @@ private struct PageIndicator: View {
         guard let first = pages.first else { return "" }
         if let half = session.currentSpread?.half {
             return "\(first) / \(total) · \(half == .left ? "Left" : "Right") half"
+        }
+        if let pair = session.currentSpread?.komaPair, let count = session.komaPairs(ofPage: first - 1)?.count {
+            return "\(first) / \(total) · \(pair + 1) of \(count)"
         }
         if let last = pages.last, last != first { return "\(first)–\(last) / \(total)" }
         return "\(first) / \(total)"

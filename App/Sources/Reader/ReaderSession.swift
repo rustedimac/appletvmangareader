@@ -80,6 +80,9 @@ final class ReaderSession {
     /// Detected page margins by page index (paged reader, Crop Borders).
     private(set) var crops: [Int: CropInsets] = [:]
     private(set) var blankSides: [Int: PageSides] = [:]
+    /// 4-koma panel pairs by page index, as crops (`KomaStripDetector`);
+    /// empty for a page that isn't 4-koma.
+    private(set) var komaPairs: [Int: [CropInsets]] = [:]
     private(set) var settings: ReaderSettings
     private(set) var navigator: ReaderNavigator
     private(set) var loadState: LoadState = .loading
@@ -490,6 +493,7 @@ final class ReaderSession {
         sizes = [:]
         crops = [:]
         blankSides = [:]
+        komaPairs = [:]
         pageFailures = [:]
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
@@ -608,6 +612,7 @@ final class ReaderSession {
         sizes = known
         crops = [:]
         blankSides = [:]
+        komaPairs = [:]
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
@@ -809,6 +814,23 @@ final class ReaderSession {
         guard pages.indices.contains(page) else { return }
         if crops[page] != margins.crop { crops[page] = margins.crop }
         if blankSides[page] != margins.blank { blankSides[page] = margins.blank }
+    }
+
+    /// 4-koma prototype (John, 2026-12-19): read 4-koma pages two panels
+    /// at a time. Test switch only for now: launch with `-reader4koma 1`.
+    /// Single Page layout in the paged reader.
+    var detectsKoma: Bool {
+        UserDefaults.standard.bool(forKey: "reader4koma")
+            && settings.mode == .paged && layoutSettings.layout == .single
+    }
+
+    func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
+
+    /// Records a page's panel pairs; a page with none stays whole.
+    func reportKomaPairs(_ pairs: [CropInsets], forPage page: Int) {
+        guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
+        komaPairs[page] = pairs
+        navigator.setKomaPairs(pairs.count, forPage: page)
     }
 
     // MARK: Settings

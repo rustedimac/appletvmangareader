@@ -16,14 +16,27 @@ public enum Spread: Hashable, Sendable {
     /// One half of a wide page. Both halves belong to the same page, so
     /// progress, bookmarks and the page indicator all use that page.
     case half(Int, PageHalf)
+    /// Two panels of a 4-koma page (`KomaStripDetector.pairs`): the page,
+    /// and which pair in reading order. Like `half`, it is all one page.
+    case koma(Int, Int)
 
     public var pages: [Int] {
         switch self {
         case .single(let a): return [a]
         case .double(let a, let b): return [a, b]
         case .half(let a, _): return [a]
+        case .koma(let a, _): return [a]
         }
     }
+
+    /// Which panel pair of a 4-koma page this is.
+    public var komaPair: Int? {
+        if case .koma(_, let pair) = self { return pair }
+        return nil
+    }
+
+    /// Shows only part of its page (a split half or a panel pair).
+    public var isPartOfPage: Bool { half != nil || komaPair != nil }
 
     /// The side of the image on screen, for split pages.
     public var half: PageHalf? {
@@ -121,6 +134,16 @@ public struct SpreadLayout: Hashable, Sendable {
             }
         }
         return SpreadLayout(spreads: spreads)
+    }
+
+    /// Single-page layout with 4-koma pages read two panels at a time.
+    /// `komaPairs` is how many panel pairs each detected page has; any
+    /// other page (a cover, a regular manga page) stays whole.
+    public static func singles(pageCount: Int, komaPairs: [Int: Int]) -> SpreadLayout {
+        SpreadLayout(spreads: (0..<pageCount).flatMap { page -> [Spread] in
+            guard let n = komaPairs[page], n > 0 else { return [.single(page)] }
+            return (0..<n).map { .koma(page, $0) }
+        })
     }
 
     public init(spreads: [Spread]) {

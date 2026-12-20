@@ -72,6 +72,8 @@ public struct ReaderNavigator: Hashable, Sendable {
     public private(set) var sizes: [PageSize?]
     public private(set) var settings: ReaderSettings
     public private(set) var layout: SpreadLayout
+    /// Panel pairs per detected 4-koma page (`SpreadLayout.singles(pageCount:komaPairs:)`).
+    public private(set) var komaPairs: [Int: Int] = [:]
     public private(set) var spreadIndex: Int
     /// Non-nil while a chapter transition card is on screen.
     public private(set) var edge: ChapterEdge?
@@ -121,7 +123,7 @@ public struct ReaderNavigator: Hashable, Sendable {
         guard pageCount > 0 else { return false }
         if edge == .end { return true }
         guard progressPage >= pageCount - 1 else { return false }
-        return currentSpread?.half == nil || isOnLastSpread
+        return currentSpread?.isPartOfPage != true || isOnLastSpread
     }
 
     // MARK: Turning pages
@@ -204,6 +206,14 @@ public struct ReaderNavigator: Hashable, Sendable {
         return relayout()
     }
 
+    /// Records how many panel pairs a 4-koma page has.
+    @discardableResult
+    public mutating func setKomaPairs(_ count: Int, forPage page: Int) -> Bool {
+        guard sizes.indices.contains(page), komaPairs[page] != count else { return false }
+        komaPairs[page] = count
+        return relayout()
+    }
+
     /// Replaces the whole size list, e.g. after a chapter's pages load.
     @discardableResult
     public mutating func setSizes(_ newSizes: [PageSize?]) -> Bool {
@@ -218,7 +228,7 @@ public struct ReaderNavigator: Hashable, Sendable {
     }
 
     private mutating func relayout() -> Bool {
-        let newLayout = settings.layout(for: sizes)
+        let newLayout = settings.layout(for: sizes, komaPairs: komaPairs)
         guard newLayout != layout else { return false }
         // The spread from before this run of re-layouts, not the one the
         // last re-layout landed on.
