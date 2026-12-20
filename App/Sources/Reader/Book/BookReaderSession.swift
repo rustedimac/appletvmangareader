@@ -293,11 +293,12 @@ final class BookReaderSession {
     var bookDirection: BookDirection { settings.direction(for: series.ref) }
 
     /// Which way pages turn here: Automatic follows the book only when it
-    /// reads as Japanese. A book set vertically always turns right to
-    /// left.
+    /// reads as Japanese or has fixed-layout pages. A book set vertically
+    /// always turns right to left.
     var readingDirection: ReadingDirection {
         if isVertical { return .rightToLeft }
-        return bookDirection.resolved(progression: manifest?.pageProgression, script: script)
+        return bookDirection.resolved(progression: manifest?.pageProgression, script: script,
+                                      fixedLayout: manifest?.fixedPages.isEmpty == false)
     }
 
     // MARK: Writing (iPhone and iPad)
@@ -384,6 +385,21 @@ final class BookReaderSession {
     var sectionCount: Int { manifest?.sectionCount ?? 0 }
     var pageCounts: [Int: Int] { layouts.mapValues(\.pageCount) }
     var currentLayout: (any BookPages)? { layouts[cursor.section] }
+
+    /// The sections on screen with `section`: two for a fixed-layout
+    /// spread in the WebKit reader (`BookFixedLayout`), else just it.
+    func webScreen(_ section: Int) -> [Int] {
+        #if os(iOS)
+        guard usesWeb == true else { return [section] }
+        return fixedScreen(section)
+        #else
+        return [section]
+        #endif
+    }
+
+    /// How many sections either side of the reader stay loaded: a spread
+    /// and the spreads before and after it in a fixed-layout book.
+    private var nearbyReach: Int { manifest?.fixedPages.isEmpty == false ? 3 : 1 }
 
     /// The screen page an `id` in a section is on.
     func page(forAnchor anchor: String, inSection index: Int) -> Int? {
@@ -506,10 +522,16 @@ final class BookReaderSession {
     var percent: Int {
         guard sectionCount > 0 else { return 0 }
         let within = pageCount > 0 ? Double(cursor.page + 1) / Double(pageCount) : 0
-        return Int(((Double(cursor.section) + within) / Double(sectionCount) * 100).rounded())
+        return Int(((Double(lastShownSection) + within) / Double(sectionCount) * 100).rounded())
     }
 
-    var isAtEnd: Bool { cursor.isAtEnd(pageCounts: pageCounts, sectionCount: sectionCount) }
+    var isAtEnd: Bool {
+        BookCursor(section: lastShownSection, page: cursor.page).isAtEnd(pageCounts: pageCounts, sectionCount: sectionCount)
+    }
+
+    /// The last section on screen: the cursor's, or the second page of a
+    /// fixed-layout spread, so a book ending on a spread counts as read.
+    private var lastShownSection: Int { webScreen(cursor.section).last ?? cursor.section }
 
     private var chapterIndex: Int? { chapters.firstIndex { $0.id == chapter.id } }
 
@@ -726,9 +748,11 @@ final class BookReaderSession {
     /// Lays out the sections on either side ahead of time.
     private func prefetchNeighbors() {
         let current = cursor.section
+        let reach = nearbyReach
         Task { [weak self] in
             guard let self else { return }
-            for index in [current + 1, current - 1] where index >= 0 && index < self.sectionCount {
+            let order = (1...reach).flatMap { [current + $0, current - $0] }
+            for index in order where index >= 0 && index < self.sectionCount {
                 await self.ensureLayout(index)
             }
             self.trimCache()
@@ -738,7 +762,7 @@ final class BookReaderSession {
     /// Keeps laid-out sections near the reader only; long books have
     /// hundreds of sections.
     private func trimCache() {
-        let keep = (cursor.section - 2)...(cursor.section + 2)
+        let keep = (cursor.section - max(2, nearbyReach))...(cursor.section + max(2, nearbyReach))
         for index in layouts.keys where !keep.contains(index) {
             #if os(iOS)
             if let web = layouts[index] as? BookWebSection { BookWebPool.shared.give(web.webView) }
@@ -840,12 +864,23 @@ final class BookReaderSession {
             return
         }
 
-        for _ in 0..<3 {
-            var moved = cursor
+        var from = cursor
+        for _ in 0..<4 {
+            var moved = from
             let move = forward ? moved.forward(pageCounts: pageCounts, sectionCount: sectionCount)
                                : moved.backward(pageCounts: pageCounts)
             switch move {
             case .moved:
+                // A fixed-layout spread turns as one screen.
+                let screen = webScreen(moved.section)
+                if screen.count > 1 {
+                    if screen.contains(cursor.section) {
+                        from = moved
+                        continue
+                    }
+                    for index in screen { _ = await ensureLayout(index) }
+                    moved = BookCursor(section: screen[0], page: 0)
+                }
                 cursor = moved
                 notePaceTurn(forward: forward)
                 scheduleSave()
@@ -1243,6 +1278,7 @@ extension BookReaderSession {
                 let web = BookWebSection(section: index, entry: entry,
                                          origin: BookWebResources.origin(for: document, server: server),
                                          background: self.settings.theme.backgroundColor)
+                web.fixed = self.fixedPlacement(index)
                 self.webStage.add(web.webView)
                 web.onProcessEnded = { [weak self] web in self?.webPageEnded(web) }
                 do {
@@ -1272,12 +1308,14 @@ extension BookReaderSession {
             if web.declaresVertical { declaresVertical = true }
             if layouts[index] == nil {
                 // Laid out for an older size or settings while it loaded.
-                if web.viewport != viewport || web.settings != settings || web.script != script {
+                let placement = fixedPlacement(index)
+                if web.viewport != viewport || web.settings != settings || web.script != script || web.fixed != placement {
+                    web.fixed = placement
                     await web.layout(settings: settings, script: script, writing: bookWriting, viewport: viewport)
                 }
                 layouts[index] = web
             }
-            if index == cursor.section { showWebPage() }
+            if webScreen(cursor.section).contains(index) { showWebPage() }
         case .noDocument:
             webLoads[index] = nil
         case .failed:
@@ -1317,6 +1355,7 @@ extension BookReaderSession {
             let current = self.cursor.section
             for web in sections.filter({ $0.section == current }) + sections.filter({ $0.section != current }) {
                 guard !Task.isCancelled else { return }
+                web.fixed = self.fixedPlacement(web.section)
                 await web.layout(settings: settings, script: script, writing: writing, viewport: viewport)
             }
             guard !Task.isCancelled, self.chapter.id == chapterID else { return }
@@ -1363,8 +1402,9 @@ extension BookReaderSession {
     func showWebPage() {
         guard let web = layouts[cursor.section] as? BookWebSection else { return }
         let page = min(cursor.page, max(0, web.pageCount - 1))
+        let partners = webPartners
         web.show(pageNow: page)
-        webStage.show(web.webView)
+        webStage.show(web.webView, beside: partners.map(\.webView))
         clearTextSelection()
         webPictures = []
         webLinks = []
@@ -1374,16 +1414,69 @@ extension BookReaderSession {
         let token = webShowToken
         Task { [weak self] in
             await web.show(page: page)
+            for partner in partners { await partner.show(page: 0) }
             guard let self, token == self.webShowToken else { return }
-            self.webBlocks = web.blocks
-            self.webPictures = web.pictures
-            self.webLinks = web.links
+            // A spread's two pages read as one, the other page before or
+            // after this one, each where it sits on screen.
+            var blocks = web.blocks.map { $0.moved(by: web.webView.frame.minX) }
+            for partner in partners {
+                let after = partner.section > web.section
+                blocks += partner.blocks.map { block in
+                    var moved = block.moved(by: partner.webView.frame.minX)
+                    moved.order += after ? 100_000 : -100_000
+                    return moved
+                }
+            }
+            self.webBlocks = blocks
+            var pictures = web.pictures.map { $0.shown(in: web) }
+            var links = web.links.map { $0.shown(in: web) }
+            for partner in partners {
+                let shift = partner.section > web.section ? 100_000 : -100_000
+                pictures += partner.pictures.map { var p = $0.shown(in: partner); p.order += shift; return p }
+                links += partner.links.map { var l = $0.shown(in: partner); l.order += shift; return l }
+            }
+            self.webPictures = pictures
+            self.webLinks = links
             BookOpenTiming.shown(engine: "webkit")
             self.measureHighlights()
             let range = await web.textRange(page: page)
             guard token == self.webShowToken else { return }
             self.webPageRange = range
         }
+    }
+}
+
+// MARK: - Fixed layout (iPhone and iPad)
+
+extension BookReaderSession {
+    /// Spreads pair and sit by the book's own page sides, which follow
+    /// the direction it was made in, whatever way the reader turns.
+    private var fixedRightToLeft: Bool { manifest?.pageProgression == .rightToLeft }
+
+    func fixedScreen(_ section: Int) -> [Int] {
+        guard let pages = manifest?.fixedPages, !pages.isEmpty else { return [section] }
+        return BookFixedLayout.screen(of: section, pages: pages, landscape: viewport.width > viewport.height,
+                                      rightToLeft: fixedRightToLeft)
+    }
+
+    /// Where a fixed-layout section's page goes on screen; nil for a
+    /// reflowable section.
+    func fixedPlacement(_ section: Int) -> BookFixedLayout.Placement? {
+        guard let pages = manifest?.fixedPages, pages.indices.contains(section), let page = pages[section],
+              viewport.width > 0 else { return nil }
+        let slot = BookFixedLayout.slots(of: fixedScreen(section), rightToLeft: fixedRightToLeft)[section] ?? .alone
+        return BookFixedLayout.placement(of: page, slot: slot, width: viewport.width, height: viewport.height)
+    }
+
+    /// The other page of the spread in view, when it's loaded.
+    var webPartners: [BookWebSection] {
+        webScreen(cursor.section).filter { $0 != cursor.section }.compactMap { layouts[$0] as? BookWebSection }
+    }
+
+    /// The web pages on screen: the page in view, then its spread partner.
+    var shownWebSections: [BookWebSection] {
+        guard let web = currentWebSection else { return [] }
+        return [web] + webPartners
     }
 }
 

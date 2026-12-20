@@ -229,6 +229,7 @@ final class BookTypographyTests: XCTestCase {
         // Automatic follows the book only when it reads as Japanese.
         XCTAssertEqual(BookDirection.automatic.resolved(progression: .rightToLeft, script: .japanese), .rightToLeft)
         XCTAssertEqual(BookDirection.automatic.resolved(progression: .rightToLeft, script: .latin), .leftToRight)
+        XCTAssertEqual(BookDirection.automatic.resolved(progression: .rightToLeft, script: .latin, fixedLayout: true), .rightToLeft)
         XCTAssertEqual(BookDirection.automatic.resolved(progression: nil, script: .japanese), .leftToRight)
         XCTAssertEqual(BookDirection.leftToRight.resolved(progression: .rightToLeft, script: .japanese), .leftToRight)
         XCTAssertEqual(BookDirection.rightToLeft.resolved(progression: nil, script: .latin), .rightToLeft)
