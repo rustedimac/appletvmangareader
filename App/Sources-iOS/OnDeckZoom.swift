@@ -171,6 +171,10 @@ enum OnDeckZoom {
         return above.modalPresentationStyle != .fullScreen && above.modalPresentationStyle != .overFullScreen
     }
 
+    /// Whether a closing reader can shrink into a bar now: it sits right
+    /// over the tabs and a bar has been laid out. Else the usual slide.
+    static var canCloseIntoBar: Bool { isOverTabs && lastBar != nil }
+
     /// The topmost presented screen's view (the reader's cover).
     private static func topPresentedView() -> UIView? {
         guard let root = keyWindow?.rootViewController else { return nil }
@@ -477,7 +481,7 @@ struct OnDeckCloseHost: ViewModifier {
     private func shrinkIntoBar() {
         let top = OnDeckZoom.closeFrom
         OnDeckZoom.closeFrom = nil
-        guard OnDeckZoom.isOverTabs, let bar = OnDeckZoom.lastBar,
+        guard OnDeckZoom.canCloseIntoBar, let bar = OnDeckZoom.lastBar,
               let entry = model.onDeckEntry, entry.series == series else { return dismiss() }
         var instant = Transaction()
         instant.disablesAnimations = true
