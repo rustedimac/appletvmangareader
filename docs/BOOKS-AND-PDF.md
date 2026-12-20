@@ -162,7 +162,10 @@ Suwayomi goes through the image readers; format labels don't apply.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
-    brightness on the Dark theme, off by default) and Layout (Direction, line spacing,
+    brightness on the Dark theme, off by default; and on iPhone and iPad Slide for
+    Brightness, the page reader's setting, per series with its default in
+    Default Reader Settings: up or down on the left or right quarter sets the
+    screen's brightness and never turns or closes) and Layout (Direction, line spacing,
     Character Spacing, Word Spacing, columns, Justify).
   - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
     or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
@@ -425,7 +428,13 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 - **The list** (`BookMarksPanel.swift`). The Chapters panel's bookmark
   button opens Bookmarks and Highlights above the bar: the book's
   bookmarks and highlights in reading order with their notes; a row opens
-  its place (`BookReaderSession.jump(to:)`).
+  its place (`BookReaderSession.jump(to:)`). Its share button sends the
+  book's highlights, bookmarks and notes as Markdown in reading order
+  (`BookNotesExport`), when the `bookNotesExport` gate is open, which it
+  is in every build.
+  Collection > Bookmarks lists every book's highlights too, under their
+  series after its bookmarks, filtered by the search box and the content
+  levels like bookmarks.
 - **Keeping the place.** A new text size, setting or screen size goes back
   to the first character that was on screen before the first of those
   changes (not to the same share of the section), so turning sideways and

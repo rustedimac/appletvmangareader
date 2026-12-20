@@ -1217,6 +1217,14 @@ final class AppModel {
         return bookmarks.filter { allowed.contains($0.series.ref) }
     }
 
+    /// The active profile's book highlights, newest first, filtered like
+    /// `visibleBookmarks`.
+    var visibleBookHighlights: [BookHighlight] {
+        let all = state.bookHighlights(profile: activeProfile.id)
+        let allowed = Set(visibleSeries(all.map(\.series), upTo: .strictestOpen).map(\.ref))
+        return all.filter { allowed.contains($0.series.ref) }
+    }
+
     // MARK: Parental PIN
 
     /// The one parental PIN for every profile on this Apple TV (`ParentalPIN`).

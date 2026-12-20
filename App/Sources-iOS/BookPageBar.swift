@@ -228,7 +228,7 @@ struct BookBarPanel: View {
     }
 
     private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: 6)
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { drag = max(0, $0.translation.height) }
             .onEnded { end($0.translation.height, predicted: $0.predictedEndTranslation.height) }
     }
@@ -272,7 +272,7 @@ struct BookPanelHeader<Trailing: View>: View {
         .padding(.bottom, Space.s)
         .contentShape(Rectangle())
         .fullTextMenu(title, detail)
-        .gesture(DragGesture(minimumDistance: 6)
+        .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { onDrag($0.translation.height) }
             .onEnded { onDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
     }

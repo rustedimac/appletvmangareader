@@ -132,4 +132,29 @@ final class WordListTests: XCTestCase {
         XCTAssertTrue(store.load(profile: p).isEmpty)
         XCTAssertEqual(try Data(contentsOf: file.appendingPathExtension("unreadable")), Data("not json".utf8))
     }
+
+    /// Backup round trip: each profile's entries come back; restoring merges
+    /// (the later copy wins, nothing is removed) and pages follow a server
+    /// the restore renamed.
+    func testBackupRoundTripMergesAndRenamesServers() throws {
+        let p = UUID()
+        var source = WordList()
+        source.save(nayamu(), at: seen(series("1"), page: 3, at: 10))
+        source.save(.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20)), at: seen(series("1"), page: 4, at: 20))
+        let data = MangaBackup.export(state: SyncFixtures.populated(), wordLists: [p: source])
+        let lists = MangaBackup.wordLists(in: try MangaBackup.parse(data))
+        XCTAssertEqual(lists[p]?.count, 2)
+        XCTAssertEqual(Set(lists[p] ?? []), Set(source.entries))
+
+        var local = WordList()
+        local.save(nayamu(30, meanings: ["newer here"]), at: seen(series("2"), page: 1, at: 30))
+        XCTAssertEqual(local.merge(lists[p] ?? []), 1, "only the phrase is new; the word changed later here")
+        XCTAssertEqual(local.entry(nayamu().id)?.meanings, ["newer here"])
+        XCTAssertEqual(local.merge(lists[p] ?? []), 0)
+
+        let renamed = UUID()
+        local.renameServers([server: renamed])
+        XCTAssertTrue(local.entries.flatMap(\.appearances).allSatisfy { $0.series.ref.serverID == renamed })
+        XCTAssertTrue(MangaBackup.summary(SyncApplyEffects(), savedWords: 2).contains("2 Word List entries"))
+    }
 }

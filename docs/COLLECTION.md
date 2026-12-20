@@ -50,7 +50,7 @@ Wi-Fi backup and restore carry the same records.
 | --- | --- | --- |
 | Favorites | `ProfileData.favorites` | none |
 | Lists | `ProfileData.readingLists` (MangaCore `ReadingLists`) | lists, their series and sorts (#282) |
-| Bookmarks | `ProfileData.bookmarks` | none |
+| Bookmarks | `ProfileData.bookmarks`, `ProfileData.bookHighlights` (book highlights, after the series' bookmarks; a row opens the book on its words, the menu offers Copy and Remove) | none |
 | Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
 | Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings); `AppState.seriesFacets` (genres and tags of series read) |
@@ -174,12 +174,15 @@ never saved, so guests leave no history or stats behind.
   - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
     The range picked last opens again next time, on this device only
     (UserDefaults `mangareader.statsRange`; UI tests always start on Month).
+<<<<<<< HEAD
   - Hide Titles / Show Titles (`StatsSection.hidesTitles`), a button under
     the range's tiles (beside Share on iPhone and iPad): Most Read and the
     day pages keep their rows and numbers but show no cover and "Title
     hidden" instead of the title, for a screen other people can see. Kept
     per device (UserDefaults `mangareader.statsHidesTitles`); UI tests start
     with it off.
+=======
+>>>>>>> origin/main
     Week, Month and Year are the last 7, 30 and 365 days ending today; All
     starts at the first logged day. Everything below follows the range
     (`ReadingRange`, `AppState.readingSummary`).
