@@ -477,6 +477,11 @@ struct ServerLibraryView: View {
                         CategoryGridView(server: server, category: selected, options: options, filter: filter,
                                          display: model.libraryDisplay(server, selected), seed: seed,
                                          jump: jump, indexLetters: $indexLetters, proxy: proxy)
+                            #if os(iOS)
+                            // List rows reach the margin, where the A–Z
+                            // letters sit: the trailing counts keep clear.
+                            .padding(.trailing, showsList && showsJumpBar ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                            #endif
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.
                             // Apple TV: Back from anywhere in the grid goes to
@@ -790,11 +795,6 @@ private struct CategoryGridView: View {
                         Task { await loadMore() }
                     }
                 }
-                #if os(iOS)
-                // List rows reach the margin, where the A–Z letters sit:
-                // the trailing counts keep clear of them.
-                .padding(.trailing, showsList && showsJumpBar ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
-                #endif
             }
             if let error = pager.errorMessage {
                 BrowseMessage(title: "Couldn't load more", message: error, systemImage: "exclamationmark.triangle") {
