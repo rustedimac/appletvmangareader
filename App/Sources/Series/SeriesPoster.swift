@@ -414,7 +414,9 @@ struct TopRect: Shape {
     let height: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height, rect.height)))
+        let cover = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height, rect.height))
+        // The cover's own corners, so the lifted preview isn't square.
+        return Path(roundedRect: cover, cornerRadius: Radius.cover)
     }
 }
 
