@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type TextField
+    ↪︎Find: Elements matching predicate '"wordList.playlist.nameField" IN identifiers'

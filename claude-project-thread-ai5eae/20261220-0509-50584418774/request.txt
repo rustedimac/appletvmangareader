@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testWordListPlaylist
+Commit: ab06234a773cb804f377bea7a3c935abc6a2cc6f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50584418774
+Tests passed: no (exit 65)
