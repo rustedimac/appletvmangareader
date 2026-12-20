@@ -187,7 +187,7 @@ struct StatsSection: View {
             }
         case .achievements:
             StatsAchievements(ladders: achievements)
-            hiddenStats(title: "Secret")
+            hiddenStats(title: "Secret", focusable: true)
         case .allTime:
             tileGrid(Array(tiles(model.readingStats).dropFirst(2)), prefix: "stats")
         }
@@ -303,7 +303,7 @@ struct StatsSection: View {
     /// 2026-12-15), and so does the section until the first one is.
     /// On the Achievements page they are the Secret group.
     @ViewBuilder
-    private func hiddenStats(title: String) -> some View {
+    private func hiddenStats(title: String, focusable: Bool = false) -> some View {
         let reached = featureAccess.isUnlocked(.statsHidden)
             ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates,
                                     onTV: Self.isTV).filter(\.isUnlocked) : []
@@ -313,7 +313,7 @@ struct StatsSection: View {
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                tileGrid(reached.map(tile), prefix: "stats.hidden")
+                tileGrid(reached.map(tile), prefix: "stats.hidden", focusable: focusable)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.hiddenStats")
@@ -429,13 +429,21 @@ struct StatsSection: View {
         var id: Date { day }
     }
 
-    private func tileGrid(_ tiles: [Tile], prefix: String) -> some View {
+    /// `focusable`: each tile takes focus on Apple TV (`TVFocusLift`), for
+    /// a page whose only other content can't (Achievements' Secret).
+    private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                      alignment: .leading)],
                   alignment: .leading, spacing: StatsMetrics.gap) {
             ForEach(tiles, id: \.id) { tile in
-                StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id))
-                    .accessibilityIdentifier("\(prefix).\(tile.id)")
+                Group {
+                    if focusable {
+                        TVFocusLift { StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id)) }
+                    } else {
+                        StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id))
+                    }
+                }
+                .accessibilityIdentifier("\(prefix).\(tile.id)")
             }
         }
     }

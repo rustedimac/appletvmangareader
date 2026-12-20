@@ -3,7 +3,8 @@ import MangaCore
 
 /// Collection > Stats > More Stats > Achievements: a card per ladder with
 /// where the reading log stands, a bar toward the next step and each step
-/// reached with its day. Plain: nothing takes focus on Apple TV.
+/// reached with its day. On Apple TV each card takes focus (and lifts),
+/// since a tvOS page scrolls only by moving focus.
 struct StatsAchievements: View {
     let ladders: [AchievementProgress]
 
@@ -11,7 +12,11 @@ struct StatsAchievements: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: AchievementMetrics.cardMinWidth), spacing: StatsMetrics.gap,
                                      alignment: .top)],
                   alignment: .leading, spacing: StatsMetrics.gap) {
-            ForEach(ladders) { card($0) }
+            ForEach(ladders) { ladder in
+                TVFocusLift { card(ladder) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("stats.achievement.\(ladder.id)")
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stats.achievements")
@@ -62,8 +67,6 @@ struct StatsAchievements: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)
         .cardBackground()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("stats.achievement.\(ladder.id)")
     }
 
     /// Where the ladder stands: a duration, days or a count.
@@ -83,6 +86,36 @@ struct StatsAchievements: View {
         default: return Int(step).formatted()
         }
     }
+}
+
+/// Read-only content that Apple TV's focus can reach, so the page scrolls
+/// to it: focusable there, a little larger while focused. On iPhone and
+/// iPad it is the content as is.
+struct TVFocusLift<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        #if os(tvOS)
+        Lifted(content: content)
+            .focusable() // focus-ok: read-only cards on a page that scrolls only by focus
+        #else
+        content
+        #endif
+    }
+
+    #if os(tvOS)
+    private struct Lifted: View {
+        let content: Content
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            content
+                .scaleEffect(isFocused ? 1.04 : 1)
+                .shadow(color: .black.opacity(isFocused ? 0.3 : 0), radius: 12, y: 6)
+                .animation(.easeOut(duration: 0.15), value: isFocused)
+        }
+    }
+    #endif
 }
 
 private enum AchievementMetrics {

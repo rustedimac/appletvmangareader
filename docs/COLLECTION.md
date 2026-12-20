@@ -189,7 +189,8 @@ never saved, so guests leave no history or stats behind.
     no dates, as read state keeps none). A card shows the number, a bar
     toward the next step and each step reached with the day the running
     total first reached it. Under the cards, the hidden stats reached, as
-    Secret. Plain: nothing takes focus on Apple TV.
+    Secret. On Apple TV each card and Secret tile takes focus and lifts
+    a little (`TVFocusLift`), because the page scrolls only by focus.
   - Tiles for now: Today, Streak (from the log) on Stats; Chapters Read,
     Series Read, Up to Date (from read state, so complete from the start),
     Favorites and Bookmarks on More Stats > All Time. The footnote under

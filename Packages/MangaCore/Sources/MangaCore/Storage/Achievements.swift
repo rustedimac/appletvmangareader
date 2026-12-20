@@ -73,20 +73,24 @@ public extension ReadingActivity {
             run = previous.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } == date ? run + 1 : 1
             previous = date
             longest = max(longest, run)
-            let values: [Achievement: Double] = [.timeRead: total.seconds, .chapters: Double(total.chapters),
-                                                 .pages: Double(total.pages), .streak: Double(longest)]
-            for (achievement, value) in values {
+            for (achievement, value) in Self.values(total, longest: longest) {
                 for step in achievement.steps where value >= step && reachedOn[achievement]?[step] == nil {
                     reachedOn[achievement, default: [:]][step] = date
                 }
             }
         }
-        let values: [Achievement: Double] = [.timeRead: total.seconds, .chapters: Double(total.chapters),
-                                             .pages: Double(total.pages), .streak: Double(longest),
-                                             .seriesFinished: Double(seriesFinished)]
+        var values = Self.values(total, longest: longest)
+        values[.seriesFinished] = Double(seriesFinished)
         return Achievement.allCases.map {
             AchievementProgress(achievement: $0, value: values[$0] ?? 0, reachedOn: reachedOn[$0] ?? [:])
         }
+    }
+}
+
+private extension ReadingActivity {
+    static func values(_ total: ReadingDay, longest: Int) -> [Achievement: Double] {
+        [.timeRead: total.seconds, .chapters: Double(total.chapters), .pages: Double(total.pages),
+         .streak: Double(longest)]
     }
 }
 
