@@ -52,6 +52,16 @@ enum UITestingSeed {
 
     /// UI tests open series pages oldest first unless they pass
     /// `-chaptersNewestFirst` (above).
+    /// `-uiTestingCopyLabel <text>`: the long-press menus' Copy item reads
+    /// this instead (AskSiriTriggerUITests: does iOS add Ask Siri because a
+    /// menu has an item titled "Copy"?).
+    static let copyLabel: String = {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("-uiTesting"), let i = args.firstIndex(of: "-uiTestingCopyLabel"), i + 1 < args.count
+        else { return "Copy" }
+        return args[i + 1]
+    }()
+
     static let chaptersStartOldestFirst: Bool = {
         let args = ProcessInfo.processInfo.arguments
         return args.contains("-uiTesting") && !args.contains("-chaptersNewestFirst")
