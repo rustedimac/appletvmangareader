@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: StatsSettingsUITests/testRingsBarsAndWeekDotsInLightAndDark
+Commit: 55a7db672182969bbf208094380c5caddc264eaa
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50692981039
+Tests passed: yes
