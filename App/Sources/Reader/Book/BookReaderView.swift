@@ -557,7 +557,9 @@ private struct BookReaderSurface: View {
                     BookEdgeCard(session: session, edge: edge)
                 } else if let layout = session.currentLayout as? BookSectionLayout, session.loadState == .loaded {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
-                    BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor)
+                    BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
+                                   highlights: session.shownHighlights(section: layout.section),
+                                   dark: session.settings.theme == .dark)
                         .accessibilityElement()
                         .accessibilityIdentifier("book.page")
                         .accessibilityLabel(layout.text(onPage: page))
@@ -588,6 +590,8 @@ private struct BookPageCanvas: UIViewRepresentable {
     let layout: BookSectionLayout
     let page: Int
     let background: UIColor
+    let highlights: [BookHighlight]
+    let dark: Bool
 
     func makeUIView(context: Context) -> BookPageCanvasView {
         let view = BookPageCanvasView()
@@ -598,9 +602,12 @@ private struct BookPageCanvas: UIViewRepresentable {
 
     func updateUIView(_ view: BookPageCanvasView, context: Context) {
         view.backgroundColor = background
-        if view.layout !== layout || view.page != page {
+        if view.layout !== layout || view.page != page || view.highlights != highlights || view.dark != dark {
+            layout.paint(highlights, dark: dark)
             view.layout = layout
             view.page = page
+            view.highlights = highlights
+            view.dark = dark
             view.setNeedsDisplay()
         }
     }
@@ -609,6 +616,8 @@ private struct BookPageCanvas: UIViewRepresentable {
 final class BookPageCanvasView: UIView {
     var layout: BookSectionLayout?
     var page = 0
+    var highlights: [BookHighlight] = []
+    var dark = false
 
     override func draw(_ rect: CGRect) {
         layout?.draw(page: page)
