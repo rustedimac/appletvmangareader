@@ -38,16 +38,18 @@ struct BookPageGeometry: Equatable {
         let isPhonePortrait = viewport.height > viewport.width && viewport.width < 600
         let top: CGFloat = isPhonePortrait ? 124 : 96
         let bottom: CGFloat = 100
-        let gap: CGFloat = 56
         let minColumn: CGFloat = 400
         let height = max(200, viewport.height - top - bottom)
         let usable = max(200, viewport.width - horizontal * 2)
-        let width2 = floor((usable - gap) / 2)
+        // Two columns: the gap between them is the two side margins, so
+        // column plus gap is exactly half the screen and the web page's
+        // column strip tiles screen by screen (no next column peeking in).
+        let gap = horizontal
+        let width2 = (viewport.width - gap * 2) / 2
         if columns >= 2, width2 >= minColumn {
-            let left = floor((viewport.width - (width2 * 2 + gap)) / 2)
             return BookPageGeometry(columnSize: CGSize(width: width2, height: height),
-                                    origins: [CGPoint(x: left, y: top),
-                                              CGPoint(x: left + width2 + gap, y: top)])
+                                    origins: [CGPoint(x: gap / 2, y: top),
+                                              CGPoint(x: gap / 2 + width2 + gap, y: top)])
         }
         // About 75 characters a line at the default size.
         let width = min(usable, 600)
