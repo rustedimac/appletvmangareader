@@ -288,9 +288,10 @@ final class OnDeckUITests: XCTestCase {
         XCTAssertEqual(app.buttons["onDeck.readAloud.play"].label, "Pause")
     }
 
-    func testNoReadAloudControlsWithoutReadAloud() {
-        launch(["-demoOnDeck", "epub"])
+    /// Read Aloud is always installed on iOS, but reads only EPUBs: manga on deck has no controls.
+    func testMangaHasNoReadAloudControls() {
+        launch(["-demoOnDeck"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
-        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].exists, "Controls show without a Read Aloud player")
+        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].exists, "Read Aloud controls on a manga")
     }
 }
