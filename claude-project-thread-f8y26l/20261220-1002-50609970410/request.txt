@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SeriesLookUITests/testWriterAndArtistLine SeriesPageControlsUITests/testDescriptionOpensUnderItsArrow SeriesPageControlsUITests/testSidewaysDescriptionAndSortArrow
+Commit: e301b2149d66509d34365d544bfc1c3dbb810c3d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50609970410
+Tests passed: yes
