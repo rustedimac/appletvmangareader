@@ -30,6 +30,9 @@ struct SeriesDetailView: View {
     static func plainText(_ s: String) -> String {
         s.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            // Markdown bold ("**Alternative titles:**" from MangaDex) as
+            // plain words; "- " list lines read fine as they are.
+            .replacingOccurrences(of: "\\*\\*(.+?)\\*\\*", with: "$1", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
@@ -594,10 +597,13 @@ private struct SeriesDetailContent: View {
             // can't draw), as the Look mockup's series page. title2, not
             // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
             // larger size cut "Ember Chronicles 1" to one line.
+            // Every header line wraps in full, never "…" (John,
+            // 2026-12-20); fixed vertically so a tight proposal can't cut
+            // it either (it cut "1 of 27 read" on some series).
             Text(summary.title)
                 .font(AppFont.title(.title2, for: summary.title))
-                .lineLimit(2) // full-text: long-press menu; tap opens choices headed with the whole title
                 .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(SpatialTapGesture().onEnded { titleTap = $0.location })
@@ -613,7 +619,8 @@ private struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
-        .fullTextMenu(summary.title)
+        // No long-press menu: the title is never cut now, and a menu here
+        // lifted the whole header, so the description couldn't be selected.
         if let line = metaText {
             // The author names are links (`handleLookup`). A link inside
             // Text has no frame of its own, so the choices hang off a
@@ -621,6 +628,7 @@ private struct SeriesDetailContent: View {
             // the line when VoiceOver opens the link).
             Text(line)
                 .foregroundStyle(metaStyle)
+                .fixedSize(horizontal: false, vertical: true)
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
                 .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
                 .overlay(alignment: .topLeading) {
@@ -634,7 +642,7 @@ private struct SeriesDetailContent: View {
         Button { searchInApp(summary.title) } label: {
             Text(summary.title)
                 .font(AppFont.title(.title, for: summary.title))
-                .fullTextOnFocus(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(LookupTextStyle())
         .focused($focus, equals: .title)
@@ -656,7 +664,7 @@ private struct SeriesDetailContent: View {
             } label: {
                 Label(MetaLine.wrapping(location), panelImage: server.kind.symbolName)
                     .multilineTextAlignment(.leading)
-                    .fullTextWraps(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             #if os(iOS)
             // In the tint, like the author links on the line above.
@@ -669,7 +677,6 @@ private struct SeriesDetailContent: View {
             .accessibilityLabel(location)
             .accessibilityHint("Opens this library")
             .accessibilityIdentifier("series.location")
-            .fullTextMenu(location)
         }
     }
 
@@ -702,6 +709,7 @@ private struct SeriesDetailContent: View {
     @ViewBuilder
     private var synopsisBlock: some View {
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
+            // Callout, as ExpandableText's default `uiFont` (its text view).
             ExpandableText(text: synopsis, collapsedLines: SeriesPageMetrics.synopsisLines, identifier: "series.synopsis")
                 .font(AppFont.ui(.callout))
                 // On a phone it ends where the button row ends; wider
@@ -711,16 +719,21 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// Authors, then `metaDetails`, with each author name a link to search
-    /// for them.
+    /// "Writer A · Artist B" (or the authors with no role), then
+    /// `metaDetails`, with each name a link to search for them. A role
+    /// stays on the line of its first name.
     private var metaText: AttributedString? {
         guard let detail else { return nil }
         var out = AttributedString()
-        for (index, name) in detail.authors.enumerated() {
-            if index > 0 { out += AttributedString(", ") }
-            var run = AttributedString(name)
-            run.link = Self.lookupURL(name)
-            out += run
+        for credit in detail.credits {
+            if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
+            if let role = credit.role { out += AttributedString(MetaLine.whole(role) + MetaLine.noBreakSpace) }
+            for (index, name) in credit.names.enumerated() {
+                if index > 0 { out += AttributedString(", ") }
+                var run = AttributedString(name)
+                run.link = Self.lookupURL(name)
+                out += run
+            }
         }
         for part in metaDetails(detail) {
             if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
@@ -800,26 +813,31 @@ private struct SeriesDetailContent: View {
     /// platter (`Space.xs` past it) stays clear of the dot after it.
     @ViewBuilder
     private func metaLine(_ detail: SeriesDetail) -> some View {
-        let authors = detail.authors.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let credits = detail.credits
         let parts = metaDetails(detail)
-        if !authors.isEmpty || !parts.isEmpty {
+        if !credits.isEmpty || !parts.isEmpty {
             FlowLayout(spacing: 0, lineSpacing: 0) {
-                ForEach(Array(authors.enumerated()), id: \.element) { index, name in
-                    // The comma rides inside the name's button, so the
-                    // platter never covers it half-way.
-                    Button { searchInApp(name) } label: {
-                        Text(index < authors.count - 1 ? name + ", " : name).fullTextOnFocus(1)
+                ForEach(Array(credits.enumerated()), id: \.offset) { group, credit in
+                    if group > 0 { metaDot.padding(.leading, Space.xxs) }
+                    // "Writer", "Artist": plain text before the names.
+                    if let role = credit.role { metaText(role).padding(.trailing, Space.xs) }
+                    ForEach(Array(credit.names.enumerated()), id: \.offset) { index, name in
+                        // The comma rides inside the name's button, so the
+                        // platter never covers it half-way.
+                        Button { searchInApp(name) } label: {
+                            Text(index < credit.names.count - 1 ? name + ", " : name)
+                        }
+                        .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
+                        .focused($focus, equals: .author("\(group) \(name)"))
+                        .accessibilityLabel(credit.role.map { "\($0) \(name)" } ?? name)
+                        .accessibilityHint("Shows this author's series")
+                        .accessibilityIdentifier("series.author.\(name)")
                     }
-                    .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
-                    .focused($focus, equals: .author(name))
-                    .accessibilityLabel(name)
-                    .accessibilityHint("Shows this author's series")
-                    .accessibilityIdentifier("series.author.\(name)")
                 }
                 if !parts.isEmpty {
                     HStack(spacing: 0) {
                         ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                            if index > 0 || !authors.isEmpty {
+                            if index > 0 || !credits.isEmpty {
                                 // `Space.xxs` more after a name, so its
                                 // focus platter doesn't touch the dot.
                                 metaDot.padding(.leading, index == 0 ? Space.xxs : 0)
