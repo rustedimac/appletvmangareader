@@ -18,9 +18,6 @@ struct BookmarksSection: View {
     @State private var errorMessage: String?
     @State private var query = ""
     @State private var noteTarget: BookmarkNoteTarget?
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
 
     var body: some View {
         Group {
@@ -65,18 +62,11 @@ struct BookmarksSection: View {
     }
 
     private func section(_ group: BookmarkGroup) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 16) {
-                Text(group.series.title).font(AppFont.ui(.headline))
-                if model.servers.count > 1, let server = model.state.server(group.series.ref.serverID) {
-                    Text(server.name).font(AppFont.ui(.callout)).foregroundStyle(.secondary)
-                }
-            }
-            #if os(iOS)
-            .padding(.horizontal, RowCardMetrics.inset)
-            #endif
-            .accessibilityIdentifier("bookmarks.series.\(group.series.ref.seriesID)")
-            RowCard(tvSpacing: 12, separatorLeading: BookmarkRowMetrics.iconWidth + BookmarkRowMetrics.spacing) {
+        VStack(alignment: .leading, spacing: platformValue(tv: 12, touch: Space.s)) {
+            heading(group)
+                .accessibilityIdentifier("bookmarks.series.\(group.series.ref.seriesID)")
+            RowCard(tvSpacing: 12, separatorLeading: platformValue(tv: BookmarkRowMetrics.iconWidth + BookmarkRowMetrics.spacing,
+                                                                   touch: 0)) {
                 ForEach(group.bookmarks) { bookmark in
                     row(bookmark)
                 }
@@ -88,20 +78,38 @@ struct BookmarksSection: View {
         .tvFocusSection()
     }
 
+    /// The series over its bookmarks. iPhone and iPad (the Look): a small
+    /// cover, the title, and the server under it when there are several.
+    @ViewBuilder
+    private func heading(_ group: BookmarkGroup) -> some View {
+        let server = model.servers.count > 1 ? model.state.server(group.series.ref.serverID)?.name : nil
+        #if os(tvOS)
+        HStack(spacing: 16) {
+            Text(group.series.title).font(AppFont.ui(.headline))
+            if let server { Text(server).font(AppFont.ui(.callout)).foregroundStyle(.secondary) }
+        }
+        #else
+        HStack(spacing: Space.s) {
+            PosterImage(url: group.series.coverURL, server: model.client(for: group.series.ref),
+                        blurred: model.isBlurred(group.series))
+                .frame(width: BookmarkRowMetrics.coverWidth, height: BookmarkRowMetrics.coverWidth * 1.5)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(group.series.title).font(AppFont.ui(.headline)).lineLimit(1) // full-text: series page
+                if let server { Text(server).font(AppFont.ui(.footnote)).foregroundStyle(.secondary) }
+            }
+        }
+        .padding(.horizontal, Space.xxs)
+        .accessibilityElement(children: .combine)
+        #endif
+    }
+
     private func row(_ bookmark: Bookmark) -> some View {
         HStack(spacing: platformValue(tv: Space.m, touch: Space.s)) {
             openButton(bookmark)
             if BookmarkNotes.canEdit { noteButton(bookmark) }
         }
-    }
-
-    /// iPhone (compact width): page and date under the chapter.
-    private var stacksDetails: Bool {
-        #if os(iOS)
-        sizeClass == .compact
-        #else
-        false
-        #endif
     }
 
     /// Adds or edits the note; filled when there is one.
@@ -123,35 +131,11 @@ struct BookmarksSection: View {
         Button {
             Task { await open(bookmark) }
         } label: {
-            HStack(spacing: BookmarkRowMetrics.spacing) {
-                Image(panelName: "bookmark.fill").foregroundStyle(.red)
-                    // Leading, so the icon starts on the series heading's line.
-                    .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).fullTextOnFocus(1)
-                    // On a phone the page and date go under the chapter,
-                    // so the chapter and note keep the row's width.
-                    if stacksDetails {
-                        Text("\(bookmark.pageLabel) · \(bookmark.createdAt.formatted(.dateTime.year().month(.abbreviated).day()))")
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1) // full-text: fixed label
-                    }
-                    BookmarkNoteLine(note: bookmark.note)
-                }
-                .layoutPriority(1)
-                Spacer(minLength: BookmarkRowMetrics.spacing)
-                if opening == bookmark.id { ProgressView() }
-                if !stacksDetails {
-                    Text(bookmark.pageLabel).font(AppFont.ui(.callout)).foregroundStyle(.secondary).fixedSize()
-                    Text(bookmark.createdAt, format: .dateTime.year().month(.abbreviated).day())
-                        .font(AppFont.ui(.callout))
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, stacksDetails || !bookmark.note.isEmpty ? platformValue(tv: 0, touch: Space.xs) : 0)
+            #if os(tvOS)
+            tvLabel(bookmark)
+            #else
+            touchLabel(bookmark)
+            #endif
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")
@@ -168,6 +152,46 @@ struct BookmarksSection: View {
             Button("Remove Bookmark", role: .destructive) { model.removeBookmark(bookmark, undoable: true) }
         }
     }
+
+    /// iPhone and iPad (the Look): "Ch. 2 · Page 8", the note under it.
+    private func touchLabel(_ bookmark: Bookmark) -> some View {
+        HStack(spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text("\(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle) · \(bookmark.pageLabel)")
+                    .fullTextOnFocus(1)
+                BookmarkNoteLine(note: bookmark.note)
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            if opening == bookmark.id { ProgressView() }
+        }
+        .frame(maxWidth: .infinity, minHeight: Size.minTarget)
+        .padding(.vertical, bookmark.note.isEmpty ? 0 : Space.xs)
+    }
+
+    #if os(tvOS)
+    /// Apple TV: the red bookmark, the chapter and note, then page and date.
+    private func tvLabel(_ bookmark: Bookmark) -> some View {
+        HStack(spacing: BookmarkRowMetrics.spacing) {
+            Image(panelName: "bookmark.fill").foregroundStyle(.red)
+                // Leading, so the icon starts on the series heading's line.
+                .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).fullTextOnFocus(1)
+                BookmarkNoteLine(note: bookmark.note)
+            }
+            .layoutPriority(1)
+            Spacer(minLength: BookmarkRowMetrics.spacing)
+            if opening == bookmark.id { ProgressView() }
+            Text(bookmark.pageLabel).font(AppFont.ui(.callout)).foregroundStyle(.secondary).fixedSize()
+            Text(bookmark.createdAt, format: .dateTime.year().month(.abbreviated).day())
+                .font(AppFont.ui(.callout))
+                .foregroundStyle(.secondary)
+                .fixedSize()
+        }
+        .frame(maxWidth: .infinity)
+    }
+    #endif
 
     /// A highlight: its colour, the words, then the chapter and its note.
     /// The note is edited in the book, where the words are.
@@ -283,4 +307,6 @@ extension BookHighlightColor {
 enum BookmarkRowMetrics {
     static let iconWidth: CGFloat = platformValue(tv: 40, touch: 24)
     static let spacing: CGFloat = platformValue(tv: Space.m, touch: Space.m)
+    /// The series heading's cover (iPhone and iPad).
+    static let coverWidth: CGFloat = 30
 }
