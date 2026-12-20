@@ -9,6 +9,8 @@ public struct WordList: Codable, Hashable, Sendable {
     /// Tag renames, old name → new (`WordListOrganize.swift`): an automatic
     /// tag renamed shows its new name on every entry.
     public var renamedTags: [String: String]?
+    /// Hand-made playlists (`WordPlaylists.swift`), in the order made.
+    public var playlists: [WordPlaylist]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)

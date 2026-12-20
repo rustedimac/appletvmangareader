@@ -805,6 +805,51 @@ final class LookupUITests: XCTestCase {
         app.buttons["Remove"].firstMatch.tap()
     }
 
+    /// A playlist from the chip row, a word added from its ⋯ menu, and the
+    /// open playlist showing it without Sort.
+    func testWordListPlaylist() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let newPlaylist = app.buttons["wordList.playlist.new"]
+        XCTAssertTrue(newPlaylist.waitForExistence(slow: 15), "No New Playlist:\n\(app.debugDescription)")
+        newPlaylist.tap()
+        // An alert's field doesn't keep its identifier.
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No name field:\n\(app.debugDescription)")
+        field.typeText("Study")
+        app.buttons["Create"].tap()
+        let chip = app.buttons["wordList.playlist.Study"]
+        XCTAssertTrue(chip.waitForExistence(slow: 5), "No Study chip:\n\(app.debugDescription)")
+        XCTAssertTrue(element("wordList.noMatch").waitForExistence(slow: 5), "The new playlist isn't open and empty")
+        XCTAssertFalse(app.buttons["wordList.sort"].exists, "Sort shows in a playlist")
+        chip.tap()
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No row menu:\n\(app.debugDescription)")
+        menu.tap()
+        app.buttons["Add to Playlist"].firstMatch.tap()
+        app.buttons["Study"].firstMatch.tap()
+        chip.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+            .waitForExistence(slow: 5), "The word isn't in the playlist:\n\(app.debugDescription)")
+        attachScreenshot("word-list-playlist")
+        // Leaves the kept list empty for the next run.
+        chip.press(forDuration: 1)
+        app.buttons["Delete Playlist"].firstMatch.tap()
+        XCTAssertFalse(chip.waitForExistence(timeout: 3), "The playlist wasn't deleted")
+        menu.tap()
+        app.buttons["Remove"].firstMatch.tap()
+    }
+
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
     /// plain text). The demo's second page prints 学長 with the furigana
     /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a

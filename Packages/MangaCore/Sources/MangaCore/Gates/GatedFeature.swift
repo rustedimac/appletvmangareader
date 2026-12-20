@@ -38,6 +38,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     case studyOrganize
     /// Word List, Send to Anki: one entry to AnkiMobile as a note.
     case studyAnki
+    /// Word List playlists: making, changing and opening them. Saved
+    /// playlists stay in the file either way.
+    case studyPlaylists
     /// Collection > Stats, Year in Review: one calendar year's numbers and
     /// most read series, offered in December and January.
     case statsYearInReview
