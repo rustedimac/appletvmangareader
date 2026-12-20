@@ -175,7 +175,10 @@ extension WordList {
             renamedTags = names.isEmpty ? nil : names
         } else {
             for i in entries.indices {
-                if let at = entries[i].tags?.firstIndex(of: tag.key) { entries[i].tags?[at] = name }
+                guard var own = entries[i].tags, let at = own.firstIndex(of: tag.key) else { continue }
+                own.remove(at: at)
+                if !own.contains(name) { own.insert(name, at: at) }
+                entries[i].tags = own
             }
         }
     }

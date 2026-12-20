@@ -88,10 +88,15 @@ public struct WordList: Codable, Hashable, Sendable {
         var changed = 0
         for new in incoming {
             if let index = entries.firstIndex(where: { $0.id == new.id }) {
-                if new.updatedAt == entries[index].updatedAt, entries[index].note == nil, new.note != nil {
-                    // A note doesn't change the date: same save, note written on the other side.
-                    entries[index].note = new.note
-                    changed += 1
+                if new.updatedAt == entries[index].updatedAt {
+                    // Notes, status and tags don't change the date: same save,
+                    // filled in on the other side.
+                    var e = entries[index]
+                    e.note = e.note ?? new.note
+                    e.status = e.status ?? new.status
+                    e.tags = e.tags ?? new.tags
+                    e.removedTags = e.removedTags ?? new.removedTags
+                    if e != entries[index] { entries[index] = e; changed += 1 }
                     continue
                 }
                 guard new.updatedAt > entries[index].updatedAt else { continue }

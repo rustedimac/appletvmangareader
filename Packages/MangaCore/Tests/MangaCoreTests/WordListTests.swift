@@ -155,6 +155,11 @@ final class WordListTests: XCTestCase {
         noted.note = "from the other device"
         XCTAssertEqual(local.merge([noted]), 1, "a note from the same save comes across")
         XCTAssertEqual(local.entry(nayamu().id)?.note, "from the other device")
+        noted.status = .known
+        noted.tags = ["Review"]
+        XCTAssertEqual(local.merge([noted]), 1, "status and tags from the same save come across")
+        XCTAssertEqual(local.entry(nayamu().id)?.status, .known)
+        XCTAssertEqual(local.entry(nayamu().id)?.tags, ["Review"])
 
         let renamed = UUID()
         local.renameServers([server: renamed])

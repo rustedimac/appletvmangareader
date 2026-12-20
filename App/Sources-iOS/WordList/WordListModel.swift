@@ -18,7 +18,9 @@ final class WordListModel {
     /// Recently Looked Up: words shown on a page's Look Up card, saved or
     /// not, each with how often (`timesSeen`), newest first, at most
     /// `WordList.recentLimit`.
-    private(set) var recent = WordList()
+    private(set) var recent = WordList() { didSet { lookupTable = Self.counts(recent) } }
+    /// `recent`'s counts by entry id, built once per change for sorts and tags.
+    @ObservationIgnored private var lookupTable: [String: WordLookups] = [:]
 
     @ObservationIgnored private var owner: Owner?
     @ObservationIgnored private var store: (any WordListStoring)?
@@ -98,8 +100,11 @@ final class WordListModel {
     }
 
     /// How often Recently Looked Up says a word was looked up.
-    func lookups(_ entry: WordListEntry) -> WordLookups {
-        recent.entry(entry.id).map { WordLookups(count: $0.timesSeen, last: $0.updatedAt) } ?? WordLookups()
+    func lookups(_ entry: WordListEntry) -> WordLookups { lookupTable[entry.id] ?? WordLookups() }
+
+    private static func counts(_ recent: WordList) -> [String: WordLookups] {
+        Dictionary(recent.entries.map { ($0.id, WordLookups(count: $0.timesSeen, last: $0.updatedAt)) },
+                   uniquingKeysWith: { a, _ in a })
     }
 
     /// Undo for Remove.
