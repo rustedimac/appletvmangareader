@@ -20,8 +20,6 @@ struct ExpandableText: View {
     @State private var collapsedHeight: CGFloat = 0
     #if os(tvOS)
     @FocusState private var isFocused: Bool
-    #else
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
     private var truncates: Bool { fullHeight > collapsedHeight + 1 }
@@ -81,7 +79,8 @@ struct ExpandableText: View {
 
     #if !os(tvOS)
     /// iPhone and iPad (John, 2026-12-14): collapsed, the last line shows
-    /// only its top half, fading out, and a down arrow in the tint sits
+    /// only its top half, fading to nothing (no hard edge, John 2026-12-20),
+    /// and a down arrow in the tint sits
     /// centered where its lower half would be, so the block keeps the
     /// collapsed lines' height. Opened, the rest shows in place and the
     /// arrow turns up, in the same half-line band under the last line. The
@@ -148,7 +147,10 @@ struct ExpandableText: View {
         // 2026-12-08).
         DispatchQueue.main.async { isFocused = true }
         #else
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { expanded.toggle() }
+        // At once, like Apple TV: animated, the List under it re-anchored
+        // every frame and the page shook (John, 2026-12-20). Nothing
+        // scrolls; the rest just appears below.
+        expanded.toggle()
         #endif
     }
 
@@ -165,12 +167,11 @@ struct ExpandableText: View {
                                    .init(color: .black.opacity(0.15), location: 1)],
                            startPoint: .top, endPoint: .bottom)
             #else
-            // In points, not fractions, so it stays put while the height
-            // animates on closing.
+            // In points, from the measured lines.
             VStack(spacing: 0) {
                 Rectangle()
                     .frame(height: max(0, collapsedHeight - lineHeight))
-                LinearGradient(colors: [.black, .black.opacity(0.15)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
                     .frame(height: lineHeight / 2)
                 Color.clear
             }

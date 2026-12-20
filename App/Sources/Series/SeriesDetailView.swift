@@ -30,6 +30,9 @@ struct SeriesDetailView: View {
     static func plainText(_ s: String) -> String {
         s.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            // Markdown bold ("**Alternative titles:**" from MangaDex) as
+            // plain words; "- " list lines read fine as they are.
+            .replacingOccurrences(of: "\\*\\*(.+?)\\*\\*", with: "$1", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
