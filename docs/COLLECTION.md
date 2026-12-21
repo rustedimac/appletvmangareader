@@ -341,8 +341,9 @@ never saved, so guests leave no history or stats behind.
     the range's time by format (with more than one read), paged or
     vertical (manga and comics, when both were read: a sitting that
     scrolled the vertical reader, `ReadingSession.metres`, counts as
-    Vertical whole, the rest as Paged; reading from before builds kept
-    metres counts as Paged),
+    Vertical whole, the rest as Paged; it starts from 2026-12-20,
+    `ReadingSession.metresSince`, the first day sittings kept metres, and
+    earlier reading is in neither bar),
     by server (with more than one) and by author (five at most; a series
     counts in full for each of its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or

@@ -89,13 +89,16 @@ public extension AppState {
             }
         }
         // Paged or vertical is known per sitting, not per series: a sitting
-        // that scrolled the vertical reader was vertical.
+        // that scrolled the vertical reader was vertical. Sittings from
+        // before metres were kept would all read as Paged, so they're left
+        // out of both bars. shortcut: a vertical sitting that never
+        // scrolled (one screen read) has no metres and counts as Paged.
         var modes: [String: Double] = [:]
         if let activity = profileData[profile.uuidString]?.activity {
             let names = nameableSeries(profile: profile, gates: gates)
             let firstKey = first.map { ReadingActivity.dayKey(for: $0, calendar: calendar) }
             let lastKey = last.map { ReadingActivity.dayKey(for: $0, calendar: calendar) }
-            for (day, devices) in activity.sessions {
+            for (day, devices) in activity.sessions where day >= ReadingSession.metresSince {
                 if let firstKey, day < firstKey { continue }
                 if let lastKey, day > lastKey { continue }
                 for sitting in devices.values.joined() where sitting.seconds > 0 {
