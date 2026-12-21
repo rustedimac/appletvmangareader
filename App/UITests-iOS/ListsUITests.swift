@@ -226,7 +226,7 @@ final class ListsUITests: XCTestCase {
         let alert = app.alerts["Also Add to Favorites?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "No offer after adding:\n\(app.debugDescription)")
         shot("list-favorite-offer-\(appearance)")
-        alert.buttons["Add to Favorites"].tap()
+        alert.buttons["Add to Favorites"].firstMatch.tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
         app.buttons["poster.5"].press(forDuration: 1.0)
         XCTAssertTrue(app.buttons["Unfavorite"].firstMatch.waitForExistence(timeout: 5), "Series 5 wasn't favorited")
@@ -240,7 +240,7 @@ final class ListsUITests: XCTestCase {
         XCTAssertFalse(alert.waitForExistence(timeout: 2), "Removing asked")
         addToList("poster.5", "Try Next")
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "No offer for a series that isn't a favorite")
-        alert.buttons["Don't Ask Again"].tap()
+        alert.buttons["Don't Ask Again"].firstMatch.tap()
         addToList("poster.5", "Try Next")
         addToList("poster.5", "Try Next")
         XCTAssertFalse(alert.waitForExistence(timeout: 3), "Asked after Don't Ask Again")

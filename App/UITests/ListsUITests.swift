@@ -63,7 +63,7 @@ final class ListsUITests: XCTestCase {
             shot.name = "list-favorite-offer-\(appearance)"
             shot.lifetime = .keepAlways
             add(shot)
-            select(alert.buttons["Add to Favorites"])
+            select(alert.buttons["Add to Favorites"].firstMatch)
             XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
             remote.press(.select, forDuration: 1.5)
             XCTAssertTrue(menuItem("poster.menu.favorite", "Unfavorite").waitForExistence(timeout: 5))
