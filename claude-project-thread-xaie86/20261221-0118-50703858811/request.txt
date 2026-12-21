@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ReaderPictureScrubberUITests/testPicturePreviewAndPresets
+Commit: 495f2001272fd57de6683af50241d489ad3c09cb
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50703858811
+Tests passed: yes
