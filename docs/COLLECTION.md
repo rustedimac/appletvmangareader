@@ -3,9 +3,10 @@
 The Collection tab holds everything that belongs to the reader rather than to
 a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
 iPhone and iPad (not for guests, docs/DOWNLOADS.md) or **Stats** on Apple TV, as sections
-across the top of one screen (`SectionTabBar`, the reader menu's tabs). On
-iPhone and iPad Stats is a page of its own, from the Stats button in the
-bar (John, 2026-12-20). It
+of one screen: tabs across the top on Apple TV (`SectionTabBar`, the reader
+menu's tabs), segments in the bar on iPad, the bar's section button on
+iPhone. On iPhone and iPad Stats is a page of its own (John, 2026-12-20),
+from the section menu on iPhone and the Stats button in the bar on iPad. It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
 
@@ -17,27 +18,34 @@ Settings > History and Stats > Clear History & Stats.
 
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
-- Section tabs (`SectionTabBar`) at the top of the content (on an iPhone too
-  narrow for all the pills they scroll sideways from edge
-  to edge with the open one kept in view; the segmented control that used
-  to stand in cut "Bookmarks" short at five), their track on
-  the screen margin line that the posters and row cards below start on.
-  Favorites sorts from an icon in the bar on iPhone and iPad (left of Stats, only on Favorites) and from a row under the pills on Apple TV (Sort menu, order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
+- Apple TV: section tabs (`SectionTabBar`) at the top of the content, their
+  track on the screen margin line that the posters and row cards below start on.
+- iPhone and compact iPad windows (John, 2026-12-21: the row of pills ran off
+  the screen): a section button at the trailing end of the bar
+  (`CollectionSectionMenu`), the open section's icon and name with an arrow
+  down. It opens the system menu: every section with its icon and a check on
+  the open one, then Stats after a line (not with Show Stats off). Windows
+  under 400 pt wide leave the icon out of the button, so the title and
+  Favorites' Sort fit beside it. Under the bar a row of dots
+  (`CollectionPageDots`), one per section, marks the open one.
+- Favorites sorts from an icon in the bar on iPhone and iPad (left of the section button or Stats, only on Favorites) and from a row under the pills on Apple TV (Sort menu, order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - iPhone and iPad: the sections are pages side by side. A swipe left or
   right on the content follows the finger to the next or previous section,
-  and the open tab switches as the page passes halfway; a tapped tab turns
-  the pages too. On iPhone the tabs stay put above the pages (they used to
-  scroll away with the content); each page scrolls on its own, on its own
+  and the open section switches as the page passes halfway; picking a section
+  turns the pages too. On iPhone the names in the section button and the dots
+  slide with the finger (`CollectionPagerPosition`, the pager's offset; with
+  Reduce Motion the name just changes at halfway); each page scrolls on its own, on its own
   background. No row or poster in a section reacts to a sideways drag, so
   the swipe takes nothing away, except on Downloads: its rows swipe to
-  delete, so that page doesn't swipe and the tabs leave it. A rotation (or
+  delete, so that page doesn't swipe and the section button (iPad: the
+  segments) leaves it. A rotation (or
   a launch in landscape) keeps the open section's page in view. Apple TV
   keeps one page and the tabs.
 - Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
   Favorites from any section.
-- iPhone and iPad: the bar's one button is Stats (Panel stats glyph),
-  which pushes the Stats page (`StatsPageView` with no `StatsPage`;
+- iPad: the bar's button is Stats (Panel stats glyph); it and the iPhone
+  menu's Stats push the Stats page (`StatsPageView` with no `StatsPage`;
   hidden with Show Stats off). On Word List, Look Up a Photo is a floating
   56 pt violet button at the bottom trailing corner (`CameraButtonMetrics`):
   16 pt from the screen edge and 16 pt above the tab bar (or the On Deck
@@ -270,7 +278,7 @@ never saved, so guests leave no history or stats behind.
   - Show Stats and Pause Stats (`StatsPreferences`, Settings > History
     and Stats, saved per profile in `ProfileData.stats`, on the device they
     were set on): with Show Stats off, Collection has no Stats section
-    (iPhone and iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
+    (iPhone: no Stats in the section menu; iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
     reading is still logged. While Pause Stats is on,
     `AppState.recordReading` adds nothing to the reading log (no time,
     pages, sittings or chapters per day), so those days count as not read

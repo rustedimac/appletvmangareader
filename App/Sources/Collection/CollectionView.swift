@@ -45,14 +45,26 @@ enum CollectionSection: String, CaseIterable, Identifiable {
         case .stats: "Stats"
         }
     }
+
+    /// The icon in the iPhone's section button and menu.
+    var symbolName: String {
+        switch self {
+        case .favorites: "heart"
+        case .lists: "list.bullet"
+        case .bookmarks: "bookmark"
+        case .wordList: "panel.save-word"
+        case .history: "clock"
+        case .downloads: "arrow.down.to.line"
+        case .stats: "chart.line.uptrend.xyaxis"
+        }
+    }
 }
 
 /// The Collection tab: Favorites, Lists, Bookmarks, Word List, History and
 /// Downloads (Stats instead of the last two on Apple TV) as sections under
-/// one title,
-/// switched with the section tabs (`SectionTabBar`, as in the reader menu).
-/// The section bar sits at the content's leading edge, on the same line as
-/// the posters and rows below it.
+/// one title, switched with the section tabs (`SectionTabBar`, as in the
+/// reader menu) on Apple TV, the segments in the bar on iPad and the bar's
+/// section button on iPhone (`CollectionSectionMenu`).
 ///
 /// The open section is remembered per profile on this device
 /// (`AppModel.collectionSection`).
@@ -74,6 +86,11 @@ struct CollectionView: View {
     /// and a swipe picks the section only while the finger (or the fling
     /// after it) moves the pages.
     @State private var pagerPhase: ScrollPhase = .idle
+    /// The pager's scroll offset in pages, for the section button and dots.
+    @State private var pagerPosition = CollectionPagerPosition()
+    /// The window fits the title, Sort and the section button's icon side by
+    /// side (not on an iPhone SE or mini).
+    @State private var fitsSectionIcon = true
     /// The page nearest the pager's middle, from its scroll offset.
     @State private var pagerIndex = 0
     /// The window's side safe areas (an iPhone in landscape), measured
@@ -86,17 +103,28 @@ struct CollectionView: View {
             pages
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       actionCount: (sortsFavorites ? 1 : 0) + (showsStats ? 1 : 0)) {
+                       actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
                 if sortsFavorites { FavoritesSortControl() }
                 // Stats, on a page of its own (John, 2026-12-20). Show
-                // Stats off hides it.
-                if showsStats {
+                // Stats off hides it. iPhone has it in the section menu.
+                if showsStats, sectionsInBar {
                     Button { path.append(StatsPageRoute(page: nil)) } label: {
                         Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
                     }
                     // The same color alone as beside the Sort icon.
                     .tint(.primary)
                     .accessibilityIdentifier("collection.stats")
+                }
+            }
+            .toolbar {
+                if !sectionsInBar {
+                    // Its own glass, apart from Sort's.
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
+                                              showsIcon: fitsSectionIcon,
+                                              openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
+                    }
                 }
             }
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
@@ -153,7 +181,7 @@ struct CollectionView: View {
     private var pages: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 0) {
-                sectionPicker
+                tabs
                     // The whole width is one focus area, so Down from the
                     // tab bar and Up from the sort row (which reaches far
                     // past the pills) land on the pills.
@@ -173,21 +201,15 @@ struct CollectionView: View {
     #else
     /// iPhone and iPad: the sections side by side as pages, so a swipe left
     /// or right on the content follows the finger to the next section
-    /// (John, 2026-12-15). The tabs stay above the pages and switch to the
-    /// page under the finger as it passes halfway. Each page scrolls on its
+    /// (John, 2026-12-15). The bar's section button (iPad: its segments)
+    /// switches to the page under the finger as it passes halfway. Each page scrolls on its
     /// own, in the reading column, on its own background. Nothing in a
     /// section but Downloads (whose page doesn't swipe) reacts to a
     /// sideways drag, so the swipe takes nothing away.
     private var pages: some View {
         VStack(spacing: 0) {
             if !sectionsInBar {
-                sectionPicker
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Space.s)
-                    .iPadReadingScrollColumn()
-                    // The pills aren't a page: the room for the On Deck bar
-                    // under them pushed the pages down by its height.
-                    .outsideTabMenu()
+                CollectionPageDots(count: sections.count, position: pagerPosition)
             }
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
@@ -209,7 +231,7 @@ struct CollectionView: View {
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $page)
                 // Downloads' rows swipe left to delete, which the pager would
-                // take; the section tabs still leave it.
+                // take; the section button still leaves it.
                 .scrollDisabled(page == .downloads)
                 .scrollIndicators(.hidden)
                 .accessibilityIdentifier("collection.pages")
@@ -221,6 +243,11 @@ struct CollectionView: View {
                     let settled = sections[pagerIndex]
                     if page != settled { page = settled }
                     if section != settled { section = settled }
+                }
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    (geometry.contentOffset.x + geometry.contentInsets.leading) / max(geometry.containerSize.width, 1)
+                } action: { _, pages in
+                    pagerPosition.value = pages
                 }
                 .onScrollGeometryChange(for: Int.self) { geometry in
                     let width = max(geometry.containerSize.width, 1)
@@ -238,6 +265,7 @@ struct CollectionView: View {
             }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 400 } action: { fitsSectionIcon = $0 }
         .onAppear { if page == nil { page = section } }
     }
 
@@ -396,34 +424,13 @@ struct CollectionView: View {
         if !sections.contains(section) { section = .favorites }
     }
 
+    #if os(tvOS)
     private var tabs: some View {
         SectionTabBar(tabs: sections, selection: $section, title: \.title,
                       identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
     }
-
-    /// The section tabs. On an iPhone too narrow for all the pills they
-    /// scroll sideways from window edge to window edge, with the open one
-    /// kept in view. The system segmented control was the fallback for
-    /// four, but at five it cut "Bookmarks" short.
-    @ViewBuilder
-    private var sectionPicker: some View {
-        #if os(tvOS)
-        tabs
-        #else
-        ViewThatFits(in: .horizontal) {
-            tabs
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) { tabs }
-                    .edgeToEdgeStrip()
-                    .onAppear { proxy.scrollTo(section.id, anchor: .center) }
-                    .onChange(of: section) { _, new in
-                        withAnimation { proxy.scrollTo(new.id, anchor: .center) }
-                    }
-            }
-        }
-        #endif
-    }
+    #endif
 
     @ViewBuilder
     private func content(_ section: CollectionSection) -> some View {

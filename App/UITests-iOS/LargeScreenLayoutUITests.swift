@@ -668,21 +668,11 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on History and Privacy after clearing")
 
         tab("Collection").tap()
-        let section = any["collection.section.history"]
-        XCTAssertTrue(section.waitForExistence(timeout: 10), "No History tab in Collection:\n\(app.debugDescription)")
-        // On an iPhone the section pills scroll sideways, and History
-        // can start past the trailing edge: drag the row until it is in.
-        // (Its frame says so; asking isHittable out there fails the test.)
-        for _ in 0..<4 where section.frame.maxX > app.frame.width || section.frame.minX < 0 {
-            let y = section.frame.midY / app.frame.height
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y)))
-        }
-        section.tap()
+        app.openCollectionSection("history")
         sleep(1)
         XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
         keep("clear-history-after")
-        any["collection.stats"].tap()
+        app.openCollectionStats()
         let read = any["stats.range.time"]
         XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
         XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")

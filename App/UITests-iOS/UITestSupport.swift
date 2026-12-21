@@ -63,6 +63,53 @@ extension XCUIApplication {
         settings.tap()
     }
 
+    /// iPhone: Collection's section button in the bar, its value the open
+    /// section. iPad: the row of segments.
+    var collectionSections: XCUIElement { descendants(matching: .any)["collection.sections"].firstMatch }
+
+    /// An entry of Collection's section menu (iPhone, opened if needed) or a
+    /// segment in the bar (iPad). A system menu's items may carry only their
+    /// titles, so either name finds it.
+    func collectionItem(_ identifier: String, _ title: String,
+                        file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        XCTAssertTrue(collectionSections.waitForExistence(slow: 10), "No Collection sections", file: file, line: line)
+        if UIDevice.current.userInterfaceIdiom == .pad { return descendants(matching: .any)[identifier].firstMatch }
+        let item = collectionViews.buttons
+            .matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, title)).firstMatch
+        if !item.exists { collectionSections.tap() }
+        return item
+    }
+
+    /// Opens a section of Collection by its raw value ("wordList").
+    func openCollectionSection(_ section: String, file: StaticString = #filePath, line: UInt = #line) {
+        let item = collectionItem("collection.section.\(section)", Self.collectionTitle(section), file: file, line: line)
+        XCTAssertTrue(item.waitForExistence(slow: 5), "No \(section) in Collection", file: file, line: line)
+        item.tap()
+    }
+
+    /// Opens Stats from Collection: the section menu's last entry on iPhone,
+    /// the bar's button on iPad.
+    func openCollectionStats(file: StaticString = #filePath, line: UInt = #line) {
+        let item = collectionItem("collection.stats", "Stats", file: file, line: line)
+        XCTAssertTrue(item.waitForExistence(slow: 5), "No Stats in Collection", file: file, line: line)
+        item.tap()
+    }
+
+    /// Waits until a section of Collection is the open one.
+    func expectCollectionSection(_ section: String, file: StaticString = #filePath, line: UInt = #line) {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let element = isPad ? descendants(matching: .any)["collection.section.\(section)"].firstMatch : collectionSections
+        let open = isPad ? NSPredicate(format: "isSelected == true")
+            : NSPredicate(format: "value == %@", Self.collectionTitle(section))
+        let exp = XCTNSPredicateExpectation(predicate: open, object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
+                       "\(section) isn't the open section", file: file, line: line)
+    }
+
+    private static func collectionTitle(_ section: String) -> String {
+        section == "wordList" ? "Word List" : section.capitalized
+    }
+
     /// The navigation bar's back button ("BackButton"), after waiting up to
     /// `timeout` for it.
     func backButton(timeout: TimeInterval = 5) -> XCUIElement {
