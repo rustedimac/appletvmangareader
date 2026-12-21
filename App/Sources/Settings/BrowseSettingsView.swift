@@ -16,16 +16,16 @@ struct BrowseSettingsView: View {
         #endif
     }
 
-    #if os(iOS)
-    /// iPhone/iPad: a normal inset-grouped form (the tvOS layout below uses
-    /// fixed 560 pt rows and ran off both sides of an iPhone, John
-    /// 2026-11-28). Rows show/hide with a switch and reorder with Edit.
     /// A row's name in Home Rows. At a Glance says when it can't show:
     /// Home leaves it out while Show Stats is off.
     private func rowTitle(_ kind: HomeRowKind) -> String {
         kind == .atAGlance && model.statsPreferences.hidesSection ? "\(kind.title) (needs Show Stats)" : kind.title
     }
 
+    #if os(iOS)
+    /// iPhone/iPad: a normal inset-grouped form (the tvOS layout below uses
+    /// fixed 560 pt rows and ran off both sides of an iPhone, John
+    /// 2026-11-28). Rows show/hide with a switch and reorder with Edit.
     private var touchBody: some View {
         let layout = model.homeLayout
         return Form {
