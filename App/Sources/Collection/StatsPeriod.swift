@@ -196,7 +196,7 @@ struct StatsMonthGrid: View {
 
     private func canPick(_ month: Int) -> Bool {
         guard let start = start(month) else { return false }
-        let first = firstDay.flatMap { ReadingRange.month.period(containing: $0)?.start } ?? Date()
+        let first = ReadingRange.month.period(containing: firstDay ?? Date())?.start ?? Date()
         return start >= first && start <= Date()
     }
 
