@@ -18,6 +18,9 @@ final class ListsSettingsUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element("settings.readerDefaults").waitForExistence(slow: 15),
                       "Settings never showed:\n\(app.debugDescription)")
+        // Lists has its own page under Settings (#655).
+        show("settings.lists").tap()
+        XCTAssertTrue(element("settings.lists.sort").waitForExistence(slow: 10), "The Lists page didn't open")
     }
 
     private func element(_ id: String) -> XCUIElement {
