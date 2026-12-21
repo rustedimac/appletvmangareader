@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ListsUITests/testAddingToAListOffersFavorites ListsSettingsUITests
+Commit: cf6356dbb4bb8a5ba09b51b4c8f1d3eab470e059
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50822692603
+Tests passed: no (exit 65)
