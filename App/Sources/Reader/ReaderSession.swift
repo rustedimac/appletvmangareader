@@ -890,7 +890,8 @@ final class ReaderSession {
     private(set) var seriesHasKomaTag = false
     func noteSeriesTags(_ names: [String]) { seriesHasKomaTag = FourKoma.isTag(names) }
     /// The paged reader's step to the next or previous pair on a 4-koma
-    /// page; false when there's none that way and the page turns.
+    /// page, or (iOS) its slide to the other half of a split wide page;
+    /// false when there's none that way and the page turns at once.
     @ObservationIgnored var komaStep: ((ScreenDirection) -> Bool)?
     private let komaSwitch = UserDefaults.standard.bool(forKey: "reader4koma")
 

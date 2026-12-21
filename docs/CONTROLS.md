@@ -316,7 +316,9 @@ speed, even when the pages are narrower than the screen (John, 2026-12-06:
 seamless, like the vertical reader), as long as the art runs to both facing
 edges. Where either facing edge is a blank white or black margin (deeper than
 1.5% of the page), the pages keep the space beside them and slide a screen
-apart (John, 2026-12-13). Halves of a split wide page always join. Let go past a fifth of the width, or flick, and the
+apart (John, 2026-12-13). Halves of a split wide page always join, and a tap, key or the page timer
+from one half to the other slides the picture across the same way, so the
+whole spread passes by (John, 2026-12-21; not with Reduce Motion). Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,

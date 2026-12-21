@@ -1,8 +1,11 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History** and **Stats**, as sections
-across the top of one screen (`SectionTabBar`, the reader menu's tabs). It
+a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
+iPhone and iPad (not for guests, docs/DOWNLOADS.md) or **Stats** on Apple TV, as sections
+across the top of one screen (`SectionTabBar`, the reader menu's tabs). On
+iPhone and iPad Stats is a page of its own, from the Stats button in the
+bar (John, 2026-12-20). It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
 
@@ -27,9 +30,20 @@ Settings > History and Stats > Clear History & Stats.
   the pages too. On iPhone the tabs stay put above the pages (they used to
   scroll away with the content); each page scrolls on its own, on its own
   background. No row or poster in a section reacts to a sideways drag, so
-  the swipe takes nothing away. Apple TV keeps one page and the tabs.
+  the swipe takes nothing away, except on Downloads: its rows swipe to
+  delete, so that page doesn't swipe and the tabs leave it. A rotation (or
+  a launch in landscape) keeps the open section's page in view. Apple TV
+  keeps one page and the tabs.
 - Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
   Favorites from any section.
+- iPhone and iPad: the bar's one button is Stats (Panel stats glyph),
+  which pushes the Stats page (`StatsPageView` with no `StatsPage`;
+  hidden with Show Stats off). On Word List, Look Up a Photo is a floating
+  56 pt violet button at the bottom trailing corner (`CameraButtonMetrics`):
+  16 pt from the screen edge and 16 pt above the tab bar (or the On Deck
+  bar) on iPhone; on iPad on the menu's trailing line, 16 pt above its
+  Search circle. The Word List gets room at its end so its last row stops
+  16 pt above the button, never under it.
 - Favorites sort by Newly Updated, newest first, until the profile picks
   another sort; Home's Favorites row follows the same sort.
 - The open section is remembered per profile on this device (UserDefaults
@@ -168,8 +182,8 @@ never saved, so guests leave no history or stats behind.
   Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
 - Stats, from the top (`StatsSection`): Today and Streak, the goal cards,
-  the footnote, the range tabs and the range's tiles, Share and Hide
-  Titles, Year in Review and Monthly Recap, the chart, Most Read, More
+  the footnote, the range tabs and the range's tiles, Hide Titles (Apple
+  TV; on iPhone and iPad Share and Hide Titles are in the page's ⋯ menu), Year in Review and Monthly Recap, the chart, Most Read, More
   Stats, then the calendar (Hidden Stats sits above it only while the
   Achievements gate is closed).
   - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
@@ -210,7 +224,7 @@ never saved, so guests leave no history or stats behind.
     The range picked last opens again next time, on this device only
     (UserDefaults `mangareader.statsRange`; UI tests always start on Month).
   - Hide Titles / Show Titles (`StatsSection.hidesTitles`), a button under
-    the range's tiles (beside Share on iPhone and iPad): Most Read and the
+    the range's tiles on Apple TV, in the Stats page's ⋯ menu on iPhone and iPad: Most Read and the
     day pages keep their rows and numbers but show no cover and "Title
     hidden" instead of the title, for a screen other people can see. Kept
     per device (UserDefaults `mangareader.statsHidesTitles`); UI tests start
@@ -255,8 +269,8 @@ never saved, so guests leave no history or stats behind.
     on Apple TV.
   - Show Stats and Pause Stats (`StatsPreferences`, Settings > History
     and Stats, saved per profile in `ProfileData.stats`, on the device they
-    were set on): with Show Stats off, Collection has no Stats section and
-    a profile that was on it lands on Favorites; nothing is deleted and
+    were set on): with Show Stats off, Collection has no Stats section
+    (iPhone and iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
     reading is still logged. While Pause Stats is on,
     `AppState.recordReading` adds nothing to the reading log (no time,
     pages, sittings or chapters per day), so those days count as not read
@@ -265,11 +279,11 @@ never saved, so guests leave no history or stats behind.
     and iPad the section is on Settings > History and Privacy.
   - Tiles (`StatTile`): the label on top, the number under it, so a
     longer translated label still reads first. No info mark or note.
-  - Share (iPhone and iPad; `StatsShareButton`, `StatsShareCard`): the
-    button under the range's tiles makes a picture of the open range (its
+  - Share (iPhone and iPad; `StatsShareCard`, `statsShareSheet`): the
+    Stats page's ⋯ menu item makes a picture of the open range (its
     days, Time Read, and the range's other tiles) with the ato。 mark and
     opens the system share sheet. Numbers only: no series, covers or
-    servers are on it. No button while the range has no reading. Drawn
+    servers are on it. No item while the range has no reading. Drawn
     only when the `statsShareCard` gate is open, which it is in every
     build. UI tests pass `-statsShareCardPreview` to show the card on
     screen in place of the share sheet.
@@ -328,11 +342,16 @@ never saved, so guests leave no history or stats behind.
     calendar's week order) and by part of the day (Morning from 5,
     Afternoon from 12, Evening from 17, Night from 22; a sitting counts
     where it began), as bars against the longest; side by side on Apple TV
-    and iPad, one over the other on iPhone. Under them tiles for the
+    and iPad, one over the other on iPhone. Under them Weekday by Hour
+    (`StatsHourGrid`, `ReadingPatterns.hours`): a row per weekday, a cell
+    per hour, shaded in the calendar's steps against the busiest hour, a
+    sitting's time spread over the hours it spanned. Then tiles for the
     sittings: how many, the average, the longest with its date, and pages
     a minute. It names no series, so it counts all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
-    which it is in every build. Plain: nothing takes focus on Apple TV.
+    which it is in every build. On Apple TV the grid and the tiles take
+    focus (`TVFocusLift`), so Down from the range tabs scrolls them into
+    view; the bar lists don't.
   - What You Read (`StatsSplits`, `AppState.readingSplits` and
     `seriesStates`, its own page behind More Stats): Reading, Paused (not
     read for 90 days) and Finished (every chapter read, so a caught-up

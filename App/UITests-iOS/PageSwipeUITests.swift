@@ -126,6 +126,21 @@ final class PageSwipeUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
+    /// A tap from one half of a split wide page to the other slides the
+    /// picture across (John, 2026-12-21) and lands on the other half; a
+    /// second quick tap turns on past it, none lost. The demo's page 4 is wide.
+    func testTapSlidesBetweenHalves() {
+        launch(["-readerLayout", "single", "-readerSplitWide", "YES", "-readerStartPage", "3"])
+        XCTAssertTrue(element("reader.page.3.right").waitForExistence(slow: 5))
+        point(0.1, 0.5).tap() // right to left: the left side is the next page
+        XCTAssertTrue(element("reader.page.3.left").waitForExistence(slow: 5))
+        XCTAssertTrue(element("reader.page.3.right").waitForNonExistence(timeout: 5 * ciSlow), "Slide didn't settle")
+        expectPage("4 / 6")
+        point(0.9, 0.5).tap()
+        point(0.9, 0.5).tap()
+        expectPage("3 / 6")
+    }
+
     /// A short slow drag springs back and doesn't turn; a slow drag past a
     /// fifth of the width does.
     func testSlowDragTurnsOnlyPastTheDistance() {

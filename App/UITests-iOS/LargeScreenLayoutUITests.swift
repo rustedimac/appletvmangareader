@@ -680,7 +680,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         sleep(1)
         XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
         keep("clear-history-after")
-        any["collection.section.stats"].tap()
+        any["collection.stats"].tap()
         let read = any["stats.range.time"]
         XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
         XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
@@ -817,6 +817,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertLessThan(ranges.frame.maxY, weekdays.frame.minY, "Days of the Week should be under the range tabs")
         XCTAssertTrue(any["stats.dayParts"].exists, "No Time of Day")
         XCTAssertTrue(any["stats.pattern.morning"].exists, "No Morning bar")
+        let hours = any["stats.weekdayHours"]
+        XCTAssertTrue(hours.exists, "No Weekday by Hour")
+        XCTAssertEqual(hours.frame.minX, ranges.frame.minX, accuracy: 1, "Weekday by Hour off the leading line")
+        XCTAssertLessThan(any["stats.dayParts"].frame.maxY, hours.frame.minY, "Weekday by Hour should be under the lists")
         // Up until the lists are in the upper half, for the screenshots.
         for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-patterns-portrait")
@@ -825,6 +829,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-patterns-landscape")
         XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        // Weekday by Hour whole on screen, for its hour labels.
+        for _ in 0..<8 where hours.frame.maxY > app.frame.height * 0.75 { app.swipeUp() }
+        keep("stats-weekday-hours")
     }
 
     /// What You Read (FAV-14, FAV-26), behind More Stats: Authors under

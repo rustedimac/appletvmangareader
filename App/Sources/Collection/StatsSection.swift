@@ -91,6 +91,10 @@ struct StatsSection: View {
     @FocusState private var focus: String?
     /// Hide Titles, as shown; the rows are built from it.
     @State private var titlesHidden = StatsSection.hidesTitles
+    #if os(iOS)
+    /// The share card picked from the ⋯ menu.
+    @State private var sharedCard: StatsShareFile?
+    #endif
 
     var body: some View {
         let summary = model.readingSummary(range)
@@ -106,9 +110,19 @@ struct StatsSection: View {
         .task(id: range) {
             if page == .whatYouRead, StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range)) }
         }
-        // On the screen margin line with the section tabs and Favorites.
-        .padding(.top, page == nil ? Space.l : platformValue(tv: Space.l, touch: Space.s))
+        // Apple TV: on the margin line with the section tabs and Favorites.
+        .padding(.top, platformValue(tv: Space.l, touch: Space.s))
         .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+        #if os(iOS)
+        // Stats itself: Share and Hide Titles in the page's ⋯ menu (John,
+        // 2026-12-20).
+        .toolbar {
+            if page == nil {
+                ToolbarItem(placement: .topBarTrailing) { moreMenu(summary) }
+            }
+        }
+        .statsShareSheet($sharedCard)
+        #endif
     }
 
     /// Collection > Stats itself: what matters at a glance, then More
@@ -128,15 +142,10 @@ struct StatsSection: View {
             .accessibilityIdentifier("stats.footnote")
         rangeTabs
         tileGrid(tiles(summary), prefix: "stats.range")
-        HStack(spacing: Space.s) {
-            #if os(iOS)
-            if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
-                StatsShareButton(card: card)
-            }
-            #endif
-            hideTitlesButton
-        }
-        .tvFocusSection()
+        #if os(tvOS)
+        hideTitlesButton
+            .tvFocusSection()
+        #endif
         reviewButtons
         if summary.days.isEmpty {
             emptyPage
@@ -172,7 +181,7 @@ struct StatsSection: View {
                 emptyPage
             } else {
                 StatsPatterns(patterns: patterns)
-                tileGrid(tiles(patterns), prefix: "stats.patterns")
+                tileGrid(tiles(patterns), prefix: "stats.patterns", focusable: true)
             }
         case .whatYouRead:
             if featureAccess.isUnlocked(.statsBreakdowns) {
@@ -370,25 +379,52 @@ struct StatsSection: View {
     /// starts on Month and a More Stats page still follows the pick.
     @MainActor private static var uiTestingRange = ReadingRange.month
 
-    private var hideTitlesButton: some View {
-        Button {
-            titlesHidden.toggle()
-            if UITestingSeed.isUITesting {
-                Self.uiTestingHidesTitles = titlesHidden
-            } else {
-                UserDefaults.standard.set(titlesHidden, forKey: Self.hidesTitlesKey)
-            }
-        } label: {
-            Label(titlesHidden ? "Show Titles" : "Hide Titles", panelImage: titlesHidden ? "eye" : "eye.slash")
+    private func toggleTitles() {
+        titlesHidden.toggle()
+        if UITestingSeed.isUITesting {
+            Self.uiTestingHidesTitles = titlesHidden
+        } else {
+            UserDefaults.standard.set(titlesHidden, forKey: Self.hidesTitlesKey)
         }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("stats.hideTitles")
-        .focused($focus, equals: "hideTitles")
     }
 
+    private var hideTitlesLabel: some View {
+        Label(titlesHidden ? "Show Titles" : "Hide Titles", panelImage: titlesHidden ? "eye" : "eye.slash")
+    }
+
+    #if os(tvOS)
+    private var hideTitlesButton: some View {
+        Button(action: toggleTitles) { hideTitlesLabel }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("stats.hideTitles")
+            .focused($focus, equals: "hideTitles")
+    }
+    #else
+    /// The Stats page's ⋯ menu: Share (its gate open, with reading in the
+    /// range) and Hide Titles.
+    private func moreMenu(_ summary: ReadingRangeSummary) -> some View {
+        Menu {
+            if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
+                Button {
+                    sharedCard = card.file().map { StatsShareFile(url: $0) }
+                } label: {
+                    Label("Share", panelImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier("stats.share")
+            }
+            Button(action: toggleTitles) { hideTitlesLabel }
+                .accessibilityIdentifier("stats.hideTitles")
+        } label: {
+            Label("More", panelImage: "ellipsis")
+        }
+        .labelStyle(.iconOnly)
+        .accessibilityIdentifier("stats.menu")
+    }
+    #endif
+
     /// The recaps on offer (`StatsYearRoute.offered`), each on its own
-    /// line under Share and Hide Titles, so that row still fits an iPhone
-    /// and Apple TV's Down from the range tabs still lands where it did.
+    /// line under the range's tiles (Apple TV: under Hide Titles), so Apple
+    /// TV's Down from the range tabs still lands where it did.
     @ViewBuilder
     private var reviewButtons: some View {
         ForEach(StatsYearRoute.offered(model: model, featureAccess: featureAccess), id: \.self) { route in
@@ -451,7 +487,8 @@ struct StatsSection: View {
     }
 
     /// `focusable`: each tile takes focus on Apple TV (`TVFocusLift`), for
-    /// a page whose only other content can't (Achievements' Secret).
+    /// a page whose only other content can't (Achievements' Secret, Reading
+    /// Patterns), so the page scrolls to them.
     private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                      alignment: .leading)],
@@ -743,19 +780,23 @@ enum StatsPage: String, Hashable {
 }
 
 struct StatsPageRoute: Hashable {
-    let page: StatsPage
+    /// Nil for Stats itself (iPhone and iPad: from Collection's bar).
+    let page: StatsPage?
 }
 
-/// A More Stats page, pushed from Collection > Stats.
+/// A More Stats page, pushed from Stats; on iPhone and iPad also Stats
+/// itself (`page` nil).
 struct StatsPageView: View {
-    let page: StatsPage
+    let page: StatsPage?
     @Binding var path: NavigationPath
+
+    private var title: String { page?.title ?? "Stats" }
 
     var body: some View {
         ScrollView(.vertical) {
             #if os(tvOS)
             // tvOS pushed pages have no navigation title.
-            Text(page.title)
+            Text(title)
                 .font(AppFont.ui(.title3, weight: .bold))
                 .lineLimit(1) // full-text: fixed label
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -765,7 +806,7 @@ struct StatsPageView: View {
                 .backScrollsToTop()
         }
         .screenMargins()
-        .browseBar(page.title, titled: true)
-        .accessibilityIdentifier("stats.page.\(page.rawValue)")
+        .browseBar(title, titled: true)
+        .accessibilityIdentifier("stats.page.\(page?.rawValue ?? "stats")")
     }
 }
