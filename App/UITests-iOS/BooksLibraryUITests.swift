@@ -50,13 +50,17 @@ final class BooksLibraryUITests: XCTestCase {
         return url
     }
 
-    private func closeReader() {
+    private func showControls() {
         let close = element("reader.chrome.close")
         if !close.waitForExistence(slow: 3) {
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssertTrue(close.waitForExistence(slow: 5), "No Close button:\n\(app.debugDescription)")
-        close.tap()
+    }
+
+    private func closeReader() {
+        showControls()
+        element("reader.chrome.close").tap()
         XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 5 * ciSlow), "Reader didn't close")
     }
 
@@ -84,11 +88,11 @@ final class BooksLibraryUITests: XCTestCase {
         XCTAssertFalse(app.buttons["series.download"].exists, "A book in Books offers Download")
         XCTAssertTrue(chapter.scrolledIntoView(in: app), "No chapter row:\n\(app.debugDescription)")
         chapter.press(forDuration: 1.2)
-        let delete = app.buttons["Delete Book"]
+        let delete = app.buttons["Delete Book"].firstMatch
         XCTAssertTrue(delete.waitForExistence(slow: 5), "No Delete Book:\n\(app.debugDescription)")
         attach("Books chapter menu")
         delete.tap()
-        let confirm = app.alerts.buttons["Delete Book"]
+        let confirm = app.alerts.buttons["Delete Book"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(slow: 5), "Delete Book didn't ask first")
         attach("Delete Book asks")
         confirm.tap()
@@ -109,6 +113,10 @@ final class BooksLibraryUITests: XCTestCase {
         app.open(try pdf("Pool of Tears"))
         sleep(UInt32(4 * ciSlow))
         attach("After a second book")
+        showControls()
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Pool of Tears'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(slow: 5), "The first book is still on screen:\n\(app.debugDescription)")
+        attach("Second book with its controls")
         closeReader()
         attach("After closing it")
         openSeriesFromRoot("Pool of Tears")
@@ -152,7 +160,7 @@ final class BooksLibraryUITests: XCTestCase {
             attach("Books settings \(appearance) landscape")
             XCUIDevice.shared.orientation = .portrait
             element("books.remove").tap()
-            let confirm = app.alerts.buttons["Remove and Delete Books"]
+            let confirm = app.alerts.buttons["Remove and Delete Books"].firstMatch
             XCTAssertTrue(confirm.waitForExistence(slow: 5), "Remove Books didn't ask first")
             attach("Remove Books asks \(appearance)")
             confirm.tap()
