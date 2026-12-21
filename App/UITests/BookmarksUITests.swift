@@ -320,6 +320,18 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("stats.weekCompare").exists, "No This Week vs Last Week")
         attachScreenshot("stats-what-you-read")
 
+        // A state tile takes focus and lists its series; Back returns to the page.
+        let tile = ["stats.reading", "stats.paused", "stats.finished"].map { element($0) }.first { $0.exists }
+        XCTAssertNotNil(tile, "No Reading, Paused or Finished tile")
+        if let tile {
+            choose(tile)
+            let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'stats.state.series.'"))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), "The tile didn't list its series")
+            attachScreenshot("stats-state-list")
+            remote.press(.menu)
+            XCTAssertTrue(element("stats.page.whatYouRead").waitForExistence(timeout: 10), "Back didn't return to What You Read")
+        }
+
         // The range tabs sit under This Week vs Last Week, so the page is
         // scrolled: the first Back returns to the top, the next to Stats.
         remote.press(.menu)
