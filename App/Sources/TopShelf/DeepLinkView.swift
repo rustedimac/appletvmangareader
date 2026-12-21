@@ -288,7 +288,7 @@ struct DeepLinkView: View {
     private func reader(_ series: SeriesSummary, detail: SeriesDetail, chapter: Chapter, chapterID: String,
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
-                   startPage: chapter.id == chapterID ? page : nil)
+                   startPage: chapter.id == chapterID ? page : nil, seriesTags: detail.genres + (detail.tags ?? []))
             .closesIntoOnDeck(series.ref)
             // Like ReaderHost: the reader's bars follow the page.
             .readerKnowsAppLook()

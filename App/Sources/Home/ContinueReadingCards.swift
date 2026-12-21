@@ -160,7 +160,7 @@ struct ContinueReadingCard: View {
             return nil
         }
         #endif
-        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter)
+        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []))
     }
 
     var body: some View {

@@ -235,7 +235,7 @@ struct BookmarksSection: View {
             var series = summary
             series.libraryID = series.libraryID ?? detail.summary.libraryID
             reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: page,
-                                 startBookOffset: offset)
+                                 startBookOffset: offset, tags: detail.genres + (detail.tags ?? []))
             await model.didLoadSeriesDetail(detail)
         } catch {
             errorMessage = "Couldn't open \(summary.title): \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"

@@ -329,11 +329,7 @@ public enum KomaStripDetector {
     /// The same views (see `pairs`) for the other reading direction: the
     /// strips swap order, each strip's own views stay top to bottom.
     public static func flipped(_ views: [CropInsets]) -> [CropInsets] {
-        var strips: [[CropInsets]] = []
-        for v in views where v != .zero {
-            if strips.last?.last?.left == v.left { strips[strips.count - 1].append(v) } else { strips.append([v]) }
-        }
-        return views.filter { $0 == .zero } + strips.reversed().flatMap { $0 }
+        views.filter { $0 == .zero } + KomaZoom.columns(views).reversed().flatMap { $0 }
     }
 }
 
@@ -375,33 +371,22 @@ public enum KomaZoom {
     /// The same page as one view per strip (all four panels), for a big
     /// screen. A whole-page view stays first.
     public static func wholeStrips(_ views: [CropInsets]) -> [CropInsets] {
-        var result: [CropInsets] = []
-        for v in views {
-            if v != .zero, let last = result.last, last != .zero, last.left == v.left, last.right == v.right {
-                result[result.count - 1] = CropInsets(top: min(last.top, v.top), left: v.left,
-                                                      bottom: min(last.bottom, v.bottom), right: v.right)
-            } else {
-                result.append(v)
-            }
+        views.filter { $0 == .zero } + columns(views).map { c in
+            CropInsets(top: c.map(\.top).min() ?? 0, left: c[0].left, bottom: c.map(\.bottom).min() ?? 0, right: c[0].right)
         }
-        return result
     }
 
     /// The corner map (John, 2026-12-20: show where on the page you are):
     /// one column per strip in reading order, two cells per pair, each
     /// true when `view` shows it. A whole-page view shows them all.
     public static func mapCells(pairs: [CropInsets], view: CropInsets) -> [[Bool]] {
-        var columns: [(left: Double, right: Double, cells: [Bool])] = []
-        for p in pairs where p != .zero {
-            let shown = view == .zero
-                || (view.left == p.left && view.right == p.right && view.top <= p.top && view.bottom <= p.bottom)
-            if let i = columns.firstIndex(where: { $0.left == p.left && $0.right == p.right }) {
-                columns[i].cells += [shown, shown]
-            } else {
-                columns.append((p.left, p.right, [shown, shown]))
+        columns(pairs).map { c in
+            c.flatMap { p in
+                let shown = view == .zero
+                    || (view.left == p.left && view.right == p.right && view.top <= p.top && view.bottom <= p.bottom)
+                return [shown, shown]
             }
         }
-        return columns.map(\.cells)
     }
 
     /// The view a pan or pinch that just ended settles on: the nearest,
