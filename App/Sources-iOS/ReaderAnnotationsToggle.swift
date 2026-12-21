@@ -31,7 +31,9 @@ struct ReaderAnnotationsToggle: View {
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .foregroundStyle(.white)
                 .frame(width: Self.diameter, height: Self.diameter)
-                // Dark glass: readable over white paper and over black pages.
+                // Dark glass: readable over white paper and over black pages,
+                // on the reader bars' plate.
+                .readerPlate(in: Circle())
                 .glassChrome(in: Circle())
                 .environment(\.colorScheme, .dark)
                 .frame(width: Size.minTarget, height: Size.minTarget)
