@@ -238,6 +238,8 @@ final class DownloadTests: XCTestCase {
         let ref = SeriesRef(serverID: server, seriesID: "s1")
         XCTAssertNil(store.series(ref), "not a download")
         XCTAssertEqual(DownloadStore(directory: dir).page(ref)?.chapters.map(\.id), ["c1"])
+        store.removePages(server: server)
+        XCTAssertNil(store.page(ref), "a removed server's pages go")
     }
 
     /// Folders the index doesn't name (a crash between deleting the entry

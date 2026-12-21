@@ -172,6 +172,11 @@ public final class DownloadStore: @unchecked Sendable {
         if let data = try? JSONEncoder.downloads.encode(detail) { try? data.write(to: url, options: .atomic) }
     }
 
+    /// A server was removed: its saved pages go too.
+    public func removePages(server: UUID) {
+        try? fm.removeItem(at: pageFile(SeriesRef(serverID: server, seriesID: "")).deletingLastPathComponent())
+    }
+
     public func page(_ ref: SeriesRef) -> SeriesDetail? {
         (try? Data(contentsOf: pageFile(ref))).flatMap { try? JSONDecoder.downloads.decode(SeriesDetail.self, from: $0) }
     }
