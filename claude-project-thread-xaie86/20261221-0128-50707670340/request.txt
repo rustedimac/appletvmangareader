@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: PicturePresetUITests/testScreenshots
+Commit: 5a1fdba64827de6996d9da8b541cebc3fe75761c
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50707670340
+Tests passed: yes
