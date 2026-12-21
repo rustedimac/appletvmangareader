@@ -4,8 +4,8 @@
 with its size), so the app reads one file instead of one manifest per pack
 (docs/LOOKUP.md, "One index of every pack").
 
-The publish workflow runs it on the manifests of learner-dict-latest, not on
-the build folder: a month without KRDict keeps the published Korean files,
+The publish workflow runs it on the manifests of learner-dict-latest with the
+new build's over them: a month without KRDict keeps the published Korean files,
 and they stay in the index.
 
     python3 index.py <folder with learner-*.json>

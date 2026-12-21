@@ -33,15 +33,15 @@ public struct LookupPackIndex: Codable, Hashable, Sendable {
     public var schema: String
     public var packs: [LookupPack]
 
-    /// An index from the release. Every pack must name a plain file and
-    /// carry a good signature, since its checksum comes from the same place
-    /// as the file.
+    /// An index from the release, without the packs that don't name a plain
+    /// file or carry a good signature (a checksum comes from the same place
+    /// as its file). One bad pack doesn't take the others with it.
     public static func verified(_ data: Data, key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey) throws -> LookupPackIndex {
-        guard let index = try? JSONDecoder().decode(LookupPackIndex.self, from: data) else { throw LookupDictionaryInstallError.badManifest }
+        guard var index = try? JSONDecoder().decode(LookupPackIndex.self, from: data) else { throw LookupDictionaryInstallError.badManifest }
         guard index.schema == version else { throw LookupDictionaryInstallError.needsNewerApp }
-        guard index.packs.allSatisfy({ pack in
-            pack.manifest.hasSafeFileName && pack.manifest.sha256.count == 64 && pack.manifest.bytes > 0 && pack.manifest.isSigned(by: key)
-        }) else { throw LookupDictionaryInstallError.badManifest }
+        index.packs.removeAll { pack in
+            !(pack.manifest.hasSafeFileName && pack.manifest.sha256.count == 64 && pack.manifest.bytes > 0 && pack.manifest.isSigned(by: key))
+        }
         return index
     }
 

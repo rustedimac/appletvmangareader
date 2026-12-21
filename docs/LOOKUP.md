@@ -444,8 +444,9 @@ never names a file that isn't there yet.
 **One index of every pack.** `learner-index.json` in `learner-dict-latest`
 lists every file there: its name, languages (the one read, then the one it
 is explained in), licence, credit line and its own signed manifest (size,
-checksum). `tools/learner-dict/index.py` writes it, last of all, from the
-manifests in that release rather than from the build, so a month without
+checksum). `tools/learner-dict/index.py` writes it from that
+release's manifests with this run's new ones over them, before anything is
+uploaded, so a month without
 KRDict keeps the published Korean files listed. It holds the licence and
 credit of each kind of pack; a pack it doesn't know stops the run. The app
 reads only the index (`LookupPackIndex`): for sizes, downloads, Meanings in
@@ -479,8 +480,8 @@ too. The release build signs them with `tools/learner-dict/sign_manifests.py`
 using the secret `LOOKUP_SIGNING_KEY` of `ato-reader-downloads`, and checks
 each signature against `tools/learner-dict/signing-key.pub` first, so a
 wrong secret fails the build. The app holds the same public key
-(`LookupDictionaryRelease.signingKey`) and refuses a downloaded manifest
-without a good signature (`LookupPackIndex.verified`, shown as a bad download; the
+(`LookupDictionaryRelease.signingKey`) and leaves out any pack in
+the index without a good signature (`LookupPackIndex.verified`, shown as not available yet; the
 installed dictionary keeps working). A new key needs an app update with the
 new public key. A copy of the private key is in the maintainer's login
 keychain.

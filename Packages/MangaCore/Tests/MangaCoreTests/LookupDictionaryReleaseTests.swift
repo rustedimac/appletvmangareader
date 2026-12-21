@@ -96,22 +96,25 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         newer.packs[0].manifest.schema = "99"
         XCTAssertThrowsError(try newer.manifest(for: files)) { XCTAssertEqual($0 as? LookupDictionaryInstallError, .needsNewerApp) }
 
-        func refused(_ expected: LookupDictionaryInstallError = .badManifest, key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey,
-                     line: UInt = #line, _ change: (inout LookupPackIndex) -> Void) throws {
+        /// The file names left after `change`, read as a downloaded index.
+        func kept(key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey,
+                  _ change: (inout LookupPackIndex) -> Void) throws -> [String] {
             var changed = index
             change(&changed)
-            XCTAssertThrowsError(try LookupPackIndex.verified(JSONEncoder().encode(changed), key: key), line: line) {
-                XCTAssertEqual($0 as? LookupDictionaryInstallError, expected, line: line)
-            }
+            return try LookupPackIndex.verified(JSONEncoder().encode(changed), key: key).packs.map(\.id)
         }
-        try refused(.needsNewerApp) { $0.schema = "i99" }
-        try refused(key: Curve25519.Signing.PrivateKey().publicKey) { _ in }
-        try refused { $0.packs[3].manifest.signature = nil }
-        try refused { $0.packs[3].manifest.signature = "not base64" }
-        try refused { $0.packs[3].manifest.sha256 = String(repeating: "b", count: 64) }
-        try refused { $0.packs[3].manifest.bytes += 1 }
-        try refused { $0.packs[3].manifest.version = "20991231" }
-        XCTAssertThrowsError(try LookupPackIndex.verified(Data("<html>404</html>".utf8)))
+        // A bad pack is left out; the rest stay.
+        let withoutThird = index.packs.map(\.id).filter { $0 != index.packs[3].id }
+        XCTAssertEqual(try kept { $0.packs[3].manifest.signature = nil }, withoutThird)
+        XCTAssertEqual(try kept { $0.packs[3].manifest.signature = "not base64" }, withoutThird)
+        XCTAssertEqual(try kept { $0.packs[3].manifest.sha256 = String(repeating: "b", count: 64) }, withoutThird)
+        XCTAssertEqual(try kept { $0.packs[3].manifest.bytes += 1 }, withoutThird)
+        XCTAssertEqual(try kept { $0.packs[3].manifest.version = "20991231" }, withoutThird)
+        XCTAssertEqual(try kept(key: Curve25519.Signing.PrivateKey().publicKey) { _ in }, [])
+        XCTAssertThrowsError(try kept { $0.schema = "i99" }) { XCTAssertEqual($0 as? LookupDictionaryInstallError, .needsNewerApp) }
+        XCTAssertThrowsError(try LookupPackIndex.verified(Data("<html>404</html>".utf8))) {
+            XCTAssertEqual($0 as? LookupDictionaryInstallError, .badManifest)
+        }
 
         // Even signed, a manifest can't send the download to another place.
         let key = Curve25519.Signing.PrivateKey()
@@ -119,7 +122,7 @@ final class LookupDictionaryReleaseTests: XCTestCase {
             var mine = index.packs[0]
             mine.manifest.file = bad
             mine.manifest.signature = try key.signature(for: Data(mine.manifest.signedText.utf8)).base64EncodedString()
-            try refused(key: key.publicKey) { $0.packs = [mine] }
+            XCTAssertEqual(try kept(key: key.publicKey) { $0.packs = [mine] }, [], bad)
         }
     }
 
