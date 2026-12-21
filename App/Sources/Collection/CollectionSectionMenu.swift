@@ -18,6 +18,8 @@ struct CollectionSectionMenu: View {
     let position: CollectionPagerPosition
     /// Off on a window too narrow for the title, Sort and the icon.
     let showsIcon: Bool
+    /// Under Updates in the menu, while there are some.
+    let newChapters: Int
     /// Opens the Stats page; nil with Show Stats off.
     let openStats: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,8 +30,16 @@ struct CollectionSectionMenu: View {
         Menu {
             Picker("Section", selection: $section) {
                 ForEach(sections) { s in
-                    Label(s.title, panelImage: s.symbolName).tag(s)
-                        .accessibilityIdentifier("collection.section.\(s.rawValue)")
+                    Label {
+                        Text(s.title)
+                        if s == .updates, newChapters > 0 {
+                            Text(newChapters == 1 ? "1 new chapter" : "\(newChapters) new chapters")
+                        }
+                    } icon: {
+                        Image(panelName: s.symbolName)
+                    }
+                    .tag(s)
+                    .accessibilityIdentifier("collection.section.\(s.rawValue)")
                 }
             }
             .pickerStyle(.inline)

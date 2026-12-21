@@ -1,7 +1,7 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
+a server: **Favorites**, **Updates** (not for guests), **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
 iPhone and iPad (not for guests, docs/DOWNLOADS.md) or **Stats** on Apple TV, as sections
 of one screen: tabs across the top on Apple TV (`SectionTabBar`, the reader
 menu's tabs), segments in the bar on iPad, the bar's section button on
@@ -57,6 +57,47 @@ Settings > History and Stats > Clear History & Stats.
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
   tests). Tests open a section with `-uiTestingTab favorites|lists|bookmarks`.
+
+## New chapters of favorites
+
+`Favorite.updates` (`FavoriteUpdates`, MangaCore) holds each favorite's new
+chapters, worked out from its chapter list every time that loads
+(`AppState.updateFavorite(from:)`), so it needs no extra requests.
+`AppState.favoriteUpdates(profile:)` lists the favorites that have some,
+the newest arrival first; `AppModel.newChapters` applies the content levels.
+
+- **New** means it arrived on the server after the series was favorited,
+  in the last 30 days, and isn't read. The arrival date is
+  `Chapter.addedAt` (Suwayomi `fetchedAt`, Kavita and Komga created date);
+  OPDS, Calibre and folders use the file's date, so an old file added today
+  doesn't count.
+- Two teams' releases of one chapter count once, and a series set to one
+  release counts only that release (docs/RELEASE_GROUPS.md).
+- When every chapter is newer than the last start date, the server rebuilt
+  its library: nothing is new, and counting starts again from there.
+- Reading or marking a chapter read takes it out at once.
+- UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
+  favorites 2, 3, 1 and 2 new chapters.
+
+**Collection > Updates** (`UpdatesSection`, all platforms) shows them, one
+row per series, under Today, Yesterday, Last 7 Days and Earlier:
+
+- A row has the cover, the title, "2 new · Ch. 74–75", then one line: what
+  its downloads need or do, "Next for you: Ch. 12" for someone further
+  behind, or when the newest chapter arrived. It leaves when its new chapters
+  are read.
+- Picking a row opens the chapter Continue opens. Holding it is the shared
+  series menu, whose Mark New Chapters as Read leaves older chapters unread.
+- iPhone and iPad: one download mark at the end of the row stands for all its
+  new chapters (`DownloadRowState.combined`): download, stop, retry, or a
+  check once all are on the device. Pulling down checks the servers again.
+- The line on top counts chapters and series and says when favorites were
+  last checked and which server can't be reached. Its "…" (iPhone and iPad)
+  has Download All New, Mark All as Read (Undo) and Check Now. Apple TV has
+  the text only.
+- Home's At a Glance line starts with a chip, "9 new chapters in 6 series",
+  that opens Updates. It is there only while something is new, and never
+  counts a series Home hides.
 
 ## Where the data lives
 

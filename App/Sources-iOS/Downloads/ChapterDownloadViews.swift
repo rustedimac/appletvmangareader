@@ -84,12 +84,15 @@ struct DownloadStatusGlyph: View {
     }
 }
 
-/// The download control at a chapter row's trailing edge. Tapping it
+/// The download control at a row's trailing edge: a chapter, or a series'
+/// new chapters in Collection > Updates. Tapping it
 /// downloads, stops a queued or running download, or retries a failed
 /// one. A downloaded chapter shows the check as plain art: it does
 /// nothing, so it isn't a button (Delete Download is in the row's menus).
 struct ChapterDownloadButton: View {
-    let chapter: Chapter
+    /// What it downloads, for VoiceOver.
+    let title: String
+    let identifier: String
     let state: DownloadRowState
     let download: () -> Void
     let delete: () -> Void
@@ -112,7 +115,7 @@ struct ChapterDownloadButton: View {
             }
         }
         .accessibilityValue(state.accessibilityValue)
-        .accessibilityIdentifier("chapterDownload.\(chapter.id)")
+        .accessibilityIdentifier(identifier)
     }
 
     private var glyph: some View {
@@ -136,10 +139,10 @@ struct ChapterDownloadButton: View {
 
     private var label: String {
         switch state {
-        case .none: return "Download \(chapter.title)"
-        case .queued, .downloading: return "Stop Downloading \(chapter.title)"
-        case .failed: return "Retry Download of \(chapter.title)"
-        case .paused: return "Resume Download of \(chapter.title)"
+        case .none: return "Download \(title)"
+        case .queued, .downloading: return "Stop Downloading \(title)"
+        case .failed: return "Retry Download of \(title)"
+        case .paused: return "Resume Download of \(title)"
         case .downloaded: return "Downloaded"
         }
     }

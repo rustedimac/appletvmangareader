@@ -5,6 +5,8 @@ import MangaCore
 /// things, never a server's.
 enum CollectionSection: String, CaseIterable, Identifiable {
     case favorites
+    /// New chapters of favorites (`UpdatesSection`); not for guests.
+    case updates
     /// The profile's own lists of series (`ListsSection`).
     case lists
     case bookmarks
@@ -37,6 +39,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .favorites: "Favorites"
+        case .updates: "Updates"
         case .lists: "Lists"
         case .bookmarks: "Bookmarks"
         case .wordList: "Word List"
@@ -50,6 +53,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     var symbolName: String {
         switch self {
         case .favorites: "heart"
+        case .updates: "tray"
         case .lists: "list.bullet"
         case .bookmarks: "bookmark"
         case .wordList: "panel.save-word"
@@ -60,7 +64,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Collection tab: Favorites, Lists, Bookmarks, Word List, History and
+/// The Collection tab: Favorites, Updates, Lists, Bookmarks, Word List, History and
 /// Downloads (Stats instead of the last two on Apple TV) as sections under
 /// one title, switched with the section tabs (`SectionTabBar`, as in the
 /// reader menu) on Apple TV, the segments in the bar on iPad and the bar's
@@ -122,7 +126,7 @@ struct CollectionView: View {
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
                         CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
-                                              showsIcon: fitsSectionIcon,
+                                              showsIcon: fitsSectionIcon, newChapters: model.newChapters.chapterCount,
                                               openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
                     }
                 }
@@ -278,8 +282,14 @@ struct CollectionView: View {
                 // The pager's scrollDisabled would reach the list too.
                 .environment(\.isScrollEnabled, true)
         } else {
-            ScrollView(.vertical) {
-                content(s).frame(maxWidth: .infinity)
+            Group {
+                if s == .updates {
+                    // Pulling down checks for new chapters.
+                    ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
+                        .refreshable { await model.refreshStaleFavorites(maxAge: 0) }
+                } else {
+                    ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
+                }
             }
             // iPad: the reading column, centered (the look update's iPad
             // shell); iPhone: the screen margins.
@@ -408,10 +418,12 @@ struct CollectionView: View {
     }
 
     /// The sections shown: without Stats when the profile turned Show Stats
-    /// off (Settings > History and Stats), without Downloads for a guest.
+    /// off (Settings > History and Stats), without Updates and Downloads for
+    /// a guest.
     private var sections: [CollectionSection] {
         CollectionSection.available.filter { s in
             if s == .stats { return !model.statsPreferences.hidesSection }
+            if s == .updates { return !model.isGuest }
             #if os(iOS)
             if s == .downloads { return model.downloads?.canDownload == true }
             #endif
@@ -436,6 +448,7 @@ struct CollectionView: View {
     private func content(_ section: CollectionSection) -> some View {
         switch section {
         case .favorites: FavoritesSection()
+        case .updates: UpdatesSection(path: $path)
         case .lists: ListsSection(path: $path)
         case .bookmarks: BookmarksSection(path: $path)
         case .wordList:

@@ -43,13 +43,14 @@ struct ContinueReadingIntent: AppIntent {
 
 /// The screens "Open … in Ato Reader" reaches.
 enum ShortcutScreenChoice: String, CaseIterable, AppEnum {
-    case home, library, favorites, bookmarks, history, stats, search, settings
+    case home, library, favorites, updates, bookmarks, history, stats, search, settings
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Screen"
     static let caseDisplayRepresentations: [ShortcutScreenChoice: DisplayRepresentation] = [
         .home: "Home",
         .library: "Library",
         .favorites: "Favorites",
+        .updates: "Updates",
         .bookmarks: "Bookmarks",
         .history: "History",
         .stats: "Stats",
@@ -62,7 +63,7 @@ enum ShortcutScreenChoice: String, CaseIterable, AppEnum {
 
 struct OpenScreenIntent: AppIntent {
     static let title: LocalizedStringResource = "Open Screen"
-    static let description: IntentDescription? = IntentDescription("Opens Home, Library, a Collection section (Favorites, Bookmarks, History, Stats), Search or Settings.")
+    static let description: IntentDescription? = IntentDescription("Opens Home, Library, a Collection section (Favorites, Updates, Bookmarks, History, Stats), Search or Settings.")
     static let openAppWhenRun = true
 
     @Parameter(title: "Screen", default: .library)

@@ -23,6 +23,7 @@ extension AppModel {
         let longText = ProcessInfo.processInfo.arguments.contains("-demoLongText")
         // `-demoVolumes`: Demo Kavita's chapters come in volumes of two.
         let volumes = ProcessInfo.processInfo.arguments.contains("-demoVolumes")
+        let updates = ProcessInfo.processInfo.arguments.contains("-demoUpdates")
         let latency = UITestingSeed.value(after: "-demoLatency").flatMap { Int($0) }.map { Duration.milliseconds($0) }
         // `-demoSeriesCount <n>` and `-demoCoverBase <url>`: a bigger library
         // with covers served from the Mac (GridScrollSpeedUITests).
@@ -43,6 +44,8 @@ extension AppModel {
                 // names too long for a row (FullTextUITests).
                 if longText && config.kind == .suwayomi { server.usesLongText = true }
                 if volumes && config.kind == .kavita { server.groupsVolumes = true }
+                // `-demoUpdates`: new chapters for `-demoFavorites`.
+                if updates && config.kind == .kavita { server.hasNewChapters = true }
                 return server
             }()
             demos[config.id] = base

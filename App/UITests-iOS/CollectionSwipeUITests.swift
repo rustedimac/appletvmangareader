@@ -27,6 +27,8 @@ final class CollectionSwipeUITests: XCTestCase {
             launch(appearance)
             app.expectCollectionSection("favorites")
             pages.swipeLeft()
+            app.expectCollectionSection("updates")
+            pages.swipeLeft()
             app.expectCollectionSection("lists")
             pages.swipeLeft()
             app.expectCollectionSection("bookmarks")
@@ -38,7 +40,8 @@ final class CollectionSwipeUITests: XCTestCase {
             app.openCollectionSection("favorites")
             app.expectCollectionSection("favorites")
             pages.swipeLeft()
-            app.expectCollectionSection("lists")
+            app.expectCollectionSection("updates")
+            pages.swipeLeft()
             pages.swipeLeft()
             pages.swipeLeft()
             app.expectCollectionSection("wordList")
@@ -65,7 +68,7 @@ final class CollectionSwipeUITests: XCTestCase {
             let stats = app.collectionItem("collection.stats", "Stats")
             XCTAssertTrue(stats.waitForExistence(slow: 5), "No Stats in the menu:\n\(app.debugDescription)")
             var above: CGFloat = 0
-            for section in ["Favorites", "Lists", "Bookmarks", "Word List", "History", "Downloads", "Stats"] {
+            for section in ["Favorites", "Updates", "Lists", "Bookmarks", "Word List", "History", "Downloads", "Stats"] {
                 let item = app.collectionViews.buttons.matching(NSPredicate(format: "label == %@", section)).firstMatch
                 XCTAssertTrue(item.exists, "No \(section) in the menu")
                 XCTAssertGreaterThan(item.frame.minY, above, "\(section) is out of order")

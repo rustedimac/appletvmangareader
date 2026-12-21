@@ -52,7 +52,7 @@ struct HistorySection: View {
 
     @ViewBuilder
     private var list: some View {
-        let groups = HistoryGroup.make(model.history)
+        let groups = DayGroup.make(model.history, date: \.readAt)
         if groups.isEmpty {
             BrowseMessage(title: "Nothing read yet",
                           message: "Series you read show up here, the most recent first.",
@@ -97,7 +97,7 @@ struct HistorySection: View {
                 }
                 .layoutPriority(1)
                 Spacer(minLength: Space.s)
-                Text(when(entry.readAt))
+                Text(DayGroup<HistoryEntry>.when(entry.readAt))
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
@@ -130,19 +130,6 @@ struct HistorySection: View {
         }
         return parts.joined(separator: " · ")
     }
-
-    /// The time for today and yesterday, the weekday within the week, the
-    /// date before that.
-    private func when(_ date: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) || calendar.isDateInYesterday(date) {
-            return date.formatted(date: .omitted, time: .shortened)
-        }
-        if let week = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date())), date >= week {
-            return date.formatted(.dateTime.weekday(HistoryMetrics.weekday))
-        }
-        return date.formatted(date: .abbreviated, time: .omitted)
-    }
 }
 
 enum HistoryMetrics {
@@ -159,14 +146,15 @@ enum HistoryMetrics {
     #endif
 }
 
-/// History entries under a heading by how long ago they were read.
-struct HistoryGroup: Identifiable {
+/// Rows under a heading by how long ago they happened (History, Updates).
+struct DayGroup<Entry>: Identifiable {
     let id: String
     let title: String
-    let entries: [HistoryEntry]
+    let entries: [Entry]
 
-    /// Keeps the newest-first order; empty groups are left out.
-    static func make(_ entries: [HistoryEntry], now: Date = Date(), calendar: Calendar = .current) -> [HistoryGroup] {
+    /// Keeps the order; empty groups are left out.
+    static func make(_ entries: [Entry], date: (Entry) -> Date, now: Date = Date(),
+                     calendar: Calendar = .current) -> [DayGroup] {
         let today = calendar.startOfDay(for: now)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
         let week = calendar.date(byAdding: .day, value: -6, to: today) ?? today
@@ -177,8 +165,21 @@ struct HistoryGroup: Identifiable {
             ("earlier", "Earlier", { $0 < week }),
         ]
         return buckets.compactMap { bucket in
-            let items = entries.filter { bucket.test($0.readAt) }
-            return items.isEmpty ? nil : HistoryGroup(id: bucket.id, title: bucket.title, entries: items)
+            let items = entries.filter { bucket.test(date($0)) }
+            return items.isEmpty ? nil : DayGroup(id: bucket.id, title: bucket.title, entries: items)
         }
+    }
+
+    /// The time for today and yesterday, the weekday within the week, the
+    /// date before that.
+    static func when(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) || calendar.isDateInYesterday(date) {
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        if let week = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date())), date >= week {
+            return date.formatted(.dateTime.weekday(HistoryMetrics.weekday))
+        }
+        return date.formatted(date: .abbreviated, time: .omitted)
     }
 }

@@ -228,6 +228,11 @@ final class OfflineReadingTests: XCTestCase {
         var entry = DownloadEntry(key: key, seriesTitle: "", chapterTitle: "", chapterNumber: 1, owners: [alice],
                                   pageCount: 20, addedAt: Date())
         XCTAssertEqual(DownloadRowState(nil), .none)
+        // One mark for several chapters (Collection > Updates).
+        XCTAssertEqual(DownloadRowState.combined([.downloaded, .none]), .none)
+        XCTAssertEqual(DownloadRowState.combined([.downloaded, .downloaded]), .downloaded)
+        XCTAssertEqual(DownloadRowState.combined([.downloaded, .downloading(fraction: 0.5)]), .downloading(fraction: 0.75))
+        XCTAssertEqual(DownloadRowState.combined([.queued(), .failed(message: "No")]), .failed(message: "No"))
         XCTAssertEqual(DownloadRowState(entry), .queued())
         entry.state = .downloading
         entry.pagesDone = 5

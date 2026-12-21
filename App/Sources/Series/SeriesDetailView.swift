@@ -2069,7 +2069,8 @@ private struct ChapterRow: View {
     @ViewBuilder private var downloadControl: some View {
         let target = RowCardMetrics.trailingTarget(sizeClass)
         if let download, download.canDownload || download.state.isOnDevice {
-            ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
+            ChapterDownloadButton(title: chapter.title, identifier: "chapterDownload.\(chapter.id)",
+                                  state: download.state, download: download.download,
                                   delete: download.delete, retry: download.retry, target: target)
         } else if let download, !download.isAvailable {
             Color.clear

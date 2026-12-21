@@ -216,12 +216,18 @@ public extension AppState {
         )
     }
 
-    /// Refreshes a favorite's sort data from series detail. Does nothing if
+    /// Refreshes a favorite's sort data and new chapters from series detail. Does nothing if
     /// the series isn't a favorite of this profile.
     mutating func updateFavorite(from detail: SeriesDetail, profile: UUID, now: Date = Date()) {
         let ref = detail.summary.ref
         refreshListedSeriesDates(from: detail, profile: profile)
         guard let i = profileData[profile.uuidString]?.favorites.firstIndex(where: { $0.series.ref == ref }) else { return }
+        // A list that came back empty says nothing about what's new.
+        let followed = detail.filtered(by: releaseChoice(for: ref, profile: profile))
+        func updates(_ f: Favorite) -> FavoriteUpdates? {
+            detail.chapters.isEmpty ? f.updates
+                : FavoriteUpdates(followed, favoritedAt: f.addedAt, previous: f.updates, now: now)
+        }
         mutateData(profile) { data in
             var f = data.favorites[i]
             f.latestChapterAt = detail.latestChapterDate ?? f.latestChapterAt
@@ -230,6 +236,7 @@ public extension AppState {
             if let unread = detail.summary.unreadCount { f.series.unreadCount = unread }
             f.series.authors = detail.authors
             f.facts = detail.facts
+            f.updates = updates(f)
             f.refreshedAt = now
             data.favorites[i] = f
         }

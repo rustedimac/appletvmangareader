@@ -75,7 +75,7 @@ extension XCUIApplication {
         XCTAssertTrue(collectionSections.waitForExistence(slow: 10), "No Collection sections", file: file, line: line)
         if UIDevice.current.userInterfaceIdiom == .pad { return descendants(matching: .any)[identifier].firstMatch }
         let item = collectionViews.buttons
-            .matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, title)).firstMatch
+            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
         if !item.exists { collectionSections.tap() }
         return item
     }
