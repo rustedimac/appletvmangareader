@@ -70,7 +70,7 @@ struct CollectionSectionMenu: View {
 
 /// The names on one line, `position` choosing which shows: as wide as that
 /// name (between two while a swipe is between them), the others beside it.
-private struct SlidingNames: Layout {
+private struct SlidingNames: SwiftUI.Layout {
     var position: CGFloat
     /// How far apart the names slide.
     private static let step: CGFloat = 48
