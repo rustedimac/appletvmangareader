@@ -43,7 +43,8 @@ jobs:
     name: Choose jobs
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # 5 for the quiet-push wait plus the choosing.
+    timeout-minutes: 10
     # Reads the other runs' jobs to share PR jobs between the Mac and
     # GitHub's runners (tools/ci_route.py).
     permissions:
@@ -77,6 +78,14 @@ jobs:
             printf 'core=true\ntvos=true\nios=true\n' >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
+      # A new push to an open PR waits 5 quiet minutes before any macOS job
+      # starts: a push that follows within that time cancels this run while
+      # it still costs nothing (John, 2026-12-21, CI write audit: in a week
+      # 98 Mac UI jobs were cancelled by a newer push after they had started,
+      # 26 of them by a push within 5 minutes). A PR's first run doesn't wait.
+      - name: Wait for a quiet push
+        if: github.event.action == 'synchronize' && (steps.pick.outputs.core == 'true' || steps.pick.outputs.tvos == 'true' || steps.pick.outputs.ios == 'true')
+        run: sleep 300
       # Same-repository PRs, merges and manual runs while the Mac runner is
       # on: each job goes where it should finish first, and to the Mac only
       # while it's online (John, 2026-12-09). CI_RUNNERS_TOKEN (optional
