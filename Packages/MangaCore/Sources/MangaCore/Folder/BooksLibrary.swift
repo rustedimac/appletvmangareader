@@ -200,14 +200,21 @@ public struct BooksStore: Sendable {
         do {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             let name = Self.unusedName(base: base, ext: info.fileExtension, in: folder)
-            try fm.copyItem(at: file, to: folder.appendingPathComponent(name))
+            let copy = folder.appendingPathComponent(name)
+            try fm.copyItem(at: file, to: copy)
             let path = folderName.map { $0 + "/" + name } ?? name
             // Whole seconds, as `.books.json` keeps them.
             let added = Date(timeIntervalSince1970: now.timeIntervalSince1970.rounded(.down))
             let entry = BooksEntry(fingerprint: fingerprint, path: path, title: info.title, series: info.series,
                                    size: data.count, added: added)
             manifest.append(entry)
-            try saveManifest(manifest)
+            do {
+                try saveManifest(manifest)
+            } catch {
+                // Unlisted, it would be copied again as "Name (2)".
+                try? fm.removeItem(at: copy)
+                throw error
+            }
             return BooksImport(book: entry, isNew: true)
         } catch {
             throw BookImportError.couldNotCopy(error.localizedDescription)
