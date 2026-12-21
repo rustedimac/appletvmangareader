@@ -224,10 +224,10 @@ private struct SeriesDetailContent: View {
         #endif
         .defaultFocus($focus, .primary)
         #if os(tvOS)
-        .onChange(of: focus) { old, now in
+        .background(FocusMoves(focus: $focus) { old, now in
             if case .bookmark(let id) = now { lastBookmark = id }
             if now == .cover, let old, isHeaderField(old) { coverReturn = old }
-        }
+        })
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         .navigationDestination(item: $libraryPage) { ServerLibraryRoutePage(route: $0) }
@@ -398,7 +398,7 @@ private struct SeriesDetailContent: View {
                         chapterList(shown(detail), all: detail)
                     }
                     #if os(tvOS)
-                    .defaultFocus($focus, lowerEntry(detail), priority: .userInitiated)
+                    .modifier(FocusEntry(focus: $focus) { lowerEntry(detail, from: $0) })
                     #endif
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
@@ -415,7 +415,7 @@ private struct SeriesDetailContent: View {
             // leaves the page, scrolled or not (John, 2026-12-08). A page
             // with no Continue (no chapters, or still loading) scrolls to
             // the top first, like the other pages.
-            .onExitCommand(perform: backToContinue)
+            .modifier(BackToItem(focus: $focus, item: hasContinue ? .primary : nil, action: backToContinue))
             .backScrollsToTop(enabled: !hasContinue)
             #endif
         }
@@ -468,7 +468,7 @@ private struct SeriesDetailContent: View {
         // in the header instead of going nowhere.
         .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
-        .defaultFocus($focus, headerEntry, priority: .userInitiated)
+        .modifier(FocusEntry(focus: $focus) { headerEntry(from: $0) })
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
         // rest full width below. Regular width: the TV layout, smaller.
@@ -1252,7 +1252,7 @@ private struct SeriesDetailContent: View {
                 #if os(tvOS)
                 // From the bookmarks or the cover: its first button, not
                 // the one tvOS remembers.
-                .defaultFocus($focus, chapterLineEntry(all), priority: .userInitiated)
+                .modifier(FocusEntry(focus: $focus) { chapterLineEntry(all, from: $0) })
                 #endif
                 let showsGroups = all.showsChapterGroups
                 let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
@@ -1641,19 +1641,18 @@ private struct SeriesDetailContent: View {
     /// Continue (Start Reading) is on the page.
     private var hasContinue: Bool { detail.map(shown)?.continueAction != nil }
 
-    /// Back: to Continue from anywhere else; nil on Continue, so Back
-    /// leaves the page.
-    private var backToContinue: (() -> Void)? {
-        guard hasContinue, focus != .primary else { return nil }
+    /// Back: to Continue from anywhere else (`BackToItem`).
+    private func backToContinue() {
         // A jump still walking would pull focus back into the list.
-        return { chapterHold.stopJumping(); focus = .primary }
+        chapterHold.stopJumping()
+        focus = .primary
     }
 
     /// Where focus lands moving Down from the buttons into the bookmarks
     /// and chapters (John, 2026-12-08): Continue and Favorite go to the
     /// first bookmark (else the Chapters line's first button), More to the
     /// Chapters line's first button. Nil: the nearest item, as tvOS picks.
-    private func lowerEntry(_ detail: SeriesDetail) -> Field? {
+    private func lowerEntry(_ detail: SeriesDetail, from focus: Field?) -> Field? {
         switch focus {
         case .primary, .favorite:
             // Else the Chapters line's first button: tvOS picked the
@@ -1675,7 +1674,7 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands entering the Chapters line from the bookmarks or
     /// the cover. Nil (from the chapters below): as tvOS picks.
-    private func chapterLineEntry(_ detail: SeriesDetail) -> Field? {
+    private func chapterLineEntry(_ detail: SeriesDetail, from focus: Field?) -> Field? {
         switch focus {
         case .bookmark, .cover: return chapterLineStart(detail)
         default: return nil
@@ -1715,7 +1714,7 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands moving Up into the header: More from All
     /// Releases, Continue from a bookmark. Nil: the nearest item.
-    private var headerEntry: Field? {
+    private func headerEntry(from focus: Field?) -> Field? {
         switch focus {
         case .release, .layout, .sort: return .more
         case .bookmark: return hasContinue ? .primary : nil
@@ -2289,3 +2288,40 @@ struct ChapterMenuItems: View {
     }
     #endif
 }
+
+#if os(tvOS)
+// The page's focus is read in these small views and not in the page's own
+// body, so moving between two buttons doesn't redraw the whole page.
+
+/// Calls `action` as focus moves.
+private struct FocusMoves<Field: Hashable>: View {
+    var focus: FocusState<Field?>.Binding
+    let action: (_ old: Field?, _ new: Field?) -> Void
+
+    var body: some View {
+        Color.clear.onChange(of: focus.wrappedValue, action)
+    }
+}
+
+/// Where focus lands entering this content, by where it comes from.
+private struct FocusEntry<Field: Hashable>: ViewModifier {
+    var focus: FocusState<Field?>.Binding
+    let entry: (Field?) -> Field?
+
+    func body(content: Content) -> some View {
+        content.defaultFocus(focus, entry(focus.wrappedValue), priority: .userInitiated)
+    }
+}
+
+/// Back does `action`, except with focus on `item` (or no item), where it
+/// goes on as usual.
+private struct BackToItem<Field: Hashable>: ViewModifier {
+    var focus: FocusState<Field?>.Binding
+    let item: Field?
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content.onExitCommand(perform: item != nil && focus.wrappedValue != item ? action : nil)
+    }
+}
+#endif
