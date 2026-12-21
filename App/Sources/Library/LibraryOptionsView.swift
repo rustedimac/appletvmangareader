@@ -107,7 +107,7 @@ struct LibraryOptionsView: View {
                     set: { on in model.updateBrowse { $0.showsAuthor = on } }))
                     .accessibilityIdentifier("libraryOptions.showsAuthor")
             } footer: {
-                SettingsFooter("The percentage shows on posters you've started. Both apply to every library.")
+                SettingsFooter("The percentage shows on posters you've started. These two switches apply to every library.")
             }
 
             Section {

@@ -28,7 +28,7 @@ struct FilesBackupView: View {
                 }
                 .accessibilityIdentifier("backup.import")
             } footer: {
-                Text("Saves everything except logins and API keys. Restoring merges: nothing is deleted, the furthest reading position wins, and settings come from the backup.")
+                Text("Saves your profiles, servers, progress, bookmarks and settings, not logins or downloads. Restoring deletes nothing: the furthest reading position wins, and settings come from the backup.")
                     .font(TextStyle.fineDetail)
             }
             if let result {

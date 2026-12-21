@@ -211,7 +211,7 @@ struct LibraryOptionsDrawer: View {
         }
         .focused($focus, equals: "row.showsAuthor")
         .accessibilityIdentifier("libraryOptions.showsAuthor")
-        PanelFootnote("The percentage shows on posters you've started. Both apply to every library.")
+        PanelFootnote("The percentage shows on posters you've started. These two switches apply to every library.")
         row(.readingStyle, title: "Reading Direction", value: options.readingStyle?.title ?? "My Default")
         PanelFootnote("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
     }
