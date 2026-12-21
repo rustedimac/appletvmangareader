@@ -559,7 +559,8 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     lastReadAt: realDate(dto.lastReadingProgressUtc),
                     group: dto.releaseGroup,
                     chapterNumber: releaseNumber(dto),
-                    volume: volumeNumber(dto, volume: volume, volumeRank: rank.0)
+                    volume: volumeNumber(dto, volume: volume, volumeRank: rank.0),
+                    addedAt: realDate(dto.createdUtc) ?? realDate(dto.created)
                 ))
             }
         }
