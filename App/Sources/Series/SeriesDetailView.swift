@@ -214,7 +214,8 @@ private struct SeriesDetailContent: View {
         // iPad: the whole page on the reading column, centered; iPhone and
         // compact iPad windows: the screen margins.
         .iPadReadingScrollColumn()
-        .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref)))
+        .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref),
+                                 isCovered: reader != nil || showsTracking))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -1215,9 +1216,11 @@ private struct SeriesDetailContent: View {
         if showsGrid {
             chapterGrid(chapters, detail: detail)
         } else {
+            let upToFirstUnread = detail.chapterIDsUpToFirstUnread
             Section {
                 ForEach(chapters) { chapter in
-                    chapterRow(chapter, detail: detail, showsGroups: showsGroups)
+                    chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                               hasUnreadBefore: !upToFirstUnread.contains(chapter.id))
                         // Lines between rows, from the title to the margin.
                         .cardRow(last: chapter.id == chapters.last?.id, separatorLeading: Size.icon + Space.m)
                 }
@@ -1283,8 +1286,10 @@ private struct SeriesDetailContent: View {
         if grid {
             chapterGrid(chapters, detail: detail)
         } else {
+            let upToFirstUnread = detail.chapterIDsUpToFirstUnread
             ForEach(chapters) { chapter in
-                chapterRow(chapter, detail: detail, showsGroups: showsGroups)
+                chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                           hasUnreadBefore: !upToFirstUnread.contains(chapter.id))
             }
         }
     }
@@ -1293,14 +1298,14 @@ private struct SeriesDetailContent: View {
     private func chapterGrid(_ chapters: [Chapter], detail: SeriesDetail) -> some View {
         let server = model.client(for: series.ref)
         let blurred = model.isBlurred(summary)
+        let upToFirstUnread = detail.chapterIDsUpToFirstUnread
         return ChapterGrid(chapters: chapters) { chapter in
-            let earlier = detail.chapters(before: chapter)
             ChapterTile(chapter: chapter, seriesTitle: summary.title, server: server, blurred: blurred,
                         open: { open(chapter) },
-                        menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: earlier.contains { !$0.isRead },
+                        menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: !upToFirstUnread.contains(chapter.id),
                                                markRead: { markOne(chapter, read: true) },
                                                markUnread: { markOne(chapter, read: false) },
-                                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
+                                               markPreviousRead: { bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true)) },
                                                prefix: "chapter.menu",
                                                select: selectAction(chapter)))
                 #if os(iOS)
@@ -1349,14 +1354,14 @@ private struct SeriesDetailContent: View {
         .accessibilityIdentifier("series.chapterLayout")
     }
 
-    private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool) -> some View {
-        let earlier = detail.chapters(before: chapter)
+    private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool,
+                            hasUnreadBefore: Bool) -> some View {
         let row = ChapterRow(chapter: chapter, seriesTitle: summary.title, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
-                             hasUnreadBefore: earlier.contains { !$0.isRead },
+                             hasUnreadBefore: hasUnreadBefore,
                              open: { open(chapter) },
                              markRead: { markOne(chapter, read: true) },
                              markUnread: { markOne(chapter, read: false) },
-                             markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
+                             markPreviousRead: { bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true)) },
                              listFocus: $chapterFocus)
         #if os(iOS)
         let picked = chapterSelection.isSelected(chapter.id)

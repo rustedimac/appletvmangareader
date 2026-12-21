@@ -1466,7 +1466,8 @@ final class ReaderSession {
         let series = self.series
         let model = self.model
         model.startRecordingProgress(chapter: chapter, series: series,
-                                     page: progress.page, completed: progress.completed)
+                                     page: progress.page, completed: progress.completed,
+                                     quietly: !progress.completed)
     }
 
     @ObservationIgnored private var refreshedOnClose = false
@@ -1476,6 +1477,7 @@ final class ReaderSession {
     func close() {
         flushProgress()
         if !isTutorial { model.stopReadingClock() }
+        model.showQuietChanges()
         loadTask?.cancel()
         preloader?.stop()
         stopAutoTurn()

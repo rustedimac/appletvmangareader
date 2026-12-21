@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import CoreImage
 import MangaCore
 
 /// The series page's backdrop: the cover, zoomed in and blurred past
@@ -19,6 +20,9 @@ import MangaCore
 struct SeriesBackdrop: ViewModifier {
     let url: URL?
     let server: MangaServer?
+    /// A full-screen page (the reader) is over this one, which stays drawn
+    /// behind it: the drift pauses.
+    var isCovered = false
 
     @State private var scrolled: CGFloat = 0
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -28,7 +32,7 @@ struct SeriesBackdrop: ViewModifier {
             content
                 .modifier(ScrollDistance(distance: $scrolled))
                 .background(alignment: .top) {
-                    SeriesBackdropArt(url: url, server: server)
+                    SeriesBackdropArt(url: url, server: server, isCovered: isCovered)
                         // Pulling down past the top leaves it in place.
                         .offset(y: -max(0, scrolled))
                         .ignoresSafeArea()
@@ -108,35 +112,41 @@ enum SeriesBackdropMotion {
 private struct SeriesBackdropArt: View {
     let url: URL?
     let server: MangaServer?
+    let isCovered: Bool
+    @Environment(\.imagePipeline) private var pipeline
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(SeriesBackdropMotion.storageKey) private var moves = SeriesBackdropMotion.standard
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var clock = PausableClock()
+    @State private var art: UIImage?
 
     /// Drifts at all (else it sits centred, as before).
     private var drifts: Bool { moves && !reduceMotion && SeriesBackdropMotion.allowedInThisRun }
     /// Drifting now; otherwise frozen where it is.
-    private var running: Bool { drifts && !lowPower && scenePhase == .active }
+    private var running: Bool { drifts && !lowPower && !isCovered && scenePhase == .active }
 
     var body: some View {
         GeometryReader { geo in
             let small = CGSize(width: geo.size.width / SeriesBackdropMetrics.downscale,
                                height: geo.size.height / SeriesBackdropMetrics.downscale)
             TimelineView(.animation(minimumInterval: SeriesBackdropMetrics.driftFrameInterval, paused: !running)) { context in
-                RemoteImage(url: url, server: server, contentMode: .fill)
+                Image(uiImage: art ?? UIImage())
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
                     .frame(width: small.width, height: small.height)
                     .clipped()
-                    .blur(radius: SeriesBackdropMetrics.blur, opaque: true)
-                    .saturation(1.15)
                     .scaleEffect(SeriesBackdropMetrics.downscale * SeriesBackdropMetrics.zoom)
-                    // Moves the finished, blurred layer: the blur isn't redone.
+                    // Moves a picture blurred once. A `.blur` here would be
+                    // redone by the graphics chip on every frame.
                     .offset(drifts ? SeriesBackdropMetrics.drift(seconds: clock.seconds(at: context.date),
                                                                  width: geo.size.width) : .zero)
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
+            .task(id: ArtKey(url: url, size: small)) { await loadArt(size: small) }
             // The art at 23 % (Dark) or 28 % (Light) over the page is
             // the page color at 77 % or 72 % over the art, whatever the
             // page color is (Apple TV draws its own ground).
@@ -155,5 +165,39 @@ private struct SeriesBackdropArt: View {
             .receive(on: RunLoop.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
+    }
+
+    private struct ArtKey: Hashable {
+        let url: URL?
+        let width, height: CGFloat
+
+        init(url: URL?, size: CGSize) {
+            self.url = url
+            width = size.width
+            height = size.height
+        }
+    }
+
+    private func loadArt(size: CGSize) async {
+        guard let url, let server, size.width > 0, size.height > 0 else { return }
+        let target = CGSize(width: size.width * displayScale, height: size.height * displayScale)
+        guard let cover = try? await pipeline.load(url, server: server, targetSize: target, scaling: .fill),
+              let blurred = await Self.blurred(cover.cgImage, filling: size), !Task.isCancelled else { return }
+        art = blurred
+    }
+
+    /// `cover` blurred as `.blur(radius:opaque:)` does when it fills `size`,
+    /// off the main thread.
+    private nonisolated static func blurred(_ cover: CGImage, filling size: CGSize) async -> UIImage? {
+        let pixelsPerPoint = min(CGFloat(cover.width) / size.width, CGFloat(cover.height) / size.height)
+        let source = CIImage(cgImage: cover)
+        let output = source.clampedToExtent()
+            .applyingGaussianBlur(sigma: SeriesBackdropMetrics.blur * pixelsPerPoint)
+            .cropped(to: source.extent)
+            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.15])
+        // No working color space: blurs the sRGB values, as Core Animation does.
+        let context = CIContext(options: [.workingColorSpace: NSNull(), .cacheIntermediates: false])
+        return context.createCGImage(output, from: source.extent, format: .BGRA8,
+                                     colorSpace: CGColorSpace(name: CGColorSpace.sRGB)).map { UIImage(cgImage: $0) }
     }
 }

@@ -48,6 +48,9 @@ by `-turnTimingLog <path>`; the tests use `build/turn-timing/` in the clone. On 
 device, give a bare file name (`-turnTimingLog timing.log`): it lands in the
 app's Documents folder, and `xcrun devicectl device copy from --domain-type
 appDataContainer` brings it back.
+On Apple TV `testTurnsOverTheApp` opens a series from Home in the real app
+with a heavy reader's saved state, turns pages and prints a `TURN-FRAMES`
+line: late frames per second of reading, from `-frameTimingLog`.
 
 `BookOpenSpeedUITests` (iOS UI tests) is a budget, not just a report: it
 opens a long demo chapter (`-readerBookLong`) three times and fails if a
