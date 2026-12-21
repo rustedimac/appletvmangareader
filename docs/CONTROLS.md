@@ -268,7 +268,10 @@ held with Command, Control or Option are left to the system.
 Apple TV (table above). The d-pad is the arrow keys, so it follows the rules
 here (up and down also turn pages in the page reader), and B is Esc. A is
 the remote's click: held for half a second it zooms the page in, while still
-held; a press zooms back out, or retries a page that didn't load.
+held; a press zooms back out, or retries a page that didn't load. In the
+book reader A does nothing on iPhone and iPad (on Apple TV a click there marks
+a sentence for a highlight, which touch does by holding on the text); the
+d-pad turns its pages.
 
 **Clickers that tap or swipe.** Ring and "scroll" remotes that pair as a
 pointer and tap or swipe the screen work through the tap zones and swipes.

@@ -408,7 +408,9 @@ struct ReaderView: View {
             }
             #if os(iOS)
             // View / Share: the bars carry the page number here.
-            s.toggleChrome = { chromeVisible.toggle() }
+            // Only the binding: the view holds the session, so capturing it would
+            // keep every closed reader alive.
+            s.toggleChrome = { [chrome = $chromeVisible] in chrome.wrappedValue.toggle() }
             #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
