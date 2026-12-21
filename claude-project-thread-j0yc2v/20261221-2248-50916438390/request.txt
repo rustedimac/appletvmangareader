@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SearchFlowUITests/testNoResultsOffersTheSearchWithoutItsFilter SearchFlowUITests/testSearchFiltersPage
+Commit: b202216299f63e268d853b585996a0e69299c74e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50916438390
+Tests passed: yes
