@@ -117,8 +117,8 @@ public enum BookImportError: Error, LocalizedError, Equatable, Sendable {
     case copyProtected
     case passwordLocked
     case notABook
-    /// A RAR or 7z whose pages can't be read (most often a 7z packed with
-    /// LZMA, which the reader can't unpack).
+    /// A RAR or 7z whose pages can't be read: locked with a password, or a
+    /// 7z packed with BZip2.
     case unreadableArchive
     case damaged
     case unreadable

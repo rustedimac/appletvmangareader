@@ -227,8 +227,7 @@ struct RootView: View {
         case .added(_, let route?):
             link = route
         case .added(let book, nil):
-            // The profile on screen can't open Books.
-            bookNotice = BookNotice(title: "Added to Books", message: "\u{201C}\(book.title)\u{201D} is in Books in the Library tab.")
+            bookNotice = BookNotice(title: "Added to Books", message: "Books is turned off for this profile, so \u{201C}\(book.title)\u{201D} can't open here.")
         case .refused(let reason):
             bookNotice = BookNotice(title: "Couldn't Add the Book", message: reason)
         }

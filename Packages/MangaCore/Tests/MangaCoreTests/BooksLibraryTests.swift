@@ -217,6 +217,27 @@ final class BooksLibraryTests: XCTestCase {
         XCTAssertEqual(listing(root), [])
     }
 
+    /// The CB7s people have are LZMA2 or LZMA; one with a password or
+    /// packed with BZip2 can't be read.
+    func testCB7GoesInUnlessItsPagesCannotBeRead() throws {
+        for name in ["cb7-lzma2", "cb7-lzma"] {
+            let book = try store.importBook(at: incomingFile("\(name).cb7", libarchiveFixture(name))).book
+            XCTAssertEqual(book.path, "Test/\(name).cb7", "in its ComicInfo series")
+        }
+        for name in ["cb7-password", "cb7-password-names", "cb7-bzip2"] {
+            let file = try incomingFile("\(name).cb7", libarchiveFixture(name))
+            XCTAssertThrowsError(try store.importBook(at: file), name) { error in
+                XCTAssertEqual(error as? BookImportError, .unreadableArchive, name)
+            }
+        }
+        XCTAssertEqual(listing(root), ["Test"])
+    }
+
+    private func libarchiveFixture(_ name: String) throws -> Data {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "cb7", subdirectory: "Fixtures/libarchive"))
+        return try Data(contentsOf: url)
+    }
+
     // MARK: Twice, deleting, removing
 
     func testTheSameBookIsNotCopiedTwice() throws {

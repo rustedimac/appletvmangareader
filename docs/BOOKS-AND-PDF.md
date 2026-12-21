@@ -790,7 +790,8 @@ Refused, with one line in an alert, and nothing copied
 - A copy-protected EPUB: `META-INF/rights.xml` or `sinf.xml`, or an
   `encryption.xml` that encrypts more than fonts (font obfuscation is fine).
 - A PDF locked with a password.
-- A RAR or 7z whose pages can't be read (a 7z packed with LZMA).
+- A RAR or 7z whose pages can't be read (locked with a
+  password, or a 7z packed with BZip2).
 - Anything that isn't an EPUB, PDF or comic archive, and a damaged EPUB.
 - Anything during a guest session: "End the guest session to add books
   to Books."
