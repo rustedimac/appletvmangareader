@@ -229,54 +229,61 @@ struct LookupPanel: View {
         // Dictionary entries already in the Word List: their chips carry its
         // book, whatever spelling or reading they were saved under.
         let saved = Set(savedWords.list.entries.compactMap { $0.kind == .word ? $0.entryID : nil })
-        return LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
-            // Hold then drag picked a run the dictionary knows whole (ご機嫌様
-            // over ご機嫌 + 様): it leads, selected, while its card shows.
-            if let run = selection.run {
-                Button { lookup.selectRun() } label: {
-                    Text(run.surface).font(AppFont.ui(.body, family: .zenKakuGothicNew))
+        // The ⓘ at the first row's end, never wrapped onto a line of its own.
+        return HStack(alignment: .top, spacing: 0) {
+            LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+                // Hold then drag picked a run the dictionary knows whole (ご機嫌様
+                // over ご機嫌 + 様): it leads, selected, while its card shows.
+                if let run = selection.run {
+                    Button { lookup.selectRun() } label: {
+                        Text(run.surface).font(AppFont.ui(.callout, weight: .semibold, family: .zenKakuGothicNew))
+                    }
+                        .chipStyle(selected: true)
+                        .accessibilityIdentifier("lookup.word.run")
+                        .accessibilityAddTraits(.isSelected)
                 }
-                    .chipStyle(selected: true)
-                    .accessibilityIdentifier("lookup.word.run")
-                    .accessibilityAddTraits(.isSelected)
-            }
-            ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
-                if token.isWord || token.isUnknownJapanese {
-                    let level = lookup.jlptLevel(token)
-                    let kind = token.match.flatMap { LookupWordKind.of($0.entry.senses.first?.partsOfSpeech ?? []) }
-                    let tint: Color? = switch chipColors {
-                    case .jlpt: level.map(LookupWordColors.color)
-                    case .partOfSpeech: kind.map(LookupWordColors.color)
-                    case .none: nil
-                    }
-                    // Never colour alone: VoiceOver says what the colour means.
-                    let meaning: String? = switch chipColors {
-                    case .jlpt: level.map { lookup.text(.jlpt, String($0)) }
-                    case .partOfSpeech: kind.map { lookup.text($0.label) }
-                    case .none: nil
-                    }
-                    let isSaved = token.match.map { saved.contains($0.entry.id) } ?? false
-                    Button { lookup.selectToken(index) } label: {
-                        HStack(spacing: Space.xs) {
-                            Text(token.surface)
-                                .font(AppFont.ui(.body, family: .zenKakuGothicNew))
-                            if isSaved {
-                                Image(panelName: "character.book.closed.fill")
-                                    .font(AppFont.ui(.caption))
-                                    .accessibilityHidden(true)
+                ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
+                    if token.isWord || token.isUnknownJapanese {
+                        let level = lookup.jlptLevel(token)
+                        let kind = token.match.flatMap { LookupWordKind.of($0.entry.senses.first?.partsOfSpeech ?? []) }
+                        let tint: Color? = switch chipColors {
+                        case .jlpt: level.map(LookupWordColors.color)
+                        case .partOfSpeech: kind.map(LookupWordColors.color)
+                        case .none: nil
+                        }
+                        // Never colour alone: VoiceOver says what the colour means.
+                        let meaning: String? = switch chipColors {
+                        case .jlpt: level.map { lookup.text(.jlpt, String($0)) }
+                        case .partOfSpeech: kind.map { lookup.text($0.label) }
+                        case .none: nil
+                        }
+                        let isSaved = token.match.map { saved.contains($0.entry.id) } ?? false
+                        Button { lookup.selectToken(index) } label: {
+                            HStack(spacing: Space.xs) {
+                                Text(token.surface)
+                                    .font(AppFont.ui(.callout, weight: selection.tokenIndex == index ? .semibold : .regular,
+                                                     family: .zenKakuGothicNew))
+                                if isSaved {
+                                    Image(panelName: "character.book.closed.fill")
+                                        .font(AppFont.ui(.caption))
+                                        .accessibilityHidden(true)
+                                }
                             }
                         }
+                            .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord,
+                                       tint: tint)
+                            .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
+                            .accessibilityValue([meaning ?? (token.isWord ? nil : lookup.text(.notInDictionaryShort)),
+                                                 isSaved ? lookup.text(.saved) : nil]
+                                                .compactMap { $0 }.joined(separator: ", "))
+                            .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
                     }
-                        .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord,
-                                   tint: tint)
-                        .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
-                        .accessibilityValue([meaning ?? (token.isWord ? nil : lookup.text(.notInDictionaryShort)),
-                                             isSaved ? lookup.text(.saved) : nil]
-                                            .compactMap { $0 }.joined(separator: ", "))
-                        .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             LookupWordColorsButton(text: lookup.text, colors: chipColors)
+                // The glyph near the cards' trailing edge, as the card's speaker.
+                .padding(.trailing, -Space.m)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.words")
