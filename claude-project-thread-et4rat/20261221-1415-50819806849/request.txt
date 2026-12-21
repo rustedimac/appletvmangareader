@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: TapZonesUITests/testOverlaySitsUnderTheBars
+Commit: e3891796795c7d9f69d0045f3c0324fcb3df9698
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50819806849
+Tests passed: yes
