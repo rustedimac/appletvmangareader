@@ -476,16 +476,47 @@ final class ReaderSession {
         edge == .end ? nextChapterInList : previousChapterInList
     }
 
-    /// The series reading moves on to after the last chapter, when the
-    /// reader plays a list (`ReaderUpNext`).
-    @ObservationIgnored var upNext: ReaderUpNext?
+    /// The series reading moves on to after the last chapter (or after the
+    /// list's number of chapters), when the reader plays a list
+    /// (`ReaderUpNext`).
+    @ObservationIgnored var upNext: ReaderUpNext? {
+        didSet { upNextStart = chapterIndex }
+    }
+    /// The chapter the list opened this series at (index in reading
+    /// order): chapters are counted from it for `ListMoveOn`.
+    @ObservationIgnored private var upNextStart: Int?
 
-    /// The series after this one in the list being played, once its last
-    /// chapter is open: the end card names it and turning past the card
-    /// opens it.
+    /// Whether the list moves on to its next series after the chapter at
+    /// `index`: after the last chapter, or after every `moveOnAfter`
+    /// chapters read from where the list opened the series.
+    func movesOnToNextSeries(after index: Int) -> Bool {
+        guard let upNext else { return false }
+        if index + 1 >= chapters.count { return true }
+        guard let start = upNextStart else { return false }
+        return ListMoveOn.movesOn(after: index, start: start, chapters: upNext.moveOnAfter)
+    }
+
+    /// The series after this one in the list being played, once the
+    /// chapter open is where the list moves on: the end card names it and
+    /// turning past the card opens it.
     var upNextSeries: SeriesSummary? {
-        guard nextChapterInList == nil, let upNext else { return nil }
+        guard let index = chapterIndex else { return nil }
+        return upNextSeries(after: index)
+    }
+
+    /// `upNextSeries` after the chapter at `index` (the webtoon strip asks
+    /// for each chapter break).
+    func upNextSeries(after index: Int) -> SeriesSummary? {
+        guard let upNext, movesOnToNextSeries(after: index) else { return nil }
         return upNext.next()
+    }
+
+    /// Where the list moves on before the series' last chapter: the
+    /// chapter after this one, which Keep Reading opens instead of the next
+    /// series. Nil at the last chapter or anywhere else.
+    var keepReadingChapter: Chapter? {
+        guard let next = nextChapterInList, upNextSeries != nil else { return nil }
+        return next
     }
 
     /// Something to turn onto past this edge: a chapter, or after the last
@@ -495,13 +526,23 @@ final class ReaderSession {
     }
 
     /// Closes this series (saving where reading got to) and opens the
-    /// list's next one at its Continue chapter.
+    /// list's next one at its Continue chapter. `index`: the chapter the
+    /// webtoon break follows, else the chapter open.
     @discardableResult
-    func openUpNext() -> Bool {
-        guard let upNext, let next = upNextSeries else { return false }
+    func openUpNext(after index: Int? = nil) -> Bool {
+        guard let upNext,
+              let next = index.map({ upNextSeries(after: $0) }) ?? upNextSeries else { return false }
         close()
         upNext.open(next)
         return true
+    }
+
+    /// The end card's Keep Reading, where the list would move on before
+    /// the series' last chapter: stays in this series and opens its next
+    /// chapter. The list offers the next series again after as many more.
+    func keepReading() async {
+        guard let next = keepReadingChapter else { return }
+        await load(chapter: next, startPage: 0)
     }
 
     func size(ofPage index: Int) -> PageSize? { sizes[index] }
@@ -676,6 +717,9 @@ final class ReaderSession {
         // After the last chapter of a series in a list Start Reading
         // opened: on to the list's next series (John, 2026-12-15).
         guard let next = nextChapterInList else { return openUpNext() }
+        // After the list's number of chapters (John, 2026-12-21): on to
+        // the next series too; the card's Keep Reading stays.
+        if upNextSeries != nil, openUpNext() { return true }
         await load(chapter: next, startPage: 0)
         return true
     }
@@ -1074,7 +1118,9 @@ final class ReaderSession {
 
     /// The page timer goes on past the end of this chapter: there is a next
     /// one. After the last chapter it stops on the series-finished card.
-    private var autoTurnCarriesOn: Bool { edge == .end && chapter(across: .end) != nil }
+    /// Past the end card into the next chapter. Not where a list moves on
+    /// to its next series: the timer stops there, as at a series' end.
+    private var autoTurnCarriesOn: Bool { edge == .end && chapter(across: .end) != nil && upNextSeries == nil }
 
     /// A page turned or the speed changed while the timer runs: a full
     /// interval from now at the current speed.
@@ -1102,6 +1148,17 @@ final class ReaderSession {
             try? await Task.sleep(for: .seconds(HoldFlip.pageNumberLinger))
             guard !Task.isCancelled else { return }
             self?.isHoldFlipping = false
+        }
+    }
+
+    /// Select on the Siri Remote: on the end card where a list moves on
+    /// before the series' last chapter, keeps reading this series;
+    /// anywhere else shows or hides the bars.
+    func selectPressed() {
+        if edge == .end, keepReadingChapter != nil, !isMenuPresented {
+            Task { await keepReading() }
+        } else {
+            toggleHUD()
         }
     }
 
