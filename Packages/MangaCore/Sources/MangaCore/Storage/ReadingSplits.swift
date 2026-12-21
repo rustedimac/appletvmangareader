@@ -37,6 +37,20 @@ public enum SeriesState: String, CaseIterable, Hashable, Sendable {
     }
 }
 
+public extension HistoryEntry {
+    /// How much of the series is read (0...1), as its poster measures it
+    /// (`PosterBadges.readFraction`), or by the chapters this profile has
+    /// read when that is more: the saved listing can be older than the
+    /// last reading. Nil when the series' length isn't known.
+    var readFraction: Double? {
+        var known = PosterBadges.readFraction(series)
+        if let chapters = series.chapterCount, chapters > 0, (series.countUnit ?? .chapter) == .chapter {
+            known = max(known ?? 0, min(1, Double(chaptersRead) / Double(chapters)))
+        }
+        return known
+    }
+}
+
 /// A range's reading split three ways, most time first. Built from the
 /// series the profile can be shown by name, like Most Read.
 public struct ReadingSplits: Hashable, Sendable {

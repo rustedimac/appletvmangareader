@@ -573,7 +573,6 @@ struct StatsSection: View {
         ]
     }
 
-    /// Where the series read stand now; a kind with none has no tile.
     /// The open range of the reading log.
     private func tiles(_ s: ReadingRangeSummary) -> [Tile] {
         let daysRead = s.range == .all ? s.activeDays.formatted() : "\(s.activeDays) of \(s.days.count)"

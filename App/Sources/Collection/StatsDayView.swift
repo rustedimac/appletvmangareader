@@ -109,6 +109,8 @@ struct StatsSeriesRow: View {
     let series: SeriesSummary
     let detail: String
     let trailing: String
+    /// How much of the series is read (0...1), as a bar under the detail.
+    var progress: Double?
     let identifier: String
     /// Hide Titles is on (`StatsSection.hidesTitles`): no cover and no
     /// title, the numbers stay.
@@ -133,6 +135,10 @@ struct StatsSeriesRow: View {
                         .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .fullTextOnFocus(HistoryMetrics.textLines)
+                    if let progress {
+                        TitleProgressBar(fraction: progress)
+                            .accessibilityHidden(true) // the detail says it
+                    }
                 }
                 .layoutPriority(1)
                 Spacer(minLength: Space.s)

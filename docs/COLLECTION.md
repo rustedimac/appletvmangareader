@@ -358,7 +358,11 @@ never saved, so guests leave no history or stats behind.
     series that still publishes counts until a new chapter arrives) tiles
     at the top, each only when it counts a series and each opening its
     series last read first (`StatsStateView`, `AppState.seriesByState`;
-    they take focus on Apple TV); under them This Week vs
+    they take focus on Apple TV); Reading and Paused show how much of each
+    series is read as a bar and a percentage (`HistoryEntry.readFraction`,
+    the poster's share, or the profile's own read chapters when the saved
+    listing is behind; none when the length isn't known) and have Last Read
+    and % Read tabs for the order; under them This Week vs
     Last Week (`AppState.weekOverWeek`): up to five series whose time
     changed most between this calendar week so far and the same days of
     last week (a change

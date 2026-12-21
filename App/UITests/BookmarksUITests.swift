@@ -327,6 +327,7 @@ final class BookmarksUITests: XCTestCase {
             choose(tile)
             let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'stats.state.series.'"))
             XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), "The tile didn't list its series")
+            choose(element("stats.state.order.percentRead"))
             attachScreenshot("stats-state-list")
             remote.press(.menu)
             XCTAssertTrue(element("stats.page.whatYouRead").waitForExistence(timeout: 10), "Back didn't return to What You Read")
