@@ -1,0 +1,84 @@
+failed: caught "NSInternalInconsistencyException", "API violation - expectations can only be waited on once, `Expect predicate `value BEGINSWITH "3."` for object "book.page" Any` has already been waited on"
+(
+	0   CoreFoundation                      0x00000001c02896e8 __exceptionPreprocess + 172
+	1   libobjc.A.dylib                     0x00000001c008194c objc_exception_throw + 72
+	2   Foundation                          0x00000001c050a328 _userInfoForFileAndLine + 0
+	3   XCTestCore                          0x0000000101c63250 __62-[XCTWaiter(WaitLoop) _performWait:manager:completionHandler:]_block_invoke + 252
+	4   XCTestCore                          0x0000000101c60cd4 +[XCTWaiter performWhileLocked:] + 64
+	5   XCTestCore                          0x0000000101c62d40 -[XCTWaiter _performWait:manager:completionHandler:] + 272
+	6   XCTestCore                          0x0000000101c610f0 -[XCTWaiter _waitForExpectations:timeout:enforceOrder:synchronously:completionHandler:] + 484
+	7   XCTestCore                          0x0000000101c60ebc -[XCTWaiter waitForExpectations:timeout:enforceOrder:] + 108
+	8   MangaReaderiOSUITests               0x0000000107514bb0 $s21MangaReaderiOSUITests18BookPageBarUITestsC025testSliderMovesThroughTheD0yyF + 1092
+	9   MangaReaderiOSUITests               0x0000000107514fe8 $s21MangaReaderiOSUITests18BookPageBarUITestsC025testSliderMovesThroughTheD0yyFTo + 44
+	10  CoreFoundation                      0x00000001c0290000 __invoking___ + 144
+	11  CoreFoundation                      0x00000001c028d1d4 -[NSInvocation invoke] + 276
+	12  XCTestCore                          0x0000000101c5759c +[XCTFailableInvocation invokeStandardConventionInvocation:completion:] + 56
+	13  XCTestCore                          0x0000000101c5755c __90+[XCTFailableInvocation invokeInvocation:withTestMethodConvention:lastObservedErrorIssue:]_block_invoke_3 + 24
+	14  XCTestCore                          0x0000000101c56e5c __81+[XCTFailableInvocation invokeWithAsynchronousWait:lastObservedErrorIssue:block:]_block_invoke + 292
+	15  XCTestCore                          0x0000000101c0eb8c __49+[XCTSwiftErrorObservation observeErrorsInBlock:]_block_invoke + 28
+	16  XCTestCore                          0x0000000101c7e4ec $sSo24XCTSwiftErrorObservationC10XCTestCoreE14_observeErrors33_4641E344ACA55A25D2B1EC985574C54DLL2inSo0abC6ResultCSgyyXE_tFZ12$sIyB_Ieg_TRIyB_Tf1cn_n + 172
+	17  XCTestCore                          0x0000000101c7e540 $sSo24XCTSwiftErrorObservationC10XCTestCoreE14_observeErrors33_4641E344ACA55A25D2B1EC985574C54DLL2inSo0abC6ResultCSgyyXE_tFZTo + 28
+	18  XCTestCore                          0x0000000101c0eab0 +[XCTSwiftErrorObservation observeErrorsInBlock:] + 156
+	19  XCTestCore                          0x0000000101c56c60 +[XCTFailableInvocation invokeWithAsynchronousWait:lastObservedErrorIssue:block:] + 176
+	20  XCTestCore                          0x0000000101c572d0 +[XCTFailableInvocation invokeInvocation:withTestMethodConvention:lastObservedErrorIssue:] + 392
+	21  XCTestCore                          0x0000000101c5761c +[XCTFailableInvocation invokeInvocation:lastObservedErrorIssue:] + 64
+	22  XCTestCore                          0x0000000101c684bc -[XCTestCase invokeTestMethod:] + 56
+	23  XCTestCore                          0x0000000101c689d0 __24-[XCTestCase invokeTest]_block_invoke.96 + 60
+	24  XCTestCore                          0x0000000101c6dc28 -[XCTestCase(XCTIssueHandling) _caughtUnhandledDeveloperExceptionPermittingControlFlowInterruptions:caughtInterruptionException:whileExecutingBlock:] + 144
+	25  XCTestCore                          0x0000000101c68670 -[XCTestCase invokeTest] + 388
+	26  XCTestCore                          0x0000000101c69cf0 __45-[XCTestCase _invokeTestIfSupportedOSVersion]_block_invoke + 32
+	27  XCTestCore                          0x0000000101c6dc28 -[XCTestCase(XCTIssueHandling) _caughtUnhandledDeveloperExceptionPermittingControlFlowInterruptions:caughtInterruptionException:whileExecutingBlock:] + 144
+	28  XCTestCore                          0x0000000101c69bc8 -[XCTestCase _invokeTestIfSupportedOSVersion] + 156
+	29  XCTestCore                          0x0000000101c696c0 __26-[XCTestCase performTest:]_block_invoke.123 + 324
+	30  XCTestCore                          0x0000000101c0a2b0 +[XCTContext _runInChildOfContext:forTestCase:markAsReportingBase:block:] + 104
+	31  XCTestCore                          0x0000000101c0a204 +[XCTContext runInContextForTestCase:markAsReportingBase:block:] + 88
+	32  XCTestCore                          0x0000000101c692c0 -[XCTestCase performTest:] + 236
+	33  XCTestCore                          0x0000000101c65a64 -[XCTest runTest] + 44
+	34  XCTestCore                          0x0000000101c7398c -[XCTestSuite runTestBasedOnRepetitionPolicy:testRun:] + 60
+	35  XCTestCore                          0x0000000101c737c4 __27-[XCTestSuite performTest:]_block_invoke + 172
+	36  XCTestCore                          0x0000000101c72ecc __59-[XCTestSuite _performProtectedSectionForTest:testSection:]_block_invoke + 40
+	37  XCTestCore                          0x0000000101c0a2b0 +[XCTContext _runInChildOfContext:forTestCase:markAsReportingBase:block:] + 104
+	38  XCTestCore                          0x0000000101c0a204 +[XCTContext runInContextForTestCase:markAsReportingBase:block:] + 88
+	39  XCTestCore                          0x0000000101c72e4c -[XCTestSuite _performProtectedSectionForTest:testSection:] + 140
+	40  XCTestCore                          0x0000000101c73304 -[XCTestSuite performTest:] + 208
+	41  XCTestCore                          0x0000000101c65a64 -[XCTest runTest] + 44
+	42  XCTestCore                          0x0000000101c7398c -[XCTestSuite runTestBasedOnRepetitionPolicy:testRun:] + 60
+	43  XCTestCore                          0x0000000101c737c4 __27-[XCTestSuite performTest:]_block_invoke + 172
+	44  XCTestCore                          0x0000000101c72ecc __59-[XCTestSuite _performProtectedSectionForTest:testSection:]_block_invoke + 40
+	45  XCTestCore                          0x0000000101c0a2b0 +[XCTContext _runInChildOfContext:forTestCase:markAsReportingBase:block:] + 104
+	46  XCTestCore                          0x0000000101c0a204 +[XCTContext runInContextForTestCase:markAsReportingBase:block:] + 88
+	47  XCTestCore                          0x0000000101c72e4c -[XCTestSuite _performProtectedSectionForTest:testSection:] + 140
+	48  XCTestCore                          0x0000000101c73304 -[XCTestSuite performTest:] + 208
+	49  XCTestCore                          0x0000000101c65a64 -[XCTest runTest] + 44
+	50  XCTestCore                          0x0000000101c7398c -[XCTestSuite runTestBasedOnRepetitionPolicy:testRun:] + 60
+	51  XCTestCore                          0x0000000101c737c4 __27-[XCTestSuite performTest:]_block_invoke + 172
+	52  XCTestCore                          0x0000000101c72ecc __59-[XCTestSuite _performProtectedSectionForTest:testSection:]_block_invoke + 40
+	53  XCTestCore                          0x0000000101c0a2b0 +[XCTContext _runInChildOfContext:forTestCase:markAsReportingBase:block:] + 104
+	54  XCTestCore                          0x0000000101c0a204 +[XCTContext runInContextForTestCase:markAsReportingBase:block:] + 88
+	55  XCTestCore                          0x0000000101c72e4c -[XCTestSuite _performProtectedSectionForTest:testSection:] + 140
+	56  XCTestCore                          0x0000000101c73304 -[XCTestSuite performTest:] + 208
+	57  XCTestCore                          0x0000000101c65a64 -[XCTest runTest] + 44
+	58  XCTestCore                          0x0000000101c247c0 __89-[XCTTestRunSession executeTestsWithIdentifiers:skippingTestsWithIdentifiers:completion:]_block_invoke + 100
+	59  XCTestCore                          0x0000000101c0a2b0 +[XCTContext _runInChildOfContext:forTestCase:markAsReportingBase:block:] + 104
+	60  XCTestCore                          0x0000000101c0a204 +[XCTContext runInContextForTestCase:markAsReportingBase:block:] + 88
+	61  XCTestCore                          0x0000000101c24680 -[XCTTestRunSession executeTestsWithIdentifiers:skippingTestsWithIdentifiers:completion:] + 288
+	62  XCTestCore                          0x0000000101c1b5e4 __72-[XCTExecutionWorker enqueueTestIdentifiersToRun:testIdentifiersToSkip:]_block_invoke_2 + 116
+	63  XCTestCore                          0x0000000101c1b420 XCTAsyncEnumerateWithWaiter + 340
+	64  XCTestCore                          0x0000000101c1b280 __72-[XCTExecutionWorker enqueueTestIdentifiersToRun:testIdentifiersToSkip:]_block_invoke + 108
+	65  XCTestCore                          0x0000000101c1b6f4 -[XCTExecutionWorker runWithError:] + 68
+	66  XCTestCore                          0x0000000101c19684 __25-[XCTestDriver _runTests]_block_invoke.326 + 52
+	67  XCTestCore                          0x0000000101c293a0 -[XCTestObservationCenter _observeTestExecutionForTestBundle:inBlock:] + 92
+	68  XCTestCore                          0x0000000101c191c0 -[XCTestDriver _runTests] + 932
+	69  XCTestCore                          0x0000000101c1af98 _XCTestMain + 84
+	70  MangaReaderiOSUITests-Runner        0x0000000100dbddf4 _XCTRunnerRunTests + 372
+	71  MangaReaderiOSUITests-Runner        0x0000000100dbdc80 _XCTRunnerRunTests + 0
+	72  CoreFoundation                      0x00000001c01e5a0c __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ + 20
+	73  CoreFoundation                      0x00000001c01e5198 __CFRunLoopDoBlocks + 340
+	74  CoreFoundation                      0x00000001c01e4510 __CFRunLoopRun + 744
+	75  CoreFoundation                      0x00000001c01df4d4 _CFRunLoopRunSpecificWithOptions + 496
+	76  GraphicsServices                    0x000000021d3c19ac GSEventRunModal + 116
+	77  UIKitCore                           0x00000001c543f4d4 UIApplicationMain + 124
+	78  MangaReaderiOSUITests-Runner        0x0000000100dbe118 main + 160
+	79  dyld                                0x000000010105c3d4 dyld-internal + 20
+	80  ???                                 0x0000000100f11e80 0x0 + 4310769280
+)

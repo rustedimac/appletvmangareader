@@ -1,0 +1,124 @@
+Attributes: Other, 0x106b18280, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.page', value: 1.1
+Element subtree:
+ →Other, 0x106b18280, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.page', value: 1.1
+Path to element:
+ →Application, 0x111d97c00, pid: 28434, label: 'Ato Reader'
+  ↳Window (Main), 0x111d97d40, {{0.0, 0.0}, {402.0, 874.0}}
+   ↳Other, 0x111d97e80, {{0.0, 0.0}, {402.0, 874.0}}
+    ↳Other, 0x107e4c000, {{0.0, 0.0}, {402.0, 874.0}}
+     ↳Other, 0x107e4c140, {{0.0, 0.0}, {402.0, 874.0}}
+      ↳Other, 0x106b1a1c0, {{0.0, 0.0}, {402.0, 874.0}}
+       ↳Other, 0x106b183c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.reader'
+        ↳Other, 0x106b18280, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.page', value: 1.1
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x107e93c00, pid: 28434, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Any
+    Output: {
+      Window (Main), 0x107eb1a40, {{0.0, 0.0}, {402.0, 874.0}}
+      Window, 0x107e93840, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107eb0dc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107e93980, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1068ffe80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107e93ac0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd3980, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd3ac0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd3c00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.reader'
+      Other, 0x107e91a40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107e91b80, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.pictureViewer'
+      Other, 0x107e91cc0, {{0.0, 62.0}, {402.0, 778.0}}
+      Other, 0x107e91e00, {{0.0, 62.0}, {402.0, 778.0}}
+      Other, 0x107e91f40, {{16.0, 66.0}, {370.0, 48.0}}, identifier: 'reader.chrome'
+      Other, 0x107e92940, {{201.0, 451.0}, {0.0, 0.0}}
+      Other, 0x107e92a80, {{201.0, 451.0}, {0.0, 0.0}}
+      Other, 0x107e92bc0, {{22.0, 737.0}, {358.0, 114.0}}, identifier: 'book.bar'
+      Other, 0x107fd2d00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107e91400, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.page', value: 1.1
+      Button, 0x107e92080, {{18.0, 68.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+      Other, 0x107e921c0, {{90.0, 74.3}, {222.0, 31.3}}, identifier: 'reader.chrome.title'
+      Button, 0x107e92800, {{344.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+      StaticText, 0x107e92d00, {{41.0, 737.0}, {320.0, 56.0}}, identifier: 'book.bar.sliderLabel', label: 'A Caucus-Race, 100%'
+      Button, 0x107e930c0, {{22.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.chapters', label: 'Chapters'
+      Button, 0x107e93200, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.readAloud', label: 'Read Aloud'
+      Button, 0x107e93340, {{94.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.wordByWord', label: 'Word by Word'
+      Slider, 0x107e93480, {{130.0, 807.0}, {173.7, 44.0}}, identifier: 'book.bar.slider', value: 100 percent
+      Button, 0x107e935c0, {{344.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+      StaticText, 0x107e93700, {{307.7, 821.2}, {36.3, 15.7}}, identifier: 'book.bar.percent', label: '100%'
+      WebView, 0x107fd3840, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x107fd2080, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x107fd1400, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107e91540, {{36.0, 148.7}, {330.0, 87.9}}, identifier: 'book.block.0', label: 'Chapter I. Down the Rabbit-Hole'
+      StaticText, 0x107e91680, {{36.0, 261.8}, {330.0, 182.6}}, identifier: 'book.block.1', label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”'
+      StaticText, 0x107e917c0, {{36.0, 462.3}, {330.0, 182.6}}, identifier: 'book.block.2', label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.'
+      StaticText, 0x107e91900, {{36.0, 662.8}, {330.0, 90.8}}, identifier: 'book.block.3', label: 'There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!”'
+      Button, 0x107e92300, {{90.0, 61.3}, {219.3, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Alice's Adventures in Wonderland'
+      StaticText, 0x107e92440, {{90.0, 74.3}, {219.3, 18.0}}, label: 'Alice's Adventures in Wonderland'
+      StaticText, 0x107e92580, {{90.0, 92.3}, {108.7, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Down the Rabbit-Hole'
+      StaticText, 0x107e926c0, {{198.7, 92.3}, {63.0, 13.3}}, identifier: 'reader.chrome.timeLeft', label: ' · Page 1 of 5'
+      StaticText, 0x107e92e40, {{147.2, 747.8}, {107.7, 18.0}}, label: 'A Caucus-Race'
+      StaticText, 0x107e92f80, {{184.0, 767.8}, {34.0, 14.3}}, label: '100%'
+      WebView, 0x107fd3700, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x107fd2940, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x107fd1040, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd35c0, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x107fd3480, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x107fd3200, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd2bc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd2300, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x107fd2800, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x107fd2580, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd1680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd1180, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x107fd0c80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107e91180, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd3340, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x107fd2e40, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x107fd30c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd2a80, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x107fd26c0, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x107fd2440, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd12c0, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x107fd0f00, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x107fd0dc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107e912c0, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x107fd2f80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd21c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd0a00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd1f40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd0b40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107fd1e00, {{0.0, 0.0}, {402.0, 874.0}}, label: 'Alice', Focused
+      Other, 0x107fd0780, {{0.0, 0.0}, {2010.0, 874.0}}, label: 'Alice', Focused
+      Other, 0x107fd1cc0, {{36.0, 146.0}, {330.0, 93.0}}, label: 'Chapter II. The Pool of Tears', value: 1, Focused
+      Other, 0x107fd1540, {{36.0, 261.0}, {330.0, 184.0}}, Focused
+      Other, 0x107fd1900, {{36.0, 461.0}, {330.0, 116.0}}, Focused
+      Other, 0x107fd08c0, {{36.0, 146.0}, {330.0, 93.0}}, label: 'Chapter I. Down the Rabbit-Hole', value: 1, Focused
+      Other, 0x107fd0640, {{36.0, 261.0}, {330.0, 184.0}}, Focused
+      Other, 0x107fd03c0, {{36.0, 461.0}, {330.0, 185.0}}, Focused
+      Other, 0x107fd0140, {{36.0, 12.0}, {732.0, 742.0}}, Focused
+      Other, 0x107e90140, {{438.0, 462.0}, {330.0, 69.0}}, Focused
+      Other, 0x107e903c0, {{438.0, 547.0}, {330.0, 139.0}}, Focused
+      Other, 0x107e90640, {{438.0, 52.0}, {732.0, 719.0}}, Focused
+      Other, 0x107e908c0, {{840.0, 485.0}, {330.0, 161.0}}, Focused
+      Other, 0x107e90b40, {{840.0, 12.0}, {732.0, 742.0}}, Focused
+      Other, 0x107e90dc0, {{1242.0, 462.0}, {330.0, 2.0}}, label: 'separator', Focused, Disabled
+      Other, 0x107e90f00, {{1242.0, 124.0}, {732.0, 765.0}}, Focused
+      StaticText, 0x107fd1b80, {{36.0, 148.0}, {330.0, 89.0}}, label: 'Chapter II. The Pool of Tears', value: Chapter II. The Po..., Focused
+      StaticText, 0x107fd1a40, {{36.0, 261.0}, {330.0, 184.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English); “now I’m opening out like the largest telescope that ever was! Good-bye, feet!” (for when she looked down at her feet, they seemed to be almost out of sight, they were getting so far off).', value: “Curiouser and cur..., Focused
+      StaticText, 0x107fd17c0, {{36.0, 462.0}, {330.0, 115.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x107fd0500, {{36.0, 148.0}, {330.0, 89.0}}, label: 'Chapter I. Down the Rabbit-Hole', value: Chapter I. Down th..., Focused
+      StaticText, 0x107fd0280, {{36.0, 261.0}, {330.0, 184.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x107fd0000, {{36.0, 462.0}, {330.0, 183.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x107e90000, {{36.0, 124.0}, {732.0, 630.0}}, label: 'There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.', value: There was nothing ..., Focused
+      StaticText, 0x107e90280, {{438.0, 462.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      StaticText, 0x107e90500, {{438.0, 548.0}, {330.0, 138.0}}, label: 'The rabbit-hole went straight on like a tunnel for some way, and then dipped suddenly down, so suddenly that Alice had not a moment to think about stopping herself before she found herself falling down a very deep well.', value: The rabbit-hole we..., Focused
+      StaticText, 0x107e90780, {{438.0, 124.0}, {733.0, 647.0}}, label: 'Either the well was very deep, or she fell very slowly, for she had plenty of time as she went down to look about her and to wonder what was going to happen next. First, she tried to look down and make out what she was coming to, but it was too dark to see anything; then she looked at the sides of the well, and noticed that they were filled with cupboards and book-shelves; here and there she saw maps and pictures hung upon pegs. She took down a jar from one of the shelves as she passed; it was labelled “ORANGE MARMALADE”, but to her great disappointment it was empty: she did not like to drop the jar for fear of killing somebody underneath, so managed to put it into one of the cupboards as she fell past it.', value: Either the well wa..., Focused
+      StaticText, 0x107e90a00, {{840.0, 485.0}, {330.0, 161.0}}, label: '“Well!” thought Alice to herself, “after such a fall as this, I shall think nothing of tumbling down stairs! How brave they’ll all think me at home! Why, I wouldn’t say anything about it, even if I fell off the top of the house!” (Which was very likely true.)', value: “Well!” thought Al..., Focused
+      StaticText, 0x107e90c80, {{840.0, 124.0}, {732.0, 630.0}}, label: 'Down, down, down. Would the fall never come to an end? “I wonder how many miles I’ve fallen by this time?” she said aloud. “I must be getting somewhere near the centre of the earth. Let me see: that would be four thousand miles down, I think—” (for, you see, Alice had learnt several things of this sort in her lessons in the schoolroom, and though this was not a very good opportunity for showing off her knowledge, as there was no one to listen to her, still it was good practice to say it over) “—yes, that’s about the right distance—but then I wonder what Latitude or Longitude I’ve got to?” (Alice had no idea what Latitude was, or Longitude either, but thought they were nice grand words to say.)', value: Down, down, down. ..., Focused
+      StaticText, 0x107e91040, {{1242.0, 124.0}, {732.0, 631.0}}, label: 'Presently she began again. “I wonder if I shall fall right through the earth! How funny it’ll seem to come out among the people that walk with their heads downward! The Antipathies, I think—” (she was rather glad there was no one listening, this time, as it didn’t sound at all the right word) “—but I shall have to ask them what the name of the country is, you know. Please, Ma’am, is this New Zealand or Australia?” (and she tried to curtsey as she spoke—fancy curtseying as you’re falling through the air! Do you think you could manage it?) “And what an ignorant little girl she’ll think me for asking! No, it’ll never do to ask: perhaps I shall see it written up somewhere.”', value: Presently she bega..., Focused
+    }
+    ↪︎Find: Elements matching predicate '"book.page" IN identifiers'
+      Output: {
+        Other, 0x107eb1040, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.page', value: 1.1
+      }

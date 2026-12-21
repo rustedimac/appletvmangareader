@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: UndoUITests CloseGesturesUITests BookPageBarUITests ReaderAnnotationsUITests CameraLookupUITests LaunchSplashUITests HomeLibraryLookUITests
+Commit: 7a9b910449f1027ae458116d07ec4f186b51479e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50857619400
+Tests passed: yes
