@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: BookReaderUITests/testBookStyleForThisSeries BookReaderUITests/testSettingsApplyLive
+Commit: 77efe3efacd6b13924fd3d8cc69109b978a5095f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50912170848
+Tests passed: yes
