@@ -135,6 +135,42 @@ final class PicturePresetUITests: XCTestCase {
         }
     }
 
+    /// Dim in Dark Mode: pages are drawn darker while the app is dark, and
+    /// left alone while it's light.
+    func testDimInDarkMode() throws {
+        for appearance in ["light", "dark"] {
+            launch(["-uiTestingAppearance", appearance])
+            let before = try pageBrightness()
+            attach("dim-off-\(appearance)")
+            openOptions()
+            let row = element("reader.menu.dimInDarkMode")
+            scrollTo(row)
+            row.tap()
+            attach("dim-row-\(appearance)")
+            point(0.5, 0.08).tap()
+            XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+            sleep(1)
+            let after = try pageBrightness()
+            attach("dim-on-\(appearance)")
+            XCTAssertEqual(after / before, appearance == "dark" ? 0.8 : 1, accuracy: 0.05, appearance)
+            app.terminate()
+        }
+    }
+
+    /// Average brightness of the middle of the page, 0 to 1.
+    private func pageBrightness() throws -> Double {
+        let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+        let side = image.width / 3
+        let middle = try XCTUnwrap(image.cropping(to: CGRect(x: side, y: image.height / 2 - side / 2, width: side, height: side)))
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.interpolationQuality = .medium
+        context.draw(middle, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return (Double(pixel[0]) + Double(pixel[1]) + Double(pixel[2])) / 765
+    }
+
     func testLockedGateHidesPresets() {
         launch(["-featureGate", "locked"])
         openOptions()

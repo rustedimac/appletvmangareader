@@ -21,6 +21,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// iPad: a whole strip or two panels at a time (`KomaView`).
     case komaView
     case background
+    /// Pages a little darker while the app is dark.
+    case dimInDarkMode
     case webtoonWidth
     case autoScroll
     /// The arrow shown for a moment when a book opens. Last of the shared
@@ -65,6 +67,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .fourKoma: return "4-Koma Panels"
         case .komaView: return "4-Koma View"
         case .background: return "Background"
+        case .dimInDarkMode: return "Dim in Dark Mode"
         case .webtoonWidth: return "Column Width"
         case .autoScroll: return "Auto-Scroll"
         case .directionCue: return "Direction Arrow"
@@ -106,6 +109,7 @@ public extension ReaderMenuItem {
         case .fourKoma: return settings.fourKoma != defaults.fourKoma
         case .komaView: return settings.komaView != defaults.komaView
         case .background: return settings.background != defaults.background
+        case .dimInDarkMode: return settings.dimsInDarkMode != defaults.dimsInDarkMode
         case .webtoonWidth: return settings.webtoonWidth != defaults.webtoonWidth
         case .autoScroll: return false
         case .directionCue: return settings.showsDirectionCue != defaults.showsDirectionCue
@@ -229,9 +233,9 @@ public enum ReaderMenuOptions {
                 items += [.splitWidePages, .fourKoma]
                 if settings.fourKoma != .off { items.append(.komaView) }
             }
-            items.append(.background)
+            items += [.background, .dimInDarkMode]
         case .webtoon:
-            items = [.mode, .webtoonWidth, .autoScroll, .background]
+            items = [.mode, .webtoonWidth, .autoScroll, .background, .dimInDarkMode]
         }
         items.append(.directionCue)
         // Apple TV page timer: its border sits under the timer's speed,
@@ -291,7 +295,7 @@ public enum ReaderMenuOptions {
             vertical += [.webtoonWidth, .autoScroll]
         }
         // The progress bar sits with the other things shown over the page.
-        display += [.background, .directionCue, .progressStrip, .orientationLock]
+        display += [.background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock]
         return [TouchSection(section: .reading, items: reading),
                 TouchSection(section: .pages, items: pages),
                 TouchSection(section: .display, items: display),
@@ -452,6 +456,7 @@ public extension ReaderSettings {
         copy.fit = other.fit
         copy.cropBorders = other.cropBorders
         copy.background = other.background
+        copy.dimsInDarkMode = other.dimsInDarkMode
         copy.webtoonWidth = other.webtoonWidth
         copy.webtoonScrollStep = other.webtoonScrollStep
         copy.picture = other.picture

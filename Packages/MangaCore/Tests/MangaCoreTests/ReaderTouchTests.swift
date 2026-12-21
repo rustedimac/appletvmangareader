@@ -501,14 +501,14 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(paged.map(\.items), [
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages, .fourKoma, .komaView],
-            [.fit, .cropBorders, .background, .directionCue, .progressStrip, .orientationLock],
+            [.fit, .cropBorders, .background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
-            [.background, .directionCue, .progressStrip, .orientationLock],
+            [.background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .tapZoneInvert, .lookUp],
             [.webtoonWidth, .autoScroll],
         ])
@@ -550,7 +550,7 @@ final class ReaderTouchTests: XCTestCase {
     func testAppleTVRowsUnchanged() {
         XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
                        [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,
-                        .naturalScrolling, .background, .directionCue, .pageTimerBorder])
+                        .naturalScrolling, .background, .dimInDarkMode, .directionCue, .pageTimerBorder])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
         XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }

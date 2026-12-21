@@ -309,7 +309,7 @@ private struct PageDefaultsPage: View {
     var body: some View {
         Form {
             #if os(tvOS)
-            Section(settingsHeader: "Reading") {
+            Section {
                 SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
                                systemImage: "book") { $0.title }
                     .accessibilityIdentifier("readerDefaults.mode")
@@ -319,6 +319,12 @@ private struct PageDefaultsPage: View {
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
                     .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.dimInDarkMode.title, isOn: settings.dimsInDarkMode)
+                    .accessibilityIdentifier("readerDefaults.dimInDarkMode")
+            } header: {
+                SettingsHeader("Reading")
+            } footer: {
+                SettingsFooter("Dim in Dark Mode draws pages a little darker while the app is dark.")
             }
 
             Section {
@@ -393,7 +399,7 @@ private struct PageDefaultsPage: View {
                                + (isPDF ? "" : " 4-Koma Panels zooms in on two panels of a strip at a time."))
             }
 
-            Section(settingsHeader: ReaderMenuSection.display.title) {
+            Section {
                 SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
                                systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.fit")
@@ -402,6 +408,12 @@ private struct PageDefaultsPage: View {
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
                     .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.dimInDarkMode.title, isOn: settings.dimsInDarkMode)
+                    .accessibilityIdentifier("readerDefaults.dimInDarkMode")
+            } header: {
+                SettingsHeader(ReaderMenuSection.display.title)
+            } footer: {
+                SettingsFooter("Dim in Dark Mode draws pages a little darker while the app is dark.")
             }
 
             verticalScrollSection

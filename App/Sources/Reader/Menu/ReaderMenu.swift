@@ -530,6 +530,9 @@ struct ReaderMenu: View {
                 .accessibilityIdentifier("reader.menu.firstPageAlone.hint")
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
+        case .dimInDarkMode:
+            toggleRow(item, isOn: settings.dimsInDarkMode) { set(\.dimsInDarkMode, !settings.dimsInDarkMode) }
+            PanelFootnote("Pages are a little darker while the app is dark.", leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
             PanelFootnote("Stays zoomed in when the page turns, starting the next page at its first corner.",
@@ -711,7 +714,7 @@ struct ReaderMenu: View {
                 return spec(item, PageTimerBorder.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pageTimerBorder,
                             footnote: ReaderMenuOptions.pageTimerBorderFootnote) { set(\.pageTimerBorder, $0) }
-            case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
+            case .firstPageAlone, .cropBorders, .dimInDarkMode, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
                  .progressStrip, .brightnessSlide,
                  .webtoonWidth, .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.

@@ -317,7 +317,8 @@ enum SavedFormats {
         // (`seriesStyles`). Built on the list-favorite-offer fixture.
         "appstate-v1-2026-12-21-book-style",
         // Adds the PDF default (`pdfReaderSettings`), changed from the
-        // profile default it started as. Built on the book-style fixture.
+        // profile default it started as, and Dim in Dark Mode
+        // (`dimsInDarkMode`). Built on the book-style fixture.
         "appstate-v1-2026-12-21-pdf-defaults",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -890,6 +891,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         let new = state.readerSettings(for: pdf, profile: me)
         XCTAssertEqual(new.background, .white)
         XCTAssertEqual(new.fit, .width)
+        XCTAssertTrue(new.dimsInDarkMode)
         XCTAssertEqual(new.direction, .leftToRight)
         XCTAssertEqual(state.profileData[me.uuidString]?.defaultReaderSettings.background, .black)
         let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
