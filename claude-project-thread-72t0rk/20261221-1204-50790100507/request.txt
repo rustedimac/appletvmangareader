@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: HomeLibraryLookUITests LookupLookUITests CollectionLookUITests PageRetryTouchUITests ReaderChapterCardUITests IPadTabMenuUITests
+Commit: 20501c1ba45b7e310b26400f339e80c139a0c226
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50790100507
+Tests passed: yes
