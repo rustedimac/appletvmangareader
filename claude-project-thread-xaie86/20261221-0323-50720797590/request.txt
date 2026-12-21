@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: PicturePresetUITests/testScreenshots
+Commit: 147e5946ed6389219752c318638398abda06849e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50720797590
+Tests passed: yes
