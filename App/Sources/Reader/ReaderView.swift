@@ -406,6 +406,10 @@ struct ReaderView: View {
                 TutorialRecord.markOffered()
                 offeringTutorial = true
             }
+            #if os(iOS)
+            // View / Share: the bars carry the page number here.
+            s.toggleChrome = { chromeVisible.toggle() }
+            #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
             }, onStick: { [weak s] x, y in

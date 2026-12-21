@@ -172,6 +172,21 @@ final class ReaderKeyboardUITests: XCTestCase {
         expectPage("2 / 6")
     }
 
+    /// The options end with the Controls legend: the game controller's
+    /// buttons (as on Apple TV) and the keys, always, since a controller or
+    /// pedal can't be seen from the app before it pairs.
+    func testOptionsEndWithTheControlsLegend() {
+        launch()
+        expectPage("1 / 6")
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu.controls").waitForExistence(slow: 5), "No Controls legend")
+        let a = element("controls.reader.gamepad.A")
+        XCTAssertTrue(a.exists)
+        XCTAssertTrue(a.label.contains("zoom in"), a.label)
+        XCTAssertTrue(element("controls.reader.gamepad.L1 / R1 (LB / RB)").exists)
+        XCTAssertTrue(element("controls.reader.keyboard.Esc").exists)
+    }
+
     /// Vertical reader: Down, Page Down, Space and Enter scroll down a
     /// step; Up, Page Up and Shift-Space scroll back; Right and Left jump
     /// to the next and previous page and are never mirrored.

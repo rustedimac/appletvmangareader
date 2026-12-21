@@ -1250,6 +1250,15 @@ final class ReaderSession {
     /// only it can carry out.
     @ObservationIgnored weak var webtoonInput: WebtoonInputTarget?
 
+    #if os(iOS)
+    /// The page reader's zoom, while it's on screen (true zooms in, false
+    /// out), for a controller's A and for B and Esc.
+    @ObservationIgnored var zoomPage: ((_ zoomIn: Bool) -> Void)?
+    /// Shows or hides the reader's bars, where iPhone and iPad show the page
+    /// number (a controller's View / Share button).
+    @ObservationIgnored var toggleChrome: (() -> Void)?
+    #endif
+
     /// A game controller button (see `GamepadMapping`).
     func handleController(_ button: GamepadButton) {
         hideDirectionCue()
@@ -1279,7 +1288,26 @@ final class ReaderSession {
         case .toggleBookmark:
             toggleBookmark()
         case .toggleHUD:
+            #if os(iOS)
+            toggleChrome?()
+            #else
             toggleHUD()
+            #endif
+        case .click:
+            // A on iPhone and iPad: the remote's click (Apple TV gets that
+            // from the focus engine, so never sends this).
+            #if os(iOS)
+            if retryVisibleFailedPages() { return }
+            if isZoomed { zoomPage?(false) } else { _ = clickTakesReturnOffer() }
+            #else
+            break
+            #endif
+        case .zoomIn:
+            #if os(iOS)
+            zoomPage?(true)
+            #else
+            break
+            #endif
         }
     }
 
