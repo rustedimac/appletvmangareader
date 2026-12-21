@@ -9,9 +9,10 @@ extension AppModel {
                            favorites: favorites.count, bookmarks: visibleBookmarks.count)
     }
 
-    /// The profile's reading log over a range of days.
-    func readingSummary(_ range: ReadingRange) -> ReadingRangeSummary {
-        state.readingSummary(profile: activeProfile.id, range: range)
+    /// The profile's reading log over the period of `range` holding `date`
+    /// (nil = the current one).
+    func readingSummary(_ range: ReadingRange, at date: Date? = nil) -> ReadingRangeSummary {
+        state.readingSummary(profile: activeProfile.id, range: range, at: date)
     }
 
     /// What the profile read on one day; series it can't see are counted
@@ -61,6 +62,11 @@ extension AppModel {
         }
     }
 
+    /// "2026-12" for each month the profile read in.
+    var readingMonths: Set<String> {
+        state.profileData[activeProfile.id.uuidString]?.activity?.monthsRead ?? []
+    }
+
     /// The first day in the profile's reading log, if any.
     var readingLogStart: Date? {
         state.profileData[activeProfile.id.uuidString]?.activity?.days.keys
@@ -69,8 +75,9 @@ extension AppModel {
 }
 
 /// Collection > Stats. From the top: tiles for now (today, streak, read
-/// state), then one stretch of the reading log picked with the range tabs:
-/// its tiles, minutes per day (per month for Year and All), the series
+/// state), then one stretch of the reading log picked with the range tabs
+/// and the period bar under them (a calendar week, month or year, stepped
+/// with ‹ ›, `StatsPeriodBar`): its tiles, minutes per day (per month for Year and All), the series
 /// read longest (Most Read), the genres and tags the reading went to
 /// (`StatsFacets`), when the reading happened (`StatsPatterns`, behind the
 /// `statsPatterns` gate), what kind of reading it was (`StatsSplits`, behind
@@ -88,6 +95,8 @@ struct StatsSection: View {
     /// A page behind More Stats; nil for Collection > Stats itself.
     var page: StatsPage?
     @State private var range: ReadingRange = StatsSection.savedRange
+    /// The day the period on screen is picked by; nil = the current one.
+    @State private var anchor: Date? = StatsSection.periodAnchor
     @FocusState private var focus: String?
     /// Hide Titles, as shown; the rows are built from it.
     @State private var titlesHidden = StatsSection.hidesTitles
@@ -97,7 +106,7 @@ struct StatsSection: View {
     #endif
 
     var body: some View {
-        let summary = model.readingSummary(range)
+        let summary = model.readingSummary(range, at: anchor)
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
             if let page {
                 pageContent(page, summary: summary)
@@ -105,10 +114,12 @@ struct StatsSection: View {
                 mainContent(summary)
             }
         }
-        // A page may have changed the range: pick it up on the way back.
-        .onAppear { range = Self.savedRange }
-        .task(id: range) {
-            if page == .whatYouRead, StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range)) }
+        // A page may have changed the range or period: pick them up on the
+        // way back.
+        .onAppear { range = Self.savedRange; anchor = Self.periodAnchor }
+        .onChange(of: anchor) { _, picked in Self.periodAnchor = picked }
+        .task(id: "\(range.rawValue) \(anchor?.timeIntervalSinceReferenceDate ?? 0)") {
+            if page == .whatYouRead, StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range, at: anchor)) }
         }
         // Apple TV: on the margin line with the section tabs and Favorites.
         .padding(.top, platformValue(tv: Space.l, touch: Space.s))
@@ -240,7 +251,18 @@ struct StatsSection: View {
             .accessibilityIdentifier("stats.empty")
     }
 
+    /// The range tabs, and under them the period on screen with ‹ ›.
     private var rangeTabs: some View {
+        VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
+            tabBar
+            if range != .all {
+                StatsPeriodBar(range: range, anchor: $anchor, firstDay: model.readingLogStart,
+                               monthsRead: model.readingMonths)
+            }
+        }
+    }
+
+    private var tabBar: some View {
         SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
                       identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
@@ -375,6 +397,9 @@ struct StatsSection: View {
 
     /// UI tests: the switch lasts for the launch only.
     @MainActor private static var uiTestingHidesTitles = false
+    /// The period stepped to: kept while the app runs, so a More Stats
+    /// page and the way back show the same one; each launch starts on now.
+    @MainActor private static var periodAnchor: Date?
     /// UI tests: the range picked lasts for the launch only, so each test
     /// starts on Month and a More Stats page still follows the pick.
     @MainActor private static var uiTestingRange = ReadingRange.month

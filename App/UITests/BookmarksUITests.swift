@@ -303,7 +303,8 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertFalse(element("stats.genres").exists, "Genres should be behind More Stats")
         choose(more)
         XCTAssertTrue(element("stats.page.whatYouRead").waitForExistence(timeout: 10), "What You Read didn't open")
-        choose(element("stats.range.month"))
+        // All: a calendar month can start after the demo's two weeks.
+        choose(element("stats.range.all"))
         let mystery = element("stats.facet.genre.mystery"), comedy = element("stats.facet.genre.comedy")
         XCTAssertTrue(mystery.waitForExistence(timeout: 8), "Mystery isn't under Genres")
         XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
@@ -352,18 +353,40 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(week.waitForExistence(timeout: 15), "No range tabs on Stats")
         XCTAssertTrue(element("stats.range.month").isSelected, "Stats should open on Month")
         attachScreenshot("stats-month")
+        // The period (FAV-29): on Week (last week always has demo reading),
+        // Down from the range tabs, Left steps back a week, Select comes
+        // back to this one.
         choose(week)
         wait(week, "isSelected == true")
+        remote.press(.down)
+        Thread.sleep(forTimeInterval: 0.6)
+        let period = element("stats.period")
+        XCTAssertEqual(focused.identifier, "stats.period",
+                       "Down from the range tabs didn't reach the period. Focus: \(focusedDescription())")
+        let thisWeek = period.label
+        remote.press(.left)
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertNotEqual(period.label, thisWeek, "Left didn't step back a week")
+        attachScreenshot("stats-last-week")
+        remote.press(.select)
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(period.label, thisWeek, "Select didn't come back to this week")
+        // All, not Week: a calendar week can start today, and the demo's
+        // reading lies over the last two weeks.
+        let all = element("stats.range.all")
+        choose(all)
+        wait(all, "isSelected == true")
+        XCTAssertFalse(period.exists, "All has no period to step")
 
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "yyyy-MM-dd"
         let today = element("stats.day.\(format.string(from: Date()))")
         XCTAssertTrue(today.waitForExistence(timeout: 8), "Today isn't on the calendar")
-        // Most Read, under the chart: this week series 1 (67 min) leads
-        // series 2 (56 min).
-        let top = element("stats.mostRead.1"), next = element("stats.mostRead.2")
-        XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 1 isn't under Most Read")
+        // Most Read, under the chart: series 2 (120 min) leads series 1
+        // (67 min).
+        let top = element("stats.mostRead.2"), next = element("stats.mostRead.1")
+        XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 2 isn't under Most Read")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
         XCTAssertLessThan(element("stats.more").frame.maxY, today.frame.minY, "The calendar should be under More Stats")
         // Hidden Stats (FAV-16): nothing is reached here, so nothing shows.
@@ -376,7 +399,7 @@ final class BookmarksUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertTrue(focused.identifier.hasPrefix("stats.mostRead."),
                       "Down from Hide Titles didn't reach Most Read. Focus: \(focusedDescription())")
-        attachScreenshot("stats-week-most-read")
+        attachScreenshot("stats-all-most-read")
         // Past More Stats' rows.
         for _ in 0..<12 where !focused.identifier.hasPrefix("stats.day.") {
             remote.press(.down)
@@ -384,7 +407,7 @@ final class BookmarksUITests: XCTestCase {
         }
         XCTAssertTrue(focused.identifier.hasPrefix("stats.day."),
                       "Down from Most Read didn't reach a day. Focus: \(focusedDescription())")
-        attachScreenshot("stats-week-calendar")
+        attachScreenshot("stats-all-calendar")
         choose(today)
 
         XCTAssertTrue(element("stats.day.title").waitForExistence(timeout: 10), "The day didn't open")
