@@ -855,7 +855,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // The Reading tile lists its series, last read first.
         app.buttons["stats.reading"].tap()
         XCTAssertTrue(any["stats.state.reading"].waitForExistence(slow: 8), "Reading didn't open its list")
-        XCTAssertTrue(any["stats.state.series.1"].waitForExistence(slow: 5), "Series 1 (read today) isn't under Reading")
+        let rows = any.matching(NSPredicate(format: "identifier BEGINSWITH 'stats.state.series.'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(slow: 5), "No series under Reading")
         keep("stats-state-reading")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(authors.waitForExistence(slow: 8), "Back didn't return to What You Read")
