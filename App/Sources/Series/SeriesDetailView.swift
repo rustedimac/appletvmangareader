@@ -1703,7 +1703,7 @@ private struct SeriesDetailContent: View {
         }
         #endif
         reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page,
-                             startBookOffset: bookOffset)
+                             startBookOffset: bookOffset, tags: detail.genres + (detail.tags ?? []))
     }
 
     /// A many-chapter change: Apple TV asks first, iPhone and iPad do it

@@ -521,7 +521,8 @@ struct WordListSection: View {
             errorMessage = nil
             var series = seen.series
             series.libraryID = series.libraryID ?? detail.summary.libraryID
-            reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: seen.page)
+            reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: seen.page,
+                                 tags: detail.genres + (detail.tags ?? []))
             await model.didLoadSeriesDetail(detail)
         } catch {
             errorMessage = "Couldn't open \(seen.series.title): \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"

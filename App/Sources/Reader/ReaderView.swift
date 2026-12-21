@@ -30,6 +30,9 @@ struct ReaderView: View {
     var startPage: Int? = nil
     /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
     var startBookOffset: Int? = nil
+    /// The series' genres and tags when the caller already has them; nil
+    /// fetches them for 4-Koma Tag Only.
+    var seriesTags: [String]? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
     /// Runs the controls tutorial in this mode (`ReaderTutorialView`).
@@ -374,6 +377,18 @@ struct ReaderView: View {
             s.openTiming.mark("session")
             if tutorial == nil { s.upNext = upNext }
             session = s
+            // 4-Koma Tag Only: the series' genres and tags say whether it's 4-koma.
+            if tutorial == nil, s.settings.fourKoma == .tagged {
+                if let seriesTags {
+                    s.noteSeriesTags(seriesTags)
+                } else {
+                    let id = series.ref.seriesID
+                    Task { [weak s] in
+                        guard let detail = try? await client.seriesDetail(id) else { return }
+                        s?.noteSeriesTags(detail.genres + (detail.tags ?? []))
+                    }
+                }
+            }
             #if os(iOS)
             // A swipe that closes into On Deck skips its slide off the
             // screen: the card back into the bar takes it from there.
