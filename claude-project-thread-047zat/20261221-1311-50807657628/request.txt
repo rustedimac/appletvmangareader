@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: PageSwipeUITests/testDragPansAcrossHalvesAndStays PageSwipeUITests/testTapSlidesBetweenHalves PageSwipeUITests/testSplitPageLooks
+Commit: 21ae5eeac412cefa052fccf2a0235bfa9cf01012
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50807657628
+Tests passed: no (exit 65)
