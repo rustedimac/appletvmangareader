@@ -101,6 +101,12 @@ final class ScrollTopTracker {
     private(set) var isScrolledDown = false
     @ObservationIgnored private weak var scrollView: UIScrollView?
     @ObservationIgnored private var observation: NSKeyValueObservation?
+    /// The highest offset seen, where the page rests at its top with the
+    /// tab bar showing. Scrolled down, the tab bar slides away and the
+    /// scroll view's top inset shrinks with it, so its inset alone gave a
+    /// top about a row short: Back stopped there with the tab bar still
+    /// hidden (BackScrollsToTopUITests, 2026-12-21).
+    @ObservationIgnored private var restingTop: CGFloat?
 
     /// Within this of the top counts as at the top (points).
     static let tolerance: CGFloat = 4
@@ -108,6 +114,7 @@ final class ScrollTopTracker {
     func attach(_ scrollView: UIScrollView?) {
         guard scrollView !== self.scrollView else { return }
         self.scrollView = scrollView
+        restingTop = nil
         observation = scrollView?.observe(\.contentOffset, options: [.initial, .new]) { [weak self] view, _ in
             MainActor.assumeIsolated { self?.update(view) }
         }
@@ -115,12 +122,13 @@ final class ScrollTopTracker {
     }
 
     private func update(_ scrollView: UIScrollView) {
-        let down = scrollView.contentOffset.y > Self.topOffset(scrollView) + Self.tolerance
+        restingTop = min(restingTop ?? scrollView.contentOffset.y, scrollView.contentOffset.y)
+        let down = scrollView.contentOffset.y > topOffset(scrollView) + Self.tolerance
         if down != isScrolledDown { isScrolledDown = down }
     }
 
-    private static func topOffset(_ scrollView: UIScrollView) -> CGFloat {
-        -scrollView.adjustedContentInset.top
+    private func topOffset(_ scrollView: UIScrollView) -> CGFloat {
+        min(-scrollView.adjustedContentInset.top, restingTop ?? .infinity)
     }
 
     /// Scrolls to the top, then calls `done` once the top is on screen.
@@ -128,7 +136,7 @@ final class ScrollTopTracker {
     func scrollToTop(then done: @escaping () -> Void) {
         guard let scrollView, isScrolledDown else { DispatchQueue.main.async(execute: done); return }
         let animated = !UIAccessibility.isReduceMotionEnabled
-        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: Self.topOffset(scrollView)),
+        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: topOffset(scrollView)),
                                     animated: animated)
         // UIKit's animated content-offset scroll takes about 0.3 s. Moving
         // focus during it would scroll back toward the old item.
