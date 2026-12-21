@@ -273,7 +273,7 @@ struct TapZoneDiagram: View {
         }
     }
 
-    /// 7:1 or better on each fill.
+    /// 4.5:1 or better on each fill (white on the Next green is about 5.4:1).
     static func ink(_ action: TapZoneAction) -> Color {
         switch action {
         case .previous: return Color(uiColor: UIColor(red: 0.431, green: 0.090, blue: 0.071, alpha: 1)) // color-ok: tap zone diagram
