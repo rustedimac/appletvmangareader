@@ -1,0 +1,176 @@
+Application, 0x101fcbbf0, pid: 17554, label: 'Ato Reader' <App element pid: 17554>
+  Window (Main), 0x101fcccd0, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4354998224.4>
+    Other, 0x101fcd0a0, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4355014000.5>
+      Other, 0x101fcd1d0, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4355019392.6>
+        Other, 0x101fcce00, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4354864560.7>
+          Other, 0x101fcd780, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 105553171933680.8>
+            Other, 0x101fcd300, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4343470016.9>
+              Other, 0x101fcd430, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4343484384.14>
+                Other, 0x101fcd560, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4343598752.16>
+                  Other, 0x101fcd8b0, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4343517824.18>
+                    Other, 0x101fcd9e0, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 105553171917648.23>
+                      Other, 0x101fcdb10, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 105553171917120.28>
+                        Other, 0x101fcdc40, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4355108816.34>
+                          Other, 0x101fcdd70, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4343485472.35>
+                            Other, 0x101fcdea0, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4355261152.36>
+                              Other, 0x101fcdfd0, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 4355205248.606>
+                                Other, 0x101fce100, {{0.0, 0.0}, {1920.0, 1080.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172094704.607>
+                                  Table, 0x101fce230, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form' <AX element pid: 17554, elementOrHash.elementID: 4370770432.608>
+                                    Other, 0x101fce360, {{800.0, 157.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151217408.611>
+                                      Other, 0x101fce490, {{800.0, 157.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151215488.633>
+                                        Other, 0x101fce5c0, {{800.0, 157.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172088016.667>
+                                          StaticText, 0x101fce6f0, {{820.0, 187.0}, {250.0, 37.0}}, label: 'Suwayomi Server' <AX element pid: 17554, elementOrHash.elementID: 105553172087312.705>
+                                    Cell, 0x101fce820, {{800.0, 246.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151445904.612>
+                                      Other, 0x101fce950, {{800.0, 246.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151436560.634>
+                                        Other, 0x101fcea80, {{800.0, 246.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172092240.668>
+                                          TextField, 0x101fcebb0, {{796.0, 245.7}, {1008.0, 72.6}}, identifier: 'serverEditor.name', placeholderValue: 'Name (optional)', value: Demo Suwayomi, Focused <AX element pid: 17554, elementOrHash.elementID: 4347179008.605>
+                                      Other, 0x101fcece0, {{800.0, 246.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 4355438960.635>
+                                        Other, 0x101fcee10, {{800.0, 246.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 4355429472.669>
+                                          Other, 0x101fcef40, {{800.0, 246.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172045904.706>
+                                    Cell, 0x101fcf070, {{800.0, 332.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151446304.613>
+                                      Other, 0x101fcf1a0, {{800.0, 332.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151467168.636>
+                                        Other, 0x101fcf2d0, {{800.0, 332.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172057008.670>
+                                          TextField, 0x101fcf400, {{796.0, 331.7}, {1008.0, 72.6}}, identifier: 'serverEditor.address', placeholderValue: 'Address, e.g. suwayomi.local:4567', value: https://demo.invalid <AX element pid: 17554, elementOrHash.elementID: 4371949568.707>
+                                      Other, 0x101fcf530, {{800.0, 332.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 4626401488.637>
+                                        Other, 0x101fcf660, {{800.0, 332.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 4626388576.671>
+                                          Other, 0x101fcf790, {{800.0, 332.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172086784.708>
+                                    Other, 0x101fcf8c0, {{800.0, 418.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151445984.614>
+                                      Other, 0x101fcf9f0, {{800.0, 418.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151467328.638>
+                                        Other, 0x101fcfb20, {{800.0, 418.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172118656.672>
+                                          StaticText, 0x101fcfc50, {{820.0, 424.0}, {894.0, 70.0}}, identifier: 'serverEditor.addressHelp', label: 'The address you open Suwayomi at in a browser, for example http://suwayomi.local:4567.' <AX element pid: 17554, elementOrHash.elementID: 105553172118304.709>
+                                    Other, 0x101fcfd80, {{800.0, 514.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151445824.615>
+                                      Other, 0x101fcfeb0, {{800.0, 514.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151467408.639>
+                                        Other, 0x101fcffe0, {{800.0, 514.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172119008.673>
+                                          StaticText, 0x101fd0110, {{820.0, 544.0}, {203.0, 37.0}}, label: 'Sign-In for Me' <AX element pid: 17554, elementOrHash.elementID: 105553172118832.710>
+                                    Cell, 0x101fd0240, {{800.0, 603.0}, {1000.0, 72.0}}, label: 'Username (optional)' <AX element pid: 17554, elementOrHash.elementID: 105553151446464.616>
+                                      Other, 0x101fd0370, {{800.0, 603.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151467568.640>
+                                        Other, 0x101fd04a0, {{800.0, 603.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172119360.674>
+                                          TextField, 0x101fd05d0, {{796.0, 602.7}, {1008.0, 72.6}}, identifier: 'serverEditor.username', placeholderValue: 'Username (optional)' <AX element pid: 17554, elementOrHash.elementID: 4347240960.711>
+                                      Other, 0x101fd0700, {{800.0, 603.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 4626521232.641>
+                                        Other, 0x101fd0830, {{800.0, 603.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 4627684368.675>
+                                          Other, 0x101fd0960, {{800.0, 603.0}, {1000.0, 72.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172086960.712>
+                                    Cell, 0x101fd0a90, {{800.0, 689.0}, {1000.0, 70.0}}, label: 'Password (optional)' <AX element pid: 17554, elementOrHash.elementID: 105553151445744.617>
+                                      Other, 0x101fd0bc0, {{800.0, 689.0}, {1000.0, 70.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151440080.642>
+                                        Other, 0x101fd0cf0, {{800.0, 689.0}, {1000.0, 70.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172084304.676>
+                                          SecureTextField, 0x101fd0e20, {{796.0, 688.7}, {1008.0, 70.6}}, identifier: 'serverEditor.password', placeholderValue: 'Password (optional)' <AX element pid: 17554, elementOrHash.elementID: 4347202048.713>
+                                      Other, 0x101fd0f50, {{800.0, 689.0}, {1000.0, 70.0}} <AX element pid: 17554, elementOrHash.elementID: 4616364992.643>
+                                        Other, 0x101fd1080, {{800.0, 689.0}, {1000.0, 70.0}} <AX element pid: 17554, elementOrHash.elementID: 4627654000.677>
+                                          Other, 0x101fd11b0, {{800.0, 689.0}, {1000.0, 70.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172046960.714>
+                                    Other, 0x101fd12e0, {{800.0, 773.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151446224.618>
+                                      Other, 0x101fd1410, {{800.0, 773.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151440000.644>
+                                        Other, 0x101fd1540, {{800.0, 773.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172057712.678>
+                                          StaticText, 0x101fd1670, {{820.0, 779.0}, {933.0, 70.0}}, identifier: 'serverEditor.loginFooter', label: 'Leave these empty unless your Suwayomi server has a login turned on (basic auth or a login page). Suwayomi has no API keys.' <AX element pid: 17554, elementOrHash.elementID: 105553172056656.715>
+                                    Cell, 0x101fd17a0, {{800.0, 876.0}, {1000.0, 66.0}}, label: 'Set Up from Your Phone' <AX element pid: 17554, elementOrHash.elementID: 105553151446544.619>
+                                      Other, 0x101fd18d0, {{800.0, 876.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151454064.645>
+                                        Other, 0x101fd1a00, {{800.0, 876.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172062464.679>
+                                          Button, 0x101fd1b30, {{833.0, 892.0}, {946.0, 35.0}}, identifier: 'serverEditor.phoneSetup', label: 'Set Up from Your Phone' <AX element pid: 17554, elementOrHash.elementID: 105553172056832.716>
+                                            StaticText, 0x101fd1c60, {{833.0, 892.0}, {946.0, 35.0}}, label: 'Set Up from Your Phone' <AX element pid: 17554, elementOrHash.elementID: 105553172058064.734>
+                                            Image, 0x101fd1d90, {{833.0, 896.0}, {27.0, 27.0}}, label: 'Qrcode' <AX element pid: 17554, elementOrHash.elementID: 105553172057888.735>
+                                            Image, 0x101fd1ec0, {{1767.0, 899.0}, {12.0, 21.0}}, identifier: 'chevron.forward' <AX element pid: 17554, elementOrHash.elementID: 105553172058240.736>
+                                      Other, 0x101fd1ff0, {{800.0, 876.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616061904.646>
+                                        Other, 0x101fd2120, {{800.0, 876.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616373264.680>
+                                        Other, 0x101fd2250, {{800.0, 876.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4626426592.681>
+                                          Image, 0x101fd2380, {{790.0, 866.0}, {1020.0, 86.0}} <AX element pid: 17554, elementOrHash.elementID: 4626424448.717>
+                                    Other, 0x101fd24b0, {{800.0, 938.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151446624.620>
+                                      Other, 0x101fd25e0, {{800.0, 956.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151455104.647>
+                                        Other, 0x101fd2710, {{800.0, 956.0}, {1000.0, 82.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172084656.682>
+                                          StaticText, 0x101fd2840, {{820.0, 962.0}, {916.0, 70.0}}, label: 'Or scan a code with your phone and type the address and login there instead of with the remote.' <AX element pid: 17554, elementOrHash.elementID: 105553172084480.718>
+                                    Other, 0x101fd2970, {{800.0, 1052.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151446704.621>
+                                      Other, 0x101fd2aa0, {{800.0, 1052.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151467248.648>
+                                        Other, 0x101fd2bd0, {{800.0, 1052.0}, {1000.0, 89.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172062640.683>
+                                          StaticText, 0x101fd2d00, {{820.0, 1082.0}, {243.0, 37.0}}, label: 'Other Addresses' <AX element pid: 17554, elementOrHash.elementID: 105553172062288.719>
+                                    Cell, 0x101fd2e30, {{800.0, 1141.0}, {1000.0, 66.0}}, label: 'Add Another Address' <AX element pid: 17554, elementOrHash.elementID: 105553151446064.622>
+                                      Other, 0x101fd2f60, {{800.0, 1141.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151455344.649>
+                                        Other, 0x101fd3090, {{800.0, 1141.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172085360.684>
+                                          Button, 0x101fd31c0, {{834.0, 1157.0}, {347.0, 35.0}}, identifier: 'serverEditor.addAddress', label: 'Add Another Address' <AX element pid: 17554, elementOrHash.elementID: 105553172085184.720>
+                                            StaticText, 0x101fd32f0, {{834.0, 1157.0}, {347.0, 35.0}}, label: 'Add Another Address' <AX element pid: 17554, elementOrHash.elementID: 105553172085008.737>
+                                            Image, 0x101fd3420, {{834.0, 1162.0}, {24.0, 24.0}}, label: 'Plus' <AX element pid: 17554, elementOrHash.elementID: 105553172084832.738>
+                                      Other, 0x101fd3550, {{800.0, 1141.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4627591872.650>
+                                        Other, 0x101fd3680, {{800.0, 1141.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4627568064.685>
+                                        Other, 0x101fd37b0, {{800.0, 1141.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4627587632.686>
+                                          Image, 0x101fd38e0, {{790.0, 1131.0}, {1020.0, 86.0}} <AX element pid: 17554, elementOrHash.elementID: 4627566016.721>
+                                    Other, 0x101fd3a10, {{800.0, 1141.0}, {1000.0, 116.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151446784.623>
+                                      Other, 0x101fd3b40, {{800.0, 1141.0}, {1000.0, 116.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151468848.651>
+                                    Cell, 0x101fd3c70, {{800.0, 1358.0}, {1000.0, 66.0}}, label: 'Sync Progress With' <AX element pid: 17554, elementOrHash.elementID: 105553151446864.624>
+                                      Other, 0x101fd3da0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616027056.652>
+                                        Other, 0x101fd3ed0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616109024.687>
+                                        Other, 0x101fd4000, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616110176.688>
+                                          Image, 0x101fd4130, {{800.0, 157.0}, {1020.0, 86.0}} <AX element pid: 17554, elementOrHash.elementID: 4616110672.722>
+                                      Other, 0x101fd4260, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151468448.653>
+                                        Other, 0x101fd4390, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172086064.689>
+                                          Button, 0x101fd44c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'serverEditor.syncOwner', label: 'Sync Progress With', value: Me <AX element pid: 17554, elementOrHash.elementID: 105553172085888.723>
+                                            Image, 0x101fd45f0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 17554, elementOrHash.elementID: 105553172085712.739>
+                                            StaticText, 0x101fd4720, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Me' <AX element pid: 17554, elementOrHash.elementID: 105553172085536.740>
+                                            StaticText, 0x101fd4850, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Sync Progress With' <AX element pid: 17554, elementOrHash.elementID: 105553172084128.741>
+                                    Other, 0x101fd4980, {{800.0, 1358.0}, {1000.0, 116.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151446944.625>
+                                      Other, 0x101fd4ab0, {{800.0, 1358.0}, {1000.0, 116.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151456464.654>
+                                    Cell, 0x101fd4be0, {{800.0, 1575.0}, {1000.0, 66.0}}, label: 'Available To' <AX element pid: 17554, elementOrHash.elementID: 105553151447024.626>
+                                      Other, 0x101fd4d10, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616426768.655>
+                                        Other, 0x101fd4e40, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616427328.690>
+                                        Other, 0x101fd4f70, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616428768.691>
+                                          Image, 0x101fd50a0, {{800.0, 157.0}, {1020.0, 86.0}} <AX element pid: 17554, elementOrHash.elementID: 4616429264.724>
+                                      Other, 0x101fd51d0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151456384.656>
+                                        Other, 0x101fd5300, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172096640.692>
+                                          Button, 0x101fd5430, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'serverEditor.scope', label: 'Available To', value: All Users <AX element pid: 17554, elementOrHash.elementID: 105553172095232.725>
+                                            Image, 0x101fd5560, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 17554, elementOrHash.elementID: 105553172093120.742>
+                                            StaticText, 0x101fd5690, {{0.0, 0.0}, {0.0, 0.0}}, label: 'All Users' <AX element pid: 17554, elementOrHash.elementID: 105553172087136.743>
+                                            StaticText, 0x101fd57c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Available To' <AX element pid: 17554, elementOrHash.elementID: 105553172095056.744>
+                                    Cell, 0x101fd58f0, {{800.0, 1655.0}, {1000.0, 66.0}}, label: 'Show for Me' <AX element pid: 17554, elementOrHash.elementID: 105553151447104.627>
+                                      Other, 0x101fd5a20, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616394048.657>
+                                        Other, 0x101fd5b50, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616385088.693>
+                                        Other, 0x101fd5c80, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616382592.694>
+                                          Image, 0x101fd5db0, {{800.0, 157.0}, {1020.0, 86.0}} <AX element pid: 17554, elementOrHash.elementID: 4616389712.726>
+                                      Other, 0x101fd5ee0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151468368.658>
+                                        Other, 0x101fd6010, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172046080.695>
+                                          Switch, 0x101fd6140, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'serverEditor.turnedOn', label: 'Show for Me', value: 1 <AX element pid: 17554, elementOrHash.elementID: 105553172045552.727>
+                                            StaticText, 0x101fd6270, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Show for Me' <AX element pid: 17554, elementOrHash.elementID: 105553172079552.745>
+                                            StaticText, 0x101fd63a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Show for Me' <AX element pid: 17554, elementOrHash.elementID: 105553172086240.746>
+                                    Other, 0x101fd64d0, {{800.0, 1575.0}, {1000.0, 116.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151447184.628>
+                                      Other, 0x101fd6600, {{800.0, 1575.0}, {1000.0, 116.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151456704.659>
+                                    Cell, 0x101fd6730, {{800.0, 1872.0}, {1000.0, 66.0}}, label: 'Test Connection' <AX element pid: 17554, elementOrHash.elementID: 105553151447264.629>
+                                      Other, 0x101fd6860, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4358355024.660>
+                                        Other, 0x101fd6990, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616119168.696>
+                                        Other, 0x101fd6ac0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616063056.697>
+                                          Image, 0x101fd6bf0, {{800.0, 157.0}, {1020.0, 86.0}} <AX element pid: 17554, elementOrHash.elementID: 4616063552.728>
+                                      Other, 0x101fd6d20, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151441200.661>
+                                        Other, 0x101fd6e50, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172064576.698>
+                                          Button, 0x101fd6f80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'serverEditor.test', label: 'Test Connection' <AX element pid: 17554, elementOrHash.elementID: 105553172062816.729>
+                                    Cell, 0x101fd70b0, {{800.0, 1952.0}, {1000.0, 66.0}}, label: 'Save' <AX element pid: 17554, elementOrHash.elementID: 105553151447344.630>
+                                      Other, 0x101fd71e0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616263424.662>
+                                        Other, 0x101fd7310, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616279312.699>
+                                        Other, 0x101fd7440, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4616272592.700>
+                                          Image, 0x101fd7570, {{800.0, 157.0}, {1020.0, 86.0}} <AX element pid: 17554, elementOrHash.elementID: 4616273088.730>
+                                      Other, 0x101fd76a0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151467888.663>
+                                        Other, 0x101fd77d0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172066336.701>
+                                          Button, 0x101fd7900, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'serverEditor.save', label: 'Save' <AX element pid: 17554, elementOrHash.elementID: 105553172064224.731>
+                                    Cell, 0x101fd7a30, {{800.0, 2032.0}, {1000.0, 66.0}}, label: 'Remove Server' <AX element pid: 17554, elementOrHash.elementID: 105553151447424.631>
+                                      Other, 0x101fd7b60, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4626601104.664>
+                                        Other, 0x101fd7c90, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4626601664.702>
+                                        Other, 0x101fd7dc0, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 4626602528.703>
+                                          Image, 0x101fd7ef0, {{800.0, 157.0}, {1020.0, 86.0}} <AX element pid: 17554, elementOrHash.elementID: 4626603024.732>
+                                      Other, 0x101fd8020, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553151440960.665>
+                                        Other, 0x101fd8150, {{800.0, 157.0}, {1000.0, 66.0}} <AX element pid: 17554, elementOrHash.elementID: 105553172046256.704>
+                                          Button, 0x101fd8280, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'serverEditor.remove', label: 'Remove Server' <AX element pid: 17554, elementOrHash.elementID: 105553172045200.733>
+                                    Other, 0x101fd83b0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0% <AX element pid: 17554, elementOrHash.elementID: 4626652960.632>
+                                      Other, 0x101fd84e0, {{1794.0, 160.0}, {3.0, 582.0}} <AX element pid: 17554, elementOrHash.elementID: 4626653488.666>
+                                  Image, 0x101fd8610, {{324.0, 450.0}, {192.0, 180.0}}, label: 'Server' <AX element pid: 17554, elementOrHash.elementID: 105553172093296.609>
+                                  StaticText, 0x101fd8740, {{235.0, 670.0}, {371.0, 58.0}}, identifier: 'settingsPage.title', label: 'Demo Suwayomi' <AX element pid: 17554, elementOrHash.elementID: 105553172094528.610>
+              Other, 0x101fd8870, {{0.0, 46.0}, {1920.0, 68.0}} <AX element pid: 17554, elementOrHash.elementID: 4343483392.15>
+                TabBar, 0x101fd89a0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu' <AX element pid: 17554, elementOrHash.elementID: 4343473904.17>
+                  Other, 0x101fd8ad0, {{80.0, 46.0}, {200.0, 68.0}} <AX element pid: 17554, elementOrHash.elementID: 4343477744.19>
+                    Other, 0x101fd8c00, {{80.0, 46.0}, {200.0, 68.0}} <AX element pid: 17554, elementOrHash.elementID: 4343478752.24>
+                  Other, 0x101fd8d30, {{280.0, 46.0}, {1360.0, 68.0}} <AX element pid: 17554, elementOrHash.elementID: 4343482272.20>
+                    Other, 0x101fd8e60, {{1194.5, 54.5}, {162.0, 51.0}} <AX element pid: 17554, elementOrHash.elementID: 4343481792.25>
+                  Other, 0x101fd8f90, {{554.5, 46.0}, {811.0, 68.0}} <AX element pid: 17554, elementOrHash.elementID: 4343481312.21>
+                    ScrollView, 0x101fd90c0, {{554.5, 46.0}, {811.0, 68.0}} <AX element pid: 17554, elementOrHash.elementID: 4363052544.26>
+                      Button, 0x101fd91f0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home' <AX element pid: 17554, elementOrHash.elementID: 4343523744.29>
+                      Button, 0x101fd9320, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library' <AX element pid: 17554, elementOrHash.elementID: 4343582784.30>
+                      Button, 0x101fd9450, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection' <AX element pid: 17554, elementOrHash.elementID: 4343587008.31>
+                      Button, 0x101fd9580, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search' <AX element pid: 17554, elementOrHash.elementID: 4343590592.32>
+                      Button, 0x101fd96b0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings' <AX element pid: 17554, elementOrHash.elementID: 4343594176.33>
+                  Other, 0x101fd97e0, {{1640.0, 46.0}, {200.0, 68.0}} <AX element pid: 17554, elementOrHash.elementID: 4343479232.22>
+                    Other, 0x101fd9910, {{1640.0, 46.0}, {200.0, 68.0}} <AX element pid: 17554, elementOrHash.elementID: 4343479728.27>
+            Other, 0x101fd9a40, {{80.0, 60.0}, {1760.0, 960.0}} <AX element pid: 17554, elementOrHash.elementID: 4343599568.10>
+            Other, 0x101fd9b70, {{80.0, 60.0}, {1760.0, 960.0}} <AX element pid: 17554, elementOrHash.elementID: 4343610448.11>
+            Other, 0x101fd9ca0, {{80.0, 60.0}, {1760.0, 960.0}} <AX element pid: 17554, elementOrHash.elementID: 4343610928.12>
+            Other, 0x101fd9dd0, {{80.0, 60.0}, {1760.0, 960.0}} <AX element pid: 17554, elementOrHash.elementID: 4343623872.13>

@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: CategorySelectionUITests ContentFilterUITests
+Commit: 4270ef8d1c8619b94e2016abec070ce721639c18
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50902290803
+Tests passed: no (exit 65)
