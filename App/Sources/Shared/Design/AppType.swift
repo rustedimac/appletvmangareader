@@ -38,18 +38,21 @@ enum AppFont {
     /// UI text in `style`, scaled with Dynamic Type. `weight` defaults to
     /// the style's own (semibold for `.headline`, regular otherwise; on
     /// Apple TV the system's weight for the style).
-    static func ui(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font {
+    /// `family: .zenKakuGothicNew` is for Japanese text in any UI
+    /// language (Look Up, Word List): Pretendard has kana but no kanji, so
+    /// one word would draw in two fonts.
+    static func ui(_ style: Font.TextStyle, weight: Font.Weight? = nil, family: Family = uiFamily) -> Font {
         let weight = weight ?? defaultWeight(style)
-        return .custom(faceName(uiFamily, weight), size: pointSize(style), relativeTo: style)
+        return .custom(faceName(family, weight), size: pointSize(style), relativeTo: style)
     }
 
     /// `ui(_:weight:)` as a UIFont, for UIKit labels and for measuring text
     /// SwiftUI draws with `ui`. `traits` sets the text size to scale to
     /// (the current one when nil).
-    static func uiFont(_ style: Font.TextStyle, weight: Font.Weight? = nil,
+    static func uiFont(_ style: Font.TextStyle, weight: Font.Weight? = nil, family: Family = uiFamily,
                        compatibleWith traits: UITraitCollection? = nil) -> UIFont {
         let size = pointSize(style)
-        let base = UIFont(name: faceName(uiFamily, weight ?? defaultWeight(style)), size: size)
+        let base = UIFont(name: faceName(family, weight ?? defaultWeight(style)), size: size)
             ?? .systemFont(ofSize: size)
         return UIFontMetrics(forTextStyle: uiTextStyle(style)).scaledFont(for: base, compatibleWith: traits)
     }
