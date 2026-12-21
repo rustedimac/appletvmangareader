@@ -106,7 +106,7 @@ final class ContentFilterUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(app.element("profiles.add").waitForExistence(timeout: 10))
         remote.press(.menu)
-        select(app.element("settings.icloud"))
+        select(app.element("settings.icloud"), maxPresses: 24)
         XCTAssertTrue(title.waitForExistence(timeout: 10), "Sync and Backup opened without the PIN")
         XCTAssertEqual(title.label, "Enter the Parental PIN")
     }
@@ -165,7 +165,7 @@ final class ContentFilterUITests: XCTestCase {
 
         let row = app.element("settings.content")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "setting the new PIN didn't return to Settings")
-        select(row)
+        select(row, .up)
         XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
         enter(2, in: app)
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "the new PIN didn't open settings")

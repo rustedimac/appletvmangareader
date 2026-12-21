@@ -112,12 +112,25 @@ struct CategorySelectionView: View {
     let server: ServerConfig
 
     @State private var load: CategoryLoad = .idle
+    #if os(tvOS)
+    @State private var showsFilters = false
+    #endif
+
+    private var filterSummary: String { model.contentRules.categorySummary(server: server.id) }
 
     var body: some View {
         Form {
             // A guest keeps the host's filters and can't change them.
             if !model.isGuest {
                 Section {
+                    #if os(tvOS)
+                    // Like Content & PIN's rows: the system link's own
+                    // chevron would sit far from the value.
+                    Button { showsFilters = true } label: {
+                        SettingsValueRow(title: "Content Filters", value: filterSummary)
+                    }
+                    .accessibilityIdentifier("categories.contentFilters")
+                    #else
                     NavigationLink {
                         CategoryLevelsView(server: server)
                     } label: {
@@ -125,12 +138,13 @@ struct CategorySelectionView: View {
                             Text("Content Filters")
                                 .layoutPriority(1)
                             Spacer(minLength: Space.m)
-                            Text(model.contentRules.categorySummary(server: server.id))
+                            Text(filterSummary)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1) // full-text: the page it opens shows each one
                         }
                     }
                     .accessibilityIdentifier("categories.contentFilters")
+                    #endif
                 } footer: {
                     SettingsFooter("Keep \(server.kind.categoryNoun.lowercased()) off Home, out of History and Stats, or hidden everywhere.")
                 }
@@ -144,6 +158,9 @@ struct CategorySelectionView: View {
             }
         }
         .settingsPage("\(server.name) \(server.kind.categoryNoun)", systemImage: "checklist")
+        #if os(tvOS)
+        .navigationDestination(isPresented: $showsFilters) { CategoryLevelsView(server: server) }
+        #endif
         .task { if load == .idle { await fetch() } }
         .onChange(of: load) { _, new in apply(new) }
     }
