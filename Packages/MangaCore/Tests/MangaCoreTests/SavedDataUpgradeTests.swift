@@ -312,6 +312,10 @@ enum SavedFormats {
         // Adds `offersFavorites` to lists (Don't Ask Again on "Also Add to
         // Favorites?"). Built on the list-move-on fixture.
         "appstate-v1-2026-12-21-list-favorite-offer",
+        // Adds the book text settings (Bold Text, Publisher Styles, Margins,
+        // First-line Indent, Hyphenation, Dark Theme) and a series' own
+        // (`seriesStyles`). Built on the list-favorite-offer fixture.
+        "appstate-v1-2026-12-21-book-style",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -848,6 +852,29 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(saved.characterSpacing, .normal)
         XCTAssertEqual(saved.wordSpacing, .normal)
         XCTAssertEqual(saved.lineSpacing, .relaxed)
+    }
+
+    /// The book text settings and a series' own come back after a
+    /// restart; book settings saved before them read as they did.
+    func testBookStyleSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let series = SeriesRef(serverID: try XCTUnwrap(UUID(uuidString: "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A")), seriesID: "12")
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertEqual(book.theme(appIsDark: true), .gray)
+        XCTAssertEqual(book.margins, .wide)
+        let own = book.resolved(for: series, appIsDark: true)
+        XCTAssertEqual(own.theme, .black)
+        XCTAssertEqual(own.margins, .narrow)
+        XCTAssertFalse(own.boldText)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-favorite-offer"))
+        let old = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertEqual(old.darkTheme, .dark)
+        XCTAssertTrue(old.publisherStyles)
+        XCTAssertTrue(old.hyphenation)
+        XCTAssertFalse(old.boldText)
+        XCTAssertEqual(old.margins, .normal)
+        XCTAssertEqual(old.firstLineIndent, .automatic)
     }
 
     /// Favorites in Random order keep their shuffle after a restart.

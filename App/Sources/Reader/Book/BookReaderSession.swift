@@ -49,6 +49,10 @@ final class BookReaderSession {
     private(set) var chapter: Chapter
     private(set) var manifest: BookManifest?
     private(set) var loadState: LoadState = .loading
+    /// The profile's book settings as saved; every edit goes here.
+    private(set) var saved: BookSettings
+    /// `saved` as this series reads it, for drawing
+    /// (`BookSettings.resolved(for:appIsDark:)`).
     private(set) var settings: BookSettings
     private(set) var cursor = BookCursor() {
         didSet {
@@ -272,7 +276,8 @@ final class BookReaderSession {
         self.chapter = start
         self.pipeline = pipeline
         self.appIsDark = appIsDark
-        self.settings = model.bookSettings.resolvingTheme(appIsDark: appIsDark)
+        self.saved = model.bookSettings
+        self.settings = model.bookSettings.resolved(for: series.ref, appIsDark: appIsDark)
         self.paceBook = ReaderPace.book(for: model, tutorial: false)
         BookFontLibrary.shared.activate(settings)
         #if os(iOS)
@@ -296,7 +301,7 @@ final class BookReaderSession {
 
     /// nil goes back to Automatic.
     func setLanguage(_ script: BookScript?) {
-        updateSettings(settings.withLanguage(script, for: series.ref))
+        updateSettings(saved.withLanguage(script, for: series.ref))
     }
 
     // MARK: Direction
@@ -331,20 +336,18 @@ final class BookReaderSession {
 
     /// nil goes back to the default. The pages are cut again.
     func setWriting(_ writing: BookWriting?) {
-        updateSettings(settings.withWriting(writing, for: series.ref))
+        updateSettings(saved.withWriting(writing, for: series.ref))
     }
 
     /// nil goes back to the default. Nothing moves on the page, so no
     /// new layout.
     func setDirection(_ direction: BookDirection?) {
-        settings = settings.withDirection(direction, for: series.ref)
-        model.setBookSettings(settings)
+        save(saved.withDirection(direction, for: series.ref))
     }
 
     /// Word by Word's speed for this series; nil goes back to the default.
     func setWordsPerMinute(_ speed: Int?) {
-        settings = settings.withWordsPerMinute(speed, for: series.ref)
-        model.setBookSettings(settings)
+        save(saved.withWordsPerMinute(speed, for: series.ref))
     }
 
     // MARK: Slide for Brightness
@@ -369,7 +372,7 @@ final class BookReaderSession {
     /// downloading, and the page changes to it when it's ready.
     func setTypeface(_ id: String) {
         let script = self.script
-        updateSettings(settings.withTypeface(id, for: script))
+        updateSettings(saved.withTypeface(id, for: script))
         if let face = BookTypeface.choice(id: id, for: script), face.isDownloadable {
             BookFontLibrary.shared.download(face)
         }
@@ -808,18 +811,23 @@ final class BookReaderSession {
     /// in place (nothing is saved; the setting is still Automatic).
     func setAppIsDark(_ dark: Bool) {
         appIsDark = dark
-        let resolved = settings.resolvingTheme(appIsDark: dark)
+        let resolved = saved.resolved(for: series.ref, appIsDark: dark)
         guard resolved != settings else { return }
         settings = resolved
         relayout()
     }
 
+    /// Saves an edited copy of `saved` and lays the pages out again.
     func updateSettings(_ newSettings: BookSettings) {
-        let newSettings = newSettings.resolvingTheme(appIsDark: appIsDark)
-        guard newSettings != settings else { return }
-        settings = newSettings
-        model.setBookSettings(newSettings)
+        guard newSettings != saved else { return }
+        save(newSettings)
         relayout()
+    }
+
+    private func save(_ newSettings: BookSettings) {
+        saved = newSettings
+        settings = newSettings.resolved(for: series.ref, appIsDark: appIsDark)
+        model.setBookSettings(newSettings)
     }
 
     /// Lays out every cached section again, keeping the reader on the same

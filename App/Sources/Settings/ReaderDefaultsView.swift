@@ -77,6 +77,8 @@ struct ReaderDefaultsView: View {
                 SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
+            booksSection
+
             Section {
                 SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: !Platform.isTV),
                                systemImage: "book.pages") { $0.title }
@@ -210,6 +212,8 @@ struct ReaderDefaultsView: View {
             } footer: {
                 SettingsFooter("Book Direction and Book Writing are for EPUB and text books; Automatic follows a Japanese book's own direction and vertical text, which turns right to left. Word by Word shows a book one word at a time; with Timing by Word Length, long words stay up longer. Series you change in the reader keep their own settings.")
             }
+
+            booksSection
 
             Section {
                 SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: true),
@@ -449,6 +453,45 @@ struct ReaderDefaultsView: View {
                                           set: { var s = model.bookSettings; s.direction = $0; model.setBookSettings(s) }),
                        options: BookDirection.allCases, systemImage: "arrow.left.arrow.right") { $0.title }
             .accessibilityIdentifier("readerDefaults.bookDirection")
+    }
+
+    /// How books (EPUB and text) look: the defaults for the reader's rows
+    /// of the same names.
+    private var booksSection: some View {
+        Section {
+            SettingsPicker("Theme", selection: book(\.themeChoice), options: BookThemeChoice.allCases,
+                           systemImage: "circle.lefthalf.filled") { $0.title }
+                .accessibilityIdentifier("readerDefaults.bookTheme")
+            if model.bookSettings.automaticTheme {
+                SettingsPicker("Light Theme", selection: book(\.lightTheme), options: BookTheme.lightThemes,
+                               systemImage: "sun.max") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookLightTheme")
+                SettingsPicker("Dark Theme", selection: book(\.darkTheme), options: BookTheme.darkThemes,
+                               systemImage: "moon") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookDarkTheme")
+            }
+            Toggle("Bold Text", isOn: book(\.boldText))
+                .accessibilityIdentifier("readerDefaults.bookBoldText")
+            Toggle("Publisher Styles", isOn: book(\.publisherStyles))
+                .accessibilityIdentifier("readerDefaults.bookPublisherStyles")
+            SettingsPicker("Margins", selection: book(\.margins), options: BookMargins.allCases,
+                           systemImage: "arrow.left.and.right") { $0.title }
+                .accessibilityIdentifier("readerDefaults.bookMargins")
+            SettingsPicker("First-line Indent", selection: book(\.firstLineIndent), options: BookIndent.allCases,
+                           systemImage: "text.alignleft") { $0.title }
+                .accessibilityIdentifier("readerDefaults.bookIndent")
+            Toggle("Hyphenation", isOn: book(\.hyphenation))
+                .accessibilityIdentifier("readerDefaults.bookHyphenation")
+        } header: {
+            SettingsHeader("Books")
+        } footer: {
+            SettingsFooter("Publisher Styles is the book's own look. Automatic follows the app's look for Theme, and the book for First-line Indent.")
+        }
+    }
+
+    private func book<T>(_ key: WritableKeyPath<BookSettings, T>) -> Binding<T> {
+        Binding(get: { model.bookSettings[keyPath: key] },
+                set: { var s = model.bookSettings; s[keyPath: key] = $0; model.setBookSettings(s) })
     }
 
     /// Preset values, plus the current one if it isn't a preset, so the

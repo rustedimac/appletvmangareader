@@ -28,6 +28,10 @@ import MangaCore
 /// (`text-combine-upright`, tate-chu-yoko). Like a Kavita book it declares
 /// no page direction: Book Writing's Automatic finds the vertical style.
 ///
+/// `-readerBookStyled` gives the page a stylesheet of its own (centered,
+/// indented, wide-set paragraphs in a typewriter face), for Publisher
+/// Styles on iPhone and iPad.
+///
 /// `-readerBookFixed` makes Part One a fixed-layout book: each section is
 /// one 600 × 800 page, the first a right-hand cover that stands alone,
 /// so in landscape sections 2 and 3 show side by side as a spread.
@@ -92,6 +96,12 @@ struct DemoBookServer: MangaServer, BookProviding {
     static let verticalStyle = """
     <style>html { writing-mode: vertical-rl; -epub-writing-mode: vertical-rl; }
     .tcy { text-combine-upright: all; -webkit-text-combine: horizontal; -epub-text-combine: horizontal; }</style>
+    """
+
+    static var isStyled: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookStyled") }
+
+    static let publisherStyle = """
+    <style>p { text-align: center; text-indent: 3em; letter-spacing: 0.1em; font-family: "American Typewriter"; }</style>
     """
 
     static let japaneseSection = """
@@ -223,7 +233,7 @@ struct DemoBookServer: MangaServer, BookProviding {
         \(Self.sections[index])</body></html>
         """ : """
         <!DOCTYPE html>
-        <html><head><meta charset="utf-8"/><title>Alice</title>\(Self.vertical ? Self.verticalStyle : "")</head><body>
+        <html><head><meta charset="utf-8"/><title>Alice</title>\(Self.vertical ? Self.verticalStyle : Self.isStyled ? Self.publisherStyle : "")</head><body>
         \(Self.vertical ? Self.verticalSection : Self.japanese ? Self.japaneseSection : Self.html(index))
         \(pictures)</body></html>
         """

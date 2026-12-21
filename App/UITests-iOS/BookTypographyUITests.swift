@@ -134,6 +134,75 @@ final class BookTypographyUITests: XCTestCase {
         eachOrientation { shot("book-spacing-page") }
     }
 
+    private func closeOptions() {
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
+        XCTAssertTrue(element("book.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        sleep(1)
+    }
+
+    /// Bold Text, Publisher Styles, Margins, First-line Indent, Hyphenation
+    /// and the Gray and Black themes for this series, on a book with a
+    /// stylesheet of its own: the pictures show it applied and dropped.
+    func testBookStyleForThisSeries() {
+        open(["-readerBookStyled"])
+        expectValue("publisherStyles", "Default: On")
+        closeOptions()
+        shot("book-style-publisher")
+        app.buttons["reader.chrome.options"].tap()
+        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Options didn't open")
+        pick("publisherStyles", "Off")
+        pick("theme", "Gray")
+        pick("margins", "Wide")
+        pick("firstLineIndent", "On")
+        pick("hyphenation", "Off")
+        eachOrientation { shot("book-style-options") }
+        closeOptions()
+        eachOrientation { shot("book-style-gray-wide-indent") }
+        app.buttons["reader.chrome.options"].tap()
+        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Options didn't open")
+        pick("boldText", "On")
+        pick("publisherStyles", "Default: On")
+        pick("theme", "Black")
+        pick("margins", "Narrow")
+        closeOptions()
+        eachOrientation { shot("book-style-black-narrow-bold") }
+    }
+
+    /// Publisher Styles off keeps a vertical Japanese book vertical, with
+    /// its furigana; there's no Hyphenation row for it.
+    func testVerticalBookWithoutPublisherStyles() {
+        open(["-readerBookJapanese", "-readerBookVertical"])
+        pick("publisherStyles", "Off")
+        pick("firstLineIndent", "On")
+        pick("margins", "Wide")
+        XCTAssertFalse(app.buttons["book.menu.hyphenation"].exists)
+        closeOptions()
+        eachOrientation { shot("book-style-vertical") }
+    }
+
+    /// Settings > Default Reader Settings > Books: the defaults for the
+    /// same rows. A fixed theme takes Light and Dark Theme away.
+    func testBookStyleDefaults() {
+        for appearance in ["light", "dark"] {
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "settings", "-uiTestingAppearance", appearance]
+            app.launch()
+            let row = app.buttons["settings.readerDefaults"]
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "No Default Reader Settings row")
+            row.tap()
+            let last = element("readerDefaults.bookHyphenation")
+            for _ in 0..<8 where !last.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(last.isHittable, "No Books section")
+            eachOrientation { shot("book-style-defaults-\(appearance)") }
+        }
+        let theme = element("readerDefaults.bookTheme")
+        for _ in 0..<4 where !theme.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(element("readerDefaults.bookDarkTheme").exists)
+        theme.tap()
+        app.buttons["Gray"].firstMatch.tap()
+        XCTAssertTrue(element("readerDefaults.bookDarkTheme").waitForNonExistence(timeout: 5))
+    }
+
     /// Japanese runs words together, so there's no Word Spacing row;
     /// Character Spacing is still there.
     func testJapaneseBookHasNoWordSpacing() {

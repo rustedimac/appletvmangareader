@@ -128,10 +128,11 @@ final class BookReaderUITests: XCTestCase {
         wait(size, "label != '\(start)'")
 
         let menu = MenuRowDriver(app: app, prefix: "book.menu")
-        // Automatic by default, with its Light Theme row under it; a fixed
-        // theme takes the row away.
-        menu.expectValue("theme", "Automatic")
+        // Automatic by default, with its Light and Dark Theme rows under it;
+        // a fixed theme takes the rows away.
+        menu.expectValue("theme", "Default: Automatic")
         menu.expectValue("lightTheme", "Light")
+        menu.expectValue("darkTheme", "Dark")
         menu.pick("theme.sepia")
         menu.expectValue("theme", "Sepia")
         XCTAssertTrue(element("book.menu.lightTheme").waitForNonExistence(timeout: 5))
@@ -172,6 +173,43 @@ final class BookReaderUITests: XCTestCase {
         expectPage("1.1")
         remote.press(.right)
         expectPage("1.2")
+    }
+
+    /// Bold Text, Margins, First-line Indent, Hyphenation, Publisher Styles
+    /// and the Gray and Black themes for this series; Default goes back.
+    func testBookStyleForThisSeries() {
+        launch()
+        openMenu()
+        let menu = MenuRowDriver(app: app, prefix: "book.menu")
+        menu.expectValue("boldText", "Default: Off")
+        menu.pick("boldText.on")
+        menu.expectValue("publisherStyles", "Default: On")
+        menu.pick("publisherStyles.off")
+        menu.pick("theme.gray")
+        menu.expectValue("theme", "Gray")
+        shot("book-style-gray-options")
+        menu.pick("margins.wide")
+        menu.pick("firstLineIndent.on")
+        menu.pick("hyphenation.off")
+        shot("book-style-layout-options")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+        shot("book-style-gray-wide-bold")
+        openMenu()
+        menu.pick("boldText.default")
+        menu.expectValue("boldText", "Default: Off")
+        menu.pick("theme.black")
+        menu.pick("margins.narrow")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+        shot("book-style-black-narrow")
+    }
+
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// Direction for this series: Right to Left turns forward with Left;
