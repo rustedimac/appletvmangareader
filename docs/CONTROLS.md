@@ -31,6 +31,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Play/Pause | Turn pages on a timer (start or stop) |
 | Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
+| Left / right on a split wide page | Slides the whole page across to its other half on a quick spring (not with Reduce Motion); the next press turns the page |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). The notice reads "Bookmarked page 3 · Press Up again to remove". A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
@@ -318,7 +319,13 @@ edges. Where either facing edge is a blank white or black margin (deeper than
 1.5% of the page), the pages keep the space beside them and slide a screen
 apart (John, 2026-12-13). Halves of a split wide page always join, and a tap, key or the page timer
 from one half to the other slides the picture across the same way, so the
-whole spread passes by (John, 2026-12-21; not with Reduce Motion). Let go past a fifth of the width, or flick, and the
+whole spread passes by (John, 2026-12-21; not with Reduce Motion). Both halves
+are always drawn, so in a side margin the other half shows beside this one. A
+slow drag between the halves pans the whole page with the finger and stays
+where it's let go; the half nearer the middle counts as the one on screen, and
+the next tap, key or swipe finishes the move (Next slides on to the second
+half, Previous back to the first). A flick between the halves goes on to the
+other one. Zoomed in on a half, a drag pans the zoom as on any page. Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,

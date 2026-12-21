@@ -141,6 +141,32 @@ final class PageSwipeUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
+    /// A slow sideways drag on a split wide page pans the whole page with the
+    /// finger and stays where it's let go (John, 2026-12-21). A press then
+    /// finishes the move: Previous back to the half it started on, Next on
+    /// to the other half, without leaving the page.
+    func testDragPansAcrossHalvesAndStays() {
+        launch(["-readerLayout", "single", "-readerSplitWide", "YES", "-readerStartPage", "3"])
+        XCTAssertTrue(element("reader.page.3.right").waitForExistence(slow: 5))
+        let width = app.windows.firstMatch.frame.width
+        let current = element("reader.slot.current")
+        for (press, half) in [(CGFloat(0.9), "right"), (0.1, "left")] {
+            // Right to left: dragging right brings in the page's left half.
+            point(0.3, 0.5).press(forDuration: 0.05, thenDragTo: point(0.6, 0.5),
+                                  withVelocity: .slow, thenHoldForDuration: 0.3)
+            sleep(1)
+            XCTAssertGreaterThan(current.frame.minX, width * 0.2, "The page didn't stay where it was let go")
+            attachScreenshot("panned part way, then \(half)")
+            point(press, 0.5).tap()
+            let other = half == "right" ? "left" : "right"
+            XCTAssertTrue(element("reader.page.3.\(other)").waitForNonExistence(timeout: 5 * ciSlow),
+                          "Didn't settle on the \(half) half")
+            XCTAssertTrue(element("reader.page.3.\(half)").exists)
+            XCTAssertEqual(current.frame.minX, 0, accuracy: 1)
+            expectPage("4 / 6")
+        }
+    }
+
     /// A short slow drag springs back and doesn't turn; a slow drag past a
     /// fifth of the width does.
     func testSlowDragTurnsOnlyPastTheDistance() {
