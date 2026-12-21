@@ -188,7 +188,13 @@ final class ReaderKeyboardUITests: XCTestCase {
             let esc = element("controls.reader.keyboard.Esc")
             XCTAssertTrue(esc.exists)
             // Scroll the legend in for a look (screenshots.yml).
-            for _ in 0..<12 where !esc.isHittable { element("reader.menu").swipeUp() }
+            // By coordinates: in the iPad popover XCUITest finds the scroll
+            // view's visible frame empty and refuses a plain swipeUp().
+            let menu = element("reader.menu")
+            for _ in 0..<12 where !esc.isHittable {
+                menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                    .press(forDuration: 0.05, thenDragTo: menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+            }
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             shot.name = "controls-legend-\(appearance)"
             shot.lifetime = .keepAlways
