@@ -62,6 +62,7 @@ struct ReaderView: View {
     @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     #endif
     @Environment(\.readerShowedPage) private var showedPage
+    @Environment(\.readerUpNext) private var upNext
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
     /// read it in the image readers.
@@ -116,6 +117,9 @@ struct ReaderView: View {
                     .onGeometryChange(for: Bool.self, of: { $0.size.height > $0.size.width }) { portrait in
                         session.isPortrait = portrait
                     }
+                    // Only the page follows a swipe to close; the bars and
+                    // the background stay put and fade (John, 2026-12-20).
+                    .readerCloseDragMoves(closeDrag)
                     #endif
             } else {
                 ProgressView()
@@ -137,14 +141,14 @@ struct ReaderView: View {
             ReaderBrightnessIndicator()
                 .ignoresSafeArea()
                 .zIndex(11)
-            if let session, !chromeVisible {
+            if let session, !chromeVisible, !closeDrag.isPulled {
                 // The top bar's bookmark is filled while the bars are up.
                 // In a view of its own: it reads the page on screen, which
                 // changes at every page of a scroll, and only it should
                 // redraw then, not the whole reader.
                 ReaderBookmarkRibbonLayer(session: session)
             }
-            if let session, showsProgressStrip(session) {
+            if let session, showsProgressStrip(session), !closeDrag.isPulled {
                 // The always-on chapter progress bar, in the page bar's
                 // place while the bars are hidden; the bars replace it
                 // (ChapterProgressStrip). Its own view: it reads the page
@@ -170,7 +174,7 @@ struct ReaderView: View {
                     .onTapGesture { session.tapZonesShowing = false }
                     .accessibilityHidden(true)
             }
-            if let session, !chromeVisible, !annotations.isAnnotating,
+            if let session, !chromeVisible, !annotations.isAnnotating, !closeDrag.isPulled,
                !annotations.hidesPage, annotations.session != nil {
                 // Show or hide the ink without opening the options (John,
                 // 2026-12-02): only while nothing else is up, and not while
@@ -185,7 +189,8 @@ struct ReaderView: View {
                     .transition(.opacity)
                     .zIndex(20)
             }
-            if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
+            if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating,
+               !closeDrag.isPulled {
                 // On a chapter's start or end card the top bar is Close and
                 // the title only: no Bookmark, Annotate or Options there
                 // (John, 2026-12-14). Options stays while it's open.
@@ -254,6 +259,8 @@ struct ReaderView: View {
         // moves and fades everything here together.
         .readerCloseDragEffect(closeDrag, backdrop: backdrop)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
+        // The bars fade where they are as a swipe to close starts.
+        .animation(.easeOut(duration: 0.2), value: closeDrag.isPulled)
         // The bars coming back bring Return to page back for its few
         // seconds, when there is a page to go back to.
         .onChange(of: chromeVisible) { _, visible in
@@ -368,6 +375,7 @@ struct ReaderView: View {
             s.openTiming.mark("task", at: taskAt)
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
+            if tutorial == nil { s.upNext = upNext }
             session = s
             // 4-Koma Tag Only: the series' genres and tags say whether it's 4-koma.
             if tutorial == nil, s.settings.fourKoma == .tagged {
@@ -385,10 +393,7 @@ struct ReaderView: View {
             // A swipe that closes into On Deck skips its slide off the
             // screen: the card back into the bar takes it from there.
             if closesIntoOnDeck != nil {
-                closeDrag.isCard = true
                 closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
-                let ref = series.ref
-                closeDrag.willPull = { OnDeckZoom.keepPicture(of: ref) }
             }
             #endif
             if tutorial == nil {
@@ -560,11 +565,8 @@ struct ReaderView: View {
 
     private func closeReader() {
         #if os(iOS)
-        // Opened out of the On Deck bar and staying On Deck: the reader
-        // shrinks back into the bar (docs/ON_DECK.md). Its picture is the
-        // card's content, unless a swipe already took it at rest.
+        // Staying On Deck: the reader shrinks into the bar (docs/ON_DECK.md).
         if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
-            if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
             session?.close()
             OnDeckZoom.afterTestPause { closesIntoOnDeck() }
             return
@@ -1013,6 +1015,17 @@ struct ReaderBookmarkOverlay: View {
 extension EnvironmentValues {
     /// Closes the reader (the page reader's swipe down, iPhone and iPad).
     @Entry var readerClose: () -> Void = {}
+    /// The series reading moves on to after this one's last chapter (a
+    /// list's Start Reading). Nil everywhere else.
+    @Entry var readerUpNext: ReaderUpNext? = nil
+}
+
+/// What comes after the last chapter when the reader plays a list: the
+/// next series (asked when the end shows up, since reading just finished
+/// the one before) and how to open it.
+struct ReaderUpNext {
+    let next: @MainActor () -> SeriesSummary?
+    let open: @MainActor (SeriesSummary) -> Void
 }
 
 #if os(iOS)

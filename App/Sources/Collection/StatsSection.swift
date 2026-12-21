@@ -28,12 +28,17 @@ extension AppModel {
         return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
     }
 
-    /// The summary's reading by format, server and author.
+    /// The summary's reading by format, server, library, language and
+    /// author. Asks each server for its library names once a session; the
+    /// Libraries bars fill in when they arrive.
     func readingSplits(_ summary: ReadingRangeSummary) -> ReadingSplits {
         guard let first = summary.days.first?.day, let last = summary.days.last?.day else {
             return ReadingSplits(formats: [], servers: [], authors: [])
         }
-        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
+        for server in state.servers { libraryNames.request(server: server.id, client: client(for: server)) }
+        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last) {
+            self.libraryNames.name(server: $0, library: $1)
+        }
     }
 
     /// The profile's reading in one calendar year (Year in Review), or one
@@ -80,86 +85,218 @@ struct StatsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
     @Binding var path: NavigationPath
+    /// A page behind More Stats; nil for Collection > Stats itself.
+    var page: StatsPage?
     @State private var range: ReadingRange = StatsSection.savedRange
     @FocusState private var focus: String?
     /// Hide Titles, as shown; the rows are built from it.
     @State private var titlesHidden = StatsSection.hidesTitles
 
     var body: some View {
-        let stats = model.readingStats
         let summary = model.readingSummary(range)
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
-            tileGrid(tiles(stats) + (featureAccess.isUnlocked(.statsBreakdowns) ? tiles(model.seriesStates) : []),
-                     prefix: "stats")
-            if featureAccess.isUnlocked(.statsGoals) {
-                StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
-                           yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
-            }
-            Text(footnote)
-                .font(AppFont.ui(.callout))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("stats.footnote")
-            SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
-                          identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
-                          focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
-                .onChange(of: range) { _, picked in UserDefaults.standard.set(picked.rawValue, forKey: Self.rangeKey) }
-                // The whole width is one focus area, so Down from the
-                // section tabs and Up from any day lands on the range tabs.
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .tvFocusSection()
-            tileGrid(tiles(summary), prefix: "stats.range")
-            HStack(spacing: Space.s) {
-                #if os(iOS)
-                if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
-                    StatsShareButton(card: card)
-                }
-                #endif
-                hideTitlesButton
-            }
-            .tvFocusSection()
-            reviewButtons
-            if summary.days.isEmpty {
-                Text("Days you read show up here.")
-                    .font(AppFont.ui(.callout))
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("stats.empty")
-                hiddenStats
+            if let page {
+                pageContent(page, summary: summary)
             } else {
-                chart(summary)
-                if StatsPart.mostRead.isOpen {
-                    mostRead(model.mostRead(summary))
-                }
-                let tally = model.readingFacets(summary)
+                mainContent(summary)
+            }
+        }
+        // A page may have changed the range: pick it up on the way back.
+        .onAppear { range = Self.savedRange }
+        .task(id: range) {
+            if page == .whatYouRead, StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range)) }
+        }
+        // On the screen margin line with the section tabs and Favorites.
+        .padding(.top, page == nil ? Space.l : platformValue(tv: Space.l, touch: Space.s))
+        .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+    }
+
+    /// Collection > Stats itself: what matters at a glance, then More
+    /// Stats for the rest (plan section 0a, John 2026-12-20).
+    @ViewBuilder
+    private func mainContent(_ summary: ReadingRangeSummary) -> some View {
+        let stats = model.readingStats
+        tileGrid(Array(tiles(stats).prefix(2)), prefix: "stats")
+        if featureAccess.isUnlocked(.statsGoals) {
+            StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
+                       yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
+        }
+        Text(footnote)
+            .font(AppFont.ui(.callout))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("stats.footnote")
+        rangeTabs
+        tileGrid(tiles(summary), prefix: "stats.range")
+        HStack(spacing: Space.s) {
+            #if os(iOS)
+            if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
+                StatsShareButton(card: card)
+            }
+            #endif
+            hideTitlesButton
+        }
+        .tvFocusSection()
+        reviewButtons
+        if summary.days.isEmpty {
+            emptyPage
+        } else {
+            chart(summary)
+            if StatsPart.mostRead.isOpen {
+                mostRead(model.mostRead(summary))
+            }
+        }
+        moreStats(chapters: stats.chaptersRead)
+        // With Achievements open, the hidden stats reached live there.
+        if !featureAccess.isUnlocked(.statsAchievements) {
+            hiddenStats(title: "Hidden Stats")
+        }
+        // Last: under Year and All it is the longest part.
+        if !summary.days.isEmpty, StatsPart.calendar.isOpen {
+            StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
+                          best: summary.bestDay?.reading.seconds ?? 0) { day in
+                path.append(StatsDayRoute(day: day.day))
+            }
+        }
+    }
+
+    /// A page behind More Stats: its own range tabs (starting on the range
+    /// picked last), then its parts.
+    @ViewBuilder
+    private func pageContent(_ page: StatsPage, summary: ReadingRangeSummary) -> some View {
+        switch page {
+        case .patterns:
+            rangeTabs
+            let patterns = model.state.readingPatterns(profile: model.activeProfile.id, days: summary.days)
+            if patterns.isEmpty {
+                emptyPage
+            } else {
+                StatsPatterns(patterns: patterns)
+                tileGrid(tiles(patterns), prefix: "stats.patterns")
+            }
+        case .whatYouRead:
+            if featureAccess.isUnlocked(.statsBreakdowns) {
+                tileGrid(tiles(model.seriesStates), prefix: "stats")
+            }
+            rangeTabs
+            let tally = model.readingFacets(summary)
+            if summary.activeDays == 0 {
+                emptyPage
+            } else {
                 if StatsPart.genres.isOpen, !tally.isEmpty {
                     StatsFacets(tally: tally)
-                }
-                if featureAccess.isUnlocked(.statsPatterns) {
-                    let patterns = model.state.readingPatterns(profile: model.activeProfile.id, days: summary.days)
-                    if !patterns.isEmpty {
-                        StatsPatterns(patterns: patterns)
-                        tileGrid(tiles(patterns), prefix: "stats.patterns")
-                    }
                 }
                 if featureAccess.isUnlocked(.statsBreakdowns) {
                     StatsSplits(splits: model.readingSplits(summary))
                 }
-                hiddenStats
-                // Last: under Year and All it is the longest part.
-                if StatsPart.calendar.isOpen {
-                    StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
-                                  best: summary.bestDay?.reading.seconds ?? 0) { day in
-                        path.append(StatsDayRoute(day: day.day))
-                    }
+            }
+        case .goals:
+            let profile = model.activeProfile.id
+            StatsGoals(daily: model.state.dailyGoalProgress(profile: profile),
+                       yearly: model.state.yearlyGoalPace(profile: profile))
+            StatsGoalCharts(path: model.state.yearlyGoalPath(profile: profile),
+                            weeks: model.state.dailyGoalWeeks(profile: profile))
+            if model.readingGoals.isEmpty {
+                Text("No goal set. A goal adds a ring for today and a line for the year here.")
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("stats.goals.none")
+            }
+            RowCard(tvSpacing: 12) {
+                NavigationLink {
+                    ReadingGoalsView()
+                } label: {
+                    Text(model.readingGoals.isEmpty ? "Set Goals" : "Change Goals")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
+                        .rowChevron()
+                }
+                .listRowButtonStyle()
+                .accessibilityIdentifier("stats.goals.change")
+            }
+            .tvFocusSection()
+        case .achievements:
+            StatsAchievements(ladders: achievements)
+            hiddenStats(title: "Secret", focusable: true)
+        case .allTime:
+            tileGrid(Array(tiles(model.readingStats).dropFirst(2)), prefix: "stats")
+        }
+    }
+
+    private var emptyPage: some View {
+        Text("Days you read show up here.")
+            .font(AppFont.ui(.callout))
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("stats.empty")
+    }
+
+    private var rangeTabs: some View {
+        SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
+                      identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
+                      focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
+            .onChange(of: range) { _, picked in
+                if UITestingSeed.isUITesting {
+                    Self.uiTestingRange = picked
+                } else {
+                    UserDefaults.standard.set(picked.rawValue, forKey: Self.rangeKey)
                 }
             }
+            // The whole width is one focus area, so Down from the
+            // section tabs and Up from any day lands on the range tabs.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tvFocusSection()
+    }
+
+    /// More Stats: a row for each page, with one number where it is cheap.
+    /// A page whose gate is locked has no row.
+    private func moreStats(chapters: Int) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            RowCardHeader("More Stats")
+            RowCard(tvSpacing: 12) {
+                if featureAccess.isUnlocked(.statsPatterns) {
+                    moreRow(.patterns, detail: nil)
+                }
+                moreRow(.whatYouRead, detail: nil)
+                if featureAccess.isUnlocked(.statsGoals) {
+                    moreRow(.goals, detail: nil)
+                }
+                if featureAccess.isUnlocked(.statsAchievements) {
+                    let reached = achievements.reduce(0) { $0 + $1.reached.count }
+                    moreRow(.achievements, detail: reached == 1 ? "1 step" : "\(reached.formatted()) steps")
+                }
+                moreRow(.allTime, detail: chapters == 1 ? "1 chapter" : "\(chapters.formatted()) chapters")
+            }
+            .tvFocusSection()
         }
-        .task(id: range) {
-            if StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range)) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("stats.more")
+    }
+
+    private func moreRow(_ page: StatsPage, detail: String?) -> some View {
+        Button {
+            path.append(StatsPageRoute(page: page))
+        } label: {
+            HStack(spacing: Space.m) {
+                Text(page.title)
+                    .lineLimit(1) // full-text: fixed label
+                    .layoutPriority(1)
+                Spacer(minLength: Space.s)
+                if let detail {
+                    Text(detail)
+                        .font(AppFont.ui(.callout))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .lineLimit(1) // full-text: fixed label
+                        .fixedSize()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
+            .rowChevron()
         }
-        // On the screen margin line with the section tabs and Favorites.
-        .padding(.top, Space.l)
-        .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+        .listRowButtonStyle()
+        .accessibilityIdentifier("stats.more.\(page.rawValue)")
     }
 
     /// The series read longest in the range, most time first. Only series
@@ -190,21 +327,27 @@ struct StatsSection: View {
         }
     }
 
+    /// The ladders, from the whole log.
+    private var achievements: [AchievementProgress] {
+        model.state.achievements(profile: model.activeProfile.id, seriesFinished: model.seriesStates.finished)
+    }
+
     /// Stats that unlock at milestones, over the whole log whatever range
     /// is open. A stat not reached yet leaves nothing on screen (John,
     /// 2026-12-15), and so does the section until the first one is.
+    /// On the Achievements page they are the Secret group.
     @ViewBuilder
-    private var hiddenStats: some View {
+    private func hiddenStats(title: String, focusable: Bool = false) -> some View {
         let reached = featureAccess.isUnlocked(.statsHidden)
             ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates,
                                     onTV: Self.isTV).filter(\.isUnlocked) : []
         if !reached.isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text("Hidden Stats")
+                Text(title)
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                tileGrid(reached.map(tile), prefix: "stats.hidden")
+                tileGrid(reached.map(tile), prefix: "stats.hidden", focusable: focusable)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.hiddenStats")
@@ -223,6 +366,9 @@ struct StatsSection: View {
 
     /// UI tests: the switch lasts for the launch only.
     @MainActor private static var uiTestingHidesTitles = false
+    /// UI tests: the range picked lasts for the launch only, so each test
+    /// starts on Month and a More Stats page still follows the pick.
+    @MainActor private static var uiTestingRange = ReadingRange.month
 
     private var hideTitlesButton: some View {
         Button {
@@ -240,30 +386,13 @@ struct StatsSection: View {
         .focused($focus, equals: "hideTitles")
     }
 
-    /// "November Recap" in the first week of December (`recapMonth`) and
-    /// "2026 in Review" in December and January (`YearInReview.year`),
-    /// each when its days have reading. On their own lines under Share and
-    /// Hide Titles, so that row still fits an iPhone and Apple TV's Down
-    /// from the range tabs still lands where it did. UI tests see them only
-    /// with `-monthlyRecap` (this month) and `-yearInReview` (this year).
+    /// The recaps on offer (`StatsYearRoute.offered`), each on its own
+    /// line under Share and Hide Titles, so that row still fits an iPhone
+    /// and Apple TV's Down from the range tabs still lands where it did.
     @ViewBuilder
     private var reviewButtons: some View {
-        let now = Date()
-        let arguments = ProcessInfo.processInfo.arguments
-        let thisMonth = (year: Calendar.current.component(.year, from: now), month: Calendar.current.component(.month, from: now))
-        let recap = UITestingSeed.isUITesting
-            ? (arguments.contains("-monthlyRecap") ? thisMonth : nil)
-            : YearInReview.recapMonth(on: now)
-        let year = UITestingSeed.isUITesting
-            ? (arguments.contains("-yearInReview") ? thisMonth.year : nil)
-            : YearInReview.year(on: now)
-        let profile = model.activeProfile.id
-        if featureAccess.isUnlocked(.statsMonthlyRecap), let recap,
-           model.state.hasReading(profile: profile, inYear: recap.year, month: recap.month) {
-            reviewButton(StatsYearRoute(year: recap.year, month: recap.month), id: "monthlyRecap")
-        }
-        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: profile, inYear: year) {
-            reviewButton(StatsYearRoute(year: year), id: "yearInReview")
+        ForEach(StatsYearRoute.offered(model: model, featureAccess: featureAccess), id: \.self) { route in
+            reviewButton(route, id: route.month == nil ? "yearInReview" : "monthlyRecap")
         }
     }
 
@@ -282,8 +411,8 @@ struct StatsSection: View {
     /// The range picked last on this device (Month at first). UI tests
     /// always start on Month, so one test's pick doesn't reach the next.
     private static var savedRange: ReadingRange {
-        guard !UITestingSeed.isUITesting,
-              let raw = UserDefaults.standard.string(forKey: rangeKey),
+        if UITestingSeed.isUITesting { return uiTestingRange }
+        guard let raw = UserDefaults.standard.string(forKey: rangeKey),
               let picked = ReadingRange(rawValue: raw) else { return .month }
         return picked
     }
@@ -309,7 +438,11 @@ struct StatsSection: View {
         return parts.joined(separator: " · ")
     }
 
-    private struct Tile { let id: String; let value: String; let label: String }
+    private struct Tile {
+        let id: String; let value: String; let label: String
+        /// Drawn under the label: the streak's week of dots.
+        var week: [ReadingDay?]? = nil
+    }
 
     private struct ChartPoint: Identifiable {
         let day: Date
@@ -317,13 +450,21 @@ struct StatsSection: View {
         var id: Date { day }
     }
 
-    private func tileGrid(_ tiles: [Tile], prefix: String) -> some View {
+    /// `focusable`: each tile takes focus on Apple TV (`TVFocusLift`), for
+    /// a page whose only other content can't (Achievements' Secret).
+    private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                      alignment: .leading)],
                   alignment: .leading, spacing: StatsMetrics.gap) {
             ForEach(tiles, id: \.id) { tile in
-                StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id))
-                    .accessibilityIdentifier("\(prefix).\(tile.id)")
+                Group {
+                    if focusable {
+                        TVFocusLift { StatTile(value: tile.value, label: tile.label, week: tile.week) }
+                    } else {
+                        StatTile(value: tile.value, label: tile.label, week: tile.week)
+                    }
+                }
+                .accessibilityIdentifier("\(prefix).\(tile.id)")
             }
         }
     }
@@ -332,7 +473,7 @@ struct StatsSection: View {
     private func tiles(_ s: ReadingStats) -> [Tile] {
         [
             Tile(id: "today", value: Self.duration(s.today.seconds), label: "Today"),
-            Tile(id: "streak", value: Self.days(s.streak), label: "Streak"),
+            Tile(id: "streak", value: Self.days(s.streak), label: "Streak", week: s.thisWeek),
             Tile(id: "chapters", value: s.chaptersRead.formatted(), label: "Chapters Read"),
             Tile(id: "series", value: s.seriesStarted.formatted(), label: "Series Read"),
             Tile(id: "caughtUp", value: s.seriesCaughtUp.formatted(), label: "Up to Date"),
@@ -471,72 +612,85 @@ private extension String {
     func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
 }
 
-/// One number on Collection > Stats: the value large, its label under it.
-/// On iPhone and iPad a tile with a `note` has a small info mark and shows
-/// the note when tapped; Apple TV's tiles are plain.
+/// One number on Collection > Stats: its label, then the value large
+/// under it. Label first so a longer translated label still reads before
+/// the number; no info mark or note (John 2026-12-20).
 struct StatTile: View {
     let value: String
     let label: String
-    var note: String?
-    #if os(iOS)
-    @State private var showsNote = false
-    #endif
-
-    init(value: String, label: String, note: String? = nil) {
-        self.value = value
-        self.label = label
-        self.note = note
-    }
+    var week: [ReadingDay?]? = nil
 
     var body: some View {
-        #if os(iOS)
-        if let note {
-            Button {
-                showsNote = true
-            } label: {
-                card.overlay(alignment: .topTrailing) {
-                    Image(panelName: "info.circle")
-                        .font(AppFont.ui(.footnote))
-                        .foregroundStyle(.tertiary)
-                        .padding(Space.xs)
-                        .accessibilityHidden(true)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(note)
-            .popover(isPresented: $showsNote) {
-                Text(note)
-                    .font(AppFont.ui(.callout))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 280, alignment: .leading)
-                    .padding(Space.m)
-                    .presentationCompactAdaptation(.popover)
-                    .accessibilityIdentifier("stats.note")
-            }
-        } else {
-            card
-        }
-        #else
-        card
-        #endif
-    }
-
-    private var card: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(value)
-                .font(AppFont.numbers(.title2, weight: .semibold))
-                .lineLimit(1) // full-text: fixed label
-                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
                 .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .lineLimit(1) // full-text: fixed label
+            Text(value)
+                .font(AppFont.numbers(.title2, weight: .semibold))
+                .lineLimit(1) // full-text: fixed label
+                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
+            if let week {
+                WeekDots(days: week).padding(.top, Space.xs)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Tiles in a row share the tallest one's height (the Streak tile with its dots).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(StatsMetrics.tilePadding)
         .cardBackground()
         .accessibilityElement(children: .combine)
     }
+}
+
+/// This week under the streak, one 。-shaped dot a day with its letter:
+/// filled orange when read, grey when not, an outline for days to come,
+/// and today ringed (visual elements sheet, John 2026-12-20). Flat, no
+/// flame, no motion.
+struct WeekDots: View {
+    /// From the calendar's first weekday; nil for days still to come.
+    let days: [ReadingDay?]
+
+    var body: some View {
+        let today = days.lastIndex { $0 != nil }
+        let calendar = Calendar.current
+        let letters = calendar.veryShortStandaloneWeekdaySymbols
+        HStack(spacing: 0) {
+            ForEach(days.indices, id: \.self) { index in
+                VStack(spacing: Space.xxs) {
+                    dot(days[index], isToday: index == today)
+                    Text(letters[(calendar.firstWeekday - 1 + index) % letters.count])
+                        .font(AppFont.ui(.caption2))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(maxWidth: Self.size * 2.4 * 7)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(days.filter { !($0?.isEmpty ?? true) }.count) of 7 days read this week")
+    }
+
+    @ViewBuilder
+    private func dot(_ day: ReadingDay?, isToday: Bool) -> some View {
+        let read = !(day?.isEmpty ?? true)
+        Group {
+            if day == nil {
+                Circle().strokeBorder(AppColor.progressTrack, lineWidth: Self.line)
+            } else {
+                Circle().fill(read ? AppColor.progressOnPage : AppColor.progressTrack)
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .padding(Self.line + Self.ringGap)
+        .overlay {
+            if isToday { Circle().strokeBorder(AppColor.progressOnPage, lineWidth: Self.line) }
+        }
+    }
+
+    static let size: CGFloat = platformValue(tv: 18, touch: 10)
+    static let line: CGFloat = platformValue(tv: 2.5, touch: 1.5)
+    static let ringGap: CGFloat = platformValue(tv: 3, touch: 2)
 }
 
 enum StatsMetrics {
@@ -560,4 +714,58 @@ enum StatsMetrics {
     static let facetBarHeight: CGFloat = platformValue(tv: 8, touch: 6)
     /// Between two days.
     static let cellGap: CGFloat = platformValue(tv: Space.xs, touch: Space.xs)
+}
+
+/// The pages behind Collection > Stats' More Stats (plan section 0a).
+enum StatsPage: String, Hashable {
+    /// Days of the week, time of day, sittings and pace (`statsPatterns`).
+    case patterns
+    /// Reading, Paused and Finished, genres and tags, and the time by
+    /// format, server and author (`statsBreakdowns` for all but genres).
+    case whatYouRead
+    /// The goal cards, this year's path and the daily goal by week, and a
+    /// row to set the goals (`statsGoals`).
+    case goals
+    /// The ladders and the hidden stats reached (`statsAchievements`).
+    case achievements
+    /// Chapters and series read, up to date, favorites and bookmarks.
+    case allTime
+
+    var title: String {
+        switch self {
+        case .patterns: "Reading Patterns"
+        case .whatYouRead: "What You Read"
+        case .goals: "Goals"
+        case .achievements: "Achievements"
+        case .allTime: "All Time"
+        }
+    }
+}
+
+struct StatsPageRoute: Hashable {
+    let page: StatsPage
+}
+
+/// A More Stats page, pushed from Collection > Stats.
+struct StatsPageView: View {
+    let page: StatsPage
+    @Binding var path: NavigationPath
+
+    var body: some View {
+        ScrollView(.vertical) {
+            #if os(tvOS)
+            // tvOS pushed pages have no navigation title.
+            Text(page.title)
+                .font(AppFont.ui(.title3, weight: .bold))
+                .lineLimit(1) // full-text: fixed label
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, Space.l)
+            #endif
+            StatsSection(path: $path, page: page)
+                .backScrollsToTop()
+        }
+        .screenMargins()
+        .browseBar(page.title, titled: true)
+        .accessibilityIdentifier("stats.page.\(page.rawValue)")
+    }
 }

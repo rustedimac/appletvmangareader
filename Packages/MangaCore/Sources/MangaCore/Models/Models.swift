@@ -381,6 +381,11 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     public var summary: SeriesSummary
     public var synopsis: String?
     public var authors: [String]
+    /// The writers and artists apart, set when the server names an artist
+    /// (Kavita's pencillers, Suwayomi's artist). Nil otherwise: `authors`
+    /// then stands for everyone. See `credits`.
+    public var writers: [String]? = nil
+    public var artists: [String]? = nil
     public var genres: [String]
     public var status: String?
     /// Chapters sorted in reading order (first to last).
@@ -495,10 +500,14 @@ public enum HomeFeed: String, CaseIterable, Sendable, Identifiable {
 public struct Paged<Item: Sendable>: Sendable {
     public var items: [Item]
     public var hasMore: Bool
+    /// Books the server has that the list leaves out (a Calibre library
+    /// past `CalibreClient.maxBooks`); 0 when the list is whole.
+    public var leftOut = 0
 
-    public init(items: [Item], hasMore: Bool) {
+    public init(items: [Item], hasMore: Bool, leftOut: Int = 0) {
         self.items = items
         self.hasMore = hasMore
+        self.leftOut = leftOut
     }
 }
 

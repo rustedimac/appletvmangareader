@@ -5,6 +5,7 @@ import MangaCore
 /// from the in-reader menu keep their own settings.
 struct ReaderDefaultsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
     /// Apple TV: Reset to Defaults waits for OK.
     @State private var confirmsReset = false
 
@@ -31,6 +32,26 @@ struct ReaderDefaultsView: View {
         model.setDefaultReaderSettings(.default)
         model.undoCenter.post("Reader settings reset to defaults") { [model] in
             model.setDefaultReaderSettings(previous)
+        }
+    }
+
+    /// Picture Presets (gated, `PicturePresetsPage`): its value is the
+    /// preset the default picture settings match.
+    @ViewBuilder
+    private var picturePresetsRow: some View {
+        if featureAccess.isUnlocked(.picturePresets) {
+            NavigationLink {
+                PicturePresetsPage()
+            } label: {
+                HStack {
+                    Text("Picture Presets").lineLimit(1) // full-text: fixed label
+                    Spacer()
+                    Text(PicturePreset.matching(model.defaultReaderSettings.picture, in: model.picturePresets)?.name ?? "Custom")
+                        .lineLimit(1) // full-text: the page lists it
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityIdentifier("readerDefaults.picturePresets")
         }
     }
 
@@ -103,6 +124,7 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
+                picturePresetsRow
                 // Apple TV only: iPhone and iPad use the screen's own
                 // brightness (a slide up or down on a paged page).
                 if Platform.isTV {
@@ -356,6 +378,7 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
+                picturePresetsRow
                 SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
                                options: Self.options(PictureSettings.brightnessSteps,
                                                      current: model.defaultReaderSettings.picture.brightness),

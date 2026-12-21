@@ -47,7 +47,7 @@ extension EnvironmentValues {
 /// A focusable poster that opens series detail. Lifts on focus (card
 /// button style) and shows `PosterBadges`: unread chapters or a check in
 /// the corner, a progress bar, and the series' size under the title.
-/// Long-press offers Mark Series as Unread.
+/// Long-press opens the shared series menu (`seriesMenu`).
 struct SeriesPoster: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterWidth) private var width
@@ -72,11 +72,6 @@ struct SeriesPoster: View {
     /// Replaces the line under the title whatever the caption setting
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
-    @State private var markError: String?
-    /// Asks for a new list's name (Add to List > New List).
-    @State private var listPrompt: ListNamePrompt?
-    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
-    @State private var confirmsSeriesUnread = false
     /// Whether this poster's button has focus (moves the title down).
     @FocusState private var isPosterFocused: Bool
 
@@ -87,21 +82,6 @@ struct SeriesPoster: View {
             // While selecting, a tap picks the series (`selectable`).
             .selectable(in: selection, item: series, label: accessibilityTitle,
                         identifier: "poster.\(series.ref.seriesID)")
-            .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(markError ?? "")
-            }
-            .listNamePrompt($listPrompt)
-            .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
-                Task {
-                    do {
-                        try await model.markSeriesUnread(series.ref)
-                    } catch {
-                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                    }
-                }
-            })
             // Grids that fill right to left flip only the layout, not the text.
             .environment(\.layoutDirection, .leftToRight)
             .onAppear {
@@ -150,6 +130,7 @@ struct SeriesPoster: View {
             // it did before the title joined the button.
             .contentShape(.contextMenuPreview, TopRect(height: width * 1.5))
         }
+        .selectionRing(selection?.isSelected(series.id) == true, coverHeight: width * 1.5)
         #endif
     }
 
@@ -284,7 +265,9 @@ struct SeriesPoster: View {
         PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
                     blurred: model.isBlurred(series))
             .frame(width: width, height: width * 1.5)
+            #if os(tvOS)
             .clipped()
+            #endif
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
             .overlay(alignment: .topLeading) {
                 // Favorites carry a heart in the top-left corner, opposite
@@ -300,7 +283,6 @@ struct SeriesPoster: View {
                         .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
                 }
             }
-            .selectionRing(selection?.isSelected(series.id) == true)
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
@@ -314,7 +296,10 @@ struct SeriesPoster: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (badges.progress == nil ? 0 : ProgressBadge.height))
             }
-            #if os(tvOS)
+            #if os(iOS)
+            // One radius for every cover, its bar and tags inside it.
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+            #else
             .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
             #endif
     }
@@ -380,26 +365,13 @@ struct SeriesPoster: View {
             .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
             // Apple TV: Play/Pause opens the reader, Select the series page.
             .playOpensReader(series)
-            .contextMenu {
-                // The whole title and lines, which the poster can cut.
-                FullTextSection(lines: fullTextLines)
-                // Select: this series, then more (Library grids).
-                if let selection, !selection.isActive {
-                    SelectMenuItem(identifier: "poster.menu.select") { selection.begin(with: series.id) }
-                }
+            .seriesMenu(series, title: fullTextLines, select: selection?.menuSelect(series)) {
                 if let onRemoveFromContinueReading {
                     Button(role: .destructive, action: onRemoveFromContinueReading) {
                         Label("Remove from Continue Reading", panelImage: "minus.circle")
                     }
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
-                CollectionMenuItems(series: series, prompt: $listPrompt)
-                Button {
-                    confirmsSeriesUnread = true
-                } label: {
-                    Label("Mark Series as Unread", panelImage: "circle")
-                }
-                .accessibilityIdentifier("poster.menu.seriesUnread")
             }
         if let focus {
             base.focused(focus, equals: series.ref)
@@ -442,7 +414,9 @@ struct TopRect: Shape {
     let height: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height, rect.height)))
+        let cover = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height, rect.height))
+        // The cover's own corners, so the lifted preview isn't square.
+        return Path(roundedRect: cover, cornerRadius: Radius.cover)
     }
 }
 
@@ -504,6 +478,9 @@ enum ProgressBarStyle {
     /// still reads on white, with the tokens' track behind it.
     static let fillOnPage = AppColor.progressOnPage
     static let trackOnPage = AppColor.progressTrack
+    /// Every bar on a page: square ends, no rounding (visual elements
+    /// sheet, John 2026-12-20). Covers keep `ProgressBadge`.
+    static let height: CGFloat = platformValue(tv: 6, touch: 4)
 }
 
 /// The check in the top right corner of a finished series' or chapter's
@@ -590,19 +567,20 @@ struct CoverTag: View {
     static let padding: CGFloat = Space.xxs
 }
 
-/// A thin progress bar under a row's text (List rows, reading lists),
-/// empty for unread series.
+/// The progress bar on a page (List rows, reading lists, Continue
+/// Reading cards, Stats goals and achievements): square, orange, empty
+/// for unread series.
 struct TitleProgressBar: View {
     let fraction: Double
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(ProgressBarStyle.trackOnPage)
-                Capsule().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Rectangle().fill(ProgressBarStyle.trackOnPage)
+                Rectangle().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
-        .frame(height: 6)
+        .frame(height: ProgressBarStyle.height)
     }
 }
 
@@ -645,20 +623,26 @@ struct SeriesShelf: View {
         VStack(alignment: .leading, spacing: 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                // The lead (Apple TV's wide Continue Reading card) sits
+                // outside the lazy stack: a lazy stack takes its height from
+                // its first cell, and the shorter card left the posters'
+                // titles hanging under the row, over the row below.
+                HStack(alignment: .top, spacing: density.spacingPoints) {
                     lead
-                    ForEach(series) { item in
-                        SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
-                                     onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
-                                     focus: focus, captionOverride: caption?(item))
+                    LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                        ForEach(series) { item in
+                            SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
+                                         onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
+                                         focus: focus, captionOverride: caption?(item))
+                        }
+                        #if os(tvOS)
+                        if let onSeeAll {
+                            let width = density.points(largeCanvas: isLargeCanvas)
+                            SeeAllPosterTile(title: title, identifier: identifier ?? title,
+                                             width: width, height: width * 1.5, action: onSeeAll)
+                        }
+                        #endif
                     }
-                    #if os(tvOS)
-                    if let onSeeAll {
-                        let width = density.points(largeCanvas: isLargeCanvas)
-                        SeeAllPosterTile(title: title, identifier: identifier ?? title,
-                                         width: width, height: width * 1.5, action: onSeeAll)
-                    }
-                    #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id("\(density)|\(width)")
@@ -953,10 +937,7 @@ struct PosterSlot: View {
         VStack(alignment: .leading, spacing: PosterMetrics.cellSpacing) {
             PosterPlaceholder.fill
                 .frame(width: width, height: width * 1.5)
-                #if os(tvOS)
-                // About the corners the card button style gives a cover.
-                .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
-                #endif
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
             // The caption's room, as `SeriesPoster` reserves it: two title
             // lines, and the author line where the grid shows one.
             VStack(alignment: .leading, spacing: 2) {
@@ -1067,19 +1048,3 @@ struct FormatBadge: View {
     }
 }
 
-/// "Mark Series as Unread" from a poster's or list row's menu. No chapter
-/// list is at hand there to put back with Undo, so it asks first on every
-/// device (the series page offers Undo on iPhone and iPad instead).
-struct ConfirmSeriesUnread: ViewModifier {
-    @Binding var isPresented: Bool
-    let perform: @MainActor () -> Void
-
-    func body(content: Content) -> some View {
-        content.alert("Mark the whole series as unread?", isPresented: $isPresented) {
-            Button("Mark as Unread", role: .destructive, action: perform)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Every chapter shows as unread and your place in the series is cleared.")
-        }
-    }
-}

@@ -92,7 +92,6 @@ private struct ServerListView: View {
             .backScrollsToTop()
         }
         .readableScrollColumn()
-        .groupedPageBackground()
     }
 
     private func row(_ server: ServerConfig) -> some View {
@@ -296,16 +295,13 @@ struct ServerLibraryView: View {
             await load()
         }
         #if os(iOS)
-        // While selecting: how many are picked, with Select All and Done in
-        // place of the library's icons, and the actions at the bottom.
-        .browseBar(selection.isActive ? selection.title : server.name, titled: true,
-                   actionCount: selection.isActive ? 3 : barActionCount) {
-            if selection.isActive {
-                SelectionBarButtons(session: selection)
-            } else {
-                barActions
-            }
+        // While selecting: Select All, how many are picked and Done in place
+        // of the title and the library's icons, and the actions at the bottom.
+        .browseBar(server.name, titled: true, actionCount: barActionCount,
+                   showsTitle: !selection.isActive, showsActions: !selection.isActive) {
+            barActions
         }
+        .selectionTopBar(selection)
         .modifier(LibrarySelectionBar(session: selection))
         // Another library's series aren't the ones picked.
         .onChange(of: selected?.id) { selection.end() }
@@ -478,6 +474,11 @@ struct ServerLibraryView: View {
                         CategoryGridView(server: server, category: selected, options: options, filter: filter,
                                          display: model.libraryDisplay(server, selected), seed: seed,
                                          jump: jump, indexLetters: $indexLetters, proxy: proxy)
+                            #if os(iOS)
+                            // List rows reach the margin, where the A–Z
+                            // letters sit: the trailing counts keep clear.
+                            .padding(.trailing, showsList && showsJumpBar ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                            #endif
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.
                             // Apple TV: Back from anywhere in the grid goes to
@@ -735,6 +736,9 @@ private struct CategoryGridView: View {
     @State private var wholeLoaded: Int? = 0
     /// The category had more than `WholeCategory.maxItems` series.
     @State private var truncated = false
+    /// Books the server left out of this list (a Calibre library past
+    /// 20,000 books, John 2026-12-13: say so).
+    @State private var leftOut = 0
     /// The whole category has taken over a second: say how far it got,
     /// rather than flash the line for a load that's done at once.
     @State private var showsWholeProgress = false
@@ -779,6 +783,12 @@ private struct CategoryGridView: View {
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("library.sortStoppedEarly")
+                }
+                if leftOut > 0 {
+                    Text("\(leftOut.formatted()) older books aren't shown: the app reads the newest \(CalibreClient.maxBooks.formatted()) of a Calibre library.")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("library.booksLeftOut")
                 }
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
                            display: display, scrollProxy: proxy, reservedSlots: reservedSlots) { index in
@@ -902,6 +912,7 @@ private struct CategoryGridView: View {
                 page = try await client.series(in: category, page: ticket.page,
                                                pageSize: pager.pageSize, sort: sort, filter: filter)
             }
+            if page.leftOut > 0 { leftOut = page.leftOut }
             pager.finish(ticket, page)
         } catch {
             pager.fail(ticket, error)

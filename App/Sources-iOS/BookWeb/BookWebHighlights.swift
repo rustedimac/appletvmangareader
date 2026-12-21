@@ -120,12 +120,6 @@ extension BookWebSection {
 /// menu over picked text marks it; a tap on a mark opens its card
 /// (colour, note, Copy, Remove). docs/BOOKS-AND-PDF.md, "Highlights".
 extension BookReaderSession {
-    /// The highlight whose card is open.
-    var openHighlight: BookHighlight? {
-        guard let id = openHighlightID else { return nil }
-        return chapterHighlights.first { $0.id == id }
-    }
-
     /// Marks every loaded section's highlights again (after a change).
     func paintHighlights() {
         let all = chapterHighlights
@@ -190,9 +184,9 @@ extension BookReaderSession {
     func highlightSelection() {
         guard let picked = textSelection, let start = picked.start, let end = picked.end, end > start,
               let web = currentWebSection else { return }
-        let color = chapterHighlights.max { $0.createdAt < $1.createdAt }?.color ?? .yellow
         let highlight = BookHighlight(series: series, chapterID: chapter.id, chapterTitle: chapter.title,
-                                      section: web.section, start: start, end: end, text: picked.text, color: color)
+                                      section: web.section, start: start, end: end, text: picked.text,
+                                      color: nextHighlightColor)
         model.setBookHighlight(highlight)
         clearTextSelection()
         openHighlightID = highlight.id

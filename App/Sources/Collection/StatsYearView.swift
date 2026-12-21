@@ -14,6 +14,44 @@ struct StatsYearRoute: Hashable {
     }
 }
 
+extension StatsYearRoute {
+    /// The recaps Stats offers today, month first: "November Recap" in
+    /// the first week of December (`YearInReview.recapMonth`) and "2026 in
+    /// Review" in December and January (`YearInReview.year`), each behind
+    /// its gate and only when its days have reading. UI tests see them
+    /// only with `-monthlyRecap` (this month) and `-yearInReview` (this
+    /// year). Stats lists them all; Home's At a Glance row shows `homePick`.
+    @MainActor
+    static func offered(model: AppModel, featureAccess: any FeatureAccess, now: Date = Date()) -> [StatsYearRoute] {
+        let arguments = ProcessInfo.processInfo.arguments
+        let calendar = Calendar.current
+        let thisMonth = (year: calendar.component(.year, from: now), month: calendar.component(.month, from: now))
+        let recap = UITestingSeed.isUITesting
+            ? (arguments.contains("-monthlyRecap") ? thisMonth : nil)
+            : YearInReview.recapMonth(on: now)
+        let year = UITestingSeed.isUITesting
+            ? (arguments.contains("-yearInReview") ? thisMonth.year : nil)
+            : YearInReview.year(on: now)
+        let profile = model.activeProfile.id
+        var routes: [StatsYearRoute] = []
+        if featureAccess.isUnlocked(.statsMonthlyRecap), let recap,
+           model.state.hasReading(profile: profile, inYear: recap.year, month: recap.month) {
+            routes.append(StatsYearRoute(year: recap.year, month: recap.month))
+        }
+        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: profile, inYear: year) {
+            routes.append(StatsYearRoute(year: year))
+        }
+        return routes
+    }
+
+    /// The one recap Home shows: the year's once it has ended (January),
+    /// else the month's in its week, else the running year's in December.
+    static func homePick(_ offered: [StatsYearRoute], now: Date = Date()) -> StatsYearRoute? {
+        let ended = offered.first { $0.month == nil && $0.year < Calendar.current.component(.year, from: now) }
+        return ended ?? offered.first
+    }
+}
+
 /// Year in Review and Monthly Recap (docs/COLLECTION.md): one calendar
 /// year, or one month, of the reading log. Its numbers (a month has Best
 /// Day where a year has Busiest Month), then the series read longest that
@@ -67,7 +105,6 @@ struct StatsYearView: View {
             .backScrollsToTop()
         }
         .screenMargins()
-        .groupedPageBackground()
         .browseBar(title, titled: true)
         .accessibilityIdentifier("stats.year")
     }

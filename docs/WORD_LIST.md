@@ -34,7 +34,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
     **Open Page · p. 8** at the bottom of the sheet opens the page it was
     last saved from, the way a bookmark opens. Beside it is a small picture
     of the bubble the entry was first saved from, when this device has one.
-  - The ⋯ menu (and holding the row) offers Open Page, Speak, Copy, Add Note
+  - Holding the row opens its menu (no ⋯ on the row), which offers Open Page, Speak, Copy, Add Note
     (Edit Note once there is one), Go to Series and Remove. The note editor
     is the bookmarks' (`NoteEditor`): a sheet that applies as you type, no
     Save, at most 500 characters with a counter near the end; whitespace
@@ -51,7 +51,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
 - **Recent** is the fourth chip after All / Words / Phrases. Rows read
   "Series · Chapter · p. 8 · looked up 4 times"; search works as in the
   list. A tap opens the word in Look Up, where Save Word saves it with
-  that page; the ⋯ menu has Save Word (until it's saved), Open Page,
+  that page; its menu (a hold) has Save Word (until it's saved), Open Page,
   Speak, Copy and Go to Series. Above the rows: the count and **Clear**,
   which empties it at once with Undo.
 - **Keep Recently Looked Up** (Settings > Default Reader Settings >
@@ -64,14 +64,14 @@ iPhone and iPad (Look Up isn't on Apple TV).
 ## Organize
 
 - Each word has a **status**: New (until set), Learning or Known, set
-  from the row's ⋯ menu > Status (Undo). Looking a Known word up on a page
+  from the row's menu (a hold) > Status (Undo). Looking a Known word up on a page
   again moves it back to Learning.
 - **Tags** filter the list from a chip row under the Kind chips; picking
   several shows entries that have all of them. Automatic tags come from
   what an entry already holds: its series titles, the JLPT level (N1-N5),
   the word type (Verb, Adjective, Adverb, Expression, Noun), the status,
   and **Keeps coming up** once a word has been looked up 3 times (very
-  basic words such as の or する never get it). The ⋯ menu's **Tags**
+  basic words such as の or する never get it). The row menu's **Tags**
   sheet switches automatic tags off for that entry and adds or removes
   the person's own tags; a long press on a chip renames a tag across the
   list (Undo). Removing or renaming never changes the entry's data.
@@ -91,11 +91,11 @@ iPhone and iPad (Look Up isn't on Apple TV).
   the list as `playlists`), gate `studyPlaylists`. A chip row under the
   kind chips lists them with **New Playlist** at the end; a tap opens one
   (a second tap closes it), a long press renames or deletes it (Undo).
-- A word's ⋯ menu has **Add to Playlist**: each playlist with a check
+- A word's menu (a hold) has **Add to Playlist**: each playlist with a check
   when the word is in it (a tap adds it at the end or takes it out, with
   Undo), and New Playlist, which makes one with that word in it.
 - An open playlist shows its entries in its order; kind chips, search and
-  tags still narrow it, Sort is hidden, and the ⋯ menu adds **Move Up**
+  tags still narrow it, Sort is hidden, and the row menu adds **Move Up**
   and **Move Down**. Export shares it in that order. A removed word stays
   in the playlist's ids and comes back with Undo; it isn't shown.
 - Locked: the chips and menu items hide; saved playlists stay.
@@ -113,7 +113,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
   formula; the TSV starts with Anki's `#separator`, `#html` and
   `#columns` lines. Anki, spreadsheets and most flashcard apps import
   either.
-- **Send to Anki** in a word's ⋯ menu (gate `studyAnki`) opens AnkiMobile's
+- **Send to Anki** in a word's menu (a hold) (gate `studyAnki`) opens AnkiMobile's
   add-note link (`WordListExport.ankiURL`): a Basic note in the Default
   deck tagged `ato-reader`, the word on the front, reading, meanings,
   sentence, source and note on the back. Without AnkiMobile the list says

@@ -32,6 +32,8 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertNil(state.profileData[profile.uuidString]?.goals, "no goals are saved as nothing")
         XCTAssertNil(state.dailyGoalProgress(profile: profile, now: date(7, 2), calendar: calendar))
         XCTAssertNil(state.yearlyGoalPace(profile: profile, now: date(7, 2), calendar: calendar))
+        XCTAssertNil(state.yearlyGoalPath(profile: profile, now: date(7, 2), calendar: calendar))
+        XCTAssertNil(state.dailyGoalWeeks(profile: profile, now: date(7, 2), calendar: calendar))
     }
 
     func testTheDailyGoalCountsTodaysWholeMinutes() {
@@ -43,6 +45,40 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertEqual(state.dailyGoalProgress(profile: profile, now: date(7, 3), calendar: calendar)?.minutes, 0)
         let (met, p) = self.state(ReadingGoals(dailyMinutes: 20))
         XCTAssertEqual(met.dailyGoalProgress(profile: p, now: date(7, 2), calendar: calendar)?.fraction, 1)
+    }
+
+    /// Home's At a Glance row (HOM-16): the goal while unlocked, else
+    /// today's minutes, the streak from two days; nothing to show means no row.
+    func testHomeGlanceShowsTheGoalOrMinutesAndTheStreak() {
+        var (state, profile) = state(ReadingGoals(dailyMinutes: 30))
+        let today = date(7, 2, hour: 23)
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: true, now: today, calendar: calendar).parts,
+                       ["25 of 30 min today"], "a one-day streak isn't shown")
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: today, calendar: calendar).parts,
+                       ["25 min today"])
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 9), calendar: calendar).parts, [])
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: true, now: date(7, 9), calendar: calendar).parts,
+                       ["0 of 30 min today"], "a set goal shows even before reading")
+        state.profileData[profile.uuidString]?.activity?.add(ReadingDay(seconds: 60, pages: 1, chapters: 0),
+                                                              at: date(7, 1), calendar: calendar)
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 3), calendar: calendar).parts,
+                       ["2-day streak"], "the streak holds until a whole day passes")
+    }
+
+    /// The nudge (HOM-16): the ladder closest to its next step, once within
+    /// 10%, and only while Achievements is unlocked.
+    func testHomeGlanceNudgesTheClosestStep() {
+        var state = AppState.initial()
+        let profile = state.activeProfile!.id
+        var log = ReadingActivity(deviceID: "tv")
+        log.add(ReadingDay(seconds: 600, pages: 920, chapters: 95), at: date(7, 2), calendar: calendar)
+        state.profileData[profile.uuidString, default: ProfileData()].activity = log
+        let glance = state.homeGlance(profile: profile, includesGoal: false, includesNudge: true,
+                                      now: date(7, 2, hour: 23), calendar: calendar)
+        XCTAssertEqual(glance.parts, ["10 min today", "5 chapters to 100"], "chapters are closer than pages")
+        XCTAssertNil(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 2, hour: 23),
+                                      calendar: calendar).nudge)
+        XCTAssertEqual(HomeGlance.Nudge(achievement: .timeRead, left: 3601, step: 36000).text, "2 hr to 10 hours")
     }
 
     func testTheYearlyGoalComparesThisYearWithAnEvenPace() {
@@ -64,5 +100,25 @@ final class ReadingGoalsTests: XCTestCase {
     func testAGoalBelowOneReadsAsNone() throws {
         let goals = try JSONDecoder().decode(ReadingGoals.self, from: Data(#"{"dailyMinutes":0,"yearlyChapters":"many"}"#.utf8))
         XCTAssertTrue(goals.isEmpty)
+    }
+
+    /// Goals page (FAV-28): the path adds up this year's chapters day by
+    /// day; each week counts the days that reached the daily goal.
+    func testThePathAddsUpTheYearAndWeeksCountMetDays() {
+        let (state, profile) = state(ReadingGoals(dailyMinutes: 25, yearlyChapters: 100))
+        let path = state.yearlyGoalPath(profile: profile, now: date(7, 3), calendar: calendar)
+        XCTAssertEqual(path?.goal, 100)
+        XCTAssertEqual(path?.points.first?.day, date(1, 1, hour: 0))
+        XCTAssertEqual(path?.points.last?.day, date(7, 3, hour: 0))
+        XCTAssertEqual(path?.points.first { $0.day == date(3, 1, hour: 0) }?.chapters, 30)
+        XCTAssertEqual(path?.points.last?.chapters, 50, "last year's chapters stay out")
+
+        var monday = calendar
+        monday.firstWeekday = 2
+        let weeks = state.dailyGoalWeeks(profile: profile, weeks: 2, now: date(7, 3), calendar: monday)
+        XCTAssertEqual(weeks?.count, 2)
+        // Thursday 2 July 2026: 25 min 59 s meets 25 min; the week before has none.
+        XCTAssertEqual(weeks?.map(\.daysMet), [0, 1])
+        XCTAssertEqual(weeks?.last?.start, date(6, 29, hour: 0))
     }
 }

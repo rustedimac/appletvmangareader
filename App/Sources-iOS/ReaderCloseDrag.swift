@@ -8,13 +8,16 @@ import MangaCore
 // whole reader (page, bars, everything) moves and fades together instead.
 //
 // The reader's gesture reports how far the finger has pulled
-// (`ReaderCloseDrag.pull`); the reader's root view draws it
-// (`readerCloseDragEffect`), so the page, its backdrop and the bars move
-// as one. The reader's cover has a clear presentation background, so the
-// screen it was opened from shows through as it fades, like closing a
-// photo in Photos. A swipe that closes slides the reader the rest of the
-// way out and fades it to nothing, then closes it with no second
-// animation.
+// (`ReaderCloseDrag.pull`). John, 2026-12-20: only the page follows the
+// finger; the bars and the page's background stay where they are and fade
+// (the bars go as the pull starts, the background by a third of the screen
+// down), the same for a flick or a slow drag. The page readers move their
+// page with `readerCloseDragMoves`; the book reader, whose paper is its
+// page, moves whole (`readerCloseDragEffect(moves: true)`). The reader's
+// cover has a clear presentation background, so the screen it was opened
+// from shows through. A swipe that closes either shrinks into the On Deck
+// bar (`OnDeckZoom`) or slides the page the rest of the way out, then
+// closes with no second animation.
 
 /// How far a swipe to close has pulled the reader. One per reader, handed
 /// down in the environment (`readerCloseDrag`).
@@ -25,6 +28,10 @@ final class ReaderCloseDrag {
     private(set) var offset: CGSize = .zero
     /// The reader is sliding out after a swipe that closes it.
     private(set) var isLeaving = false
+    /// A pull is under way (or the reader is leaving): the bars step aside.
+    /// Changes only as a pull starts and ends, so the reader's body doesn't
+    /// redraw for every move of the finger.
+    private(set) var isPulled = false
     /// The reader's size, for `progress`.
     @ObservationIgnored var size: CGSize = .zero
     /// Where the reader is laid out in the window, for `windowFrame`.
@@ -35,18 +42,15 @@ final class ReaderCloseDrag {
     /// finger left the reader (`OnDeckZoom.closeFrom`). Set by the reader
     /// once its session exists.
     @ObservationIgnored var zoomsOnClose: (() -> Bool)?
-    /// Opened out of the On Deck bar: the reader moves as one card, its
-    /// ground with it, over a dimmed screen (`readerCloseDragEffect`). Set
-    /// with `zoomsOnClose`, before any pull.
-    @ObservationIgnored var isCard = false
-    /// Runs as a pull starts, with the reader still at rest: the reader
-    /// keeps its picture for the next zoom out of the bar (`OnDeckZoom`).
-    @ObservationIgnored var willPull: (() -> Void)?
     /// Closed by a swipe into the bar: no more pulls.
     private var zoomedHome = false
 
     /// 0 at rest, 1 a full screen away.
     var progress: CGFloat {
+        // Read before the size checks: a view that first asks while the
+        // reader isn't measured yet must still follow the pull. Else the
+        // backdrop never faded (2026-12-21).
+        let offset = offset
         let down = size.height > 0 ? offset.height / size.height : 0
         let right = size.width > 0 ? offset.width / size.width : 0
         return min(1, max(0, max(down, right)))
@@ -57,14 +61,15 @@ final class ReaderCloseDrag {
     func pull(_ translation: CGSize) {
         guard !isLeaving, !zoomedHome else { return }
         let next = CGSize(width: max(0, translation.width), height: max(0, translation.height))
-        if offset == .zero, next != .zero { willPull?() }
         if next != offset { offset = next }
+        if isPulled != (next != .zero) { isPulled = next != .zero }
     }
 
     /// The swipe didn't close: the reader springs back.
     func cancel() {
         guard !isLeaving, !zoomedHome, offset != .zero else { return }
         withAnimation(Self.settle) { offset = .zero }
+        isPulled = false
     }
 
     /// The swipe closes: the page and bars carry on the way they were going
@@ -74,9 +79,10 @@ final class ReaderCloseDrag {
     /// play on top).
     func finish(close: @escaping () -> Void) {
         guard !isLeaving, !zoomedHome else { return }
-        // A reader over another cover, or before any bar was laid out,
-        // slides off as usual: the card would have nowhere to go.
-        if zoomsOnClose?() == true, OnDeckZoom.canCloseIntoBar {
+        // A reader over another cover slides off as usual: the card would
+        // have nowhere to go. A bar not laid out yet (a first close) is
+        // waited for (`OnDeckCloseHost`).
+        if zoomsOnClose?() == true, OnDeckZoom.isOverTabs {
             // Into the On Deck bar from here (John, 2026-12-09): the card
             // takes the reader from where the finger left it, as Music's
             // player shrinks into its mini player from mid-swipe.
@@ -143,90 +149,66 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Moves and shrinks this view with `drag`: the reader's page and
-    /// bars together. `backdrop` (the reader's background colour) stays
-    /// put and fades instead, so the screen the reader was opened from
-    /// shows through (John, 2026-12-06: the black slid down too). Nil when
-    /// the view carries its own ground (the book reader's paper), which
-    /// then moves and fades with it. Also puts `drag` in the environment
-    /// for the reader's gestures.
-    func readerCloseDragEffect(_ drag: ReaderCloseDrag, backdrop: Color? = nil) -> some View {
-        modifier(ReaderCloseDragEffect(drag: drag, backdrop: backdrop))
+    /// The reader's root: puts `drag` in the environment for the reader's
+    /// gestures and clears the cover's background, so the screen behind
+    /// shows through. `backdrop` (the page's background colour) stays put
+    /// and fades by a third of the screen down. With `moves` the whole view
+    /// follows the finger and fades to half (the book reader: its paper is
+    /// its page); else the page readers move only their page
+    /// (`readerCloseDragMoves`).
+    func readerCloseDragEffect(_ drag: ReaderCloseDrag, backdrop: Color? = nil, moves: Bool = false) -> some View {
+        modifier(ReaderCloseDragEffect(drag: drag, backdrop: backdrop, moves: moves))
             .environment(\.readerCloseDrag, drag)
             // The screen the reader was opened from shows through as it
             // fades. At rest the reader's own backdrop covers it all.
             .presentationBackground(.clear)
     }
+
+    /// The page readers' page: follows the finger, shrinking to 85% about a
+    /// third of the way, and stays solid.
+    func readerCloseDragMoves(_ drag: ReaderCloseDrag) -> some View {
+        modifier(ReaderCloseDragMove(drag: drag))
+    }
 }
 
-/// Its own view, so a moving finger redraws only this transform and not
-/// the reader's whole body.
+/// Its own view, so a moving finger redraws only this and not the reader's
+/// whole body.
 private struct ReaderCloseDragEffect: ViewModifier {
     let drag: ReaderCloseDrag
     let backdrop: Color?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let moves: Bool
 
     func body(content: Content) -> some View {
-        let progress = drag.progress
-        let isCard = drag.isCard
-        content
-            // Where it sits at rest (before the pull moves it).
-            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { drag.frame = $0 }
-            .background {
-                // Opened out of the On Deck bar: the ground moves with the
-                // page, as one card (`isCard`).
-                if isCard, let backdrop { backdrop.ignoresSafeArea() }
-            }
-            // The card's rounded corners, out to the window's edges;
-            // otherwise nothing is cut.
-            .clipShape(ReaderCardShape(radius: isCard ? OnDeckZoom.cardRadius * min(1, progress * 10) : 0,
-                                       insets: maskInsets(isCard: isCard)))
-            .offset(drag.offset)
-            // Shrinks to 85% about a third of the way (not with Reduce
-            // Motion). With its own ground it also fades to half a screen
-            // down; over a backdrop the page stays solid and slides out.
-            // As a card it stays solid.
-            .scaleEffect(ReaderCloseDrag.scale(progress: progress, reduceMotion: reduceMotion))
-            .opacity(isCard || backdrop != nil ? 1 : 1 - min(0.5, Double(progress)))
-            .background {
-                if isCard {
-                    // The screen behind, dimmed under the card, lightening
-                    // as it's pulled away.
-                    Color.black
-                        .opacity(progress > 0 ? OnDeckZoom.dimOpacity * (1 - min(1, Double(progress))) : 0)
-                        .ignoresSafeArea()
-                } else if let backdrop {
-                    // Gone by half a screen down, and while leaving.
-                    backdrop
-                        .opacity(drag.isLeaving ? 0 : 1 - min(1, Double(progress) * 2))
-                        .ignoresSafeArea()
+        if moves {
+            content
+                .modifier(ReaderCloseDragMove(drag: drag))
+                .opacity(1 - min(0.5, Double(drag.progress)))
+        } else {
+            content
+                .background {
+                    if let backdrop {
+                        backdrop
+                            .opacity(drag.isLeaving ? 0 : 1 - min(1, Double(drag.progress) * 3))
+                            .ignoresSafeArea()
+                    }
                 }
-            }
-            .onGeometryChange(for: CGSize.self, of: { $0.size }) { drag.size = $0 }
-    }
-
-    /// The clip reaches the window's edges from the reader's laid-out frame
-    /// (inside the safe area); not a card, it reaches far past them.
-    private func maskInsets(isCard: Bool) -> EdgeInsets {
-        guard isCard else { return EdgeInsets(top: -10_000, leading: -10_000, bottom: -10_000, trailing: -10_000) }
-        let window = OnDeckZoom.windowSize, frame = drag.frame
-        return EdgeInsets(top: -max(0, frame.minY), leading: -max(0, frame.minX),
-                          bottom: -max(0, window.height - frame.maxY), trailing: -max(0, window.width - frame.maxX))
+        }
     }
 }
 
-/// A rounded rectangle grown past the view's frame by `insets` (negative
-/// insets grow it).
-private struct ReaderCardShape: Shape {
-    var radius: CGFloat
-    var insets: EdgeInsets
+/// Moves and shrinks the view with the pull, and reports its frame for
+/// `windowFrame`.
+private struct ReaderCloseDragMove: ViewModifier {
+    let drag: ReaderCloseDrag
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func path(in rect: CGRect) -> Path {
-        let grown = CGRect(x: rect.minX + insets.leading, y: rect.minY + insets.top,
-                           width: rect.width - insets.leading - insets.trailing,
-                           height: rect.height - insets.top - insets.bottom)
-        // A plain rectangle at rest, the cheapest clip.
-        return radius > 0 ? Path(roundedRect: grown, cornerRadius: radius, style: .continuous) : Path(grown)
+    func body(content: Content) -> some View {
+        content
+            // Where it sits at rest (before the pull moves it).
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { drag.frame = $0 }
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { drag.size = $0 }
+            .offset(drag.offset)
+            .scaleEffect(ReaderCloseDrag.scale(progress: drag.progress, reduceMotion: reduceMotion))
     }
 }
 

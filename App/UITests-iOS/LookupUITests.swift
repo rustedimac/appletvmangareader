@@ -691,7 +691,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("wordList.lookup").waitForNonExistence(timeout: 5), "The sheet stayed")
     }
 
-    /// Word List (docs/WORD_LIST.md): a note from the row's ⋯ menu shows
+    /// Word List (docs/WORD_LIST.md): a note from the row's menu (a hold) shows
     /// under the row; the Recent chip lists the word looked up in the demo
     /// reader (without the note), and Clear empties it.
     func testWordListNoteAndRecentChip() {
@@ -708,9 +708,10 @@ final class LookupUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
                                "-lookupDictionaryFixture", Self.fixture]
         app.launch()
-        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        // The row's menu opens with a hold (no ⋯ on every row).
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
         XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
-        menu.tap()
+        menu.press(forDuration: 1)
         // Edit Note when an earlier run on this simulator left one.
         let addNote = app.buttons.matching(NSPredicate(format: "label IN {'Add Note', 'Edit Note'}")).firstMatch
         XCTAssertTrue(addNote.waitForExistence(slow: 5), "No Add Note:\n\(app.debugDescription)")
@@ -738,7 +739,7 @@ final class LookupUITests: XCTestCase {
         app.buttons["wordList.kind.all"].tap()
         XCTAssertTrue(row.waitForExistence(slow: 5), "All doesn't bring the list back")
         // Leaves the kept list empty for the next run.
-        menu.tap()
+        menu.press(forDuration: 1)
         app.buttons["Remove"].firstMatch.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
     }
@@ -759,10 +760,11 @@ final class LookupUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
                                "-lookupDictionaryFixture", Self.fixture]
         app.launch()
-        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        // The row's menu opens with a hold (no ⋯ on every row).
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
         XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
         XCTAssertTrue(app.buttons["wordList.sort"].exists, "No Sort")
-        menu.tap()
+        menu.press(forDuration: 1)
         app.buttons["Tags"].firstMatch.tap()
         let field = element("wordTags.new")
         XCTAssertTrue(field.waitForExistence(slow: 5), "No tag editor:\n\(app.debugDescription)")
@@ -776,7 +778,7 @@ final class LookupUITests: XCTestCase {
         chip.tap()
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
         XCTAssertTrue(row.waitForExistence(slow: 5), "The tagged word is filtered out")
-        menu.tap()
+        menu.press(forDuration: 1)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Status'")).firstMatch.tap()
         app.buttons["Known"].firstMatch.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label CONTAINS 'Known'")).firstMatch
@@ -787,7 +789,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("wordList.export.tsv").exists, "No Export as TSV")
         attachScreenshot("word-list-export")
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
-        menu.tap()
+        menu.press(forDuration: 1)
         XCTAssertTrue(app.buttons["Send to Anki"].firstMatch.waitForExistence(slow: 5), "No Send to Anki")
         app.terminate()
 
@@ -797,7 +799,7 @@ final class LookupUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["wordList.export"].waitForExistence(slow: 15), "Export is free:\n\(app.debugDescription)")
         XCTAssertFalse(app.buttons["wordList.sort"].exists, "Sort shows with the gate locked")
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch.press(forDuration: 1)
         XCTAssertTrue(app.buttons["Remove"].firstMatch.waitForExistence(slow: 5), "No row menu")
         XCTAssertFalse(app.buttons["Send to Anki"].exists, "Send to Anki shows with the gate locked")
         XCTAssertFalse(app.buttons["Tags"].exists, "Tags shows with the gate locked")
@@ -805,7 +807,7 @@ final class LookupUITests: XCTestCase {
         app.buttons["Remove"].firstMatch.tap()
     }
 
-    /// A playlist from the chip row, a word added from its ⋯ menu, and the
+    /// A playlist from the chip row, a word added from its menu (a hold), and the
     /// open playlist showing it without Sort.
     func testWordListPlaylist() {
         launchReader(["-wordListPersist"])
@@ -826,6 +828,8 @@ final class LookupUITests: XCTestCase {
         // An alert's field doesn't keep its identifier.
         let field = app.alerts.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(slow: 5), "No name field:\n\(app.debugDescription)")
+        // Typed before the field had focus, a loaded CI Mac dropped letters ("Sty").
+        field.tap()
         field.typeText("Study")
         app.buttons["Create"].tap()
         let chip = app.buttons["wordList.playlist.Study"]
@@ -833,9 +837,10 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("wordList.noMatch").waitForExistence(slow: 5), "The new playlist isn't open and empty")
         XCTAssertFalse(app.buttons["wordList.sort"].exists, "Sort shows in a playlist")
         chip.tap()
-        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.menu.w|'")).firstMatch
+        // The row's menu opens with a hold (no ⋯ on every row).
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
         XCTAssertTrue(menu.waitForExistence(slow: 5), "No row menu:\n\(app.debugDescription)")
-        menu.tap()
+        menu.press(forDuration: 1)
         app.buttons["Add to Playlist"].firstMatch.tap()
         app.buttons["Study"].firstMatch.tap()
         chip.tap()
@@ -846,7 +851,7 @@ final class LookupUITests: XCTestCase {
         chip.press(forDuration: 1)
         app.buttons["Delete Playlist"].firstMatch.tap()
         XCTAssertFalse(chip.waitForExistence(timeout: 3), "The playlist wasn't deleted")
-        menu.tap()
+        menu.press(forDuration: 1)
         app.buttons["Remove"].firstMatch.tap()
     }
 

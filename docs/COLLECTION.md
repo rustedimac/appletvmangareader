@@ -167,10 +167,45 @@ never saved, so guests leave no history or stats behind.
   weekday within the week, the date before. Grouped under Today, Yesterday,
   Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
-- Stats, from the top (`StatsSection`):
-  - Tiles for now: Today, Streak (from the log); Chapters Read, Series Read,
-    Up to Date (from read state, so complete from the start); Favorites,
-    Bookmarks. The footnote under them says since when time is counted.
+- Stats, from the top (`StatsSection`): Today and Streak, the goal cards,
+  the footnote, the range tabs and the range's tiles, Share and Hide
+  Titles, Year in Review and Monthly Recap, the chart, Most Read, More
+  Stats, then the calendar (Hidden Stats sits above it only while the
+  Achievements gate is closed).
+  - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
+    Patterns (only while its gate is open), What You Read, Goals (only
+    while `statsGoals` is open), Achievements
+    (only while `statsAchievements` is open, with the steps reached) and
+    All Time (with the chapters read), on the page's leading line; a row opens its
+    page. Reading Patterns and What You Read have their own range tabs,
+    which start on the range picked last and change it for Stats too;
+    All Time and Achievements have no range.
+  - Goals (`StatsGoalCharts`, `AppState.yearlyGoalPath`,
+    `dailyGoalWeeks`): the goal cards again, then Chapters This Year, a
+    line of the chapters finished so far this calendar year against a
+    dashed even pace from nothing on the first day to the goal on the
+    last, then how many days of each of the last eight calendar weeks
+    reached the daily goal (bars out of 7). Each chart shows only with its
+    goal; with none, one line says so. A Set Goals / Change Goals row
+    pushes Reading Goals (the same page as in Settings). Plain: the charts
+    take no focus on Apple TV; the row does.
+  - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
+    card per ladder, worked out from the whole log each time (nothing is
+    saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
+    500, 1,000), Pages Read (1,000, 10,000, 100,000), all from the day
+    totals, so they count every series like Stats' own totals; Days in a
+    Row (7, 30, 100, the longest run); Series Finished (1, 10, 50, from
+    `seriesStates`, so only series the profile can see by name, and with
+    no dates, as read state keeps none). A card shows the number, a bar
+    toward the next step and each step reached with the day the running
+    total first reached it. Under the cards, the hidden stats reached, as
+    Secret. On Apple TV each card and Secret tile takes focus and lifts
+    a little (`TVFocusLift`), because the page scrolls only by focus.
+  - Tiles for now: Today, Streak (from the log, with this week as dots
+    under it, `WeekDots`) on Stats; Chapters Read,
+    Series Read, Up to Date (from read state, so complete from the start),
+    Favorites and Bookmarks on More Stats > All Time. The footnote under
+    the first tiles says since when time is counted.
   - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
     The range picked last opens again next time, on this device only
     (UserDefaults `mangareader.statsRange`; UI tests always start on Month).
@@ -192,7 +227,7 @@ never saved, so guests leave no history or stats behind.
     first, with cover, pages and time; a row opens the series. Only series
     the profile can see by name (`AppState.readingBreakdown`); with none
     there is no section.
-  - Genres and Tags (`StatsFacets`): up to five of each, most time first,
+  - Genres and Tags (`StatsFacets`, on More Stats > What You Read): up to five of each, most time first,
     each with its time and a bar against the longest; side by side on
     Apple TV and iPad, Genres over Tags on iPhone. A series counts in full
     toward each of its names, which the line under the lists says. What is
@@ -207,7 +242,9 @@ never saved, so guests leave no history or stats behind.
     Blurred series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
   - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
-    today's minutes against the daily goal as a ring, and this calendar
+    today's minutes against the daily goal as an orange ring
+    (`ProgressRing`) that gets the 。 dot in the middle once the goal is
+    met, and this calendar
     year's chapters against the yearly goal as a bar with a mark where an
     even pace would be today and how many chapters a week reach it. Each
     card shows only when its goal is set in Settings > History and Stats >
@@ -226,10 +263,8 @@ never saved, so guests leave no history or stats behind.
     in streaks and goals; progress is saved as always, History still
     lists what was read, and Stats' footnote says it is paused. On iPhone
     and iPad the section is on Settings > History and Privacy.
-  - Tile notes (iPhone and iPad; `StatsNotes`, `StatTile`): every tile
-    has a small info mark, and tapping the tile shows one line on how its
-    number is counted in a popover. Apple TV's tiles take no focus and
-    have no notes.
+  - Tiles (`StatTile`): the label on top, the number under it, so a
+    longer translated label still reads first. No info mark or note.
   - Share (iPhone and iPad; `StatsShareButton`, `StatsShareCard`): the
     button under the range's tiles makes a picture of the open range (its
     days, Time Read, and the range's other tiles) with the ato。 mark and
@@ -266,8 +301,8 @@ never saved, so guests leave no history or stats behind.
     all. Days kept only as totals have none. A title that starts with
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
-  - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): under What You
-    Read and above the calendar, up to six tiles, each absent (no tile,
+  - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
+    Achievements page (under More Stats on Stats while that gate is closed), up to six tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
@@ -288,8 +323,8 @@ never saved, so guests leave no history or stats behind.
     hidden or locked. Reading logged before sittings were kept (day
     totals only) counts toward none. Drawn only when the `statsHidden` gate is open, which it is
     in every build. Plain: nothing takes focus on Apple TV.
-  - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`): the
-    range's time by day of the week (from the day totals, in the
+  - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`, its
+    own page behind More Stats): the range's time by day of the week (from the day totals, in the
     calendar's week order) and by part of the day (Morning from 5,
     Afternoon from 12, Evening from 17, Night from 22; a sitting counts
     where it began), as bars against the longest; side by side on Apple TV
@@ -299,12 +334,28 @@ never saved, so guests leave no history or stats behind.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
     which it is in every build. Plain: nothing takes focus on Apple TV.
   - What You Read (`StatsSplits`, `AppState.readingSplits` and
-    `seriesStates`): Reading, Paused (not read for 90 days) and Finished
-    (every chapter read, so a caught-up series that still publishes counts
-    until a new chapter arrives) tiles with the first tiles, each only when it counts a series; under
-    Reading Patterns the range's time by format (with more than one read),
-    by server (with more than one) and by author (five at most; a series
-    counts in full for each of its authors), as bars against the longest.
+    `seriesStates`, its own page behind More Stats): Reading, Paused (not
+    read for 90 days) and Finished (every chapter read, so a caught-up
+    series that still publishes counts until a new chapter arrives) tiles
+    at the top, each only when it counts a series; under Genres and Tags
+    the range's time by format (with more than one read), paged or
+    vertical (manga and comics, when both were read: a sitting that
+    scrolled the vertical reader, `ReadingSession.metres`, counts as
+    Vertical whole, the rest as Paged; it starts from 2026-12-20,
+    `ReadingSession.metresSince`, the first day sittings kept metres, and
+    earlier reading is in neither bar),
+    by server (with more than one), by library or category (with more
+    than one: Kavita libraries and Suwayomi categories, named from the
+    server's list, `AppModel.libraryNames`, which Stats asks for once a
+    session; a series in several categories counts in full for each, a
+    library whose name hasn't loaded is in no bar, and with libraries from
+    more than one server each bar ends with its server's name), by
+    language (with more than one: the
+    language the series' server gives, Kavita and Komga, kept from its
+    series page in `AppState.seriesLanguages` on this device, so it fills
+    in as series pages open; a series whose language isn't known is in no
+    bar) and by author (five at most; a series counts in full for each of
+    its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or
     Blurred series is in no bar, and neither is a removed server's reading.
     Drawn only when the `statsBreakdowns` gate is open, which it is in
@@ -316,7 +367,7 @@ never saved, so guests leave no history or stats behind.
     below. A day with reading is shaded in four steps against the range's
     best day and is a button; a day without reading is a plain number and
     takes no focus on Apple TV. The blocks aren't lazy, so on Apple TV Down
-    from Most Read reaches the days wherever the calendar starts. The
+    from Most Read, past More Stats, reaches the days wherever the calendar starts. The
     calendar is the last part: under Year and All it is the longest.
   - A day opens `StatsDayView`: the day's time, pages and chapters
     finished, then each series read that day with its cover, time, pages
@@ -362,18 +413,35 @@ Library.
   has a cover from the list (the first series that is neither Blurred nor
   Hidden), the name and the count, and pushes the list's page. Holding a row
   offers Rename, Duplicate and Delete List (which asks first).
-- **A list's page** (`ListPage`): name, count and a More menu (Rename,
-  Duplicate, Delete List); the sort row (`ListSortBar`: Sort menu, direction,
-  Shuffle), the same on Apple TV, iPhone and iPad; then the series as posters
-  or rows. Shuffle switches the list to Random with a new seed; the order
+- **A list's page** (`ListPage`). iPhone and iPad, laid out like a
+  library: the name in the bar with Shuffle, Sort (a menu with the sort, its
+  Order and Use Default) and More (Rename, Duplicate, Delete List and the
+  rest) as icons (`ListBarActions`); under the bar the count (and a smart
+  list's rules) with Read, the Home Continue card's play capsule
+  (`ActionCapsule`), which is Start Reading. Apple TV: name, count and More,
+  Start Reading, then the sort row (`ListSortBar`: Sort menu, direction,
+  Shuffle). Then the series as posters or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
   it is given its own (Use Default goes back). Start Reading, above the sort
   row, opens the first series in the list's sort at the chapter its Continue
   button would (`PlayReaderView`, asking for the parental PIN first on a
   Blurred series), passing over finished series (every chapter read) unless
   the list says otherwise; when every series is finished it opens the first
-  (`AppState.readingListStart`). More > Start Reading picks Skip or Include
-  Finished Series for one list, or Use Default.
+  (`AppState.readingListStart`). A series counts as finished as its poster
+  shows it, so reading done since the list saved its counts decides
+  (`AppModel.listSeriesIsFinished`). Reading then moves through the list in
+  the order Start Reading saw (`ListPlayQueue`): after a series' last
+  chapter, the end card names the list's next series ("Next Series", with
+  the same Skip or Include choice) and turning past it, or Select on Apple
+  TV, opens that series at its Continue chapter (`ReaderUpNext`,
+  `AppState.readingListNext`); the webtoon strip's footer offers it as a
+  button. After the list's last series the card says "No more chapters".
+  More > Start Reading picks Skip or Include Finished Series for one list,
+  or Use Default.
+- A smart list's name carries the smart filter symbol (as on New Smart
+  List) after it on its row and on its Apple TV page (`SmartListName`); on
+  iPhone and iPad its page says "Smart List" with the symbol above the
+  count.
 - **Settings > Lists** (`ListsSettingsSection`, per profile): the default
   Sort and Order of lists that don't pick their own, and Start Reading Skips
   Finished Series (on unless turned off). Both sync (`readingListSort`,
