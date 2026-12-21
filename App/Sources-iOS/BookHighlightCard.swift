@@ -7,8 +7,9 @@ import MangaCore
 /// Glass at the bottom, as wide as the bars, like a footnote's card. A tap
 /// outside, Escape or a swipe down closes it and keeps the note.
 struct BookHighlightCard: View {
-    let session: BookReaderSession
     let highlight: BookHighlight
+    /// Closes the card (the reader drops its open highlight).
+    let onClose: () -> Void
     @Environment(AppModel.self) private var model
     @State private var note = ""
     @FocusState private var editing: Bool
@@ -25,7 +26,7 @@ struct BookHighlightCard: View {
                 .frame(minHeight: Size.minTarget)
                 .accessibilityIdentifier("book.highlight.copy")
                 Button("Remove", role: .destructive) {
-                    session.openHighlightID = nil
+                    onClose()
                     model.removeBookHighlight(highlight)
                 }
                 .frame(minHeight: Size.minTarget)
@@ -84,7 +85,8 @@ struct BookHighlightCard: View {
 
     /// Keeps the note as typed (a blank note is none).
     private func save() {
-        guard let current = session.chapterHighlights.first(where: { $0.id == highlight.id }),
+        guard let current = model.bookHighlights(for: highlight.series.ref, chapterID: highlight.chapterID)
+            .first(where: { $0.id == highlight.id }),
               current.note != note else { return }
         var changed = current
         changed.note = note
@@ -93,6 +95,6 @@ struct BookHighlightCard: View {
 
     private func close() {
         save()
-        session.openHighlightID = nil
+        onClose()
     }
 }

@@ -265,7 +265,7 @@ struct BookReaderView: View {
             }
             if let session {
                 ReaderPanelSlot(panel: session.openHighlight.map {
-                    AnyView(BookHighlightCard(session: session, highlight: $0).id($0.id))
+                    AnyView(BookHighlightCard(highlight: $0) { session.openHighlightID = nil }.id($0.id))
                 })
                 .frame(maxHeight: .infinity, alignment: .bottom)
             }
@@ -325,14 +325,18 @@ struct BookReaderView: View {
                     // Nothing plays in a book; a press only closes the drawer.
                     if session.isMenuPresented { session.isMenuPresented = false }
                 }, onPlayPauseHold: {
-                    // Not over a zoomed picture: Back returns to the book first.
-                    guard session.pictureZoom == nil else { return }
+                    // Not over a zoomed picture or a highlight: Back returns to the book first.
+                    guard session.pictureZoom == nil, session.highlightPick == nil,
+                          session.openHighlightID == nil else { return }
                     session.isMenuPresented.toggle()
                 },
                 // Menu with the drawer open closes it (or its open choices),
                 // and over a zoomed picture returns to the book, never
                 // closing the reader, whatever has focus.
-                takesMenu: { session.isMenuPresented || session.pictureZoom != nil },
+                takesMenu: {
+                    session.isMenuPresented || session.pictureZoom != nil || session.highlightPick != nil
+                        || session.openHighlightID != nil
+                },
                 onMenu: { _ = session.back() })
             }
             #endif
@@ -421,6 +425,11 @@ private struct BookReaderContent: View {
                 .onChange(of: session.isMenuPresented) { _, presented in
                     if !presented { focused = true }
                 }
+                #if os(tvOS)
+                .onChange(of: session.openHighlightID) { _, open in
+                    if open == nil { focused = true }
+                }
+                #endif
                 // Keep focus inside the drawer while it's open.
                 .disabled(session.isMenuPresented)
             #if os(tvOS)
@@ -437,19 +446,32 @@ private struct BookReaderContent: View {
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
             // Holding Select on a page with a picture zooms it, while still
-            // held; clicks then step the zoom (`BookTVPictureZoom`).
+            // held; clicks then step the zoom (`BookTVPictureZoom`). A click
+            // on the page marks a sentence to highlight, and highlights it
+            // (`BookTVHighlights`).
             SelectHoldCatcher(isEnabled: {
-                session.pictureZoom != nil || (!session.isMenuPresented && session.pageHasPicture)
+                session.pictureZoom != nil
+                    || (!session.isMenuPresented && session.openHighlightID == nil && session.currentTextPage != nil)
             }, onHold: {
-                if session.pictureZoom == nil { session.openPictureZoom() }
+                if session.pictureZoom == nil, session.highlightPick == nil { session.openPictureZoom() }
             }, onClick: {
-                if session.pictureZoom != nil { session.stepPictureZoom() }
+                if session.pictureZoom != nil {
+                    session.stepPictureZoom()
+                } else if session.highlightPick != nil {
+                    session.confirmHighlightPick()
+                } else {
+                    session.startHighlightPick()
+                }
             })
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
             // The bookmark ribbon and "Bookmarked" notice, as in the page reader.
             ReaderBookmarkOverlay(isBookmarked: { session.isShowingBookmarkedPage && !session.isMenuPresented },
                                   notice: { session.notice })
+            if session.highlightPick != nil {
+                BookTVHighlightHint(marked: session.highlightPickText)
+                    .transition(.opacity)
+            }
             if let zoom = session.pictureZoom {
                 BookTVPictureZoomView(session: session, zoom: zoom)
                     .transition(.opacity)
@@ -464,6 +486,12 @@ private struct BookReaderContent: View {
         #if os(tvOS)
         .animation(.easeInOut(duration: 0.2), value: session.pictureZoom == nil)
         .animation(.easeInOut(duration: 0.2), value: session.notice)
+        .animation(.easeInOut(duration: 0.2), value: session.highlightPick == nil)
+        .choicePanel(isPresented: session.openHighlight != nil) {
+            if let highlight = session.openHighlight {
+                BookTVHighlightPanel(session: session, highlight: highlight).id(highlight.id)
+            }
+        }
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { screen = $0 }
         #endif
         // A font downloaded for this book (Settings > Font): lay out again.
@@ -478,6 +506,15 @@ private struct BookReaderContent: View {
             guard direction == .left || direction == .right,
                   !(zoom.overflows(screen) && touchActivity.moveIsSwipe()) else { return }
             session.movePictureZoom(forward: direction == .right)
+            return
+        }
+        // A marked sentence: the arrows move and stretch the mark.
+        if session.highlightPick != nil {
+            switch direction {
+            case .left, .right: session.moveHighlightPick(forward: direction == .right)
+            case .up, .down: session.resizeHighlightPick(longer: direction == .down)
+            default: break
+            }
             return
         }
         #endif
@@ -559,7 +596,9 @@ private struct BookReaderSurface: View {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
                     BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
                                    highlights: session.shownHighlights(section: layout.section),
-                                   dark: session.settings.theme == .dark)
+                                   dark: session.settings.theme == .dark,
+                                   pick: pick(on: layout, page: page),
+                                   pickColor: session.nextHighlightColor)
                         .accessibilityElement()
                         .accessibilityIdentifier("book.page")
                         .accessibilityLabel(layout.text(onPage: page))
@@ -567,7 +606,7 @@ private struct BookReaderSurface: View {
                 }
                 VStack {
                     Spacer()
-                    if session.loadState == .loaded, !session.positionLineCovered {
+                    if session.loadState == .loaded, !session.positionLineCovered, !isPicking {
                         BookPositionLine(session: session)
                     }
                 }
@@ -585,6 +624,27 @@ private struct BookReaderSurface: View {
     }
 }
 
+extension BookReaderSurface {
+    /// Apple TV: a sentence is marked (its hint takes the position line's place).
+    private var isPicking: Bool {
+        #if os(tvOS)
+        return session.highlightPick != nil
+        #else
+        return false
+        #endif
+    }
+
+    /// Apple TV: the sentences marked for a highlight, on this page.
+    private func pick(on layout: BookSectionLayout, page: Int) -> Range<Int>? {
+        #if os(tvOS)
+        guard let mark = session.highlightPick, mark.section == layout.section, mark.page == page else { return nil }
+        return mark.range
+        #else
+        return nil
+        #endif
+    }
+}
+
 /// Draws one screen page with the same TextKit objects that paginated it.
 private struct BookPageCanvas: UIViewRepresentable {
     let layout: BookSectionLayout
@@ -592,6 +652,9 @@ private struct BookPageCanvas: UIViewRepresentable {
     let background: UIColor
     let highlights: [BookHighlight]
     let dark: Bool
+    /// Apple TV: the words marked for a highlight, drawn in its colour to be.
+    var pick: Range<Int>? = nil
+    var pickColor: BookHighlightColor = .yellow
 
     func makeUIView(context: Context) -> BookPageCanvasView {
         let view = BookPageCanvasView()
@@ -602,12 +665,15 @@ private struct BookPageCanvas: UIViewRepresentable {
 
     func updateUIView(_ view: BookPageCanvasView, context: Context) {
         view.backgroundColor = background
-        if view.layout !== layout || view.page != page || view.highlights != highlights || view.dark != dark {
+        if view.layout !== layout || view.page != page || view.highlights != highlights || view.dark != dark
+            || view.pick != pick || view.pickColor != pickColor {
             layout.paint(highlights, dark: dark)
             view.layout = layout
             view.page = page
             view.highlights = highlights
             view.dark = dark
+            view.pick = pick
+            view.pickColor = pickColor
             view.setNeedsDisplay()
         }
     }
@@ -618,9 +684,22 @@ final class BookPageCanvasView: UIView {
     var page = 0
     var highlights: [BookHighlight] = []
     var dark = false
+    var pick: Range<Int>?
+    var pickColor: BookHighlightColor = .yellow
 
     override func draw(_ rect: CGRect) {
-        layout?.draw(page: page)
+        guard let layout else { return }
+        // The marked words: their colour to be, stronger than a highlight,
+        // with a bar under each line, under the text.
+        if let pick {
+            for line in layout.rects(of: pick, onPage: page) {
+                pickColor.uiColor(alpha: 0.55).setFill()
+                UIBezierPath(roundedRect: line.insetBy(dx: -4, dy: 0), cornerRadius: Radius.small).fill()
+                pickColor.uiColor(alpha: 1).setFill()
+                UIRectFill(CGRect(x: line.minX - 4, y: line.maxY - 2, width: line.width + 8, height: 4))
+            }
+        }
+        layout.draw(page: page)
     }
 }
 
