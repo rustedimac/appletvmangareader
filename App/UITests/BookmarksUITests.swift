@@ -258,9 +258,9 @@ final class BookmarksUITests: XCTestCase {
         choose(element("collection.section.stats"))
         let chart = element("stats.chart")
         XCTAssertTrue(chart.waitForExistence(timeout: 10), "Stats didn't open")
-        XCTAssertTrue(element("stats.more.allTime").exists, "No All Time row under More Stats")
-        XCTAssertLessThan(element("stats.footnote").frame.maxY, element("stats.ranges").frame.minY,
-                          "The footnote isn't between the tiles and the range tabs")
+        XCTAssertTrue(element("stats.more.allTime").exists, "No Totals row under More Stats")
+        XCTAssertLessThan(element("stats.more").frame.maxY, element("stats.footnote").frame.minY,
+                          "The footnote isn't under More Stats")
     }
 
     private func attachScreenshot(_ name: String) {
@@ -318,7 +318,7 @@ final class BookmarksUITests: XCTestCase {
         let english = element("stats.split.language.English"), korean = element("stats.split.language.Korean")
         XCTAssertTrue(english.exists, "No English under Languages:\n\(app.debugDescription)")
         XCTAssertLessThan(english.frame.minY, korean.frame.minY, "Languages aren't most time first")
-        XCTAssertTrue(element("stats.weekCompare").exists, "No This Week vs Last Week")
+        XCTAssertFalse(element("stats.weekCompare").exists, "This Week vs Last Week shows under All")
         attachScreenshot("stats-what-you-read")
 
         // A state tile takes focus and lists its series; Back returns to the page.
@@ -334,8 +334,8 @@ final class BookmarksUITests: XCTestCase {
             XCTAssertTrue(element("stats.page.whatYouRead").waitForExistence(timeout: 10), "Back didn't return to What You Read")
         }
 
-        // The range tabs sit under This Week vs Last Week, so the page is
-        // scrolled: the first Back returns to the top, the next to Stats.
+        // The tiles sit under the lists, so the page is scrolled: the
+        // first Back returns to the top, the next to Stats.
         remote.press(.menu)
         if !element("stats.more.patterns").waitForExistence(timeout: 4) { remote.press(.menu) }
         XCTAssertTrue(element("stats.more.patterns").waitForExistence(timeout: 10), "Back didn't return to Stats")
@@ -346,8 +346,8 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
         XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         attachScreenshot("stats-patterns")
-        // The grid takes focus, so Down scrolls it into view.
-        for _ in 0..<3 where focused.identifier != "stats.weekdayHours.grid" {
+        // The tiles, the lists and the grid take focus, so Down scrolls to it.
+        for _ in 0..<7 where focused.identifier != "stats.weekdayHours.grid" {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.6)
         }
@@ -410,15 +410,14 @@ final class BookmarksUITests: XCTestCase {
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "yyyy-MM-dd"
         let today = element("stats.day.\(format.string(from: Date()))")
-        XCTAssertTrue(today.waitForExistence(timeout: 8), "Today isn't on the calendar")
         // Most Read, under the chart: series 2 (120 min) leads series 1
         // (67 min).
         let top = element("stats.mostRead.2"), next = element("stats.mostRead.1")
         XCTAssertTrue(top.waitForExistence(timeout: 8), "Series 2 isn't under Most Read")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
-        XCTAssertLessThan(element("stats.more").frame.maxY, today.frame.minY, "The calendar should be under More Stats")
         // Hidden Stats (FAV-16): nothing is reached here, so nothing shows.
         XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows before any is reached")
+        XCTAssertFalse(today.exists, "All shows a calendar")
         // From the leading tab: below All (the last tab) lies Most Read.
         moveFocus(to: week)
         remote.press(.down)
@@ -430,14 +429,17 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(focused.identifier.hasPrefix("stats.mostRead."),
                       "Down from Hide Titles didn't reach Most Read. Focus: \(focusedDescription())")
         attachScreenshot("stats-all-most-read")
-        // Past More Stats' rows.
-        for _ in 0..<12 where !focused.identifier.hasPrefix("stats.day.") {
+        // Month: its calendar is over Most Read, past Hide Titles.
+        choose(element("stats.range.month"))
+        XCTAssertTrue(today.waitForExistence(timeout: 8), "Today isn't on the calendar")
+        XCTAssertLessThan(today.frame.maxY, element("stats.mostRead").frame.minY, "The calendar should be over Most Read")
+        for _ in 0..<5 where !focused.identifier.hasPrefix("stats.day.") {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.6)
         }
         XCTAssertTrue(focused.identifier.hasPrefix("stats.day."),
-                      "Down from Most Read didn't reach a day. Focus: \(focusedDescription())")
-        attachScreenshot("stats-all-calendar")
+                      "Down from the range tabs didn't reach a day. Focus: \(focusedDescription())")
+        attachScreenshot("stats-month-calendar")
         choose(today)
 
         XCTAssertTrue(element("stats.day.title").waitForExistence(timeout: 10), "The day didn't open")

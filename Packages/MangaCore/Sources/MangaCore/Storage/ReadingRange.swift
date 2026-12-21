@@ -78,6 +78,10 @@ public struct ReadingRangeSummary: Hashable, Sendable {
     /// The longest run of days in a row inside the range.
     public var longestStreak: ReadingStreak?
 
+    /// A year is a bar per month, and so is All once it is longer than two
+    /// months; anything shorter is a bar per day.
+    public var chartsByMonth: Bool { range == .year || (range == .all && days.count > 62) }
+
     /// Reading time per day that had any.
     public var secondsPerActiveDay: Double { activeDays > 0 ? total.seconds / Double(activeDays) : 0 }
 }
@@ -164,22 +168,6 @@ public extension AppState {
 
 // MARK: Calendar
 
-/// A block of the Stats calendar: the days of one month, or of a whole
-/// short range, laid out in weeks.
-public struct CalendarBlock: Hashable, Identifiable, Sendable {
-    /// "2026-12" for a month; "range" for a block that isn't one month.
-    public var id: String
-    /// The first day of the month the block shows; nil when the block is a
-    /// run of days that needs no title.
-    public var month: Date?
-    /// Rows of seven, starting on the calendar's first weekday. nil = no
-    /// day in that place (before the first day or after the last). A run
-    /// (a week, or a month so far) keeps its days under their weekdays.
-    public var weeks: [[LoggedDay?]]
-    /// The weekday letter over each of the seven columns.
-    public var weekdays: [String]
-}
-
 /// One calendar month of the reading log.
 public struct LoggedMonth: Hashable, Identifiable, Sendable {
     /// The first day of the month.
@@ -220,28 +208,6 @@ public enum ReadingCalendar {
         return stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<$0 + 7]) }
     }
 
-    /// The calendar for a range: one block per month, newest first, or one
-    /// untitled block for a short range.
-    public static func blocks(_ days: [LoggedDay], byMonth: Bool, calendar: Calendar = .current) -> [CalendarBlock] {
-        guard !days.isEmpty else { return [] }
-        let symbols = weekdaySymbols(calendar: calendar)
-        guard byMonth else {
-            return [CalendarBlock(id: "range", month: nil, weeks: weeks(days, calendar: calendar), weekdays: symbols)]
-        }
-        var order: [String] = []
-        var groups: [String: [LoggedDay]] = [:]
-        for day in days {
-            let key = String(day.key.prefix(7))
-            if groups[key] == nil { order.append(key) }
-            groups[key, default: []].append(day)
-        }
-        return order.reversed().compactMap { key in
-            guard let list = groups[key], let first = list.first else { return nil }
-            let start = calendar.date(from: calendar.dateComponents([.year, .month], from: first.day))
-            return CalendarBlock(id: key, month: start, weeks: weeks(list, calendar: calendar), weekdays: symbols)
-        }
-    }
-
     /// `days` added up per calendar month, oldest first.
     public static func months(_ days: [LoggedDay], calendar: Calendar = .current) -> [LoggedMonth] {
         var out: [LoggedMonth] = []
@@ -256,13 +222,22 @@ public enum ReadingCalendar {
         return out
     }
 
+    /// The reading time that gets the strongest shade: what the longest
+    /// quarter of the days read start at, so one very long day doesn't
+    /// leave every other day faint.
+    public static func fullShade(_ days: [LoggedDay]) -> Double {
+        let times = days.map(\.reading.seconds).filter { $0 > 0 }.sorted()
+        return times.isEmpty ? 0 : times[(times.count * 3 + 3) / 4 - 1]
+    }
+
     /// The shade of a day: 0 when nothing was read, else 1...`levels` by
-    /// its reading time against the range's best day. A day with pages or
-    /// chapters and no time still counts as read.
-    public static func level(_ reading: ReadingDay, best: Double) -> Int {
+    /// its reading time against `full` (`fullShade`), the strongest from
+    /// there up. A day with pages or chapters and no time still counts as
+    /// read.
+    public static func level(_ reading: ReadingDay, full: Double) -> Int {
         guard !reading.isEmpty else { return 0 }
-        guard best > 0, reading.seconds > 0 else { return 1 }
-        return min(max(Int((reading.seconds / best * Double(levels)).rounded(.up)), 1), levels)
+        guard full > 0, reading.seconds > 0 else { return 1 }
+        return min(max(Int((reading.seconds / full * Double(levels)).rounded(.up)), 1), levels)
     }
 
     /// One-letter weekday names in the calendar's order ("S M T W T F S").
@@ -272,11 +247,6 @@ public enum ReadingCalendar {
         let shift = (calendar.firstWeekday - 1 + 7) % 7
         return Array(symbols[shift...] + symbols[..<shift])
     }
-}
-
-public extension ReadingRange {
-    /// A long range shows a calendar per month and a bar per month.
-    var showsMonths: Bool { self == .year || self == .all }
 }
 
 public extension AppState {

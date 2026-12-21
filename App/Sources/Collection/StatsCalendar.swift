@@ -1,79 +1,64 @@
 import SwiftUI
 import MangaCore
 
-/// The calendar on Collection > Stats: one block per month (or one block
-/// for a short range), seven days across. A day with reading is shaded by
-/// how long, in four steps against the range's best day, and opens that
-/// day (`StatsDayView`). A day without reading is a plain number: not a
+/// The calendar on Collection > Stats: the week or month on screen, seven
+/// days across. A day with reading is shaded by how long, in four steps
+/// (`ReadingCalendar.fullShade`), and opens that day (`StatsDayView`). A day without reading is a plain number: not a
 /// button, and it takes no focus on Apple TV.
 struct StatsCalendar: View {
-    let blocks: [CalendarBlock]
-    /// The most reading time on one day of the range, in seconds.
-    let best: Double
+    let days: [LoggedDay]
     let open: (LoggedDay) -> Void
 
+    /// Rows of equal cells. Each week is its own focus area on Apple TV,
+    /// so Down from a day reaches the next week even when that week has no
+    /// day straight below (a month's last week is often one or two days).
     var body: some View {
-        // Not lazy: every day is there before it scrolls into view, so on
-        // Apple TV Down from the range tabs finds the days even when the
-        // calendar starts below the screen.
-        StatsBlockColumns(minWidth: StatsMetrics.blockMinWidth, maxWidth: StatsMetrics.blockMaxWidth,
-                          spacing: StatsMetrics.blockGap) {
-            ForEach(blocks) { block in
-                VStack(alignment: .leading, spacing: StatsMetrics.monthGap) {
-                    if let month = block.month {
-                        Text(month.formatted(.dateTime.month(.wide).year()))
-                            .font(AppFont.ui(.callout, weight: .semibold))
+        let full = ReadingCalendar.fullShade(days)
+        let letters = ReadingCalendar.weekdaySymbols()
+        let weeks = ReadingCalendar.weeks(days)
+        VStack(alignment: .leading, spacing: StatsMetrics.calendarTitleGap) {
+            Text("Time Read by Day")
+                .font(AppFont.ui(.callout, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1) // full-text: fixed label
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: StatsMetrics.cellGap) {
+                HStack(spacing: StatsMetrics.cellGap) {
+                    ForEach(letters.indices, id: \.self) { index in
+                        Text(letters[index])
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: fixed label
-                            .accessibilityAddTraits(.isHeader)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityHidden(true)
                     }
-                    days(block)
                 }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("stats.calendar.\(block.id)")
+                ForEach(weeks.indices, id: \.self) { week in
+                    HStack(spacing: StatsMetrics.cellGap) {
+                        ForEach(weeks[week].indices, id: \.self) { index in
+                            if let day = weeks[week][index] {
+                                cell(day, full: full)
+                            } else {
+                                // Keeps the place of a day outside the range.
+                                Color.clear.aspectRatio(1, contentMode: .fit).frame(maxWidth: .infinity)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
+                    .tvFocusSection()
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: StatsMetrics.blockMaxWidth, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .tvFocusSection()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stats.calendar")
     }
 
-    /// Rows of equal cells. Each week is its own focus area on Apple TV,
-    /// so Down from a day reaches the next week even when that week has no
-    /// day straight below (a month's last week is often one or two days).
-    private func days(_ block: CalendarBlock) -> some View {
-        VStack(spacing: StatsMetrics.cellGap) {
-            HStack(spacing: StatsMetrics.cellGap) {
-                ForEach(block.weekdays.indices, id: \.self) { index in
-                    Text(block.weekdays[index])
-                        .font(TextStyle.detail)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixed label
-                        .frame(maxWidth: .infinity)
-                        .accessibilityHidden(true)
-                }
-            }
-            ForEach(block.weeks.indices, id: \.self) { week in
-                HStack(spacing: StatsMetrics.cellGap) {
-                    ForEach(block.weeks[week].indices, id: \.self) { index in
-                        if let day = block.weeks[week][index] {
-                            cell(day)
-                        } else {
-                            // Keeps the place of a day outside the range.
-                            Color.clear.aspectRatio(1, contentMode: .fit).frame(maxWidth: .infinity)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                }
-                .tvFocusSection()
-            }
-        }
-    }
-
     @ViewBuilder
-    private func cell(_ day: LoggedDay) -> some View {
-        let level = ReadingCalendar.level(day.reading, best: best)
+    private func cell(_ day: LoggedDay, full: Double) -> some View {
+        let level = ReadingCalendar.level(day.reading, full: full)
         let number = Text(day.day.formatted(.dateTime.day()))
             .font(AppFont.ui(.callout))
             .monospacedDigit()
@@ -149,57 +134,5 @@ enum StatsShade {
         #else
         return 0.15 * step
         #endif
-    }
-}
-
-/// The calendar's blocks in as many equal columns as fit, each between
-/// `minWidth` and `maxWidth` wide, rows from the top, from the leading edge.
-private struct StatsBlockColumns: SwiftUI.Layout {
-    let minWidth: CGFloat
-    let maxWidth: CGFloat
-    let spacing: CGFloat
-
-    private func columns(_ width: CGFloat) -> (count: Int, width: CGFloat) {
-        let count = max(Int((width + spacing) / (minWidth + spacing)), 1)
-        let each = (width - spacing * CGFloat(count - 1)) / CGFloat(count)
-        return (count, min(each, maxWidth))
-    }
-
-    private func rowHeights(_ subviews: Subviews, _ grid: (count: Int, width: CGFloat)) -> [CGFloat] {
-        stride(from: 0, to: subviews.count, by: grid.count).map { start in
-            subviews[start..<min(start + grid.count, subviews.count)]
-                .map { $0.sizeThatFits(ProposedViewSize(width: grid.width, height: nil)).height }
-                .max() ?? 0
-        }
-    }
-
-    private func width(_ proposal: ProposedViewSize) -> CGFloat {
-        guard let width = proposal.width, width.isFinite, width > 0 else { return minWidth }
-        return width
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let grid = columns(width(proposal))
-        let heights = rowHeights(subviews, grid)
-        let used = min(grid.count, max(subviews.count, 1))
-        return CGSize(width: grid.width * CGFloat(used) + spacing * CGFloat(used - 1),
-                      height: heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0)))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        // The same columns `sizeThatFits` chose for the width it was offered.
-        let grid = columns(width(proposal))
-        let heights = rowHeights(subviews, grid)
-        var y = bounds.minY
-        for (row, height) in heights.enumerated() {
-            for column in 0..<grid.count {
-                let index = row * grid.count + column
-                guard index < subviews.count else { break }
-                subviews[index].place(at: CGPoint(x: bounds.minX + CGFloat(column) * (grid.width + spacing), y: y),
-                                      anchor: .topLeading,
-                                      proposal: ProposedViewSize(width: grid.width, height: nil))
-            }
-            y += height + spacing
-        }
     }
 }
