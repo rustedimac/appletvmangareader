@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LookupLookUITests/testLookUpAndWordListPortrait LookupLookUITests/testLookUpAndWordListLandscape
+Commit: abb4340d7339633802882e3e536117535c21ffa0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50717283418
+Tests passed: yes
