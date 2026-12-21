@@ -123,7 +123,7 @@ struct StatsSeriesRow: View {
                 PosterImage(url: hidesTitle ? nil : series.coverURL,
                             server: model.client(for: series.ref), title: hidesTitle ? "" : series.title)
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(title)

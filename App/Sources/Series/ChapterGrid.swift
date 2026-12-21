@@ -120,7 +120,7 @@ struct ChapterTile: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (fraction == nil ? 0 : ProgressBadge.height))
             }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
     }
 
     /// Two lines tall whatever the title, so every row of tiles lines up.

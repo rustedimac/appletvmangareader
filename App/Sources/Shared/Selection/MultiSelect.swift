@@ -229,7 +229,7 @@ extension View {
     func selectionRing(_ isSelected: Bool, coverHeight: CGFloat) -> some View {
         overlay(alignment: .top) {
             if isSelected {
-                RoundedRectangle(cornerRadius: Radius.poster)
+                RoundedRectangle(cornerRadius: Radius.cover)
                     .strokeBorder(AppColor.tintFill, lineWidth: SelectionMetrics.ring)
                     .frame(height: coverHeight)
                     .allowsHitTesting(false)

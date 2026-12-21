@@ -128,7 +128,7 @@ struct SeriesListRow: View {
                 // title is right beside it.
                 PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .fullTextOnFocus(1)
@@ -188,7 +188,7 @@ struct SeriesListRow: View {
                 // title is right beside it.
                 PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .foregroundStyle(.primary)

@@ -25,6 +25,8 @@ struct ExpandableText: View {
     @State private var collapsedHeight: CGFloat = 0
     #if os(tvOS)
     @FocusState private var isFocused: Bool
+    #else
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
     private var truncates: Bool { fullHeight > collapsedHeight + 1 }
@@ -158,10 +160,11 @@ struct ExpandableText: View {
         // 2026-12-08).
         DispatchQueue.main.async { isFocused = true }
         #else
-        // At once, like Apple TV: animated, the List under it re-anchored
-        // every frame and the page shook (John, 2026-12-20). Nothing
-        // scrolls; the rest just appears below.
-        expanded.toggle()
+        // Slides open downward and closed upward (John, 2026-12-20); the
+        // top stays put and nothing scrolls. At once under Reduce Motion.
+        // (Animated inside a List the page shook; the series page is a
+        // ScrollView now.)
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { expanded.toggle() }
         #endif
     }
 
