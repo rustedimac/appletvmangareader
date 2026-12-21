@@ -265,6 +265,9 @@ extension AppModel {
         let profile = activeProfile.id
         let old = state.readingList(id, profile: profile)
         update { $0.setSeries(series, inReadingList: id, member, profile: profile) }
+        #if os(iOS)
+        if member { saveSeriesPage(series.ref) }
+        #endif
         if let old, !member, old.contains(series.ref) {
             offerUndo("Removed from \u{201C}\(old.name)\u{201D}") { [weak self] in
                 self?.update { $0.restoreSeries(series, inReadingList: old, profile: profile) }
