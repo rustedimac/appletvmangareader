@@ -284,6 +284,14 @@ enum SavedFormats {
         // element, in centimetres (Webtoon Distance). Built on the
         // book-highlight-sync fixture, so the newest covers everything.
         "appstate-v1-2026-12-19-webtoon-distance",
+        // Adds `fourKoma` to reader settings (4-Koma Panels). Built on the
+        // webtoon-distance fixture, so the newest covers everything.
+        "appstate-v1-2026-12-20-four-koma",
+        // Adds `komaView` to reader settings (4-Koma View, iPad). Built on
+        // the four-koma fixture, so the newest covers everything.
+        "appstate-v1-2026-12-20-koma-view",
+        // A series with 4-Koma View Side by Side (Apple TV, experimental).
+        "appstate-v1-2026-12-20-koma-side-by-side",
         // The profile's own Picture Presets. Built on the webtoon-distance
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-21-picture-presets",
@@ -291,6 +299,9 @@ enum SavedFormats {
         // for Stats' Languages split. Built on the picture-presets fixture,
         // so the newest covers everything.
         "appstate-v1-2026-12-21-series-languages",
+        // Main's newest plus 4-Koma Panels and View (a series on Side by
+        // Side), from the two branches meeting, so the newest covers everything.
+        "appstate-v1-2026-12-21-four-koma-merged",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

@@ -82,6 +82,9 @@ final class ReaderSession {
     /// Detected page margins by page index (paged reader, Crop Borders).
     private(set) var crops: [Int: CropInsets] = [:]
     private(set) var blankSides: [Int: PageSides] = [:]
+    /// 4-koma panel pairs by page index, as crops (`KomaStripDetector`);
+    /// empty for a page that isn't 4-koma.
+    private(set) var komaPairs: [Int: [CropInsets]] = [:]
     private(set) var settings: ReaderSettings
     private(set) var navigator: ReaderNavigator
     private(set) var loadState: LoadState = .loading
@@ -536,6 +539,7 @@ final class ReaderSession {
         sizes = [:]
         crops = [:]
         blankSides = [:]
+        komaPairs = [:]
         pageFailures = [:]
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
@@ -654,6 +658,7 @@ final class ReaderSession {
         sizes = known
         crops = [:]
         blankSides = [:]
+        komaPairs = [:]
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
@@ -757,16 +762,31 @@ final class ReaderSession {
     /// the first press past an edge shows the transition card, the second
     /// opens the next (or previous) chapter.
     @discardableResult
-    func turn(_ direction: ScreenDirection) -> PageTurnResult {
+    func turn(_ direction: ScreenDirection, stepsKoma: Bool = true) -> PageTurnResult {
         hideDirectionCue()
         guard loadState == .loaded, !pageTurnsLocked else { return .none }
+        // A tap or key on a 4-koma page moves to its next panel pair first.
+        if stepsKoma, komaStep?(direction) == true {
+            // A step is a turn for the page timer and a held key.
+            restartAutoTurnInterval()
+            return .moved
+        }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.forward()) }
-    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: true) else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: false) else { return }; handle(navigator.backward()) }
+
+    /// The page timer (and anything else that reads on) steps through a
+    /// 4-koma page's pairs before the page turns.
+    private func stepKoma(forward: Bool) -> Bool {
+        let side: ScreenDirection = forward == (settings.direction == .leftToRight) ? .right : .left
+        guard komaStep?(side) == true else { return false }
+        restartAutoTurnInterval()
+        return true
+    }
 
     private func handle(_ result: PageTurnResult) {
         switch result {
@@ -859,6 +879,31 @@ final class ReaderSession {
         if blankSides[page] != margins.blank { blankSides[page] = margins.blank }
     }
 
+    /// 4-koma (John, 2026-12-19): read 4-koma pages two panels at a time,
+    /// per the 4-Koma Panels setting. Single Page layout in the paged
+    /// reader, every device. `-reader4koma 1` turns it on everywhere.
+    var detectsKoma: Bool {
+        komaIsOn && settings.mode == .paged && layoutSettings.layout == .single
+    }
+    var komaIsOn: Bool { komaSwitch || settings.fourKoma.isOn(tagged: seriesHasKomaTag) }
+    /// The series has a 4-Koma genre or tag on its server (`FourKoma.isTag`).
+    private(set) var seriesHasKomaTag = false
+    func noteSeriesTags(_ names: [String]) { seriesHasKomaTag = FourKoma.isTag(names) }
+    /// The paged reader's step to the next or previous pair on a 4-koma
+    /// page; false when there's none that way and the page turns.
+    @ObservationIgnored var komaStep: ((ScreenDirection) -> Bool)?
+    private let komaSwitch = UserDefaults.standard.bool(forKey: "reader4koma")
+
+    func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
+
+    /// Records a page's panel pairs, found for `direction`; a page with
+    /// none stays whole. Pairs found before the direction changed are turned around.
+    func reportKomaPairs(_ pairs: [CropInsets], forPage page: Int, direction: ReadingDirection) {
+        let pairs = direction == settings.direction ? pairs : KomaStripDetector.flipped(pairs)
+        guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
+        komaPairs[page] = pairs
+    }
+
     // MARK: Settings
 
     /// Applies settings live and saves what changed for this series (only
@@ -867,6 +912,9 @@ final class ReaderSession {
         guard newSettings != settings else { return }
         let old = settings
         settings = newSettings
+        // Panel views are kept in reading order; the visible page isn't
+        // detected again, so turn them around here.
+        if old.direction != newSettings.direction { komaPairs = komaPairs.mapValues(KomaStripDetector.flipped) }
         // The vertical reader has no page timer: a paused one would linger.
         if newSettings.mode != .paged { stopAutoTurn() }
         navigator.updateSettings(layoutSettings)

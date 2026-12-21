@@ -95,7 +95,7 @@ literal number to line them up; both come from this rule.
 | The series page (iPhone and iPad) | A plain `ScrollView` on `iPadReadingScrollColumn()`, never a system `List` (in one, iOS 27 adds Ask Siri to every long-press menu and lifts the whole cell, so a chapter grid shrank; John 2026-12-20): chapter rows on the page margin with `cardRow` separators and no card (on iPad the reading column keeps them at most 700 pt), their full swipe to mark read from `rowSwipe` |
 
 The A–Z index is an overlay in the trailing margin, like the system section
-index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
+index, so a grid keeps equal margins on both sides. Its letters are a 12 pt tinted
 column at the screen edge, leaving a gap before the grid; its touch area is
 44 pt wide, reaching into the content's edge. Touch it and slide: the grid
 or list jumps to each letter as the finger reaches it, with a selection
