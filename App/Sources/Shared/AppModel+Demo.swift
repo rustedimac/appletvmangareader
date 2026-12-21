@@ -73,12 +73,14 @@ extension AppModel {
            let server = servers.first(where: { $0.name == kavitaName }) {
             (client(for: server).unfiltered as? SampleLibraryServer)?.markAllRead(seriesID: args[i + 1])
         }
-        // `-demoOnDeck` puts Demo Kavita's series 1, chapter 3, On Deck
+        // `-demoOnDeck` puts Demo Kavita's series 1 (or the number after it), chapter 3, On Deck
         // (iPhone/iPad); `-demoOnDeck epub` as an EPUB, for the Read Aloud
         // controls (`-demoReadAloud`).
         if let i = args.firstIndex(of: "-demoOnDeck"), let server = servers.first(where: { $0.name == kavitaName }) {
             let asBook = i + 1 < args.count && args[i + 1] == "epub"
-            Task { await seedDemoOnDeck(server: server, asBook: asBook) }
+            // `-demoOnDeck 2`: series 2 instead of 1.
+            let seriesID = i + 1 < args.count && Int(args[i + 1]) != nil ? args[i + 1] : "1"
+            Task { await seedDemoOnDeck(server: server, seriesID: seriesID, asBook: asBook) }
         }
         // `-demoReleaseBookmark` (with `-demoReleases`): a bookmark on Demo
         // Suwayomi's series 1, so its page has both the Bookmarks strip and
@@ -101,8 +103,8 @@ extension AppModel {
         if args.contains("-demoChapterGrid") { updateBrowse { $0.chapterLayout = .grid } }
     }
 
-    private func seedDemoOnDeck(server: ServerConfig, asBook: Bool) async {
-        let ref = SeriesRef(serverID: server.id, seriesID: "1")
+    private func seedDemoOnDeck(server: ServerConfig, seriesID: String, asBook: Bool) async {
+        let ref = SeriesRef(serverID: server.id, seriesID: seriesID)
         guard let detail = try? await seriesDetail(ref), detail.chapters.count > 2 else { return }
         var summary = detail.summary
         summary.authors = detail.authors

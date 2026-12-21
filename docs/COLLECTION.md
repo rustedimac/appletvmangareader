@@ -398,18 +398,35 @@ Library.
   has a cover from the list (the first series that is neither Blurred nor
   Hidden), the name and the count, and pushes the list's page. Holding a row
   offers Rename, Duplicate and Delete List (which asks first).
-- **A list's page** (`ListPage`): name, count and a More menu (Rename,
-  Duplicate, Delete List); the sort row (`ListSortBar`: Sort menu, direction,
-  Shuffle), the same on Apple TV, iPhone and iPad; then the series as posters
-  or rows. Shuffle switches the list to Random with a new seed; the order
+- **A list's page** (`ListPage`). iPhone and iPad, laid out like a
+  library: the name in the bar with Shuffle, Sort (a menu with the sort, its
+  Order and Use Default) and More (Rename, Duplicate, Delete List and the
+  rest) as icons (`ListBarActions`); under the bar the count (and a smart
+  list's rules) with Read, the Home Continue card's play capsule
+  (`ActionCapsule`), which is Start Reading. Apple TV: name, count and More,
+  Start Reading, then the sort row (`ListSortBar`: Sort menu, direction,
+  Shuffle). Then the series as posters or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
   it is given its own (Use Default goes back). Start Reading, above the sort
   row, opens the first series in the list's sort at the chapter its Continue
   button would (`PlayReaderView`, asking for the parental PIN first on a
   Blurred series), passing over finished series (every chapter read) unless
   the list says otherwise; when every series is finished it opens the first
-  (`AppState.readingListStart`). More > Start Reading picks Skip or Include
-  Finished Series for one list, or Use Default.
+  (`AppState.readingListStart`). A series counts as finished as its poster
+  shows it, so reading done since the list saved its counts decides
+  (`AppModel.listSeriesIsFinished`). Reading then moves through the list in
+  the order Start Reading saw (`ListPlayQueue`): after a series' last
+  chapter, the end card names the list's next series ("Next Series", with
+  the same Skip or Include choice) and turning past it, or Select on Apple
+  TV, opens that series at its Continue chapter (`ReaderUpNext`,
+  `AppState.readingListNext`); the webtoon strip's footer offers it as a
+  button. After the list's last series the card says "No more chapters".
+  More > Start Reading picks Skip or Include Finished Series for one list,
+  or Use Default.
+- A smart list's name carries the smart filter symbol (as on New Smart
+  List) after it on its row and on its Apple TV page (`SmartListName`); on
+  iPhone and iPad its page says "Smart List" with the symbol above the
+  count.
 - **Settings > Lists** (`ListsSettingsSection`, per profile): the default
   Sort and Order of lists that don't pick their own, and Start Reading Skips
   Finished Series (on unless turned off). Both sync (`readingListSort`,
