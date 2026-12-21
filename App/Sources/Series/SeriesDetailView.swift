@@ -1430,9 +1430,10 @@ private struct SeriesDetailContent: View {
         .accessibilityIdentifier("series.download")
     }
 
-    /// Next 5 / Next 10 Unread, Unread, All, Download Settings (the series'
-    /// own settings, one submenu so the menu fits on a phone without
-    /// scrolling; John, 2026-12-14), and Delete Downloads.
+    /// Next 5 / Next 10 Unread, Unread, All, Auto-Download New Chapters on
+    /// a favorite (in view, not in the submenu: John, 2026-12-21), Download
+    /// Settings (the series' own settings, one submenu so the menu fits on a
+    /// phone without scrolling; John, 2026-12-14), and Delete Downloads.
     @ViewBuilder
     private func downloadMenuItems(_ detail: SeriesDetail, downloads: DownloadManager, offline: Bool) -> some View {
         Section {
@@ -1447,11 +1448,15 @@ private struct SeriesDetailContent: View {
                 .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
             }
         }
+        let favorite = model.isFavorite(series.ref)
+        if favorite {
+            Section { autoDownloadNewMenu(detail) }
+        }
         Section {
             Menu {
                 removeAfterReadingMenu
                 keepNextUnreadMenu(detail)
-                autoDownloadNewMenu(detail)
+                if !favorite { autoDownloadNewMenu(detail) }
             } label: {
                 Label("Download Settings", panelImage: "gearshape")
             }

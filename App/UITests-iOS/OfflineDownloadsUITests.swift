@@ -153,6 +153,43 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertEqual(downloadControls.matching(started).count, 0, "Opening the settings started a download")
     }
 
+    /// The first favorite asks to auto-download new chapters (once): Turn On
+    /// sets the profile's switch, and a favorite's Download menu shows
+    /// Auto-Download New Chapters in view, not in Download Settings.
+    func testFirstFavoriteOffersAutoDownloadOnce() {
+        // UI_APPEARANCE=dark (TEST_RUNNER_UI_APPEARANCE) for the Dark look.
+        let appearance = ProcessInfo.processInfo.environment["UI_APPEARANCE"]
+        launch(["-uiTestingAutoDownloadOffer"] + (appearance.map { ["-uiTestingAppearance", $0] } ?? []))
+        let favorite = app.buttons["series.favorite"]
+        XCTAssertTrue(favorite.waitForExistence(slow: 10))
+        favorite.tap()
+        let turnOn = app.buttons["autoDownloadOffer.turnOn"]
+        XCTAssertTrue(turnOn.waitForExistence(slow: 5), "No offer after the first favorite")
+        XCTAssertTrue(app.buttons["autoDownloadOffer.notNow"].isHittable, "Not Now is cut off")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "auto-download-offer"
+        shot.lifetime = .keepAlways
+        add(shot)
+        turnOn.tap()
+        XCTAssertFalse(turnOn.waitForExistence(timeout: 2), "The offer stayed after Turn On")
+
+        app.openDownloadMenu()
+        let autoNew = pickerItem("series.download.autoNew", "Auto-Download New Chapters")
+        XCTAssertTrue(autoNew.waitForExistence(slow: 5), "No Auto-Download New Chapters in the favorite's menu")
+        expectLabel(containing: "Default (On)", autoNew)
+        let menu = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        menu.name = "auto-download-menu"
+        menu.lifetime = .keepAlways
+        add(menu)
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(autoNew.waitForNonExistence(timeout: 5), "The menu stayed open")
+
+        // Asked once: favoriting again doesn't ask.
+        favorite.tap()
+        favorite.tap()
+        XCTAssertFalse(turnOn.waitForExistence(timeout: 3), "The offer came back")
+    }
+
     /// The series page's download button: Next 5 Unread queues five chapters;
     /// Delete Downloads (confirmed) removes them all.
     func testDownloadMenuNextFiveThenDeleteAll() {
