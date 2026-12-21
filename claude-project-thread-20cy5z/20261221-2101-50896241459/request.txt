@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: TapZonesUITests/testEditorDiagramFollowsTheChoices TapZonesUITests/testEditorInSettings TapZonesUITests/testInvertGreysOutWhatChangesNothing ReaderTouchUITests/testSwipeDownClosesThePageReader
+Commit: b1f95eb7f2bdae18bda40b647691c602e5864d20
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50896241459
+Tests passed: no (exit 65)
