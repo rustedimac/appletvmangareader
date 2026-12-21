@@ -56,6 +56,8 @@ struct StatsHourGrid: View {
                 // Apple TV: the card takes focus, so Down from the range
                 // tabs scrolls it (and the tiles under it) into view.
                 TVFocusLift { grid(busiest: busiest) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("stats.weekdayHours.grid")
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .contain)
@@ -104,7 +106,6 @@ struct StatsHourGrid: View {
         .cardBackground()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilitySummary(busiest: busiest))
-        .accessibilityIdentifier("stats.weekdayHours.grid")
     }
 
     private static let gap: CGFloat = platformValue(tv: 4, touch: 2)
