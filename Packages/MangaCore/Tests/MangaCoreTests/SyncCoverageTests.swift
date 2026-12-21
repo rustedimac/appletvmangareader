@@ -20,9 +20,10 @@ final class SyncCoverageTests: XCTestCase {
         // historyCleared. Only its own device id stays local.
         "activity",
         // Collection > Lists: readingList (one record per list, with its
-        // series' titles), readingListSort (the default sort) and
-        // readingListSkipsFinished (Start Reading's default) and
-        // readingListMoveOnAfter (when lists move on to the next series).
+        // series' titles), readingListSort (the default sort),
+        // readingListSkipsFinished (Start Reading's default),
+        // readingListMoveOnAfter (when lists move on to the next series) and
+        // readingListOffersFavorites (Ask to Add to Favorites).
         "readingLists",
     ]
 
@@ -129,7 +130,7 @@ final class SyncCoverageTests: XCTestCase {
         for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
                      .bookmark, .bookSettings, .favoritesSort, .autoScroll,
                      .readingDay, .readingSessions, .historyHidden, .historyCleared, .readingList, .readingListSort,
-                     .readingListSkipsFinished, .readingListMoveOnAfter] {
+                     .readingListSkipsFinished, .readingListMoveOnAfter, .readingListOffersFavorites] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
         }
     }
@@ -278,7 +279,7 @@ final class SyncCoverageTests: XCTestCase {
                                 modifiedAt: Date(timeIntervalSince1970: 1_700_000_200), moveOnAfter: 2)],
             series: [ref.storageKey: series],
             defaultSort: ReadingListSort(key: .title, ascending: true),
-            skipsFinished: false, moveOnAfter: 3)
+            skipsFinished: false, moveOnAfter: 3, offersFavorites: false)
         data.goals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
         data.stats = StatsPreferences(hidesSection: true)
         data.bookHighlights = [BookHighlight(series: series, chapterID: "c1", chapterTitle: "Chapter 1", section: 2,

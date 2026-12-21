@@ -100,6 +100,9 @@ final class AppModel {
     /// automatically?" (`AutoDownloadOfferSheet`).
     var offersAutoDownload = false
     #endif
+    /// Series just added to a list that aren't favorites: asks "Also Add
+    /// to Favorites?" while not empty (`ListFavoriteOffer`).
+    var listFavoriteOffer: [SeriesSummary] = []
     /// A guest's book positions, in memory only.
     @ObservationIgnored var guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
 

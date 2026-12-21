@@ -59,6 +59,8 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let readingListSkipsFinished = SyncKind("readingListSkipsFinished")
     /// When reading moves on to the next series in lists that don't say.
     public static let readingListMoveOnAfter = SyncKind("readingListMoveOnAfter")
+    /// Whether adding a series to a list asks to favorite it too.
+    public static let readingListOffersFavorites = SyncKind("readingListOffersFavorites")
     /// One Word List entry, keyed `<profile>/<entry id>`. In JSON backups
     /// only, not iCloud sync (the lists live outside `AppState`).
     public static let wordListEntry = SyncKind("wordListEntry")

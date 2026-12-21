@@ -362,6 +362,7 @@ extension AppModel {
             for item in adding { state.setSeries(item, inReadingList: id, true, profile: profile) }
         }
         Haptics.stateChanged()
+        offerFavoritesIfDue(adding)
     }
 
     /// Queues `choice` of a series from its page, as the series page's own

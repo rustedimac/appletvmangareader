@@ -522,6 +522,7 @@ struct SearchSettingsSection: View {
 /// their own (Sort, then Order for a sort with a direction) and whether
 /// Start Reading passes over finished series. A list's page overrides
 /// each (its Sort menu and More > Start Reading, both with Use Default).
+/// Then Ask to Add to Favorites (`listFavoriteOffer`).
 struct ListsSettingsSection: View {
     @Environment(AppModel.self) private var model
 
@@ -558,6 +559,15 @@ struct ListsSettingsSection: View {
             SettingsHeader("Lists")
         } footer: {
             SettingsFooter("Lists use these unless you pick something else on the list's page. Smart lists have no List Order and use Favorited, newest first, instead.")
+        }
+        Section {
+            Toggle("Ask to Add to Favorites",
+                   isOn: Binding(get: { model.listOffersFavorites }, set: { model.setListOffersFavorites($0) }))
+                .accessibilityIdentifier("settings.lists.offersFavorites")
+        } header: {
+            SettingsHeader("Adding to a List")
+        } footer: {
+            SettingsFooter("Adding a series that isn't a favorite asks whether to add it to Favorites too.")
         }
     }
 }

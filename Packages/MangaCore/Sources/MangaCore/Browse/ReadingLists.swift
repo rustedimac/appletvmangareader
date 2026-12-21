@@ -379,14 +379,18 @@ public struct ReadingLists: Codable, Hashable, Sendable {
     /// When reading moves on to the next series in lists that don't say
     /// (`ReadingList.moveOnAfter`); nil is after the last chapter.
     public var moveOnAfter: Int?
+    /// Whether adding a series that isn't a favorite asks "Also Add to
+    /// Favorites?"; nil is on. Don't Ask Again sets false.
+    public var offersFavorites: Bool?
 
     public init(lists: [ReadingList] = [], series: [String: SeriesSummary] = [:], defaultSort: ReadingListSort? = nil,
-                skipsFinished: Bool? = nil, moveOnAfter: Int? = nil) {
+                skipsFinished: Bool? = nil, moveOnAfter: Int? = nil, offersFavorites: Bool? = nil) {
         self.lists = lists
         self.series = series
         self.defaultSort = defaultSort
         self.skipsFinished = skipsFinished
         self.moveOnAfter = moveOnAfter.map(ListMoveOn.clamped)
+        self.offersFavorites = offersFavorites
         normalize()
     }
 
@@ -394,9 +398,9 @@ public struct ReadingLists: Codable, Hashable, Sendable {
     public static let skipsFinishedByDefault = true
 
     public var isEmpty: Bool { lists.isEmpty && series.isEmpty && defaultSort == nil && skipsFinished == nil
-        && moveOnAfter == nil }
+        && moveOnAfter == nil && offersFavorites == nil }
 
-    private enum CodingKeys: String, CodingKey { case lists, series, defaultSort, skipsFinished, moveOnAfter }
+    private enum CodingKeys: String, CodingKey { case lists, series, defaultSort, skipsFinished, moveOnAfter, offersFavorites }
 
     /// A list or series this build can't read costs that one, never the rest.
     public init(from decoder: Decoder) throws {
@@ -406,6 +410,7 @@ public struct ReadingLists: Codable, Hashable, Sendable {
         defaultSort = c.tolerant(.defaultSort)
         skipsFinished = c.tolerant(.skipsFinished)
         moveOnAfter = (c.tolerant(.moveOnAfter) as Int?).map(ListMoveOn.clamped)
+        offersFavorites = c.tolerant(.offersFavorites)
         lists.sort(by: ReadingLists.inOrder)
     }
 
@@ -416,6 +421,7 @@ public struct ReadingLists: Codable, Hashable, Sendable {
         try c.encodeIfPresent(defaultSort, forKey: .defaultSort)
         try c.encodeIfPresent(skipsFinished, forKey: .skipsFinished)
         try c.encodeIfPresent(moveOnAfter, forKey: .moveOnAfter)
+        try c.encodeIfPresent(offersFavorites, forKey: .offersFavorites)
     }
 
     public func list(_ id: UUID) -> ReadingList? {
@@ -529,6 +535,12 @@ public extension AppState {
     /// don't say.
     func readingListDefaultSkipsFinished(profile: UUID) -> Bool {
         profileData[profile.uuidString]?.readingLists?.skipsFinished ?? ReadingLists.skipsFinishedByDefault
+    }
+
+    /// Whether adding a series that isn't a favorite to a list asks to
+    /// favorite it too (Settings > Lists; on until Don't Ask Again).
+    func readingListOffersFavorites(profile: UUID) -> Bool {
+        profileData[profile.uuidString]?.readingLists?.offersFavorites ?? true
     }
 
     /// Whether Start Reading on this list passes over finished series: the
@@ -893,6 +905,11 @@ public extension AppState {
         mutateReadingLists(profile, now: nil) {
             $0.moveOnAfter = chapters == ListMoveOn.afterLastChapter ? nil : chapters
         }
+    }
+
+    /// Turns "Also Add to Favorites?" on or off; on clears it.
+    mutating func setReadingListOffersFavorites(_ offers: Bool, profile: UUID) {
+        mutateReadingLists(profile, now: nil) { $0.offersFavorites = offers ? nil : false }
     }
 
     // MARK: Helpers

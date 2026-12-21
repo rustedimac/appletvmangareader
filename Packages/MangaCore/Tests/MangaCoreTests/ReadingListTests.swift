@@ -272,6 +272,11 @@ final class ReadingListTests: XCTestCase {
 
         s.setReadingListDefaultSkipsFinished(true, profile: me)
         XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.skipsFinished, "the built-in default isn't saved")
+        XCTAssertTrue(s.readingListOffersFavorites(profile: me), "asks by default")
+        s.setReadingListOffersFavorites(false, profile: me)
+        XCTAssertFalse(s.readingListOffersFavorites(profile: me))
+        s.setReadingListOffersFavorites(true, profile: me)
+        XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.offersFavorites, "the built-in default isn't saved")
 
         // No unread chapters but none known at all: not finished.
         var empty = series[2]

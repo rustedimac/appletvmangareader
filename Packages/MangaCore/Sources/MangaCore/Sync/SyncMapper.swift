@@ -445,6 +445,16 @@ public enum SyncMapper {
                        d.readingLists = lists.isEmpty ? nil : lists
                    }
                }),
+        domain(.readingListOffersFavorites, order: 22, Bool.self,
+               values: { state in state.profileData.compactMapValues { $0.readingLists?.offersFavorites } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { d in
+                       var lists = d.readingLists ?? ReadingLists()
+                       lists.offersFavorites = value
+                       d.readingLists = lists.isEmpty ? nil : lists
+                   }
+               }),
     ]
 
     static let byKind: [SyncKind: Domain] = Dictionary(uniqueKeysWithValues: domains.map { ($0.kind, $0) })
