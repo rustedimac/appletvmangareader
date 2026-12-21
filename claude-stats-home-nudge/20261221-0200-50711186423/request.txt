@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LargeScreenLayoutUITests/testHomeGlanceRow
+Commit: bc91b2aa941e8eb0b4126f1d3bda9c82a4149aaa
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50711186423
+Tests passed: yes
