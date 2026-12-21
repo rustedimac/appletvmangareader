@@ -72,8 +72,9 @@ struct StatsBarList: View {
 }
 
 /// What You Read on Collection > Stats: the range's time by format (with
-/// more than one), by server and by language (each with more than one)
-/// and by author, the
+/// more than one), paged or vertical (manga and comics, when both were
+/// read), by server and by language (each with more than one) and by
+/// author, the
 /// `StatsMetrics.mostReadCount` read longest. Only series the profile can
 /// be shown by name count (`AppState.readingSplits`).
 struct StatsSplits: View {
@@ -83,6 +84,10 @@ struct StatsSplits: View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
             if splits.formats.count > 1 {
                 StatsBarList(title: "Formats", bars: splits.formats, identifier: "stats.formats", rowPrefix: "stats.split")
+            }
+            if splits.modes.count > 1 {
+                StatsBarList(title: "Paged or Vertical", bars: splits.modes, identifier: "stats.modes",
+                             rowPrefix: "stats.split")
             }
             if splits.servers.count > 1 {
                 StatsBarList(title: "Servers", bars: splits.servers, identifier: "stats.servers", rowPrefix: "stats.split")

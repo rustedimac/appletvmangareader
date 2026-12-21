@@ -187,6 +187,12 @@ struct RootView: View {
         case .pickProfile:
             shortcuts.pending = nil
             model.openProfilePicker()
+        case .recap(let route):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            model.setCollectionSection(.stats)
+            shortcuts.collectionRequest = CollectionRequest(section: .stats, recap: route)
+            tab = ShortcutScreen.stats.tab
         }
     }
 

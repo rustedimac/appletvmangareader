@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Collection > Word List (단어장, docs/WORD_LIST.md): words and phrases
 /// saved from Look Up, newest first. All / Words / Phrases chips and a
 /// search box narrow it; a row opens its dictionary card in Look Up
-/// (`WordLookupSheet`), and its ⋯ menu offers Open Page, Speak, Copy, Add
+/// (`WordLookupSheet`), and a hold opens its menu: Open Page, Speak, Copy, Add
 /// Note, Add to Playlist, Send to Anki, Go to Series and Remove; Export shares what it shows
 /// as CSV or TSV.
 /// Lives inside `CollectionView`'s scroll view and navigation stack.
@@ -395,32 +395,23 @@ struct WordListSection: View {
 
     // MARK: Rows
 
+    /// A tap opens the word's card; a hold opens its menu. No ⋯ on every
+    /// row (Look update, John 2026-12-07).
     private func row(_ entry: WordListEntry, recent: Bool) -> some View {
-        HStack(alignment: .center, spacing: Space.s) {
-            Button {
-                lookingUp = entry
-            } label: {
-                WordListRow(entry: entry, opening: opening == entry.id, countVerb: recent ? "looked up" : "seen")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .listRowButtonStyle()
-            .accessibilityHint("Shows it in the dictionary")
-            .accessibilityIdentifier("wordList.entry.\(entry.id)")
-            .contextMenu {
-                // The whole word, reading, meaning and source, which the
-                // row can cut.
-                FullTextSection(lines: WordListRow(entry: entry).fullTextLines)
-                menuItems(entry, recent: recent)
-            }
-            Menu {
-                menuItems(entry, recent: recent)
-            } label: {
-                Image(panelName: "ellipsis")
-                    .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("More")
-            .accessibilityIdentifier("wordList.menu.\(entry.id)")
+        Button {
+            lookingUp = entry
+        } label: {
+            WordListRow(entry: entry, opening: opening == entry.id, countVerb: recent ? "looked up" : "seen")
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .listRowButtonStyle()
+        .accessibilityHint("Shows it in the dictionary")
+        .accessibilityIdentifier("wordList.entry.\(entry.id)")
+        .contextMenu {
+            // The whole word, reading, meaning and source, which the
+            // row can cut.
+            FullTextSection(lines: WordListRow(entry: entry).fullTextLines)
+            menuItems(entry, recent: recent)
         }
     }
 
@@ -551,7 +542,8 @@ struct WordListRow: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text(entry.text)
-                        .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold) : AppFont.ui(.body))
+                        .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold, family: .zenKakuGothicNew)
+                              : AppFont.ui(.body, family: .zenKakuGothicNew))
                         .lineLimit(entry.kind == .word ? 1 : 3) // full-text: long-press menu
                     if let pitch = entry.pitch {
                         // The reading with its pitch lines, as on the Look Up card.
@@ -559,21 +551,22 @@ struct WordListRow: View {
                             .foregroundStyle(.secondary)
                     } else if let reading = entry.reading {
                         Text(reading)
-                            .font(AppFont.ui(.subheadline))
+                            .font(AppFont.ui(.subheadline, family: .zenKakuGothicNew))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: long-press menu
                     }
                 }
+                // The meaning in the label colour, the source under it in
+                // the secondary one (the Look's Word List frame).
                 if let summary = entry.summary, !summary.isEmpty {
                     Text(summary)
                         .font(AppFont.ui(.subheadline))
-                        .foregroundStyle(.secondary)
                         .lineLimit(2) // full-text: long-press menu
                 }
                 if let source {
                     Text(source)
-                        .font(AppFont.ui(.caption))
-                        .foregroundStyle(.tertiary)
+                        .font(AppFont.ui(.footnote))
+                        .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: long-press menu
                 }
                 BookmarkNoteLine(note: entry.note ?? "")

@@ -120,8 +120,8 @@ struct LookupPanel: View {
     /// sentence's first line of kanji (`FuriganaText`).
     private var closeTop: CGFloat {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        let ruby = AppFont.uiFont(.caption2, compatibleWith: traits).lineHeight
-        let base = AppFont.uiFont(.title3, compatibleWith: traits).lineHeight
+        let ruby = AppFont.uiFont(.caption2, family: .zenKakuGothicNew, compatibleWith: traits).lineHeight
+        let base = AppFont.uiFont(.title3, family: .zenKakuGothicNew, compatibleWith: traits).lineHeight
         return max(0, Space.l + ruby + base / 2 - Size.minTarget / 2)
     }
 
@@ -229,51 +229,61 @@ struct LookupPanel: View {
         // Dictionary entries already in the Word List: their chips carry its
         // book, whatever spelling or reading they were saved under.
         let saved = Set(savedWords.list.entries.compactMap { $0.kind == .word ? $0.entryID : nil })
-        return LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
-            // Hold then drag picked a run the dictionary knows whole (ご機嫌様
-            // over ご機嫌 + 様): it leads, selected, while its card shows.
-            if let run = selection.run {
-                Button(run.surface) { lookup.selectRun() }
-                    .chipStyle(selected: true)
-                    .accessibilityIdentifier("lookup.word.run")
-                    .accessibilityAddTraits(.isSelected)
-            }
-            ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
-                if token.isWord || token.isUnknownJapanese {
-                    let level = lookup.jlptLevel(token)
-                    let kind = token.match.flatMap { LookupWordKind.of($0.entry.senses.first?.partsOfSpeech ?? []) }
-                    let tint: Color? = switch chipColors {
-                    case .jlpt: level.map(LookupWordColors.color)
-                    case .partOfSpeech: kind.map(LookupWordColors.color)
-                    case .none: nil
+        // The ⓘ at the first row's end, never wrapped onto a line of its own.
+        return HStack(alignment: .top, spacing: 0) {
+            LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+                // Hold then drag picked a run the dictionary knows whole (ご機嫌様
+                // over ご機嫌 + 様): it leads, selected, while its card shows.
+                if let run = selection.run {
+                    Button { lookup.selectRun() } label: {
+                        Text(run.surface).font(AppFont.ui(.callout, weight: .semibold, family: .zenKakuGothicNew))
                     }
-                    // Never colour alone: VoiceOver says what the colour means.
-                    let meaning: String? = switch chipColors {
-                    case .jlpt: level.map { lookup.text(.jlpt, String($0)) }
-                    case .partOfSpeech: kind.map { lookup.text($0.label) }
-                    case .none: nil
-                    }
-                    let isSaved = token.match.map { saved.contains($0.entry.id) } ?? false
-                    Button { lookup.selectToken(index) } label: {
-                        HStack(spacing: Space.xs) {
-                            Text(token.surface)
-                            if isSaved {
-                                Image(panelName: "character.book.closed.fill")
-                                    .font(AppFont.ui(.caption))
-                                    .accessibilityHidden(true)
+                        .chipStyle(selected: true)
+                        .accessibilityIdentifier("lookup.word.run")
+                        .accessibilityAddTraits(.isSelected)
+                }
+                ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
+                    if token.isWord || token.isUnknownJapanese {
+                        let level = lookup.jlptLevel(token)
+                        let kind = token.match.flatMap { LookupWordKind.of($0.entry.senses.first?.partsOfSpeech ?? []) }
+                        let tint: Color? = switch chipColors {
+                        case .jlpt: level.map(LookupWordColors.color)
+                        case .partOfSpeech: kind.map(LookupWordColors.color)
+                        case .none: nil
+                        }
+                        // Never colour alone: VoiceOver says what the colour means.
+                        let meaning: String? = switch chipColors {
+                        case .jlpt: level.map { lookup.text(.jlpt, String($0)) }
+                        case .partOfSpeech: kind.map { lookup.text($0.label) }
+                        case .none: nil
+                        }
+                        let isSaved = token.match.map { saved.contains($0.entry.id) } ?? false
+                        Button { lookup.selectToken(index) } label: {
+                            HStack(spacing: Space.xs) {
+                                Text(token.surface)
+                                    .font(AppFont.ui(.callout, weight: selection.tokenIndex == index ? .semibold : .regular,
+                                                     family: .zenKakuGothicNew))
+                                if isSaved {
+                                    Image(panelName: "character.book.closed.fill")
+                                        .font(AppFont.ui(.caption))
+                                        .accessibilityHidden(true)
+                                }
                             }
                         }
+                            .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord,
+                                       tint: tint)
+                            .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
+                            .accessibilityValue([meaning ?? (token.isWord ? nil : lookup.text(.notInDictionaryShort)),
+                                                 isSaved ? lookup.text(.saved) : nil]
+                                                .compactMap { $0 }.joined(separator: ", "))
+                            .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
                     }
-                        .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord,
-                                   tint: tint)
-                        .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
-                        .accessibilityValue([meaning ?? (token.isWord ? nil : lookup.text(.notInDictionaryShort)),
-                                             isSaved ? lookup.text(.saved) : nil]
-                                            .compactMap { $0 }.joined(separator: ", "))
-                        .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             LookupWordColorsButton(text: lookup.text, colors: chipColors)
+                // The glyph near the cards' trailing edge, as the card's speaker.
+                .padding(.trailing, -Space.m)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.words")
@@ -303,12 +313,12 @@ struct FuriganaText: View {
                 let pad = padding(index, pieces, fonts)
                 VStack(spacing: 0) {
                     Text(piece.ruby ?? " ")
-                        .font(AppFont.ui(.caption2))
+                        .font(AppFont.ui(.caption2, family: .zenKakuGothicNew))
                         .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: fixedSize, never cut
                         .fixedSize()
                     Text(piece.text)
-                        .font(AppFont.ui(.title3))
+                        .font(AppFont.ui(.title3, family: .zenKakuGothicNew))
                         .lineLimit(1) // full-text: fixedSize, never cut
                         .fixedSize()
                 }
@@ -345,8 +355,8 @@ struct FuriganaText: View {
 
         init(_ size: DynamicTypeSize) {
             let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-            ruby = AppFont.uiFont(.caption2, compatibleWith: traits)
-            base = AppFont.uiFont(.title3, compatibleWith: traits)
+            ruby = AppFont.uiFont(.caption2, family: .zenKakuGothicNew, compatibleWith: traits)
+            base = AppFont.uiFont(.title3, family: .zenKakuGothicNew, compatibleWith: traits)
         }
 
         var rubyCharacter: CGFloat { width("あ", ruby: true) }
@@ -472,12 +482,12 @@ struct LookupCardView: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Text(card.word)
-                    .font(AppFont.ui(.title, weight: .semibold))
+                    .font(AppFont.ui(.title, weight: .semibold, family: .zenKakuGothicNew))
                     .textSelection(.enabled)
                     .accessibilityIdentifier("lookup.card.word")
                 if let reading = card.reading {
                     Text(reading)
-                        .font(AppFont.ui(.title3))
+                        .font(AppFont.ui(.title3, family: .zenKakuGothicNew))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("lookup.card.reading")
                 }
@@ -728,7 +738,7 @@ struct PitchAccentView: View {
             HStack(spacing: 0) {
                 ForEach(Array(pitch.morae.enumerated()), id: \.offset) { index, mora in
                     Text(mora)
-                        .font(AppFont.ui(.subheadline))
+                        .font(AppFont.ui(.subheadline, family: .zenKakuGothicNew))
                         .padding(.vertical, Space.xxs)
                         .overlay(alignment: pitch.pattern[index] ? .top : .bottom) {
                             Rectangle().fill(Color.secondary).frame(height: 1.5) // grey: not tappable, orange is reading progress (John 2026-12-06)
@@ -858,7 +868,7 @@ struct LookupUnknownCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             Text(surface)
-                .font(AppFont.ui(.largeTitle))
+                .font(AppFont.ui(.largeTitle, family: .zenKakuGothicNew))
                 .textSelection(.enabled)
                 .accessibilityIdentifier("lookup.card.word")
             Text(text(.notInDictionary))
@@ -916,12 +926,12 @@ struct LookupKanjiList: View {
     private func row(_ info: KanjiInfo) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text(info.literal)
-                .font(AppFont.ui(.title2))
+                .font(AppFont.ui(.title2, family: .zenKakuGothicNew))
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(info.meanings(in: lookup.target).prefix(4).joined(separator: ", "))
                     .font(AppFont.ui(.subheadline))
                 Text(LookupCardView.readings(info))
-                    .font(AppFont.ui(.caption))
+                    .font(AppFont.ui(.caption, family: .zenKakuGothicNew))
                     .foregroundStyle(.secondary)
                 if let detail = LookupCardView.detail(info, text) {
                     Text(detail)
@@ -969,7 +979,7 @@ struct LookupKanjiDetail: View {
                 Section {
                     HStack(alignment: .center, spacing: Space.m) {
                         Text(info.literal)
-                            .font(.system(size: glyphSize)) // design-ok: the kanji itself, scaled with Dynamic Type; font-ok: system CJK glyph
+                            .font(.custom(AppFont.faceName(.zenKakuGothicNew, .regular), size: glyphSize)) // design-ok: the kanji itself, scaled with Dynamic Type
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(info.meanings(in: lookup.target).joined(separator: ", "))
                                 .font(AppFont.ui(.title3))
@@ -999,14 +1009,14 @@ struct LookupKanjiDetail: View {
                 if !info.on.isEmpty {
                     Section(settingsHeader: text(.kanjiOnReadings)) {
                         Text(info.on.joined(separator: "、"))
-                            .font(AppFont.ui(.title3))
+                            .font(AppFont.ui(.title3, family: .zenKakuGothicNew))
                             .textSelection(.enabled)
                     }
                 }
                 if !info.kun.isEmpty {
                     Section(settingsHeader: text(.kanjiKunReadings)) {
                         Text(info.kun.joined(separator: "、"))
-                            .font(AppFont.ui(.title3))
+                            .font(AppFont.ui(.title3, family: .zenKakuGothicNew))
                             .textSelection(.enabled)
                     }
                 }
@@ -1017,10 +1027,10 @@ struct LookupKanjiDetail: View {
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                                     Text(word.text)
-                                        .font(AppFont.ui(.title3))
+                                        .font(AppFont.ui(.title3, family: .zenKakuGothicNew))
                                     if word.reading != word.text {
                                         Text(word.reading)
-                                            .font(AppFont.ui(.subheadline))
+                                            .font(AppFont.ui(.subheadline, family: .zenKakuGothicNew))
                                             .foregroundStyle(.secondary)
                                     }
                                 }

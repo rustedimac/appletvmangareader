@@ -338,13 +338,18 @@ never saved, so guests leave no history or stats behind.
     read for 90 days) and Finished (every chapter read, so a caught-up
     series that still publishes counts until a new chapter arrives) tiles
     at the top, each only when it counts a series; under Genres and Tags
-    the range's time by format (with more than one read),
+    the range's time by format (with more than one read), paged or
+    vertical (manga and comics, when both were read: a sitting that
+    scrolled the vertical reader, `ReadingSession.metres`, counts as
+    Vertical whole, the rest as Paged; it starts from 2026-12-20,
+    `ReadingSession.metresSince`, the first day sittings kept metres, and
+    earlier reading is in neither bar),
     by server (with more than one), by language (with more than one: the
     language the series' server gives, Kavita and Komga, kept from its
-    series page in `AppState.seriesLanguages` on this device; a series
-    whose language isn't known is in no bar) and by author (five at most;
-    a series counts in full for each of its authors), as bars against the
-    longest.
+    series page in `AppState.seriesLanguages` on this device, so it fills
+    in as series pages open; a series whose language isn't known is in no
+    bar) and by author (five at most; a series counts in full for each of
+    its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or
     Blurred series is in no bar, and neither is a removed server's reading.
     Drawn only when the `statsBreakdowns` gate is open, which it is in

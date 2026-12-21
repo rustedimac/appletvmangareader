@@ -381,30 +381,13 @@ struct StatsSection: View {
         .focused($focus, equals: "hideTitles")
     }
 
-    /// "November Recap" in the first week of December (`recapMonth`) and
-    /// "2026 in Review" in December and January (`YearInReview.year`),
-    /// each when its days have reading. On their own lines under Share and
-    /// Hide Titles, so that row still fits an iPhone and Apple TV's Down
-    /// from the range tabs still lands where it did. UI tests see them only
-    /// with `-monthlyRecap` (this month) and `-yearInReview` (this year).
+    /// The recaps on offer (`StatsYearRoute.offered`), each on its own
+    /// line under Share and Hide Titles, so that row still fits an iPhone
+    /// and Apple TV's Down from the range tabs still lands where it did.
     @ViewBuilder
     private var reviewButtons: some View {
-        let now = Date()
-        let arguments = ProcessInfo.processInfo.arguments
-        let thisMonth = (year: Calendar.current.component(.year, from: now), month: Calendar.current.component(.month, from: now))
-        let recap = UITestingSeed.isUITesting
-            ? (arguments.contains("-monthlyRecap") ? thisMonth : nil)
-            : YearInReview.recapMonth(on: now)
-        let year = UITestingSeed.isUITesting
-            ? (arguments.contains("-yearInReview") ? thisMonth.year : nil)
-            : YearInReview.year(on: now)
-        let profile = model.activeProfile.id
-        if featureAccess.isUnlocked(.statsMonthlyRecap), let recap,
-           model.state.hasReading(profile: profile, inYear: recap.year, month: recap.month) {
-            reviewButton(StatsYearRoute(year: recap.year, month: recap.month), id: "monthlyRecap")
-        }
-        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: profile, inYear: year) {
-            reviewButton(StatsYearRoute(year: year), id: "yearInReview")
+        ForEach(StatsYearRoute.offered(model: model, featureAccess: featureAccess), id: \.self) { route in
+            reviewButton(route, id: route.month == nil ? "yearInReview" : "monthlyRecap")
         }
     }
 
