@@ -51,39 +51,43 @@ struct HomeRowGridView: View {
     #endif
 
     var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.l)) {
-                #if os(tvOS)
-                // tvOS pushed pages have no navigation title: the title,
-                // with the layout switch on the right margin.
-                HStack(alignment: .center, spacing: Space.l) {
-                    Text(route.title)
-                        .font(AppFont.ui(.title3, weight: .bold))
-                        .fullTextWraps(2)
-                        .accessibilityIdentifier("homeGrid.title")
-                    Spacer(minLength: 0)
-                    layoutSwitch
+        // The proxy lets an Up or Down press keep the next rows built
+        // (`GridFocusFollower`).
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.l)) {
+                    #if os(tvOS)
+                    // tvOS pushed pages have no navigation title: the title,
+                    // with the layout switch on the right margin.
+                    HStack(alignment: .center, spacing: Space.l) {
+                        Text(route.title)
+                            .font(AppFont.ui(.title3, weight: .bold))
+                            .fullTextWraps(2)
+                            .accessibilityIdentifier("homeGrid.title")
+                        Spacer(minLength: 0)
+                        layoutSwitch
+                    }
+                    // Up from any poster of the first row reaches the switch,
+                    // not only from the poster under it.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .tvFocusSection()
+                    #endif
+                    content(proxy)
                 }
-                // Up from any poster of the first row reaches the switch,
-                // not only from the poster under it.
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .tvFocusSection()
-                #endif
-                content
+                .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+                .backScrollsToTop()
             }
-            .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
-            .backScrollsToTop()
+            // On the scroll view itself: after the bar's modifiers SwiftUI
+            // also gave it to a container beside the scroll view, two elements.
+            .accessibilityIdentifier("homeGrid.\(route.kind.rawValue)")
         }
-        // On the scroll view itself: after the bar's modifiers SwiftUI
-        // also gave it to a container beside the scroll view, two elements.
-        .accessibilityIdentifier("homeGrid.\(route.kind.rawValue)")
         .screenMargins()
         .browseBar(route.title, titled: true, actionCount: 1) { layoutSwitch }
         .task(id: model.contentKey) { await loadMore() }
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(_ proxy: ScrollViewProxy) -> some View {
         let series = self.series
         if series.isEmpty, isLoadingMore {
             ProgressView().frame(maxWidth: .infinity).padding(80)
@@ -93,7 +97,7 @@ struct HomeRowGridView: View {
                 .emptyStateFocus()
         } else {
             SeriesGrid(series: series, showsServer: showsServer, focus: gridFocus, showsPlace: true,
-                       display: layout == .list ? .list : model.gridDensity)
+                       display: layout == .list ? .list : model.gridDensity, scrollProxy: proxy)
                 // Favorites' See All: every poster is one, no heart.
                 .environment(\.hidesFavoriteMark, route.kind == .favorites)
             if isLoadingMore {
