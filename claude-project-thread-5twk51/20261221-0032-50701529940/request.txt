@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: BookReaderUITests/testSelectHighlightsSentences BookReaderUITests/testHighlightPickInDark BookPictureZoomTVUITests
+Commit: 524060f529d9ec70d59b0e1c4732f16385315496
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50701529940
+Tests passed: yes
