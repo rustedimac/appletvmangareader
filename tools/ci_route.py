@@ -39,6 +39,13 @@ Fixed rules on top:
     short of runners), MangaCore never queues past GitHub's 5 (2026-12-14:
     queued MangaCore jobs were dropped after 22-32 minutes on #544, #508,
     #459, #519, #548), and the retry runs a dropped job once more.
+  - GitHub first for PR UI jobs (John, 2026-12-21, after the CI write
+    audit: each Mac UI job wrote about 7 GB to its internal SSD, mostly
+    swap). A PR's tvOS or iOS job goes to GitHub while one of its 5
+    runners is free, and the Mac is the overflow, weighed by finish time
+    as below. The brakes still win: a stalled or recently dropped GitHub
+    sends new jobs to the Mac. Merges (build only since 2026-12-21) and
+    MangaCore keep the Mac first.
   - PR iOS jobs are weighed like the others since 2026-12-07 (the Mac's
     line reached 26 iOS jobs, about 8 hours, while GitHub sat idle; the
     iOS tests now wait longer and retry once on GitHub, PR #368). Set the
@@ -113,7 +120,7 @@ def finish(side, kind, backlog):
     return backlog[side] / cap + MINUTES[side][kind]
 
 
-def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False):
+def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False, free_hosted=0):
     """need: {"core","tvos","ios"} -> bool;
     backlog: {"mac": minutes, "hosted": minutes} of other runs' jobs;
     stalled: a GitHub job has waited HOSTED_STALL_MIN minutes;
@@ -123,6 +130,8 @@ def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False):
     its 15 MangaCore jobs ("not acquired by Runner of type hosted", 15-23
     minutes, with as few as 1 of its 5 runners busy). tvOS and iOS are
     GitHub's share. hosted_full is kept for callers and docs.
+    free_hosted: GitHub runners free for a PR's UI jobs (0 for merges);
+    each tvOS/iOS job takes one before the finish-time weighing.
     Returns {"core","tvos","ios"} -> "mac" | "hosted"."""
     backlog = dict(backlog)
     where = {}
@@ -134,6 +143,9 @@ def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False):
             side = "hosted"
         elif stalled or (kind == "ios" and not IOS_ON_GITHUB) or kind == "core":
             side = "mac"
+        elif free_hosted > 0:
+            side = "hosted"
+            free_hosted -= 1
         else:
             side = "hosted" if finish("hosted", kind, backlog) < finish("mac", kind, backlog) else "mac"
         where[kind] = side
@@ -284,6 +296,24 @@ def self_test():
         (dict(), 0, 0, False, dict(core="mac", tvos="mac", ios="mac")),
     ]
     bad = 0
+    # GitHub first (2026-12-21): with free GitHub runners a PR's UI jobs go
+    # there even with an empty Mac line; MangaCore stays on the Mac; one
+    # free runner takes one job and the other is weighed; a stall or
+    # CI_IOS_ON_GITHUB=off keeps them on the Mac.
+    first = [
+        # need, free, stalled, iOS on GitHub -> want
+        (dict(core=True, tvos=True, ios=True), 5, False, True, dict(core="mac", tvos="hosted", ios="hosted")),
+        (dict(core=False, tvos=True, ios=True), 1, False, True, dict(core="mac", tvos="hosted", ios="mac")),
+        (dict(core=False, tvos=True, ios=True), 5, True, True, dict(core="mac", tvos="mac", ios="mac")),
+        (dict(core=False, tvos=True, ios=True), 5, False, False, dict(core="mac", tvos="hosted", ios="mac")),
+    ]
+    for need, free, stalled, ios_gh, want in first:
+        IOS_ON_GITHUB = ios_gh
+        got = assign(need, {"mac": 0, "hosted": 0}, stalled=stalled, free_hosted=free)
+        if got != want:
+            bad += 1
+            print(f"FAIL GitHub first {need} free={free} stalled={stalled}: got {got}, want {want}", file=sys.stderr)
+    IOS_ON_GITHUB = keep
     # The Mac off: every job on GitHub, however short the Mac's line.
     got = assign(dict(core=True, tvos=True, ios=True), {"mac": 0, "hosted": 2000}, mac_online=False)
     if got != dict(core="hosted", tvos="hosted", ios="hosted"):
@@ -382,7 +412,7 @@ def self_test():
             or kind_of("iOS app build and smoke tests") != "ios":
         bad += 1
         print("FAIL job names in ci.yml no longer match JOB_NAMES", file=sys.stderr)
-    total = len(cases) + len(online_cases) + len(daily_cases) + len(full_cases) + len(stall_cases) + len(drop_cases) + 6
+    total = len(cases) + len(online_cases) + len(daily_cases) + len(full_cases) + len(stall_cases) + len(drop_cases) + len(first) + 6
     print(f"{total - bad}/{total} cases pass", file=sys.stderr)
     return 1 if bad else 0
 
@@ -444,7 +474,11 @@ def main():
     hosted_full = counts["hosted"] >= HOSTED_CAP
     if hosted_full and online:
         print(f"GitHub's {HOSTED_CAP} runners taken: MangaCore stays on the Mac", file=sys.stderr)
-    where = assign(need, backlog, mac_online=online, stalled=stalled, hosted_full=hosted_full)
+    # GitHub first for a PR's UI jobs while it has free runners (docstring).
+    free = max(HOSTED_CAP - counts["hosted"], 0) if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" else 0
+    where = assign(need, backlog, mac_online=online, stalled=stalled, hosted_full=hosted_full, free_hosted=free)
+    if free:
+        print(f"GitHub first: {free} of its {HOSTED_CAP} runners free", file=sys.stderr)
     print(f"iOS on GitHub {'allowed' if IOS_ON_GITHUB else 'off'}", file=sys.stderr)
     for job in ("core", "tvos", "ios"):
         print(f"{job}_where={where[job]}")
