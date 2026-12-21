@@ -160,10 +160,15 @@ final class TapZonesUITests: XCTestCase {
             let close = element("reader.chrome.close")
             XCTAssertTrue(close.waitForExistence(slow: 5), "No bars at first open")
             XCTAssertTrue(close.isHittable, "The overlay covers the bars")
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = "Tap zones, \(appearance)"
-            shot.lifetime = .keepAlways
-            add(shot)
+            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                XCUIDevice.shared.orientation = orientation
+                sleep(1)
+                let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                shot.name = "Tap zones, \(appearance), \(orientation == .portrait ? "portrait" : "landscape")"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            XCUIDevice.shared.orientation = .portrait
             app.terminate()
         }
     }
