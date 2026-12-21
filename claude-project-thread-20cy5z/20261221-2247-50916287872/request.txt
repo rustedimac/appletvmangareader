@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: TapZonesUITests ReaderTouchUITests
+Commit: c2c70dc4c70567fd9c2d3b8f0db13897def09651
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50916287872
+Tests passed: no (exit 65)
