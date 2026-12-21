@@ -413,7 +413,7 @@ struct StatsSection: View {
             Label("More", panelImage: "ellipsis")
         }
         .labelStyle(.iconOnly)
-        .accessibilityIdentifier("stats.more")
+        .accessibilityIdentifier("stats.menu")
     }
     #endif
 

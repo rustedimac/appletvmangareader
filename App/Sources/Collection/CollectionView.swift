@@ -171,7 +171,8 @@ struct CollectionView: View {
     /// (John, 2026-12-15). The tabs stay above the pages and switch to the
     /// page under the finger as it passes halfway. Each page scrolls on its
     /// own, in the reading column, on its own background. Nothing in a
-    /// section reacts to a sideways drag, so the swipe takes nothing away.
+    /// section but Downloads (whose page doesn't swipe) reacts to a
+    /// sideways drag, so the swipe takes nothing away.
     private var pages: some View {
         VStack(spacing: 0) {
             if !sectionsInBar {
@@ -180,42 +181,52 @@ struct CollectionView: View {
                     .padding(.top, Space.s)
                     .iPadReadingScrollColumn()
             }
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(sections) { s in
-                        page(s)
-                        // The pager runs under the side safe areas, so each
-                        // page gets them back: its margin rule sees them
-                        // and lines up with the title.
-                        .safeAreaPadding(.leading, sideInsets.leading)
-                        .safeAreaPadding(.trailing, sideInsets.trailing)
-                        .containerRelativeFrame(.horizontal)
-                        .id(s)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(sections) { s in
+                            page(s)
+                            // The pager runs under the side safe areas, so each
+                            // page gets them back: its margin rule sees them
+                            // and lines up with the title.
+                            .safeAreaPadding(.leading, sideInsets.leading)
+                            .safeAreaPadding(.trailing, sideInsets.trailing)
+                            .containerRelativeFrame(.horizontal)
+                            .id(s)
+                        }
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
-            }
-            .ignoresSafeArea(.container, edges: .horizontal)
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $page)
-            .scrollIndicators(.hidden)
-            .accessibilityIdentifier("collection.pages")
-            .onScrollPhaseChange { _, phase in
-                pagerPhase = phase
-                // Settled: the page in view wins, also over a tapped tab's
-                // scroll that a swipe cut short.
-                guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
-                let settled = sections[pagerIndex]
-                if page != settled { page = settled }
-                if section != settled { section = settled }
-            }
-            .onScrollGeometryChange(for: Int.self) { geometry in
-                let width = max(geometry.containerSize.width, 1)
-                return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
-            } action: { _, index in
-                pagerIndex = index
-                guard isSwiping, sections.indices.contains(index) else { return }
-                section = sections[index]
+                .ignoresSafeArea(.container, edges: .horizontal)
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $page)
+                // Downloads' rows swipe left to delete, which the pager would
+                // take; the section tabs still leave it.
+                .scrollDisabled(page == .downloads)
+                .scrollIndicators(.hidden)
+                .accessibilityIdentifier("collection.pages")
+                .onScrollPhaseChange { _, phase in
+                    pagerPhase = phase
+                    // Settled: the page in view wins, also over a tapped tab's
+                    // scroll that a swipe cut short.
+                    guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
+                    let settled = sections[pagerIndex]
+                    if page != settled { page = settled }
+                    if section != settled { section = settled }
+                }
+                .onScrollGeometryChange(for: Int.self) { geometry in
+                    let width = max(geometry.containerSize.width, 1)
+                    return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
+                } action: { _, index in
+                    pagerIndex = index
+                    guard isSwiping, sections.indices.contains(index) else { return }
+                    section = sections[index]
+                }
+                // A new width (a rotation, or a launch in landscape) keeps
+                // the old offset, which can settle on the page before.
+                .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, _ in
+                    if !isSwiping { proxy.scrollTo(section) }
+                }
             }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }

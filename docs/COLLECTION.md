@@ -30,7 +30,10 @@ Settings > History and Stats > Clear History & Stats.
   the pages too. On iPhone the tabs stay put above the pages (they used to
   scroll away with the content); each page scrolls on its own, on its own
   background. No row or poster in a section reacts to a sideways drag, so
-  the swipe takes nothing away. Apple TV keeps one page and the tabs.
+  the swipe takes nothing away, except on Downloads: its rows swipe to
+  delete, so that page doesn't swipe and the tabs leave it. A rotation (or
+  a launch in landscape) keeps the open section's page in view. Apple TV
+  keeps one page and the tabs.
 - Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
   Favorites from any section.
 - iPhone and iPad: the bar's one button is Stats (Panel stats glyph),

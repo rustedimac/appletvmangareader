@@ -46,6 +46,8 @@ final class DownloadsScreenUITests: XCTestCase {
         tab("Collection")
         let pill = element("collection.section.downloads")
         XCTAssertTrue(pill.waitForExistence(slow: 10), "No Downloads section in Collection")
+        // The last pill: on an iPhone the row scrolls to show it.
+        if pill.frame.maxX > app.windows.firstMatch.frame.maxX { element("collection.sections").swipeLeft() }
         pill.tap()
         XCTAssertTrue(element("downloads.storage").waitForExistence(slow: 10), "The Downloads section didn't open")
     }

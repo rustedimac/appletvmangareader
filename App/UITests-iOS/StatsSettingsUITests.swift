@@ -77,7 +77,7 @@ final class StatsSettingsUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
         // Share is in the Stats page's ⋯ menu (John, 2026-12-20).
-        show("stats.more").tap()
+        show("stats.menu").tap()
         menuItem("stats.share", "Share").tap()
         XCTAssertTrue(element("stats.shareCard").waitForExistence(slow: 8), "No card after Share:\n\(app.debugDescription)")
         let attachment = XCTAttachment(screenshot: app.screenshot())
@@ -90,7 +90,7 @@ final class StatsSettingsUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
         XCTAssertTrue(element("stats.chart").waitForExistence(slow: 5) || element("stats.range.time").exists)
-        show("stats.more").tap()
+        show("stats.menu").tap()
         XCTAssertTrue(menuItem("stats.hideTitles", "Hide Titles").waitForExistence(slow: 5), "No ⋯ menu")
         XCTAssertFalse(menuItem("stats.share", "Share").exists, "Share shows with its gate locked")
     }
@@ -105,7 +105,7 @@ final class StatsSettingsUITests: XCTestCase {
         let top = show("stats.mostRead.1")
         let title = top.label
         XCTAssertFalse(title.contains("Title hidden"), "Titles hidden before Hide Titles: \(title)")
-        show("stats.more").tap()
+        show("stats.menu").tap()
         menuItem("stats.hideTitles", "Hide Titles").tap()
         let hidden = show("stats.mostRead.1")
         XCTAssertTrue(hidden.label.contains("Title hidden"), "Most Read still names its series: \(hidden.label)")
@@ -113,7 +113,7 @@ final class StatsSettingsUITests: XCTestCase {
         attachment.name = "stats-hide-titles"
         attachment.lifetime = .keepAlways
         add(attachment)
-        show("stats.more").tap()
+        show("stats.menu").tap()
         menuItem("stats.hideTitles", "Show Titles").tap()
         XCTAssertFalse(show("stats.mostRead.1").label.contains("Title hidden"), "Show Titles didn't bring them back")
     }
