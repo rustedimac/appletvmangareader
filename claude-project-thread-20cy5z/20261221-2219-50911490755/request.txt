@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: TapZonesUITests/testEditorDiagramFollowsTheChoices TapZonesUITests/testEditorInSettings TapZonesUITests/testInvertGreysOutWhatChangesNothing
+Commit: a1bd27902d90b8a356e6293115b4dc874f7ca707
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50911490755
+Tests passed: yes
