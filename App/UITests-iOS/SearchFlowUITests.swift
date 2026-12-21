@@ -98,6 +98,34 @@ final class SearchFlowUITests: XCTestCase {
         }
     }
 
+    /// Browse > Year opens a year's series with Sort and Filter; Language
+    /// lists the servers' languages (SRC-04).
+    func testBrowseYearAndLanguage() {
+        launch()
+        let year = element("browse.tile.year")
+        XCTAssertTrue(year.waitForExistence(slow: 10), "no Year tile")
+        year.tap()
+        let tile = element("browse.year.2013")
+        XCTAssertTrue(tile.waitForExistence(slow: 10))
+        XCTAssertTrue(element("browse.year.1990s").exists)
+        keepShot("browse-year")
+        tile.tap()
+        XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(slow: 15), "2013 lists nothing")
+        XCTAssertTrue(element("facet.sort").exists)
+        XCTAssertTrue(element("facet.filter").exists)
+        keepShot("browse-year-2013")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        let language = element("browse.tile.language")
+        XCTAssertTrue(language.waitForExistence(slow: 10))
+        language.tap()
+        let japanese = element("browse.row.Japanese")
+        XCTAssertTrue(japanese.waitForExistence(slow: 15), "no languages:\n\(app.debugDescription)")
+        keepShot("browse-language")
+        japanese.tap()
+        XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(slow: 15))
+    }
+
     /// Nothing matched: the filter can be taken out in one tap (SRC-03).
     func testNoResultsOffersTheSearchWithoutItsFilter() {
         launch()

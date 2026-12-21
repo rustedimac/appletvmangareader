@@ -130,6 +130,8 @@ indirect enum KomgaCondition: Encodable, Equatable {
     case `is`(field: String, value: String)
     /// The series has none of `field` (genre, tag).
     case isNull(field: String)
+    /// The release date is `after` or `before` an ISO 8601 time.
+    case released(String, String)
     case anyOf([KomgaCondition])
     case allOf([KomgaCondition])
 
@@ -161,6 +163,7 @@ indirect enum KomgaCondition: Encodable, Equatable {
         switch self {
         case .is(let field, let value): try c.encode(Operator(value: value), forKey: Key(field))
         case .isNull(let field): try c.encode(["operator": "isNull"], forKey: Key(field))
+        case .released(let op, let time): try c.encode(["operator": op, "dateTime": time], forKey: Key("releaseDate"))
         case .anyOf(let list): try c.encode(list, forKey: Key("anyOf"))
         case .allOf(let list): try c.encode(list, forKey: Key("allOf"))
         }

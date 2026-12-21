@@ -15,14 +15,18 @@ enum SeriesQuery: Hashable, Identifiable {
     /// (a genre or tag picked from Search's suggestions).
     case tag(String)
     /// Every server's series with this publication status, publisher or
-    /// format, a shelf per server (Browse > Status, Publishers, Format).
+    /// format, a shelf per server (Browse > Status, Publishers, Format);
+    /// or first released in these years, or in this language.
     case status(PublicationStatus)
     case publisher(String)
     case format(ContentFormat)
+    case years(ClosedRange<Int>)
+    /// Its name, and the codes the servers use for it.
+    case language(String, codes: Set<String>)
 
     var id: Self { self }
 
-    /// The library filter a Status, Publisher or Format page asks each
+    /// The library filter a Status, Publisher, Format, Year or Language page asks each
     /// server for, the support it needs, and what it's called in "Your
     /// servers can't filter by …". Only servers with that support are
     /// asked: one without would list everything.
@@ -38,15 +42,21 @@ enum SeriesQuery: Hashable, Identifiable {
         case .format(let format):
             filter.formats = [format]
             return (filter, .formats, "format")
+        case .years(let years):
+            filter.years = years
+            return (filter, .years, "year")
+        case .language(_, let codes):
+            filter.languages = codes
+            return (filter, .languages, "language")
         case .genre, .search, .tag:
             return nil
         }
     }
 
-    /// A genre or tag page: it has Sort and Filter (`FacetOptionsBar`).
+    /// A genre, tag, year or language page: it has Sort and Filter (`FacetOptionsBar`).
     var isFacet: Bool {
         switch self {
-        case .genre, .tag: return true
+        case .genre, .tag, .years, .language: return true
         case .search, .status, .publisher, .format: return false
         }
     }
@@ -55,7 +65,7 @@ enum SeriesQuery: Hashable, Identifiable {
     var isShelvedByServer: Bool {
         switch self {
         case .genre: return false
-        case .search, .tag, .status, .publisher, .format: return true
+        case .search, .tag, .status, .publisher, .format, .years, .language: return true
         }
     }
 
@@ -65,6 +75,10 @@ enum SeriesQuery: Hashable, Identifiable {
         case .status(let status): return status.title
         case .publisher(let name): return name
         case .format(let format): return format.browseTitle
+        case .years(let years):
+            if years.count == 1 { return String(years.lowerBound) }
+            return years.lowerBound > 1 ? "\(years.lowerBound)s" : "Before \(years.upperBound + 1)"
+        case .language(let name, _): return name
         #if os(iOS)
         // In quotes, so a title search's bar doesn't read as the series
         // page itself (the series name alone did, 2026-12-04).
@@ -165,7 +179,7 @@ struct SeriesQueryView: View {
     @State private var savedList: String?
     @State private var saveFailed = false
     @State private var narrowCache = GenreRefCache()
-    /// Servers a Status, Publisher or Format page asked (those that can
+    /// Servers a Status, Publisher, Format, Year or Language page asked (those that can
     /// filter by it).
     @State private var filterServerCount: Int?
     #if os(tvOS)
@@ -224,7 +238,7 @@ struct SeriesQueryView: View {
             await run()
         }
         .task(id: model.contentKey) {
-            guard query.isFacet else { return }
+            guard query.isFacet, query.serverFilter == nil else { return }
             let found = await model.browseFacets()
             guard !Task.isCancelled else { return }
             genreChoices = found.filter { $0.kind != .tag }.map(\.name)
@@ -245,7 +259,7 @@ struct SeriesQueryView: View {
                         filter: Binding(get: { pageFilter }, set: { filter = $0 }),
                         defaults: facetDefaults, also: $also, without: $without,
                         genres: genreChoices.filter { $0 != query.title },
-                        saveAsSmartList: { listName = query.title; namesList = true })
+                        saveAsSmartList: query.serverFilter != nil ? nil : { listName = query.title; namesList = true })
     }
 
     @ViewBuilder
@@ -265,7 +279,7 @@ struct SeriesQueryView: View {
                 case .search:
                     BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
                                   systemImage: "magnifyingglass")
-                case .status, .publisher, .format:
+                case .status, .publisher, .format, .years, .language:
                     BrowseMessage(title: "No series",
                                   message: filterServerCount == 0
                                       ? "Your servers can't filter by \(query.serverFilter?.noun ?? "this")."
@@ -353,7 +367,7 @@ struct SeriesQueryView: View {
             return "Results for “\(text)”"
         case .tag(let name):
             return name
-        case .status, .publisher, .format:
+        case .status, .publisher, .format, .years, .language:
             return query.title
         }
     }
@@ -399,14 +413,19 @@ struct SeriesQueryView: View {
             }
             guard !Task.isCancelled else { return }
             results = found.filter { !$0.series.isEmpty || $0.errorMessage != nil }
-        case .status, .publisher, .format:
+        case .status, .publisher, .format, .years, .language:
             guard let asked = query.serverFilter else { return }
-            let filter = asked.filter
+            var wanted = asked.filter
+            if query.isFacet {
+                wanted.statuses = pageFilter.statuses
+                wanted.readProgress = pageFilter.readProgress
+            }
+            let filter = wanted, sort = query.isFacet ? pageSort : .titleAscending
             let clients = model.servers.map { model.client(for: $0) }.filter { $0.libraryFilterSupport.contains(asked.needs) }
             filterServerCount = clients.count
             let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
                 for (index, client) in clients.enumerated() {
-                    group.addTask { (index, await GenreSearch.run(filter: filter, on: client)) }
+                    group.addTask { (index, await GenreSearch.run(filter: filter, on: client, sort: sort)) }
                 }
                 var out: [(Int, ServerSearchResults)] = []
                 for await item in group { out.append(item) }

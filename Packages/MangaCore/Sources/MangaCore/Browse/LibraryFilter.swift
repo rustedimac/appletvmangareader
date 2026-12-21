@@ -117,9 +117,11 @@ public struct LibraryFilterSupport: OptionSet, Hashable, Sendable {
     public static let publishers = LibraryFilterSupport(rawValue: 1 << 3)
     /// Browse > Format (Kavita).
     public static let formats = LibraryFilterSupport(rawValue: 1 << 4)
-
     /// Search's `no:genre` and `no:tag` (Kavita, Komga, Suwayomi).
     public static let missingNames = LibraryFilterSupport(rawValue: 1 << 5)
+    /// Browse > Year and Browse > Language (Kavita, Komga).
+    public static let years = LibraryFilterSupport(rawValue: 1 << 6)
+    public static let languages = LibraryFilterSupport(rawValue: 1 << 7)
 
     public static let all: LibraryFilterSupport = [.status, .readProgress, .genres]
 }
@@ -133,9 +135,13 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
     /// Genre names as the server spells them. Matched without regard to
     /// case or accents.
     public var genres: Set<String>
-    /// Browse pages only (Publishers, Format); never saved.
+    /// Browse pages only (Publishers, Format, Year, Language); never saved.
     public var publishers: Set<String> = []
     public var formats: Set<ContentFormat> = []
+    /// The year a series first came out.
+    public var years: ClosedRange<Int>?
+    /// Language codes as the servers spell them (`ja`, `en-US`).
+    public var languages: Set<String> = []
     /// Search's `no:genre` and `no:tag`: series without any; never saved.
     public var missing: Set<NameKind> = []
 
@@ -172,7 +178,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
 
     public var isEmpty: Bool {
         statuses.isEmpty && readProgress == .any && genres.isEmpty && publishers.isEmpty && formats.isEmpty
-            && missing.isEmpty
+            && missing.isEmpty && years == nil && languages.isEmpty
     }
 
     /// A stable string for this filter, for view identity and `.task(id:)`.
@@ -181,7 +187,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         let genre = genres.map(Self.fold).sorted().joined(separator: ",")
         let publisher = publishers.map(Self.fold).sorted().joined(separator: ",")
         let format = formats.map(\.rawValue).sorted().joined(separator: ",")
-        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format);m:\(missing.map(\.rawValue).sorted().joined(separator: ","))"
+        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format);y:\(years.map { "\($0)" } ?? "");l:\(languages.sorted().joined(separator: ","));m:\(missing.map(\.rawValue).sorted().joined(separator: ","))"
     }
 
     /// How many parts are set, for the "2 filters" label.
@@ -208,6 +214,8 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
                                 genres: support.contains(.genres) ? genres : [])
         out.publishers = support.contains(.publishers) ? publishers : []
         out.formats = support.contains(.formats) ? formats : []
+        out.years = support.contains(.years) ? years : nil
+        out.languages = support.contains(.languages) ? languages : []
         out.missing = support.contains(.missingNames) ? missing : []
         return out
     }

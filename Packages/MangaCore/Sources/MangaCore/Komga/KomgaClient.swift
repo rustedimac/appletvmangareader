@@ -76,7 +76,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     /// Komga filters series on the server (`seriesStatus`, `readStatus`
     /// and `genre` search conditions) and sorts
     /// them there (`sortQuery`).
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .missingNames]) }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .missingNames, .years, .languages]) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -119,6 +119,12 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         // as one chip list (GenreVocabulary), so a tag chip opens its series too.
         parts.append(.any(filter.genres.sorted().flatMap { [.is(field: "genre", value: $0), .is(field: "tag", value: $0)] }))
         parts.append(.any(filter.publishers.sorted().map { .is(field: "publisher", value: $0) }))
+        parts.append(.any(filter.languages.sorted().map { .is(field: "language", value: $0) }))
+        if let years = filter.years {
+            // Both ends are left out; noon UTC is the same day in every zone near it.
+            parts.append(.released("after", "\(String(format: "%04d", years.lowerBound - 1))-12-31T12:00:00Z"))
+            parts.append(.released("before", "\(years.upperBound + 1)-01-01T12:00:00Z"))
+        }
         parts += filter.missing.map(\.rawValue).sorted().map { .isNull(field: $0) }
         return .all(parts)
     }

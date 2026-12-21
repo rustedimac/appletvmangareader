@@ -12,7 +12,7 @@ extension KavitaClient {
     }
 
     /// Kavita filters on the server too (FilterV2 statements, combined with And).
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .formats, .missingNames]) }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .formats, .missingNames, .years, .languages]) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter libraryFilter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -141,6 +141,14 @@ extension KavitaClient {
         let formats = filter.formats.flatMap(\.kavitaValues).sorted()
         if !formats.isEmpty {
             out.append(.init(comparison: C.contains, field: F.formats, value: formats.map(String.init).joined(separator: ",")))
+        }
+        if !filter.languages.isEmpty {
+            out.append(.init(comparison: C.contains, field: F.languages, value: filter.languages.sorted().joined(separator: ",")))
+        }
+        // Contains isn't allowed for the year.
+        if let years = filter.years {
+            out.append(.init(comparison: C.greaterThanEqual, field: F.releaseYear, value: String(years.lowerBound)))
+            out.append(.init(comparison: C.lessThanEqual, field: F.releaseYear, value: String(years.upperBound)))
         }
         return out
     }

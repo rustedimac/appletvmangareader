@@ -310,12 +310,27 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         try await series(in: category, page: page, pageSize: pageSize, sort: sort, filter: .empty)
     }
 
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.missingNames) }
+    public var libraryFilterSupport: LibraryFilterSupport {
+        LibraryFilterSupport.all.union(config.kind == .suwayomi ? .missingNames : [.missingNames, .years, .languages])
+    }
+
+    /// 2010 to 2019, by id.
+    public static func year(for n: Int) -> Int { 2010 + n % 10 }
+
+    /// Every fourth series is Japanese, the rest English.
+    public static func language(for n: Int) -> String { n % 4 == 0 ? "ja" : "en" }
+
+    public func languages() async throws -> [String] {
+        try await wait()
+        return ["en", "ja"]
+    }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         try await wait()
         let inCategory = Array(1...seriesCount).filter { category.id != "short" || $0 % 3 == 0 }
+            .filter { filter.years?.contains(Self.year(for: $0)) ?? true }
+            .filter { filter.languages.isEmpty || filter.languages.contains(Self.language(for: $0)) }
             .filter { n in
                 let read = chapters(n).filter(\.isRead).count
                 let total = Self.chapterCount(for: n)
