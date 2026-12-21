@@ -84,6 +84,24 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertEqual(two.libraries.map(\.name), ["Manga · Shelf", "Comics · Shelf", "Manga · Attic"])
     }
 
+    /// This week so far against last calendar week, biggest change first;
+    /// a change under a minute isn't listed.
+    func testWeekOverWeek() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2 // Monday; `now` is a Friday
+        let up = series("1"), down = series("2"), new = series("3"), flat = series("4")
+        read(up, minutes: 30)
+        read(up, minutes: 10, daysAgo: 7)
+        read(down, minutes: 20, daysAgo: 8)
+        read(new, minutes: 5, daysAgo: 1)
+        read(flat, minutes: 10)
+        read(flat, minutes: 10, daysAgo: 7)
+        let changes = state.weekOverWeek(profile: me, gates: [:], now: now, calendar: calendar)
+        XCTAssertEqual(changes.map(\.series.ref.seriesID), ["1", "2", "3"])
+        XCTAssertEqual(changes.map(\.change), [1200, -1200, 300])
+        XCTAssertEqual(state.weekOverWeek(profile: me, gates: [:], now: now, limit: 1, calendar: calendar).count, 1)
+    }
+
     /// A sitting that scrolled the vertical reader was vertical; books,
     /// and sittings from before metres were kept, are in neither bar.
     func testSplitsPagedAndVertical() {
