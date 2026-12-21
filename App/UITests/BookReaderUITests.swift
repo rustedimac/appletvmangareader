@@ -205,13 +205,6 @@ final class BookReaderUITests: XCTestCase {
         shot("book-style-black-narrow")
     }
 
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     /// Direction for this series: Right to Left turns forward with Left;
     /// Default goes back to Left to Right.
     func testRightToLeftTurnsWithLeft() {

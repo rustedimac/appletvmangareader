@@ -196,7 +196,10 @@ final class BookTypographyUITests: XCTestCase {
             eachOrientation { shot("book-style-defaults-\(appearance)") }
         }
         let theme = element("readerDefaults.bookTheme")
-        for _ in 0..<4 where !theme.isHittable { app.swipeDown(velocity: .slow) }
+        // At least once: a row half under the top bar counts as hittable,
+        // but a tap on it lands on the bar.
+        app.swipeDown(velocity: .slow)
+        for _ in 0..<3 where !theme.isHittable { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(element("readerDefaults.bookDarkTheme").exists)
         theme.tap()
         app.buttons["Gray"].firstMatch.tap()
