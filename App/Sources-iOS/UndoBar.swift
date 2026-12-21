@@ -38,8 +38,7 @@ struct UndoBar: View {
                 .padding(.trailing, Space.s)
                 .padding(.vertical, Space.xxs)
                 .frame(maxWidth: 480)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
+                .glassChrome(in: Capsule())
                 .padding(.horizontal, Space.l)
                 .padding(.bottom, Space.s + clearance)
                 .gesture(DragGesture(minimumDistance: 12).onEnded { value in

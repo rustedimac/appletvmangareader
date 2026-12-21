@@ -9,7 +9,7 @@ enum ContinueCardMetrics {
     static let padding: CGFloat = platformValue(tv: Space.xs, touch: Space.m)
     /// The card's corners (iPhone, iPad). Apple TV's card button draws its
     /// own.
-    static let radius: CGFloat = Radius.panel
+    static let radius: CGFloat = Radius.group
     static var coverRadius: CGFloat { Radius.cover }
     /// Apple TV: a full poster, as wide as the posters beside it.
     static let coverWidth: CGFloat = platformValue(tv: Grid.posterWidth, touch: 76)

@@ -547,12 +547,11 @@ iOS-only code. `tools/check_design_tokens.py` (rule chrome-shape) fails any
 `glassChrome(in:)` that isn't a `Capsule()`, a `Circle()` or a
 `Radius.group` panel.
 
-Known exceptions in main, to be fixed (ids from the 2026-12-06 shape audit):
-
-| Id | Where | Now | Should be |
-| --- | --- | --- | --- |
-| S2 | iPhone tab bar symbols | Filled by the system | Outline, like the iPad menu (`symbolVariants .none`, then the Panel icons) |
-| S6 | `ModalCloseButton`, `ReaderAnnotationsToggle`, `AlphabetJumpBubble`; reader notices (`ReaderBookmarkOverlay`, `ReaderNoticeBanner`, `ReaderControlsHint`) | System materials | `glassChrome`; notices `infoPlate(in: Capsule())` |
+Known exception in main (2026-12-06 shape audit): S2, the iPhone tab bar's
+symbols are filled by the system; they should be outlines like the iPad
+menu's (`symbolVariants .none`, then the Panel icons). Rule chrome-material
+in `tools/check_design_tokens.py` fails a system material in a capsule or
+circle on iPhone and iPad.
 
 ## 6. Sizes
 

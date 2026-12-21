@@ -1044,7 +1044,7 @@ struct ReaderNoticeBanner: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, Space.l)
             .padding(.vertical, Space.s)
-            .background(.regularMaterial, in: Capsule())
+            .infoPlate(in: Capsule())
             .padding(.horizontal, Space.l)
             .padding(.top, belowTopBar ? ReaderBarMetrics.height + Space.xs + Space.s : Space.xs)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

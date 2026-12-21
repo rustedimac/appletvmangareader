@@ -34,8 +34,7 @@ struct SlowServersBanner: View {
                 }
                 .padding(.vertical, Space.s)
                 .padding(.horizontal, Space.l) // margin-ok: inside the capsule
-                .background(.regularMaterial, in: Capsule())
-                .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+                .glassChrome(in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)

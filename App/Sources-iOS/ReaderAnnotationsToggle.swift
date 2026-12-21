@@ -32,11 +32,8 @@ struct ReaderAnnotationsToggle: View {
                 .foregroundStyle(.white)
                 .frame(width: Self.diameter, height: Self.diameter)
                 // Dark glass: readable over white paper and over black pages.
-                .background(.ultraThinMaterial, in: Circle())
-                .background(Color.black.opacity(0.25), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.2), lineWidth: 0.5))
+                .glassChrome(in: Circle())
                 .environment(\.colorScheme, .dark)
-                .opacity(0.85)
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
