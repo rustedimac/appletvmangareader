@@ -402,9 +402,9 @@ final class BookWebSection: NSObject, BookPages {
     window.atoVertical = vertical;
     // Publisher Styles off: the book's rules keep only what carries
     // meaning (emphasis, vertical text, furigana, what's hidden, picture
-    // sizes); on again, each rule gets back what it had.
+    // sizes); on again, each rule and sheet gets back what it had.
     if (publisher && window.atoStripped) {
-        for (const [rule, text] of window.atoStripped) rule.cssText = text;
+        for (const [target, key, was] of window.atoStripped) target[key] = was;
         window.atoStripped = null;
     } else if (!publisher && !window.atoStripped) {
         const stripped = window.atoStripped = [];
@@ -412,12 +412,16 @@ final class BookWebSection: NSObject, BookPages {
         const strip = (rule) => {
             const dropped = [...rule].filter(name => !kept.test(name));
             if (!dropped.length) return;
-            stripped.push([rule, rule.cssText]);
+            stripped.push([rule, 'cssText', rule.cssText]);
             for (const name of dropped) rule.removeProperty(name);
         };
         const walk = (sheet) => {
             let rules;
-            try { rules = sheet.cssRules; } catch (e) { sheet.disabled = true; return; }
+            try { rules = sheet.cssRules; } catch (e) {
+                stripped.push([sheet, 'disabled', sheet.disabled]);
+                sheet.disabled = true;
+                return;
+            }
             for (const rule of rules || []) {
                 if (rule.type === CSSRule.FONT_FACE_RULE) continue;
                 if (rule.styleSheet) walk(rule.styleSheet);
