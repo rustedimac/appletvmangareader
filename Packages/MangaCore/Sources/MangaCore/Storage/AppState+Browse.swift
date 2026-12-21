@@ -21,20 +21,39 @@ public extension AppState {
     /// The settings a series opens with when it has none of its own: the
     /// profile default, with its library's reading style applied.
     ///
-    /// PDF, EPUB and text books read left to right unless their library has
-    /// a reading style (John, 2026-12-03): the profile default is set for
-    /// manga, which mostly reads right to left. A series' own settings
-    /// still win (`readerSettings(for:profile:)`).
+    /// PDFs start from their own default once the profile has one
+    /// (`pdfReaderSettings(profile:)`). Until then they, like EPUB and text
+    /// books, read left to right unless their library has a reading style
+    /// (John, 2026-12-03): the profile default is set for manga, which
+    /// mostly reads right to left. A series' own settings still win
+    /// (`readerSettings(for:profile:)`).
     func defaultReaderSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
-        var base = (profileData[profile.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
+        let data = profileData[profile.uuidString]
+        let pdf = series.format == .pdf ? data?.pdfReaderSettings : nil
+        var base = (pdf ?? data?.defaultReaderSettings ?? .default).normalizedPairing
         guard let style = browse(profile: profile).readingStyle(for: series) else {
             if let serverStyle = ServerReadingStyle.style(for: series) {
-                return ServerReadingStyle.apply(serverStyle, to: base)
+                return ServerReadingStyle.apply(serverStyle, to: base,
+                                                factoryDirection: pdf == nil ? .rightToLeft : .leftToRight)
             }
-            if series.format?.readsLeftToRightByDefault == true { base.direction = .leftToRight }
+            if pdf == nil, series.format?.readsLeftToRightByDefault == true { base.direction = .leftToRight }
             return base
         }
         return style.apply(to: base)
+    }
+
+    /// The default for PDFs: the profile's own PDF settings, or until it
+    /// changes one, its Default Reader Settings read left to right.
+    func pdfReaderSettings(profile: UUID) -> ReaderSettings {
+        let data = profileData[profile.uuidString]
+        return (data?.pdfReaderSettings
+            ?? (data?.defaultReaderSettings ?? .default).with(\.direction, .leftToRight)).normalizedPairing
+    }
+
+    /// From here on PDFs keep their own settings, whatever happens to the
+    /// profile default.
+    mutating func setPDFReaderSettings(_ settings: ReaderSettings, profile: UUID) {
+        mutateData(profile) { $0.pdfReaderSettings = settings.normalizedPairing }
     }
 
     /// The series' own settings on top of its library default: settings

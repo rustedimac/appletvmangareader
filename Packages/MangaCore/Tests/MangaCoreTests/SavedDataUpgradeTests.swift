@@ -316,6 +316,9 @@ enum SavedFormats {
         // First-line Indent, Hyphenation, Dark Theme) and a series' own
         // (`seriesStyles`). Built on the list-favorite-offer fixture.
         "appstate-v1-2026-12-21-book-style",
+        // Adds the PDF default (`pdfReaderSettings`), changed from the
+        // profile default it started as. Built on the book-style fixture.
+        "appstate-v1-2026-12-21-pdf-defaults",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -875,6 +878,24 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertFalse(old.boldText)
         XCTAssertEqual(old.margins, .normal)
         XCTAssertEqual(old.firstLineIndent, .automatic)
+    }
+
+    /// The PDF default comes back after a restart; a profile saved before it
+    /// (or that never changed it) opens PDFs as it did.
+    func testPDFDefaultsSurviveARestart() throws {
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        var pdf = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "atlas"), title: "Atlas", coverURL: nil)
+        pdf.format = .pdf
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-pdf-defaults"))
+        let new = state.readerSettings(for: pdf, profile: me)
+        XCTAssertEqual(new.background, .white)
+        XCTAssertEqual(new.fit, .width)
+        XCTAssertEqual(new.direction, .leftToRight)
+        XCTAssertEqual(state.profileData[me.uuidString]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
+        XCTAssertNil(before.profileData[me.uuidString]?.pdfReaderSettings)
+        XCTAssertEqual(before.readerSettings(for: pdf, profile: me),
+                       before.profileData[me.uuidString]?.defaultReaderSettings.with(\.direction, .leftToRight))
     }
 
     /// Favorites in Random order keep their shuffle after a restart.

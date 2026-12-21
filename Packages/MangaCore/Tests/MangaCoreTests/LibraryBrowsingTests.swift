@@ -555,6 +555,31 @@ final class BrowsePreferencesTests: XCTestCase {
                        "Reset to Default goes back to left to right")
     }
 
+    func testPDFDefaultsGoTheirOwnWayOnceChanged() {
+        var state = AppState.initial()
+        let p = state.activeProfile!.id
+        var pdf = series("4", "Atlas", library: "docs")
+        pdf.format = .pdf
+        let manga = series("6", "Ember", library: "docs")
+
+        state.setDefaultReaderSettings(ReaderSettings(background: .gray), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).background, .gray, "follows until changed")
+
+        state.setPDFReaderSettings(state.pdfReaderSettings(profile: p).with(\.background, .white), profile: p)
+        state.setDefaultReaderSettings(ReaderSettings(mode: .webtoon, background: .black), profile: p)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).background, .black)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).background, .white)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).mode, .paged)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .leftToRight)
+
+        var tankobon = pdf
+        tankobon.serverReadingStyle = .rightToLeft
+        XCTAssertEqual(state.readerSettings(for: tankobon, profile: p).direction, .rightToLeft,
+                       "the server's direction still counts while the PDF default has the app's own")
+        state.setPDFReaderSettings(state.pdfReaderSettings(profile: p).with(\.direction, .rightToLeft), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .rightToLeft)
+    }
+
     func testDismissedContinueReadingReturnsWhenReadAgain() {
         var state = AppState.initial()
         let p = state.activeProfile!.id
