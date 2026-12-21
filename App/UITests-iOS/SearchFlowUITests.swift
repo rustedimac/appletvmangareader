@@ -98,6 +98,21 @@ final class SearchFlowUITests: XCTestCase {
         }
     }
 
+    /// Holding Surprise Me offers genres; one opens a series of it (SRC-05).
+    func testHoldSurpriseMePicksAGenre() {
+        launch()
+        let surprise = element("discover.surprise")
+        XCTAssertTrue(element("discover.chip.Mystery").waitForExistence(slow: 20), "no genres loaded")
+        for _ in 0..<4 where !surprise.isHittable { app.swipeUp() }
+        surprise.press(forDuration: 1.2)
+        let mystery = app.buttons["Mystery"].firstMatch
+        let item = element("discover.surprise.Mystery")
+        XCTAssertTrue(item.waitForExistence(slow: 5) || mystery.isHittable, "no genres in the menu:\n\(app.debugDescription)")
+        keepShot("surprise-genres")
+        (item.exists ? item : mystery).tap()
+        XCTAssertTrue(element("series.title").waitForExistence(slow: 20), "no series opened")
+    }
+
     /// Browse > Year opens a year's series with Sort and Filter; Language
     /// lists the servers' languages (SRC-04).
     func testBrowseYearAndLanguage() {
