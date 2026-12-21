@@ -1,0 +1,143 @@
+XCTAssertTrue failed - No Tap Zones page:
+Optional(Attributes: Application, 0x10fae1040, pid: 13199, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10fae1040, pid: 13199, label: 'Ato Reader'
+    Window (Main), 0x10fae1180, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x10fae12c0, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x10fae1400, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x10fae1540, {{0.0, 0.0}, {756.0, 1158.0}}
+          Other, 0x10fae1680, {{0.0, 0.0}, {756.0, 1158.0}}
+            Other, 0x10fae17c0, {{0.0, 0.0}, {756.0, 1158.0}}
+              Other, 0x10fae1900, {{-1000.0, -968.0}, {2756.0, 3106.0}}
+              Other, 0x10fae1a40, {{0.0, 0.0}, {756.0, 1155.0}}, identifier: 'reader.paged', Disabled
+                Other, 0x10fae1b80, {{0.0, 0.0}, {756.0, 1158.0}}, Disabled
+                Other, 0x10fae1cc0, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'reader.slot.current', Disabled
+                Other, 0x10fae1e00, {{0.0, 0.0}, {756.0, 1158.0}}, Disabled
+                Other, 0x10fae1f40, {{0.0, 12.0}, {756.0, 1134.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled
+                Image, 0x10fae2080, {{0.0, 12.0}, {756.0, 1134.0}}, Disabled
+                Other, 0x10fae21c0, {{252.0, 386.0}, {252.0, 386.0}}, Disabled
+              Other, 0x10fae2300, {{0.0, 32.0}, {756.0, 1106.0}}
+              Other, 0x10fae2440, {{0.0, 32.0}, {756.0, 1106.0}}
+              Other, 0x10fae2580, {{0.0, 32.0}, {756.0, 1106.0}}
+              Other, 0x10fae26c0, {{40.0, 36.0}, {676.0, 48.0}}, identifier: 'reader.chrome'
+                Button, 0x10fae2800, {{42.0, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                Button, 0x10fae2940, {{638.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                Button, 0x10fae2a80, {{674.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+                Other, 0x10fae2bc0, {{114.0, 51.0}, {492.0, 18.0}}, identifier: 'reader.chrome.title'
+                  Button, 0x10fae2d00, {{114.0, 38.0}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                  StaticText, 0x10fae2e40, {{114.0, 51.0}, {88.0, 18.0}}, label: 'Demo Series'
+                  StaticText, 0x10fae2f80, {{210.0, 55.0}, {47.5, 13.5}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+              Other, 0x10fae30c0, {{377.5, 584.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+              Other, 0x10fae3200, {{378.0, 585.0}, {0.0, 0.0}}
+              Other, 0x10fae3340, {{378.0, 585.0}, {0.0, 0.0}}
+              Other, 0x10fae3480, {{378.0, 585.0}, {0.0, 0.0}}
+              Other, 0x10fae35c0, {{378.0, 585.0}, {0.0, 0.0}}
+              Other, 0x10fae3700, {{378.0, 585.0}, {0.0, 0.0}}
+              Button, 0x10fae3840, {{46.0, 1091.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+              Button, 0x10fae3980, {{82.0, 1091.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+              Button, 0x10fae3ac0, {{674.0, 1091.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+              Slider, 0x10fae3c00, {{118.0, 1091.0}, {528.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+              StaticText, 0x10fae3d40, {{650.0, 1105.0}, {24.0, 16.0}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+      Other, 0x10fae3e80, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x106e4ebc0, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+        Popover, 0x10fb00000, {{326.0, 438.0}, {420.0, 653.0}}
+          Other, 0x10fb00140, {{326.0, 438.0}, {420.0, 653.0}}
+            Other, 0x10fb00280, {{326.0, 438.0}, {420.0, 653.0}}
+              Other, 0x10fb003c0, {{326.0, 438.0}, {420.0, 653.0}}
+                Other, 0x10fb00500, {{326.0, 438.0}, {420.0, 640.0}}
+                  Other, 0x10fb00640, {{326.0, 438.0}, {420.0, 640.0}}
+                    Other, 0x10fb00780, {{326.0, 438.0}, {0.0, 0.0}}
+                      Other, 0x10fb008c0, {{326.0, 438.0}, {420.0, 640.0}}
+                        Other, 0x10fb00a00, {{326.0, 438.0}, {420.0, 640.0}}
+                          Other, 0x10fb00b40, {{326.0, 438.0}, {420.0, 640.0}}
+                            Other, 0x10fb00c80, {{326.0, 438.0}, {420.0, 640.0}}
+                              Other, 0x10fb00dc0, {{326.0, 438.0}, {420.0, 640.0}}
+                                Other, 0x10fb00f00, {{326.0, 438.0}, {420.0, 640.0}}
+                                  Other, 0x10fb01040, {{326.0, 446.0}, {420.0, 632.0}}, identifier: 'reader.options.panel', label: 'Reader Options'
+                                  Other, 0x10fb01180, {{326.0, 446.0}, {420.0, 632.0}}
+                                    NavigationBar, 0x10fb012c0, {{326.0, 456.0}, {420.0, 54.0}}, identifier: 'Tap Zones'
+                                      Button, 0x10fb01400, {{336.0, 456.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Options'
+                                      StaticText, 0x10fb01540, {{494.5, 467.5}, {82.5, 21.0}}, label: 'Tap Zones'
+                                    Other, 0x10fb01680, {{326.0, 446.0}, {420.0, 632.0}}
+                                      Other, 0x10fb017c0, {{326.0, 446.0}, {420.0, 632.0}}
+                                        Other, 0x10fb01900, {{326.0, 446.0}, {420.0, 632.0}}
+                                          Other, 0x10fb01a40, {{326.0, 446.0}, {420.0, 632.0}}
+                                            Other, 0x10fb01b80, {{476.0, 518.0}, {120.0, 184.0}}, identifier: 'tapZones.page'
+                                              Other, 0x10fb01cc0, {{476.0, 518.0}, {120.0, 61.5}}, identifier: 'tapZones.diagram.area.0', label: 'Previous'
+                                                StaticText, 0x10fb01e00, {{509.8, 540.6}, {52.5, 16.0}}, label: 'Previous'
+                                              Other, 0x10fb01f40, {{476.0, 579.5}, {40.0, 61.0}}, identifier: 'tapZones.diagram.area.1', label: 'Next'
+                                                StaticText, 0x10fb02080, {{481.8, 601.9}, {28.5, 16.0}}, label: 'Next'
+                                              Other, 0x10fb021c0, {{516.0, 579.5}, {40.0, 61.0}}, identifier: 'tapZones.diagram.area.2', label: 'Menu'
+                                                StaticText, 0x10fb02300, {{519.0, 601.9}, {34.0, 16.0}}, label: 'Menu'
+                                              Other, 0x10fb02440, {{556.0, 579.5}, {40.0, 61.0}}, identifier: 'tapZones.diagram.area.3', label: 'Previous'
+                                                StaticText, 0x10fb02580, {{558.2, 604.6}, {35.5, 10.5}}, label: 'Previous'
+                                              Other, 0x10fb026c0, {{476.0, 640.5}, {120.0, 61.5}}, identifier: 'tapZones.diagram.area.4', label: 'Next'
+                                                StaticText, 0x10fb02800, {{521.8, 663.1}, {28.5, 16.0}}, label: 'Next'
+                                            Button, 0x10fb02940, {{348.0, 720.0}, {125.5, 32.0}}, identifier: 'tapZones.page', label: 'Left to Right'
+                                            Button, 0x10fb02a80, {{473.5, 720.0}, {125.0, 32.0}}, identifier: 'tapZones.page', label: 'Right to Left', Selected
+                                            Button, 0x10fb02bc0, {{598.5, 720.0}, {125.5, 32.0}}, identifier: 'tapZones.page', label: 'Vertical'
+                                            StaticText, 0x10fb02d00, {{419.5, 769.8}, {233.0, 16.0}}, identifier: 'tapZones.page', label: 'Right-to-left: zones mirror. Preview only.'
+                                            ScrollView, 0x10fb02e40, {{326.0, 794.5}, {420.0, 283.5}}, identifier: 'tapZones.page'
+                                              Other, 0x10fb02f80, {{326.0, 794.5}, {420.0, 381.5}}
+                                                StaticText, 0x10fb030c0, {{346.0, 810.5}, {51.0, 16.0}}, label: 'Layout'
+                                                ScrollView, 0x10fb03200, {{326.0, 834.5}, {420.0, 120.0}}
+                                                  Other, 0x10fb03340, {{346.0, 834.5}, {412.0, 120.0}}
+                                                    Button, 0x10fb03480, {{346.0, 836.5}, {76.0, 116.0}}, identifier: 'tapZones.layout.edge', label: 'Edge'
+                                                      Other, 0x10fb035c0, {{366.0, 844.5}, {36.0, 64.0}}
+                                                        Other, 0x10fb03700, {{366.0, 844.5}, {12.0, 64.0}}, label: 'Next'
+                                                        Other, 0x10fb03840, {{378.0, 844.5}, {12.0, 42.5}}, label: 'Menu'
+                                                        Other, 0x10fb03980, {{390.0, 844.5}, {12.0, 64.0}}, label: 'Next'
+                                                        Other, 0x10fb03ac0, {{378.0, 887.0}, {12.0, 21.5}}, label: 'Previous'
+                                                      StaticText, 0x10fb03c00, {{370.2, 912.5}, {27.5, 14.5}}, label: 'Edge'
+                                                    Button, 0x10fb03d40, {{430.0, 836.5}, {76.0, 116.0}}, identifier: 'tapZones.layout.kindle', label: 'Kindle'
+                                                      Other, 0x10fb03e80, {{450.0, 844.5}, {36.0, 64.0}}
+                                                        Other, 0x10fb04000, {{450.0, 844.5}, {36.0, 21.5}}, label: 'Menu'
+                                                        Other, 0x10fb04140, {{450.0, 866.0}, {24.0, 42.5}}, label: 'Next'
+                                                        Other, 0x10fb04280, {{474.0, 866.0}, {12.0, 42.5}}, label: 'Previous'
+                                                      StaticText, 0x10fb043c0, {{451.2, 912.5}, {33.5, 14.5}}, label: 'Kindle'
+                                                    Button, 0x10fb04500, {{514.0, 836.5}, {76.0, 116.0}}, identifier: 'tapZones.layout.lShape', label: 'L-Shape', Selected
+                                                      Other, 0x10fb04640, {{534.0, 844.5}, {36.0, 64.0}}
+                                                        Other, 0x10fb04780, {{534.0, 844.5}, {36.0, 21.5}}, label: 'Previous'
+                                                        Other, 0x10fb048c0, {{534.0, 866.0}, {12.0, 21.0}}, label: 'Next'
+                                                        Other, 0x10fb04a00, {{546.0, 866.0}, {12.0, 21.0}}, label: 'Menu'
+                                                        Other, 0x10fb04b40, {{558.0, 866.0}, {12.0, 21.0}}, label: 'Previous'
+                                                        Other, 0x10fb04c80, {{534.0, 887.0}, {36.0, 21.5}}, label: 'Next'
+                                                      StaticText, 0x10fb04dc0, {{529.5, 912.5}, {45.0, 14.5}}, label: 'L-Shape'
+                                                    Button, 0x10fb04f00, {{598.0, 836.5}, {76.0, 116.0}}, identifier: 'tapZones.layout.rightAndLeft', label: 'Right and Left'
+                                                      Other, 0x10fb05040, {{618.0, 844.5}, {36.0, 64.0}}
+                                                        Other, 0x10fb05180, {{618.0, 844.5}, {12.0, 64.0}}, label: 'Next'
+                                                        Other, 0x10fb052c0, {{630.0, 844.5}, {12.0, 64.0}}, label: 'Menu'
+                                                        Other, 0x10fb05400, {{642.0, 844.5}, {12.0, 64.0}}, label: 'Previous'
+                                                      StaticText, 0x10fb05540, {{598.2, 912.5}, {75.5, 14.5}}, label: 'Right and Left'
+                                                    Button, 0x10fb05680, {{682.0, 836.5}, {76.0, 116.0}}, identifier: 'tapZones.layout.disabled', label: 'Disabled'
+                                                      Other, 0x10fb057c0, {{702.0, 844.5}, {36.0, 64.0}}
+                                                        Other, 0x10fb05900, {{702.0, 844.5}, {36.0, 64.0}}, label: 'Menu'
+                                                      StaticText, 0x10fb05a40, {{696.5, 912.5}, {47.0, 14.5}}, label: 'Disabled'
+                                                StaticText, 0x10fb05b80, {{346.0, 974.5}, {46.0, 16.0}}, label: 'Invert'
+                                                Button, 0x10fb05cc0, {{348.0, 1004.5}, {94.0, 32.0}}, identifier: 'tapZones.invert.none', label: 'None', Selected
+                                                Button, 0x10fb05e00, {{442.0, 1004.5}, {94.0, 32.0}}, identifier: 'tapZones.invert.horizontal', label: 'Horizontal'
+                                                Button, 0x10fb05f40, {{536.0, 1004.5}, {94.0, 32.0}}, identifier: 'tapZones.invert.vertical', label: 'Vertical'
+                                                Button, 0x10fb06080, {{630.0, 1004.5}, {94.0, 32.0}}, identifier: 'tapZones.invert.both', label: 'Both'
+                                                StaticText, 0x10fb061c0, {{346.0, 1050.5}, {310.5, 31.5}}, label: 'Swaps Previous and Next. Greyed out where it would change nothing.'
+                                                StaticText, 0x10fb06300, {{358.0, 1125.0}, {201.5, 16.0}}, identifier: 'tapZones.series', label: 'This series uses its own tap zones.'
+                                                Button, 0x10fb06440, {{620.0, 1118.0}, {94.0, 30.0}}, identifier: 'tapZones.useDefault', label: 'Use Default'
+                                                Other, 0x10fb06580, {{0.0, 0.0}, {0.0, 0.0}}
+                                              Other, 0x10fb066c0, {{713.0, 794.5}, {30.0, 249.5}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                                Other, 0x10fb06800, {{740.0, 1100.0}, {3.0, 7.0}}
+                                              Other, 0x10fb06940, {{713.0, 794.5}, {30.0, 249.5}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                                Other, 0x10fb06a80, {{740.0, 1100.0}, {3.0, 7.0}}
+                                            Other, 0x10fb06bc0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'tapZones.page'
+                                    Toolbar, 0x10fb06d00, {{326.0, 446.0}, {420.0, 632.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                                      Other, 0x10fb06e40, {{326.0, 446.0}, {420.0, 632.0}}
+                                  Button, 0x10fb06f80, {{536.0, 758.0}, {0.0, 0.0}}, label: 'Close'
+    Window, 0x10fb070c0, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x10fb07200, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x10fb07340, {{0.0, 0.0}, {756.0, 1158.0}}
+Path to element:
+ →Application, 0x10fae1040, pid: 13199, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10fb07480, pid: 13199, label: 'Ato Reader'
+  }
+)

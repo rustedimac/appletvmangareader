@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: TapZonesUITests/testEditorDiagramFollowsTheChoices TapZonesUITests/testEditorInSettings TapZonesUITests/testInvertGreysOutWhatChangesNothing TapZonesUITests/testOverlayShowsAtFirstOpenAndOnChange ReaderTouchUITests/testOptionsOpenWithTapZones
+Commit: bfe91d3514c493fef49c6577b90d9bf5e2087e97
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50882518828
+Tests passed: no (exit 65)

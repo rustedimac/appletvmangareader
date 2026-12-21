@@ -1,0 +1,99 @@
+Application, 0x10fae0500, pid: 14964, label: 'Ato Reader' <App element pid: 14964>
+  Window (Main), 0x10fae0dc0, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4368973824.3>
+    Other, 0x10fae0c80, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4435185152.5>
+    Other, 0x10fae0b40, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4435859712.6>
+      Other, 0x10fae0a00, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4435860352.8>
+        Other, 0x10fae0640, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4369730048.10>
+          Other, 0x1064e8500, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 5499310464.11>
+            Other, 0x1064e8780, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4433604096.12>
+              Other, 0x1064e8280, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4435860992.16>
+                Other, 0x1064e8000, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4435065856.64>
+                  Other, 0x1064e83c0, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4369740288.65>
+                    Other, 0x1064e8140, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 5499316224.66>
+                      Other, 0x1064e8640, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 5499306784.67>
+                        Other, 0x1065a7480, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4434873856.68>
+                          NavigationBar, 0x1065a75c0, {{0.0, 32.0}, {756.0, 54.0}}, identifier: 'Tap Zones' <AX element pid: 14964, elementOrHash.elementID: 4679413760.69>
+                            Button, 0x1065a70c0, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Default Reader Settings' <AX element pid: 14964, elementOrHash.elementID: 5570229888.291>
+                            StaticText, 0x1065a7340, {{337.0, 43.5}, {82.0, 21.0}}, label: 'Tap Zones' <AX element pid: 14964, elementOrHash.elementID: 4434139648.663>
+                          Other, 0x1065a7840, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 5498996928.70>
+                            Other, 0x1065a6e40, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4434882048.73>
+                              Other, 0x105c4dcc0, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4683589632.664>
+                                Other, 0x105c4ed00, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 5567363936.665>
+                                  ScrollView, 0x105c4f340, {{354.5, 102.0}, {401.5, 1056.0}}, identifier: 'tapZones.page' <AX element pid: 14964, elementOrHash.elementID: 4682897408.666>
+                                    Other, 0x105c4f480, {{354.5, 102.0}, {381.5, 303.5}} <AX element pid: 14964, elementOrHash.elementID: 5564593920.673>
+                                      StaticText, 0x106e4cb40, {{354.5, 118.0}, {51.0, 16.0}}, label: 'Layout' <AX element pid: 14964, elementOrHash.elementID: 5563083072.677>
+                                      ScrollView, 0x10fb07480, {{354.5, 142.0}, {401.5, 120.0}} <AX element pid: 14964, elementOrHash.elementID: 4682894336.678>
+                                        Other, 0x10fb075c0, {{354.5, 142.0}, {412.0, 120.0}} <AX element pid: 14964, elementOrHash.elementID: 5566068480.688>
+                                          Button, 0x10fb07840, {{354.5, 144.0}, {76.0, 116.0}}, identifier: 'tapZones.layout.edge', label: 'Edge' <AX element pid: 14964, elementOrHash.elementID: 5563078272.689>
+                                            Other, 0x10fb07980, {{374.5, 152.0}, {36.0, 64.0}} <AX element pid: 14964, elementOrHash.elementID: 5563079712.694>
+                                              Other, 0x10fb07ac0, {{374.5, 152.0}, {12.0, 64.0}}, label: 'Next' <AX element pid: 14964, elementOrHash.elementID: 5563081152.704>
+                                              Other, 0x10fb07c00, {{386.5, 152.0}, {12.0, 42.5}}, label: 'Menu' <AX element pid: 14964, elementOrHash.elementID: 5563084352.705>
+                                              Other, 0x10fb07e80, {{398.5, 152.0}, {12.0, 64.0}}, label: 'Next' <AX element pid: 14964, elementOrHash.elementID: 5563084032.706>
+                                              Other, 0x10fb07d40, {{386.5, 194.5}, {12.0, 21.5}}, label: 'Previous' <AX element pid: 14964, elementOrHash.elementID: 5563080192.707>
+                                            StaticText, 0x10fb07700, {{378.8, 220.0}, {27.5, 14.5}}, label: 'Edge' <AX element pid: 14964, elementOrHash.elementID: 5563088512.695>
+                                          Button, 0x1064d8000, {{438.5, 144.0}, {76.0, 116.0}}, identifier: 'tapZones.layout.kindle', label: 'Kindle' <AX element pid: 14964, elementOrHash.elementID: 5563075232.690>
+                                            Other, 0x1064d8140, {{458.5, 152.0}, {36.0, 64.0}} <AX element pid: 14964, elementOrHash.elementID: 5563081632.696>
+                                              Other, 0x1064d8280, {{458.5, 152.0}, {36.0, 21.5}}, label: 'Menu' <AX element pid: 14964, elementOrHash.elementID: 5563088672.708>
+                                              Other, 0x1064d83c0, {{458.5, 173.5}, {24.0, 42.5}}, label: 'Next' <AX element pid: 14964, elementOrHash.elementID: 5563079872.709>
+                                              Other, 0x1064d8500, {{482.5, 173.5}, {12.0, 42.5}}, label: 'Previous' <AX element pid: 14964, elementOrHash.elementID: 5563081792.710>
+                                            StaticText, 0x1064d8640, {{459.8, 220.0}, {33.5, 14.5}}, label: 'Kindle' <AX element pid: 14964, elementOrHash.elementID: 5563081952.697>
+                                          Button, 0x1064d8780, {{522.5, 144.0}, {76.0, 116.0}}, identifier: 'tapZones.layout.lShape', label: 'L-Shape' <AX element pid: 14964, elementOrHash.elementID: 5563087392.691>
+                                            Other, 0x1064d88c0, {{542.5, 152.0}, {36.0, 64.0}} <AX element pid: 14964, elementOrHash.elementID: 5563082272.698>
+                                              Other, 0x1064d8a00, {{542.5, 152.0}, {36.0, 21.5}}, label: 'Previous' <AX element pid: 14964, elementOrHash.elementID: 5563083872.711>
+                                              Other, 0x1064d8b40, {{542.5, 173.5}, {12.0, 21.0}}, label: 'Next' <AX element pid: 14964, elementOrHash.elementID: 5563083712.712>
+                                              Other, 0x1064d8c80, {{554.5, 173.5}, {12.0, 21.0}}, label: 'Menu' <AX element pid: 14964, elementOrHash.elementID: 5563084992.713>
+                                              Other, 0x1064d8dc0, {{566.5, 173.5}, {12.0, 21.0}}, label: 'Previous' <AX element pid: 14964, elementOrHash.elementID: 5563085152.714>
+                                              Other, 0x1064d8f00, {{542.5, 194.5}, {36.0, 21.5}}, label: 'Next' <AX element pid: 14964, elementOrHash.elementID: 5563085312.715>
+                                            StaticText, 0x1064d9040, {{538.0, 220.0}, {45.0, 14.5}}, label: 'L-Shape' <AX element pid: 14964, elementOrHash.elementID: 5563087552.699>
+                                          Button, 0x1064d9180, {{606.5, 144.0}, {76.0, 116.0}}, identifier: 'tapZones.layout.rightAndLeft', label: 'Right and Left', Selected <AX element pid: 14964, elementOrHash.elementID: 5563073472.692>
+                                            Other, 0x1064d92c0, {{626.5, 152.0}, {36.0, 64.0}} <AX element pid: 14964, elementOrHash.elementID: 5563074432.700>
+                                              Other, 0x1064d9400, {{626.5, 152.0}, {12.0, 64.0}}, label: 'Next' <AX element pid: 14964, elementOrHash.elementID: 5563087712.716>
+                                              Other, 0x1064d9540, {{638.5, 152.0}, {12.0, 64.0}}, label: 'Menu' <AX element pid: 14964, elementOrHash.elementID: 5563074112.717>
+                                              Other, 0x1064d9680, {{650.5, 152.0}, {12.0, 64.0}}, label: 'Previous' <AX element pid: 14964, elementOrHash.elementID: 5563074272.718>
+                                            StaticText, 0x1064d97c0, {{606.8, 220.0}, {75.5, 14.5}}, label: 'Right and Left' <AX element pid: 14964, elementOrHash.elementID: 5563073632.701>
+                                          Button, 0x1064d9900, {{690.5, 144.0}, {76.0, 116.0}}, identifier: 'tapZones.layout.disabled', label: 'Disabled' <AX element pid: 14964, elementOrHash.elementID: 5563072992.693>
+                                            Other, 0x1064d9a40, {{710.5, 152.0}, {36.0, 64.0}} <AX element pid: 14964, elementOrHash.elementID: 5563072832.702>
+                                              Other, 0x1064d9b80, {{710.5, 152.0}, {36.0, 64.0}}, label: 'Menu' <AX element pid: 14964, elementOrHash.elementID: 5563073792.719>
+                                            StaticText, 0x1064d9cc0, {{705.0, 220.0}, {47.0, 14.5}}, label: 'Disabled' <AX element pid: 14964, elementOrHash.elementID: 5563073152.703>
+                                      StaticText, 0x1064d9e00, {{354.5, 282.0}, {46.0, 16.0}}, label: 'Invert' <AX element pid: 14964, elementOrHash.elementID: 5563086592.679>
+                                      Button, 0x1064d9f40, {{356.5, 312.0}, {94.5, 32.0}}, identifier: 'tapZones.invert.none', label: 'None', Selected <AX element pid: 14964, elementOrHash.elementID: 5563086912.680>
+                                      Button, 0x1064da080, {{451.0, 312.0}, {94.5, 32.0}}, identifier: 'tapZones.invert.horizontal', label: 'Horizontal' <AX element pid: 14964, elementOrHash.elementID: 5563080512.681>
+                                      Button, 0x1064da1c0, {{545.5, 312.0}, {94.0, 32.0}}, identifier: 'tapZones.invert.vertical', label: 'Vertical', Disabled <AX element pid: 14964, elementOrHash.elementID: 5563087232.682>
+                                      Button, 0x1064da300, {{639.5, 312.0}, {94.5, 32.0}}, identifier: 'tapZones.invert.both', label: 'Both', Disabled <AX element pid: 14964, elementOrHash.elementID: 5563076512.683>
+                                      StaticText, 0x1064da440, {{354.5, 358.0}, {310.5, 31.5}}, label: 'Swaps Previous and Next. Greyed out where it would change nothing.' <AX element pid: 14964, elementOrHash.elementID: 5563088192.684>
+                                  Other, 0x1064da580, {{20.0, 150.5}, {302.5, 463.0}}, identifier: 'tapZones.page' <AX element pid: 14964, elementOrHash.elementID: 5531673824.667>
+                                    Other, 0x1064da6c0, {{20.0, 150.5}, {101.0, 463.0}}, identifier: 'tapZones.diagram.area.0', label: 'Next' <AX element pid: 14964, elementOrHash.elementID: 5499311264.674>
+                                      StaticText, 0x1064da800, {{56.2, 374.0}, {28.5, 16.0}}, label: 'Next' <AX element pid: 14964, elementOrHash.elementID: 5499318464.685>
+                                    Other, 0x1064da940, {{121.0, 150.5}, {100.5, 463.0}}, identifier: 'tapZones.diagram.area.1', label: 'Menu' <AX element pid: 14964, elementOrHash.elementID: 5566707616.675>
+                                      StaticText, 0x1064daa80, {{154.2, 374.0}, {34.0, 16.0}}, label: 'Menu' <AX element pid: 14964, elementOrHash.elementID: 5499317984.686>
+                                    Other, 0x1064dabc0, {{221.5, 150.5}, {101.0, 463.0}}, identifier: 'tapZones.diagram.area.2', label: 'Previous' <AX element pid: 14964, elementOrHash.elementID: 5543571808.676>
+                                      StaticText, 0x1064dad00, {{245.8, 374.0}, {52.5, 16.0}}, label: 'Previous' <AX element pid: 14964, elementOrHash.elementID: 5543571008.687>
+                                  Button, 0x1064dae40, {{22.0, 680.0}, {99.5, 32.0}}, identifier: 'tapZones.page', label: 'Left to Right' <AX element pid: 14964, elementOrHash.elementID: 5570413664.668>
+                                  Button, 0x1064daf80, {{121.5, 680.0}, {99.5, 32.0}}, identifier: 'tapZones.page', label: 'Right to Left', Selected <AX element pid: 14964, elementOrHash.elementID: 5570413504.669>
+                                  Button, 0x1064db0c0, {{221.0, 680.0}, {99.5, 32.0}}, identifier: 'tapZones.page', label: 'Vertical' <AX element pid: 14964, elementOrHash.elementID: 5570414304.670>
+                                  StaticText, 0x1064db200, {{54.7, 730.0}, {233.0, 16.0}}, identifier: 'tapZones.page', label: 'Right-to-left: zones mirror. Preview only.' <AX element pid: 14964, elementOrHash.elementID: 5563081472.671>
+                                  Other, 0x1064db340, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'tapZones.page' <AX element pid: 14964, elementOrHash.elementID: 5563079232.672>
+                          Toolbar, 0x1064db480, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 14964, elementOrHash.elementID: 4434874368.71>
+                            Other, 0x1064db5c0, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4684939904.74>
+              Other, 0x1064db700, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4368980992.17>
+                Other, 0x1064db840, {{0.0, 1081.0}, {756.0, 77.0}} <AX element pid: 14964, elementOrHash.elementID: 4435184128.23>
+                  Other, 0x1064db980, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4434026816.33>
+                  Other, 0x1064dbac0, {{0.0, 1081.0}, {756.0, 77.0}} <AX element pid: 14964, elementOrHash.elementID: 4435184640.34>
+            Other, 0x1064dbc00, {{0.0, 32.0}, {756.0, 1106.0}} <AX element pid: 14964, elementOrHash.elementID: 4435150336.13>
+            Other, 0x1064dbd40, {{320.0, 1058.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs' <AX element pid: 14964, elementOrHash.elementID: 5499310144.14>
+              Button, 0x1064dbe80, {{320.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home' <AX element pid: 14964, elementOrHash.elementID: 5499308864.18>
+                Image, 0x110034000, {{351.0, 1067.0}, {22.0, 20.5}}, label: 'Home' <AX element pid: 14964, elementOrHash.elementID: 5499308704.24>
+                StaticText, 0x110034140, {{344.5, 1092.2}, {35.0, 14.5}}, label: 'Home' <AX element pid: 14964, elementOrHash.elementID: 5499308384.25>
+              Button, 0x110034280, {{404.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library' <AX element pid: 14964, elementOrHash.elementID: 5499307904.19>
+                Image, 0x1100343c0, {{435.0, 1066.5}, {24.5, 22.0}}, label: 'Library' <AX element pid: 14964, elementOrHash.elementID: 5499308544.26>
+                StaticText, 0x110034500, {{425.0, 1092.2}, {42.0, 14.5}}, label: 'Library' <AX element pid: 14964, elementOrHash.elementID: 5499306144.27>
+              Button, 0x110034640, {{488.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection' <AX element pid: 14964, elementOrHash.elementID: 5499309504.20>
+                Image, 0x110034780, {{521.0, 1068.0}, {18.5, 18.5}}, label: 'Collection' <AX element pid: 14964, elementOrHash.elementID: 5499308064.28>
+                StaticText, 0x1100348c0, {{500.0, 1092.2}, {60.0, 14.5}}, label: 'Collection' <AX element pid: 14964, elementOrHash.elementID: 5499308224.29>
+              Button, 0x110034a00, {{572.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings', Selected <AX element pid: 14964, elementOrHash.elementID: 5499309984.21>
+                Image, 0x110034b40, {{603.5, 1067.0}, {21.0, 21.0}}, label: 'Settings' <AX element pid: 14964, elementOrHash.elementID: 5499309664.30>
+                StaticText, 0x110034c80, {{589.2, 1092.2}, {49.5, 14.5}}, label: 'Settings' <AX element pid: 14964, elementOrHash.elementID: 5499309824.31>
+            Button, 0x110034dc0, {{672.0, 1054.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search' <AX element pid: 14964, elementOrHash.elementID: 5499310304.15>
+  Window, 0x110034f00, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4541046272.4>
+    Other, 0x110035040, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4435154944.7>
+      Other, 0x110035180, {{0.0, 0.0}, {756.0, 1158.0}} <AX element pid: 14964, elementOrHash.elementID: 4435154432.9>
