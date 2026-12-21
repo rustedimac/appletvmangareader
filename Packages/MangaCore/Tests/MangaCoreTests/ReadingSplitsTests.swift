@@ -63,6 +63,27 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertNil(state.seriesLanguages, "a removed server's languages go with it")
     }
 
+    /// Kavita libraries and Suwayomi categories by name; a library whose
+    /// name isn't loaded counts in no bar, and with more than one server
+    /// each bar names its server.
+    func testSplitsByLibrary() {
+        var manga = series("1"), both = series("2"), unnamed = series("3"), elsewhere = series("4", on: attic)
+        manga.libraryID = "1"
+        both.categoryIDs = ["1", "2"]
+        unnamed.libraryID = "9"
+        elsewhere.libraryID = "1"
+        read(manga, minutes: 30)
+        read(both, minutes: 20)
+        read(unnamed, minutes: 5)
+        let names = ["1": "Manga", "2": "Comics"]
+        let one = state.readingSplits(profile: me, gates: [:]) { $0 == self.shelf.id ? names[$1] : nil }
+        XCTAssertEqual(one.libraries.map(\.name), ["Manga", "Comics"])
+        XCTAssertEqual(one.libraries.map(\.seconds), [3000, 1200])
+        read(elsewhere, minutes: 10)
+        let two = state.readingSplits(profile: me, gates: [:]) { _, id in names[id] }
+        XCTAssertEqual(two.libraries.map(\.name), ["Manga · Shelf", "Comics · Shelf", "Manga · Attic"])
+    }
+
     /// A sitting that scrolled the vertical reader was vertical; books,
     /// and sittings from before metres were kept, are in neither bar.
     func testSplitsPagedAndVertical() {
