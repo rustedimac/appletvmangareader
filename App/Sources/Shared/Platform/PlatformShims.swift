@@ -76,13 +76,7 @@ enum Platform {
     #endif
 
     /// "Apple TV", "iPhone" or "iPad", for text like "kept on this iPhone".
-    static var deviceName: String {
-        #if os(tvOS)
-        "Apple TV"
-        #else
-        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
-        #endif
-    }
+    static var deviceName: String { DeviceName.current }
 
     /// iPad (Apple Pencil settings). False on iPhone and Apple TV.
     static var isPad: Bool {

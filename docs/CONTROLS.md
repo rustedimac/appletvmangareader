@@ -208,18 +208,20 @@ past the first or last one open the previous or next book.
 ## Game controller (Xbox, PlayStation, MFi, 8BitDo)
 
 The d-pad only navigates, like the remote's arrows; other actions have their
-own buttons. Nothing needs L2 / R2, so small controllers work fully.
+own buttons. Nothing needs L2 / R2, so small controllers work fully. The map
+is the same on Apple TV, iPhone and iPad; on iPhone and iPad it is also in
+the reader options under **Controls** (at the bottom), with the keys below.
 
 | Button | Does |
 | --- | --- |
 | ☰ Menu / Options / Start | Reader options (open and close) |
 | D-pad | Navigate: turn pages (page reader, left / right; hold to flip fast) or scroll (vertical reader, up / down) |
-| A | Same as a click; hold to zoom in, press again to zoom out |
-| B | Same as Menu (Back) |
+| A | Same as a click: hold to zoom in (page reader), press again to zoom out; retries a page that didn't load |
+| B | Same as Menu (Back): close what's open, zoom out, stop playing, then close the reader |
 | Y | Bookmark the page |
 | X | Auto-scroll, or the page timer |
 | L1 / R1 (LB / RB) | Previous / next chapter |
-| View / Share / Select | Show the page number |
+| View / Share / Select | Show the page number (on iPhone and iPad: show or hide the bars, which carry it) |
 | Either stick | Scroll smoothly (vertical reader) |
 
 Mapping code: `GamepadMapping` and `GamepadStick` in
@@ -246,7 +248,7 @@ Page reader and book reader (books read left to right):
 | ↓, Page Down, Space, Enter | Next page |
 | ↑, Page Up, Shift-Space, Shift-Enter | Previous page |
 | Hold a key | Keep turning (five pages a second). It stops at the chapter's end card; press again to open the next chapter |
-| Esc | Close the options, then close the reader |
+| Esc | One layer at a time, like Menu on Apple TV: Look Up, the options or Pages, the zoom, the page timer, then the reader |
 
 Vertical (webtoon) reader:
 
@@ -256,15 +258,20 @@ Vertical (webtoon) reader:
 | ↑, Page Up, Shift-Space, Shift-Enter | Scroll up a step. While auto-scrolling: slower |
 | ← / → | Previous / next page |
 | Hold a key | Keep scrolling |
-| Esc | Close the options, then close the reader |
+| Esc | One layer at a time: Look Up, the options, auto-scroll, then the reader |
 
 A key turn leaves the controls as they are, as a tap turn does. With the reader options
 open only Esc does anything, so the keys never turn pages behind them. Keys
 held with Command, Control or Option are left to the system.
 
-**Game controllers on iPhone and iPad.** The d-pad is the arrow keys, A goes
-forward like Enter (a small controller works as a one-button page turner)
-and B goes back like Esc. The other buttons are as in the table above.
+**Game controllers on iPhone and iPad.** The buttons do what they do on
+Apple TV (table above). The d-pad is the arrow keys, so it follows the rules
+here (up and down also turn pages in the page reader), and B is Esc. A is
+the remote's click: held for half a second it zooms the page in, while still
+held; a press zooms back out, or retries a page that didn't load. In the
+book reader A does nothing on iPhone and iPad (on Apple TV a click there marks
+a sentence for a highlight, which touch does by holding on the text); the
+d-pad turns its pages.
 
 **Clickers that tap or swipe.** Ring and "scroll" remotes that pair as a
 pointer and tap or swipe the screen work through the tap zones and swipes.
@@ -285,7 +292,8 @@ pointer and tap or swipe the screen work through the tap zones and swipes.
 Mapping code: `ReaderKeyMapping` and `GamepadKeys` in
 `Packages/MangaCore/Sources/MangaCore/Reader/ReaderKeys.swift`; the catcher
 is `App/Sources-iOS/ReaderKeyboard.swift`. Apple TV is unchanged: its remote
-and controllers go through the focus engine as before.
+and controllers go through the focus engine as before; A's hold is timed in
+`GameControllerHub` on iPhone and iPad.
 
 ## Pages and slide-up sheets (iPhone and iPad)
 
@@ -316,7 +324,9 @@ speed, even when the pages are narrower than the screen (John, 2026-12-06:
 seamless, like the vertical reader), as long as the art runs to both facing
 edges. Where either facing edge is a blank white or black margin (deeper than
 1.5% of the page), the pages keep the space beside them and slide a screen
-apart (John, 2026-12-13). Halves of a split wide page always join. Let go past a fifth of the width, or flick, and the
+apart (John, 2026-12-13). Halves of a split wide page always join, and a tap, key or the page timer
+from one half to the other slides the picture across the same way, so the
+whole spread passes by (John, 2026-12-21; not with Reduce Motion). Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,
@@ -414,8 +424,8 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | The enlarged cover | Tap outside the cover, or swipe the cover down (it follows the finger, the page behind brightens) | Escape, click outside | Menu or Select |
 | Look Up panel (side or bottom on iPad) | Its ✕, or tap the page anywhere that isn't a bubble | Escape (before the reader's own Escape) | – |
 | Menus, context menus, alerts, confirmation dialogs | Tap outside, or Cancel (the system's) | Escape | Menu |
-| Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
-| Vertical reader | Close (✕); swipe right (down scrolls) | Escape | Menu: options, page number, auto-scroll, then the reader |
+| Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages, the zoom and the page timer first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
+| Vertical reader | Close (✕); swipe right (down scrolls) | Escape (closes the options and auto-scroll first) | Menu: options, page number, auto-scroll, then the reader |
 | Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
 | On Deck's Go to Series page (it zooms out of the bar) | ✕, or swipe down (the system's zoom: it shrinks back into the bar) | ✕, Escape | – |
 | A Top Shelf / `atoreader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |

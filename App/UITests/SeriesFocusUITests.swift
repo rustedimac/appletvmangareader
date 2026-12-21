@@ -182,14 +182,15 @@ final class SeriesFocusUITests: XCTestCase {
         assertBackLeaves()
     }
 
-    /// "Writer … · Artist …" before the author buttons when the server
+    /// Pencil and paintbrush icons before the author buttons when the server
     /// names an artist (John, 2026-12-20); series 7 has a long artist name.
     func testWriterAndArtistRoles() {
         for appearance in ["dark", "light"] {
             open("series:Demo Kavita:7", extra: ["-demoAuthors"], appearance: appearance)
             XCTAssertTrue(app.buttons["series.author.Pax Holloway"].waitForExistence(timeout: 10), "no writer")
-            XCTAssertTrue(app.buttons["series.author.Bartholomew Featherstonehaugh-Quill"].exists, "no artist")
-            XCTAssertTrue(app.staticTexts["Artist"].exists, "no Artist label")
+            let artist = app.buttons["series.author.Bartholomew Featherstonehaugh-Quill"]
+            XCTAssertTrue(artist.exists, "no artist")
+            XCTAssertTrue(artist.label.hasPrefix("Artist"), artist.label)
             shot("series-credits-\(appearance)")
         }
     }

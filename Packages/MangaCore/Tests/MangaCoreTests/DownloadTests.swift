@@ -227,6 +227,21 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(reopened.index[key]?.state, .complete)
     }
 
+    /// A favorite's page, kept with no download, survives the launch sweep.
+    func testFavoritePagesOutliveTheLaunchSweep() {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("pages-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: base) }
+        let dir = base.appendingPathComponent("Downloads")
+        let store = DownloadStore(directory: dir)
+        store.mutate { $0.enqueue([chapter(2, series: "s2")], seriesTitle: "Other", owner: alice, now: now) }
+        store.savePage(detail([chapter(1)]))
+        let ref = SeriesRef(serverID: server, seriesID: "s1")
+        XCTAssertNil(store.series(ref), "not a download")
+        XCTAssertEqual(DownloadStore(directory: dir).page(ref)?.chapters.map(\.id), ["c1"])
+        store.removePages(server: server)
+        XCTAssertNil(store.page(ref), "a removed server's pages go")
+    }
+
     /// Folders the index doesn't name (a crash between deleting the entry
     /// and its files, an old build's leftovers) go at launch; a damaged
     /// index never sweeps anything.

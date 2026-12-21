@@ -29,6 +29,12 @@ extension AppModel {
         return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
     }
 
+    /// The series read more or less this week than last
+    /// (`AppState.weekOverWeek`).
+    var weekOverWeek: [SeriesChange] {
+        state.weekOverWeek(profile: activeProfile.id, gates: contentGates, limit: StatsMetrics.mostReadCount)
+    }
+
     /// The summary's reading by format, server, library, language and
     /// author. Asks each server for its library names once a session; the
     /// Libraries bars fill in when they arrive.
@@ -192,11 +198,12 @@ struct StatsSection: View {
                 emptyPage
             } else {
                 StatsPatterns(patterns: patterns)
-                tileGrid(tiles(patterns), prefix: "stats.patterns")
+                tileGrid(tiles(patterns), prefix: "stats.patterns", focusable: true)
             }
         case .whatYouRead:
             if featureAccess.isUnlocked(.statsBreakdowns) {
                 tileGrid(tiles(model.seriesStates), prefix: "stats")
+                weekCompare(model.weekOverWeek)
             }
             rangeTabs
             let tally = model.readingFacets(summary)
@@ -358,6 +365,35 @@ struct StatsSection: View {
         }
     }
 
+    /// This Week vs Last Week: the series whose time changed most, the
+    /// change on the right. Whatever range is open, so it sits above the
+    /// range tabs with the other tiles that don't follow them.
+    @ViewBuilder
+    private func weekCompare(_ changes: [SeriesChange]) -> some View {
+        if !changes.isEmpty {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("This Week vs Last Week")
+                    .font(AppFont.ui(.callout, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                RowCard(tvSpacing: 12, separatorLeading: HistoryMetrics.coverWidth + Space.m) {
+                    ForEach(changes) { entry in
+                        StatsSeriesRow(series: entry.series,
+                                       detail: "\(Self.duration(entry.thisWeek)) this week · \(Self.duration(entry.lastWeek)) last week",
+                                       trailing: (entry.change > 0 ? "+" : "−") + Self.duration(abs(entry.change)),
+                                       identifier: "stats.weekCompare.\(entry.series.ref.seriesID)",
+                                       hidesTitle: titlesHidden) {
+                            path.append(entry.series)
+                        }
+                    }
+                }
+                .tvFocusSection()
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("stats.weekCompare")
+        }
+    }
+
     /// The ladders, from the whole log.
     private var achievements: [AchievementProgress] {
         model.state.achievements(profile: model.activeProfile.id, seriesFinished: model.seriesStates.finished)
@@ -512,7 +548,8 @@ struct StatsSection: View {
     }
 
     /// `focusable`: each tile takes focus on Apple TV (`TVFocusLift`), for
-    /// a page whose only other content can't (Achievements' Secret).
+    /// a page whose only other content can't (Achievements' Secret, Reading
+    /// Patterns), so the page scrolls to them.
     private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                      alignment: .leading)],
@@ -698,7 +735,7 @@ struct StatTile: View {
         // Tiles in a row share the tallest one's height (the Streak tile with its dots).
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(StatsMetrics.tilePadding)
-        .cardBackground()
+        .cardBackground(radius: Radius.inner)
         .accessibilityElement(children: .combine)
     }
 }

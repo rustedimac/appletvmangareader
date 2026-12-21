@@ -125,6 +125,22 @@ extension AppModel {
         update { $0.setReadingListSkipsFinished(skips, list: id, profile: profile) }
     }
 
+    /// When reading this list moves on to its next series (`ListMoveOn`):
+    /// its own choice, else Settings > Lists.
+    func listMoveOnAfter(_ id: UUID) -> Int {
+        state.readingListMoveOnAfter(id, profile: activeProfile.id)
+    }
+
+    /// The list's own Move On choice: nil follows Settings > Lists.
+    func listOwnMoveOnAfter(_ id: UUID) -> Int? {
+        readingList(id)?.moveOnAfter
+    }
+
+    func setListMoveOnAfter(_ chapters: Int?, list id: UUID) {
+        let profile = activeProfile.id
+        update { $0.setReadingListMoveOnAfter(chapters, list: id, profile: profile) }
+    }
+
     // MARK: Settings > Lists
 
     /// The sort of lists that don't pick their own.
@@ -141,6 +157,46 @@ extension AppModel {
     func setListDefaultSkipsFinished(_ skips: Bool) {
         let profile = activeProfile.id
         update { $0.setReadingListDefaultSkipsFinished(skips, profile: profile) }
+    }
+
+    /// When reading moves on to the next series in lists that don't say.
+    var listDefaultMoveOnAfter: Int { state.readingListDefaultMoveOnAfter(profile: activeProfile.id) }
+
+    func setListDefaultMoveOnAfter(_ chapters: Int) {
+        let profile = activeProfile.id
+        update { $0.setReadingListDefaultMoveOnAfter(chapters, profile: profile) }
+    }
+
+    /// Whether adding a series that isn't a favorite asks to favorite it.
+    var listOffersFavorites: Bool { state.readingListOffersFavorites(profile: activeProfile.id) }
+
+    func setListOffersFavorites(_ offers: Bool) {
+        let profile = activeProfile.id
+        update { $0.setReadingListOffersFavorites(offers, profile: profile) }
+    }
+
+    // MARK: Also Add to Favorites?
+
+    /// After adding to a list: asks to favorite the ones that aren't yet
+    /// (adding never favorites by itself, John 2026-12-04). UI tests see it
+    /// only with `-uiTestingListFavoriteOffer`.
+    func offerFavoritesIfDue(_ series: [SeriesSummary]) {
+        let missing = series.filter { !isFavorite($0.ref) }
+        guard !missing.isEmpty, guestSession == nil, listOffersFavorites,
+              !UITestingSeed.isUITesting || UITestingSeed.arguments.contains("-uiTestingListFavoriteOffer")
+        else { return }
+        listFavoriteOffer = missing
+    }
+
+    /// Add to Favorites, Not Now, or Don't Ask Again (which turns the
+    /// Settings > Lists switch off).
+    func answerListFavoriteOffer(favorite: Bool, stopAsking: Bool = false) {
+        let series = listFavoriteOffer
+        guard !series.isEmpty else { return }
+        listFavoriteOffer = []
+        if stopAsking { setListOffersFavorites(false) }
+        guard favorite else { return }
+        for item in series where !isFavorite(item.ref) { toggleFavorite(item) }
     }
 
     // MARK: Moving series by hand
@@ -198,6 +254,7 @@ extension AppModel {
             made = state.createReadingList(named: name, profile: profile)
             if let made, let series { state.setSeries(series, inReadingList: made.id, true, profile: profile) }
         }
+        if made != nil, let series { offerFavoritesIfDue([series]) }
         return made
     }
 
@@ -265,6 +322,10 @@ extension AppModel {
         let profile = activeProfile.id
         let old = state.readingList(id, profile: profile)
         update { $0.setSeries(series, inReadingList: id, member, profile: profile) }
+        if member { offerFavoritesIfDue([series]) }
+        #if os(iOS)
+        if member { saveSeriesPage(series.ref) }
+        #endif
         if let old, !member, old.contains(series.ref) {
             offerUndo("Removed from \u{201C}\(old.name)\u{201D}") { [weak self] in
                 self?.update { $0.restoreSeries(series, inReadingList: old, profile: profile) }
@@ -280,6 +341,28 @@ extension AppModel {
         var n = 2
         while state.isReadingListNameTaken("\(name) \(n)", except: id, profile: profile) { n += 1 }
         return "\(name) \(n)"
+    }
+}
+
+extension View {
+    /// "Also Add to Favorites?" after adding series that aren't favorites
+    /// to a list. One presenter, on the root view.
+    func listFavoriteOffer(_ model: AppModel) -> some View {
+        let series = model.listFavoriteOffer
+        return alert("Also Add to Favorites?",
+                     isPresented: Binding(get: { !model.listFavoriteOffer.isEmpty },
+                                          set: { if !$0 { model.answerListFavoriteOffer(favorite: false) } })) {
+            Button("Add to Favorites") { model.answerListFavoriteOffer(favorite: true) }
+                .accessibilityIdentifier("listFavoriteOffer.add")
+            Button("Don't Ask Again") { model.answerListFavoriteOffer(favorite: false, stopAsking: true) }
+                .accessibilityIdentifier("listFavoriteOffer.never")
+            Button("Not Now", role: .cancel) { model.answerListFavoriteOffer(favorite: false) }
+                .accessibilityIdentifier("listFavoriteOffer.notNow")
+        } message: {
+            Text(series.count == 1
+                 ? "\u{201C}\(series[0].title)\u{201D} isn't a favorite yet."
+                 : "\(series.count) of these series aren't favorites yet.")
+        }
     }
 }
 

@@ -360,16 +360,27 @@ never saved, so guests leave no history or stats behind.
     calendar's week order) and by part of the day (Morning from 5,
     Afternoon from 12, Evening from 17, Night from 22; a sitting counts
     where it began), as bars against the longest; side by side on Apple TV
-    and iPad, one over the other on iPhone. Under them tiles for the
+    and iPad, one over the other on iPhone. Under them Weekday by Hour
+    (`StatsHourGrid`, `ReadingPatterns.hours`): a row per weekday, a cell
+    per hour, shaded in the calendar's steps against the busiest hour, a
+    sitting's time spread over the hours it spanned. Then tiles for the
     sittings: how many, the average, the longest with its date, and pages
     a minute. It names no series, so it counts all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
-    which it is in every build. Plain: nothing takes focus on Apple TV.
+    which it is in every build. On Apple TV the grid and the tiles take
+    focus (`TVFocusLift`), so Down from the range tabs scrolls them into
+    view; the bar lists don't.
   - What You Read (`StatsSplits`, `AppState.readingSplits` and
     `seriesStates`, its own page behind More Stats): Reading, Paused (not
     read for 90 days) and Finished (every chapter read, so a caught-up
     series that still publishes counts until a new chapter arrives) tiles
-    at the top, each only when it counts a series; under Genres and Tags
+    at the top, each only when it counts a series; under them This Week vs
+    Last Week (`AppState.weekOverWeek`): up to five series whose time
+    changed most between this calendar week so far and the same days of
+    last week (a change
+    under a minute isn't listed), as Most Read rows with both weeks' time
+    and the change, above the range tabs since it doesn't follow them;
+    under Genres and Tags
     the range's time by format (with more than one read), paged or
     vertical (manga and comics, when both were read: a sitting that
     scrolled the vertical reader, `ReadingSession.metres`, counts as
@@ -470,14 +481,32 @@ Library.
   button. After the list's last series the card says "No more chapters".
   More > Start Reading picks Skip or Include Finished Series for one list,
   or Use Default.
+- **Move to Next Series** (`ReadingList.moveOnAfter`, `ListMoveOn`): After
+  Last Chapter (the default) or after 1, 2, 3, 4, 5, 10 or 20 chapters,
+  counted from the chapter Start Reading opened the series at. At each such
+  chapter's end the card names the next series as above and adds Keep
+  Reading <next chapter> (Select on Apple TV), which stays in the series;
+  the card offers the next series again after as many more chapters, and
+  always after the last. The page timer stops there. The webtoon strip's
+  break after such a chapter shows a Next Series button, and scrolling on
+  keeps reading (`ReaderSession.movesOnToNextSeries(after:)`). More > Move
+  to Next Series picks it for one list, or Use Default.
 - A smart list's name carries the smart filter symbol (as on New Smart
   List) after it on its row and on its Apple TV page (`SmartListName`); on
   iPhone and iPad its page says "Smart List" with the symbol above the
   count.
 - **Settings > Lists** (`ListsSettingsSection`, per profile): the default
   Sort and Order of lists that don't pick their own, and Start Reading Skips
-  Finished Series (on unless turned off). Both sync (`readingListSort`,
-  `readingListSkipsFinished`).
+  Finished Series (on unless turned off), and Move to Next Series (After
+  Last Chapter unless changed). All sync (`readingListSort`,
+  `readingListSkipsFinished`, `readingListMoveOnAfter`).
+- **Also Add to Favorites?** Adding a series to a list never favorites it.
+  When the series (or any picked one) isn't a favorite, an alert asks "Also
+  Add to Favorites?" with Add to Favorites, Don't Ask Again and Not Now, on
+  iPhone, iPad and Apple TV (`listFavoriteOffer`, one presenter on
+  `RootView`; guests are never asked). Don't Ask Again turns off Settings >
+  Lists > Ask to Add to Favorites, which turns it back on (per profile,
+  synced as `readingListOffersFavorites`).
 - **Moving series by hand**: while the list is in List Order, holding a
   poster on its page offers Move (Move to Top, Move Up, Move Down, Move to
   Bottom, as the page shows the list, so Up is toward the top in either

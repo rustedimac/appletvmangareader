@@ -825,10 +825,6 @@ struct SeriesGrid: View {
     var showsPlace = false
     /// The library's own layout; nil uses the profile's.
     var display: GridDensity? = nil
-    /// Apple TV: the scroll view the grid is in. When set, a Down press
-    /// scrolls on so the rows below the focused one are built
-    /// (`GridFocusFollower`).
-    var scrollProxy: ScrollViewProxy? = nil
     /// Blank posters after the loaded ones, so the grid is as long as the
     /// whole library before every page has come (`PosterSlot`). `onShow`
     /// gets their places too, counted on from the last series.
@@ -842,6 +838,9 @@ struct SeriesGrid: View {
     @AppStorage(GridFocusRecording.defaultsKey) private var recordsFocus = false
     /// The posters the lazy grid has built, for that log.
     @State private var built = GridBuiltItems()
+    /// Focus in a grid whose page doesn't pass `focus`, so every grid
+    /// follows focus (`GridFocusFollower`).
+    @FocusState private var ownFocus: SeriesRef?
     #endif
 
     var body: some View {
@@ -855,6 +854,17 @@ struct SeriesGrid: View {
     }
 
     @ViewBuilder private func grid(_ density: GridDensity) -> some View {
+        #if os(tvOS)
+        // An Up or Down press scrolls on so the rows beyond the focused one
+        // are built (`GridFocusFollower`).
+        ScrollViewReader { proxy in grid(density, focus: focus ?? $ownFocus, proxy: proxy) }
+        #else
+        grid(density, focus: focus, proxy: nil)
+        #endif
+    }
+
+    @ViewBuilder private func grid(_ density: GridDensity, focus: FocusState<SeriesRef?>.Binding?,
+                                   proxy: ScrollViewProxy?) -> some View {
         let fit = PosterGridMetrics.fit(available: available, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
@@ -895,8 +905,8 @@ struct SeriesGrid: View {
             if let focus, recordsFocus || GridFocusRecording.isOn {
                 GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
             }
-            if let focus, let scrollProxy {
-                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: scrollProxy)
+            if let focus, let proxy {
+                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: proxy)
             }
             // `-frameTimingLog`: when focus reaches which poster, for
             // ScrollFeelUITests (docs/MEASURING.md).
@@ -957,11 +967,14 @@ struct PosterSlot: View {
 }
 
 #if os(tvOS)
-/// Apple TV: when focus moves down one row, scrolls the focused row to the
-/// middle of the screen (the last rows: the row below to the bottom edge),
-/// so the lazy grid builds the rows below before the next press
-/// (`GridFocusFollow`). Without it each Down, even held, waited about
-/// 0.6 s for the slide to bring the next row in. A view of its own, so only
+/// Apple TV: when focus moves up or down one row, scrolls the focused row
+/// to the middle of the screen (the last rows: the row below to the bottom
+/// edge; the second row: the first to the top edge), so the lazy grid
+/// builds the next rows before the next press (`GridFocusFollow`). Without
+/// it each Down, even held, waited about 0.6 s for the slide, and quick
+/// Ups fell out of the grid and flew the page to the top. Ups less than
+/// 0.4 s apart (quick presses, Up held) scroll at once: the 0.3 s slide
+/// fell behind them and focus fell out anyway. A view of its own, so only
 /// it updates with each focus move, not the grid.
 private struct GridFocusFollower: View {
     var focus: FocusState<SeriesRef?>.Binding
@@ -969,6 +982,8 @@ private struct GridFocusFollower: View {
     let columns: Int
     let proxy: ScrollViewProxy
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// When the last Up move came.
+    @State private var lastUp = Date.distantPast
 
     var body: some View {
         Color.clear
@@ -981,8 +996,14 @@ private struct GridFocusFollower: View {
                 let (ref, anchor): (SeriesRef, UnitPoint) = switch target {
                 case .center(let index): (series[index].ref, .center)
                 case .bottom(let index): (series[index].ref, .bottom)
+                case .top(let index): (series[index].ref, .top)
                 }
-                if reduceMotion {
+                var quickUp = false
+                if to < from {
+                    quickUp = Date().timeIntervalSince(lastUp) < 0.4
+                    lastUp = Date()
+                }
+                if reduceMotion || quickUp {
                     proxy.scrollTo(ref, anchor: anchor)
                 } else {
                     withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(ref, anchor: anchor) }

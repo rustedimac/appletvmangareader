@@ -423,13 +423,8 @@ struct ReaderMenu: View {
                         Text("Series you changed yourself keep their own settings.")
                     }
             }
-            // The remote and controller legend is for the TV. Touch
-            // screens show their controls on screen (and the iOS
-            // simulator always reports a game controller).
-            if Platform.isTV {
-                Divider().padding(.vertical, Space.s)
-                ReaderControlsLegend(mode: settings.mode)
-            }
+            Divider().padding(.vertical, Space.s)
+            ReaderControlsLegend(mode: settings.mode)
         }
         .padding(.top, MenuMetrics.paneTop)
     }
@@ -1511,10 +1506,13 @@ extension AppModel {
 }
 
 
-/// "Controls" at the bottom of the settings tab: every Siri Remote control
-/// for the reader on screen, plus the game controller's when one is
-/// connected, as the same plain-text legend as Settings > Remote and
-/// Controller (`ControlsLegend`), so it always matches the readers. The
+/// "Controls" at the bottom of the settings tab, as the same plain-text
+/// legend as Settings > Remote and Controller (`ControlsLegend`), so it
+/// always matches the readers. Apple TV: every Siri Remote control for the
+/// reader on screen, plus the game controller's when one is connected.
+/// iPhone and iPad (touch is on screen): the game controller's and the
+/// keyboard and page turner keys, always, so people can find out they
+/// work before pairing one (the Simulator reports a controller anyway). The
 /// legend is cut into focus stops with no action, only so the drawer can
 /// scroll down through it.
 struct ReaderControlsLegend: View {
@@ -1540,8 +1538,12 @@ struct ReaderControlsLegend: View {
                 if Platform.isTV {
                     stops(title: "Siri Remote", entries: ReaderControls.remote(for: mode), id: "reader.remote")
                 }
-                if GameControllerHub.shared.hasExtendedGamepad {
+                if !Platform.isTV || GameControllerHub.shared.hasExtendedGamepad {
                     stops(title: "Game Controller", entries: ReaderControls.gamepad, id: "reader.gamepad")
+                }
+                if !Platform.isTV {
+                    stops(title: "Keyboard and Page Turner", entries: ReaderControls.keyboard(for: mode),
+                          id: "reader.keyboard")
                 }
             }
         }

@@ -422,10 +422,22 @@ final class WebtoonBreakView: UIView {
     private let nextLabel = UILabel()
     /// "Next chapter is from <group>" (`ReleaseHandoff`), under Next.
     private let releaseLabel = UILabel()
+    /// In a list that moves on after a number of chapters: the list's next
+    /// series, under Next. Scrolling on keeps reading this series.
+    private let nextSeriesButton = UIButton(type: .system)
+    private var onNextSeries: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
+        nextSeriesButton.titleLabel?.font = AppFont.uiFont(.headline)
+        nextSeriesButton.titleLabel?.numberOfLines = 2
+        nextSeriesButton.titleLabel?.textAlignment = .center
+        nextSeriesButton.isHidden = true
+        nextSeriesButton.accessibilityIdentifier = "reader.webtoon.break.nextSeries"
+        nextSeriesButton.addAction(UIAction { [weak self] _ in self?.onNextSeries?() }, for: .primaryActionTriggered)
+        nextSeriesButton.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(nextSeriesButton)
         finishedLabel.font = AppFont.uiFont(.callout)
         finishedLabel.textColor = .secondaryLabel
         nextLabel.font = AppFont.uiFont(.title3)
@@ -445,6 +457,9 @@ final class WebtoonBreakView: UIView {
             nextLabel.topAnchor.constraint(equalTo: centerYAnchor, constant: 6),
             releaseLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
             releaseLabel.topAnchor.constraint(equalTo: nextLabel.bottomAnchor, constant: 8),
+            nextSeriesButton.centerXAnchor.constraint(equalTo: centerXAnchor),
+            nextSeriesButton.topAnchor.constraint(equalTo: nextLabel.bottomAnchor, constant: 8),
+            nextSeriesButton.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 20),
         ])
         isAccessibilityElement = true
         accessibilityIdentifier = "reader.webtoon.break"
@@ -452,11 +467,21 @@ final class WebtoonBreakView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func configure(finished finishedTitle: String?, next nextTitle: String, releaseNote: String? = nil) {
+    /// `nextSeries`: where the list moves on, the next series' title; nil
+    /// anywhere else.
+    func configure(finished finishedTitle: String?, next nextTitle: String, releaseNote: String? = nil,
+                   nextSeries: String? = nil, onNextSeries: (() -> Void)? = nil) {
         finishedLabel.text = finishedTitle.map { "Finished \($0)" }
         nextLabel.text = "Next: \(nextTitle)"
         releaseLabel.text = releaseNote
-        releaseLabel.isHidden = releaseNote == nil
+        // Like the end card: the next series takes the release note's place.
+        releaseLabel.isHidden = releaseNote == nil || nextSeries != nil
+        self.onNextSeries = onNextSeries
+        nextSeriesButton.setTitle(nextSeries.map { "Next Series: \($0)" }, for: .normal)
+        nextSeriesButton.isHidden = nextSeries == nil
+        // One element for the labels; with the button, its parts read (and
+        // focus) on their own.
+        isAccessibilityElement = nextSeries == nil
         accessibilityLabel = [nextTitle, releaseNote].compactMap { $0 }.joined(separator: ", ")
     }
 }

@@ -5,7 +5,7 @@ import MangaCore
 // Hardware keys in the readers on iPhone and iPad: external keyboards,
 // Bluetooth page turners and foot pedals (they pair as a keyboard and send
 // arrows, Page Up / Page Down, Space or Enter), and a game controller's
-// d-pad, A and B. Which key does what is MangaCore's `ReaderKeyMapping`
+// d-pad and B. Which key does what is MangaCore's `ReaderKeyMapping`
 // (docs/CONTROLS.md, "Keyboards and page turners"); this file catches the
 // keys, repeats them while held and carries the actions out.
 
@@ -76,13 +76,16 @@ enum ReaderKeyboard {
         case .jumpPage(let forward):
             session.jumpWebtoonPage(forward: forward)
         case .back:
-            // One layer at a time, like Menu on Apple TV: Look Up, then the
-            // options or Pages, then the reader.
+            // One layer at a time, like Menu on Apple TV: Look Up, the
+            // options or Pages, the zoom, auto-scroll or the page timer,
+            // then the reader.
             if session.lookup.isPanelPresented {
                 session.lookup.dismiss()
             } else if session.isMenuPresented {
                 session.isMenuPresented = false
-            } else {
+            } else if session.isZoomed, let zoomPage = session.zoomPage {
+                zoomPage(false)
+            } else if !session.back() {
                 onClose()
             }
         }
@@ -245,7 +248,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         func attach() {
             guard !isAttached else { return }
             isAttached = true
-            // A game controller's d-pad, A and B arrive as keys too.
+            // A game controller's d-pad and B arrive as keys too.
             GameControllerHub.shared.pushKeys(owner: self) { [weak self] key, pressed in
                 if pressed { self?.keyDown(key, shift: false) } else { self?.keyUp(key) }
             }
