@@ -1824,10 +1824,10 @@ private struct PageImageView: View {
         if session.detectsKoma, session.komaPairs(ofPage: index) == nil {
             // Before the page shows, so a 4-koma page opens on its first
             // panels instead of whole.
-            let direction = session.settings.direction
-            session.reportKomaPairs(await PageCropCache.shared.komaPairs(for: url, image: page.cgImage,
-                                                                      direction: direction),
-                                    forPage: index, direction: direction)
+            let direction = session.settings.direction, chapterID = session.chapter.id
+            let pairs = await PageCropCache.shared.komaPairs(for: url, image: page.cgImage, direction: direction)
+            // Another chapter opened meanwhile: this page number is now its page.
+            if session.chapter.id == chapterID { session.reportKomaPairs(pairs, forPage: index, direction: direction) }
         }
         guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
         let find = Task {
