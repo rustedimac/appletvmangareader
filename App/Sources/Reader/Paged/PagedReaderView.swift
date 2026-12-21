@@ -282,7 +282,11 @@ struct PagedReaderView: View {
             #endif
             session.komaStep = nil
         }
+        #if os(iOS)
+        .onAppear { session.komaStep = { stepKoma($0) || slideHalf($0) } }
+        #else
         .onAppear { session.komaStep = stepKoma }
+        #endif
         // Pairs found, or the page reshaped (a turn of the device): back on
         // the pair, or onto the first one.
         .onChange(of: komaIndex) { _, index in if index == nil { komaShift = .zero } }
@@ -1060,6 +1064,21 @@ struct PagedReaderView: View {
     /// (its sheet is the thing a swipe down there is aimed at).
     private var closeDragAllowed: Bool {
         !session.lookup.isPanelPresented
+    }
+
+    /// A tap, key or the page timer between the two halves of a split wide
+    /// page slides the picture across to the other half, as a swipe does,
+    /// so the whole spread passes by (John, 2026-12-21). False otherwise,
+    /// and the page turns at once. A slide still going ends first, so quick
+    /// taps each turn.
+    private func slideHalf(_ side: ScreenDirection) -> Bool {
+        finishSettleNow()
+        guard !reduceMotion, !viewport.isZoomed, pinchZoom == nil,
+              case .spread(let spread)? = currentItem, spread.half != nil,
+              case .spread(let next)? = session.navigator.neighbor(toward: side),
+              next.half != nil, next.first == spread.first else { return false }
+        settleSwipe(to: side)
+        return true
     }
 
     /// Slides the swiped spread to its place: the incoming one all the way
