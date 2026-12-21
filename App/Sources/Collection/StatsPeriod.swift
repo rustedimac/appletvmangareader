@@ -162,6 +162,8 @@ struct StatsPeriodArrow: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // The circle, not the target, sits on the page's (or card's) edge.
+        .padding(.horizontal, (StatsPeriodMetrics.arrow - Size.minTarget) / 2)
         .disabled(!enabled)
     }
 }
