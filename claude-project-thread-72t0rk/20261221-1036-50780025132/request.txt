@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: HomeLibraryLookUITests LookupLookUITests SeriesLookUITests CollectionLookUITests ReaderChapterCardUITests PageRetryTouchUITests IPadTabMenuUITests
+Commit: 63654f50abe3b2e3aff028a73504b1d14dbab194
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50780025132
+Tests passed: yes
