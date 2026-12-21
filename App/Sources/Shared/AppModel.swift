@@ -11,9 +11,9 @@ final class AppModel {
     /// Reading it makes a view follow every change except a quiet one (`update`).
     var state: AppState {
         access(keyPath: \.state)
-        return savedState
+        return storedState
     }
-    @ObservationIgnored private var savedState: AppState { didSet { lookups = StateLookups() } }
+    @ObservationIgnored private var storedState: AppState { didSet { lookups = StateLookups() } }
     /// A quiet change waits for `showQuietChanges`.
     @ObservationIgnored private var hasQuietChanges = false
 
@@ -138,7 +138,7 @@ final class AppModel {
             self.secrets = secrets
         }
         self.transport = transport
-        self.savedState = stateStore.load()
+        self.storedState = stateStore.load()
         #if !os(tvOS)
         let saved = SharedDevice.load(from: deviceSettings)
         self.sharedDevice = SharedDevice.resolve(saved: saved, profileCount: state.profiles.count)
@@ -146,7 +146,7 @@ final class AppModel {
         if saved == nil { SharedDevice.save(sharedDevice, to: deviceSettings) }
         #endif
         let launch = ProfileLaunch.decide(state, perSystemUser: perAppleTVUser, inAppProfiles: sharedDevice)
-        if let id = launch.profileID, id != state.activeProfileID { savedState.setActiveProfile(id) }
+        if let id = launch.profileID, id != state.activeProfileID { storedState.setActiveProfile(id) }
         self.isPickingProfile = launch.showsPicker
         adoptSharedServers()
         adoptLegacyPINs()
@@ -247,11 +247,11 @@ final class AppModel {
     /// For the page reader's page turns, with Home, the library and the
     /// series page alive behind it (docs/PERFORMANCE.md).
     func update(quietly: Bool = false, _ change: (inout AppState) -> Void) {
-        let old = savedState
+        let old = storedState
         if quietly {
-            change(&savedState)
+            change(&storedState)
         } else {
-            withMutation(keyPath: \.state) { change(&savedState) }
+            withMutation(keyPath: \.state) { change(&storedState) }
         }
         hasQuietChanges = quietly
         // A guest's state lives in memory only: never saved, synced to
