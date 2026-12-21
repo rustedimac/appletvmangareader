@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: FavoritesShuffleUITests AuthorSortUITests CollectionLookUITests LookupUITests/testWordListTagsAndStatus SearchFlowUITests/testBrowseGenresOpensAGenreWithSortAndFilter
+Commit: b74430f97c10eeda011df685d4e4e3b8a8d86b9b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50924193073
+Tests passed: yes
