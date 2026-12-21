@@ -537,8 +537,7 @@ builds once through the Mac's build queue, runs every
 device's own "checklist <device>" simulator through the simulator queue,
 and writes the result bundles, the sorted pictures and `results.json`
 under `~/Developer/Agentic/_threads/checklist/runs/`. A tour subclasses
-`ChecklistTour` and calls `eachLook` and `checkpoint`. Tours so far:
-`TourCoverTagsUITests`.
+`ChecklistTour` and calls `eachLook` and `checkpoint`. Tours so far: `TourAZIndexUITests`, `TourChapterMenusUITests`, `TourChapterRowsUITests`, `TourClearHistoryUITests`, `TourCollectionSwipeUITests`, `TourCoverTagsUITests`, `TourFavoriteHeartUITests`, `TourFavoritesShuffleUITests`, `TourGridsUITests`, `TourHomeLayoutUITests`, `TourHomeSeeAllUITests`, `TourListsUITests`, `TourSearchInAppUITests`, `TourSearchOperatorsUITests`, `TourSearchUITests`, `TourSeriesPageUITests`, `TourSettingsRowsUITests`, `TourSettingsSwitchesUITests`, `TourStatsUITests`.
 
 ## 5. Recording a run
 
