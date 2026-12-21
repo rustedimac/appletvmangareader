@@ -478,6 +478,9 @@ enum ProgressBarStyle {
     /// still reads on white, with the tokens' track behind it.
     static let fillOnPage = AppColor.progressOnPage
     static let trackOnPage = AppColor.progressTrack
+    /// Every bar on a page: square ends, no rounding (visual elements
+    /// sheet, John 2026-12-20). Covers keep `ProgressBadge`.
+    static let height: CGFloat = platformValue(tv: 6, touch: 4)
 }
 
 /// The check in the top right corner of a finished series' or chapter's
@@ -564,19 +567,20 @@ struct CoverTag: View {
     static let padding: CGFloat = Space.xxs
 }
 
-/// A thin progress bar under a row's text (List rows, reading lists),
-/// empty for unread series.
+/// The progress bar on a page (List rows, reading lists, Continue
+/// Reading cards, Stats goals and achievements): square, orange, empty
+/// for unread series.
 struct TitleProgressBar: View {
     let fraction: Double
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(ProgressBarStyle.trackOnPage)
-                Capsule().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Rectangle().fill(ProgressBarStyle.trackOnPage)
+                Rectangle().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
-        .frame(height: 6)
+        .frame(height: ProgressBarStyle.height)
     }
 }
 

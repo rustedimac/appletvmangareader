@@ -361,6 +361,10 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertTrue(card.label.hasSuffix(", Demo Kavita") || card.label.hasSuffix(", Demo Suwayomi"),
                       "a mixed row names the server: \(card.label)")
         XCTAssertEqual(card.value as? String, "6 pages left")
+        let cardShot = XCTAttachment(screenshot: app.screenshot())
+        cardShot.name = "Home, Continue Reading, Card"
+        cardShot.lifetime = .keepAlways
+        add(cardShot)
 
         openCustomizeHome()
         choose("homeLayout.continueStyle", "Posters")

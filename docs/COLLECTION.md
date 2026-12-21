@@ -201,7 +201,8 @@ never saved, so guests leave no history or stats behind.
     total first reached it. Under the cards, the hidden stats reached, as
     Secret. On Apple TV each card and Secret tile takes focus and lifts
     a little (`TVFocusLift`), because the page scrolls only by focus.
-  - Tiles for now: Today, Streak (from the log) on Stats; Chapters Read,
+  - Tiles for now: Today, Streak (from the log, with this week as dots
+    under it, `WeekDots`) on Stats; Chapters Read,
     Series Read, Up to Date (from read state, so complete from the start),
     Favorites and Bookmarks on More Stats > All Time. The footnote under
     the first tiles says since when time is counted.
@@ -241,7 +242,9 @@ never saved, so guests leave no history or stats behind.
     Blurred series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
   - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
-    today's minutes against the daily goal as a ring, and this calendar
+    today's minutes against the daily goal as an orange ring
+    (`ProgressRing`) that gets the 。 dot in the middle once the goal is
+    met, and this calendar
     year's chapters against the yearly goal as a bar with a mark where an
     even pace would be today and how many chapters a week reach it. Each
     card shows only when its goal is set in Settings > History and Stats >

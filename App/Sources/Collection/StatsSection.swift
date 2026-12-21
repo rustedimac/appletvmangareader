@@ -450,7 +450,11 @@ struct StatsSection: View {
         return parts.joined(separator: " · ")
     }
 
-    private struct Tile { let id: String; let value: String; let label: String }
+    private struct Tile {
+        let id: String; let value: String; let label: String
+        /// Drawn under the label: the streak's week of dots.
+        var week: [ReadingDay?]? = nil
+    }
 
     private struct ChartPoint: Identifiable {
         let day: Date
@@ -467,9 +471,9 @@ struct StatsSection: View {
             ForEach(tiles, id: \.id) { tile in
                 Group {
                     if focusable {
-                        TVFocusLift { StatTile(value: tile.value, label: tile.label) }
+                        TVFocusLift { StatTile(value: tile.value, label: tile.label, week: tile.week) }
                     } else {
-                        StatTile(value: tile.value, label: tile.label)
+                        StatTile(value: tile.value, label: tile.label, week: tile.week)
                     }
                 }
                 .accessibilityIdentifier("\(prefix).\(tile.id)")
@@ -481,7 +485,7 @@ struct StatsSection: View {
     private func tiles(_ s: ReadingStats) -> [Tile] {
         [
             Tile(id: "today", value: Self.duration(s.today.seconds), label: "Today"),
-            Tile(id: "streak", value: Self.days(s.streak), label: "Streak"),
+            Tile(id: "streak", value: Self.days(s.streak), label: "Streak", week: s.thisWeek),
             Tile(id: "chapters", value: s.chaptersRead.formatted(), label: "Chapters Read"),
             Tile(id: "series", value: s.seriesStarted.formatted(), label: "Series Read"),
             Tile(id: "caughtUp", value: s.seriesCaughtUp.formatted(), label: "Up to Date"),
@@ -626,6 +630,7 @@ private extension String {
 struct StatTile: View {
     let value: String
     let label: String
+    var week: [ReadingDay?]? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -637,12 +642,67 @@ struct StatTile: View {
                 .font(AppFont.numbers(.title2, weight: .semibold))
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
+            if let week {
+                WeekDots(days: week).padding(.top, Space.xs)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Tiles in a row share the tallest one's height (the Streak tile with its dots).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(StatsMetrics.tilePadding)
         .cardBackground()
         .accessibilityElement(children: .combine)
     }
+}
+
+/// This week under the streak, one 。-shaped dot a day with its letter:
+/// filled orange when read, grey when not, an outline for days to come,
+/// and today ringed (visual elements sheet, John 2026-12-20). Flat, no
+/// flame, no motion.
+struct WeekDots: View {
+    /// From the calendar's first weekday; nil for days still to come.
+    let days: [ReadingDay?]
+
+    var body: some View {
+        let today = days.lastIndex { $0 != nil }
+        let calendar = Calendar.current
+        let letters = calendar.veryShortStandaloneWeekdaySymbols
+        HStack(spacing: 0) {
+            ForEach(days.indices, id: \.self) { index in
+                VStack(spacing: Space.xxs) {
+                    dot(days[index], isToday: index == today)
+                    Text(letters[(calendar.firstWeekday - 1 + index) % letters.count])
+                        .font(AppFont.ui(.caption2))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(maxWidth: Self.size * 2.4 * 7)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(days.filter { !($0?.isEmpty ?? true) }.count) of 7 days read this week")
+    }
+
+    @ViewBuilder
+    private func dot(_ day: ReadingDay?, isToday: Bool) -> some View {
+        let read = !(day?.isEmpty ?? true)
+        Group {
+            if day == nil {
+                Circle().strokeBorder(AppColor.progressTrack, lineWidth: Self.line)
+            } else {
+                Circle().fill(read ? AppColor.progressOnPage : AppColor.progressTrack)
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .padding(Self.line + Self.ringGap)
+        .overlay {
+            if isToday { Circle().strokeBorder(AppColor.progressOnPage, lineWidth: Self.line) }
+        }
+    }
+
+    static let size: CGFloat = platformValue(tv: 18, touch: 10)
+    static let line: CGFloat = platformValue(tv: 2.5, touch: 1.5)
+    static let ringGap: CGFloat = platformValue(tv: 3, touch: 2)
 }
 
 enum StatsMetrics {

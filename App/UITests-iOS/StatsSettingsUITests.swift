@@ -59,6 +59,56 @@ final class StatsSettingsUITests: XCTestCase {
         add(attachment)
     }
 
+    /// The visual elements sheet's marks (John 2026-12-20), in Light and
+    /// Dark: the orange goal ring and square bars, the streak's week of
+    /// dots, and Continue Reading cards with the square bar.
+    func testRingsBarsAndWeekDotsInLightAndDark() {
+        for appearance in ["light", "dark"] {
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals",
+                                   "-uiTestingAppearance", appearance, "-uiTestingTab", "stats"]
+            app.launch()
+            XCTAssertTrue(element("stats.goals.daily").waitForExistence(slow: 15), "No goal ring:\n\(app.debugDescription)")
+            XCTAssertTrue(element("stats.streak").exists, "No Streak tile")
+            keep("stats-rings-\(appearance)")
+            turn(.landscapeLeft)
+            keep("stats-rings-\(appearance)-landscape")
+            turn(.portrait)
+
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoContinueReading", "-continueReadingStyle", "card",
+                                   "-uiTestingAppearance", appearance]
+            app.launch()
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.'")).firstMatch
+                .waitForExistence(slow: 15), "No Continue Reading card:\n\(app.debugDescription)")
+            keep("home-cards-\(appearance)")
+            turn(.landscapeLeft)
+            keep("home-cards-\(appearance)-landscape")
+            turn(.portrait)
+        }
+    }
+
+    /// Turns the device and waits until the window has turned, so the
+    /// screenshot isn't taken mid-rotation.
+    private func turn(_ orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        let window = app.windows.firstMatch
+        let wide = orientation.isLandscape
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (window.frame.width > window.frame.height) == wide
+        }, object: nil)
+        XCTWaiter().wait(for: [turned], timeout: 10 * ciSlow)
+        // The rotation animation outlasts the frame change; nothing to wait for on screen.
+        Thread.sleep(forTimeInterval: 0.6 * ciSlow)
+    }
+
+    private func keep(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// FAV-20: Share under the range's tiles makes a card with the range's
     /// numbers; with the gate locked there is no Share.
     func testShareMakesACardOfTheRange() {
