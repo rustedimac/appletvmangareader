@@ -80,6 +80,20 @@ final class LookupLookUITests: XCTestCase {
         }
     }
 
+    /// The violet tint app-wide (PR 687): Settings' switches, links and
+    /// values, top and scrolled, Light and Dark.
+    func testSettingsTint() {
+        for appearance in ["light", "dark"] {
+            launch(["-demoServers", "-demoFavorites", "-uiTestingTab", "settings"], appearance)
+            sleep(2)
+            snapshot("settings-\(appearance)-top")
+            app.swipeUp()
+            sleep(1)
+            snapshot("settings-\(appearance)-middle")
+            app.terminate()
+        }
+    }
+
     func testLookUpAndWordListPortrait() { shoot(.portrait, "portrait") }
 
     func testLookUpAndWordListLandscape() { shoot(.landscapeLeft, "landscape") }

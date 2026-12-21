@@ -153,16 +153,15 @@ private struct WindowStyleSetter: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            #if os(iOS)
+            // UIKit's menus, alerts and system sheets take the window's tint.
+            window?.tintColor = UIColor(named: "AccentColor")
+            #endif
             apply()
         }
 
         private func apply() {
-            guard let window else { return }
-            #if os(iOS)
-            // UIKit's menus, alerts and system sheets take the window's tint.
-            window.tintColor = UIColor(named: "AccentColor")
-            #endif
-            guard window.overrideUserInterfaceStyle != style else { return }
+            guard let window, window.overrideUserInterfaceStyle != style else { return }
             window.overrideUserInterfaceStyle = style
         }
     }
