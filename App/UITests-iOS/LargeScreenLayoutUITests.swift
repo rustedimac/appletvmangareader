@@ -505,7 +505,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
         let segment: CGRect = tabs.buttons.element(boundBy: 0).frame
         XCTAssertGreaterThanOrEqual(segment.height, 36, "The tabs are short on iPad: \(segment)")
-        for key in ["titleAscending", "titleDescending", "recentlyAdded", "recentlyUpdated", "recentlyRead", "random"] {
+        for key in ["titleAscending", "authorAscending", "recentlyAdded", "recentlyUpdated", "recentlyRead", "random"] {
             let option = app.buttons["libraryOptions.sort.\(key)"]
             XCTAssertTrue(option.exists, "No \(key) option")
             XCTAssertLessThanOrEqual(option.frame.maxY, sheet.maxY, "\(key) is below the sheet: \(option.frame) in \(sheet)")
@@ -513,17 +513,15 @@ final class LargeScreenLayoutUITests: XCTestCase {
         }
     }
 
-    /// Small controls take a 44 pt tall touch: Collection's Sort menu,
-    /// direction button and Shuffle, and a series' tag chips (34 pt).
+    /// Small controls take a 44 pt tall touch: the Sort icon in
+    /// Collection's bar, and a series' tag chips (34 pt).
     func testSmallControlsAreFullTargets() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoFavorites"])
         tab("Collection").tap()
-        for id in ["favorites.sort.menu", "favorites.sort.direction", "favorites.shuffle"] {
-            let control = app.buttons[id]
-            XCTAssertTrue(control.waitForExistence(slow: 10), "No \(id):\n\(app.debugDescription)")
-            XCTAssertGreaterThanOrEqual(control.frame.height, 44, "\(id) is a short target: \(control.frame)")
-        }
+        let sort = app.buttons["favorites.sort.menu"]
+        XCTAssertTrue(sort.waitForExistence(slow: 10), "No Sort:\n\(app.debugDescription)")
+        XCTAssertGreaterThanOrEqual(sort.frame.height, 44 - 0.01, "Sort is a short target: \(sort.frame)")
         app.terminate()
         openSeries()
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch

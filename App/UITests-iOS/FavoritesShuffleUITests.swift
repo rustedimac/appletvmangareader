@@ -1,9 +1,9 @@
 import XCTest
 
-/// iPhone and iPad: Shuffle on Collection > Favorites (docs/COLLECTION.md),
-/// against the demo favorites (`-demoFavorites`, series 1 to 4). Shuffle
-/// switches to Random, which has no direction, keeps every favorite and
-/// deals a new order on each press. Screenshots in Light and Dark.
+/// iPhone and iPad: the Sort icon in Collection's bar (docs/COLLECTION.md),
+/// against the demo favorites (`-demoFavorites`, series 1 to 4): plain
+/// fields, one order button that leaves the menu open, and Random, which
+/// has Shuffle Again in its place. Screenshots in Light and Dark.
 final class FavoritesShuffleUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -17,8 +17,8 @@ final class FavoritesShuffleUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-uiTestingTab", "favorites",
                                "-uiTestingAppearance", appearance]
         app.launch()
-        XCTAssertTrue(app.buttons["favorites.shuffle"].waitForExistence(timeout: 15),
-                      "No Shuffle on Favorites:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["favorites.sort.menu"].waitForExistence(timeout: 15),
+                      "No Sort on Favorites:\n\(app.debugDescription)")
     }
 
     private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 8,
@@ -28,29 +28,45 @@ final class FavoritesShuffleUITests: XCTestCase {
                        "\(element) never matched \(format)", file: file, line: line)
     }
 
-    func testShuffleSwitchesToRandomInLightAndDark() {
+    private func pick(_ title: String) {
+        app.buttons["favorites.sort.menu"].tap()
+        let item = app.buttons[title].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "No \(title) in the Sort menu:\n\(app.debugDescription)")
+        item.tap()
+    }
+
+    func testSortFieldsOrderAndShuffleInLightAndDark() {
         for appearance in ["light", "dark"] {
             launch(appearance)
-            app.buttons["favorites.shuffle"].tap()
-            wait(app.buttons["favorites.sort.menu"], "value == 'random'")
-            XCTAssertFalse(app.buttons["favorites.sort.direction"].exists, "Random has no direction")
+            let menu = app.buttons["favorites.sort.menu"]
             let grid = app.descendants(matching: .any)["favorites.grid"].firstMatch
+            pick("Title")
+            wait(menu, "value == 'title'")
+            wait(grid, "value == '1,2,3,4'")
+            menu.tap()
+            let order = app.buttons["A to Z"].firstMatch
+            XCTAssertTrue(order.waitForExistence(timeout: 5), "No order button:\n\(app.debugDescription)")
+            shot("favorites-sort-menu-\(appearance)")
+            order.tap()
+            wait(grid, "value == '4,3,2,1'")
+            let flipped = app.buttons["Z to A"].firstMatch
+            XCTAssertTrue(flipped.waitForExistence(timeout: 5), "The menu closed, or kept the old order's name")
+            // Random has Shuffle Again instead of an order.
+            app.buttons["Random"].firstMatch.tap()
+            wait(menu, "value == 'random'")
             XCTAssertEqual((grid.value as? String ?? "").split(separator: ",").sorted(), ["1", "2", "3", "4"])
+            menu.tap()
+            XCTAssertTrue(app.buttons["Shuffle Again"].firstMatch.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["Z to A"].exists, "Random has no order")
             shot("favorites-random-\(appearance)")
-            // A second press deals again: the seed changes.
-            let seed = app.buttons["favorites.shuffle"].value as? String
-            app.buttons["favorites.shuffle"].tap()
-            wait(app.buttons["favorites.shuffle"], "value != '\(seed ?? "")'")
+            app.buttons["Shuffle Again"].firstMatch.tap()
             // Undo brings the order before the shuffle back.
-            XCTAssertEqual(app.descendants(matching: .any)["undo.text"].firstMatch.label, "Favorites shuffled")
+            let undo = app.descendants(matching: .any)["undo.text"].firstMatch
+            XCTAssertTrue(undo.waitForExistence(timeout: 5))
+            XCTAssertEqual(undo.label, "Favorites shuffled")
             app.buttons["undo.button"].tap()
-            wait(app.buttons["favorites.shuffle"], "value == '\(seed ?? "")'")
-            // Picking another sort brings the direction back.
-            app.buttons["favorites.sort.menu"].tap()
-            let title = app.buttons["Title"].firstMatch
-            XCTAssertTrue(title.waitForExistence(timeout: 5), "No Title in the Sort menu")
-            title.tap()
-            wait(app.buttons["favorites.sort.direction"], "exists == true")
+            pick("Title")
+            wait(menu, "value == 'title'")
         }
     }
 

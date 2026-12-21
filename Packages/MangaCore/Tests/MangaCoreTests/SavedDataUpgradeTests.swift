@@ -312,6 +312,9 @@ enum SavedFormats {
         // Adds `offersFavorites` to lists (Don't Ask Again on "Also Add to
         // Favorites?"). Built on the list-move-on fixture.
         "appstate-v1-2026-12-21-list-favorite-offer",
+        // A library on Last Updated, oldest first (sorts got a reverse
+        // order). Built on the list-favorite-offer fixture.
+        "appstate-v1-2026-12-21-sort-order",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -522,7 +525,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(browse.posterCaption, .progress)
         XCTAssertFalse(browse.showsProgressPercent)
         let library = browse.options(for: LibraryKey(serverID: kavita, categoryID: "1"))
-        XCTAssertEqual(library.sort, .recentlyUpdated)
+        XCTAssertEqual(library.sort, .oldestUpdated)
         XCTAssertEqual(library.filter?.genres, ["Comedy"])
         XCTAssertEqual(library.filter?.statuses, [.ongoing, .hiatus])
         XCTAssertEqual(browse.libraryDefaults.sort, .titleDescending)

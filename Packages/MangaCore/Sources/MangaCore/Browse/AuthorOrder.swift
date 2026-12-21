@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Author library sort (`LibrarySort.authorAscending`). No server
+/// The Author library sort (`LibrarySort.authorAscending` and its reverse). No server
 /// sorts by author (Kavita's FilterV2 has no such field, Suwayomi and
 /// Komga neither), so the app loads the category in title order (with
 /// the library's filter, like `RandomOrder`), fills in authors the
@@ -16,8 +16,8 @@ public enum AuthorOrder {
         series.authors?.lazy.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
     }
 
-    /// `series` by first author, then title; no author last.
-    public static func sorted(_ series: [SeriesSummary]) -> [SeriesSummary] {
+    /// `series` by first author, then title; no author last, either way.
+    public static func sorted(_ series: [SeriesSummary], ascending: Bool = true) -> [SeriesSummary] {
         let byTitle = AlphabetIndex.sortedByTitle(series, title: \.title)
         let titleRank = Dictionary(byTitle.enumerated().map { ($1.ref, $0) }, uniquingKeysWith: { a, _ in a })
         let named = byTitle.compactMap { s in sortName(s).map { (name: $0, series: s) } }
@@ -26,7 +26,7 @@ public enum AuthorOrder {
             if a.name.compare(b.name, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) == .orderedSame {
                 return (titleRank[a.series.ref] ?? 0) < (titleRank[b.series.ref] ?? 0)
             }
-            return AlphabetIndex.areInIncreasingOrder(a.name, b.name)
+            return AlphabetIndex.areInIncreasingOrder(a.name, b.name) == ascending
         }
         return ordered.map(\.series) + unnamed
     }

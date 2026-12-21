@@ -153,6 +153,18 @@ final class LibraryBrowsingUITests: XCTestCase {
         closeOptions()
     }
 
+    /// Sort & View > Sort > Order: switches the picked field's order.
+    private func flipSortOrder() {
+        openOptions()
+        openOptionsTab("sort")
+        let order = app.buttons["libraryOptions.sort.direction"]
+        moveFocus(to: order)
+        let before = order.value as? String ?? ""
+        remote.press(.select)
+        wait(order, "value != '\(before)'")
+        closeOptions()
+    }
+
     /// From the grid, presses right until a letter of the jump bar has
     /// focus, then moves to `letter` and clicks it.
     private func jump(to letter: String) {
@@ -235,7 +247,7 @@ final class LibraryBrowsingUITests: XCTestCase {
     func testSortByTitleDescendingAndRecentlyAdded() {
         launch()
         openKavitaLibrary()
-        pickOption("libraryOptions.sort.titleDescending")
+        flipSortOrder()
         // Z–A: "Zephyr Chronicles 88" comes first.
         let first = app.buttons["poster.88"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))
@@ -246,6 +258,8 @@ final class LibraryBrowsingUITests: XCTestCase {
 
         pickOption("libraryOptions.sort.recentlyAdded")
         XCTAssertTrue(app.buttons["poster.90"].waitForExistence(timeout: 10), "newest first")
+        flipSortOrder()
+        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10), "oldest first")
         XCTAssertFalse(app.buttons["library.jump.A"].exists, "no A–Z bar unless sorted by title")
     }
 
@@ -333,14 +347,20 @@ final class LibraryBrowsingUITests: XCTestCase {
         let sortRow = app.buttons["libraryOptions.sort"]
         moveFocus(to: sortRow)
         remote.press(.select)
-        let zToA = app.buttons["libraryOptions.sort.titleDescending"]
-        XCTAssertTrue(zToA.waitForExistence(timeout: 5))
-        moveFocus(to: zToA)
+        let title = app.buttons["libraryOptions.sort.titleAscending"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["libraryOptions.sort.titleDescending"].exists, "one entry per field")
+        moveFocus(to: title)
         remote.press(.select)
-        wait(zToA, "exists == false")
+        wait(title, "exists == false")
         XCTAssertTrue(drawer.exists, "picking a sort keeps the drawer open")
+        wait(sortRow, "value == 'Title'")
+        // Order, right under Sort By, switches the direction in place.
+        let order = app.buttons["libraryOptions.sort.direction"]
+        moveFocus(to: order)
+        remote.press(.select)
+        wait(order, "value == 'Z to A'")
         XCTAssertTrue(app.buttons["poster.88"].waitForExistence(timeout: 10), "the grid re-sorted behind the drawer")
-        wait(sortRow, "value == 'Title Z–A'")
         XCTAssertTrue(app.buttons["libraryOptions.reset"].isEnabled)
 
         // A status filter is a circle that fills; the list stays open.

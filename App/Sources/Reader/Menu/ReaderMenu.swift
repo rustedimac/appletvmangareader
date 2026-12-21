@@ -1257,32 +1257,6 @@ struct ReaderMenu: View {
     }
 }
 
-/// A selectable option: a ring that fills with a check when chosen. Only
-/// for a short sort toggle beside a grid (Favorites); a setting in a menu
-/// or settings page is a `PanelValueRow`, and sections use `SectionTabBar`.
-/// One line, with `RowMetrics.textInset` above and below, so chips side by
-/// side always share one height.
-struct OptionButton: View {
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(panelName: isSelected ? "checkmark.circle.fill" : "circle")
-                Text(title)
-                    .lineLimit(1) // full-text: fixedSize, never cut
-                    .fixedSize()
-            }
-            .font(AppFont.ui(.callout))
-            .padding(.vertical, RowMetrics.textInset)
-        }
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
 /// The series' chapters, with the open one marked and in view. Picking one
 /// opens it and closes the menu. Lives inside the menu's ScrollView, below
 /// the header and tabs; `proxy` is that scroll view's reader.
