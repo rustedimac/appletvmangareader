@@ -178,44 +178,48 @@ struct SeriesQueryView: View {
     #endif
 
     var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
-                #if os(tvOS)
-                // tvOS pushed pages have no navigation title.
-                Text(heading)
-                    .font(AppFont.ui(.title3, weight: .bold))
-                    .fullTextWraps(2)
-                    .accessibilityIdentifier("seriesQuery.title")
-                #endif
-                if query.isFacet {
-                    FacetOptionsBar(sort: Binding(get: { pageSort }, set: { sort = $0 }),
-                                    filter: Binding(get: { pageFilter }, set: { filter = $0 }),
-                                    defaults: facetDefaults, also: $also, without: $without,
-                                    genres: genreChoices.filter { $0 != query.title },
-                                    saveAsSmartList: { listName = query.title; namesList = true })
-                    if results.contains(where: \.narrowedPartly) {
-                        Text("Also Has and Without used the first \(GenreSearch.narrowLimit) series of each genre.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.narrowedPartly")
+        // The proxy lets an Up or Down press keep the grid's next rows
+        // built (`GridFocusFollower`).
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                    #if os(tvOS)
+                    // tvOS pushed pages have no navigation title.
+                    Text(heading)
+                        .font(AppFont.ui(.title3, weight: .bold))
+                        .fullTextWraps(2)
+                        .accessibilityIdentifier("seriesQuery.title")
+                    #endif
+                    if query.isFacet {
+                        FacetOptionsBar(sort: Binding(get: { pageSort }, set: { sort = $0 }),
+                                        filter: Binding(get: { pageFilter }, set: { filter = $0 }),
+                                        defaults: facetDefaults, also: $also, without: $without,
+                                        genres: genreChoices.filter { $0 != query.title },
+                                        saveAsSmartList: { listName = query.title; namesList = true })
+                        if results.contains(where: \.narrowedPartly) {
+                            Text("Also Has and Without used the first \(GenreSearch.narrowLimit) series of each genre.")
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("facet.narrowedPartly")
+                        }
+                        if saveFailed {
+                            Text("Couldn't save the list. Try another name.")
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("facet.saveFailed")
+                        }
+                        if let savedList {
+                            Text("Saved “\(savedList)” in Collection > Lists. It shows your Favorites that match.")
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("facet.saved")
+                        }
                     }
-                    if saveFailed {
-                        Text("Couldn't save the list. Try another name.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.saveFailed")
-                    }
-                    if let savedList {
-                        Text("Saved “\(savedList)” in Collection > Lists. It shows your Favorites that match.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.saved")
-                    }
+                    content(proxy)
                 }
-                content
+                .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+                .backScrollsToTop()
             }
-            .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
-            .backScrollsToTop()
         }
         .screenMargins()
         .browseBar(query.title, titled: true)
@@ -241,7 +245,7 @@ struct SeriesQueryView: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(_ proxy: ScrollViewProxy) -> some View {
         if !loaded {
             ProgressView().frame(maxWidth: .infinity).padding(80)
                 .emptyStateFocus()
@@ -268,7 +272,8 @@ struct SeriesQueryView: View {
             .emptyStateFocus()
         } else if query.isFacet && model.searchPreferences.mergesServers && results.count > 1 {
             // Settings > Search > Results: Merged, one grid in the page's order.
-            SeriesGrid(series: pageSort.ordered(results.flatMap(\.series)), showsServer: true, focus: resultFocus)
+            SeriesGrid(series: pageSort.ordered(results.flatMap(\.series)), showsServer: true, focus: resultFocus,
+                       scrollProxy: proxy)
                 .accessibilityIdentifier("search.merged")
             ForEach(results.filter { $0.errorMessage != nil }) { group in
                 Text("\(group.server.name): \(group.errorMessage ?? "")").font(AppFont.ui(.callout)).foregroundStyle(.secondary)
@@ -291,7 +296,7 @@ struct SeriesQueryView: View {
                     BrowseMessage(title: "Couldn't load \(group.server.name)", message: error,
                                   systemImage: "exclamationmark.triangle")
                 } else {
-                    SeriesGrid(series: group.series, focus: resultFocus)
+                    SeriesGrid(series: group.series, focus: resultFocus, scrollProxy: proxy)
                 }
             }
         }
