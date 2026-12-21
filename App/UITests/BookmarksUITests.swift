@@ -391,6 +391,8 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertLessThan(element("stats.more").frame.maxY, today.frame.minY, "The calendar should be under More Stats")
         // Hidden Stats (FAV-16): nothing is reached here, so nothing shows.
         XCTAssertFalse(element("stats.hiddenStats").exists, "Hidden Stats shows before any is reached")
+        // From the leading tab: below All (the last tab) lies Most Read.
+        moveFocus(to: week)
         remote.press(.down)
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertEqual(focused.identifier, "stats.hideTitles",
