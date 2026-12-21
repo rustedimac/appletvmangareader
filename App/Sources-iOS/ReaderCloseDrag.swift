@@ -47,6 +47,10 @@ final class ReaderCloseDrag {
 
     /// 0 at rest, 1 a full screen away.
     var progress: CGFloat {
+        // Read before the size checks: a view that first asks while the
+        // reader isn't measured yet must still follow the pull. Else the
+        // backdrop never faded (2026-12-21).
+        let offset = offset
         let down = size.height > 0 ? offset.height / size.height : 0
         let right = size.width > 0 ? offset.width / size.width : 0
         return min(1, max(0, max(down, right)))
