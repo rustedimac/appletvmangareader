@@ -29,7 +29,7 @@ public enum MangaError: Error, LocalizedError, Equatable, Sendable {
         case .missingCredential: return "This server needs a login for the current profile."
         case .notFound: return "Not found."
         case .unreachable(let server, let addresses):
-            return "Couldn't reach \(server) at any of its \(addresses) addresses. Check that the server is running, and that the Apple TV is on the same network for a home address."
+            return "Couldn't reach \(server) at any of its \(addresses) addresses. Check that the server is running, and that the \(DeviceName.current) is on the same network for a home address."
         case .contentFilterUnsupported:
             return "This kind of server can't apply this profile's content filters, so its series stay hidden while the filters are on."
         }

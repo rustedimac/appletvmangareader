@@ -306,7 +306,7 @@ targets:
         PRODUCT_NAME: MangaReader
         # tools/ios_device_uitest.sh sets these so the on-device test app is
         # a separate app ("ato。Reader Test") and never touches the real
-        # install or its data (docs/IOS_DEVICE_TESTING.md).
+        # install or its data (docs/IOS_DEVICE.md).
         MR_BUNDLE_SUFFIX: ""
         MR_NAME_SUFFIX: ""
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX)

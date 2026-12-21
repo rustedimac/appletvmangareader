@@ -92,10 +92,11 @@ final class SeriesPageControlsUITests: XCTestCase {
         XCTAssertEqual(synopsis.frame.height, closed.height, accuracy: 1, "Closing didn't go back to the cut-off text")
         XCTAssertEqual(arrow.label, "Show More")
 
-        // A tap on the text opens it too, at once and in place: nothing
-        // scrolls or shakes (John, 2026-12-20).
+        // A tap on the text opens it too, in place: nothing scrolls or
+        // shakes (John, 2026-12-20).
         synopsis.tap()
         expectValue(synopsis, "expanded")
+        sleep(1)
         XCTAssertEqual(synopsis.frame.minY, closed.minY, accuracy: 1, "Opening scrolled the page")
 
         // Holding selects text to copy (John, 2026-12-20), with the text's

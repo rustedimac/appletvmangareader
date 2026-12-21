@@ -33,6 +33,11 @@ struct RootView: View {
     @State private var bookNotice: BookNotice?
     #endif
     private var shortcuts: ShortcutRouter { .shared }
+    #if os(iOS)
+    private static let historyPath = "\(HistoryPrivacyPage.title) > "
+    #else
+    private static let historyPath = ""
+    #endif
 
     var body: some View {
         content
@@ -80,8 +85,19 @@ struct RootView: View {
                 try? await Task.sleep(for: LaunchSplashPolicy.limit(serverTimeout: model.homeServerTimeout))
                 if !Task.isCancelled { splashPending = false }
             }
+            // Saved data too big for the device (or unencodable): say so
+            // and how to make room, once per launch.
+            .alert("Couldn't Save Your Changes", isPresented: Binding(get: { model.showsSaveFailure },
+                                                                    set: { model.showsSaveFailure = $0 })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > iCloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
+            }
+            .listFavoriteOffer(model)
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    // The root's alert can't show over this cover.
+                    .listFavoriteOffer(model)
                     #if os(iOS)
                     // The tabs' Undo notice sits under this cover: a linked
                     // series page (a link, Siri) needs its own to undo Mark
@@ -194,6 +210,12 @@ struct RootView: View {
         case .pickProfile:
             shortcuts.pending = nil
             model.openProfilePicker()
+        case .recap(let route):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            model.setCollectionSection(.stats)
+            shortcuts.collectionRequest = CollectionRequest(section: .stats, recap: route)
+            tab = ShortcutScreen.stats.tab
         }
     }
 

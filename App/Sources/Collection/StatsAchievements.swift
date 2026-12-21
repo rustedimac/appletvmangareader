@@ -35,7 +35,7 @@ struct StatsAchievements: View {
                     .lineLimit(1) // full-text: fixed label
             }
             if let next = ladder.next {
-                ProgressView(value: min(ladder.value / next, 1))
+                TitleProgressBar(fraction: ladder.value / next)
                     .accessibilityHidden(true)
                 Text("Next: \(Self.step(next, of: ladder.achievement))")
                     .font(AppFont.ui(.footnote))
@@ -66,7 +66,7 @@ struct StatsAchievements: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)
-        .cardBackground()
+        .cardBackground(radius: Radius.inner)
     }
 
     /// Where the ladder stands: a duration, days or a count.

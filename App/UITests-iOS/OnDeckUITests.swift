@@ -261,6 +261,21 @@ final class OnDeckUITests: XCTestCase {
                                  "The last posters end at \(lowest), under the bar at \(barFrame.minY)")
     }
 
+    /// Collection's pages start right under the section pills with On Deck
+    /// showing at launch: the bar's room went under the pills too and pushed
+    /// the pages down by 88 pt (John, 2026-12-20).
+    func testCollectionPagesStartUnderThePills() throws {
+        try XCTSkipIf(isPad, "iPad puts the sections in the bar")
+        launch(["-demoOnDeck", "-uiTestingTab", "history"])
+        XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
+        let pills = element("collection.sections")
+        let pages = element("collection.pages")
+        XCTAssertTrue(pages.waitForExistence(slow: 10), "No Collection pages")
+        sleep(1)
+        XCTAssertEqual(pages.frame.minY, pills.frame.maxY, accuracy: 12,
+                       "The pages start at \(pages.frame.minY), the pills end at \(pills.frame.maxY)")
+    }
+
     func testCustomizeHomeTurnsItOff() {
         launch(["-demoOnDeck", "-uiTestingTab", "settings"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")

@@ -1,16 +1,16 @@
 import SwiftUI
 import MangaCore
 
-/// Sizes of a Continue Reading card. The corner radii are concentric: the
-/// cover's radius is the card's minus the padding between them.
+/// Sizes of a Continue Reading card. Its cover has the one cover radius
+/// (`Radius.cover`), as every cover does.
 enum ContinueCardMetrics {
     /// Card edge to the cover and the text. Apple TV: a thin frame round
     /// the cover (the mockup's Home card, look job 12).
     static let padding: CGFloat = platformValue(tv: Space.xs, touch: Space.m)
     /// The card's corners (iPhone, iPad). Apple TV's card button draws its
     /// own.
-    static let radius: CGFloat = Radius.panel
-    static var coverRadius: CGFloat { platformValue(tv: Radius.poster, touch: radius - padding) }
+    static let radius: CGFloat = Radius.group
+    static var coverRadius: CGFloat { Radius.cover }
     /// Apple TV: a full poster, as wide as the posters beside it.
     static let coverWidth: CGFloat = platformValue(tv: Grid.posterWidth, touch: 76)
     static var coverHeight: CGFloat { coverWidth * 1.5 }
@@ -157,7 +157,7 @@ struct ContinueReadingCard: View {
             return nil
         }
         #endif
-        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter)
+        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []))
     }
 
     var body: some View {
@@ -414,7 +414,8 @@ private struct CardLoad: Hashable {
 /// "▶ Resume" in a filled capsule. iPhone and iPad: the Resume button's
 /// label, in the app's tint. Apple TV: a label on the card, which is the
 /// button, in the filled-button colours (the mockup's Home card).
-private struct ActionCapsule: View {
+/// The Read / Resume play capsule (the Continue card's; a list's Read).
+struct ActionCapsule: View {
     let title: String
 
     var body: some View {

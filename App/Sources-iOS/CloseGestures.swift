@@ -63,7 +63,7 @@ struct ModalCloseButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
-        .background(.regularMaterial, in: Circle())
+        .glassChrome(in: Circle())
         .accessibilityLabel("Close")
     }
 }

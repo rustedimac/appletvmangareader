@@ -164,8 +164,9 @@ the options are open. With Reduce Motion it steps every half second.
 | Swipe or click left / right | Turn the page |
 | Click up | Bookmark the page, or remove its bookmark; a notice says "Bookmarked · Press Up again to remove". A swipe or a controller's d-pad never bookmarks |
 | Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
+| Click Select (page with text) | Mark the page's first sentence for a highlight. Left / right: the sentence before or after. Down: take in the next sentence too; Up: let the last one go. Select: highlight it in the colour used last and open its panel (colours, Add a Note, Remove Highlight); words already in a highlight open that one's panel. Menu: drop the mark or close the panel |
 | Hold Select (page with a picture) | Zoom the page's first picture: fitted to the screen (a small one at its own size). Click: 1.5x, 2x, back. Left / right: the page's other pictures. Swipe: pan when it's bigger than the screen. Menu: back to the book |
-| Menu (Back) | Close the zoomed picture or the options, then close the book |
+| Menu (Back) | Close the zoomed picture, a highlight's panel or mark, or the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
 book (its Contents entries) and Y bookmarks the page. The options'
@@ -207,18 +208,20 @@ past the first or last one open the previous or next book.
 ## Game controller (Xbox, PlayStation, MFi, 8BitDo)
 
 The d-pad only navigates, like the remote's arrows; other actions have their
-own buttons. Nothing needs L2 / R2, so small controllers work fully.
+own buttons. Nothing needs L2 / R2, so small controllers work fully. The map
+is the same on Apple TV, iPhone and iPad; on iPhone and iPad it is also in
+the reader options under **Controls** (at the bottom), with the keys below.
 
 | Button | Does |
 | --- | --- |
 | ☰ Menu / Options / Start | Reader options (open and close) |
 | D-pad | Navigate: turn pages (page reader, left / right; hold to flip fast) or scroll (vertical reader, up / down) |
-| A | Same as a click; hold to zoom in, press again to zoom out |
-| B | Same as Menu (Back) |
+| A | Same as a click: hold to zoom in (page reader), press again to zoom out; retries a page that didn't load |
+| B | Same as Menu (Back): close what's open, zoom out, stop playing, then close the reader |
 | Y | Bookmark the page |
 | X | Auto-scroll, or the page timer |
 | L1 / R1 (LB / RB) | Previous / next chapter |
-| View / Share / Select | Show the page number |
+| View / Share / Select | Show the page number (on iPhone and iPad: show or hide the bars, which carry it) |
 | Either stick | Scroll smoothly (vertical reader) |
 
 Mapping code: `GamepadMapping` and `GamepadStick` in
@@ -245,7 +248,7 @@ Page reader and book reader (books read left to right):
 | ↓, Page Down, Space, Enter | Next page |
 | ↑, Page Up, Shift-Space, Shift-Enter | Previous page |
 | Hold a key | Keep turning (five pages a second). It stops at the chapter's end card; press again to open the next chapter |
-| Esc | Close the options, then close the reader |
+| Esc | One layer at a time, like Menu on Apple TV: Look Up, the options or Pages, the zoom, the page timer, then the reader |
 
 Vertical (webtoon) reader:
 
@@ -255,15 +258,20 @@ Vertical (webtoon) reader:
 | ↑, Page Up, Shift-Space, Shift-Enter | Scroll up a step. While auto-scrolling: slower |
 | ← / → | Previous / next page |
 | Hold a key | Keep scrolling |
-| Esc | Close the options, then close the reader |
+| Esc | One layer at a time: Look Up, the options, auto-scroll, then the reader |
 
 A key turn leaves the controls as they are, as a tap turn does. With the reader options
 open only Esc does anything, so the keys never turn pages behind them. Keys
 held with Command, Control or Option are left to the system.
 
-**Game controllers on iPhone and iPad.** The d-pad is the arrow keys, A goes
-forward like Enter (a small controller works as a one-button page turner)
-and B goes back like Esc. The other buttons are as in the table above.
+**Game controllers on iPhone and iPad.** The buttons do what they do on
+Apple TV (table above). The d-pad is the arrow keys, so it follows the rules
+here (up and down also turn pages in the page reader), and B is Esc. A is
+the remote's click: held for half a second it zooms the page in, while still
+held; a press zooms back out, or retries a page that didn't load. In the
+book reader A does nothing on iPhone and iPad (on Apple TV a click there marks
+a sentence for a highlight, which touch does by holding on the text); the
+d-pad turns its pages.
 
 **Clickers that tap or swipe.** Ring and "scroll" remotes that pair as a
 pointer and tap or swipe the screen work through the tap zones and swipes.
@@ -284,7 +292,8 @@ pointer and tap or swipe the screen work through the tap zones and swipes.
 Mapping code: `ReaderKeyMapping` and `GamepadKeys` in
 `Packages/MangaCore/Sources/MangaCore/Reader/ReaderKeys.swift`; the catcher
 is `App/Sources-iOS/ReaderKeyboard.swift`. Apple TV is unchanged: its remote
-and controllers go through the focus engine as before.
+and controllers go through the focus engine as before; A's hold is timed in
+`GameControllerHub` on iPhone and iPad.
 
 ## Pages and slide-up sheets (iPhone and iPad)
 
@@ -315,7 +324,9 @@ speed, even when the pages are narrower than the screen (John, 2026-12-06:
 seamless, like the vertical reader), as long as the art runs to both facing
 edges. Where either facing edge is a blank white or black margin (deeper than
 1.5% of the page), the pages keep the space beside them and slide a screen
-apart (John, 2026-12-13). Halves of a split wide page always join. Let go past a fifth of the width, or flick, and the
+apart (John, 2026-12-13). Halves of a split wide page always join, and a tap, key or the page timer
+from one half to the other slides the picture across the same way, so the
+whole spread passes by (John, 2026-12-21; not with Reduce Motion). Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,
@@ -413,8 +424,8 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | The enlarged cover | Tap outside the cover, or swipe the cover down (it follows the finger, the page behind brightens) | Escape, click outside | Menu or Select |
 | Look Up panel (side or bottom on iPad) | Its ✕, or tap the page anywhere that isn't a bubble | Escape (before the reader's own Escape) | – |
 | Menus, context menus, alerts, confirmation dialogs | Tap outside, or Cancel (the system's) | Escape | Menu |
-| Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
-| Vertical reader | Close (✕); swipe right (down scrolls) | Escape | Menu: options, page number, auto-scroll, then the reader |
+| Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages, the zoom and the page timer first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
+| Vertical reader | Close (✕); swipe right (down scrolls) | Escape (closes the options and auto-scroll first) | Menu: options, page number, auto-scroll, then the reader |
 | Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
 | On Deck's Go to Series page (it zooms out of the bar) | ✕, or swipe down (the system's zoom: it shrinks back into the bar) | ✕, Escape | – |
 | A Top Shelf / `atoreader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
@@ -539,6 +550,14 @@ it stay where they are.
 | Click a choice | Use it and close the panel; focus goes back to the same setting |
 | Menu (Back) | Close the panel without changing anything (in the reader, a second Menu closes the options) |
 
+In the reader options' Picture group (Preset, Color, Page Tone, Scan
+Clean-Up, Noise Reduction, Sharpen, Upscaling) the highlighted choice
+shows on the page straight away, without being kept: Up and Down compare
+them, a click keeps the highlighted one, and Menu puts back the value the
+list opened with (`ReaderSession.shownPicture`). On iPhone and iPad, Hold
+to Compare in the same group shows the page without picture changes while
+it's held (a hold on the page itself is Look Up's).
+
 ## Button PIN entry
 
 Only when the parental PIN was set as **Remote Buttons**
@@ -583,11 +602,11 @@ One rule for actions that change or remove saved things:
 | The action | iPhone and iPad | Apple TV |
 | --- | --- | --- |
 | Can be put back exactly: Mark Series as Read / Unread (series page and every series long-press menu), Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
-| Takes one thing out of a list: Remove from Continue Reading, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
+| Takes one thing out of a list: Remove from Continue Reading, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the app's own swipe (`rowSwipe`, a short swipe shows the button), and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
-| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker, Delete Preset (Picture Presets) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets

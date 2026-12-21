@@ -49,14 +49,8 @@ struct StatsGoals: View {
 
     private func dailyCard(_ day: DailyGoalProgress) -> some View {
         HStack(spacing: StatsMetrics.tilePadding) {
-            ZStack {
-                Circle().stroke(Color.primary.opacity(0.15), lineWidth: GoalMetrics.ringWidth)
-                Circle().trim(from: 0, to: day.fraction)
-                    .stroke(.tint, style: StrokeStyle(lineWidth: GoalMetrics.ringWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: GoalMetrics.ring, height: GoalMetrics.ring)
-            .accessibilityHidden(true)
+            ProgressRing(fraction: day.fraction, diameter: GoalMetrics.ring,
+                         lineWidth: GoalMetrics.ringWidth, closesWithDot: true)
             text(value: "\(day.minutes) of \(day.goal) min", label: day.isMet ? "Today's Goal, Reached" : "Today's Goal")
         }
         .card(identifier: "stats.goals.daily")
@@ -67,16 +61,15 @@ struct StatsGoals: View {
             text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Self.paceLabel(year))
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.15))
-                    Capsule().fill(.tint).frame(width: geo.size.width * year.fraction)
+                    TitleProgressBar(fraction: year.fraction)
                     // Where reading the same every day would be today.
                     Rectangle().fill(Color.primary)
-                        .frame(width: GoalMetrics.paceMark, height: GoalMetrics.bar + GoalMetrics.paceMark * 2)
+                        .frame(width: GoalMetrics.paceMark, height: GoalMetrics.paceHeight)
                         .offset(x: (geo.size.width - GoalMetrics.paceMark) * year.paceFraction)
                 }
                 .frame(height: geo.size.height)
             }
-            .frame(height: GoalMetrics.bar + GoalMetrics.paceMark * 2)
+            .frame(height: GoalMetrics.paceHeight)
             .accessibilityHidden(true)
         }
         .card(identifier: "stats.goals.yearly")
@@ -119,8 +112,9 @@ private extension View {
 private enum GoalMetrics {
     static let ring: CGFloat = platformValue(tv: 72, touch: 44)
     static let ringWidth: CGFloat = platformValue(tv: 10, touch: 6)
-    static let bar: CGFloat = platformValue(tv: 10, touch: 6)
     static let paceMark: CGFloat = platformValue(tv: 4, touch: 2)
+    /// The pace mark stands out past the bar on both sides.
+    static let paceHeight: CGFloat = ProgressBarStyle.height + paceMark * 3
 }
 
 /// Stats > More Stats > Goals, under the cards: this year's chapters as a

@@ -113,6 +113,9 @@ private struct PlaySeriesHost: ViewModifier {
 struct PlayRequest: Identifiable {
     let id = UUID()
     let series: SeriesSummary
+    /// A list's Start Reading: after each series' last chapter (or the
+    /// list's number of chapters), reading moves on to the list's next series.
+    var queue: ListPlayQueue? = nil
 }
 
 /// Loads the series, then shows the reader at its Continue chapter, asking
@@ -120,12 +123,24 @@ struct PlayRequest: Identifiable {
 /// iPad) while it loads, or on its message, goes back to where Play or
 /// Start Reading was pressed.
 struct PlayReaderView: View {
-    let series: SeriesSummary
+    /// The series to open first.
+    let first: SeriesSummary
+    /// A list's Start Reading: what comes after each series.
+    var queue: ListPlayQueue?
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
+    /// The series open now: `first`, then each next one in the list.
+    @State private var playing: SeriesSummary?
+
+    init(series: SeriesSummary, queue: ListPlayQueue? = nil) {
+        self.first = series
+        self.queue = queue
+    }
+
+    private var series: SeriesSummary { playing ?? first }
 
     var body: some View {
         Group {
@@ -144,7 +159,25 @@ struct PlayReaderView: View {
         }
         // No accessibilityIdentifier on this Group: it would land on each
         // child and replace theirs (the reader's "reader.paged").
-        .task { await load() }
+        // A new series is a new reader and a new load.
+        .id(series.ref)
+        .task(id: series.ref) { await load() }
+        .environment(\.readerUpNext, upNext)
+    }
+
+    /// In a list's Start Reading: the list's next series once this one's
+    /// last chapter (or the list's Move to Next Series count) is open, which opens at its Continue chapter (the first
+    /// unread one) in place of this reader.
+    private var upNext: ReaderUpNext? {
+        guard let queue else { return nil }
+        let current = series.ref
+        return ReaderUpNext(next: { [model] in model.listPlayNext(queue, after: current) },
+                            open: { next in
+                                detail = nil
+                                errorMessage = nil
+                                playing = next
+                            },
+                            moveOnAfter: model.listMoveOnAfter(queue.list))
     }
 
     @ViewBuilder

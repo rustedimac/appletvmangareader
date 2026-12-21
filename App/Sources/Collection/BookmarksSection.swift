@@ -93,7 +93,7 @@ struct BookmarksSection: View {
             PosterImage(url: group.series.coverURL, server: model.client(for: group.series.ref),
                         blurred: model.isBlurred(group.series))
                 .frame(width: BookmarkRowMetrics.coverWidth, height: BookmarkRowMetrics.coverWidth * 1.5)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(group.series.title).font(AppFont.ui(.headline)).lineLimit(1) // full-text: series page
@@ -256,7 +256,7 @@ struct BookmarksSection: View {
             var series = summary
             series.libraryID = series.libraryID ?? detail.summary.libraryID
             reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: page,
-                                 startBookOffset: offset)
+                                 startBookOffset: offset, tags: detail.genres + (detail.tags ?? []))
             await model.didLoadSeriesDetail(detail)
         } catch {
             errorMessage = "Couldn't open \(summary.title): \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"

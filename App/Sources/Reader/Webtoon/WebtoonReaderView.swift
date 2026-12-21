@@ -40,7 +40,7 @@ struct WebtoonReaderView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             stripView
-                .pictureAdjustments(session.settings.picture)
+                .pictureAdjustments(session.shownPicture)
                 .ignoresSafeArea()
             #if os(iOS)
             // After the picture controls, so only Night (Invert) touches
@@ -49,7 +49,7 @@ struct WebtoonReaderView: View {
                 WebtoonInkLayer(ink: ink, annotations: annotations, revision: annotations.revision,
                                 isAnnotating: annotations.isAnnotating, takesInput: annotations.takesInput,
                                 menuPresented: session.isMenuPresented)
-                    .inkFollowsNight(session.settings.picture)
+                    .inkFollowsNight(session.shownPicture)
                     .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
                     .ignoresSafeArea()
                     .accessibilityHidden(true)

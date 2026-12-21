@@ -10,6 +10,15 @@ final class StatsSettingsUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// A menu item by identifier, or by the start of its title: iOS 27
+    /// menus don't always carry identifiers through.
+    private func menuItem(_ identifier: String, _ title: String) -> XCUIElement {
+        let item = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
+        _ = item.waitForExistence(slow: 5)
+        return item
+    }
+
     private func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
@@ -44,19 +53,67 @@ final class StatsSettingsUITests: XCTestCase {
         if inBar.exists { inBar.tap() } else if button.exists { button.tap() } else { cell.tap() }
     }
 
-    /// FAV-19: tapping a Stats tile shows how it is counted.
-    func testATileExplainsItself() {
+    /// FAV-19: a Stats tile reads its label before its number and has no
+    /// note to open.
+    func testATileReadsLabelFirst() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
         app.launch()
         let today = element("stats.today")
         XCTAssertTrue(today.waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
-        today.tap()
-        let note = element("stats.note")
-        XCTAssertTrue(note.waitForExistence(slow: 5), "No explanation after tapping Today:\n\(app.debugDescription)")
-        XCTAssertTrue(note.label.contains("today"), "Not Today's explanation: \(note.label)")
+        XCTAssertTrue(today.label.hasPrefix("Today"), "Label not first: \(today.label)")
         let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "stats-tile-note"
+        attachment.name = "stats-tiles"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// The visual elements sheet's marks (John 2026-12-20), in Light and
+    /// Dark: the orange goal ring and square bars, the streak's week of
+    /// dots, and Continue Reading cards with the square bar.
+    func testRingsBarsAndWeekDotsInLightAndDark() {
+        for appearance in ["light", "dark"] {
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals",
+                                   "-uiTestingAppearance", appearance, "-uiTestingTab", "stats"]
+            app.launch()
+            XCTAssertTrue(element("stats.goals.daily").waitForExistence(slow: 15), "No goal ring:\n\(app.debugDescription)")
+            XCTAssertTrue(element("stats.streak").exists, "No Streak tile")
+            keep("stats-rings-\(appearance)")
+            turn(.landscapeLeft)
+            keep("stats-rings-\(appearance)-landscape")
+            turn(.portrait)
+
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoContinueReading", "-continueReadingStyle", "card",
+                                   "-uiTestingAppearance", appearance]
+            app.launch()
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.'")).firstMatch
+                .waitForExistence(slow: 15), "No Continue Reading card:\n\(app.debugDescription)")
+            keep("home-cards-\(appearance)")
+            turn(.landscapeLeft)
+            keep("home-cards-\(appearance)-landscape")
+            turn(.portrait)
+        }
+    }
+
+    /// Turns the device and waits until the window has turned, so the
+    /// screenshot isn't taken mid-rotation.
+    private func turn(_ orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        let window = app.windows.firstMatch
+        let wide = orientation.isLandscape
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (window.frame.width > window.frame.height) == wide
+        }, object: nil)
+        XCTWaiter().wait(for: [turned], timeout: 10 * ciSlow)
+        // The rotation animation outlasts the frame change; nothing to wait for on screen.
+        Thread.sleep(forTimeInterval: 0.6 * ciSlow)
+    }
+
+    private func keep(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
     }
@@ -69,7 +126,9 @@ final class StatsSettingsUITests: XCTestCase {
                                "-statsShareCardPreview"]
         app.launch()
         XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
-        show("stats.share").tap()
+        // Share is in the Stats page's ⋯ menu (John, 2026-12-20).
+        show("stats.menu").tap()
+        menuItem("stats.share", "Share").tap()
         XCTAssertTrue(element("stats.shareCard").waitForExistence(slow: 8), "No card after Share:\n\(app.debugDescription)")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "stats-share-card"
@@ -81,7 +140,9 @@ final class StatsSettingsUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
         XCTAssertTrue(element("stats.chart").waitForExistence(slow: 5) || element("stats.range.time").exists)
-        XCTAssertFalse(element("stats.share").exists, "Share shows with its gate locked")
+        show("stats.menu").tap()
+        XCTAssertTrue(menuItem("stats.hideTitles", "Hide Titles").waitForExistence(slow: 5), "No ⋯ menu")
+        XCTAssertFalse(menuItem("stats.share", "Share").exists, "Share shows with its gate locked")
     }
 
     /// Hide Titles (FAV-22): Most Read keeps its rows and numbers but no
@@ -94,14 +155,16 @@ final class StatsSettingsUITests: XCTestCase {
         let top = show("stats.mostRead.1")
         let title = top.label
         XCTAssertFalse(title.contains("Title hidden"), "Titles hidden before Hide Titles: \(title)")
-        show("stats.hideTitles").tap()
+        show("stats.menu").tap()
+        menuItem("stats.hideTitles", "Hide Titles").tap()
         let hidden = show("stats.mostRead.1")
         XCTAssertTrue(hidden.label.contains("Title hidden"), "Most Read still names its series: \(hidden.label)")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "stats-hide-titles"
         attachment.lifetime = .keepAlways
         add(attachment)
-        show("stats.hideTitles").tap()
+        show("stats.menu").tap()
+        menuItem("stats.hideTitles", "Show Titles").tap()
         XCTAssertFalse(show("stats.mostRead.1").label.contains("Title hidden"), "Show Titles didn't bring them back")
     }
 
@@ -139,7 +202,7 @@ final class StatsSettingsUITests: XCTestCase {
         add(attachment)
     }
 
-    func testShowStatsOffRemovesTheStatsSection() {
+    func testShowStatsOffRemovesTheStatsButton() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "settings"]
         app.launch()
@@ -165,6 +228,6 @@ final class StatsSettingsUITests: XCTestCase {
         tab("Collection")
         XCTAssertTrue(element("collection.section.history").waitForExistence(slow: 10),
                       "Collection never showed:\n\(app.debugDescription)")
-        XCTAssertFalse(element("collection.section.stats").exists, "Stats is still a Collection section")
+        XCTAssertFalse(element("collection.stats").exists, "Collection's bar still has Stats")
     }
 }

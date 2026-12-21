@@ -5,6 +5,7 @@ import MangaCore
 /// from the in-reader menu keep their own settings.
 struct ReaderDefaultsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
     /// Apple TV: Reset to Defaults waits for OK.
     @State private var confirmsReset = false
 
@@ -31,6 +32,26 @@ struct ReaderDefaultsView: View {
         model.setDefaultReaderSettings(.default)
         model.undoCenter.post("Reader settings reset to defaults") { [model] in
             model.setDefaultReaderSettings(previous)
+        }
+    }
+
+    /// Picture Presets (gated, `PicturePresetsPage`): its value is the
+    /// preset the default picture settings match.
+    @ViewBuilder
+    private var picturePresetsRow: some View {
+        if featureAccess.isUnlocked(.picturePresets) {
+            NavigationLink {
+                PicturePresetsPage()
+            } label: {
+                HStack {
+                    Text("Picture Presets").lineLimit(1) // full-text: fixed label
+                    Spacer()
+                    Text(PicturePreset.matching(model.defaultReaderSettings.picture, in: model.picturePresets)?.name ?? "Custom")
+                        .lineLimit(1) // full-text: the page lists it
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityIdentifier("readerDefaults.picturePresets")
         }
     }
 
@@ -82,6 +103,14 @@ struct ReaderDefaultsView: View {
                 }
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
+                SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
+                               options: FourKoma.defaultChoices, systemImage: "rectangle.split.1x2") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.fourKoma")
+                if model.defaultReaderSettings.fourKoma != .off {
+                    SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
+                                   options: KomaView.choices(tv: true), systemImage: "rectangle.split.2x1") { $0.title(tv: true) }
+                        .accessibilityIdentifier("readerDefaults.komaView")
+                }
                 // The page timer's border (`PageTimerBorder`), Apple TV's
                 // page reader only.
                 SettingsPicker(ReaderMenuItem.pageTimerBorder.title, selection: settings.pageTimerBorder,
@@ -91,10 +120,11 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout. Timer Border fades in around the screen in the last 5 seconds of the page timer.")
+                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout. 4-Koma Panels zooms in on two panels of a four-panel strip at a time in single-page layout (press down for the next two, up to go back): for series tagged 4-Koma on the server, for every series (Automatic), or never. 4-Koma View Side by Side (experimental) shows a whole strip as two columns of two panels. Timer Border fades in around the screen in the last 5 seconds of the page timer.")
             }
 
             Section {
+                picturePresetsRow
                 // Apple TV only: iPhone and iPad use the screen's own
                 // brightness (a slide up or down on a paged page).
                 if Platform.isTV {
@@ -189,10 +219,18 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.firstPageAlone")
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
+                SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
+                               options: FourKoma.defaultChoices, systemImage: "rectangle.split.1x2") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.fourKoma")
+                if Platform.isPad, model.defaultReaderSettings.fourKoma != .off {
+                    SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
+                                   options: KomaView.choices(tv: false), systemImage: "rectangle.split.2x1") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.komaView")
+                }
             } header: {
                 SettingsHeader(ReaderMenuSection.pages.title)
             } footer: {
-                SettingsFooter("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout.")
+                SettingsFooter("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout. 4-Koma Panels zooms in on two panels of a four-panel strip at a time in single-page layout: for series tagged 4-Koma on the server, for every series (Automatic; other pages show whole), or never. Each series can be turned on or off in the reader. On iPad, 4-Koma View shows a whole strip at a time with the one beside it faded, or two panels at a time.")
             }
 
             Section {
@@ -340,6 +378,7 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
+                picturePresetsRow
                 SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
                                options: Self.options(PictureSettings.brightnessSteps,
                                                      current: model.defaultReaderSettings.picture.brightness),

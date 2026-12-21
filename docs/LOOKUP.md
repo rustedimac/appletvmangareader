@@ -151,8 +151,8 @@ share sheet, which runs outside the app and doesn't show in screenshots.
 
 ## Camera Look Up
 
-Look Up on a printed page: **Look Up a Photo**, the camera button in
-Collection > Word List's bar, opens a full screen where the person takes a
+Look Up on a printed page: **Look Up a Photo**, the floating camera button
+at the bottom trailing corner of Collection > Word List, opens a full screen where the person takes a
 photo of a page (**Take Photo**, on devices with a camera) or picks one
 (**Choose Photo**, the system photo picker, which needs no permission). A
 tap on Japanese text in the photo opens the same Look Up panel as in the
@@ -195,8 +195,9 @@ rotation) and asks PDFKit for the word there.
 - A hold on a word picks it after 0.45 s (as on book text), with a tap of haptics.
   Dragging on stretches the pick word by word (hold then drag: the page
   doesn't turn, scroll or close meanwhile).
-- On lift, the menu above the lines offers Copy, Look Up (the panel book
-  text uses) and Share. A touch anywhere else, a page turn or another
+- On lift, the menu above the lines offers Copy, Highlight (Edit
+  Highlight when the words are inside one; BOOKS-AND-PDF.md, "PDF
+  highlights"), Look Up (the panel book text uses) and Share. A touch anywhere else, a page turn or another
   chapter drops the pick; the touch that drops it does nothing else.
 - Only a PDF the app holds whole on the device has words: the `book.pdf`
   beside drawn pages (Kavita, OPDS, Calibre, folders, once downloaded) or a

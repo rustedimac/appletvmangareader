@@ -28,12 +28,23 @@ extension AppModel {
         return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
     }
 
-    /// The summary's reading by format, server and author.
+    /// The series read more or less this week than last
+    /// (`AppState.weekOverWeek`).
+    var weekOverWeek: [SeriesChange] {
+        state.weekOverWeek(profile: activeProfile.id, gates: contentGates, limit: StatsMetrics.mostReadCount)
+    }
+
+    /// The summary's reading by format, server, library, language and
+    /// author. Asks each server for its library names once a session; the
+    /// Libraries bars fill in when they arrive.
     func readingSplits(_ summary: ReadingRangeSummary) -> ReadingSplits {
         guard let first = summary.days.first?.day, let last = summary.days.last?.day else {
             return ReadingSplits(formats: [], servers: [], authors: [])
         }
-        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
+        for server in state.servers { libraryNames.request(server: server.id, client: client(for: server)) }
+        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last) {
+            self.libraryNames.name(server: $0, library: $1)
+        }
     }
 
     /// The profile's reading in one calendar year (Year in Review), or one
@@ -86,6 +97,10 @@ struct StatsSection: View {
     @FocusState private var focus: String?
     /// Hide Titles, as shown; the rows are built from it.
     @State private var titlesHidden = StatsSection.hidesTitles
+    #if os(iOS)
+    /// The share card picked from the ⋯ menu.
+    @State private var sharedCard: StatsShareFile?
+    #endif
 
     var body: some View {
         let summary = model.readingSummary(range)
@@ -101,9 +116,19 @@ struct StatsSection: View {
         .task(id: range) {
             if page == .whatYouRead, StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range)) }
         }
-        // On the screen margin line with the section tabs and Favorites.
-        .padding(.top, page == nil ? Space.l : platformValue(tv: Space.l, touch: Space.s))
+        // Apple TV: on the margin line with the section tabs and Favorites.
+        .padding(.top, platformValue(tv: Space.l, touch: Space.s))
         .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+        #if os(iOS)
+        // Stats itself: Share and Hide Titles in the page's ⋯ menu (John,
+        // 2026-12-20).
+        .toolbar {
+            if page == nil {
+                ToolbarItem(placement: .topBarTrailing) { moreMenu(summary) }
+            }
+        }
+        .statsShareSheet($sharedCard)
+        #endif
     }
 
     /// Collection > Stats itself: what matters at a glance, then More
@@ -123,15 +148,10 @@ struct StatsSection: View {
             .accessibilityIdentifier("stats.footnote")
         rangeTabs
         tileGrid(tiles(summary), prefix: "stats.range")
-        HStack(spacing: Space.s) {
-            #if os(iOS)
-            if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
-                StatsShareButton(card: card)
-            }
-            #endif
-            hideTitlesButton
-        }
-        .tvFocusSection()
+        #if os(tvOS)
+        hideTitlesButton
+            .tvFocusSection()
+        #endif
         reviewButtons
         if summary.days.isEmpty {
             emptyPage
@@ -167,11 +187,12 @@ struct StatsSection: View {
                 emptyPage
             } else {
                 StatsPatterns(patterns: patterns)
-                tileGrid(tiles(patterns), prefix: "stats.patterns")
+                tileGrid(tiles(patterns), prefix: "stats.patterns", focusable: true)
             }
         case .whatYouRead:
             if featureAccess.isUnlocked(.statsBreakdowns) {
                 tileGrid(tiles(model.seriesStates), prefix: "stats")
+                weekCompare(model.weekOverWeek)
             }
             rangeTabs
             let tally = model.readingFacets(summary)
@@ -322,6 +343,35 @@ struct StatsSection: View {
         }
     }
 
+    /// This Week vs Last Week: the series whose time changed most, the
+    /// change on the right. Whatever range is open, so it sits above the
+    /// range tabs with the other tiles that don't follow them.
+    @ViewBuilder
+    private func weekCompare(_ changes: [SeriesChange]) -> some View {
+        if !changes.isEmpty {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("This Week vs Last Week")
+                    .font(AppFont.ui(.callout, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                RowCard(tvSpacing: 12, separatorLeading: HistoryMetrics.coverWidth + Space.m) {
+                    ForEach(changes) { entry in
+                        StatsSeriesRow(series: entry.series,
+                                       detail: "\(Self.duration(entry.thisWeek)) this week · \(Self.duration(entry.lastWeek)) last week",
+                                       trailing: (entry.change > 0 ? "+" : "−") + Self.duration(abs(entry.change)),
+                                       identifier: "stats.weekCompare.\(entry.series.ref.seriesID)",
+                                       hidesTitle: titlesHidden) {
+                            path.append(entry.series)
+                        }
+                    }
+                }
+                .tvFocusSection()
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("stats.weekCompare")
+        }
+    }
+
     /// The ladders, from the whole log.
     private var achievements: [AchievementProgress] {
         model.state.achievements(profile: model.activeProfile.id, seriesFinished: model.seriesStates.finished)
@@ -365,46 +415,56 @@ struct StatsSection: View {
     /// starts on Month and a More Stats page still follows the pick.
     @MainActor private static var uiTestingRange = ReadingRange.month
 
-    private var hideTitlesButton: some View {
-        Button {
-            titlesHidden.toggle()
-            if UITestingSeed.isUITesting {
-                Self.uiTestingHidesTitles = titlesHidden
-            } else {
-                UserDefaults.standard.set(titlesHidden, forKey: Self.hidesTitlesKey)
-            }
-        } label: {
-            Label(titlesHidden ? "Show Titles" : "Hide Titles", panelImage: titlesHidden ? "eye" : "eye.slash")
+    private func toggleTitles() {
+        titlesHidden.toggle()
+        if UITestingSeed.isUITesting {
+            Self.uiTestingHidesTitles = titlesHidden
+        } else {
+            UserDefaults.standard.set(titlesHidden, forKey: Self.hidesTitlesKey)
         }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("stats.hideTitles")
-        .focused($focus, equals: "hideTitles")
     }
 
-    /// "November Recap" in the first week of December (`recapMonth`) and
-    /// "2026 in Review" in December and January (`YearInReview.year`),
-    /// each when its days have reading. On their own lines under Share and
-    /// Hide Titles, so that row still fits an iPhone and Apple TV's Down
-    /// from the range tabs still lands where it did. UI tests see them only
-    /// with `-monthlyRecap` (this month) and `-yearInReview` (this year).
+    private var hideTitlesLabel: some View {
+        Label(titlesHidden ? "Show Titles" : "Hide Titles", panelImage: titlesHidden ? "eye" : "eye.slash")
+    }
+
+    #if os(tvOS)
+    private var hideTitlesButton: some View {
+        Button(action: toggleTitles) { hideTitlesLabel }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("stats.hideTitles")
+            .focused($focus, equals: "hideTitles")
+    }
+    #else
+    /// The Stats page's ⋯ menu: Share (its gate open, with reading in the
+    /// range) and Hide Titles.
+    private func moreMenu(_ summary: ReadingRangeSummary) -> some View {
+        Menu {
+            if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
+                Button {
+                    sharedCard = card.file().map { StatsShareFile(url: $0) }
+                } label: {
+                    Label("Share", panelImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier("stats.share")
+            }
+            Button(action: toggleTitles) { hideTitlesLabel }
+                .accessibilityIdentifier("stats.hideTitles")
+        } label: {
+            Label("More", panelImage: "ellipsis")
+        }
+        .labelStyle(.iconOnly)
+        .accessibilityIdentifier("stats.menu")
+    }
+    #endif
+
+    /// The recaps on offer (`StatsYearRoute.offered`), each on its own
+    /// line under the range's tiles (Apple TV: under Hide Titles), so Apple
+    /// TV's Down from the range tabs still lands where it did.
     @ViewBuilder
     private var reviewButtons: some View {
-        let now = Date()
-        let arguments = ProcessInfo.processInfo.arguments
-        let thisMonth = (year: Calendar.current.component(.year, from: now), month: Calendar.current.component(.month, from: now))
-        let recap = UITestingSeed.isUITesting
-            ? (arguments.contains("-monthlyRecap") ? thisMonth : nil)
-            : YearInReview.recapMonth(on: now)
-        let year = UITestingSeed.isUITesting
-            ? (arguments.contains("-yearInReview") ? thisMonth.year : nil)
-            : YearInReview.year(on: now)
-        let profile = model.activeProfile.id
-        if featureAccess.isUnlocked(.statsMonthlyRecap), let recap,
-           model.state.hasReading(profile: profile, inYear: recap.year, month: recap.month) {
-            reviewButton(StatsYearRoute(year: recap.year, month: recap.month), id: "monthlyRecap")
-        }
-        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: profile, inYear: year) {
-            reviewButton(StatsYearRoute(year: year), id: "yearInReview")
+        ForEach(StatsYearRoute.offered(model: model, featureAccess: featureAccess), id: \.self) { route in
+            reviewButton(route, id: route.month == nil ? "yearInReview" : "monthlyRecap")
         }
     }
 
@@ -450,7 +510,11 @@ struct StatsSection: View {
         return parts.joined(separator: " · ")
     }
 
-    private struct Tile { let id: String; let value: String; let label: String }
+    private struct Tile {
+        let id: String; let value: String; let label: String
+        /// Drawn under the label: the streak's week of dots.
+        var week: [ReadingDay?]? = nil
+    }
 
     private struct ChartPoint: Identifiable {
         let day: Date
@@ -459,7 +523,8 @@ struct StatsSection: View {
     }
 
     /// `focusable`: each tile takes focus on Apple TV (`TVFocusLift`), for
-    /// a page whose only other content can't (Achievements' Secret).
+    /// a page whose only other content can't (Achievements' Secret, Reading
+    /// Patterns), so the page scrolls to them.
     private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                      alignment: .leading)],
@@ -467,9 +532,9 @@ struct StatsSection: View {
             ForEach(tiles, id: \.id) { tile in
                 Group {
                     if focusable {
-                        TVFocusLift { StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id)) }
+                        TVFocusLift { StatTile(value: tile.value, label: tile.label, week: tile.week) }
                     } else {
-                        StatTile(value: tile.value, label: tile.label, note: StatsNotes.note(for: tile.id))
+                        StatTile(value: tile.value, label: tile.label, week: tile.week)
                     }
                 }
                 .accessibilityIdentifier("\(prefix).\(tile.id)")
@@ -481,7 +546,7 @@ struct StatsSection: View {
     private func tiles(_ s: ReadingStats) -> [Tile] {
         [
             Tile(id: "today", value: Self.duration(s.today.seconds), label: "Today"),
-            Tile(id: "streak", value: Self.days(s.streak), label: "Streak"),
+            Tile(id: "streak", value: Self.days(s.streak), label: "Streak", week: s.thisWeek),
             Tile(id: "chapters", value: s.chaptersRead.formatted(), label: "Chapters Read"),
             Tile(id: "series", value: s.seriesStarted.formatted(), label: "Series Read"),
             Tile(id: "caughtUp", value: s.seriesCaughtUp.formatted(), label: "Up to Date"),
@@ -620,72 +685,85 @@ private extension String {
     func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
 }
 
-/// One number on Collection > Stats: the value large, its label under it.
-/// On iPhone and iPad a tile with a `note` has a small info mark and shows
-/// the note when tapped; Apple TV's tiles are plain.
+/// One number on Collection > Stats: its label, then the value large
+/// under it. Label first so a longer translated label still reads before
+/// the number; no info mark or note (John 2026-12-20).
 struct StatTile: View {
     let value: String
     let label: String
-    var note: String?
-    #if os(iOS)
-    @State private var showsNote = false
-    #endif
-
-    init(value: String, label: String, note: String? = nil) {
-        self.value = value
-        self.label = label
-        self.note = note
-    }
+    var week: [ReadingDay?]? = nil
 
     var body: some View {
-        #if os(iOS)
-        if let note {
-            Button {
-                showsNote = true
-            } label: {
-                card.overlay(alignment: .topTrailing) {
-                    Image(panelName: "info.circle")
-                        .font(AppFont.ui(.footnote))
-                        .foregroundStyle(.tertiary)
-                        .padding(Space.xs)
-                        .accessibilityHidden(true)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(note)
-            .popover(isPresented: $showsNote) {
-                Text(note)
-                    .font(AppFont.ui(.callout))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 280, alignment: .leading)
-                    .padding(Space.m)
-                    .presentationCompactAdaptation(.popover)
-                    .accessibilityIdentifier("stats.note")
-            }
-        } else {
-            card
-        }
-        #else
-        card
-        #endif
-    }
-
-    private var card: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(value)
-                .font(AppFont.numbers(.title2, weight: .semibold))
-                .lineLimit(1) // full-text: fixed label
-                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
                 .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .lineLimit(1) // full-text: fixed label
+            Text(value)
+                .font(AppFont.numbers(.title2, weight: .semibold))
+                .lineLimit(1) // full-text: fixed label
+                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
+            if let week {
+                WeekDots(days: week).padding(.top, Space.xs)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Tiles in a row share the tallest one's height (the Streak tile with its dots).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(StatsMetrics.tilePadding)
-        .cardBackground()
+        .cardBackground(radius: Radius.inner)
         .accessibilityElement(children: .combine)
     }
+}
+
+/// This week under the streak, one 。-shaped dot a day with its letter:
+/// filled orange when read, grey when not, an outline for days to come,
+/// and today ringed (visual elements sheet, John 2026-12-20). Flat, no
+/// flame, no motion.
+struct WeekDots: View {
+    /// From the calendar's first weekday; nil for days still to come.
+    let days: [ReadingDay?]
+
+    var body: some View {
+        let today = days.lastIndex { $0 != nil }
+        let calendar = Calendar.current
+        let letters = calendar.veryShortStandaloneWeekdaySymbols
+        HStack(spacing: 0) {
+            ForEach(days.indices, id: \.self) { index in
+                VStack(spacing: Space.xxs) {
+                    dot(days[index], isToday: index == today)
+                    Text(letters[(calendar.firstWeekday - 1 + index) % letters.count])
+                        .font(AppFont.ui(.caption2))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(maxWidth: Self.size * 2.4 * 7)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(days.filter { !($0?.isEmpty ?? true) }.count) of 7 days read this week")
+    }
+
+    @ViewBuilder
+    private func dot(_ day: ReadingDay?, isToday: Bool) -> some View {
+        let read = !(day?.isEmpty ?? true)
+        Group {
+            if day == nil {
+                Circle().strokeBorder(AppColor.progressTrack, lineWidth: Self.line)
+            } else {
+                Circle().fill(read ? AppColor.progressOnPage : AppColor.progressTrack)
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .padding(Self.line + Self.ringGap)
+        .overlay {
+            if isToday { Circle().strokeBorder(AppColor.progressOnPage, lineWidth: Self.line) }
+        }
+    }
+
+    static let size: CGFloat = platformValue(tv: 18, touch: 10)
+    static let line: CGFloat = platformValue(tv: 2.5, touch: 1.5)
+    static let ringGap: CGFloat = platformValue(tv: 3, touch: 2)
 }
 
 enum StatsMetrics {
@@ -738,19 +816,23 @@ enum StatsPage: String, Hashable {
 }
 
 struct StatsPageRoute: Hashable {
-    let page: StatsPage
+    /// Nil for Stats itself (iPhone and iPad: from Collection's bar).
+    let page: StatsPage?
 }
 
-/// A More Stats page, pushed from Collection > Stats.
+/// A More Stats page, pushed from Stats; on iPhone and iPad also Stats
+/// itself (`page` nil).
 struct StatsPageView: View {
-    let page: StatsPage
+    let page: StatsPage?
     @Binding var path: NavigationPath
+
+    private var title: String { page?.title ?? "Stats" }
 
     var body: some View {
         ScrollView(.vertical) {
             #if os(tvOS)
             // tvOS pushed pages have no navigation title.
-            Text(page.title)
+            Text(title)
                 .font(AppFont.ui(.title3, weight: .bold))
                 .lineLimit(1) // full-text: fixed label
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -760,7 +842,7 @@ struct StatsPageView: View {
                 .backScrollsToTop()
         }
         .screenMargins()
-        .browseBar(page.title, titled: true)
-        .accessibilityIdentifier("stats.page.\(page.rawValue)")
+        .browseBar(title, titled: true)
+        .accessibilityIdentifier("stats.page.\(page?.rawValue ?? "stats")")
     }
 }

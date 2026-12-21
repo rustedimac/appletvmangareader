@@ -53,6 +53,10 @@ public struct ReadingSession: Codable, Hashable, Sendable {
     /// element, in whole centimetres, only when there is some; older
     /// builds read the first six and ignore it.
     public var metres: Double
+    /// The first day (a `ReadingActivity.dayKey`) whose sittings can have
+    /// `metres`: the build that began keeping them came out the evening
+    /// before. Earlier sittings decode with none, scrolled or not.
+    public static let metresSince = "2026-12-20"
 
     public init(series: Int, start: Int, end: Int, seconds: Double = 0, pages: Int = 0, chapters: Int = 0,
                 metres: Double = 0) {

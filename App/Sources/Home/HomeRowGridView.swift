@@ -145,6 +145,8 @@ struct HomeRowGridView: View {
     /// What the Home row shows (HomeView's rows).
     private var homeSeries: [SeriesSummary] {
         switch route.kind {
+        case .atAGlance:
+            return []
         case .favorites:
             return model.favorites.map(\.series).filter { model.showsOnHome($0) }
         case .pickUpAgain:

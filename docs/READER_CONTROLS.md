@@ -61,6 +61,12 @@ Sources read: `main` at dd285e2, plus the branches of the open reader PRs
 **Conflict:** #17 and #45 both claim the click. Whichever merges second must
 choose (section 6, decision D2).
 
+**End card in a list that moves on after a number of chapters** (2026-12-21,
+`ReaderSession.selectPressed`): where the card names the list's next series
+before the series' last chapter, a click of Select keeps reading this series
+(opens the next chapter) instead of showing the bars; turning past the card
+opens the next series.
+
 ### 1.3 Vertical (webtoon) reader
 
 Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).
@@ -91,10 +97,12 @@ the drawer on Contents with the current chapter focused, like page
 thumbnails in the page reader; controller L1 / R1 go to the previous / next
 chapter of the book. Since picture zoom (2026-12-12): holding Select on a
 page with a picture zooms it (clicks step the zoom, left/right pick other
-pictures, Back returns); on other pages Select still does nothing. Since
+pictures, Back returns); on other pages a hold does nothing. Since
 book bookmarks (2026-12-15): a click of Up (never a swipe) or a controller's
-Y bookmarks the page, as in the page reader. The live map is in
-docs/CONTROLS.md.
+Y bookmarks the page, as in the page reader. Since Apple TV highlights
+(2026-12-21): a click of Select on a page with text marks a sentence, the
+arrows move and stretch the mark, Select highlights it, Back drops it. The
+live map is in docs/CONTROLS.md.
 
 ### 1.5 Inside the reader options and page scrubber
 

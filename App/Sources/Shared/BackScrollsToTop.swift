@@ -130,12 +130,26 @@ final class ScrollTopTracker {
         let animated = !UIAccessibility.isReduceMotionEnabled
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: Self.topOffset(scrollView)),
                                     animated: animated)
+        // Moving focus in `done` starts tvOS's own scroll, which replaces
+        // ours and stops once the newly focused item shows: on the Library,
+        // whose chip sits under the server's row, about 110 pt short of the
+        // top with the tab bar hidden (2026-12-21). Finish the way up after
+        // it, unless the page has moved on since (a Down right after Back).
+        let finish = { [weak scrollView] in
+            done()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak scrollView] in
+                guard let scrollView else { return }
+                let top = Self.topOffset(scrollView)
+                guard scrollView.contentOffset.y > top + Self.tolerance, scrollView.contentOffset.y < top + 250 else { return }
+                scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: top), animated: animated)
+            }
+        }
         // UIKit's animated content-offset scroll takes about 0.3 s. Moving
         // focus during it would scroll back toward the old item.
         if animated {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: done)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: finish)
         } else {
-            DispatchQueue.main.async(execute: done)
+            DispatchQueue.main.async(execute: finish)
         }
     }
 }

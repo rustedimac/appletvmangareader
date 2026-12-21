@@ -95,7 +95,7 @@ literal number to line them up; both come from this rule.
 | The series page (iPhone and iPad) | A plain `ScrollView` on `iPadReadingScrollColumn()`, never a system `List` (in one, iOS 27 adds Ask Siri to every long-press menu and lifts the whole cell, so a chapter grid shrank; John 2026-12-20): chapter rows on the page margin with `cardRow` separators and no card (on iPad the reading column keeps them at most 700 pt), their full swipe to mark read from `rowSwipe` |
 
 The A–Z index is an overlay in the trailing margin, like the system section
-index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
+index, so a grid keeps equal margins on both sides. Its letters are a 12 pt tinted
 column at the screen edge, leaving a gap before the grid; its touch area is
 44 pt wide, reaching into the content's edge. Touch it and slide: the grid
 or list jumps to each letter as the finger reaches it, with a selection
@@ -406,7 +406,7 @@ title 1.
 | Font | Used for | Call |
 | --- | --- | --- |
 | Pretendard (Regular, Medium, SemiBold, Bold) | All UI text, Latin and Korean | `AppFont.ui(.body)`, `AppFont.ui(.callout, weight: .semibold)`; UIKit labels and text measuring: `AppFont.uiFont(.headline)` |
-| Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms | the same calls |
+| Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms; and Japanese text in every language, in Look Up and the Word List (`AppFont.ui(_:family: .zenKakuGothicNew)`): Pretendard has kana but no kanji, so a word would draw in two fonts | the same calls |
 | DM Serif Display (Regular) | Page and section titles, Latin only | `TextStyle.pageTitle`, `AppFont.title(.largeTitle, for: text)` |
 | SF (system) | Numbers that change in place, the tab bar's labels, the A-Z index | `AppFont.numbers(.footnote)`, `TextStyle.indexLetter(weight:)` |
 
@@ -534,29 +534,24 @@ Tokens (`Radius`, `Shared/Design/DesignTokens.swift`):
 
 | Token | iPhone/iPad | Apple TV | Use for |
 | --- | --- | --- | --- |
-| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; progress bars and slider tracks |
+| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; slider tracks. Progress bars are square: `TitleProgressBar`, 4 pt (6 on Apple TV), orange on a grey track |
 | `Radius.sheet` | 38 | — | Our own bottom sheets, matching the system sheet |
 | `Radius.group` | 22 | 20 (`card`) | Cards, card groups, floating panels |
 | `Radius.inner` | 14 | — | Tiles, keys and shapes inside a card |
 | `Radius.cover` | 6 | 12 (`poster`) | Cover art and page thumbnails |
 | `Radius.small` | 6 | 8 | Corner tags on covers, a focused jump-bar letter |
 
-Today the touch `Radius` enum still holds `small` 4, `poster` 8, `card` 12
-and `panel` 20, and the shapes below break the table. New code follows the
-table: `Capsule()` / `Circle()` for chrome, and until `sheet`, `group`,
-`inner` and `cover` exist in the enum, the nearest existing token.
+`Radius.card` and `Radius.panel` are the names code shared with Apple TV
+uses; on iPhone and iPad both equal `Radius.group`. Write `Radius.group` in
+iOS-only code. `tools/check_design_tokens.py` (rule chrome-shape) fails any
+`glassChrome(in:)` that isn't a `Capsule()`, a `Circle()` or a
+`Radius.group` panel.
 
-Known exceptions in main, to be fixed (ids from the 2026-12-06 shape audit):
-
-| Id | Where | Now | Should be |
-| --- | --- | --- | --- |
-| S1 | `IPadTabMenu` group and selection platter | Rounded rectangles, 22 and 18 pt | `Capsule()` both |
-| S2 | iPhone tab bar symbols | Filled by the system | Outline, like the iPad menu (`symbolVariants .none`, then the Panel icons) |
-| S3 | Covers | 0 (grid posters), 4, 6, 8 by screen | `Radius.cover` everywhere |
-| S4 | Cards | 12 (`RowCard`, `cardButtonStyle`, Look Up, stat tiles) and 20 (Continue Reading) | `Radius.group` |
-| S5 | Floating panels, Look Up sheet | `Radius.panel` (20) | `Radius.group`; Look Up sheet `Radius.sheet` |
-| S6 | `ModalCloseButton`, `ReaderAnnotationsToggle`, `AlphabetJumpBubble`; reader notices (`ReaderBookmarkOverlay`, `ReaderNoticeBanner`, `ReaderControlsHint`) | System materials | `glassChrome`; notices `infoPlate(in: Capsule())` |
-| S7 | `PINPadView` / `BlindPINPadView` keys | 12 pt rectangles / system capsules | `Radius.inner` both |
+Known exception in main (2026-12-06 shape audit): S2, the iPhone tab bar's
+symbols are filled by the system; they should be outlines like the iPad
+menu's (`symbolVariants .none`, then the Panel icons). Rule chrome-material
+in `tools/check_design_tokens.py` fails a system material in a capsule or
+circle on iPhone and iPad.
 
 ## 6. Sizes
 
@@ -1450,7 +1445,7 @@ is the App Color System and the Panel icon set; the protections stay:
 Dynamic Type, bold text, minimum sizes, VoiceOver labels, contrast, Reduce
 Transparency, Increase Contrast and Reduce Motion.
 
-- **Icons: Panel.** Our own icon set, 97 glyphs (24 grid, 1.75 pt stroke,
+- **Icons: Panel.** Our own icon set, 98 glyphs (24 grid, 1.75 pt stroke,
   square ends, mitred joins, true circles; the 45° panel cut only on the
   outer frame of single-shape glyphs). They ship as SF Symbols custom
   templates in `App/Resources/PanelIcons.xcassets`, so they follow Dynamic

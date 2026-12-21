@@ -291,8 +291,9 @@ final class BookmarksUITests: XCTestCase {
 
     /// More Stats (FAV-26): each row opens its page. What You Read, this
     /// month: Mystery (series 2 and 5, 152 min) leads Comedy (series 1 and
-    /// 4, 112 min), every series has the tag "Demo", and with one server
-    /// and one format only Authors shows. Reading Patterns: the demo
+    /// 4, 112 min), every series has the tag "Demo", with one server and
+    /// one format no Formats or Servers, and Languages has English (series
+    /// 2 and 5) over Korean (1 and 4). Reading Patterns: the demo
     /// reading is at 9 and 12.
     func testStatsMorePagesOpen() {
         launchLibrary(tab: "stats", extra: ["-demoHistory"])
@@ -312,9 +313,17 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertLessThan(element("stats.genres").frame.maxY, authors.frame.minY, "Authors should be under Genres")
         XCTAssertFalse(element("stats.formats").exists, "Formats shows with one format")
         XCTAssertFalse(element("stats.servers").exists, "Servers shows with one server")
+        XCTAssertFalse(element("stats.modes").exists, "Paged or Vertical shows with paged reading only")
+        let english = element("stats.split.language.English"), korean = element("stats.split.language.Korean")
+        XCTAssertTrue(english.exists, "No English under Languages:\n\(app.debugDescription)")
+        XCTAssertLessThan(english.frame.minY, korean.frame.minY, "Languages aren't most time first")
+        XCTAssertTrue(element("stats.weekCompare").exists, "No This Week vs Last Week")
         attachScreenshot("stats-what-you-read")
 
+        // The range tabs sit under This Week vs Last Week, so the page is
+        // scrolled: the first Back returns to the top, the next to Stats.
         remote.press(.menu)
+        if !element("stats.more.patterns").waitForExistence(timeout: 4) { remote.press(.menu) }
         XCTAssertTrue(element("stats.more.patterns").waitForExistence(timeout: 10), "Back didn't return to Stats")
         choose(element("stats.more.patterns"))
         XCTAssertTrue(element("stats.page.patterns").waitForExistence(timeout: 10), "Reading Patterns didn't open")
@@ -323,9 +332,20 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
         XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         attachScreenshot("stats-patterns")
+        // The grid takes focus, so Down scrolls it into view.
+        for _ in 0..<3 where focused.identifier != "stats.weekdayHours.grid" {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertEqual(focused.identifier, "stats.weekdayHours.grid", "Weekday by Hour took no focus. Focus: \(focusedDescription())")
+        let hours = element("stats.weekdayHours")
+        XCTAssertTrue(hours.exists && hours.frame.maxY <= app.frame.maxY, "Weekday by Hour should scroll into view")
+        attachScreenshot("stats-weekday-hours")
+        // Back from down the page first returns to the top, then to Stats.
+        remote.press(.menu)
+        if !element("stats.more.achievements").waitForExistence(timeout: 4) { remote.press(.menu) }
 
         // Achievements (FAV-27): the demo's reading passes the first hour.
-        remote.press(.menu)
         XCTAssertTrue(element("stats.more.achievements").waitForExistence(timeout: 10), "Back didn't return to Stats")
         choose(element("stats.more.achievements"))
         let time = element("stats.achievement.timeRead")

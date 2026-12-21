@@ -40,12 +40,13 @@ public enum ChapterProgressStrip {
         if let number = chapter.chapterNumber, number.isFinite, number >= 0 {
             return OnDeckLabel.format(number)
         }
-        if let number = OnDeckLabel.chapterNumber(in: chapter.title) {
+        let name = FolderChapterName(chapter.title, trailingNumber: false)
+        if let number = name.releaseNumber {
             return OnDeckLabel.format(number)
         }
         // A whole-volume file ("Volume 5"), as On Deck names it.
-        if let volume = OnDeckLabel.volumeNumber(in: chapter.title) {
-            return "Vol. \(volume)"
+        if let volume = name.volume {
+            return "Vol. \(OnDeckLabel.format(volume))"
         }
         return String(index + 1)
     }

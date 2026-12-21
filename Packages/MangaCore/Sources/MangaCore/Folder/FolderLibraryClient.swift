@@ -190,6 +190,10 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         detail.latestChapterAt = chapters.compactMap(\.updatedAt).max()
         detail.tags = info?.tags
         detail.ageRating = info?.ageRating
+        if let info, !info.artists.isEmpty {
+            detail.writers = info.writers
+            detail.artists = info.artists
+        }
         return detail
     }
 

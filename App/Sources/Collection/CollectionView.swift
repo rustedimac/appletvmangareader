@@ -12,6 +12,11 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     /// and iPad only, like Look Up.
     case wordList
     case history
+    /// Offline downloads (docs/DOWNLOADS.md). iPhone and iPad only, not
+    /// for guests.
+    case downloads
+    /// Apple TV only: iPhone and iPad open Stats as a page from the bar
+    /// (John, 2026-12-20).
     case stats
 
     /// The tab's value in `RootView` / `IOSMainTabs`.
@@ -19,12 +24,13 @@ enum CollectionSection: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The sections this device shows: Apple TV has no Look Up, so no Word List.
+    /// The sections this device shows: Apple TV has no Look Up or
+    /// downloads; iPhone and iPad have Stats as a page instead.
     static var available: [CollectionSection] {
         #if os(tvOS)
-        allCases.filter { $0 != .wordList }
+        allCases.filter { $0 != .wordList && $0 != .downloads }
         #else
-        allCases
+        allCases.filter { $0 != .stats }
         #endif
     }
 
@@ -35,13 +41,15 @@ enum CollectionSection: String, CaseIterable, Identifiable {
         case .bookmarks: "Bookmarks"
         case .wordList: "Word List"
         case .history: "History"
+        case .downloads: "Downloads"
         case .stats: "Stats"
         }
     }
 }
 
-/// The Collection tab: Favorites, Lists, Bookmarks, History and Stats as sections
-/// under one title,
+/// The Collection tab: Favorites, Lists, Bookmarks, Word List, History and
+/// Downloads (Stats instead of the last two on Apple TV) as sections under
+/// one title,
 /// switched with the section tabs (`SectionTabBar`, as in the reader menu).
 /// The section bar sits at the content's leading edge, on the same line as
 /// the posters and rows below it.
@@ -57,9 +65,7 @@ struct CollectionView: View {
     @State private var handledRequest: UUID?
     @FocusState private var focus: String?
     #if os(iOS)
-    /// Offline downloads: a sheet from the bar (docs/DOWNLOADS.md).
-    @State private var showsDownloads = false
-    /// Camera Look Up (docs/LOOKUP.md): from the Word List's bar.
+    /// Camera Look Up (docs/LOOKUP.md): the Word List's floating button.
     @State private var showsCameraLookUp = false
     @Environment(\.featureAccess) private var featureAccess
     /// The page the section pager rests on (iPhone and iPad).
@@ -80,29 +86,15 @@ struct CollectionView: View {
             pages
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       showsActions: model.downloads?.canDownload == true || offersCameraLookUp) {
-                // Look Up on a photo of a printed page, beside the words it saves.
-                if offersCameraLookUp {
-                    Button { showsCameraLookUp = true } label: {
-                        Label("Look Up a Photo", panelImage: "camera")
-                    }
-                    .accessibilityIdentifier("collection.cameraLookUp")
+                       showsActions: !model.statsPreferences.hidesSection) {
+                // Stats, on a page of its own (John, 2026-12-20). Show
+                // Stats off hides it.
+                Button { path.append(StatsPageRoute(page: nil)) } label: {
+                    Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
                 }
-                // Offline downloads (docs/DOWNLOADS.md). Guests can't
-                // download, so they don't see it.
-                if model.downloads?.canDownload == true {
-                    Button { showsDownloads = true } label: {
-                        Label("Downloads", panelImage: "arrow.down.circle")
-                    }
-                    .accessibilityIdentifier("collection.downloads")
-                }
+                .accessibilityIdentifier("collection.stats")
             }
-            .sheet(isPresented: $showsDownloads) {
-                DownloadsView().environment(\.tabBarNamesScreen, false)
-                    .outsideTabMenu()
-                    // Escape on a keyboard or the Mac (CloseGestures.swift).
-                    .closesOnEscape { showsDownloads = false }
-            }
+            .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
                 CameraLookupView { showsCameraLookUp = false }
             }
@@ -122,12 +114,12 @@ struct CollectionView: View {
         .onAppear {
             if !restored {
                 restored = true
-                section = UITestingSeed.initialCollectionSection ?? model.collectionSection
+                open(UITestingSeed.initialCollectionSection ?? model.collectionSection)
             }
             showRequestedSection()
             leaveHiddenSection()
         }
-        .onChange(of: model.statsPreferences.hidesSection) { _, _ in leaveHiddenSection() }
+        .onChange(of: sections) { _, _ in leaveHiddenSection() }
         .onChange(of: section) { _, new in
             model.setCollectionSection(new)
             #if os(iOS)
@@ -179,7 +171,8 @@ struct CollectionView: View {
     /// (John, 2026-12-15). The tabs stay above the pages and switch to the
     /// page under the finger as it passes halfway. Each page scrolls on its
     /// own, in the reading column, on its own background. Nothing in a
-    /// section reacts to a sideways drag, so the swipe takes nothing away.
+    /// section but Downloads (whose page doesn't swipe) reacts to a
+    /// sideways drag, so the swipe takes nothing away.
     private var pages: some View {
         VStack(spacing: 0) {
             if !sectionsInBar {
@@ -187,58 +180,123 @@ struct CollectionView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, Space.s)
                     .iPadReadingScrollColumn()
+                    // The pills aren't a page: the room for the On Deck bar
+                    // under them pushed the pages down by its height.
+                    .outsideTabMenu()
             }
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(sections) { s in
-                        ScrollView(.vertical) {
-                            content(s).frame(maxWidth: .infinity)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(sections) { s in
+                            page(s)
+                            // The pager runs under the side safe areas, so each
+                            // page gets them back: its margin rule sees them
+                            // and lines up with the title.
+                            .safeAreaPadding(.leading, sideInsets.leading)
+                            .safeAreaPadding(.trailing, sideInsets.trailing)
+                            .containerRelativeFrame(.horizontal)
+                            .id(s)
                         }
-                        // iPad: the reading column, centered (the look
-                        // update's iPad shell); iPhone: the screen margins.
-                        .iPadReadingScrollColumn()
-                        // The pager runs under the side safe areas, so each
-                        // page gets them back: its margin rule sees them
-                        // and lines up with the title.
-                        .safeAreaPadding(.leading, sideInsets.leading)
-                        .safeAreaPadding(.trailing, sideInsets.trailing)
-                        .containerRelativeFrame(.horizontal)
-                        .id(s)
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
-            }
-            .ignoresSafeArea(.container, edges: .horizontal)
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $page)
-            .scrollIndicators(.hidden)
-            .accessibilityIdentifier("collection.pages")
-            .onScrollPhaseChange { _, phase in
-                pagerPhase = phase
-                // Settled: the page in view wins, also over a tapped tab's
-                // scroll that a swipe cut short.
-                guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
-                let settled = sections[pagerIndex]
-                if page != settled { page = settled }
-                if section != settled { section = settled }
-            }
-            .onScrollGeometryChange(for: Int.self) { geometry in
-                let width = max(geometry.containerSize.width, 1)
-                return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
-            } action: { _, index in
-                pagerIndex = index
-                guard isSwiping, sections.indices.contains(index) else { return }
-                section = sections[index]
+                .ignoresSafeArea(.container, edges: .horizontal)
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $page)
+                // Downloads' rows swipe left to delete, which the pager would
+                // take; the section tabs still leave it.
+                .scrollDisabled(page == .downloads)
+                .scrollIndicators(.hidden)
+                .accessibilityIdentifier("collection.pages")
+                .onScrollPhaseChange { _, phase in
+                    pagerPhase = phase
+                    // Settled: the page in view wins, also over a tapped tab's
+                    // scroll that a swipe cut short.
+                    guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
+                    let settled = sections[pagerIndex]
+                    if page != settled { page = settled }
+                    if section != settled { section = settled }
+                }
+                .onScrollGeometryChange(for: Int.self) { geometry in
+                    let width = max(geometry.containerSize.width, 1)
+                    return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
+                } action: { _, index in
+                    pagerIndex = index
+                    guard isSwiping, sections.indices.contains(index) else { return }
+                    section = sections[index]
+                }
+                // A new width (a rotation, or a launch in landscape) keeps
+                // the old offset, which can settle on the page before.
+                .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, _ in
+                    if !isSwiping { proxy.scrollTo(section) }
+                }
             }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
         .onAppear { if page == nil { page = section } }
     }
 
+    /// One section's page. Downloads is a `List` (swipe to delete), which
+    /// scrolls itself.
+    @ViewBuilder
+    private func page(_ s: CollectionSection) -> some View {
+        if s == .downloads {
+            DownloadsSection()
+                // The pager's scrollDisabled would reach the list too.
+                .environment(\.isScrollEnabled, true)
+        } else {
+            ScrollView(.vertical) {
+                content(s).frame(maxWidth: .infinity)
+            }
+            // iPad: the reading column, centered (the look update's iPad
+            // shell); iPhone: the screen margins.
+            .iPadReadingScrollColumn()
+            // The Word List's last row stops 16 pt above the camera
+            // button, never under it.
+            .contentMargins(.bottom, s == .wordList && offersCameraLookUp ? cameraEndRoom : 0, for: .scrollContent) // margin-ok: bottom room for the camera button, not a side margin
+        }
+    }
+
     /// A finger moves the pages, or the fling after it.
     private var isSwiping: Bool { pagerPhase == .interacting || pagerPhase == .decelerating }
 
     private var offersCameraLookUp: Bool { section == .wordList && featureAccess.isUnlocked(.cameraLookUp) }
+
+    @Environment(\.ipadTabMenuClearance) private var menuClearance
+
+    /// The camera button's bottom above the safe area's: iPad, stacked
+    /// on the menu's Search circle; iPhone, over the tab bar, or over the
+    /// On Deck bar while it shows (its room less the air under a page).
+    private var cameraBottom: CGFloat {
+        if usesIPadTabMenu { return IPadTabMenuMetrics.edge + IPadTabMenuMetrics.searchSize + CameraButtonMetrics.gap }
+        return menuClearance > 0 ? menuClearance - OnDeckMetrics.phoneAir + CameraButtonMetrics.gap : CameraButtonMetrics.gap
+    }
+
+    /// Room the Word List adds to the page's own (the bar's room and the
+    /// list's end padding), so its end sits `gap` above the button.
+    private var cameraEndRoom: CGFloat {
+        max(0, cameraBottom + CameraButtonMetrics.size + CameraButtonMetrics.gap - menuClearance - Space.l)
+    }
+
+    /// Look Up on a photo of a printed page (docs/LOOKUP.md): a floating
+    /// violet button at the bottom trailing corner of the Word List (John,
+    /// 2026-12-20). iPad: on the menu's trailing line.
+    private var cameraButton: some View {
+        Button { showsCameraLookUp = true } label: {
+            Image(panelName: "camera")
+                .font(.system(size: 24, weight: .medium))
+                .foregroundStyle(AppColor.onTintFill)
+                .frame(width: CameraButtonMetrics.size, height: CameraButtonMetrics.size)
+                .background(AppColor.tintFill, in: Circle())
+                .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Look Up a Photo")
+        .accessibilityIdentifier("collection.cameraLookUp")
+        .padding(.trailing, usesIPadTabMenu ? IPadTabMenuMetrics.edge : CameraButtonMetrics.gap) // margin-ok: floating button on the menu's or the screen's edge line
+        .padding(.bottom, cameraBottom)
+    }
     #endif
 
     /// A section a Siri or Shortcuts command asked for, at its top screen.
@@ -250,9 +308,21 @@ struct CollectionView: View {
         // A command's section wins over the remembered one: on Apple TV the
         // request can land before onAppear's restore, which would undo it.
         restored = true
-        section = request.section
-        leaveHiddenSection()
         path = NavigationPath()
+        open(request.section)
+        if let recap = request.recap, request.section == .stats, !model.statsPreferences.hidesSection {
+            path.append(recap)
+        }
+    }
+
+    /// Shows a section; on iPhone and iPad Stats is a page over the one open.
+    private func open(_ s: CollectionSection) {
+        if CollectionSection.available.contains(s) {
+            section = s
+            leaveHiddenSection()
+        } else if s == .stats, !model.statsPreferences.hidesSection {
+            path.append(StatsPageRoute(page: nil))
+        }
     }
 
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
@@ -301,9 +371,15 @@ struct CollectionView: View {
     }
 
     /// The sections shown: without Stats when the profile turned Show Stats
-    /// off (Settings > History and Stats).
+    /// off (Settings > History and Stats), without Downloads for a guest.
     private var sections: [CollectionSection] {
-        CollectionSection.available.filter { $0 != .stats || !model.statsPreferences.hidesSection }
+        CollectionSection.available.filter { s in
+            if s == .stats { return !model.statsPreferences.hidesSection }
+            #if os(iOS)
+            if s == .downloads { return model.downloads?.canDownload == true }
+            #endif
+            return true
+        }
     }
 
     /// A section that isn't shown (Stats, once hidden) opens Favorites.
@@ -354,6 +430,7 @@ struct CollectionView: View {
             #endif
         case .history: HistorySection(path: $path)
         case .stats: StatsSection(path: $path)
+        case .downloads: EmptyView() // a page of its own on iPhone and iPad (`page`); not on Apple TV
         }
     }
 }
@@ -376,3 +453,13 @@ extension AppModel {
         UserDefaults.standard.set(section.rawValue, forKey: collectionSectionKey)
     }
 }
+
+#if os(iOS)
+/// The Word List's floating camera button (John, 2026-12-20).
+enum CameraButtonMetrics {
+    static let size: CGFloat = 56
+    /// From the screen's (or menu's) edge, above the bar under it, and
+    /// between the button and the list's last row.
+    static let gap: CGFloat = 16
+}
+#endif

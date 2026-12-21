@@ -76,8 +76,8 @@ public enum ReaderControls {
     public static let gamepad: [Entry] = [
         Entry("☰ Menu / Options / Start", "Reader options"),
         Entry("D-pad", "Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)"),
-        Entry("A", "Same as a click; hold to zoom in"),
-        Entry("B", "Same as Menu (Back)"),
+        Entry("A", "Hold to zoom in (page reader); press to zoom out or retry a page that didn't load"),
+        Entry("B", "Back: close what's open, zoom out, stop playing, then close the reader"),
         Entry("Y", "Bookmark the page"),
         Entry("X", "Auto-scroll, or turn pages on a timer"),
         Entry("L1 / R1 (LB / RB)", "Previous or next chapter"),
@@ -96,7 +96,7 @@ public enum ReaderControls {
                 Entry("↓, Page Down, Space, Enter", "Next page, whatever the reading direction"),
                 Entry("↑, Page Up, Shift-Space, Shift-Enter", "Previous page"),
                 Entry("Hold a key", "Keep turning pages"),
-                Entry("Esc", "Close the options, then close the reader"),
+                Entry("Esc", "Close what's open, zoom out, stop the page timer, then close the reader"),
             ]
         case .webtoon:
             return [
@@ -104,7 +104,7 @@ public enum ReaderControls {
                 Entry("↑, Page Up, Shift-Space, Shift-Enter", "Scroll up a step; while auto-scrolling, slower"),
                 Entry("← / →", "Previous or next page"),
                 Entry("Hold a key", "Keep scrolling"),
-                Entry("Esc", "Close the options, then close the reader"),
+                Entry("Esc", "Close what's open, stop auto-scroll, then close the reader"),
             ]
         }
     }

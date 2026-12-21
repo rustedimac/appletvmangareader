@@ -165,8 +165,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(tags.count, shown)
     }
 
-    /// The location line under the title is a link to that server's
-    /// library page, opened on the series' library (John, 2026-12-05).
+    /// The location line under the title shows only the server until
+    /// tapped (John, 2026-12-21), then is a link to that server's library
+    /// page, opened on the series' library (John, 2026-12-05).
     func testSeriesLocationOpensItsLibrary() {
         launch(["-demoServers"])
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
@@ -175,6 +176,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let location = app.buttons["series.location"]
         XCTAssertTrue(location.waitForExistence(slow: 10), "The location isn't a button:\n\(app.debugDescription)")
         XCTAssertTrue(location.label.hasPrefix("Demo "), location.label)
+        XCTAssertFalse(location.label.contains("·"), "Starts with only the server: \(location.label)")
+        location.tap()
+        XCTAssertTrue(location.label.contains("·"), "Tap didn't show the library: \(location.label)")
         location.tap()
         let library = app.buttons["category.all"]
         XCTAssertTrue(library.waitForExistence(slow: 10), "The location didn't open the library:\n\(app.debugDescription)")
@@ -680,10 +684,53 @@ final class LargeScreenLayoutUITests: XCTestCase {
         sleep(1)
         XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
         keep("clear-history-after")
-        any["collection.section.stats"].tap()
+        any["collection.stats"].tap()
         let read = any["stats.range.time"]
         XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
         XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
+    }
+
+    /// Home's At a Glance row (HOM-16): one line under Continue Reading, on
+    /// the rows' leading line, at most half a Continue Reading card tall
+    /// (John, 2026-12-20), and it opens Stats.
+    func testHomeGlanceRow() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoContinueReading", "-demoHistory", "-demoGoals", "-continueReadingStyle", "card"])
+        let any = app.descendants(matching: .any)
+        let glance = app.buttons["home.glance"]
+        XCTAssertTrue(glance.waitForExistence(slow: 15), "No At a Glance row on Home:\n\(app.debugDescription)")
+        XCTAssertTrue(glance.label.contains("of 30 min today"), "The daily goal is missing: \(glance.label)")
+        let card = any.matching(NSPredicate(format: "identifier MATCHES 'continueCard\\\\.[0-9]+'")).firstMatch
+        XCTAssertTrue(card.exists, "No Continue Reading card")
+        XCTAssertLessThanOrEqual(glance.frame.height, card.frame.height / 2, "Taller than half a card")
+        XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
+        XCTAssertEqual(glance.frame.minX, app.staticTexts["shelf.continueReading"].frame.minX, accuracy: 1,
+                       "Off the rows' leading line")
+        keep("home-glance-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("home-glance-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        glance.tap()
+        XCTAssertTrue(any["stats.goals.daily"].waitForExistence(slow: 8), "At a Glance didn't open Stats")
+    }
+
+    /// HOM-16: in a recap's season the At a Glance row adds the recap as a
+    /// second chip on the glance's line, and it opens the recap page.
+    func testHomeRecapChip() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoContinueReading", "-demoHistory", "-demoGoals", "-yearInReview",
+                "-continueReadingStyle", "card"])
+        let any = app.descendants(matching: .any)
+        let glance = app.buttons["home.glance"], recap = app.buttons["home.recap"]
+        XCTAssertTrue(recap.waitForExistence(slow: 15), "No recap chip on Home:\n\(app.debugDescription)")
+        XCTAssertTrue(glance.exists, "No At a Glance chip")
+        XCTAssertEqual(recap.frame.midY, glance.frame.midY, accuracy: 1, "The recap is off the glance's line")
+        XCTAssertGreaterThan(recap.frame.minX, glance.frame.maxX, "The recap should follow the glance")
+        keep("home-recap")
+        recap.tap()
+        XCTAssertTrue(any["stats.year.time"].waitForExistence(slow: 8), "The recap chip didn't open the recap")
     }
 
     /// Reading goals (FAV-15): the cards sit under the first tiles on
@@ -774,6 +821,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertLessThan(ranges.frame.maxY, weekdays.frame.minY, "Days of the Week should be under the range tabs")
         XCTAssertTrue(any["stats.dayParts"].exists, "No Time of Day")
         XCTAssertTrue(any["stats.pattern.morning"].exists, "No Morning bar")
+        let hours = any["stats.weekdayHours"]
+        XCTAssertTrue(hours.exists, "No Weekday by Hour")
+        XCTAssertEqual(hours.frame.minX, ranges.frame.minX, accuracy: 1, "Weekday by Hour off the leading line")
+        XCTAssertLessThan(any["stats.dayParts"].frame.maxY, hours.frame.minY, "Weekday by Hour should be under the lists")
         // Up until the lists are in the upper half, for the screenshots.
         for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-patterns-portrait")
@@ -782,6 +833,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-patterns-landscape")
         XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        // Weekday by Hour whole on screen, for its hour labels.
+        for _ in 0..<8 where hours.frame.maxY > app.frame.height * 0.75 { app.swipeUp() }
+        keep("stats-weekday-hours")
     }
 
     /// What You Read (FAV-14, FAV-26), behind More Stats: Authors under
@@ -795,6 +850,12 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(authors.waitForExistence(slow: 8), "No Authors on What You Read:\n\(app.debugDescription)")
         XCTAssertEqual(authors.frame.minX, genres.frame.minX, accuracy: 1, "Authors off Genres' leading line")
         XCTAssertLessThan(genres.frame.maxY, authors.frame.minY, "Authors should be under Genres")
+        // This Week vs Last Week (today's reading is always this week's).
+        let compare = any["stats.weekCompare"], ranges = any["stats.ranges"]
+        XCTAssertTrue(compare.exists, "No This Week vs Last Week")
+        XCTAssertEqual(compare.frame.minX, ranges.frame.minX, accuracy: 1, "This Week vs Last Week off the leading line")
+        XCTAssertLessThan(compare.frame.maxY, ranges.frame.minY, "This Week vs Last Week should sit above the range tabs")
+        keep("stats-week-compare")
         // Up until the list is in the upper half, for the screenshots.
         for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-what-you-read-portrait")

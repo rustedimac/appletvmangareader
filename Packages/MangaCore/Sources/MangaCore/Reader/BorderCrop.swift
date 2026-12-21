@@ -217,9 +217,9 @@ public enum BorderCropDetector {
     /// margin. Thinner slivers, like a scanner's edge, count as art.
     public static let blankEdge = 0.015
 
-    static func grayscaleThumbnail(_ image: CGImage) -> ([UInt8], Int, Int)? {
+    static func grayscaleThumbnail(_ image: CGImage, size: Int = sampleSize) -> ([UInt8], Int, Int)? {
         guard image.width > 0, image.height > 0 else { return nil }
-        let scale = min(1, Double(sampleSize) / Double(max(image.width, image.height)))
+        let scale = min(1, Double(size) / Double(max(image.width, image.height)))
         let w = max(1, Int((Double(image.width) * scale).rounded()))
         let h = max(1, Int((Double(image.height) * scale).rounded()))
         var pixels = [UInt8](repeating: 0, count: w * h)

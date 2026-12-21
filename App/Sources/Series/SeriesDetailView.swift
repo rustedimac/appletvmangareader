@@ -98,6 +98,8 @@ private struct SeriesDetailContent: View {
     /// Where in the meta line the last tap landed, so the author choices
     /// point at the name that was tapped, not the middle of the page.
     @State private var metaTap: CGPoint?
+    /// The server line shows the library and source too (iPhone and iPad).
+    @State private var showsPlacement = false
     /// Where the title was tapped (its x places the choices).
     @State private var titleTap: CGPoint?
     #endif
@@ -198,6 +200,8 @@ private struct SeriesDetailContent: View {
         case favorite
         case sort
         case more
+        /// Chapter Layout, on the Chapters line.
+        case layout
         /// The Release menu ("All Releases") on the Chapters line.
         case release
         case bookmark(String)
@@ -206,6 +210,8 @@ private struct SeriesDetailContent: View {
     #if os(tvOS)
     /// The bookmark card that last had focus, for Left from All Releases.
     @State private var lastBookmark: String?
+    /// The header item focus came to the cover from, for Right back to it.
+    @State private var coverReturn: Field?
     #endif
 
     var body: some View {
@@ -222,8 +228,9 @@ private struct SeriesDetailContent: View {
         #endif
         .defaultFocus($focus, .primary)
         #if os(tvOS)
-        .onChange(of: focus) { _, now in
+        .onChange(of: focus) { old, now in
             if case .bookmark(let id) = now { lastBookmark = id }
+            if now == .cover, let old, isHeaderField(old) { coverReturn = old }
         }
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
@@ -232,23 +239,14 @@ private struct SeriesDetailContent: View {
         // The heart beside the "…" menu, in the top bar (John, 2026-12-04:
         // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                // While selecting: Select All and Done in their place.
-                if chapterSelection.isActive {
-                    SelectionBarButtons(session: chapterSelection)
-                } else {
+            if !chapterSelection.isActive {
+                ToolbarItemGroup(placement: .primaryAction) {
                     favoriteButton
                     moreMenu
                 }
             }
-            if chapterSelection.isActive {
-                ToolbarItem(placement: .principal) {
-                    Text(chapterSelection.title)
-                        .font(AppFont.ui(.headline))
-                        .accessibilityIdentifier("select.title")
-                }
-            }
         }
+        .selectionTopBar(chapterSelection)
         .modifier(ChapterSelectionBar(session: chapterSelection, detail: detail,
                                       isOffline: model.downloads?.isShowingSavedCopy(series.ref) ?? false,
                                       offersDownload: !isBooks,
@@ -556,11 +554,14 @@ private struct SeriesDetailContent: View {
         Button { showsCover = true } label: {
             PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
                 .frame(width: width, height: width * 1.5)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
-                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.cover))
         }
         .buttonStyle(.card)
         .focused($focus, equals: .cover)
+        // Right goes back to where Left came from (Right alone found the
+        // server line, whatever was left of the cover).
+        .onMoveCommand { if $0 == .right { focus = coverReturn ?? (hasContinue ? .primary : .title) } }
         .accessibilityLabel("Cover of \(summary.title)")
         .accessibilityHint("Shows the cover larger")
         .accessibilityIdentifier("series.cover")
@@ -573,7 +574,7 @@ private struct SeriesDetailContent: View {
     private func cover(width: CGFloat) -> some View {
         let image = PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
             .frame(width: width, height: width * 1.5)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
             .shadow(radius: platformValue(tv: 20, touch: 8))
         #if os(iOS)
         // Tap for the cover enlarged over the page (John, 2026-11-29).
@@ -603,12 +604,14 @@ private struct SeriesDetailContent: View {
             // can't draw), as the Look mockup's series page. title2, not
             // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
             // larger size cut "Ember Chronicles 1" to one line.
-            // Every header line wraps in full, never "…" (John,
-            // 2026-12-20); fixed vertically so a tight proposal can't cut
-            // it either (it cut "1 of 27 read" on some series).
+            // A very long title stops at three lines with "…"; the tap's
+            // choices show it whole (John, 2026-12-21: the other way round
+            // before). Fixed vertically so a tight proposal can't cut it
+            // shorter than that.
             Text(summary.title)
                 .font(AppFont.title(.title2, for: summary.title))
                 .multilineTextAlignment(.leading)
+                .lineLimit(3) // full-text: tap shows the whole title above Search in App
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain)
@@ -625,14 +628,14 @@ private struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
-        // No long-press menu: the title is never cut now, and a menu here
-        // lifted the whole header, so the description couldn't be selected.
+        // No long-press menu: a menu here lifted the whole header, so the
+        // description couldn't be selected. The tap shows the whole title.
         if let line = metaText {
             // The author names are links (`handleLookup`). A link inside
             // Text has no frame of its own, so the choices hang off a
             // point-sized anchor where the finger landed (the start of
             // the line when VoiceOver opens the link).
-            Text(line)
+            line
                 .foregroundStyle(metaStyle)
                 .fixedSize(horizontal: false, vertical: true)
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
@@ -664,11 +667,21 @@ private struct SeriesDetailContent: View {
             // instead of cutting off (John, 2026-11-29).
             // A link to that server's library page, opened on the library
             // the series is in (John, 2026-12-05). Back returns here.
+            #if os(iOS)
+            // Just the server, small, until tapped: the whole line on
+            // every series took too much room (John, 2026-12-21).
+            let collapsed = !showsPlacement && location != server.name
+            #else
+            let collapsed = false
+            #endif
             Button {
+                #if os(iOS)
+                if collapsed { withAnimation(.smooth(duration: 0.3)) { showsPlacement = true }; return }
+                #endif
                 let route = ServerLibraryRoute(serverID: server.id, category: placement?.categories.first)
                 if let openServerLibrary { openServerLibrary(route) } else { libraryPage = route }
             } label: {
-                Label(MetaLine.wrapping(location), panelImage: server.kind.symbolName)
+                Label(MetaLine.wrapping(collapsed ? server.name : location), panelImage: server.kind.symbolName)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -676,12 +689,13 @@ private struct SeriesDetailContent: View {
             // In the tint, like the author links on the line above.
             .buttonStyle(.plain)
             .foregroundStyle(.tint)
+            .font(AppFont.ui(.footnote))
             #else
             .buttonStyle(LookupTextStyle(color: metaStyle))
             .focused($focus, equals: .location)
             #endif
-            .accessibilityLabel(location)
-            .accessibilityHint("Opens this library")
+            .accessibilityLabel(collapsed ? server.name : location)
+            .accessibilityHint(collapsed ? "Shows the library and source" : "Opens this library")
             .accessibilityIdentifier("series.location")
         }
     }
@@ -692,6 +706,8 @@ private struct SeriesDetailContent: View {
     private var aboutBlock: some View {
         lookupChips
         synopsisBlock
+            // Down is Continue, the row's start (it found Favorite).
+            .onMoveCommand { if $0 == .down, hasContinue { focus = .primary } }
     }
     #endif
 
@@ -724,15 +740,25 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// "Writer A · Artist B" (or the authors with no role), then
-    /// `metaDetails`, with each name a link to search for them. A role
+    /// Pencil "Writer A" · paintbrush "Artist B" (no icons when one
+    /// person did both or the server doesn't say), then `metaDetails`,
+    /// with each name a link to search for them. Icons, not words:
+    /// "Writer & Artist" took too much room (John, 2026-12-21). An icon
     /// stays on the line of its first name.
-    private var metaText: AttributedString? {
+    private var metaText: Text? {
         guard let detail else { return nil }
         var out = AttributedString()
+        var line = Text("")
+        var started = false
+        func flush() { line = Text("\(line)\(out)"); out = AttributedString() }
         for credit in detail.credits {
-            if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
-            if let role = credit.role { out += AttributedString(MetaLine.whole(role) + MetaLine.noBreakSpace) }
+            if started { out += AttributedString(MetaLine.separator) }
+            started = true
+            if let role = credit.role {
+                flush()
+                line = Text("\(line)\(Text(Image(systemName: role.symbol)).accessibilityLabel(Text(role.title)))") // system-symbol: no Panel paintbrush; the pair stays one style
+                out += AttributedString(MetaLine.noBreakSpace)
+            }
             for (index, name) in credit.names.enumerated() {
                 if index > 0 { out += AttributedString(", ") }
                 var run = AttributedString(name)
@@ -741,10 +767,13 @@ private struct SeriesDetailContent: View {
             }
         }
         for part in metaDetails(detail) {
-            if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
+            if started { out += AttributedString(MetaLine.separator) }
+            started = true
             out += AttributedString(part)
         }
-        return out.characters.isEmpty ? nil : out
+        guard started else { return nil }
+        flush()
+        return line
     }
 
     private static let lookupScheme = "atoreader-lookup"
@@ -824,8 +853,14 @@ private struct SeriesDetailContent: View {
             FlowLayout(spacing: 0, lineSpacing: 0) {
                 ForEach(Array(credits.enumerated()), id: \.offset) { group, credit in
                     if group > 0 { metaDot.padding(.leading, Space.xxs) }
-                    // "Writer", "Artist": plain text before the names.
-                    if let role = credit.role { metaText(role).padding(.trailing, Space.xs) }
+                    // Pencil, paintbrush: icons before the names.
+                    if let role = credit.role {
+                        Image(systemName: role.symbol) // system-symbol: no Panel paintbrush; the pair stays one style
+                            .foregroundStyle(metaStyle)
+                            .frame(minHeight: Size.minTarget)
+                            .padding(.trailing, Space.xs)
+                            .accessibilityHidden(true) // each name's button says its role
+                    }
                     ForEach(Array(credit.names.enumerated()), id: \.offset) { index, name in
                         // The comma rides inside the name's button, so the
                         // platter never covers it half-way.
@@ -834,7 +869,7 @@ private struct SeriesDetailContent: View {
                         }
                         .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
                         .focused($focus, equals: .author("\(group) \(name)"))
-                        .accessibilityLabel(credit.role.map { "\($0) \(name)" } ?? name)
+                        .accessibilityLabel(credit.role.map { "\($0.title) \(name)" } ?? name)
                         .accessibilityHint("Shows this author's series")
                         .accessibilityIdentifier("series.author.\(name)")
                     }
@@ -1013,6 +1048,7 @@ private struct SeriesDetailContent: View {
             }
             #if os(tvOS)
             .focused($focus, equals: .sort)
+            .onMoveCommand { chapterLineMove($0, from: .sort) }
             #else
             .buttonStyle(.borderless)
             #endif
@@ -1129,19 +1165,7 @@ private struct SeriesDetailContent: View {
             }
             #if os(tvOS)
             .focused($focus, equals: .release)
-            .onMoveCommand { direction in
-                switch direction {
-                // Left: the bookmarks, when the series has any (nothing
-                // is to the left on the Chapters line). Up: More, the
-                // button above, not the bookmarks (John, 2026-12-08).
-                case .left:
-                    if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
-                case .up:
-                    focus = .more
-                default:
-                    break
-                }
-            }
+            .onMoveCommand { chapterLineMove($0, from: .release) }
             #endif
             .accessibilityLabel("Release")
             .accessibilityValue(picked ?? "All Releases")
@@ -1235,6 +1259,15 @@ private struct SeriesDetailContent: View {
                     chapterLayoutSwitch
                     sortArrow
                 }
+                // Its own row for focus, page wide: Up from any chapter
+                // row or grid tile and Down from the row above stop here
+                // (the grid's tiles went past it to Continue).
+                .tvFocusSection()
+                #if os(tvOS)
+                // From the bookmarks or the cover: its first button, not
+                // the one tvOS remembers.
+                .defaultFocus($focus, chapterLineEntry(all), priority: .userInitiated)
+                #endif
                 let showsGroups = all.showsChapterGroups
                 let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
                 if let sections = volumeSections(chapters) {
@@ -1324,6 +1357,9 @@ private struct SeriesDetailContent: View {
         }
         #if os(iOS)
         .buttonStyle(.borderless)
+        #else
+        .focused($focus, equals: .layout)
+        .onMoveCommand { chapterLineMove($0, from: .layout) }
         #endif
         .accessibilityLabel("Show Chapters as \(next.title)")
         .accessibilityValue(layout.title)
@@ -1466,9 +1502,10 @@ private struct SeriesDetailContent: View {
         .accessibilityIdentifier("series.download")
     }
 
-    /// Next 5 / Next 10 Unread, Unread, All, Download Settings (the series'
-    /// own settings, one submenu so the menu fits on a phone without
-    /// scrolling; John, 2026-12-14), and Delete Downloads.
+    /// Next 5 / Next 10 Unread, Unread, All, Auto-Download New Chapters on
+    /// a favorite (in view, not in the submenu: John, 2026-12-21), Download
+    /// Settings (the series' own settings, one submenu so the menu fits on a
+    /// phone without scrolling; John, 2026-12-14), and Delete Downloads.
     @ViewBuilder
     private func downloadMenuItems(_ detail: SeriesDetail, downloads: DownloadManager, offline: Bool) -> some View {
         Section {
@@ -1483,11 +1520,15 @@ private struct SeriesDetailContent: View {
                 .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
             }
         }
+        let favorite = model.isFavorite(series.ref)
+        if favorite {
+            Section { autoDownloadNewMenu(detail) }
+        }
         Section {
             Menu {
                 removeAfterReadingMenu
                 keepNextUnreadMenu(detail)
-                autoDownloadNewMenu(detail)
+                if !favorite { autoDownloadNewMenu(detail) }
             } label: {
                 Label("Download Settings", panelImage: "gearshape")
             }
@@ -1622,8 +1663,8 @@ private struct SeriesDetailContent: View {
     /// when the series has one.
     private func rightFromLastBookmark(_ detail: SeriesDetail) -> (() -> Void)? {
         #if os(tvOS)
-        guard !detail.releaseGroups.isEmpty else { return nil }
-        return { focus = .release }
+        guard let first = chapterLineStart(detail) else { return nil }
+        return { focus = first }
         #else
         return nil
         #endif
@@ -1643,16 +1684,65 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands moving Down from the buttons into the bookmarks
     /// and chapters (John, 2026-12-08): Continue and Favorite go to the
-    /// first bookmark, More to All Releases. Nil: the
-    /// nearest item, as tvOS picks.
+    /// first bookmark (else the Chapters line's first button), More to the
+    /// Chapters line's first button. Nil: the nearest item, as tvOS picks.
     private func lowerEntry(_ detail: SeriesDetail) -> Field? {
         switch focus {
         case .primary, .favorite:
-            return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) }
+            // Else the Chapters line's first button: tvOS picked the
+            // order arrow at the far right, the nearest below.
+            return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) } ?? chapterLineStart(detail)
         case .more:
-            return detail.releaseGroups.isEmpty ? nil : .release
+            return chapterLineStart(detail)
         default:
             return nil
+        }
+    }
+
+    /// The Chapters line's first button: All Releases, or Chapter Layout.
+    /// Nil when the page has no chapters (no line).
+    private func chapterLineStart(_ detail: SeriesDetail) -> Field? {
+        if !detail.releaseGroups.isEmpty { return .release }
+        return shown(detail).chapters.isEmpty ? nil : .layout
+    }
+
+    /// Where focus lands entering the Chapters line from the bookmarks or
+    /// the cover. Nil (from the chapters below): as tvOS picks.
+    private func chapterLineEntry(_ detail: SeriesDetail) -> Field? {
+        switch focus {
+        case .bookmark, .cover: return chapterLineStart(detail)
+        default: return nil
+        }
+    }
+
+    /// The Chapters line's buttons: Up is More, the button above, not the
+    /// bookmarks (John, 2026-12-08); Left from the first is the bookmarks,
+    /// when the series has any.
+    /// `from`: the button the press came from (`focus` may already hold
+    /// where tvOS moved).
+    private func chapterLineMove(_ direction: MoveCommandDirection, from: Field) {
+        switch direction {
+        case .up:
+            focus = .more
+        case .left where from == detail.flatMap(chapterLineStart):
+            if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
+        // Down from the order arrow: the first chapter row, not its "…"
+        // under the arrow (a grid's tiles are found as they are).
+        case .down where from == .sort && model.browsePreferences.chapterLayout(for: series.ref) != .grid:
+            // After tvOS's own move, which would land on the "…".
+            if let first = detail.map(shown)?.displayChapters(newestFirst: newestFirst).first {
+                DispatchQueue.main.async { chapterFocus = first.id }
+            }
+        default:
+            break
+        }
+    }
+
+    /// The header's own items (the cover's Right goes back to one).
+    private func isHeaderField(_ field: Field) -> Bool {
+        switch field {
+        case .bookmark, .release, .layout, .sort, .cover: return false
+        default: return true
         }
     }
 
@@ -1660,7 +1750,7 @@ private struct SeriesDetailContent: View {
     /// Releases, Continue from a bookmark. Nil: the nearest item.
     private var headerEntry: Field? {
         switch focus {
-        case .release: return .more
+        case .release, .layout, .sort: return .more
         case .bookmark: return hasContinue ? .primary : nil
         default: return nil
         }
@@ -1690,7 +1780,7 @@ private struct SeriesDetailContent: View {
         }
         #endif
         reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page,
-                             startBookOffset: bookOffset)
+                             startBookOffset: bookOffset, tags: detail.genres + (detail.tags ?? []))
     }
 
     /// A many-chapter change: Apple TV asks first, iPhone and iPad do it
@@ -2112,10 +2202,12 @@ private struct LookupChoices: ViewModifier {
         ) {
             if let item = lookup {
                 VStack(spacing: Space.s) {
-                    Text(Self.header(item.text))
+                    // The whole title or name: the header may cut it.
+                    Text(item.text)
                         .font(AppFont.ui(.body))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, Space.xs)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("series.lookup.title")
@@ -2140,14 +2232,6 @@ private struct LookupChoices: ViewModifier {
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(.primary)
-    }
-
-    /// A long title as the header makes the popover too tall to fit under
-    /// the title in iPhone landscape, so iOS turns it sideways over the page.
-    static func header(_ text: String) -> String {
-        let limit = 40
-        guard text.count > limit else { return text }
-        return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 }
 #endif

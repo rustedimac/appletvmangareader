@@ -76,6 +76,7 @@ struct ChapterTile: View {
         }
         .disabled(!isAvailable)
         .opacity(isAvailable ? 1 : 0.45)
+        .selectionRing(selection?.isSelected(chapter.id) == true, coverHeight: width * 1.5)
         #endif
     }
 
@@ -119,8 +120,7 @@ struct ChapterTile: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (fraction == nil ? 0 : ProgressBadge.height))
             }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
-            .selectionRing(selection?.isSelected(chapter.id) == true)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
     }
 
     /// Two lines tall whatever the title, so every row of tiles lines up.

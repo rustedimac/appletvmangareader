@@ -42,6 +42,18 @@ struct PagedReaderView: View {
     /// move command arrives around then and is ignored.
     @State private var lastDragMove: Date = .distantPast
     @FocusState private var focused: Bool
+    /// 4-koma: the panel pair the zoom is settled on (`KomaZoom`). Nil
+    /// while moved off it by hand, or on a page that isn't 4-koma.
+    @State private var komaIndex: Int?
+    /// The screen's safe area, which a settled 4-koma view keeps inside.
+    @State private var safeInsets = EdgeInsets()
+    /// How far the page slides so the settled view sits in the middle of
+    /// the screen where the zoom alone can't put it there: a whole strip on
+    /// iPad, or a top pair whose title would sit under the Dynamic Island
+    /// (John, 2026-12-20). Set once per settle, so a pan still moves the page.
+    @State private var komaShift = CGSize.zero
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(tvOS)
     /// Tells a swipe's move command from an arrow press (`handleMove`).
     @State private var touchActivity = TouchSurfaceActivity()
@@ -99,7 +111,6 @@ struct PagedReaderView: View {
     /// (ReaderCloseDrag.swift).
     @Environment(\.readerCloseDrag) private var closeDrag
     @Environment(\.readerClose) private var closeReader
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The book's ink (docs/ANNOTATIONS.md); nil outside the reader.
     @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     #endif
@@ -136,12 +147,22 @@ struct PagedReaderView: View {
                         #endif
                         // Nothing a slot draws reaches into the one beside it.
                         .clipped()
-                        .offset(x: slot.x)
+                        .offset(x: slot.x, y: slot.y)
                         // Spreads come and go with no fade: a neighbor
                         // that faded in during a fast swipe left a black
                         // blank and ghosted pages (John, 2026-12-05).
                         .transition(.identity)
 
+                }
+                if let side = sideBySideStrip {
+                    KomaSideBySide(session: session, page: side.page, pairs: side.pairs, pageSize: side.pageSize,
+                                   images: images(for: geo.size), scale: displayScale, bounds: komaBounds,
+                                   background: settings.background.resolved(appIsDark: colorScheme == .dark)
+                                       .color(appIsDark: colorScheme == .dark))
+                } else if let rect = komaDimHole {
+                    KomaDim(hole: rect, color: settings.background.resolved(appIsDark: colorScheme == .dark)
+                        .color(appIsDark: colorScheme == .dark))
+                        .transition(.opacity)
                 }
                 // Not while annotating: Apple's tool picker docks along the
                 // bottom on iPhone, and the page bar steps aside then too.
@@ -149,7 +170,7 @@ struct PagedReaderView: View {
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
                                   showsPage: ReaderHUDPolicy.showsPageNumber(session),
-                                  half: halfCue)
+                                  half: halfCue, leadingInset: geo.safeAreaInsets.leading)
                         .transition(.opacity)
                 }
                 #if os(iOS)
@@ -203,6 +224,11 @@ struct PagedReaderView: View {
             .onChange(of: geo.size, initial: true) { _, size in
                 container = size
             }
+            .onChange(of: geo.safeAreaInsets, initial: true) { _, insets in
+                safeInsets = insets
+                // A turn of the device moves the safe area after the size.
+                if let komaIndex { showKoma(komaIndex, animated: false) }
+            }
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
@@ -238,6 +264,7 @@ struct PagedReaderView: View {
             #if os(tvOS)
             arriveOnHalf(wasZoomed: wasZoomed)
             #endif
+            arriveOnKoma()
         }
         #if os(iOS)
         // Turned some other way (a tap, a key, the Pages strip) while a
@@ -248,7 +275,31 @@ struct PagedReaderView: View {
             settling = false
             withoutAnimation { swipeOffset = 0 }
         }
-        .onDisappear { settler.stop() }
+        #endif
+        .onDisappear {
+            #if os(iOS)
+            settler.stop()
+            #endif
+            session.komaStep = nil
+        }
+        #if os(iOS)
+        .onAppear { session.komaStep = { stepKoma($0) || slideHalf($0) } }
+        #else
+        .onAppear { session.komaStep = stepKoma }
+        #endif
+        // Pairs found, or the page reshaped (a turn of the device): back on
+        // the pair, or onto the first one.
+        .onChange(of: komaIndex) { _, index in if index == nil { komaShift = .zero } }
+        .onChange(of: currentKomaRegions) { _, regions in
+            if let komaIndex, regions.indices.contains(komaIndex) {
+                showKoma(komaIndex, animated: false)
+            } else if !regions.isEmpty, !viewport.isZoomed {
+                arriveOnKoma()
+            } else {
+                komaIndex = nil
+            }
+        }
+        #if os(iOS)
         .onChange(of: session.loadState, initial: true) { _, state in
             // UI tests: a spread held mid-swipe (`-uiTestingSwipeHold`).
             if state == .loaded, let hold = UITestingSeed.swipeHold { swipeOffset = CGFloat(hold) }
@@ -256,11 +307,20 @@ struct PagedReaderView: View {
         #endif
         .onChange(of: settings.fit) { _, _ in viewport = .start(settings.direction) }
         .onChange(of: viewport.isZoomed) { _, zoomed in
-            session.noteZoom(zoomed)
             #if os(tvOS)
             if !zoomed { halfIndex = nil }
             #endif
         }
+        // Zoomed on a 4-koma page is reading, not a zoom: taps, keys and the
+        // page timer go on stepping through its pairs.
+        .onChange(of: viewport.isZoomed && !onKomaPage, initial: true) { _, zoomed in
+            session.noteZoom(zoomed)
+        }
+        #if os(iOS)
+        // A controller's A (hold to zoom in, press to zoom out), B and Esc.
+        .onAppear { session.zoomPage = { zoomsIn in zoomsIn ? zoomIn() : setZoom(1) } }
+        .onDisappear { session.zoomPage = nil }
+        #endif
         #if os(tvOS)
         // An image size or crop arriving reshapes the spread: stay on the half.
         .onChange(of: currentCanvas) { _, _ in
@@ -297,6 +357,7 @@ struct PagedReaderView: View {
         /// What a pinch draws instead of `viewport` (current spread only).
         var transform: ZoomTransform? = nil
         var x: CGFloat
+        var y: CGFloat = 0
         var id: PageNeighbor { item }
     }
 
@@ -314,7 +375,8 @@ struct PagedReaderView: View {
         // art meets art (John, 2026-12-06, 2026-12-13), else a screen away.
         // Both slots sit on whole device pixels, so no hairline shows.
         let x = (swipeOffset * displayScale).rounded() / displayScale
-        result[0].x = x
+        result[0].x = x + komaShift.width
+        result[0].y = komaShift.height
         if swipeOffset == 0 { swipeJoins.decided.removeAll() }
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
@@ -325,7 +387,7 @@ struct PagedReaderView: View {
         }
         return result
         #else
-        return [Slot(item: current, viewport: viewport, x: 0)]
+        return [Slot(item: current, viewport: viewport, x: komaShift.width, y: komaShift.height)]
         #endif
     }
 
@@ -441,9 +503,9 @@ struct PagedReaderView: View {
                 }
             }
             // The paper too, so ink stays readable on it under Night.
-            .inkFollowsNight(session.settings.picture)
+            .inkFollowsNight(session.shownPicture)
             .frame(width: size.width, height: size.height)
-            .offset(x: swipeOffset)
+            .offset(x: swipeOffset + komaShift.width, y: komaShift.height)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
             .accessibilityHidden(true)
     }
@@ -465,7 +527,8 @@ struct PagedReaderView: View {
         let order = spread.screenOrder(settings.direction)
         let half = spread.half
         let crops: [CropInsets]
-        if !settings.cropBorders {
+        // A 4-koma page stays whole: its pairs are measured on the whole page.
+        if komaViews(spread) != nil || !settings.cropBorders {
             crops = order.map { _ in .zero }
         } else if let half {
             crops = order.map { SpreadCrop.half(session.crop(ofPage: $0), half) }
@@ -505,7 +568,9 @@ struct PagedReaderView: View {
     private func targetPixels(_ container: CGSize) -> CGSize {
         let w = (container.width * displayScale).rounded()
         let h = (container.height * displayScale).rounded()
-        let headroom: CGFloat = settings.cropBorders ? 1.2 : 1
+        // A 4-koma panel pair is about a quarter of its page, shown screen
+        // size: decode the page larger so the panels stay sharp.
+        let headroom: CGFloat = session.detectsKoma ? 2.5 : settings.cropBorders ? 1.2 : 1
         switch settings.fit {
         case .screen: return CGSize(width: (w * headroom).rounded(), height: (h * headroom).rounded())
         case .width: return CGSize(width: (w * headroom).rounded(), height: (h * 3).rounded())
@@ -555,8 +620,10 @@ struct PagedReaderView: View {
         viewport = next
         lastDragMove = Date()
         #if os(tvOS)
-        // Moved off the half by hand: Down carries on from the nearest one.
+        // Moved off the half (or 4-koma pair) by hand: Down carries on from
+        // the nearest one.
         halfIndex = nil
+        komaIndex = nil
         #endif
     }
 
@@ -591,6 +658,14 @@ struct PagedReaderView: View {
             return
         }
         #if os(tvOS)
+        // 4-koma: Down and Up step through the pairs, then on to the next or
+        // previous page, like Half Page; Left and Right turn the page.
+        if onKomaPage, !isSwipe {
+            if press == .left || press == .right { return turn(press == .left ? .left : .right) }
+            let side: ScreenDirection = (press == .down) == (settings.direction == .rightToLeft) ? .left : .right
+            if !stepKoma(side) { turn(side) }
+            return
+        }
         // Half Page zoom: a press of Down or Up steps through the halves.
         if halfPageZoomActive, viewport.isZoomed, !isSwipe, press == .up || press == .down {
             stepHalf(down: press == .down)
@@ -629,12 +704,23 @@ struct PagedReaderView: View {
 
     private func turn(_ direction: ScreenDirection) {
         arrivedForward = settings.direction.isForward(direction)
-        session.turn(direction)
+        session.turn(direction, stepsKoma: false)
+    }
+
+    /// A single page's 4-koma views (`KomaStripDetector.pairs`), if it has any.
+    private func komaViews(_ spread: Spread) -> [CropInsets]? {
+        guard session.detectsKoma, case .single(let page) = spread, let views = session.komaPairs(ofPage: page), !views.isEmpty
+        else { return nil }
+        return views
     }
 
     private func zoomIn() {
         guard session.edge == nil, session.currentSpread != nil, !viewport.isZoomed else { return }
         #if os(tvOS)
+        if onKomaPage {
+            showKoma(0)
+            return
+        }
         if halfPageZoomActive {
             showHalf(0)
             return
@@ -658,6 +744,7 @@ struct PagedReaderView: View {
 
     /// The zoom badge's map: the spread's halves and which one shows.
     private var halfCue: HalfCue? {
+        if let komaCue { return komaCue }
         guard halfPageZoomActive, viewport.isZoomed, let halfIndex else { return nil }
         let halves = currentHalves
         guard halves.indices.contains(halfIndex) else { return nil }
@@ -755,14 +842,31 @@ struct PagedReaderView: View {
     }
     #endif
 
-    #if !os(tvOS)
-    private var halfCue: HalfCue? { nil }
+    private var onKomaPage: Bool { !currentKomaRegions.isEmpty }
+
+    #if os(iOS)
+    private var halfCue: HalfCue? { komaCue }
     #endif
+
+    /// 4-koma: the page's pairs and the one the zoom is on.
+    private var komaCue: HalfCue? {
+        guard let komaIndex, session.edge == nil else { return nil }
+        let regions = currentKomaRegions
+        guard regions.indices.contains(komaIndex) else { return nil }
+        guard let spread = session.currentSpread, let pairs = komaViews(spread) else { return nil }
+        let shown = shownKomaViews(pairs)
+        guard shown.indices.contains(komaIndex) else { return nil }
+        var cells = KomaZoom.mapCells(pairs: pairs, view: shown[komaIndex])
+        // Columns in reading order; right to left reads the right one first.
+        if settings.direction == .rightToLeft { cells.reverse() }
+        return HalfCue(regions: regions, index: komaIndex, content: currentCanvas, komaCells: cells)
+    }
 
     private func setZoom(_ zoom: Double) {
         #if os(tvOS)
         halfIndex = nil
         #endif
+        komaIndex = nil
         let next = viewport.zoomed(to: zoom, canvas: currentCanvas, screen: screen)
         withAnimation(.easeInOut(duration: 0.25)) { viewport = next }
     }
@@ -912,6 +1016,10 @@ struct PagedReaderView: View {
             return
         }
         closeDrag?.cancel()
+        if panned, settleKoma(dx: Double(translation.width), dy: Double(translation.height),
+                              velocity: Double(value.velocity.width)) {
+            return
+        }
         let sideways = caught || abs(translation.width) > abs(translation.height)
         guard !panned, !viewport.isZoomed, sideways, !session.pageTurnsLocked else {
             settleSwipe(to: nil, velocity: value.velocity.width)
@@ -920,6 +1028,11 @@ struct PagedReaderView: View {
         let direction = PageSwipe.release(offset: Double(swipeOffset), dx: Double(translation.width),
                                           velocity: Double(value.velocity.width),
                                           width: Double(container.width))
+        // From a 4-koma page's whole view, a swipe goes on to its first pair.
+        if let direction, stepKoma(direction) {
+            settleSwipe(to: nil, velocity: value.velocity.width)
+            return
+        }
         settleSwipe(to: direction, velocity: value.velocity.width)
     }
 
@@ -956,6 +1069,21 @@ struct PagedReaderView: View {
     /// (its sheet is the thing a swipe down there is aimed at).
     private var closeDragAllowed: Bool {
         !session.lookup.isPanelPresented
+    }
+
+    /// A tap, key or the page timer between the two halves of a split wide
+    /// page slides the picture across to the other half, as a swipe does,
+    /// so the whole spread passes by (John, 2026-12-21). False otherwise,
+    /// and the page turns at once. A slide still going ends first, so quick
+    /// taps each turn.
+    private func slideHalf(_ side: ScreenDirection) -> Bool {
+        finishSettleNow()
+        guard !reduceMotion, !viewport.isZoomed, pinchZoom == nil,
+              case .spread(let spread)? = currentItem, spread.half != nil,
+              case .spread(let next)? = session.navigator.neighbor(toward: side),
+              next.half != nil, next.first == spread.first else { return false }
+        settleSwipe(to: side)
+        return true
     }
 
     /// Slides the swiped spread to its place: the incoming one all the way
@@ -1021,7 +1149,7 @@ struct PagedReaderView: View {
     /// A double-tap gesture holds every tap under it back by the
     /// double-tap interval, so cells without one turn the page at once.
     private var doubleTapZones: some View {
-        let grid = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed)
+        let grid = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed && !onKomaPage)
         let cells = (0..<3).flatMap { row in (0..<3).map { col in (row, col) } }
             .filter { grid[$0.0][$0.1] }
         return Color.clear
@@ -1114,8 +1242,177 @@ struct PagedReaderView: View {
             pinchDrawn = nil
             viewport = settled
         }
+        snapKoma()
     }
 
+    #endif
+
+    // MARK: 4-koma (`KomaZoom`)
+
+    /// The current page's 4-koma views as zoom regions, in reading order.
+    private var currentKomaRegions: [ZoomRegion] {
+        guard let spread = session.currentSpread, container != .zero, let views = komaViews(spread) else { return [] }
+        let canvas = spreadLayout(spread, in: container).canvas
+        guard let frame = canvas.frames.first else { return [] }
+        let regions = KomaZoom.regions(shownKomaViews(views), frame: frame, origin: canvas.contentOrigin)
+        // Side by Side: every strip of a page that is all strips.
+        if sideBySide { return views.contains(.zero) ? [] : regions }
+        if showsWholeStrips { return regions.count > 1 ? regions : [] }
+        // Nothing worth zooming into (a row of panels as wide as the page, or
+        // one strip nearly as wide, WORKING!! fits at 1.16): whole.
+        let zooms = regions.contains {
+            HalfPageZoom.viewport(for: $0, canvas: canvas.content, screen: screen, range: KomaZoom.zoomRange).zoom > 1.4
+        }
+        return zooms ? regions : []
+    }
+
+    /// A big screen shows a whole strip, four panels, with the one beside
+    /// it faded, unless 4-Koma View is Two Panels (John, 2026-12-20).
+    /// Apple TV: pairs only, as a strip fit to the screen's height is no
+    /// bigger than the whole page.
+    private var showsWholeStrips: Bool {
+        sideBySide || !Platform.isTV && min(container.width, container.height) >= 700 && settings.komaView == .strip
+    }
+
+    /// Apple TV, experimental: a whole strip at a time, its pairs side by
+    /// side (`KomaSideBySide`), Down and Up stepping strips.
+    private var sideBySide: Bool { Platform.isTV && settings.komaView == .sideBySide }
+
+    /// The strip Side by Side shows: its page, pairs in reading order, and
+    /// the whole page's size at fit, which the pairs are fractions of.
+    private var sideBySideStrip: (page: Int, pairs: [CropInsets], pageSize: CGSize)? {
+        guard sideBySide, let komaIndex, session.edge == nil, let spread = session.currentSpread,
+              case .single(let page) = spread, let views = komaViews(spread), !currentKomaRegions.isEmpty else { return nil }
+        let columns = KomaZoom.columns(views)
+        let layout = spreadLayout(spread, in: container)
+        guard columns.indices.contains(komaIndex), let frame = layout.canvas.frames.first, let c = layout.crops.first
+        else { return nil }
+        return (page, columns[komaIndex], CGSize(width: frame.width / (1 - c.left - c.right),
+                                                 height: frame.height / (1 - c.top - c.bottom)))
+    }
+
+    /// The safe area less a margin, which a settled view keeps inside.
+    private var komaBounds: CGRect {
+        let m = CGFloat(Space.l)
+        return CGRect(x: safeInsets.leading + m, y: safeInsets.top + m,
+                      width: max(0, container.width - safeInsets.leading - safeInsets.trailing - 2 * m),
+                      height: max(0, container.height - safeInsets.top - safeInsets.bottom - 2 * m))
+    }
+
+    private func shownKomaViews(_ pairs: [CropInsets]) -> [CropInsets] {
+        showsWholeStrips ? KomaZoom.wholeStrips(pairs) : pairs
+    }
+
+    private func showKoma(_ index: Int, animated: Bool = true) {
+        let regions = currentKomaRegions
+        guard regions.indices.contains(index) else { return }
+        let r = komaPadded(regions[index])
+        let next = HalfPageZoom.viewport(for: r, canvas: currentCanvas, screen: screen, range: KomaZoom.zoomRange)
+        let o = next.offset(canvas: currentCanvas, screen: screen)
+        let shift = CGSize(width: screen.width / 2 - (r.midX * next.zoom - o.x),
+                           height: screen.height / 2 - (r.midY * next.zoom - o.y))
+        if animated, !reduceMotion {
+            withAnimation(.easeInOut(duration: 0.3)) {
+                komaIndex = index
+                viewport = next
+                komaShift = shift
+            }
+        } else {
+            komaIndex = index
+            viewport = next
+            komaShift = shift
+        }
+    }
+
+    /// A view with room around it for the safe area plus a margin, so its
+    /// panels clear the Dynamic Island and home bar and never touch the
+    /// screen's edges (John, 2026-12-20).
+    private func komaPadded(_ r: ZoomRegion) -> ZoomRegion {
+        let m = Double(Space.l)
+        let l = Double(safeInsets.leading) + m, t = Double(safeInsets.top) + m
+        let w = l + Double(safeInsets.trailing) + m, h = t + Double(safeInsets.bottom) + m
+        guard r.width > 0, r.height > 0, screen.width > w, screen.height > h else { return r }
+        let z = min(KomaZoom.zoomRange.upperBound,
+                    max(1, min((screen.width - w) / r.width, (screen.height - h) / r.height)))
+        return ZoomRegion(x: r.x - l / z, y: r.y - t / z, width: r.width + w / z, height: r.height + h / z)
+    }
+
+    /// A new page opens on its first pair, or reading back its last.
+    private func arriveOnKoma() {
+        let regions = currentKomaRegions
+        guard !regions.isEmpty else {
+            komaIndex = nil
+            return
+        }
+        showKoma(arrivedForward ? 0 : regions.count - 1, animated: false)
+    }
+
+    /// A tap, key or swipe toward `direction`: the next or previous pair on
+    /// this page. False past the first or last, and the page turns.
+    private func stepKoma(_ direction: ScreenDirection) -> Bool {
+        let forward = settings.direction.isForward(direction)
+        // Every turn, so reading back from a page without panels lands on the last pair.
+        arrivedForward = forward
+        let regions = currentKomaRegions
+        guard session.edge == nil, !regions.isEmpty else { return false }
+        let from = komaIndex ?? (viewport.isZoomed
+            ? HalfPageZoom.nearestIndex(to: viewport, regions: regions, canvas: currentCanvas, screen: screen)
+            : nil)
+        // Zoomed out to the whole page: forward starts at the first pair.
+        guard let from else {
+            if forward { showKoma(0) }
+            return forward
+        }
+        guard case .region(let i) = HalfPageZoom.step(down: forward, from: from, count: regions.count) else {
+            return false
+        }
+        showKoma(i)
+        return true
+    }
+
+    /// After a pan or pinch: settles on a pair it's near, else stays put.
+    private func snapKoma() {
+        let regions = currentKomaRegions
+        guard !regions.isEmpty else { return }
+        if let i = KomaZoom.snapIndex(viewport, regions: regions, canvas: currentCanvas, screen: screen) {
+            showKoma(i)
+        } else {
+            komaIndex = nil
+        }
+    }
+
+    /// A pan on a 4-koma page ended. One sideways like a page swipe steps
+    /// to the next pair (or page); otherwise it settles. False on a page
+    /// that isn't 4-koma.
+    private func settleKoma(dx: Double, dy: Double, velocity: Double) -> Bool {
+        let regions = currentKomaRegions
+        guard !regions.isEmpty else { return false }
+        // Settled on a pair, a swipe's length steps; moved off it by hand
+        // (free zoom), only a flick does, so a slow drag still pans.
+        if abs(dx) > abs(dy), let side = PageSwipe.release(offset: komaIndex == nil ? 0 : dx, dx: dx, velocity: velocity,
+                                                           width: Double(container.width)) {
+            if !stepKoma(side) { turn(side) }
+            return true
+        }
+        snapKoma()
+        return true
+    }
+
+    /// Where the settled pair is on screen, while nothing moves: the rest
+    /// of the page is dimmed around it.
+    private var komaDimHole: CGRect? {
+        guard let komaIndex, dragStart == nil, session.edge == nil, !sideBySide else { return nil }
+        #if os(iOS)
+        guard pinchDrawn == nil, swipeOffset == 0 else { return nil }
+        #endif
+        let regions = currentKomaRegions
+        guard regions.indices.contains(komaIndex) else { return nil }
+        let r = regions[komaIndex], z = viewport.zoom
+        let o = viewport.offset(canvas: currentCanvas, screen: screen)
+        return CGRect(x: r.x * z - o.x + komaShift.width, y: r.y * z - o.y + komaShift.height, width: r.width * z, height: r.height * z)
+    }
+
+    #if os(iOS)
     private func doubleTapZoom() {
         guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented,
               annotations?.inkTouchIsRecent != true else { return }
@@ -1163,20 +1460,30 @@ struct PagedReaderView: View {
             pipeline.prefetch(Array(halfURLs), server: reader.server, targetSize: halves.targetSize,
                               onPixelSize: onSize)
         }
-        guard reader.detectsMargins else { return }
+        let direction = settings.direction
         for url in urls where cropTasks[url] == nil {
-            guard let index = byURL[url], reader.blankSides(ofPage: index) == nil else { continue }
-            if let hit = PageCropCache.shared.cached(url) {
+            guard let index = byURL[url] else { continue }
+            var needsMargins = reader.detectsMargins && reader.blankSides(ofPage: index) == nil
+            let needsKoma = reader.detectsKoma && reader.komaPairs(ofPage: index) == nil
+            if needsMargins, let hit = PageCropCache.shared.cached(url) {
                 reader.reportMargins(hit, forPage: index)
-                continue
+                needsMargins = false
             }
+            guard needsMargins || needsKoma else { continue }
             let images = halfURLs.contains(url) ? halves : whole
             cropTasks[url] = Task {
                 defer { cropTasks[url] = nil }
                 guard let page = try? await images.load(url), !Task.isCancelled else { return }
-                let margins = await PageCropCache.shared.margins(for: url, image: page.cgImage)
-                guard reader.chapter.id == chapterID else { return }
-                reader.reportMargins(margins, forPage: index)
+                if needsMargins {
+                    let margins = await PageCropCache.shared.margins(for: url, image: page.cgImage)
+                    guard reader.chapter.id == chapterID else { return }
+                    reader.reportMargins(margins, forPage: index)
+                }
+                if needsKoma {
+                    let pairs = await PageCropCache.shared.komaPairs(for: url, image: page.cgImage, direction: direction)
+                    guard reader.chapter.id == chapterID else { return }
+                    reader.reportKomaPairs(pairs, forPage: index, direction: direction)
+                }
             }
         }
     }
@@ -1265,7 +1572,7 @@ private struct SpreadView: View {
         .scaleEffect(drawn.zoom, anchor: .topLeading)
         .offset(x: -drawn.x, y: -drawn.y)
         .frame(width: container.width, height: container.height, alignment: .topLeading)
-        .pictureAdjustments(session.settings.picture)
+        .pictureAdjustments(session.shownPicture)
         #if os(iOS)
         // After the picture controls, so only Night (Invert) touches the ink.
         .overlay {
@@ -1274,7 +1581,7 @@ private struct SpreadView: View {
                                  pages: layout.inkPages(viewport: viewport, transform: transform,
                                                         container: container, scale: scale, session: session),
                                  acceptsInput: false, revision: ink.revision, isAnnotating: false)
-                    .inkFollowsNight(session.settings.picture)
+                    .inkFollowsNight(session.shownPicture)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -1365,7 +1672,7 @@ private struct PageImageView: View {
     /// VoiceOver and UI tests.
     private var accessibilityText: (label: String, value: String, hint: String) {
         let name = half.map { "Page \(index + 1), \($0.rawValue) half" } ?? "Page \(index + 1)"
-        let adjusted = session.settings.picture.onThisDevice.isDefault ? "" : ", adjusted"
+        let adjusted = session.shownPicture.onThisDevice.isDefault ? "" : ", adjusted"
         if loaded != nil { return (name, (crop.isZero ? "loaded" : "cropped") + adjusted, "") }
         if failure != nil { return ("Page \(index + 1) didn't load", "failed", Platform.retryHint) }
         return (name, "loading", "")
@@ -1404,7 +1711,7 @@ private struct PageImageView: View {
             .task(id: LoadKey(url: session.page(index)?.url, target: images.targetSize,
                               crop: session.settings.cropBorders,
                               retry: session.pageRetryTokens[index] ?? 0)) { await load() }
-            .task(id: ProcessKey(loaded: loaded != nil, picture: session.settings.picture, pixels: framePixels)) {
+            .task(id: ProcessKey(loaded: loaded != nil, picture: session.shownPicture, pixels: framePixels)) {
                 await process()
             }
     }
@@ -1490,7 +1797,7 @@ private struct PageImageView: View {
     private func process() async {
         guard let loaded, let url = session.page(index)?.url,
               let request = PictureProcessor.request(for: url, image: loaded.cgImage,
-                                                     picture: session.settings.picture,
+                                                     picture: session.shownPicture,
                                                      framePixels: framePixels) else {
             processed = nil
             return
@@ -1538,8 +1845,16 @@ private struct PageImageView: View {
     /// Finds the page's margins. With Crop Borders on the page waits for
     /// them; otherwise (only the swipe's blank sides need them) it doesn't.
     private func detectCrop(_ url: URL, _ page: LoadedImage) async {
-        guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
         let session = session, index = index
+        if session.detectsKoma, session.komaPairs(ofPage: index) == nil {
+            // Before the page shows, so a 4-koma page opens on its first
+            // panels instead of whole.
+            let direction = session.settings.direction, chapterID = session.chapter.id
+            let pairs = await PageCropCache.shared.komaPairs(for: url, image: page.cgImage, direction: direction)
+            // Another chapter opened meanwhile: this page number is now its page.
+            if session.chapter.id == chapterID { session.reportKomaPairs(pairs, forPage: index, direction: direction) }
+        }
+        guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
         let find = Task {
             session.reportMargins(await PageCropCache.shared.margins(for: url, image: page.cgImage), forPage: index)
         }
@@ -1599,6 +1914,57 @@ struct PageFailureCard: View {
     }
 }
 
+/// Apple TV Side by Side (experimental): a strip's pairs, each two panels
+/// stacked, as columns in reading order, as big as the screen allows.
+private struct KomaSideBySide: View {
+    let session: ReaderSession
+    let page: Int
+    let pairs: [CropInsets]
+    let pageSize: CGSize
+    let images: PageImages
+    let scale: CGFloat
+    let bounds: CGRect
+    let background: Color
+
+    var body: some View {
+        let ordered = session.settings.direction == .rightToLeft ? pairs.reversed() : pairs
+        let sizes = ordered.map { CGSize(width: pageSize.width * (1 - $0.left - $0.right),
+                                         height: pageSize.height * (1 - $0.top - $0.bottom)) }
+        let gap = CGFloat(Space.l)
+        let z = min((bounds.width - gap * CGFloat(sizes.count - 1)) / max(1, sizes.map(\.width).reduce(0, +)),
+                    bounds.height / max(1, sizes.map(\.height).max() ?? 1))
+        HStack(alignment: .top, spacing: gap) {
+            ForEach(ordered.indices, id: \.self) { i in
+                let size = CGSize(width: sizes[i].width * z, height: sizes[i].height * z)
+                PageImageView(session: session, index: page, images: images, crop: ordered[i], size: size, scale: scale)
+                    .frame(width: size.width, height: size.height)
+                    .clipped()
+            }
+        }
+        .pictureAdjustments(session.settings.picture)
+        .position(x: bounds.midX, y: bounds.midY)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(background)
+        .allowsHitTesting(false)
+    }
+}
+
+/// The page faded around a 4-koma pair, so its panels stand out.
+private struct KomaDim: View {
+    let hole: CGRect
+    let color: Color
+
+    var body: some View {
+        Canvas { context, size in
+            var path = Path(CGRect(origin: .zero, size: size))
+            path.addRect(hole)
+            context.fill(path, with: .color(color.opacity(0.85)), style: FillStyle(eoFill: true))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Small "12–13 / 40 · 6 min left" indicator at the bottom of the screen.
 private struct PageIndicator: View {
     let session: ReaderSession
@@ -1608,13 +1974,19 @@ private struct PageIndicator: View {
     var showsPage = true
     /// Half Page zoom: the map of halves that replaces the magnification.
     var half: HalfCue? = nil
+    /// The screen's leading safe area, for the 4-koma map in the corner.
+    var leadingInset: CGFloat = 0
+
+    /// 4-koma, controls hidden: only the map, in the bottom-left corner
+    /// (John, 2026-12-20); with the page number it stays out of the way.
+    private var komaCorner: Bool { half?.isKoma == true && !showsPage }
 
     var body: some View {
         VStack {
             Spacer()
             HStack(spacing: 12) {
                 if let half {
-                    HalfCueBadge(cue: half)
+                    if !half.isKoma || !showsPage { HalfCueBadge(cue: half) }
                 } else if viewport.isZoomed {
                     Label(ReaderMenuOptions.zoomLabel(viewport.zoom), panelImage: "plus.magnifyingglass")
                         .accessibilityElement(children: .ignore)
@@ -1634,10 +2006,12 @@ private struct PageIndicator: View {
             }
             .textStyle(.caption)
             .monospacedDigit()
-            .padding(.horizontal, 16)
+            .padding(.horizontal, komaCorner ? 10 : 16)
             .padding(.vertical, 6)
             .infoPlate(in: Capsule())
             .padding(.bottom, ReaderPill.bottomInset)
+            .padding(.leading, komaCorner ? ReaderPill.bottomInset + leadingInset : 0)
+            .frame(maxWidth: .infinity, alignment: komaCorner ? .leading : .center)
         }
     }
 
@@ -1662,6 +2036,10 @@ struct HalfCue: Equatable {
     var index: Int
     /// The spread's content size, which the regions are laid out in.
     var content: Extent
+    /// 4-koma (iPhone, iPad): the page's panels, one column per strip
+    /// left to right, filled where the view is; the map alone, no count.
+    var komaCells: [[Bool]]? = nil
+    var isKoma: Bool { komaCells != nil }
 }
 
 /// The zoom badge in Half Page zoom: a small map of the spread, one cell
@@ -1677,15 +2055,16 @@ private struct HalfCueBadge: View {
         HStack(spacing: Platform.isTV ? 10 : 6) {
             HalfMap(cue: cue)
                 .frame(width: mapWidth, height: mapHeight)
-            Text("\(cue.index + 1) of \(cue.regions.count)")
+            if !cue.isKoma { Text("\(cue.index + 1) of \(cue.regions.count)") }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Zoomed to half a page, \(cue.index + 1) of \(cue.regions.count)")
+        .accessibilityLabel("\(cue.isKoma ? "Panels" : "Zoomed to half a page"), \(cue.index + 1) of \(cue.regions.count)")
         .accessibilityValue("half \(cue.index + 1) of \(cue.regions.count)")
         .accessibilityIdentifier("reader.zoom")
     }
 
     private var mapWidth: CGFloat {
+        if let columns = cue.komaCells?.count { return (mapHeight * 0.5 * CGFloat(max(1, columns))).rounded() }
         guard cue.content.height > 0 else { return mapHeight }
         return (mapHeight * CGFloat(cue.content.width / cue.content.height)).rounded()
     }
@@ -1701,13 +2080,23 @@ private struct HalfMap: View {
             // Separate tiles with an even gap between them and at the
             // edges, so every cell (filled or outlined) is the same size.
             let line: CGFloat = Platform.isTV ? 2 : 1
-            let gap: CGFloat = Platform.isTV ? 3 : 2
-            for (i, r) in cue.regions.enumerated() {
-                let cell = CGRect(x: CGFloat(r.x) * sx, y: CGFloat(r.y) * sy,
-                                  width: CGFloat(r.width) * sx, height: CGFloat(r.height) * sy)
-                    .insetBy(dx: gap / 2, dy: gap / 2)
+            // 4-koma cells are small: four to a column.
+            let gap: CGFloat = Platform.isTV ? 3 : cue.isKoma ? 1 : 2
+            // 4-koma: a grid of the page's panels; halves: the real shapes.
+            let tiles: [(CGRect, Bool)] = cue.komaCells.map { columns in
+                let w = size.width / CGFloat(columns.count)
+                return columns.enumerated().flatMap { c, cells in
+                    let h = size.height / CGFloat(max(1, cells.count))
+                    return cells.enumerated().map { (CGRect(x: CGFloat(c) * w, y: CGFloat($0) * h, width: w, height: h), $1) }
+                }
+            } ?? cue.regions.enumerated().map { i, r in
+                (CGRect(x: CGFloat(r.x) * sx, y: CGFloat(r.y) * sy,
+                        width: CGFloat(r.width) * sx, height: CGFloat(r.height) * sy), i == cue.index)
+            }
+            for (rect, filled) in tiles {
+                let cell = rect.insetBy(dx: gap / 2, dy: gap / 2)
                 let shape = Path(roundedRect: cell, cornerRadius: line * 1.5)
-                if i == cue.index {
+                if filled {
                     context.fill(shape, with: .foreground)
                 } else {
                     context.stroke(Path(roundedRect: cell.insetBy(dx: line / 2, dy: line / 2),
@@ -1740,6 +2129,12 @@ struct ChapterTransitionCard: View {
         let other = session.chapter(across: edge)
         let forwardKey = session.settings.direction == .rightToLeft ? "left" : "right"
         let backKey = session.settings.direction == .rightToLeft ? "right" : "left"
+        // Where a list moves on after its number of chapters, before the
+        // series' last one: Select keeps reading this series instead.
+        let keep = edge == .end ? session.keepReadingChapter : nil
+        // After a series' last chapter (or the list's number of chapters)
+        // in a list's Start Reading.
+        let nextSeries = edge == .end ? session.upNextSeries : nil
         VStack(spacing: 28) {
             #if os(tvOS)
             // Apple TV: the same 。 ring and motion as the iPhone and iPad
@@ -1759,7 +2154,25 @@ struct ChapterTransitionCard: View {
                 .fullTextWraps(2)
                 .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
-            if let other {
+            if let nextSeries {
+                Text("Next Series")
+                    .font(AppFont.ui(.headline))
+                    .foregroundStyle(.secondary)
+                Text(nextSeries.title)
+                    .font(AppFont.ui(.title2))
+                    .fullTextWraps(2)
+                    .fullTextMenu(nextSeries.title)
+                    .accessibilityIdentifier("reader.transition.target")
+                Text("Press \(forwardKey) again to continue")
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+                if let keep, Platform.isTV {
+                    Text("Press Select to keep reading \(keep.title)")
+                        .font(AppFont.ui(.callout))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("reader.transition.keepReading")
+                }
+            } else if let other {
                 Text(edge == .end ? "Next" : "Previous")
                     .font(AppFont.ui(.headline))
                     .foregroundStyle(.secondary)

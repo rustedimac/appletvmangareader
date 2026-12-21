@@ -12,12 +12,12 @@ final class ReaderMenuOptionsTests: XCTestCase {
 
         let single = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single))
         XCTAssertEqual(single.everyday, [.mode, .layout, .direction, .fit])
-        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .background, .directionCue,
+        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .fourKoma, .komaView, .background, .directionCue,
                                                  .pageTimerBorder])
 
         let touch = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single), touch: true)
         XCTAssertEqual(touch.everyday, [.mode, .layout, .direction, .fit])
-        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .cropBorders, .background, .directionCue,
+        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .fourKoma, .komaView, .cropBorders, .background, .directionCue,
                                                 .progressStrip, .orientationLock])
         XCTAssertEqual(touch.groups[1].items.first, .tapZones)
 
@@ -61,7 +61,7 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let s = ReaderSettings(mode: .paged, layout: .single)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling,
-                        .splitWidePages,
+                        .splitWidePages, .fourKoma, .komaView,
                         .background, .directionCue, .pageTimerBorder])
     }
 

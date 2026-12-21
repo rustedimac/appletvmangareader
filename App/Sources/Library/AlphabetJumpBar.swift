@@ -99,7 +99,7 @@ struct AlphabetJumpBar: View {
                     Text(letter)
                         .font(TextStyle.indexLetter(weight: AlphabetIndex.group(of: letter) == .hangul ? .heavy : .semibold))
                         .scaleEffect(AlphabetJumpBar.glyphScale(letter))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tint)
                         .frame(width: AlphabetJumpMetrics.letterWidth * textScale, height: layout.rowHeight)
                         .accessibilityElement()
                         .accessibilityLabel(AlphabetIndex.spokenName(letter))
@@ -109,7 +109,7 @@ struct AlphabetJumpBar: View {
                 } else {
                     // Stands for the letters between its neighbours.
                     Circle()
-                        .fill(.secondary)
+                        .fill(.tint)
                         .frame(width: AlphabetJumpMetrics.dot, height: AlphabetJumpMetrics.dot)
                         .frame(width: AlphabetJumpMetrics.letterWidth * textScale, height: layout.rowHeight)
                         .accessibilityHidden(true)
@@ -282,9 +282,8 @@ struct AlphabetJumpBubble: View {
         Text(letter)
             .font(.largeTitle.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .bold)) // font-ok: the A-Z index stays SF
             .scaleEffect(AlphabetJumpBar.glyphScale(letter))
-            .foregroundStyle(.primary)
             .frame(minWidth: AlphabetJumpMetrics.bubble, minHeight: AlphabetJumpMetrics.bubble)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel))
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

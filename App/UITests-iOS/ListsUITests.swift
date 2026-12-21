@@ -37,7 +37,17 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["lists.list.Try Next"].value as? String, "1 series")
 
         openWeekendReads()
-        XCTAssertEqual(element("list.title").label, "Weekend Reads")
+        // Like a library: the name in the bar with Shuffle, Sort and More;
+        // Read (the Home card's play capsule) beside the count.
+        XCTAssertTrue(app.navigationBars.staticTexts["Weekend Reads"].firstMatch.exists, "No name in the bar")
+        XCTAssertFalse(element("list.smart").exists, "A plain list isn't smart")
+        let shuffle = app.buttons["list.shuffle"], sort = app.buttons["list.sort.menu"], more = app.buttons["list.more"]
+        XCTAssertTrue(shuffle.exists && sort.exists && more.exists, "Not in the bar:\n\(app.debugDescription)")
+        XCTAssertEqual(shuffle.frame.midY, more.frame.midY, accuracy: 1, "Shuffle and More aren't on one row")
+        let read = app.buttons["list.start"]
+        XCTAssertEqual(read.label, "Start Reading")
+        XCTAssertGreaterThanOrEqual(read.frame.height, 44)
+        XCTAssertEqual(read.frame.midY, element("list.count").frame.midY, accuracy: 12, "Read isn't beside the count")
         XCTAssertEqual(element("list.grid").value as? String, "2,5,1", "Not in list order")
     }
 
@@ -45,8 +55,11 @@ final class ListsUITests: XCTestCase {
         let row = app.buttons["lists.list.Long Unread"]
         XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
         XCTAssertEqual(row.value as? String, "2 series")
+        XCTAssertEqual(row.label, "Long Unread, smart list", "The row doesn't say it's a smart list")
+        XCTAssertEqual(app.buttons["lists.list.Weekend Reads"].label, "Weekend Reads")
         row.tap()
         XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8), "The list's page didn't open")
+        XCTAssertEqual(element("list.smart").label, "Smart List", "The page doesn't say it's a smart list")
         XCTAssertEqual(element("list.grid").value as? String, "4,3", "Not newest favorite first")
         XCTAssertEqual(element("list.rules").label, "From Favorites where Unread Chapters at least 5")
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "dateAdded")
@@ -200,6 +213,51 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(row.value as? String, "0 series")
     }
 
+    /// Adding a series that isn't a favorite asks "Also Add to Favorites?":
+    /// Add to Favorites favorites it; Don't Ask Again stops the question.
+    func testAddingToAListOffersFavorites() {
+        app.terminate()
+        let appearance = ProcessInfo.processInfo.environment["UI_APPEARANCE"] ?? "light"
+        app.launchArguments += ["-uiTestingListFavoriteOffer", "-uiTestingAppearance", appearance]
+        app.launch()
+        openWeekendReads()
+        // Series 5 isn't a favorite: add it to Try Next.
+        addToList("poster.5", "Try Next")
+        let alert = app.alerts["Also Add to Favorites?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "No offer after adding:\n\(app.debugDescription)")
+        shot("list-favorite-offer-\(appearance)")
+        alert.buttons["Add to Favorites"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        app.buttons["poster.5"].press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["Unfavorite"].firstMatch.waitForExistence(timeout: 5), "Series 5 wasn't favorited")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1)).tap()
+
+        // Taking it out and back in doesn't ask: it's a favorite now. Then
+        // Don't Ask Again on a removed favorite stops the question.
+        app.buttons["poster.5"].press(forDuration: 1.0)
+        app.buttons["Unfavorite"].firstMatch.tap()
+        addToList("poster.5", "Try Next") // removes
+        XCTAssertFalse(alert.waitForExistence(timeout: 2), "Removing asked")
+        addToList("poster.5", "Try Next")
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "No offer for a series that isn't a favorite")
+        alert.buttons["Don't Ask Again"].firstMatch.tap()
+        addToList("poster.5", "Try Next")
+        addToList("poster.5", "Try Next")
+        XCTAssertFalse(alert.waitForExistence(timeout: 3), "Asked after Don't Ask Again")
+    }
+
+    /// Hold a poster, Add to List, then the list (a long-press submenu
+    /// drops its items' identifiers, so this goes by names).
+    private func addToList(_ poster: String, _ list: String) {
+        app.buttons[poster].press(forDuration: 1.0)
+        let menu = app.buttons.matching(NSPredicate(format: "identifier == 'listMenu' OR label == 'Add to List'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "No Add to List in the poster's menu")
+        menu.tap()
+        let entry = app.buttons[list].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "No \(list) in Add to List:\n\(app.debugDescription)")
+        entry.tap()
+    }
+
     func testRemoveFromListKeepsTheFavorite() {
         openWeekendReads()
         let poster = app.buttons["poster.1"]
@@ -238,6 +296,86 @@ final class ListsUITests: XCTestCase {
         let page = element("list.reorder")
         XCTAssertTrue(page.waitForExistence(timeout: 8), "The Reorder page didn't open")
         XCTAssertEqual(page.value as? String, "2,5,1")
+    }
+
+    /// Start Reading, then Close on the first page without turning: the
+    /// series goes On Deck, as it does from a series page (John,
+    /// 2026-12-15: it didn't from a list).
+    /// John 2026-12-15: opened by a list's Start Reading and closed on the
+    /// first page without turning it, the bar kept the series that was On
+    /// Deck before. Demo Kavita's series 1 starts On Deck (`-demoOnDeck`);
+    /// Start Reading opens series 2, and closing on its first page has to
+    /// put series 2 on the bar.
+    func testClosingOnTheFirstPageLeavesTheSeriesOnDeck() {
+        app.terminate()
+        app.launchArguments += ["-demoOnDeck"]
+        app.launch()
+        let bars = app.descendants(matching: .any).matching(identifier: "onDeck.open")
+        func shownLabel() -> String? {
+            bars.allElementsBoundByIndex.first { $0.exists && $0.isHittable }?.label
+        }
+        func waitForBar(_ check: @escaping (String) -> Bool, _ message: String) {
+            let shown = NSPredicate { _, _ in shownLabel().map(check) ?? false }
+            XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 10),
+                           .completed, "\(message): \(shownLabel() ?? "no bar")\n\(app.debugDescription)")
+        }
+        waitForBar({ _ in true }, "The seeded series isn't On Deck")
+        let before = shownLabel() ?? ""
+        openWeekendReads()
+        let start = app.buttons["list.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8), "No Start Reading")
+        start.tap()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 30), "The reader didn't open:\n\(app.debugDescription)")
+        let close = element("reader.chrome.close")
+        if !close.waitForExistence(timeout: 3) {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "No Close button")
+        close.tap()
+        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 8), "Reader didn't close")
+        waitForBar({ $0 != before }, "The bar still shows the series from before")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "on-deck-after-list"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// John 2026-12-15: the series the list opens was already On Deck at
+    /// a later chapter; closing on the first page left the old chapter on
+    /// the bar. Series 2 starts On Deck at chapter 3 (`-demoOnDeck 2`);
+    /// Start Reading opens it at its first unread chapter (chapter 1).
+    func testClosingOnTheFirstPageMovesTheSameSeriesOnDeck() {
+        app.terminate()
+        app.launchArguments += ["-demoOnDeck", "2"]
+        app.launch()
+        let bars = app.descendants(matching: .any).matching(identifier: "onDeck.open")
+        func shownValue() -> String? {
+            bars.allElementsBoundByIndex.first { $0.exists && $0.isHittable }?.value as? String
+        }
+        func waitForBar(_ check: @escaping (String) -> Bool, _ message: String) {
+            let shown = NSPredicate { _, _ in shownValue().map(check) ?? false }
+            XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 30),
+                           .completed, "\(message): \(shownValue() ?? "no bar")\n\(app.debugDescription)")
+        }
+        waitForBar({ $0.hasPrefix("Chapter 3") }, "Series 2 isn't On Deck at chapter 3")
+        shot("same-series-before")
+        openWeekendReads()
+        let start = app.buttons["list.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8), "No Start Reading")
+        start.tap()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 30), "The reader didn't open:\n\(app.debugDescription)")
+        sleep(2)
+        shot("same-series-reader")
+        let close = element("reader.chrome.close")
+        if !close.waitForExistence(timeout: 3) {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "No Close button")
+        close.tap()
+        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 8), "Reader didn't close")
+        sleep(1)
+        shot("same-series-after")
+        waitForBar({ !$0.hasPrefix("Chapter 3") }, "The bar still shows the chapter from before")
     }
 
     func testStartReadingOpensTheFirstSeries() {

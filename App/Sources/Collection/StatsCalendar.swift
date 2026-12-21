@@ -132,11 +132,12 @@ private struct StatsDayLabel: View {
 
     private var fill: Color {
         if isFocused { return .white }
-        return Color.accentColor.opacity(StatsDayStyle.opacity(level))
+        return Color.accentColor.opacity(StatsShade.opacity(level))
     }
 }
 
-extension StatsDayStyle {
+/// The calendar's shading steps, shared with Weekday by Hour.
+enum StatsShade {
     /// iPhone and iPad: 0.15, 0.3, 0.45, 0.6 of the tint; the strongest
     /// still leaves the number 4.5:1 against it in Light and Dark. Apple
     /// TV's tint is white, so its steps stop at 0.34 to keep the white

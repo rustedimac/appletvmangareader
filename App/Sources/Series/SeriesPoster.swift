@@ -130,6 +130,7 @@ struct SeriesPoster: View {
             // it did before the title joined the button.
             .contentShape(.contextMenuPreview, TopRect(height: width * 1.5))
         }
+        .selectionRing(selection?.isSelected(series.id) == true, coverHeight: width * 1.5)
         #endif
     }
 
@@ -264,7 +265,9 @@ struct SeriesPoster: View {
         PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
                     blurred: model.isBlurred(series))
             .frame(width: width, height: width * 1.5)
+            #if os(tvOS)
             .clipped()
+            #endif
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
             .overlay(alignment: .topLeading) {
                 // Favorites carry a heart in the top-left corner, opposite
@@ -280,7 +283,6 @@ struct SeriesPoster: View {
                         .accessibilityIdentifier("poster.favorite.\(series.ref.seriesID)")
                 }
             }
-            .selectionRing(selection?.isSelected(series.id) == true)
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
@@ -294,7 +296,10 @@ struct SeriesPoster: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (badges.progress == nil ? 0 : ProgressBadge.height))
             }
-            #if os(tvOS)
+            #if os(iOS)
+            // One radius for every cover, its bar and tags inside it.
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+            #else
             .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
             #endif
     }
@@ -409,7 +414,9 @@ struct TopRect: Shape {
     let height: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height, rect.height)))
+        let cover = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height, rect.height))
+        // The cover's own corners, so the lifted preview isn't square.
+        return Path(roundedRect: cover, cornerRadius: Radius.cover)
     }
 }
 
@@ -471,6 +478,9 @@ enum ProgressBarStyle {
     /// still reads on white, with the tokens' track behind it.
     static let fillOnPage = AppColor.progressOnPage
     static let trackOnPage = AppColor.progressTrack
+    /// Every bar on a page: square ends, no rounding (visual elements
+    /// sheet, John 2026-12-20). Covers keep `ProgressBadge`.
+    static let height: CGFloat = platformValue(tv: 6, touch: 4)
 }
 
 /// The check in the top right corner of a finished series' or chapter's
@@ -557,19 +567,20 @@ struct CoverTag: View {
     static let padding: CGFloat = Space.xxs
 }
 
-/// A thin progress bar under a row's text (List rows, reading lists),
-/// empty for unread series.
+/// The progress bar on a page (List rows, reading lists, Continue
+/// Reading cards, Stats goals and achievements): square, orange, empty
+/// for unread series.
 struct TitleProgressBar: View {
     let fraction: Double
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(ProgressBarStyle.trackOnPage)
-                Capsule().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Rectangle().fill(ProgressBarStyle.trackOnPage)
+                Rectangle().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
-        .frame(height: 6)
+        .frame(height: ProgressBarStyle.height)
     }
 }
 
@@ -612,20 +623,26 @@ struct SeriesShelf: View {
         VStack(alignment: .leading, spacing: 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                // The lead (Apple TV's wide Continue Reading card) sits
+                // outside the lazy stack: a lazy stack takes its height from
+                // its first cell, and the shorter card left the posters'
+                // titles hanging under the row, over the row below.
+                HStack(alignment: .top, spacing: density.spacingPoints) {
                     lead
-                    ForEach(series) { item in
-                        SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
-                                     onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
-                                     focus: focus, captionOverride: caption?(item))
+                    LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                        ForEach(series) { item in
+                            SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
+                                         onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
+                                         focus: focus, captionOverride: caption?(item))
+                        }
+                        #if os(tvOS)
+                        if let onSeeAll {
+                            let width = density.points(largeCanvas: isLargeCanvas)
+                            SeeAllPosterTile(title: title, identifier: identifier ?? title,
+                                             width: width, height: width * 1.5, action: onSeeAll)
+                        }
+                        #endif
                     }
-                    #if os(tvOS)
-                    if let onSeeAll {
-                        let width = density.points(largeCanvas: isLargeCanvas)
-                        SeeAllPosterTile(title: title, identifier: identifier ?? title,
-                                         width: width, height: width * 1.5, action: onSeeAll)
-                    }
-                    #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id("\(density)|\(width)")
@@ -808,10 +825,6 @@ struct SeriesGrid: View {
     var showsPlace = false
     /// The library's own layout; nil uses the profile's.
     var display: GridDensity? = nil
-    /// Apple TV: the scroll view the grid is in. When set, a Down press
-    /// scrolls on so the rows below the focused one are built
-    /// (`GridFocusFollower`).
-    var scrollProxy: ScrollViewProxy? = nil
     /// Blank posters after the loaded ones, so the grid is as long as the
     /// whole library before every page has come (`PosterSlot`). `onShow`
     /// gets their places too, counted on from the last series.
@@ -825,6 +838,9 @@ struct SeriesGrid: View {
     @AppStorage(GridFocusRecording.defaultsKey) private var recordsFocus = false
     /// The posters the lazy grid has built, for that log.
     @State private var built = GridBuiltItems()
+    /// Focus in a grid whose page doesn't pass `focus`, so every grid
+    /// follows focus (`GridFocusFollower`).
+    @FocusState private var ownFocus: SeriesRef?
     #endif
 
     var body: some View {
@@ -838,6 +854,17 @@ struct SeriesGrid: View {
     }
 
     @ViewBuilder private func grid(_ density: GridDensity) -> some View {
+        #if os(tvOS)
+        // An Up or Down press scrolls on so the rows beyond the focused one
+        // are built (`GridFocusFollower`).
+        ScrollViewReader { proxy in grid(density, focus: focus ?? $ownFocus, proxy: proxy) }
+        #else
+        grid(density, focus: focus, proxy: nil)
+        #endif
+    }
+
+    @ViewBuilder private func grid(_ density: GridDensity, focus: FocusState<SeriesRef?>.Binding?,
+                                   proxy: ScrollViewProxy?) -> some View {
         let fit = PosterGridMetrics.fit(available: available, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
@@ -878,8 +905,8 @@ struct SeriesGrid: View {
             if let focus, recordsFocus || GridFocusRecording.isOn {
                 GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
             }
-            if let focus, let scrollProxy {
-                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: scrollProxy)
+            if let focus, let proxy {
+                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: proxy)
             }
             // `-frameTimingLog`: when focus reaches which poster, for
             // ScrollFeelUITests (docs/MEASURING.md).
@@ -920,10 +947,7 @@ struct PosterSlot: View {
         VStack(alignment: .leading, spacing: PosterMetrics.cellSpacing) {
             PosterPlaceholder.fill
                 .frame(width: width, height: width * 1.5)
-                #if os(tvOS)
-                // About the corners the card button style gives a cover.
-                .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
-                #endif
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
             // The caption's room, as `SeriesPoster` reserves it: two title
             // lines, and the author line where the grid shows one.
             VStack(alignment: .leading, spacing: 2) {
@@ -943,11 +967,14 @@ struct PosterSlot: View {
 }
 
 #if os(tvOS)
-/// Apple TV: when focus moves down one row, scrolls the focused row to the
-/// middle of the screen (the last rows: the row below to the bottom edge),
-/// so the lazy grid builds the rows below before the next press
-/// (`GridFocusFollow`). Without it each Down, even held, waited about
-/// 0.6 s for the slide to bring the next row in. A view of its own, so only
+/// Apple TV: when focus moves up or down one row, scrolls the focused row
+/// to the middle of the screen (the last rows: the row below to the bottom
+/// edge; the second row: the first to the top edge), so the lazy grid
+/// builds the next rows before the next press (`GridFocusFollow`). Without
+/// it each Down, even held, waited about 0.6 s for the slide, and quick
+/// Ups fell out of the grid and flew the page to the top. Ups less than
+/// 0.4 s apart (quick presses, Up held) scroll at once: the 0.3 s slide
+/// fell behind them and focus fell out anyway. A view of its own, so only
 /// it updates with each focus move, not the grid.
 private struct GridFocusFollower: View {
     var focus: FocusState<SeriesRef?>.Binding
@@ -955,6 +982,8 @@ private struct GridFocusFollower: View {
     let columns: Int
     let proxy: ScrollViewProxy
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// When the last Up move came.
+    @State private var lastUp = Date.distantPast
 
     var body: some View {
         Color.clear
@@ -967,8 +996,14 @@ private struct GridFocusFollower: View {
                 let (ref, anchor): (SeriesRef, UnitPoint) = switch target {
                 case .center(let index): (series[index].ref, .center)
                 case .bottom(let index): (series[index].ref, .bottom)
+                case .top(let index): (series[index].ref, .top)
                 }
-                if reduceMotion {
+                var quickUp = false
+                if to < from {
+                    quickUp = Date().timeIntervalSince(lastUp) < 0.4
+                    lastUp = Date()
+                }
+                if reduceMotion || quickUp {
                     proxy.scrollTo(ref, anchor: anchor)
                 } else {
                     withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(ref, anchor: anchor) }

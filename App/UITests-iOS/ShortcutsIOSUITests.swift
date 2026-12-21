@@ -18,11 +18,9 @@ final class ShortcutsIOSUITests: XCTestCase {
 
     func testOpenStatsShowsCollectionStats() {
         launch(shortcut: "open:stats")
-        // The section tab is a pill where it fits, a segmented control on narrow iPhones (SmokeUITests).
-        let pill = app.buttons["collection.section.stats"]
-        let button = pill.waitForExistence(slow: 15) ? pill : app.segmentedControls.buttons["Stats"]
-        XCTAssertTrue(button.exists, "open:stats didn't open Collection:\n\(app.debugDescription)")
-        XCTAssertTrue(button.isSelected, "the Stats section isn't marked open")
+        // iPhone and iPad: Stats is a page pushed in Collection.
+        XCTAssertTrue(element("stats.page.stats").waitForExistence(slow: 15),
+                      "open:stats didn't open Stats:\n\(app.debugDescription)")
     }
 
     /// Library's content (the server rows) stands in for the tab's selected state.

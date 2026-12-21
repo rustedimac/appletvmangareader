@@ -272,6 +272,11 @@ final class ReadingListTests: XCTestCase {
 
         s.setReadingListDefaultSkipsFinished(true, profile: me)
         XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.skipsFinished, "the built-in default isn't saved")
+        XCTAssertTrue(s.readingListOffersFavorites(profile: me), "asks by default")
+        s.setReadingListOffersFavorites(false, profile: me)
+        XCTAssertFalse(s.readingListOffersFavorites(profile: me))
+        s.setReadingListOffersFavorites(true, profile: me)
+        XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.offersFavorites, "the built-in default isn't saved")
 
         // No unread chapters but none known at all: not finished.
         var empty = series[2]
@@ -284,6 +289,74 @@ final class ReadingListTests: XCTestCase {
         s.setSeries(done[1], inReadingList: all, true, profile: me, now: t0)
         XCTAssertEqual(s.readingListStart(s.sorted(s.visibleReadingListEntries(all, profile: me), list: all, profile: me),
                                           list: all, profile: me)?.series.title, "Paper Comet")
+    }
+
+    /// A list can move on to its next series after a number of chapters
+    /// (John, 2026-12-21): the list's own choice, else Settings > Lists,
+    /// else after the last chapter. Every n-th chapter read from where the
+    /// list opened the series offers the next one.
+    func testListsMoveOnAfterANumberOfChapters() {
+        var (s, me, _, _) = fixture()
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        XCTAssertEqual(s.readingListMoveOnAfter(list, profile: me), ListMoveOn.afterLastChapter, "after the last chapter by default")
+        s.setReadingListDefaultMoveOnAfter(3, profile: me)
+        XCTAssertEqual(s.readingListMoveOnAfter(list, profile: me), 3)
+        s.setReadingListMoveOnAfter(1, list: list, profile: me, now: at(1))
+        XCTAssertEqual(s.readingListMoveOnAfter(list, profile: me), 1, "the list's own choice wins")
+        XCTAssertEqual(s.readingList(list, profile: me)?.modifiedAt, at(1))
+        s.setReadingListMoveOnAfter(0, list: list, profile: me, now: at(2))
+        XCTAssertEqual(s.readingListMoveOnAfter(list, profile: me), 0, "after the last chapter, though the default says 3")
+        s.setReadingListMoveOnAfter(nil, list: list, profile: me, now: at(3))
+        XCTAssertEqual(s.readingListMoveOnAfter(list, profile: me), 3, "back to the default")
+        s.setReadingListDefaultMoveOnAfter(0, profile: me)
+        XCTAssertNil(s.profileData[me.uuidString]?.readingLists?.moveOnAfter, "the built-in default isn't saved")
+        s.setReadingListMoveOnAfter(500, list: list, profile: me, now: at(4))
+        XCTAssertEqual(s.readingListMoveOnAfter(list, profile: me), ListMoveOn.maximum)
+
+        // Opened at chapter index 4, moving on after 2: after index 5, 7, 9.
+        let offers = (0..<10).filter { ListMoveOn.movesOn(after: $0, start: 4, chapters: 2) }
+        XCTAssertEqual(offers, [5, 7, 9])
+        XCTAssertEqual((0..<5).filter { ListMoveOn.movesOn(after: $0, start: 0, chapters: 1) }, [0, 1, 2, 3, 4])
+        XCTAssertFalse(ListMoveOn.movesOn(after: 3, start: 0, chapters: 0), "after the last chapter counts nothing")
+        XCTAssertEqual(ListMoveOn.label(0), "After Last Chapter")
+        XCTAssertEqual(ListMoveOn.label(1), "After 1 Chapter")
+        XCTAssertEqual(ListMoveOn.label(5), "After 5 Chapters")
+    }
+
+    /// After a series' last chapter, Start Reading moves on to the next
+    /// series in the order it saw, passing over finished ones when the list
+    /// skips them, and stops after the last.
+    func testStartReadingMovesOnToTheNextSeries() {
+        var (s, me, _, series) = fixture()
+        var done = series
+        done[1].unreadChapters = 0
+        done[1].chapterCount = 3
+        let queue = done.map { ListedSeries(series: $0, addedAt: t0, unreadChapters: $0.unreadChapters) }
+        func next(after i: Int, skips: Bool, isFinished: (ListedSeries) -> Bool = { $0.isFinished }) -> SeriesRef? {
+            AppState.readingListNext(queue, after: queue[i].series.ref, skipsFinished: skips,
+                                     isFinished: isFinished)?.series.ref
+        }
+        XCTAssertEqual(next(after: 0, skips: true), queue[2].series.ref, "passes over the finished one")
+        XCTAssertEqual(next(after: 0, skips: false), queue[1].series.ref, "Include Finished Series")
+        XCTAssertEqual(next(after: 2, skips: true), queue[3].series.ref)
+        XCTAssertNil(next(after: 3, skips: true), "nothing after the last; it doesn't go round")
+        // Reading done since the list saved its counts decides, as the app
+        // passes (the poster's check).
+        XCTAssertEqual(next(after: 0, skips: true, isFinished: { $0.series.ref == queue[2].series.ref }),
+                       queue[1].series.ref)
+        XCTAssertNil(AppState.readingListNext(queue, after: SeriesRef(serverID: UUID(), seriesID: "gone"),
+                                              skipsFinished: true))
+        // Start Reading takes the same answer about finished series: one
+        // the list still counts as unread, but read since, is passed over.
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for one in done { s.setSeries(one, inReadingList: list, true, profile: me, now: t0) }
+        s.setReadingListSort(ReadingListSort(key: .title, ascending: true), list: list, profile: me)
+        let sorted = s.sorted(s.visibleReadingListEntries(list, profile: me), list: list, profile: me)
+        // A to Z: Amber Tide, Paper Comet (finished), Quiet Orchard, Star Harbor.
+        XCTAssertEqual(s.readingListStart(sorted, list: list, profile: me)?.series.title, "Amber Tide")
+        XCTAssertEqual(s.readingListStart(sorted, list: list, profile: me,
+                                          isFinished: { $0.isFinished || $0.series.title == "Amber Tide" })?.series.title,
+                       "Quiet Orchard")
     }
 
     func testShuffleKeepsItsOrderUntilReshuffled() {
@@ -394,6 +467,8 @@ final class ReadingListTests: XCTestCase {
         source.setReadingListDefaultSort(ReadingListSort(key: .title, ascending: true), profile: me)
         source.setReadingListDefaultSkipsFinished(false, profile: me)
         source.setReadingListSkipsFinished(true, list: c, profile: me, now: at(7))
+        source.setReadingListDefaultMoveOnAfter(4, profile: me)
+        source.setReadingListMoveOnAfter(1, list: b, profile: me, now: at(8))
 
         func records(_ state: AppState) -> [SyncRecord] {
             SyncMapper.payloads(from: state).map { key, item in

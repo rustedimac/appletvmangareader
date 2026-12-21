@@ -291,7 +291,7 @@ struct DeepLinkView: View {
     private func reader(_ series: SeriesSummary, detail: SeriesDetail, chapter: Chapter, chapterID: String,
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
-                   startPage: chapter.id == chapterID ? page : nil)
+                   startPage: chapter.id == chapterID ? page : nil, seriesTags: detail.genres + (detail.tags ?? []))
             .closesIntoOnDeck(series.ref)
             // Like ReaderHost: the reader's bars follow the page.
             .readerKnowsAppLook()
@@ -325,17 +325,34 @@ private extension View {
     /// screens). Apple TV's Menu closes the cover by itself.
     @ViewBuilder func deepLinkCloseItem(_ action: @escaping () -> Void) -> some View {
         #if os(iOS)
-        toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: action) {
-                    Label("Close", panelImage: "xmark")
-                }
-                .accessibilityIdentifier("deepLink.close")
-            }
-        }
-        .closesOnEscape(action)
+        modifier(DeepLinkCloseItem(action: action))
         #else
         self
         #endif
     }
 }
+
+#if os(iOS)
+/// The ✕ in a linked page's bar, gone while the page selects: Select All
+/// takes its place (`selectionTopBar`).
+private struct DeepLinkCloseItem: ViewModifier {
+    let action: () -> Void
+    @State private var selecting = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                if !selecting {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: action) {
+                            Label("Close", panelImage: "xmark")
+                        }
+                        .accessibilityIdentifier("deepLink.close")
+                    }
+                }
+            }
+            .onPreferenceChange(SelectingKey.self) { selecting = $0 }
+            .closesOnEscape(action)
+    }
+}
+#endif

@@ -263,6 +263,12 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// the server knows the series has none. Shown under the poster title
     /// and used by the Author sort (`AuthorOrder`).
     public var authors: [String]? = nil
+    /// The writers and artists apart, when the listing names an artist
+    /// (Suwayomi, Komga, the demo server), for Search's `writer:` and
+    /// `artist:` and its role labels. Nil when the listing doesn't say.
+    /// Never saved (not in `CodingKeys`).
+    public var writers: [String]? = nil
+    public var artists: [String]? = nil
     /// When the series was added to its server, when the listing says
     /// (Kavita `created`, Suwayomi `inLibraryAt`, Komga `created`, Calibre's
     /// first book). The Newly Added sort of Favorites and Lists.
@@ -500,10 +506,14 @@ public enum HomeFeed: String, CaseIterable, Sendable, Identifiable {
 public struct Paged<Item: Sendable>: Sendable {
     public var items: [Item]
     public var hasMore: Bool
+    /// Books the server has that the list leaves out (a Calibre library
+    /// past `CalibreClient.maxBooks`); 0 when the list is whole.
+    public var leftOut = 0
 
-    public init(items: [Item], hasMore: Bool) {
+    public init(items: [Item], hasMore: Bool, leftOut: Int = 0) {
         self.items = items
         self.hasMore = hasMore
+        self.leftOut = leftOut
     }
 }
 

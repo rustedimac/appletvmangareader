@@ -17,6 +17,12 @@ public enum BookHighlightColor: String, Codable, CaseIterable, Sendable {
     }
 
     public var title: String { rawValue.capitalized }
+
+    /// A new highlight's colour: the one used last among `highlights`
+    /// (a chapter's), yellow at first.
+    public static func next(after highlights: [BookHighlight]) -> BookHighlightColor {
+        highlights.max { $0.createdAt < $1.createdAt }?.color ?? .yellow
+    }
 }
 
 /// A passage marked in a book, with an optional note. Kept per profile in

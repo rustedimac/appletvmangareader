@@ -164,7 +164,7 @@ struct CameraLookupView: View {
                 .contentShape(Circle())
         }
         .foregroundStyle(.primary)
-        .background(.regularMaterial, in: Circle())
+        .glassChrome(in: Circle())
         .accessibilityLabel("New Photo")
         .accessibilityIdentifier("cameraLookup.newPhoto")
     }
@@ -178,7 +178,7 @@ struct CameraLookupView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Space.l)
                 .padding(.vertical, Space.s)
-                .background(.regularMaterial, in: Capsule())
+                .infoPlate(in: Capsule())
                 .padding(.horizontal, Space.l)
                 .padding(.bottom, Space.m)
                 .accessibilityIdentifier("cameraLookup.note")
@@ -327,7 +327,7 @@ private struct CameraPhotoPage: View {
                 ProgressView()
                     .controlSize(.large)
                     .padding(Space.l)
-                    .background(.regularMaterial, in: Circle())
+                    .infoPlate(in: Circle())
                     .accessibilityIdentifier("cameraLookup.reading")
             }
         }

@@ -30,6 +30,9 @@ struct ReaderView: View {
     var startPage: Int? = nil
     /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
     var startBookOffset: Int? = nil
+    /// The series' genres and tags when the caller already has them; nil
+    /// fetches them for 4-Koma Tag Only.
+    var seriesTags: [String]? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
     /// Runs the controls tutorial in this mode (`ReaderTutorialView`).
@@ -59,6 +62,7 @@ struct ReaderView: View {
     @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     #endif
     @Environment(\.readerShowedPage) private var showedPage
+    @Environment(\.readerUpNext) private var upNext
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
     /// read it in the image readers.
@@ -125,13 +129,12 @@ struct ReaderView: View {
             }
             #if os(iOS)
             // The tap zones, for a moment at first open and after a change
-            // (TapZoneOverlay). Over everything, so each zone shows at its
-            // full size even where the bars are up. They take no touches;
-            // the catcher below takes a tap on the page while they show.
+            // (TapZoneOverlay). Under the bars, buttons and notices, which
+            // come after it (John, 2026-12-21). They take no touches; the
+            // catcher below takes a tap on the page while they show.
             Color.clear
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
-                .zIndex(10)
             // The brightness level while a finger slides up or down on a
             // paged page.
             ReaderBrightnessIndicator()
@@ -329,7 +332,7 @@ struct ReaderView: View {
                 // the remote belongs to them.
                 ReaderRemoteCatcher(onPlayPause: { if remoteIsOurs { session.playPausePressed() } },
                                     onPlayPauseHold: { if remoteIsOurs { session.playPauseHeld() } },
-                                    onTap: { if remoteIsOurs { session.toggleHUD() } },
+                                    onTap: { if remoteIsOurs { session.selectPressed() } },
                                     // Menu with the options or scrubber open
                                     // closes them, never the reader, even
                                     // when focus has dropped out of them.
@@ -371,7 +374,20 @@ struct ReaderView: View {
             s.openTiming.mark("task", at: taskAt)
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
+            if tutorial == nil { s.upNext = upNext }
             session = s
+            // 4-Koma Tag Only: the series' genres and tags say whether it's 4-koma.
+            if tutorial == nil, s.settings.fourKoma == .tagged {
+                if let seriesTags {
+                    s.noteSeriesTags(seriesTags)
+                } else {
+                    let id = series.ref.seriesID
+                    Task { [weak s] in
+                        guard let detail = try? await client.seriesDetail(id) else { return }
+                        s?.noteSeriesTags(detail.genres + (detail.tags ?? []))
+                    }
+                }
+            }
             #if os(iOS)
             // A swipe that closes into On Deck skips its slide off the
             // screen: the card back into the bar takes it from there.
@@ -390,6 +406,12 @@ struct ReaderView: View {
                 TutorialRecord.markOffered()
                 offeringTutorial = true
             }
+            #if os(iOS)
+            // View / Share: the bars carry the page number here.
+            // Only the binding: the view holds the session, so capturing it would
+            // keep every closed reader alive.
+            s.toggleChrome = { [chrome = $chromeVisible] in chrome.wrappedValue.toggle() }
+            #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
             }, onStick: { [weak s] x, y in
@@ -998,6 +1020,20 @@ struct ReaderBookmarkOverlay: View {
 extension EnvironmentValues {
     /// Closes the reader (the page reader's swipe down, iPhone and iPad).
     @Entry var readerClose: () -> Void = {}
+    /// The series reading moves on to after this one's last chapter (a
+    /// list's Start Reading). Nil everywhere else.
+    @Entry var readerUpNext: ReaderUpNext? = nil
+}
+
+/// What comes after the last chapter when the reader plays a list: the
+/// next series (asked when the end shows up, since reading just finished
+/// the one before) and how to open it.
+struct ReaderUpNext {
+    let next: @MainActor () -> SeriesSummary?
+    let open: @MainActor (SeriesSummary) -> Void
+    /// After how many chapters the list moves on (`ListMoveOn`): 0 only
+    /// after the series' last chapter.
+    var moveOnAfter: Int = ListMoveOn.afterLastChapter
 }
 
 #if os(iOS)
@@ -1016,7 +1052,7 @@ struct ReaderNoticeBanner: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, Space.l)
             .padding(.vertical, Space.s)
-            .background(.regularMaterial, in: Capsule())
+            .infoPlate(in: Capsule())
             .padding(.horizontal, Space.l)
             .padding(.top, belowTopBar ? ReaderBarMetrics.height + Space.xs + Space.s : Space.xs)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
