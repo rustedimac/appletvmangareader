@@ -95,6 +95,11 @@ struct ReaderMenu: View {
                         if let annotations {
                             ReaderLayersPage(annotations: annotations, session: session)
                         }
+                    case .tapZones:
+                        TapZonesPage(zones: Binding(get: { settings.tapZones }, set: { set(\.tapZones, $0) }),
+                                     invert: Binding(get: { settings.tapZoneInvert }, set: { set(\.tapZoneInvert, $0) }),
+                                     mode: settings.mode, direction: settings.direction,
+                                     defaults: session.isTutorial ? nil : seriesDefaults, inReader: true)
                     }
                 }
         }
@@ -509,9 +514,18 @@ struct ReaderMenu: View {
     @ViewBuilder
     private func row(_ item: ReaderMenuItem) -> some View {
         switch item {
-        case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
+        case .mode, .layout, .direction, .fit, .zoom, .background, .orientationLock,
              .pencilDraws, .pageTimerBorder, .fourKoma:
             pickerRow(.setting(item))
+        case .tapZones:
+            // Touch screens only: layout and Invert on their own page with
+            // a live diagram (John, 2026-12-21).
+            #if os(iOS)
+            PanelValueRow(title: item.title, value: settings.tapZonesSummary) { pages.append(.tapZones) }
+                .accessibilityIdentifier("reader.menu.tapZones")
+            #else
+            EmptyView()
+            #endif
         case .komaView:
             // iPad and Apple TV, with 4-koma on for this series.
             if Platform.isPad || Platform.isTV, session.komaIsOn { pickerRow(.setting(item)) }
@@ -673,24 +687,6 @@ struct ReaderMenu: View {
             case .background:
                 return spec(item, ReaderBackground.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.background) { set(\.background, $0) }
-            case .tapZones:
-                // No "Default" (John, 2026-12-02); a saved one shows as the
-                // layout it stands for.
-                return spec(item, TapZones.choices.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZones.resolved(for: settings.mode)) { zones in
-                    // A direction the new layout can't mirror goes (John,
-                    // 2026-12-02), so no greyed-out choice stays picked.
-                    session.updateSettings(settings.with(\.tapZoneInvert, zones.limiting(settings.tapZoneInvert))
-                                               .with(\.tapZones, zones).normalizedPairing)
-                    closeToShowTapZones()
-                }
-            case .tapZoneInvert:
-                // Greyed out where it would change nothing: Vertical with
-                // Right and Left, Horizontal with Edge (John, 2026-12-02).
-                let zones = settings.tapZones.resolved(for: settings.mode)
-                return spec(item, TapZoneInvert.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: zones.limiting(settings.tapZoneInvert),
-                            enabled: { zones.allows($0) }) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
@@ -712,7 +708,7 @@ struct ReaderMenu: View {
                             selected: settings.pageTimerBorder,
                             footnote: ReaderMenuOptions.pageTimerBorderFootnote) { set(\.pageTimerBorder, $0) }
             case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
-                 .progressStrip, .brightnessSlide,
+                 .progressStrip, .brightnessSlide, .tapZones,
                  .webtoonWidth, .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
@@ -1242,19 +1238,6 @@ struct ReaderMenu: View {
     private func set<V>(_ keyPath: WritableKeyPath<ReaderSettings, V>, _ value: V) {
         session.updateSettings(settings.with(keyPath, value).normalizedPairing)
     }
-
-    /// iPhone/iPad: picking Tap Zones or Invert closes the options, so the
-    /// new zones show over the whole page (`TapZoneOverlay` flashes them
-    /// once the sheet is down; John, 2026-11-30). Every other setting keeps
-    /// the options open for changes on the fly. After the pop-up menu has
-    /// gone, so the two dismissals don't collide.
-    private func closeToShowTapZones() {
-        #if os(iOS)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            if session.isMenuPresented, session.overlay == .menu { session.isMenuPresented = false }
-        }
-        #endif
-    }
 }
 
 /// A selectable option: a ring that fills with a check when chosen. Only
@@ -1595,6 +1578,8 @@ private struct ReaderControlsLegendStop: View {
 enum ReaderMenuPage: Hashable {
     /// The chapter's annotation layers (`ReaderLayersPage`).
     case layers
+    /// Tap Zones for this series (`TapZonesPage`).
+    case tapZones
 }
 #endif
 

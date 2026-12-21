@@ -1,0 +1,331 @@
+import SwiftUI
+import MangaCore
+
+/// Tap Zones, pushed from its summary row in Default Reader Settings and in
+/// the reader options (this series). One diagram, shaped like the screen,
+/// stays in view and redraws as each choice changes; every change is saved
+/// at once (John, 2026-12-21). The diagram draws MangaCore's `TapZoneGrid`,
+/// the same grid the reader's taps and its overlay use.
+///
+/// iPhone and the reader's popover: the diagram pinned on top, the choices
+/// scrolling under it. iPad Settings: the diagram in a column on the
+/// leading side. Preview as shows the zones for a left-to-right book, a
+/// right-to-left one (mirrored) or the vertical reader; it saves nothing.
+/// Invert sits below Layout and goes for Disabled, so nothing above a
+/// choice moves when it changes.
+struct TapZonesPage: View {
+    @Binding var zones: TapZones
+    @Binding var invert: TapZoneInvert
+    /// The reading mode a saved "Default" layout resolves for.
+    let mode: ReadingMode
+    /// This series' defaults, for its "follows the default" line and Use
+    /// Default. Nil in Default Reader Settings and the tutorial.
+    let defaults: ReaderSettings?
+    /// In the reader's options: always stacked, on the options' background.
+    let inReader: Bool
+    @State private var preview: Preview
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(zones: Binding<TapZones>, invert: Binding<TapZoneInvert>, mode: ReadingMode, direction: ReadingDirection,
+         defaults: ReaderSettings? = nil, inReader: Bool = false) {
+        _zones = zones
+        _invert = invert
+        self.mode = mode
+        self.defaults = defaults
+        self.inReader = inReader
+        _preview = State(initialValue: mode == .webtoon ? .vertical : direction == .rightToLeft ? .rightToLeft : .leftToRight)
+    }
+
+    enum Preview: String, CaseIterable {
+        case leftToRight, rightToLeft, vertical
+
+        var title: String {
+            switch self {
+            case .leftToRight: return "Left to Right"
+            case .rightToLeft: return "Right to Left"
+            case .vertical: return "Vertical"
+            }
+        }
+
+        /// One short line, so nothing under it moves (John, 2026-12-21).
+        var note: String {
+            switch self {
+            case .leftToRight: return "Left-to-right book. Preview only."
+            case .rightToLeft: return "Right-to-left: zones mirror. Preview only."
+            case .vertical: return "Vertical: never mirrored. Preview only."
+            }
+        }
+
+        func grid(_ zones: TapZones, invert: TapZoneInvert) -> TapZoneGrid {
+            TapZoneGrid(zones: zones, mode: self == .vertical ? .webtoon : .paged,
+                        direction: self == .rightToLeft ? .rightToLeft : .leftToRight, invert: invert)
+        }
+    }
+
+    private var layout: TapZones { zones.resolved(for: mode) }
+    private var shownInvert: TapZoneInvert { layout.limiting(invert) }
+
+    var body: some View {
+        GeometryReader { geo in
+            if !inReader, sizeClass == .regular {
+                HStack(alignment: .top, spacing: Space.xxl) {
+                    previewPane(height: min(geo.size.height * 0.62, 560))
+                        .frame(width: geo.size.width * 0.4)
+                    ScrollView { controls.padding(.vertical, Space.l) }
+                }
+                .padding(.top, Space.l)
+                .screenMargins()
+            } else {
+                VStack(spacing: 0) {
+                    previewPane(height: min(geo.size.height * 0.42, 340))
+                        .padding(.vertical, Space.s)
+                        .screenMargins()
+                    Divider()
+                    ScrollView { controls.padding(.vertical, Space.l).screenMargins() }
+                }
+            }
+        }
+        .modifier(PageBackground(inReader: inReader))
+        .navigationTitle(ReaderMenuItem.tapZones.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("tapZones.page")
+    }
+
+    // MARK: Diagram
+
+    private func previewPane(height: CGFloat) -> some View {
+        let window = OnDeckZoom.windowSize
+        let aspect = window.width > 0 && window.height > 0 ? window.width / window.height : 0.5
+        return VStack(spacing: Space.m) {
+            // Fits the column's width too (a wide iPad shape in a narrow column).
+            TapZoneDiagram(grid: preview.grid(layout, invert: shownInvert), labeled: true)
+                .aspectRatio(aspect, contentMode: .fit)
+                .frame(maxHeight: height)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: preview.grid(layout, invert: shownInvert))
+                .accessibilityIdentifier("tapZones.diagram")
+            Segments(options: Preview.allCases.map { ($0, $0.title) }, selection: preview,
+                     identifier: "tapZones.preview") { preview = $0 }
+            // Always one line's height, whatever the note, so the choices
+            // below never move (John, 2026-12-21).
+            ZStack {
+                Text(" ").hidden()
+                Text(preview.note)
+                    .lineLimit(1) // full-text: one fixed line, so the choices below never move
+                    .minimumScaleFactor(0.7)
+                    .accessibilityIdentifier("tapZones.preview.note")
+            }
+            .font(AppFont.ui(.footnote))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Choices
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            SettingsHeader("Layout")
+            ScrollView(.horizontal) {
+                HStack(spacing: Space.s) {
+                    ForEach(TapZones.choices) { choice in layoutCard(choice) }
+                }
+                .padding(.vertical, Space.xxs)
+            }
+            .scrollIndicators(.hidden)
+
+            if layout != .disabled {
+                SettingsHeader("Invert").padding(.top, Space.m)
+                Segments(options: TapZoneInvert.allCases.map { ($0, $0.title) }, selection: shownInvert,
+                         isEnabled: { layout.allows($0) }, identifier: "tapZones.invert") { invert = $0 }
+                Text("Swaps Previous and Next. Greyed out where it would change nothing.")
+                    .font(AppFont.ui(.footnote))
+                    .foregroundStyle(.secondary)
+            }
+
+            if let defaults {
+                seriesLine(defaults).padding(.top, Space.l)
+            }
+        }
+    }
+
+    private func layoutCard(_ choice: TapZones) -> some View {
+        let on = choice == layout
+        return Button {
+            // A direction the new layout can't mirror goes first, so no
+            // greyed-out choice stays picked (John, 2026-12-02).
+            let limited = choice.limiting(invert)
+            if limited != invert { invert = limited }
+            zones = choice
+        } label: {
+            VStack(spacing: Space.xs) {
+                TapZoneDiagram(grid: preview.grid(choice, invert: choice.limiting(invert)), labeled: false)
+                    .frame(width: 36, height: 64)
+                Text(choice.title)
+                    .font(AppFont.ui(.caption))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2) // full-text: fixed label
+                    .frame(height: 32, alignment: .top)
+            }
+            .frame(width: 76)
+            .padding(.vertical, Space.s)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Radius.inner))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.inner)
+                    .strokeBorder(on ? Color.accentColor : .clear, lineWidth: 2)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(choice.title)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("tapZones.layout.\(choice.rawValue)")
+    }
+
+    /// This series: whether it follows Default Reader Settings, and Use
+    /// Default when it doesn't. The button keeps its room either way.
+    private func seriesLine(_ defaults: ReaderSettings) -> some View {
+        let own = zones != defaults.tapZones || invert != defaults.tapZoneInvert
+        return HStack(spacing: Space.m) {
+            Text(own ? "This series uses its own tap zones." : "This series follows Default Reader Settings.")
+                .font(AppFont.ui(.footnote))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("tapZones.series")
+            Button("Use Default") {
+                zones = defaults.tapZones
+                invert = defaults.tapZoneInvert
+            }
+            .font(AppFont.ui(.footnote, weight: .semibold))
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .opacity(own ? 1 : 0)
+            .disabled(!own)
+            .accessibilityHidden(!own)
+            .accessibilityIdentifier("tapZones.useDefault")
+        }
+        .padding(Space.m)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Radius.inner))
+    }
+}
+
+/// The options' own glass in the reader; the grouped background in Settings.
+private struct PageBackground: ViewModifier {
+    let inReader: Bool
+
+    func body(content: Content) -> some View {
+        if inReader {
+            content.readerMenuPageBackground()
+        } else {
+            content.background(Color(uiColor: .systemGroupedBackground))
+        }
+    }
+}
+
+/// A screen's tap zones as solid labeled areas in a device-shaped frame.
+/// Next is a darker green than Previous is red, so the two also differ in
+/// lightness (the mockup John approved, 2026-12-21).
+struct TapZoneDiagram: View {
+    let grid: TapZoneGrid
+    /// The big diagram names each area; a layout card's doesn't.
+    let labeled: Bool
+
+    var body: some View {
+        let radius: CGFloat = labeled ? Radius.group : Radius.small
+        GeometryReader { geo in
+            ForEach(Array(grid.areas.enumerated()), id: \.offset) { index, area in
+                let frame = CGRect(x: area.x * geo.size.width, y: area.y * geo.size.height,
+                                   width: area.width * geo.size.width, height: area.height * geo.size.height)
+                ZStack {
+                    Rectangle().fill(Self.fill(area.action))
+                    Rectangle().strokeBorder(Color(uiColor: .systemBackground), lineWidth: labeled ? 1 : 0.5)
+                    if labeled {
+                        Text(area.action.title)
+                            .font(AppFont.ui(.footnote, weight: .semibold))
+                            .foregroundStyle(Self.ink(area.action))
+                            .lineLimit(1) // full-text: fixed label
+                            .minimumScaleFactor(0.6)
+                            .padding(Space.xxs)
+                    }
+                }
+                .frame(width: frame.width, height: frame.height)
+                .position(x: frame.midX, y: frame.midY)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(area.action.title)
+                .accessibilityIdentifier(labeled ? "tapZones.diagram.area.\(index)" : "")
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: radius))
+        .overlay {
+            RoundedRectangle(cornerRadius: radius)
+                .strokeBorder(Self.frame, lineWidth: labeled ? 3 : 1.5)
+        }
+        .accessibilityElement(children: labeled ? .contain : .ignore)
+        .accessibilityHidden(!labeled)
+    }
+
+    static func fill(_ action: TapZoneAction) -> Color {
+        switch action {
+        case .previous: return Color(uiColor: UIColor(red: 0.965, green: 0.757, blue: 0.741, alpha: 1)) // color-ok: tap zone diagram
+        case .next: return Color(uiColor: UIColor(red: 0.137, green: 0.478, blue: 0.227, alpha: 1)) // color-ok: tap zone diagram
+        case .menu: return Color(light: UIColor(red: 0.867, green: 0.847, blue: 0.890, alpha: 1), // color-ok: tap zone diagram
+                                 dark: UIColor(white: 0.28, alpha: 1))
+        }
+    }
+
+    /// 7:1 or better on each fill.
+    static func ink(_ action: TapZoneAction) -> Color {
+        switch action {
+        case .previous: return Color(uiColor: UIColor(red: 0.431, green: 0.090, blue: 0.071, alpha: 1)) // color-ok: tap zone diagram
+        case .next: return .white
+        case .menu: return Color(light: UIColor(red: 0.196, green: 0.165, blue: 0.231, alpha: 1), // color-ok: tap zone diagram
+                                 dark: .white)
+        }
+    }
+
+    static let frame = Color(light: UIColor(white: 0.11, alpha: 1), dark: UIColor(white: 0.39, alpha: 1))
+}
+
+/// A row of equal segments, like the system's segmented control, that can
+/// grey out single choices (Invert where it would change nothing), which
+/// SwiftUI's segmented picker can't.
+private struct Segments<Value: Hashable>: View {
+    let options: [(Value, String)]
+    let selection: Value
+    var isEnabled: (Value) -> Bool = { _ in true }
+    let identifier: String
+    let pick: (Value) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options.indices, id: \.self) { index in
+                let value = options[index].0
+                let title = options[index].1
+                let on = value == selection
+                Button { pick(value) } label: {
+                    Text(title)
+                        .font(AppFont.ui(.footnote, weight: on ? .semibold : .regular))
+                        .lineLimit(1) // full-text: fixed label
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .background {
+                            if on {
+                                RoundedRectangle(cornerRadius: Radius.small)
+                                    .fill(Color(light: .white, dark: UIColor(white: 0.39, alpha: 1)))
+                                    .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(isEnabled(value) ? Color.primary : Color.secondary.opacity(0.5))
+                .disabled(!isEnabled(value))
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("\(identifier).\(String(describing: value))")
+            }
+        }
+        .padding(Space.xxs)
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: Radius.small + Space.xxs))
+        .frame(minHeight: Size.minTarget)
+    }
+}

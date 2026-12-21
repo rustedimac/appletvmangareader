@@ -394,9 +394,10 @@ they're hidden, never under either.
 **Reader options** (the sliders button at the right end of the page bar; in the top bar in the book reader and while annotating) never cover the page,
 so changes show as you make them: on an upright iPhone a half-height sheet
 whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
-iPad a popover beside the options button. Picking a **Tap Zones** layout or
-**Invert Tap Zones** closes the options so the new zones show over the whole
-page for a moment; every other setting keeps them open. The zones also show
+iPad a popover beside the options button. The **Tap Zones** row opens its
+own page inside the options, with a diagram that redraws as the layout or
+Invert changes; the new zones show over the whole page for a moment once the
+options close. The zones also show
 the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
 nothing else (or they go by themselves after a couple of seconds).
 
