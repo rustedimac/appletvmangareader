@@ -119,6 +119,11 @@ final class ReaderPictureScrubberUITests: XCTestCase {
         remote.press(.left)
         expectIndicator("4 / 6 · Left half")
         XCTAssertTrue(element("reader.page.3.left").waitForExistence(timeout: 5))
+        // The slide between the halves has landed (IOS-96, Apple TV).
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "split left half"
+        shot.lifetime = .keepAlways
+        add(shot)
         remote.press(.left)
         expectIndicator("5 / 6")
         // And back.

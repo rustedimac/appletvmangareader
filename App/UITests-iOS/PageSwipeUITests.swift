@@ -167,6 +167,30 @@ final class PageSwipeUITests: XCTestCase {
         }
     }
 
+    /// Screenshots for a look (IOS-96): a split page at rest and panned a
+    /// little, upright and sideways, Light and Dark. Sideways the other half
+    /// shows in the margin beside this one, joined at the fold.
+    func testSplitPageLooks() {
+        for appearance in ["light", "dark"] {
+            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                XCUIDevice.shared.orientation = orientation
+                launch(["-readerLayout", "single", "-readerSplitWide", "YES", "-readerStartPage", "3",
+                        "-uiTestingAppearance", appearance])
+                XCTAssertTrue(element("reader.page.3.right").waitForExistence(slow: 5))
+                let name = "\(appearance) \(orientation == .portrait ? "upright" : "sideways")"
+                sleep(1)
+                attachScreenshot("split at rest, \(name)")
+                let width = app.windows.firstMatch.frame.width
+                point(0.4, 0.5).press(forDuration: 0.05, thenDragTo: point(0.55, 0.5),
+                                      withVelocity: .slow, thenHoldForDuration: 0.3)
+                sleep(1)
+                XCTAssertGreaterThan(element("reader.slot.current").frame.minX, width * 0.08, name)
+                attachScreenshot("split panned, \(name)")
+                app.terminate()
+            }
+        }
+    }
+
     /// A short slow drag springs back and doesn't turn; a slow drag past a
     /// fifth of the width does.
     func testSlowDragTurnsOnlyPastTheDistance() {
