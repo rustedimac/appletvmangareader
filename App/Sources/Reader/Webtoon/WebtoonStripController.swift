@@ -968,7 +968,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                ReaderTouch.swipeRightCloses(dx: Double(t.x), dy: Double(t.y),
                                             velocity: Double(pan.velocity(in: nil).x),
                                             width: Double(container.bounds.width)) {
-                if let closeDrag { closeDrag.finish(close: onClose) } else { onClose() }
+                if let closeDrag {
+                    closeDrag.finish(velocity: CGVector(dx: pan.velocity(in: nil).x, dy: 0), close: onClose)
+                } else {
+                    onClose()
+                }
             } else if let closeDrag {
                 closeDrag.cancel()
             } else {
