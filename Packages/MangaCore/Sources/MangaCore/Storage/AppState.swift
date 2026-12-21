@@ -306,10 +306,15 @@ public struct AppState: Codable, Hashable, Sendable {
     /// (`ReadingFacets.swift`). A cache for the Stats tally, refilled
     /// whenever a series page loads; stays on this device. Nil while empty.
     public var seriesFacets: [String: [String]]?
+    /// The language of series someone here has read, as their server last
+    /// gave it ("ja", "pt-BR"), keyed like `seriesFacets`: a cache for
+    /// Stats' Languages split (`noteLanguage`), on this device only. Nil
+    /// while empty.
+    public var seriesLanguages: [String: String]?
 
     private enum CodingKeys: String, CodingKey {
         case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
-             contentRules, seriesFacets
+             contentRules, seriesFacets, seriesLanguages
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -327,6 +332,8 @@ public struct AppState: Codable, Hashable, Sendable {
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
         let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
         seriesFacets = facets.isEmpty ? nil : facets
+        let languages: [String: String] = c.tolerantDictionary(.seriesLanguages)
+        seriesLanguages = languages.isEmpty ? nil : languages
         if c.contains(.contentRules) {
             // Damaged rules fall back to the strictest of the profiles'
             // own filters rather than to "everything shown".
@@ -443,6 +450,9 @@ public struct AppState: Codable, Hashable, Sendable {
         let prefix = id.uuidString + "|"
         if let facets = seriesFacets?.filter({ !$0.key.hasPrefix(prefix) }) {
             seriesFacets = facets.isEmpty ? nil : facets
+        }
+        if let languages = seriesLanguages?.filter({ !$0.key.hasPrefix(prefix) }) {
+            seriesLanguages = languages.isEmpty ? nil : languages
         }
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }

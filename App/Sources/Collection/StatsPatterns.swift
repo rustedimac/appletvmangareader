@@ -72,7 +72,8 @@ struct StatsBarList: View {
 }
 
 /// What You Read on Collection > Stats: the range's time by format (with
-/// more than one), by server (with more than one) and by author, the
+/// more than one), by server and by language (each with more than one)
+/// and by author, the
 /// `StatsMetrics.mostReadCount` read longest. Only series the profile can
 /// be shown by name count (`AppState.readingSplits`).
 struct StatsSplits: View {
@@ -85,6 +86,10 @@ struct StatsSplits: View {
             }
             if splits.servers.count > 1 {
                 StatsBarList(title: "Servers", bars: splits.servers, identifier: "stats.servers", rowPrefix: "stats.split")
+            }
+            if splits.languages.count > 1 {
+                StatsBarList(title: "Languages", bars: splits.languages, identifier: "stats.languages",
+                             rowPrefix: "stats.split")
             }
             StatsBarList(title: "Authors", bars: Array(splits.authors.prefix(StatsMetrics.mostReadCount)),
                          identifier: "stats.authors", rowPrefix: "stats.split")

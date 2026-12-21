@@ -25,14 +25,18 @@ public struct ReadingSplits: Hashable, Sendable {
     public var servers: [PatternBar]
     /// A series counts in full toward each of its authors.
     public var authors: [PatternBar]
+    /// By the series' language as its server gives it (Kavita, Komga);
+    /// series whose language isn't known count in no bar.
+    public var languages: [PatternBar]
 
-    public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar]) {
+    public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar], languages: [PatternBar] = []) {
         self.formats = formats
         self.servers = servers
         self.authors = authors
+        self.languages = languages
     }
 
-    public var isEmpty: Bool { formats.isEmpty && servers.isEmpty && authors.isEmpty }
+    public var isEmpty: Bool { formats.isEmpty && servers.isEmpty && authors.isEmpty && languages.isEmpty }
 }
 
 public extension ContentFormat {
@@ -69,10 +73,11 @@ public extension AppState {
     }
 
     /// The reading from `first` through `last` (local days; nil = no
-    /// bound) by format, by server and by author.
+    /// bound) by format, by server, by author and by language.
     func readingSplits(profile: UUID, gates: [UUID: SeriesGate], from first: Date? = nil,
                        through last: Date? = nil, calendar: Calendar = .current) -> ReadingSplits {
-        var formats: [String: Double] = [:], servers: [String: Double] = [:], authors: [String: Double] = [:]
+        var formats: [String: Double] = [:], servers: [String: Double] = [:], authors: [String: Double] = [:],
+            languages: [String: Double] = [:]
         for entry in readingBreakdown(profile: profile, gates: gates, from: first, through: last, calendar: calendar).series
         where entry.reading.seconds > 0 {
             // A removed server's reading stays in the totals, in no split.
@@ -82,12 +87,15 @@ public extension AppState {
             for author in Set(entry.series.authors ?? []) where !author.isEmpty {
                 authors[author, default: 0] += entry.reading.seconds
             }
+            if let code = seriesLanguages?[entry.series.ref.storageKey], let name = SeriesFacts.languageName(code) {
+                languages[name, default: 0] += entry.reading.seconds
+            }
         }
         func bars(_ totals: [String: Double], _ prefix: String) -> [PatternBar] {
             totals.sorted { ($0.value, $1.key) > ($1.value, $0.key) }
                 .map { PatternBar(id: "\(prefix).\($0.key)", name: $0.key, seconds: $0.value) }
         }
         return ReadingSplits(formats: bars(formats, "format"), servers: bars(servers, "server"),
-                             authors: bars(authors, "author"))
+                             authors: bars(authors, "author"), languages: bars(languages, "language"))
     }
 }

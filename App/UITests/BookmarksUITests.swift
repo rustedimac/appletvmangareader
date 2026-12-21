@@ -291,8 +291,9 @@ final class BookmarksUITests: XCTestCase {
 
     /// More Stats (FAV-26): each row opens its page. What You Read, this
     /// month: Mystery (series 2 and 5, 152 min) leads Comedy (series 1 and
-    /// 4, 112 min), every series has the tag "Demo", and with one server
-    /// and one format only Authors shows. Reading Patterns: the demo
+    /// 4, 112 min), every series has the tag "Demo", with one server and
+    /// one format no Formats or Servers, and Languages has English (series
+    /// 2 and 5) over Korean (1 and 4). Reading Patterns: the demo
     /// reading is at 9 and 12.
     func testStatsMorePagesOpen() {
         launchLibrary(tab: "stats", extra: ["-demoHistory"])
@@ -312,6 +313,9 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertLessThan(element("stats.genres").frame.maxY, authors.frame.minY, "Authors should be under Genres")
         XCTAssertFalse(element("stats.formats").exists, "Formats shows with one format")
         XCTAssertFalse(element("stats.servers").exists, "Servers shows with one server")
+        let english = element("stats.split.language.English"), korean = element("stats.split.language.Korean")
+        XCTAssertTrue(english.exists, "No English under Languages:\n\(app.debugDescription)")
+        XCTAssertLessThan(english.frame.minY, korean.frame.minY, "Languages aren't most time first")
         attachScreenshot("stats-what-you-read")
 
         remote.press(.menu)

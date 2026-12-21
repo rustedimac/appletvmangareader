@@ -60,6 +60,22 @@ public extension AppState {
         return true
     }
 
+    /// Remembers a series' language from its server, for Stats' Languages
+    /// split, under the same rule as `noteFacets`. Nil or blank forgets it.
+    /// Returns whether anything changed.
+    @discardableResult
+    mutating func noteLanguage(_ language: String?, for ref: SeriesRef) -> Bool {
+        let key = ref.storageKey
+        guard profileData.values.contains(where: { $0.activity?.seriesKeys.contains(key) == true }) else { return false }
+        let kept = language?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(35).description
+        let value = kept?.isEmpty == false ? kept : nil
+        guard seriesLanguages?[key] != value else { return false }
+        var languages = seriesLanguages ?? [:]
+        languages[key] = value
+        seriesLanguages = languages.isEmpty ? nil : languages
+        return true
+    }
+
     /// The profile's reading by genre and tag from `first` through `last`
     /// (local days; nil = no bound). Built from the series it can be shown
     /// by name (`readingBreakdown`, History's rule): a hidden or blurred

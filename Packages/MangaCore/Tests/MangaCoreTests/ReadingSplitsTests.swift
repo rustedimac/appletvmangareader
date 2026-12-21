@@ -42,6 +42,27 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertEqual(splits.authors.map(\.seconds), [3000, 1800])
     }
 
+    /// The language a series page gave, kept only for series read; a
+    /// series with no language counts in no bar.
+    func testSplitsByLanguage() {
+        let ja = series("1"), ko = series("2"), unknown = series("3"), unread = series("4")
+        XCTAssertFalse(state.noteLanguage("ja", for: unread.ref), "kept for a series nobody read")
+        read(ja, minutes: 30)
+        read(ko, minutes: 20)
+        read(unknown, minutes: 5)
+        XCTAssertTrue(state.noteLanguage("ja", for: ja.ref))
+        XCTAssertFalse(state.noteLanguage("ja", for: ja.ref), "no change, no save")
+        state.noteLanguage("ko-KR", for: ko.ref)
+        state.noteLanguage(" ", for: unknown.ref)
+        let splits = state.readingSplits(profile: me, gates: [:])
+        XCTAssertEqual(splits.languages.map(\.name), ["Japanese", "Korean"])
+        XCTAssertEqual(splits.languages.map(\.seconds), [1800, 1200])
+        let saved = try! JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(saved.seriesLanguages, state.seriesLanguages)
+        state.removeServer(shelf.id)
+        XCTAssertNil(state.seriesLanguages, "a removed server's languages go with it")
+    }
+
     func testAHiddenServersReadingIsInNoSplit() {
         read(series("1"), minutes: 30)
         read(series("2", on: attic), minutes: 20)

@@ -287,6 +287,10 @@ enum SavedFormats {
         // The profile's own Picture Presets. Built on the webtoon-distance
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-21-picture-presets",
+        // Adds `seriesLanguages`: the languages of series that were read,
+        // for Stats' Languages split. Built on the picture-presets fixture,
+        // so the newest covers everything.
+        "appstate-v1-2026-12-21-series-languages",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
