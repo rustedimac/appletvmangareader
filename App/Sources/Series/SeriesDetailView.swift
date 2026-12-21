@@ -735,7 +735,7 @@ private struct SeriesDetailContent: View {
             started = true
             if let role = credit.role {
                 flush()
-                line = Text("\(line)\(Text(Image(systemName: role.symbol)).accessibilityLabel(Text(role.title)))")
+                line = Text("\(line)\(Text(Image(systemName: role.symbol)).accessibilityLabel(Text(role.title)))") // system-symbol: no Panel paintbrush; the pair stays one style
                 out += AttributedString(MetaLine.noBreakSpace)
             }
             for (index, name) in credit.names.enumerated() {
@@ -834,7 +834,7 @@ private struct SeriesDetailContent: View {
                     if group > 0 { metaDot.padding(.leading, Space.xxs) }
                     // Pencil, paintbrush: icons before the names.
                     if let role = credit.role {
-                        Image(systemName: role.symbol)
+                        Image(systemName: role.symbol) // system-symbol: no Panel paintbrush; the pair stays one style
                             .foregroundStyle(metaStyle)
                             .frame(minHeight: Size.minTarget)
                             .padding(.trailing, Space.xs)
