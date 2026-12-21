@@ -25,6 +25,7 @@ struct TapZonesPage: View {
     let inReader: Bool
     @State private var preview: Preview
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(zones: Binding<TapZones>, invert: Binding<TapZoneInvert>, mode: ReadingMode, direction: ReadingDirection,
@@ -68,7 +69,9 @@ struct TapZonesPage: View {
 
     var body: some View {
         GeometryReader { geo in
-            if !inReader, sizeClass == .regular {
+            // iPad Settings, and a sideways iPhone, where a stacked diagram
+            // would be tiny.
+            if !inReader, sizeClass == .regular || heightClass == .compact {
                 HStack(alignment: .top, spacing: Space.xxl) {
                     previewPane(height: min(geo.size.height * 0.62, 560))
                         .frame(width: geo.size.width * 0.4)
@@ -78,7 +81,7 @@ struct TapZonesPage: View {
                 .screenMargins()
             } else {
                 VStack(spacing: 0) {
-                    previewPane(height: min(geo.size.height * 0.42, 340))
+                    previewPane(height: max(150, min(geo.size.height * 0.42, 340)))
                         .padding(.vertical, Space.s)
                         .screenMargins()
                     Divider()
@@ -238,12 +241,13 @@ struct TapZoneDiagram: View {
                 ZStack {
                     Rectangle().fill(Self.fill(area.action))
                     Rectangle().strokeBorder(Color(uiColor: .systemBackground), lineWidth: labeled ? 1 : 0.5)
-                    if labeled {
+                    // Too small to read (a short sheet): VoiceOver still names it.
+                    if labeled, frame.height >= 18 {
                         Text(area.action.title)
                             .font(AppFont.ui(.footnote, weight: .semibold))
                             .foregroundStyle(Self.ink(area.action))
                             .lineLimit(1) // full-text: fixed label
-                            .minimumScaleFactor(0.6)
+                            .minimumScaleFactor(0.5)
                             .padding(Space.xxs)
                     }
                 }
