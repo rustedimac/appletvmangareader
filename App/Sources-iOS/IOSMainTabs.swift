@@ -63,6 +63,8 @@ struct IOSMainTabs: View {
 
     var body: some View {
         tabs
+            // One presenter for the whole tab view, not one per tab.
+            .autoDownloadOffer(model)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
             .environment(\.selectionChrome, selectionChrome)

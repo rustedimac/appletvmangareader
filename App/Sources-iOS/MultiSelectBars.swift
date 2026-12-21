@@ -344,6 +344,7 @@ extension AppModel {
         // New favorites record their chapters now (when they auto-download),
         // so the next ones download; old ones forget them.
         if favorite {
+            offerAutoDownloadIfDue()
             Task { await checkFavoritesForNewChapters() }
         } else {
             for item in changing { forgetAutoDownload(item.ref) }

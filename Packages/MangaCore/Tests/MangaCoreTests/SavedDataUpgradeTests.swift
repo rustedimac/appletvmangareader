@@ -302,6 +302,9 @@ enum SavedFormats {
         // Main's newest plus 4-Koma Panels and View (a series on Side by
         // Side), from the two branches meeting, so the newest covers everything.
         "appstate-v1-2026-12-21-four-koma-merged",
+        // Adds `autoDownloadOffered` to download settings (the first-favorite
+        // Auto-Download offer). Built on the four-koma-merged fixture.
+        "appstate-v1-2026-12-21-auto-download-offer",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
