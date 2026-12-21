@@ -209,12 +209,18 @@ extension AppModel {
         let details = await loadDetails(stale.map(\.series.ref))
         // Series that failed to load still count as refreshed for a while,
         // so an offline server isn't asked again on every visit.
+        // A background check that ran out of time tries the rest next time.
+        let isCut = Task.isCancelled
         update { s in
             for detail in details { s.updateFavorite(from: detail, profile: profile) }
+            guard !isCut else { return }
             for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) {
                 s.markFavoriteRefreshed(f.series.ref, profile: profile)
             }
         }
+        #if os(iOS)
+        ChapterNotifier.shared.update(from: self)
+        #endif
     }
 
     /// Reloads series detail for a list's series that aren't favorites

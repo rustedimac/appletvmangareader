@@ -73,7 +73,11 @@ struct MangaReaderApp: App {
             // Siri relearns the recent and favorite series by name.
             if phase == .background { MangaReaderShortcuts.updateAppShortcutParameters() }
             #if os(iOS)
-            if phase == .background { NewChaptersRefresh.schedule(model: model) }
+            if phase == .background {
+                NewChaptersRefresh.schedule(model: model)
+                // Chapters read since the last check leave the waiting one.
+                ChapterNotifier.shared.update(from: model)
+            }
             #endif
         }
     }

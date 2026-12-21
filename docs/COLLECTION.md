@@ -71,6 +71,30 @@ the newest arrival first. No screen shows it yet.
 - UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
   favorites 2, 3, 1 and 2 new chapters.
 
+## Notifications
+
+iPhone and iPad, Settings > Notifications (`NotificationSettingsPage`), off
+at first. New chapters of favorites as one notification per series (**As They
+Arrive**), or grouped (**At Set Times**: days and up to four times; **Every
+Few Hours**: every 2, 3, 4 or 6 hours between two times on the days picked).
+Nothing new, nothing sent. Settings and what was announced stay on the
+device (UserDefaults), like iOS's own permission.
+
+- `ChapterNotificationLedger` (MangaCore) decides what goes out. It keeps
+  when this device first saw each new chapter: one found after a
+  notification went out is in the next one, whatever its date on the
+  server. The first check only records, so turning it on announces nothing
+  old.
+- iOS decides when a closed app may check (`NewChaptersRefresh`, asked for
+  about hourly), so nothing is made at the set time. Every check replaces the
+  one waiting notification, and iOS delivers it on time. Leaving the app
+  does the same, so chapters read meanwhile drop out.
+- Only Visible series are named or counted. A profile that opens with the
+  PIN gets counts without names.
+- A tap opens the series, or Favorites when there are several. With the app
+  open, As They Arrive sends nothing: the chapters show in the app.
+- UI tests never ask for permission or send anything.
+
 ## Where the data lives
 
 The Collection tab didn't move or reformat anything: favorites

@@ -1,4 +1,5 @@
 import UIKit
+import UserNotifications
 import MangaCore
 
 /// Silent pushes from the iCloud zone subscription start a sync. Only
@@ -16,7 +17,10 @@ final class SyncAppDelegate: NSObject, UIApplicationDelegate {
         }
         #if os(iOS)
         // Background refresh for favorites' new chapters (docs/DOWNLOADS.md §6e).
-        MainActor.assumeIsolated { NewChaptersRefresh.register() }
+        MainActor.assumeIsolated {
+            NewChaptersRefresh.register()
+            UNUserNotificationCenter.current().delegate = ChapterNotifier.shared
+        }
         #endif
         return true
     }
