@@ -34,12 +34,12 @@ struct UndoBar: View {
                         .contentShape(Rectangle())
                         .accessibilityIdentifier("undo.button")
                 }
-                .padding(.leading, Space.l)
+                // Clear of the capsule's curve with two lines of text.
+                .padding(.leading, Space.xl)
                 .padding(.trailing, Space.s)
                 .padding(.vertical, Space.xxs)
                 .frame(maxWidth: 480)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
+                .glassChrome(in: Capsule())
                 .padding(.horizontal, Space.l)
                 .padding(.bottom, Space.s + clearance)
                 .gesture(DragGesture(minimumDistance: 12).onEnded { value in

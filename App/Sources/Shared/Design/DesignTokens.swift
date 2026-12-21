@@ -48,6 +48,10 @@ enum Radius {
     static let panel: CGFloat = 32
     /// Every cover (DESIGN_GUIDE §5): what the card button style gives one.
     static let cover: CGFloat = poster
+    /// Shared code's names for the touch tokens below; Apple TV keeps its
+    /// own card shapes (DESIGN_GUIDE §5).
+    static let group: CGFloat = card
+    static let inner: CGFloat = card
 }
 
 enum Size {
@@ -110,15 +114,20 @@ enum Space {
     static let xxl: CGFloat = 32
 }
 
+/// Shapes per layer (docs/DESIGN_GUIDE.md §5 "Shapes and corner radii"):
+/// chrome is `Capsule()` / `Circle()` and takes no token.
 enum Radius {
-    static let small: CGFloat = 4
-    static let poster: CGFloat = 8
-    static let card: CGFloat = 12
-    static let panel: CGFloat = 20
-    /// Cards and floating panels in the Look (docs/DESIGN_GUIDE.md §5
-    /// "Shapes and corner radii"): the reader's Pages panel and its
-    /// chapter-finished card.
+    /// Corner tags on covers and small marks: concentric with `cover`.
+    static let small: CGFloat = 6
+    /// Our own bottom sheets (Look Up), matching the system sheet.
+    static let sheet: CGFloat = 38
+    /// Cards, card groups and floating panels.
     static let group: CGFloat = 22
+    /// Tiles, keys and shapes inside a card.
+    static let inner: CGFloat = 14
+    /// Shared code's names for `group` (Apple TV keeps its own values).
+    static let card: CGFloat = group
+    static let panel: CGFloat = group
     /// Every cover, poster or row thumbnail, at every size (DESIGN_GUIDE
     /// §5, John 2026-12-06: one cover radius).
     static let cover: CGFloat = 6

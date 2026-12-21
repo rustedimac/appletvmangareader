@@ -70,14 +70,16 @@ final class GameControllerHub {
         handlers.removeAll { $0.owner == id }
     }
 
-    // MARK: D-pad, A and B as keys (iPhone and iPad)
+    // MARK: D-pad, A and B (iPhone and iPad)
 
     #if os(iOS)
     // Apple TV turns the d-pad, A and B into arrow, select and Menu
     // presses by itself. iPhone and iPad don't, so there the hub reports
-    // them as reader keys (`GamepadKeys`): the d-pad is the arrow keys, A
-    // goes forward like Enter, B goes back like Escape. Held buttons repeat
-    // the way held keys do.
+    // the d-pad and B as reader keys (`GamepadKeys`): the d-pad is the
+    // arrow keys and B goes back like Escape; held, they repeat the way
+    // held keys do. A is the remote's click: a press is `buttonA`, and
+    // holding it for the remote's hold time is `buttonAHeld` (zoom in),
+    // sent while still held, as on Apple TV.
     private struct KeyHandler {
         let owner: ObjectIdentifier
         let onKey: (ReaderKey, _ pressed: Bool) -> Void
@@ -85,6 +87,10 @@ final class GameControllerHub {
 
     private var keyHandlers: [KeyHandler] = []
     private var dpadKeys: [ObjectIdentifier: ReaderKey] = [:]
+    /// Sends `buttonAHeld` once A has been down for the hold time; nil once
+    /// it has (so letting go sends nothing more).
+    private var aHold: DispatchWorkItem?
+    private var aIsDown = false
 
     func pushKeys(owner: AnyObject, onKey: @escaping (ReaderKey, _ pressed: Bool) -> Void) {
         start()
@@ -110,9 +116,33 @@ final class GameControllerHub {
         if let now { key(now, pressed: true) }
     }
 
+    private func buttonA(pressed: Bool) {
+        if pressed {
+            guard !aIsDown else { return }
+            aIsDown = true
+            let hold = DispatchWorkItem {
+                MainActor.assumeIsolated {
+                    GameControllerHub.shared.aHold = nil
+                    GameControllerHub.shared.dispatch(.buttonAHeld)
+                }
+            }
+            aHold = hold
+            // Apple TV's hold time for Select (`SelectHoldCatcher`).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: hold)
+        } else {
+            guard aIsDown else { return }
+            aIsDown = false
+            if let hold = aHold {
+                hold.cancel()
+                aHold = nil
+                dispatch(.buttonA)
+            }
+        }
+    }
+
     private func configureKeys(_ pad: GCExtendedGamepad, id: ObjectIdentifier) {
         pad.buttonA.pressedChangedHandler = { _, _, pressed in
-            MainActor.assumeIsolated { GameControllerHub.shared.key(GamepadKeys.buttonA, pressed: pressed) }
+            MainActor.assumeIsolated { GameControllerHub.shared.buttonA(pressed: pressed) }
         }
         pad.buttonB.pressedChangedHandler = { _, _, pressed in
             MainActor.assumeIsolated { GameControllerHub.shared.key(GamepadKeys.buttonB, pressed: pressed) }
@@ -164,6 +194,9 @@ final class GameControllerHub {
         sticks[ObjectIdentifier(controller)] = nil
         #if os(iOS)
         if let held = dpadKeys.removeValue(forKey: ObjectIdentifier(controller)) { key(held, pressed: false) }
+        aHold?.cancel()
+        aHold = nil
+        aIsDown = false
         #endif
         report()
     }

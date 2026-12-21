@@ -344,6 +344,7 @@ extension AppModel {
         // New favorites record their chapters now (when they auto-download),
         // so the next ones download; old ones forget them.
         if favorite {
+            offerAutoDownloadIfDue()
             Task { await checkFavoritesForNewChapters() }
         } else {
             for item in changing { forgetAutoDownload(item.ref) }
@@ -361,6 +362,7 @@ extension AppModel {
             for item in adding { state.setSeries(item, inReadingList: id, true, profile: profile) }
         }
         Haptics.stateChanged()
+        offerFavoritesIfDue(adding)
     }
 
     /// Queues `choice` of a series from its page, as the series page's own

@@ -23,7 +23,7 @@ final class ReaderChapterCardUITests: XCTestCase {
     /// `cover`: the reader in a full-screen cover, as the app shows it, so
     /// Close Reader has somewhere to go back to.
     private func launch(chapter: Int, page: Int, rightToLeft: Bool = false, cover: Bool = false,
-                        upNext: String? = nil) {
+                        upNext: String? = nil, moveOnAfter: Int? = nil) {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-completionSeed", "7",
                                "-readerLayout", "single",
@@ -31,6 +31,7 @@ final class ReaderChapterCardUITests: XCTestCase {
                                "-readerStartChapter", "\(chapter)", "-readerStartPage", "\(page)"]
             + (cover ? ["-readerDemoCover"] : [])
             + (upNext.map { ["-readerDemoUpNext", $0] } ?? [])
+            + (moveOnAfter.map { ["-readerDemoMoveOnAfter", "\($0)"] } ?? [])
         app.launch()
         if cover {
             // As the chapter-open speed tests do: open the cover by hand.
@@ -203,6 +204,25 @@ final class ReaderChapterCardUITests: XCTestCase {
         }
         let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Second Series")).firstMatch
         XCTAssertTrue(named.waitForExistence(slow: 5), "Not the next series:\n\(app.debugDescription)")
+    }
+
+    /// A list that moves on after 1 chapter: chapter 1's end card offers
+    /// the next series and Keep Reading, which stays in the series.
+    func testListMovingOnAfterAChapterOffersKeepReading() {
+        launch(chapter: 1, page: 99, upNext: "Second Series", moveOnAfter: 1)
+        tap(left: false)
+        XCTAssertTrue(card.waitForExistence(slow: 5), "No card after chapter 1:\n\(app.debugDescription)")
+        XCTAssertEqual(element("reader.transition.target").label, "Next Series: Second Series")
+        let keep = element("reader.transition.keepReading")
+        XCTAssertTrue(keep.exists, "No Keep Reading:\n\(app.debugDescription)")
+        XCTAssertEqual(keep.label, "Keep Reading Chapter 2")
+        XCTAssertGreaterThanOrEqual(keep.frame.height, 44)
+        expectCardPlacement()
+        sleep(2)
+        shot("move-on-keep-reading")
+        keep.tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 8 * ciSlow), "Keep Reading didn't open the next chapter")
+        expectFirstPage()
     }
 
     /// After the last chapter, and before the first: nothing to turn onto,

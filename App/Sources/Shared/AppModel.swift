@@ -96,7 +96,13 @@ final class AppModel {
     /// Offline downloads (docs/DOWNLOADS.md). Set up by `live()`; nil in
     /// previews. iPhone and iPad only.
     @ObservationIgnored var downloads: DownloadManager?
+    /// A new favorite asks "Download new chapters of your favorites
+    /// automatically?" (`AutoDownloadOfferSheet`).
+    var offersAutoDownload = false
     #endif
+    /// Series just added to a list that aren't favorites: asks "Also Add
+    /// to Favorites?" while not empty (`ListFavoriteOffer`).
+    var listFavoriteOffer: [SeriesSummary] = []
     /// A guest's book positions, in memory only.
     @ObservationIgnored var guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
 
@@ -577,7 +583,13 @@ final class AppModel {
         #if os(iOS)
         // A new favorite records its chapters now (when it auto-downloads),
         // so the next ones download; an old one forgets them.
-        if favorite { Task { await checkFavoritesForNewChapters() } } else { forgetAutoDownload(series.ref) }
+        if favorite {
+            saveSeriesPage(series.ref)
+            offerAutoDownloadIfDue()
+            Task { await checkFavoritesForNewChapters() }
+        } else {
+            forgetAutoDownload(series.ref)
+        }
         NewChaptersRefresh.schedule(model: self)
         #endif
     }

@@ -541,22 +541,17 @@ Tokens (`Radius`, `Shared/Design/DesignTokens.swift`):
 | `Radius.cover` | 6 | 12 (`poster`) | Cover art and page thumbnails |
 | `Radius.small` | 6 | 8 | Corner tags on covers, a focused jump-bar letter |
 
-Today the touch `Radius` enum still holds `small` 4, `poster` 8, `card` 12
-and `panel` 20, and the shapes below break the table. New code follows the
-table: `Capsule()` / `Circle()` for chrome, and until `sheet`, `group`,
-`inner` and `cover` exist in the enum, the nearest existing token.
+`Radius.card` and `Radius.panel` are the names code shared with Apple TV
+uses; on iPhone and iPad both equal `Radius.group`. Write `Radius.group` in
+iOS-only code. `tools/check_design_tokens.py` (rule chrome-shape) fails any
+`glassChrome(in:)` that isn't a `Capsule()`, a `Circle()` or a
+`Radius.group` panel.
 
-Known exceptions in main, to be fixed (ids from the 2026-12-06 shape audit):
-
-| Id | Where | Now | Should be |
-| --- | --- | --- | --- |
-| S1 | `IPadTabMenu` group and selection platter | Rounded rectangles, 22 and 18 pt | `Capsule()` both |
-| S2 | iPhone tab bar symbols | Filled by the system | Outline, like the iPad menu (`symbolVariants .none`, then the Panel icons) |
-| S3 | Covers | 0 (grid posters), 4, 6, 8 by screen | `Radius.cover` everywhere |
-| S4 | Cards | 12 (`RowCard`, `cardButtonStyle`, Look Up, stat tiles) and 20 (Continue Reading) | `Radius.group` |
-| S5 | Floating panels, Look Up sheet | `Radius.panel` (20) | `Radius.group`; Look Up sheet `Radius.sheet` |
-| S6 | `ModalCloseButton`, `ReaderAnnotationsToggle`, `AlphabetJumpBubble`; reader notices (`ReaderBookmarkOverlay`, `ReaderNoticeBanner`, `ReaderControlsHint`) | System materials | `glassChrome`; notices `infoPlate(in: Capsule())` |
-| S7 | `PINPadView` / `BlindPINPadView` keys | 12 pt rectangles / system capsules | `Radius.inner` both |
+Known exception in main (2026-12-06 shape audit): S2, the iPhone tab bar's
+symbols are filled by the system; they should be outlines like the iPad
+menu's (`symbolVariants .none`, then the Panel icons). Rule chrome-material
+in `tools/check_design_tokens.py` fails a system material in a capsule or
+circle on iPhone and iPad.
 
 ## 6. Sizes
 

@@ -112,7 +112,7 @@ public enum OperatorSuggestions {
     }
 
     static let fields: [(name: String, detail: String)] = [
-        ("title:", "Title contains"), ("author:", "Writer or artist"), ("series:", "Series name"),
+        ("title:", "Title contains"), ("author:", "Writer or artist"), ("writer:", "Writer"), ("artist:", "Artist"), ("series:", "Series name"),
         ("genre:", "Genre"), ("tag:", "Tag"), ("format:", "EPUB, PDF, CBZ or text"),
         ("server:", "Only this server"), ("is:", "Favorite, unread, reading, finished…"),
         ("list:", "In your list"), ("has:", "Bookmarks, notes or highlights"),
@@ -148,7 +148,9 @@ public enum OperatorSuggestions {
         case "genre", "tag", "label":
             return tagNames.map { ($0, GenreVocabulary.kind(of: $0) == .tag ? "Tag" : "Genre") }
         case "server": return serverNames.map { ($0, "Server") }
-        case "author", "by", "writer", "artist": return people.map { ($0, "Writer or artist") }
+        case "author", "by": return people.map { ($0, "Writer or artist") }
+        case "writer", "story": return people.map { ($0, "Writer") }
+        case "artist", "art": return people.map { ($0, "Artist") }
         default: return []
         }
     }

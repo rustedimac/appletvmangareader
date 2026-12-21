@@ -66,7 +66,7 @@ struct StatsAchievements: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)
-        .cardBackground()
+        .cardBackground(radius: Radius.inner)
     }
 
     /// Where the ladder stands: a duration, days or a count.

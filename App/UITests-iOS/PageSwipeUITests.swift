@@ -179,7 +179,7 @@ final class PageSwipeUITests: XCTestCase {
         XCTFail("Not at rest on the \(half) half: current \(a), other half \(b)", file: file, line: line)
     }
 
-    /// Screenshots for a look (IOS-96): a split page at rest and panned a
+    /// Screenshots for a look (IOS-97): a split page at rest and panned a
     /// little, upright and sideways, Light and Dark. Sideways the other half
     /// shows in the margin beside this one, joined at the fold.
     func testSplitPageLooks() {

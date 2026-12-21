@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs iPhone/iPad UI tests on a real, connected device with no taps
-# (docs/IOS_DEVICE_TESTING.md). The tests run in a separate app,
+# (docs/IOS_DEVICE.md, "UI tests on the device"). The tests run in a separate app,
 # "ato。Reader Test" (com.rustedimac.MangaReader.devicetest), so the real
 # install and its data are never touched.
 #

@@ -323,6 +323,11 @@ struct PagedReaderView: View {
         .onChange(of: viewport.isZoomed && !onKomaPage, initial: true) { _, zoomed in
             session.noteZoom(zoomed)
         }
+        #if os(iOS)
+        // A controller's A (hold to zoom in, press to zoom out), B and Esc.
+        .onAppear { session.zoomPage = { zoomsIn in zoomsIn ? zoomIn() : setZoom(1) } }
+        .onDisappear { session.zoomPage = nil }
+        #endif
         #if os(tvOS)
         // An image size or crop arriving reshapes the spread: stay on the half.
         .onChange(of: currentCanvas) { _, _ in
@@ -2230,8 +2235,12 @@ struct ChapterTransitionCard: View {
         let other = session.chapter(across: edge)
         let forwardKey = session.settings.direction == .rightToLeft ? "left" : "right"
         let backKey = session.settings.direction == .rightToLeft ? "right" : "left"
-        // After a series' last chapter in a list's Start Reading.
-        let nextSeries = edge == .end && other == nil ? session.upNextSeries : nil
+        // Where a list moves on after its number of chapters, before the
+        // series' last one: Select keeps reading this series instead.
+        let keep = edge == .end ? session.keepReadingChapter : nil
+        // After a series' last chapter (or the list's number of chapters)
+        // in a list's Start Reading.
+        let nextSeries = edge == .end ? session.upNextSeries : nil
         VStack(spacing: 28) {
             #if os(tvOS)
             // Apple TV: the same 。 ring and motion as the iPhone and iPad
@@ -2251,7 +2260,25 @@ struct ChapterTransitionCard: View {
                 .fullTextWraps(2)
                 .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
-            if let other {
+            if let nextSeries {
+                Text("Next Series")
+                    .font(AppFont.ui(.headline))
+                    .foregroundStyle(.secondary)
+                Text(nextSeries.title)
+                    .font(AppFont.ui(.title2))
+                    .fullTextWraps(2)
+                    .fullTextMenu(nextSeries.title)
+                    .accessibilityIdentifier("reader.transition.target")
+                Text("Press \(forwardKey) again to continue")
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+                if let keep, Platform.isTV {
+                    Text("Press Select to keep reading \(keep.title)")
+                        .font(AppFont.ui(.callout))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("reader.transition.keepReading")
+                }
+            } else if let other {
                 Text(edge == .end ? "Next" : "Previous")
                     .font(AppFont.ui(.headline))
                     .foregroundStyle(.secondary)
@@ -2268,18 +2295,6 @@ struct ChapterTransitionCard: View {
                         .accessibilityIdentifier("reader.transition.release")
                 }
                 Text("Press \(edge == .end ? forwardKey : backKey) again to continue")
-                    .font(AppFont.ui(.callout))
-                    .foregroundStyle(.secondary)
-            } else if let nextSeries {
-                Text("Next Series")
-                    .font(AppFont.ui(.headline))
-                    .foregroundStyle(.secondary)
-                Text(nextSeries.title)
-                    .font(AppFont.ui(.title2))
-                    .fullTextWraps(2)
-                    .fullTextMenu(nextSeries.title)
-                    .accessibilityIdentifier("reader.transition.target")
-                Text("Press \(forwardKey) again to continue")
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             } else {

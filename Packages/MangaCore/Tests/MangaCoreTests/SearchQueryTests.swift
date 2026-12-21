@@ -89,6 +89,24 @@ final class SearchQueryTests: XCTestCase {
         check("genre:romance hand", true)          // the app can't tell: that part is skipped
     }
 
+    /// `writer:` and `artist:` look in their own role when the listing
+    /// says who did what, else in everyone (John 2026-12-21).
+    func testWriterAndArtist() {
+        XCTAssertEqual(root("art:Abe"), .filter(.artist, "Abe", quoted: false))
+        var split = series("Frieren", authors: ["Yamada", "Abe"])
+        split.writers = ["Yamada"]
+        split.artists = ["Abe"]
+        let plain = series("Other", authors: ["Abe"])
+        var unknown = series("Unlisted")
+        unknown.authors = nil
+        let context = SearchQuery.Context(serverFound: { text, s in s.title == "Unlisted" && text.lowercased() == "abe" })
+        for (text, s, expected) in [("artist:abe", split, true), ("writer:abe", split, false), ("writer:yamada", split, true),
+                                    ("author:abe", split, true), ("writer:abe", plain, true), ("artist:abe", unknown, true),
+                                    ("artist:yamada", unknown, false)] {
+            XCTAssertEqual(SearchQuery(text).matches(s, context: context), expected, "\(text) on \(s.title)")
+        }
+    }
+
     // MARK: Wave 2
 
     func testWave2Operators() {
