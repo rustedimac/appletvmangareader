@@ -148,6 +148,27 @@ public struct SearchQuery: Equatable, Sendable {
         }
     }
 
+    // MARK: No results
+
+    /// The query again without each filter in turn, offered when nothing
+    /// matched. Empty with `OR` or parentheses, where taking a word out can
+    /// change what the rest means.
+    public var withoutEachFilter: [(filter: String, query: String)] {
+        var words: [String] = []
+        var rest = text
+        while case let (head, word) = OperatorSuggestions.lastWord(of: rest), !(head.isEmpty && word.isEmpty) {
+            if !word.isEmpty { words.insert(word, at: 0) }
+            rest = head.trimmingCharacters(in: .whitespaces)
+        }
+        guard !words.contains(where: { ["OR", "||"].contains($0) || $0.contains("(") || $0.contains(")") }) else { return [] }
+        return words.indices.compactMap { i in
+            guard case .field? = Self.tokens(words[i]).last else { return nil }
+            let start = i > 0 && words[i - 1] == "NOT" ? i - 1 : i
+            let left = words[..<start] + words[(i + 1)...]
+            return left.isEmpty ? nil : (words[start...i].joined(separator: " "), left.joined(separator: " "))
+        }
+    }
+
     // MARK: What to ask the servers
 
     /// Text to send to each server's search: the words of each run of

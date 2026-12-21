@@ -98,6 +98,44 @@ final class SearchFlowUITests: XCTestCase {
         }
     }
 
+    /// Nothing matched: the filter can be taken out in one tap (SRC-03).
+    func testNoResultsOffersTheSearchWithoutItsFilter() {
+        launch()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Lantern genre:nosuch\n")
+        let without = element("search.without.genre:nosuch")
+        XCTAssertTrue(without.waitForExistence(slow: 20), "no way out of no results:\n\(app.debugDescription)")
+        keepShot("search-no-results")
+        without.tap()
+        XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(slow: 15))
+        XCTAssertEqual(field.value as? String, "Lantern")
+    }
+
+    /// Settings > Search > Search Filters lists the operators (SRC-03).
+    func testSearchFiltersPage() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "settings"]
+        app.launch()
+        let search = element("settings.search")
+        for _ in 0..<4 where !(search.waitForExistence(timeout: 3) && search.isHittable) { app.swipeUp() }
+        search.tap()
+        let filters = element("settings.searchFilters")
+        XCTAssertTrue(filters.waitForExistence(slow: 5))
+        keepShot("settings-search")
+        filters.tap()
+        XCTAssertTrue(element("searchFilters.-genre:horror").waitForExistence(slow: 5))
+        keepShot("search-filters")
+    }
+
+    private func keepShot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// A genre suggestion picked mid-query joins the query as `genre:`
     /// instead of opening the genre's page (John, 2026-12-15).
     func testGenrePickedMidQueryJoinsTheQuery() {

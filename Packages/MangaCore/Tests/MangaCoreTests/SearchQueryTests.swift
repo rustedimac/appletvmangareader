@@ -325,4 +325,31 @@ final class OperatorSuggestionsTests: XCTestCase {
         XCTAssertTrue(query.usesOperators)
         XCTAssertEqual(query.textSearches, ["lantern"])
     }
+
+    /// Every example on the cheat sheet works as typed, and every field
+    /// search suggests is on it.
+    func testCheatSheetExamplesParse() {
+        let examples = SearchCheatSheet.groups.flatMap(\.entries).map(\.example)
+        for example in examples {
+            XCTAssertTrue(SearchQuery(example).usesOperators, example)
+        }
+        let all = SearchCheatSheet.groups.flatMap(\.entries).map { $0.example + " " + $0.meaning }.joined(separator: " ")
+        for field in OperatorSuggestions.fields {
+            XCTAssertTrue(all.contains(field.name), "\(field.name) isn't on the cheat sheet")
+        }
+    }
+
+    func testWithoutEachFilter() {
+        func options(_ text: String) -> [String] {
+            SearchQuery(text).withoutEachFilter.map { "\($0.filter)|\($0.query)" }
+        }
+        XCTAssertEqual(options("night train genre:\"Slice of Life\" NOT is:unread -tag:food"),
+                       ["genre:\"Slice of Life\"|night train NOT is:unread -tag:food",
+                        "NOT is:unread|night train genre:\"Slice of Life\" -tag:food",
+                        "-tag:food|night train genre:\"Slice of Life\" NOT is:unread"])
+        XCTAssertEqual(options("genre:horror"), [], "nothing would be left to search")
+        XCTAssertEqual(options("Re:Zero night"), [], "not a filter")
+        XCTAssertEqual(options("lantern OR genre:horror"), [])
+        XCTAssertEqual(options("lantern (genre:horror)"), [])
+    }
 }

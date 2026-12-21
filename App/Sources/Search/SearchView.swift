@@ -237,8 +237,12 @@ struct SearchView: View {
         if resultsQuery != submitted {
             ProgressView().frame(maxWidth: .infinity).padding(80)
         } else if results.allSatisfy({ $0.series.isEmpty && $0.errorMessage == nil }) {
-            BrowseMessage(title: "No results", message: "Nothing matched “\(submitted ?? "")” on your servers.",
+            BrowseMessage(title: "No results",
+                          message: "Nothing matched “\(submitted ?? "")” on your servers. Check the spelling, or try fewer words.",
                           systemImage: "magnifyingglass")
+            #if os(iOS)
+            withoutFilters
+            #endif
             ForEach(results) { notes($0) }
         } else {
             if model.searchPreferences.mergesServers {
@@ -279,6 +283,21 @@ struct SearchView: View {
                 .accessibilityIdentifier("search.uncounted.\(group.server.name)")
         }
     }
+
+    #if os(iOS)
+    /// Nothing matched: the same search without each of its filters.
+    private var withoutFilters: some View {
+        VStack(spacing: Space.m) {
+            ForEach(SearchQuery(submitted ?? "").withoutEachFilter, id: \.query) { option in
+                Button(option.filter.lowercased().hasPrefix("server:") ? "Search All Servers"
+                       : "Search Without \(option.filter)") { submit(option.query) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("search.without.\(option.filter)")
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+    #endif
 
     @ViewBuilder
     private var errors: some View {
