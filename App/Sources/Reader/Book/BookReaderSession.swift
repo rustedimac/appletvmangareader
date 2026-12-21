@@ -147,6 +147,15 @@ final class BookReaderSession {
             closePictureZoom()
             return true
         }
+        // A highlight's panel, then a pick, go back to the page.
+        if openHighlightID != nil {
+            openHighlightID = nil
+            return true
+        }
+        if highlightPick != nil {
+            highlightPick = nil
+            return true
+        }
         #endif
         if note != nil {
             note = nil
@@ -170,7 +179,12 @@ final class BookReaderSession {
     /// view, shown over it. Nil while reading.
     var pictureZoom: BookTVPictureZoom?
     @ObservationIgnored var pictureZoomTask: Task<Void, Never>?
+    /// Apple TV: the sentences being picked for a highlight
+    /// (`BookTVHighlights.swift`). Nil while reading.
+    var highlightPick: BookHighlightPick?
     #endif
+    /// The highlight whose card (colour, note) is open.
+    var openHighlightID: UUID?
 
     #if os(iOS)
     /// Holds the web pages (`BookWebSection`); the reader shows it.
@@ -201,8 +215,6 @@ final class BookReaderSession {
     private(set) var webPageRange: Range<Int>?
     /// The highlights on the page in view, where their lines are.
     var webHighlightBoxes: [BookHighlightBoxes] = []
-    /// The highlight whose card (colour, note) is open.
-    var openHighlightID: UUID?
     /// Highlights on their way to the server, so none is sent twice.
     @ObservationIgnored var sendingHighlights = Set<UUID>()
     /// A web address a tapped link goes to, waiting for a yes.
@@ -491,8 +503,9 @@ final class BookReaderSession {
     /// L1/R1 previous and next chapter in the book, Menu the options.
     func handleController(_ button: GamepadButton) {
         #if os(tvOS)
-        // A zoomed picture takes the remote's presses only; Back closes it.
-        guard pictureZoom == nil else { return }
+        // A zoomed picture or a highlight being picked takes the remote's
+        // presses only; Back closes it.
+        guard pictureZoom == nil, highlightPick == nil, openHighlightID == nil else { return }
         #endif
         guard let action = GamepadMapping.action(for: button, mode: .paged, menuOpen: isMenuPresented) else { return }
         switch action {
@@ -587,8 +600,10 @@ final class BookReaderSession {
         linkReturn = nil
         #if os(iOS)
         resetWeb()
-        openHighlightID = nil
+        #else
+        highlightPick = nil
         #endif
+        openHighlightID = nil
         self.chapter = chapter
         guessedHighlights = [:]
         loadState = .loading
@@ -1662,7 +1677,7 @@ extension BookReaderSession {
     }
 
     /// Apple TV: shows a notice over the page for a moment.
-    private func show(_ notice: ReaderNotice) {
+    func show(_ notice: ReaderNotice) {
         #if os(tvOS)
         self.notice = notice
         Task { [weak self] in
@@ -1687,11 +1702,22 @@ extension BookReaderSession {
 
 // MARK: - Highlights (both engines)
 
-/// Highlights are made on iPhone and iPad (`BookWebHighlights.swift`);
-/// TextKit pages (Apple TV) show them read-only.
+/// Highlights are made on iPhone and iPad (`BookWebHighlights.swift`) and
+/// on Apple TV's TextKit pages (`BookTVHighlights.swift`).
 extension BookReaderSession {
     /// This chapter's highlights, in reading order.
     var chapterHighlights: [BookHighlight] { model.bookHighlights(for: series.ref, chapterID: chapter.id) }
+
+    /// The highlight whose card is open.
+    var openHighlight: BookHighlight? {
+        guard let id = openHighlightID else { return nil }
+        return chapterHighlights.first { $0.id == id }
+    }
+
+    /// A new highlight's colour: the one used last in the chapter, yellow at first.
+    var nextHighlightColor: BookHighlightColor {
+        chapterHighlights.max { $0.createdAt < $1.createdAt }?.color ?? .yellow
+    }
 
     /// Brings in the chapter's highlights from the server that keeps them
     /// (Kavita), then places them (and on iPhone and iPad sends the app's

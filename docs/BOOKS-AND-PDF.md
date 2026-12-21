@@ -426,10 +426,21 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   a bookmark's place, plus the words as they read, so it stays on the
   same words at any text size, orientation or theme. The page draws the
   marks with CSS Custom Highlights (`::highlight(ato-hl-<colour>)`), so
-  they follow the text through every new layout. Apple TV (and a book
-  read without a web page) shows them read-only: the TextKit page draws
-  each placed highlight under its text in the same colours
-  (`BookSectionLayout.paint`); nothing makes, changes or removes one there.
+  they follow the text through every new layout. Apple TV's TextKit page
+  draws each placed highlight under its text in the same colours
+  (`BookSectionLayout.paint`) and makes them a sentence at a time
+  (`BookTVHighlights.swift`): a click of Select marks the page's first
+  sentence (`BookSectionLayout.sentences`, cut at the page's edges) in its
+  colour to be, with a bar under each line and a hint where the position
+  line goes; Left and Right move the mark, Down takes in the next
+  sentence, Up lets the last one go; Select highlights it in the colour
+  used last and opens its panel, sliding in from the right like a
+  setting's choices (the words, five colour rows, Add a Note, Remove
+  Highlight). Marked words already inside a highlight open that one's
+  panel, which is how one is recoloured, noted or removed there. Back
+  drops the mark or closes the panel. A highlight made on Apple TV stays
+  in the app: Kavita needs paths into its page, which only the web page
+  can name; a colour, note or removal on a server's highlight goes to it.
 - **Kavita highlights** (`BookHighlightSync.swift`,
   `KavitaClient+Annotations.swift`; Kavita 0.8.8 and later). Opening a
   Kavita book fetches the chapter's annotations (`api/Annotation/all`) and
