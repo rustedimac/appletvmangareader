@@ -129,13 +129,12 @@ struct ReaderView: View {
             }
             #if os(iOS)
             // The tap zones, for a moment at first open and after a change
-            // (TapZoneOverlay). Over everything, so each zone shows at its
-            // full size even where the bars are up. They take no touches;
-            // the catcher below takes a tap on the page while they show.
+            // (TapZoneOverlay). Under the bars, buttons and notices, which
+            // come after it (John, 2026-12-21). They take no touches; the
+            // catcher below takes a tap on the page while they show.
             Color.clear
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
-                .zIndex(10)
             // The brightness level while a finger slides up or down on a
             // paged page.
             ReaderBrightnessIndicator()
