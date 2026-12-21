@@ -148,7 +148,6 @@ struct PagedReaderView: View {
                         // Nothing a slot draws reaches into the one beside it.
                         .clipped()
                         .offset(x: slot.x, y: slot.y)
-                        .accessibilityHidden(slot.hidden)
                         // Spreads come and go with no fade: a neighbor
                         // that faded in during a fast swipe left a black
                         // blank and ghosted pages (John, 2026-12-05).
@@ -289,6 +288,8 @@ struct PagedReaderView: View {
             #endif
             session.komaStep = nil
         }
+        // Called from inside `session.turn`; a slide's own turn goes back
+        // in with `stepsKoma: false`, so it never loops.
         .onAppear { session.komaStep = { stepKoma($0) || slideHalf($0) } }
         // Pairs found, or the page reshaped (a turn of the device): back on
         // the pair, or onto the first one.
@@ -359,8 +360,6 @@ struct PagedReaderView: View {
         var transform: ZoomTransform? = nil
         var x: CGFloat
         var y: CGFloat = 0
-        /// The resting other half of a split page (`siblingSlot`).
-        var hidden = false
         var id: PageNeighbor { item }
     }
 
@@ -472,14 +471,14 @@ struct PagedReaderView: View {
     /// The other half of a split wide page, drawn against this one at the
     /// fold, so the whole page is there to slide or pan across (John,
     /// 2026-12-21) and no half pops into a side margin. `x` is where the
-    /// current half is drawn. Hidden from VoiceOver: it's the same page.
+    /// current half is drawn.
     private func siblingSlot(x: CGFloat) -> Slot? {
         guard let side = siblingSide, let current = currentItem,
               let other = session.navigator.neighbor(toward: side) else { return nil }
         let beside: PagedViewport = settings.direction.isForward(side) ? .start(settings.direction) : .end(settings.direction)
         let pitch = PageSwipe.pitch(toward: side, current: drawnSpan(current, viewport: viewport),
                                     neighbor: drawnSpan(other, viewport: beside))
-        return Slot(item: other, viewport: beside, x: x - CGFloat(PageSwipe.target(side, pitch: pitch)), hidden: true)
+        return Slot(item: other, viewport: beside, x: x - CGFloat(PageSwipe.target(side, pitch: pitch)))
     }
 
     @ViewBuilder

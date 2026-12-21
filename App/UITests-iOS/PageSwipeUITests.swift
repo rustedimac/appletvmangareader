@@ -133,8 +133,7 @@ final class PageSwipeUITests: XCTestCase {
         launch(["-readerLayout", "single", "-readerSplitWide", "YES", "-readerStartPage", "3"])
         XCTAssertTrue(element("reader.page.3.right").waitForExistence(slow: 5))
         point(0.1, 0.5).tap() // right to left: the left side is the next page
-        XCTAssertTrue(element("reader.page.3.left").waitForExistence(slow: 5))
-        XCTAssertTrue(element("reader.page.3.right").waitForNonExistence(timeout: 5 * ciSlow), "Slide didn't settle")
+        expectResting(half: "left")
         expectPage("4 / 6")
         point(0.9, 0.5).tap()
         point(0.9, 0.5).tap()
@@ -158,13 +157,26 @@ final class PageSwipeUITests: XCTestCase {
             XCTAssertGreaterThan(current.frame.minX, width * 0.2, "The page didn't stay where it was let go")
             attachScreenshot("panned part way, then \(half)")
             point(press, 0.5).tap()
-            let other = half == "right" ? "left" : "right"
-            XCTAssertTrue(element("reader.page.3.\(other)").waitForNonExistence(timeout: 5 * ciSlow),
-                          "Didn't settle on the \(half) half")
-            XCTAssertTrue(element("reader.page.3.\(half)").exists)
-            XCTAssertEqual(current.frame.minX, 0, accuracy: 1)
+            expectResting(half: half)
             expectPage("4 / 6")
         }
+    }
+
+    /// The split wide page 4 (right to left) has come to rest on `half`:
+    /// the current half's picture is on screen and the other half is drawn
+    /// beside it, joined at the fold (the left half on the left).
+    private func expectResting(half: String, file: StaticString = #filePath, line: UInt = #line) {
+        let width = app.windows.firstMatch.frame.width
+        let deadline = Date().addingTimeInterval(5 * ciSlow)
+        var a = CGRect.zero, b = CGRect.zero
+        while Date() < deadline {
+            a = element("reader.slot.current").frame
+            b = element("reader.slot.neighbor").frame
+            let beside = half == "right" ? abs(b.maxX - a.minX) <= 1 : abs(b.minX - a.maxX) <= 1
+            if a.minX >= -1, a.maxX <= width + 1, beside { return }
+            usleep(100_000)
+        }
+        XCTFail("Not at rest on the \(half) half: current \(a), other half \(b)", file: file, line: line)
     }
 
     /// Screenshots for a look (IOS-96): a split page at rest and panned a
