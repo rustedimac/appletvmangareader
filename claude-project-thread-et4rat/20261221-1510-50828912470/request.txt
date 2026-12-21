@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: TapZonesUITests/testOverlaySitsUnderTheBars
+Commit: dc54d51a329e0f1e64a01b40bc3c14da4032cebd
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50828912470
+Tests passed: yes
