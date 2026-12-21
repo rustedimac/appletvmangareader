@@ -780,7 +780,8 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
         // Under the posters' titles too, not just the shorter wide card.
         let captions = app.descendants(matching: .any)["shelfRow.continueReading"].staticTexts.allElementsBoundByIndex
-        let captionsEnd = captions.map(\.frame.maxY).max() ?? 0
+        // Cells the lazy row hasn't laid out report an infinite frame.
+        let captionsEnd = captions.map(\.frame).filter { !$0.isInfinite && !$0.isNull }.map(\.maxY).max() ?? 0
         XCTAssertGreaterThan(glance.frame.minY, captionsEnd, "Over the Continue Reading posters' titles")
         // In a recap's season the recap sits beside it.
         let recap = app.buttons["home.recap"]
