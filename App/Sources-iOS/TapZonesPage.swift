@@ -215,7 +215,7 @@ private struct PageBackground: ViewModifier {
 
     func body(content: Content) -> some View {
         if inReader {
-            content.readerMenuPageBackground()
+            content.containerBackground(.clear, for: .navigation)
         } else {
             content.background(Color(uiColor: .systemGroupedBackground))
         }
