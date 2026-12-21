@@ -61,6 +61,7 @@ final class KomgaUITests: XCTestCase {
         let komga = app.buttons["Komga"]
         XCTAssertTrue(komga.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Kavita"].exists)
+        XCTAssertTrue(app.buttons["Stump"].exists)
         XCTAssertTrue(app.buttons["Suwayomi"].exists)
     }
 }

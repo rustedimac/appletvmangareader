@@ -315,6 +315,9 @@ enum SavedFormats {
         // Adds `updates` to favorites (their new chapters). Built on the
         // list-favorite-offer fixture.
         "appstate-v1-2026-12-21-favorite-updates",
+        // Adds a Stump server, a new `kind`, beside the OPDS one. Built on
+        // the favorite-updates fixture.
+        "appstate-v1-2026-12-21-stump",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -463,7 +466,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.activeProfileID, kid)
         XCTAssertEqual(s.rememberedProfileID, kid)
         XCTAssertEqual(s.freeLibraryRemoved, true)
-        XCTAssertEqual(s.servers.map(\.kind), [.kavita, .suwayomi, .komga, .opds])
+        XCTAssertEqual(s.servers.map(\.kind), [.kavita, .suwayomi, .komga, .opds, .stump])
         XCTAssertEqual(s.selectedCategories(profile: me, server: komga), ["k1"])
 
         let favorite = try XCTUnwrap(s.favorites(profile: me).first { $0.series.ref == tide })
@@ -907,6 +910,15 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(update.series.title, "Tidewater Notes")
         XCTAssertEqual(update.summaryLine, "2 new · Vol. 8–9")
         XCTAssertFalse(update.nextIsNew)
+    }
+
+    /// A Stump server on its own API loads beside a catalog added as OPDS,
+    /// which stays OPDS.
+    func testStumpServerLoadsBesideOPDS() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-stump"))
+        XCTAssertEqual(state.servers.suffix(2).map(\.kind), [.opds, .stump])
+        XCTAssertEqual(state.servers.suffix(2).map(\.baseURL.absoluteString),
+                       ["http://opds.local/opds", "http://stump.local:10801"])
     }
 
     /// Fails when the code saves a field the newest fixture doesn't have:
