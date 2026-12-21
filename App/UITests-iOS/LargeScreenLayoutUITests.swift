@@ -829,6 +829,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-patterns-landscape")
         XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        // Weekday by Hour whole on screen, for its hour labels.
+        for _ in 0..<8 where hours.frame.maxY > app.frame.height * 0.75 { app.swipeUp() }
+        keep("stats-weekday-hours")
     }
 
     /// What You Read (FAV-14, FAV-26), behind More Stats: Authors under
