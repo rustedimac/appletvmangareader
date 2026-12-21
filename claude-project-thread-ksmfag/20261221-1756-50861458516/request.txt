@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ReaderKeyboardUITests/testOptionsEndWithTheControlsLegend
+Commit: 03cc495b54a418947d21a0ffff8f64ebe487add4
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50861458516
+Tests passed: yes
