@@ -1326,10 +1326,11 @@ struct PagedReaderView: View {
     /// A tap, key or swipe toward `direction`: the next or previous pair on
     /// this page. False past the first or last, and the page turns.
     private func stepKoma(_ direction: ScreenDirection) -> Bool {
+        let forward = settings.direction.isForward(direction)
+        // Every turn, so reading back from a page without panels lands on the last pair.
+        arrivedForward = forward
         let regions = currentKomaRegions
         guard session.edge == nil, !regions.isEmpty else { return false }
-        let forward = settings.direction.isForward(direction)
-        arrivedForward = forward
         let from = komaIndex ?? (viewport.isZoomed
             ? HalfPageZoom.nearestIndex(to: viewport, regions: regions, canvas: currentCanvas, screen: screen)
             : nil)
