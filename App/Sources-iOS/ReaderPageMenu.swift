@@ -127,7 +127,10 @@ private struct ReaderPageMenu: ViewModifier {
             // The PDF opens with the chapter; its highlights are found on
             // their pages again whenever one is added, recoloured or removed.
             .task(id: PDFMarksKey(chapter: session.chapter.id, pages: session.pages.count, highlights: pdfHighlights)) {
-                guard session.chapter.format == .pdf else { return }
+                guard session.chapter.format == .pdf else {
+                    session.lookup.pdfMarks = [:]
+                    return
+                }
                 await pdf.prepare(session)
                 session.lookup.pdfMarks = pdf.marks(pdfHighlights, in: session)
             }
@@ -182,10 +185,9 @@ private struct ReaderPageMenu: ViewModifier {
             openHighlight = existing.id
             return
         }
-        let color = pdfHighlights.max { $0.createdAt < $1.createdAt }?.color ?? .yellow
         let new = BookHighlight(series: session.series, chapterID: session.chapter.id, chapterTitle: session.chapter.title,
                                 section: picked.page, start: picked.range.lowerBound, end: picked.range.upperBound,
-                                text: picked.text, color: color)
+                                text: picked.text, color: .next(after: pdfHighlights))
         session.model.setBookHighlight(new)
         openHighlight = new.id
     }

@@ -1715,9 +1715,7 @@ extension BookReaderSession {
     }
 
     /// A new highlight's colour: the one used last in the chapter, yellow at first.
-    var nextHighlightColor: BookHighlightColor {
-        chapterHighlights.max { $0.createdAt < $1.createdAt }?.color ?? .yellow
-    }
+    var nextHighlightColor: BookHighlightColor { .next(after: chapterHighlights) }
 
     /// Brings in the chapter's highlights from the server that keeps them
     /// (Kavita), then places them (and on iPhone and iPad sends the app's
