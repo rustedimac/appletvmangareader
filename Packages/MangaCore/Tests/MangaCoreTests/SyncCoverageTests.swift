@@ -61,6 +61,9 @@ final class SyncCoverageTests: XCTestCase {
         // Book highlights and their notes follow the profile; they have no
         // SyncMapper domain yet, so they stay on the device they were made on.
         "bookHighlights",
+        // Picture Presets follow the profile; they have no SyncMapper
+        // domain yet, so a preset stays on the device it was saved on.
+        "picturePresets",
     ]
 
     /// `AppState` top-level fields.
@@ -275,6 +278,7 @@ final class SyncCoverageTests: XCTestCase {
         data.stats = StatsPreferences(hidesSection: true)
         data.bookHighlights = [BookHighlight(series: series, chapterID: "c1", chapterTitle: "Chapter 1", section: 2,
                                              start: 10, end: 40, text: "a passage", color: .green, note: "why")]
+        data.picturePresets = [PicturePreset(id: "p1", name: "Fixture", picture: PictureSettings(contrast: 1.2))]
         return data
     }
 

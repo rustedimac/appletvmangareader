@@ -8,6 +8,8 @@ import MangaCore
 enum ReaderMenuPicker: Hashable {
     case setting(ReaderMenuItem)
     case picture(PictureMenuItem)
+    /// Picture Presets (`PicturePreset`).
+    case picturePreset
 }
 
 enum ReaderOverlay: Equatable {
@@ -124,6 +126,22 @@ final class ReaderSession {
     /// The reader menu row whose choices are open in the drawer, if any.
     /// Menu (Back) closes it before it closes the drawer.
     var menuPicker: ReaderMenuPicker?
+    /// Apple TV: the picture settings of the choice highlighted in an open
+    /// list of picture choices, shown on the page without saving them.
+    var previewedPicture: PictureSettings?
+    /// iPhone and iPad: Hold to Compare is held, so pages show without
+    /// picture changes.
+    var comparesOriginal = false
+
+    /// The picture settings pages are drawn with: none while comparing, a
+    /// previewed choice while its list is open, otherwise the saved ones.
+    /// A preview left behind when the list closes (Menu, a pick, the
+    /// options closing) is ignored, so the page shows the saved value.
+    var shownPicture: PictureSettings {
+        if comparesOriginal { return .default }
+        if let previewedPicture, isMenuPresented, menuPicker != nil { return previewedPicture }
+        return settings.picture
+    }
     /// What shows while `isMenuPresented` is true. Resets to the menu when
     /// it closes, so every way of opening the menu opens the menu.
     private(set) var overlay: ReaderOverlay = .menu

@@ -165,6 +165,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
     public var stats: StatsPreferences? = nil
     /// Passages marked in books, with notes (`BookHighlight`).
     public var bookHighlights: [BookHighlight] = []
+    /// Picture Presets the profile saved (`PicturePreset`); the built-in
+    /// starters aren't saved.
+    public var picturePresets: [PicturePreset] = []
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -195,7 +198,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
              contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats,
-             bookHighlights
+             bookHighlights, picturePresets
     }
 
     // State saved by older versions lacks the newer fields.
@@ -233,6 +236,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         stats = c.tolerant(.stats)
         // A highlight this build can't read costs that highlight only.
         bookHighlights = c.tolerantArray(.bookHighlights)
+        // A preset this build can't read costs that preset only.
+        picturePresets = c.tolerantArray(.picturePresets)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -259,6 +264,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(goals, forKey: .goals)
         try c.encodeIfPresent(stats, forKey: .stats)
         if !bookHighlights.isEmpty { try c.encode(bookHighlights, forKey: .bookHighlights) }
+        if !picturePresets.isEmpty { try c.encode(picturePresets, forKey: .picturePresets) }
     }
 }
 

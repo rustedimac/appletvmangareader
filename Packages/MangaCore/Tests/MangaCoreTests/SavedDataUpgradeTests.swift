@@ -284,6 +284,9 @@ enum SavedFormats {
         // element, in centimetres (Webtoon Distance). Built on the
         // book-highlight-sync fixture, so the newest covers everything.
         "appstate-v1-2026-12-19-webtoon-distance",
+        // The profile's own Picture Presets. Built on the webtoon-distance
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-21-picture-presets",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -305,6 +308,8 @@ enum SavedFormats {
         "profileData.*.bookHighlights[].series.ref.seriesID", "profileData.*.bookHighlights[].chapterID",
         "profileData.*.bookHighlights[].section", "profileData.*.bookHighlights[].start",
         "profileData.*.bookHighlights[].end",
+        // A Picture Preset is its id; without it the preset is skipped.
+        "profileData.*.picturePresets[].id",
         "profileData.*.browse.caughtUp[].series", "profileData.*.browse.caughtUp[].series.ref",
         "profileData.*.browse.caughtUp[].series.ref.serverID", "profileData.*.browse.caughtUp[].series.ref.seriesID",
         "profileData.*.progress.*.series.ref", "profileData.*.progress.*.series.ref.serverID",
@@ -523,6 +528,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(tideReader.picture.tint, .warm)
         XCTAssertEqual(tideReader.picture.tone, s.profileData[me.uuidString]?.defaultReaderSettings.picture.tone)
         XCTAssertEqual(tideReader.mode, s.profileData[me.uuidString]?.defaultReaderSettings.mode)
+
+        let preset = try XCTUnwrap(data.picturePresets.first)
+        XCTAssertEqual(preset.name, "Faded Paperback")
+        XCTAssertEqual(preset.picture, PictureSettings(brightness: 0.1, contrast: 1.2, color: .grayscale, tone: .restoreFaded,
+                                                       denoise: .high, sharpen: .low, upscaling: .lanczos))
+        XCTAssertEqual(s.picturePresets(profile: me).map(\.name), ["Old Scan", "Night", "Faded Paperback"])
     }
 
     /// State saved before lists existed has none; saved lists load with

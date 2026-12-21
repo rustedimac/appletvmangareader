@@ -540,6 +540,14 @@ it stay where they are.
 | Click a choice | Use it and close the panel; focus goes back to the same setting |
 | Menu (Back) | Close the panel without changing anything (in the reader, a second Menu closes the options) |
 
+In the reader options' Picture group (Preset, Color, Page Tone, Scan
+Clean-Up, Noise Reduction, Sharpen, Upscaling) the highlighted choice
+shows on the page straight away, without being kept: Up and Down compare
+them, a click keeps the highlighted one, and Menu puts back the value the
+list opened with (`ReaderSession.shownPicture`). On iPhone and iPad, Hold
+to Compare in the same group shows the page without picture changes while
+it's held (a hold on the page itself is Look Up's).
+
 ## Button PIN entry
 
 Only when the parental PIN was set as **Remote Buttons**
@@ -588,7 +596,7 @@ One rule for actions that change or remove saved things:
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the app's own swipe (`rowSwipe`, a short swipe shows the button), and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
-| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker, Delete Preset (Picture Presets) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets

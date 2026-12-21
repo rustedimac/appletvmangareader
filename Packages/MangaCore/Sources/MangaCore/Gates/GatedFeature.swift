@@ -50,6 +50,9 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats > More Stats > Achievements: all-time ladders
     /// with the day each step was reached, and the hidden stats reached.
     case statsAchievements
+    /// Picture Presets: applying, saving and deleting them (Default Reader
+    /// Settings and the reader's Picture group). Built-in starters included.
+    case picturePresets
 }
 
 /// Answers whether a gated feature can be used. Views get it from their
