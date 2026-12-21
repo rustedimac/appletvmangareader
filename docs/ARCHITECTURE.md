@@ -743,6 +743,13 @@ hold the accessors.
   ones removed from Continue Reading and not read since, and servers or
   libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
   keeps what is Visible on Home. Reading one again takes it out of the row.
+- **At a Glance.** `AppState.homeGlance` (`HomeGlance`): today against the
+  daily goal (only while `statsGoals` is unlocked), else today's whole
+  minutes, and the streak, from the reading log; nothing of its own is
+  saved. `HomeGlanceRow` draws it as one chip (iPhone, iPad) or one focus
+  button (Apple TV) under Continue Reading that opens Collection > Stats
+  through `ShortcutRouter`; nothing for a guest, while Show Stats is off,
+  or with no parts. A Home row kind, so Customize Home hides or moves it.
 - **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with

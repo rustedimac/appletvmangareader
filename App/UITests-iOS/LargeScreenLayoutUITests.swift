@@ -686,6 +686,32 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
     }
 
+    /// Home's At a Glance row (HOM-16): one line under Continue Reading, on
+    /// the rows' leading line, at most half a Continue Reading card tall
+    /// (John, 2026-12-20), and it opens Stats.
+    func testHomeGlanceRow() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoContinueReading", "-demoHistory", "-demoGoals", "-continueReadingStyle", "card"])
+        let any = app.descendants(matching: .any)
+        let glance = app.buttons["home.glance"]
+        XCTAssertTrue(glance.waitForExistence(slow: 15), "No At a Glance row on Home:\n\(app.debugDescription)")
+        XCTAssertTrue(glance.label.contains("of 30 min today"), "The daily goal is missing: \(glance.label)")
+        let card = any.matching(NSPredicate(format: "identifier MATCHES 'continueCard\\\\.[0-9]+'")).firstMatch
+        XCTAssertTrue(card.exists, "No Continue Reading card")
+        XCTAssertLessThanOrEqual(glance.frame.height, card.frame.height / 2, "Taller than half a card")
+        XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
+        XCTAssertEqual(glance.frame.minX, app.staticTexts["shelf.continueReading"].frame.minX, accuracy: 1,
+                       "Off the rows' leading line")
+        keep("home-glance-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("home-glance-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        glance.tap()
+        XCTAssertTrue(any["stats.goals.daily"].waitForExistence(slow: 8), "At a Glance didn't open Stats")
+    }
+
     /// Reading goals (FAV-15): the cards sit under the first tiles on
     /// their leading line, in both orientations.
     func testStatsGoals() {

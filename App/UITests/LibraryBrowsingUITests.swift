@@ -675,6 +675,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         // The chapter list is current on the first return, not the next
         // one (John, 2026-11-26: it lagged one reader visit behind).
         let chapter3 = app.buttons["chapter.1-3"]
+        // The lazy list builds only the rows near the screen: with the
+        // header as tall as it is now, chapter 3 sits just below the edge
+        // until chapter 2 has focus.
+        if !chapter3.waitForExistence(timeout: 3) { moveFocus(to: app.buttons["chapter.1-2"]) }
         XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
         wait(chapter3, "value == 'read'", timeout: 10)
         // Chapter 4's row sits below the screen while focus is on Continue,
@@ -762,6 +766,26 @@ final class LibraryBrowsingUITests: XCTestCase {
             XCTAssertEqual(app.buttons["homeLayout.down.\(kind)"].frame.maxX, row.frame.maxX, accuracy: 0.5,
                            "\(kind)'s arrows end on the rows' trailing line")
         }
+    }
+
+    /// Home's At a Glance row (HOM-16): one focusable line, at most half
+    /// the Continue Reading card's height, that opens Stats.
+    func testHomeGlanceRow() {
+        launch(["-demoContinueReading", "-demoHistory", "-demoGoals"])
+        let glance = app.buttons["home.glance"]
+        XCTAssertTrue(glance.waitForExistence(timeout: 15), "No At a Glance row on Home:\n\(app.debugDescription)")
+        let card = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'continueCard\\\\.[0-9]+'")).firstMatch
+        XCTAssertTrue(card.exists, "No Continue Reading card")
+        XCTAssertLessThanOrEqual(glance.frame.height, card.frame.height / 2, "Taller than half a card")
+        XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
+        XCTAssertTrue(moveFocus(to: glance), "At a Glance never took focus")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "tv-home-glance"
+        shot.lifetime = .keepAlways
+        add(shot)
+        remote.press(.select)
+        XCTAssertTrue(app.descendants(matching: .any)["stats.goals.daily"].waitForExistence(timeout: 10),
+                      "At a Glance didn't open Stats")
     }
 
     func testHideAndReorderHomeRows() {
