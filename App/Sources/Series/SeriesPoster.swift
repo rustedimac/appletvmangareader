@@ -65,8 +65,10 @@ struct SeriesPoster: View {
     /// under the title (Settings > Show Author, John 2026-12-02). Home
     /// keeps its place line instead (John's pick, 2026-12-02).
     var showsAuthor = false
-    /// Adds "Remove from Continue Reading" to the long-press menu.
-    var onRemoveFromContinueReading: (() -> Void)? = nil
+    /// Adds "Remove from Continue Reading" (or `removesFrom`'s row) to the
+    /// long-press menu.
+    var onRemove: (() -> Void)? = nil
+    var removesFrom: HomeRowKind = .continueReading
     /// Lets a grid move focus to this poster (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
     /// Replaces the line under the title whatever the caption setting
@@ -366,11 +368,11 @@ struct SeriesPoster: View {
             // Apple TV: Play/Pause opens the reader, Select the series page.
             .playOpensReader(series)
             .seriesMenu(series, title: fullTextLines, select: selection?.menuSelect(series)) {
-                if let onRemoveFromContinueReading {
-                    Button(role: .destructive, action: onRemoveFromContinueReading) {
-                        Label("Remove from Continue Reading", panelImage: "minus.circle")
+                if let onRemove {
+                    Button(role: .destructive, action: onRemove) {
+                        Label("Remove from \(removesFrom.title)", panelImage: "minus.circle")
                     }
-                    .accessibilityIdentifier("poster.menu.removeFromContinueReading")
+                    .accessibilityIdentifier("poster.menu.removeFrom\(removesFrom.title.filter { $0 != " " })")
                 }
             }
         if let focus {
@@ -593,8 +595,10 @@ struct SeriesShelf: View {
     var showsServer = false
     /// Home rows: the server and library under each title.
     var showsPlace = false
-    /// When set, posters offer "Remove from Continue Reading".
+    /// When set, posters offer "Remove from Continue Reading" (or
+    /// `removesFrom`'s row).
     var onRemove: ((SeriesSummary) -> Void)? = nil
+    var removesFrom: HomeRowKind = .continueReading
     /// When set, the line under each title (`SeriesPoster.captionOverride`).
     var caption: ((SeriesSummary) -> String?)? = nil
     /// Lets the page move focus to a poster (the first search result).
@@ -632,7 +636,8 @@ struct SeriesShelf: View {
                     LazyHStack(alignment: .top, spacing: density.spacingPoints) {
                         ForEach(series) { item in
                             SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
-                                         onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
+                                         onRemove: onRemove == nil ? nil : { onRemove?(item) },
+                                         removesFrom: removesFrom,
                                          focus: focus, captionOverride: caption?(item))
                         }
                         #if os(tvOS)
