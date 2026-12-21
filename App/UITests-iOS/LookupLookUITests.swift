@@ -72,7 +72,10 @@ final class LookupLookUITests: XCTestCase {
             XCTAssertTrue(element("wordList.rows").waitForExistence(slow: 15), "No Word List rows")
             sleep(1)
             snapshot("wordlist-\(tag)")
+            // In a landscape iPhone the rows start below the filters.
             let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.'")).firstMatch
+            for _ in 0..<3 where !(row.exists && row.isHittable) { app.swipeUp() }
+            snapshot("wordlist-\(tag)-rows")
             row.press(forDuration: 1.0)
             sleep(1)
             snapshot("wordlist-\(tag)-menu")
