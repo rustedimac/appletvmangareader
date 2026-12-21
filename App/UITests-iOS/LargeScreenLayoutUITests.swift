@@ -613,7 +613,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         sleep(2)
 
-        for _ in 0..<8 where !today.isHittable { app.swipeUp() }
+        // Clear of the iPad tab menu too: on an iPad mini the week's last
+        // days sit under its trailing end, where a tap opens Home.
+        let menu = app.descendants(matching: .any)["ipadMenu.tabs"]
+        for _ in 0..<8 where !today.isHittable || (menu.exists && today.frame.maxY > menu.frame.minY) { app.swipeUp() }
         keep("stats-week-days-portrait")
         today.tap()
         let first = any["stats.day.series.1"], second = any["stats.day.series.2"]
