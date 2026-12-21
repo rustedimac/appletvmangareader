@@ -358,7 +358,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         func byDate(_ date: (CalibreGroup) -> Date?) -> [CalibreGroup] {
             groups.sorted { a, b in
                 let x = date(a) ?? .distantPast, y = date(b) ?? .distantPast
-                return x != y ? (x < y) == sort.ascending : a.sortTitle < b.sortTitle
+                return x != y ? (x < y) == sort.ascending : byTitle(a, b)
             }
         }
         switch sort {

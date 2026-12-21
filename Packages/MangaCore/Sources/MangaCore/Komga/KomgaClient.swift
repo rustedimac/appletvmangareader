@@ -74,7 +74,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     /// Komga filters series on the server (`seriesStatus`, `readStatus`
-    /// and `genre` search conditions). It keeps title order.
+    /// and `genre` search conditions) and sorts
+    /// them there (`sortQuery`).
     public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.publishers) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
@@ -82,10 +83,22 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         let search = KomgaSearch(condition: Self.condition(library: category.id, filter: filter.limited(to: libraryFilterSupport)))
         let result: KomgaPage<KomgaSeriesDTO> = try await http.post(
             "api/v1/series/list",
-            query: ["page": String(max(0, page - 1)), "size": String(pageSize), "sort": "metadata.titleSort,asc"],
+            query: ["page": String(max(0, page - 1)), "size": String(pageSize), "sort": Self.sortQuery(sort)],
             body: search)
         let hasMore = result.last.map { !$0 } ?? (result.content.count >= pageSize)
         return Paged(items: result.content.map(summary), hasMore: hasMore)
+    }
+
+    /// Komga's `sort` parameter. Last Read, Random and Author keep title
+    /// order (the app orders the last two itself).
+    static func sortQuery(_ sort: LibrarySort) -> String {
+        let order = sort.ascending ? "asc" : "desc"
+        switch sort.field {
+        case .titleAscending: return "metadata.titleSort,\(order)"
+        case .recentlyAdded: return "createdDate,\(order)"
+        case .recentlyUpdated: return "lastModifiedDate,\(order)"
+        default: return "metadata.titleSort,asc"
+        }
     }
 
     /// The library condition, and with each filter part an `anyOf` of its
