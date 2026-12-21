@@ -26,6 +26,7 @@ struct FavoritesSection: View {
                     FavoritesSortControl()
                     #endif
                     FavoritesGrid()
+                        .padding(.top, platformValue(tv: 0, touch: Space.l))
                 }
             }
         }
