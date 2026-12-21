@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ProfilesUITests/testBackFromSwitchProfileReturnsToSettings
+Commit: 55a7db672182969bbf208094380c5caddc264eaa
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50701050890
+Tests passed: yes
