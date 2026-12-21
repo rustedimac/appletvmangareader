@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ListsUITests/testAddingToAListOffersFavorites ListsSettingsUITests/testListsSettingsInLightAndDark
+Commit: 11bbd1b2e14cf5495077e6030e3142000987bf0d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50867658451
+Tests passed: yes
