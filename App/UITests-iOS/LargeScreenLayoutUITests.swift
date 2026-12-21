@@ -712,6 +712,23 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(any["stats.goals.daily"].waitForExistence(slow: 8), "At a Glance didn't open Stats")
     }
 
+    /// HOM-16: in a recap's season the At a Glance row adds the recap as a
+    /// second chip on the glance's line, and it opens the recap page.
+    func testHomeRecapChip() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoContinueReading", "-demoHistory", "-demoGoals", "-yearInReview",
+                "-continueReadingStyle", "card"])
+        let any = app.descendants(matching: .any)
+        let glance = app.buttons["home.glance"], recap = app.buttons["home.recap"]
+        XCTAssertTrue(recap.waitForExistence(slow: 15), "No recap chip on Home:\n\(app.debugDescription)")
+        XCTAssertTrue(glance.exists, "No At a Glance chip")
+        XCTAssertEqual(recap.frame.midY, glance.frame.midY, accuracy: 1, "The recap is off the glance's line")
+        XCTAssertGreaterThan(recap.frame.minX, glance.frame.maxX, "The recap should follow the glance")
+        keep("home-recap")
+        recap.tap()
+        XCTAssertTrue(any["stats.year.time"].waitForExistence(slow: 8), "The recap chip didn't open the recap")
+    }
+
     /// Reading goals (FAV-15): the cards sit under the first tiles on
     /// their leading line, in both orientations.
     func testStatsGoals() {
