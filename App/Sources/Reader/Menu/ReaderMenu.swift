@@ -173,7 +173,7 @@ struct ReaderMenu: View {
     /// the drawer, so no help text sits between the rows. Its height is
     /// fixed (three lines), so the rows never move with it.
     private var helpStrip: some View {
-        Text(focus.flatMap { helpText(key: $0) } ?? "")
+        FocusReader(focus: $focus) { key in Text(key.flatMap { helpText(key: $0) } ?? "") }
             .font(TextStyle.detail)
             .foregroundStyle(SettingsCardColor.detail)
             .accessibilityIdentifier("reader.menu.help")
@@ -273,11 +273,15 @@ struct ReaderMenu: View {
             .onChange(of: tab) { _, _ in session.menuPicker = nil }
             // Search goes when the open chapter isn't a PDF any more.
             .onChange(of: session.canSearchText) { _, can in if !can, tab == .search { tab = .settings } }
-            .onChange(of: focus) { _, key in
-                // Focus moving up onto the tabs only scrolls them into view;
-                // bring the title back too.
-                guard key?.hasPrefix("tab.") == true else { return }
-                withAnimation { proxy.scrollTo(Self.topID, anchor: .top) }
+            .background {
+                FocusReader(focus: $focus) { key in
+                    Color.clear.onChange(of: key) { _, key in
+                        // Focus moving up onto the tabs only scrolls them
+                        // into view; bring the title back too.
+                        guard key?.hasPrefix("tab.") == true else { return }
+                        withAnimation { proxy.scrollTo(Self.topID, anchor: .top) }
+                    }
+                }
             }
             #if os(iOS)
             // Opened while annotating: straight to the Annotations group
@@ -719,9 +723,13 @@ struct ReaderMenu: View {
         // the page; Select keeps it, Menu goes back to the value the list
         // opened with (the preview is dropped with the list, see
         // `ReaderSession.shownPicture`).
-        .onChange(of: focus) { _, key in
-            guard let preview = spec.preview, let key, key.hasPrefix(spec.key + ".") else { return }
-            session.previewedPicture = preview(String(key.dropFirst(spec.key.count + 1)))
+        .background {
+            FocusReader(focus: $focus) { key in
+                Color.clear.onChange(of: key) { _, key in
+                    guard let preview = spec.preview, let key, key.hasPrefix(spec.key + ".") else { return }
+                    session.previewedPicture = preview(String(key.dropFirst(spec.key.count + 1)))
+                }
+            }
         }
     }
 
@@ -1574,6 +1582,15 @@ extension AppModel {
     }
 }
 
+
+/// Reads the focused key in a view of its own, so a focus move updates only
+/// `content`, not the whole drawer.
+private struct FocusReader<Content: View>: View {
+    var focus: FocusState<String?>.Binding
+    @ViewBuilder let content: (String?) -> Content
+
+    var body: some View { content(focus.wrappedValue) }
+}
 
 /// "Controls" at the bottom of the settings tab, as the same plain-text
 /// legend as Settings > Remote and Controller (`ControlsLegend`), so it
