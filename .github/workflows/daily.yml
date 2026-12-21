@@ -60,8 +60,9 @@ jobs:
       # GitHub starts scheduled runs late, often by 3 to 7 hours, so this goes
       # by the schedule line that fired, not the clock: until 2026-12-21 it
       # wanted the clock to read 1 PM and skipped every run for a week. A
-      # scheduled run also skips when a daily run already tested this
-      # commit (main hasn't changed since).
+      # scheduled run also skips when a daily run already passed on this
+      # commit (main hasn't changed since); a red or cancelled one doesn't
+      # count.
       - id: when
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,7 +76,7 @@ jobs:
               go=false
             else
               runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?event=schedule&head_sha=$GITHUB_SHA&per_page=20" \
-                --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id")
+                --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and .conclusion == \"success\") | .id")
               for id in $runs; do
                 if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
                     --jq '.jobs[] | select(.name | startswith("Build the")) | .conclusion' | grep -qvx skipped; then
