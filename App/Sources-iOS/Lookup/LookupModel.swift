@@ -10,10 +10,17 @@ final class LookupModel {
     static let shared = LookupModel()
 
     private(set) var state: LookupDictionaryState = .notInstalled
-    /// A newer dictionary than the installed one has been published.
-    private(set) var update: LookupDictionaryManifest?
+    /// Every published pack (`LookupPackIndex`): the last index fetched,
+    /// kept on the device so the lists show offline too.
+    private(set) var index: LookupPackIndex?
+    @ObservationIgnored private var indexFetched = false
     /// What the next download will fetch, once known (for the size in the button's row).
-    private(set) var available: LookupDictionaryManifest?
+    var available: LookupDictionaryManifest? { overridePath == nil ? try? index?.manifest(for: files) : nil }
+    /// A newer dictionary than the installed one has been published.
+    var update: LookupDictionaryManifest? {
+        guard case .installed(let installed) = state, let available, available.isNewer(than: installed) else { return nil }
+        return available
+    }
     @ObservationIgnored private(set) var finder: WordFinder?
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
     @ObservationIgnored private let files: LookupDictionaryFiles
@@ -25,8 +32,6 @@ final class LookupModel {
     /// Meanings in other languages, by JMdict code ("ger"): optional
     /// downloads next to the dictionary (`LookupGlosses.swift`).
     private(set) var glossStates: [String: LookupDictionaryState] = [:]
-    /// What each language's download weighs, once its manifest is known.
-    private(set) var glossAvailable: [String: LookupDictionaryManifest] = [:]
     @ObservationIgnored private var glossDictionaries: [String: LookupGlossDictionary] = [:]
     @ObservationIgnored private var glossTasks: [String: Task<Void, Never>] = [:]
     /// Languages whose meanings this launch already tried to fetch on its own.
@@ -60,6 +65,14 @@ final class LookupModel {
         overridePath = Self.debugDictionaryPath(defaults)
         #else
         overridePath = nil
+        #endif
+        index = (try? Data(contentsOf: indexFile)).flatMap { try? LookupPackIndex.verified($0) }
+        #if DEBUG
+        // `-lookupPackIndex <index.json>` (UI tests): the published packs, without the network.
+        if let path = defaults.string(forKey: "lookupPackIndex"), let data = FileManager.default.contents(atPath: path) {
+            index = try? LookupPackIndex.verified(data)
+            indexFetched = true
+        }
         #endif
         open()
         openGlosses()
@@ -122,8 +135,7 @@ final class LookupModel {
         downloadTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let manifest = try await self.fetchManifest()
-                self.available = manifest
+                let manifest = try await self.fetchManifest(for: self.files)
                 guard let url = LookupDictionaryRelease.fileURL(for: manifest) else { throw LookupDictionaryInstallError.badManifest }
                 let file = try await self.downloadFile(url) { fraction in
                     Task { @MainActor in
@@ -135,7 +147,6 @@ final class LookupModel {
                 self.state = .installing
                 let files = self.files
                 try await Task.detached(priority: .userInitiated) { try files.install(compressed: file, manifest: manifest) }.value
-                self.update = nil
                 self.defaults.set(Date(), forKey: Self.lastCheckKey)
                 self.open()
             } catch is CancellationError {
@@ -170,38 +181,28 @@ final class LookupModel {
         finder = nil
         files.remove()
         deleteStrokes()
-        // Meanings in other languages only work with the dictionary, and
-        // have no delete of their own: they go with it.
+        // Meanings in other languages only work with the dictionary: they go with it.
         for code in Set(glossTasks.keys).union(glossStates.keys).union(glossDictionaries.keys) { deleteGlosses(code) }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
         for name in names where name.hasPrefix("glosses-") {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
         }
-        update = nil
         lastUpdateError = nil
         state = .notInstalled
     }
 
     /// Once a month, while Look Up is in use: is there a newer dictionary?
     func checkForUpdateIfDue(now: Date = Date()) {
-        guard overridePath == nil, case .installed(let installed) = state,
+        guard overridePath == nil, state.isInstalled,
               LookupDictionaryRelease.isCheckDue(lastCheck: defaults.object(forKey: Self.lastCheckKey) as? Date, now: now) else { return }
         defaults.set(now, forKey: Self.lastCheckKey)
-        Task { [weak self] in
-            guard let self, let manifest = try? await self.fetchManifest() else { return }
-            self.available = manifest
-            if manifest.isNewer(than: installed) { self.update = manifest }
-        }
+        Task { [weak self] in _ = try? await self?.fetchIndex() }
     }
 
-    /// Looks up the size of the download for the Settings row. Quiet on failure.
-    func refreshAvailable() {
-        guard overridePath == nil, available == nil else { return }
-        Task { [weak self] in
-            guard let self, let manifest = try? await self.fetchManifest() else { return }
-            self.available = manifest
-            if case .installed(let installed) = self.state, manifest.isNewer(than: installed) { self.update = manifest }
-        }
+    /// Gets the list of packs and their sizes, once a launch. Quiet on failure.
+    func refreshIndex() {
+        guard !indexFetched else { return }
+        Task { [weak self] in _ = try? await self?.fetchIndex() }
     }
 
     // MARK: Meanings in other languages
@@ -233,8 +234,7 @@ final class LookupModel {
         glossTasks[code] = Task { [weak self] in
             guard let self else { return }
             do {
-                let manifest = try await self.fetchManifest(LookupGlossRelease.manifestURL(code), schema: files.schema)
-                self.glossAvailable[code] = manifest
+                let manifest = try await self.fetchManifest(for: files)
                 guard let url = LookupDictionaryRelease.fileURL(for: manifest) else { throw LookupDictionaryInstallError.badManifest }
                 let file = try await self.downloadFile(url) { fraction in
                     Task { @MainActor in
@@ -282,14 +282,9 @@ final class LookupModel {
         glossStates[code] = .notInstalled
     }
 
-    /// Looks up the size of a language's download. Quiet on failure.
-    func refreshGlossAvailable(_ code: String) {
-        guard code != "eng", glossAvailable[code] == nil else { return }
-        let schema = glossFiles(code).schema
-        Task { [weak self] in
-            guard let self, let manifest = try? await self.fetchManifest(LookupGlossRelease.manifestURL(code), schema: schema) else { return }
-            self.glossAvailable[code] = manifest
-        }
+    /// What a language's download weighs, once the index is known.
+    func glossDownloadSize(_ code: String) -> Int? {
+        (try? index?.manifest(for: glossFiles(code)))?.compressedBytes
     }
 
     // MARK: Stroke order
@@ -339,7 +334,7 @@ final class LookupModel {
         strokeTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let manifest = try await self.fetchManifest(LookupStrokeRelease.manifestURL, schema: files.schema)
+                let manifest = try await self.fetchManifest(for: files)
                 guard let url = LookupDictionaryRelease.fileURL(for: manifest) else { throw LookupDictionaryInstallError.badManifest }
                 let file = try await self.downloadFile(url) { _ in }
                 defer { try? FileManager.default.removeItem(at: file) }
@@ -364,21 +359,34 @@ final class LookupModel {
         strokeState = .notInstalled
     }
 
-    private func fetchManifest(_ url: URL = LookupDictionaryRelease.manifestURL,
-                               schema: String = LookupDictionarySchema.version) async throws -> LookupDictionaryManifest {
+    // MARK: The index of packs
+
+    private var indexFile: URL { directory.appendingPathComponent("index.json") }
+
+    /// Always from the network: a file published since the last index has a new checksum.
+    private func fetchManifest(for files: LookupDictionaryFiles) async throws -> LookupDictionaryManifest {
+        try await fetchIndex().manifest(for: files)
+    }
+
+    private func fetchIndex() async throws -> LookupPackIndex {
         #if DEBUG
         // `-lookupDictionaryRelease unpublished`: answer as if no dictionary
         // has been published yet, without the network (UI tests).
         if defaults.string(forKey: "lookupDictionaryRelease") == "unpublished" { throw LookupDictionaryInstallError.notPublished }
         #endif
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: LookupPackIndex.url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 30
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LookupDictionaryInstallError.badDownload }
         if http.statusCode == 404 { throw LookupDictionaryInstallError.notPublished }
         guard http.statusCode == 200 else { throw LookupDictionaryInstallError.badDownload }
-        return try LookupDictionaryFiles.verifiedManifest(data, schema: schema)
+        let index = try LookupPackIndex.verified(data)
+        self.index = index
+        indexFetched = true
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? data.write(to: indexFile, options: .atomic)
+        return index
     }
 
     private func downloadFile(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {

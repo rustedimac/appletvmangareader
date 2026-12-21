@@ -822,7 +822,7 @@ struct LookupDictionaryStatus: View {
                     .accessibilityIdentifier("lookup.dictionary.installed")
             }
         }
-        .task { model.refreshAvailable() }
+        .task { model.refreshIndex() }
     }
 
     private var downloadTitle: String {

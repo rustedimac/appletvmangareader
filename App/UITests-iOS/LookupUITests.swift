@@ -14,6 +14,10 @@ final class LookupUITests: XCTestCase {
     private static let fixture: String = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary/fixture.json").path
+    /// A published index of packs (`LookupPackIndex`).
+    private static var packIndex: String {
+        URL(fileURLWithPath: fixture).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lookup-pack-index.json").path
+    }
     /// A made-up stroke drawing for 猫 (the real one comes from KanjiVG).
     private static var strokesFixture: String {
         (fixture as NSString).deletingLastPathComponent + "/strokes.json"
@@ -999,7 +1003,7 @@ final class LookupUITests: XCTestCase {
     /// credits the dictionary's licences ask for.
     func testSettingsShowTheDictionaryAndItsSources() {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-lookupDictionaryFixture", Self.fixture]
+        app.launchArguments = ["-uiTesting", "-lookupDictionaryFixture", Self.fixture, "-lookupPackIndex", Self.packIndex]
         app.launch()
         let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
         XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
@@ -1021,18 +1025,43 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("lookupSettings.installed").waitForExistence(slow: 5), "Test dictionary not shown as installed")
         // The test file can't be deleted.
         XCTAssertFalse(element("lookupSettings.delete").exists)
+        // Every language of the index, with its size and a Download button.
+        let meanings = element("lookupSettings.meanings")
+        for _ in 0..<4 where !(meanings.exists && meanings.isHittable) { app.swipeUp() }
+        meanings.tap()
+        XCTAssertTrue(element("lookupMeanings.ger.button").waitForExistence(slow: 5), "German isn't listed")
+        XCTAssertEqual(element("lookupMeanings.ger.status").label, "4.3 MB")
+        shootEveryWay("Meanings in Other Languages")
+        app.navigationBars.buttons.firstMatch.tap()
         let sources = element("lookupSettings.sources")
         for _ in 0..<4 where !(sources.exists && sources.isHittable) { app.swipeUp() }
         sources.tap()
         // Checked as each one comes on screen: the form drops rows that scroll away.
         let credits = [("lookupSources.edrdg", "Electronic Dictionary Research and Development Group"),
                        ("lookupSources.kanjium", "Kanjium"), ("lookupSources.jlpt", "unofficial"),
-                       ("lookupSources.database", "CC BY-SA 4.0")]
+                       ("lookupSources.database", "CC BY-SA 4.0"),
+                       ("lookupSources.file.learner-gloss-kor.sqlite.gz", "National Institute of Korean Language")]
         for (id, text) in credits {
             let credit = element(id)
             for _ in 0..<6 where !credit.exists { app.swipeUp() }
             XCTAssertTrue(credit.exists, "No \(id) credit:\n\(app.debugDescription)")
             XCTAssertTrue(credit.label.contains(text), "\(id) reads: \(credit.label)")
+        }
+        shootEveryWay("Dictionary Sources files")
+    }
+
+    /// The screen in both orientations, Light and Dark.
+    private func shootEveryWay(_ name: String) {
+        defer { XCUIDevice.shared.orientation = .portrait; XCUIDevice.shared.appearance = .light }
+        for appearance in [XCUIDevice.Appearance.light, .dark] {
+            XCUIDevice.shared.appearance = appearance
+            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                XCUIDevice.shared.orientation = orientation
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "\(name) \(appearance == .dark ? "dark" : "light") \(orientation == .portrait ? "portrait" : "landscape")"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
         }
     }
 
