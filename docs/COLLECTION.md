@@ -335,7 +335,8 @@ never saved, so guests leave no history or stats behind.
     sittings: how many, the average, the longest with its date, and pages
     a minute. It names no series, so it counts all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
-    which it is in every build. Plain: nothing takes focus on Apple TV.
+    which it is in every build. On Apple TV only the tiles take focus
+    (`TVFocusLift`), so Down from the range tabs scrolls the grid into view.
   - What You Read (`StatsSplits`, `AppState.readingSplits` and
     `seriesStates`, its own page behind More Stats): Reading, Paused (not
     read for 90 days) and Finished (every chapter read, so a caught-up
