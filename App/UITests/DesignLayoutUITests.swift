@@ -249,7 +249,7 @@ final class DesignLayoutUITests: XCTestCase {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.readerDefaults"))
         select(app.element("readerDefaults.manga"))
-        let rows = ["readerDefaults.mode", "readerDefaults.direction", "readerDefaults.background"]
+        let rows = ["readerDefaults.mode", "readerDefaults.direction", "readerDefaults.layout"]
         XCTAssertTrue(app.element(rows[0]).waitForExistence(timeout: 5))
 
         // Chevron ends on rows without focus; a focused row grows (about 3 %

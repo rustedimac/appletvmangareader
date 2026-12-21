@@ -309,33 +309,30 @@ private struct PageDefaultsPage: View {
     var body: some View {
         Form {
             #if os(tvOS)
+            // The same groups, in the same order, as the reader's menu
+            // (MangaCore `ReaderMenuOptions.plan`); its Zoom is on All Readers.
             Section {
                 SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
                                systemImage: "book") { $0.title }
                     .accessibilityIdentifier("readerDefaults.mode")
-                SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
-                               systemImage: "arrow.left.arrow.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.direction")
-                SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
-                               systemImage: "circle.lefthalf.filled") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.background")
-                Toggle(ReaderMenuItem.dimInDarkMode.title, isOn: settings.dimsInDarkMode)
-                    .accessibilityIdentifier("readerDefaults.dimInDarkMode")
-            } header: {
-                SettingsHeader("Reading")
-            } footer: {
-                SettingsFooter("Dim in Dark Mode draws pages a little darker while the app is dark.")
-            }
-
-            Section {
                 SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: !Platform.isTV),
                                systemImage: "book.pages") { $0.title }
                     .accessibilityIdentifier("readerDefaults.layout")
+                SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
+                               systemImage: "arrow.left.arrow.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.direction")
                 Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
                     .accessibilityIdentifier("readerDefaults.firstPageAlone")
                 SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
                                systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.fit")
+            } header: {
+                SettingsHeader("Reading")
+            } footer: {
+                SettingsFooter("Showing the first page alone keeps later spreads paired correctly.")
+            }
+
+            Section {
                 Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
                     .accessibilityIdentifier("readerDefaults.cropBorders")
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
@@ -351,10 +348,16 @@ private struct PageDefaultsPage: View {
                             .accessibilityIdentifier("readerDefaults.komaView")
                     }
                 }
+                SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
+                               systemImage: "circle.lefthalf.filled") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.dimInDarkMode.title, isOn: settings.dimsInDarkMode)
+                    .accessibilityIdentifier("readerDefaults.dimInDarkMode")
             } header: {
-                SettingsHeader("Paged")
+                SettingsHeader(ReaderMenuGroup.display.title(touch: false))
             } footer: {
-                SettingsFooter("Showing the first page alone keeps later spreads paired correctly." + (isPDF ? "" : " 4-Koma Panels zooms in on two panels of a strip at a time."))
+                SettingsFooter((isPDF ? "" : "4-Koma Panels zooms in on two panels of a strip at a time. ")
+                               + "Dim in Dark Mode draws pages a little darker while the app is dark.")
             }
 
             pictureSection
