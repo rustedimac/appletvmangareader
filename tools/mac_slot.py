@@ -282,8 +282,8 @@ def sim_info():
 
 
 # Never deleted by delete-sim: the maintainer's own simulators, GameScanner's,
-# the standing CI / UI-test ones (docs/CI.md) and the checklist tours' own
-# "checklist ..." ones (tools/checklist_run.py).
+# the standing CI / UI-test ones (docs/CI.md) and the "checklist ..." ones the
+# maintainer's nightly checklist run drives.
 KEEP_UDIDS = ("07BBADF0", "4EBA8AC3", "05B57BD2", "A53651BB")
 KEEP_NAMES = re.compile(r"gamescanner|john|^CI |^checklist |^Apple TV$|^LT |^ann-|^iPhone 18 Pro|^iPhone 17$|^iPad mini \(A1[0-9] Pro\)$|^iPad mini \(A20 Pro\)$", re.I)
 

@@ -478,6 +478,9 @@ enum ProgressBarStyle {
     /// still reads on white, with the tokens' track behind it.
     static let fillOnPage = AppColor.progressOnPage
     static let trackOnPage = AppColor.progressTrack
+    /// Every bar on a page: square ends, no rounding (visual elements
+    /// sheet, John 2026-12-20). Covers keep `ProgressBadge`.
+    static let height: CGFloat = platformValue(tv: 6, touch: 4)
 }
 
 /// The check in the top right corner of a finished series' or chapter's
@@ -564,19 +567,20 @@ struct CoverTag: View {
     static let padding: CGFloat = Space.xxs
 }
 
-/// A thin progress bar under a row's text (List rows, reading lists),
-/// empty for unread series.
+/// The progress bar on a page (List rows, reading lists, Continue
+/// Reading cards, Stats goals and achievements): square, orange, empty
+/// for unread series.
 struct TitleProgressBar: View {
     let fraction: Double
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(ProgressBarStyle.trackOnPage)
-                Capsule().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Rectangle().fill(ProgressBarStyle.trackOnPage)
+                Rectangle().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
-        .frame(height: 6)
+        .frame(height: ProgressBarStyle.height)
     }
 }
 
@@ -619,20 +623,26 @@ struct SeriesShelf: View {
         VStack(alignment: .leading, spacing: 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                // The lead (Apple TV's wide Continue Reading card) sits
+                // outside the lazy stack: a lazy stack takes its height from
+                // its first cell, and the shorter card left the posters'
+                // titles hanging under the row, over the row below.
+                HStack(alignment: .top, spacing: density.spacingPoints) {
                     lead
-                    ForEach(series) { item in
-                        SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
-                                     onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
-                                     focus: focus, captionOverride: caption?(item))
+                    LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                        ForEach(series) { item in
+                            SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
+                                         onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
+                                         focus: focus, captionOverride: caption?(item))
+                        }
+                        #if os(tvOS)
+                        if let onSeeAll {
+                            let width = density.points(largeCanvas: isLargeCanvas)
+                            SeeAllPosterTile(title: title, identifier: identifier ?? title,
+                                             width: width, height: width * 1.5, action: onSeeAll)
+                        }
+                        #endif
                     }
-                    #if os(tvOS)
-                    if let onSeeAll {
-                        let width = density.points(largeCanvas: isLargeCanvas)
-                        SeeAllPosterTile(title: title, identifier: identifier ?? title,
-                                         width: width, height: width * 1.5, action: onSeeAll)
-                    }
-                    #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id("\(density)|\(width)")

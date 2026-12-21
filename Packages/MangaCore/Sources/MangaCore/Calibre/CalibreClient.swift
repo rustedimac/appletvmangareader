@@ -40,7 +40,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     static let batchSize = 200
     /// The biggest library read whole; more books than this are left out
     /// (newest first).
-    static let maxBooks = 20_000
+    public static let maxBooks = 20_000
     /// How long a library's book list is kept before it's read again.
     static let indexLifetime: TimeInterval = 300
 
@@ -99,12 +99,13 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort) async throws -> Paged<SeriesSummary> {
-        let groups = Self.sorted(try await index(category.id).groups, by: sort)
+        let books = try await index(category.id)
+        let groups = Self.sorted(books.groups, by: sort)
         let size = max(1, pageSize)
         let start = (max(1, page) - 1) * size
-        guard start < groups.count else { return Paged(items: [], hasMore: false) }
+        guard start < groups.count else { return Paged(items: [], hasMore: false, leftOut: books.leftOut) }
         let slice = groups[start..<min(groups.count, start + size)]
-        return Paged(items: slice.map(summary), hasMore: start + size < groups.count)
+        return Paged(items: slice.map(summary), hasMore: start + size < groups.count, leftOut: books.leftOut)
     }
 
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
@@ -250,7 +251,9 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
                 add()
             }
         }
-        return CalibreIndex(library: library, order: ids, books: books)
+        var index = CalibreIndex(library: library, order: ids, books: books)
+        if ids.count >= Self.maxBooks { index.leftOut = max(0, total - ids.count) }
+        return index
     }
 
     func books(_ ids: [Int], library: String) async throws -> [Int: CalibreBookDTO] {
@@ -462,6 +465,8 @@ struct CalibreIndex: Sendable {
     var library: String
     var books: [Int: CalibreBookDTO]
     var groups: [CalibreGroup]
+    /// Older books past `maxBooks`, not read.
+    var leftOut = 0
 
     init(library: String, order: [Int], books: [Int: CalibreBookDTO]) {
         self.library = library

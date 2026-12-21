@@ -28,12 +28,17 @@ extension AppModel {
         return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
     }
 
-    /// The summary's reading by format, server and author.
+    /// The summary's reading by format, server, library, language and
+    /// author. Asks each server for its library names once a session; the
+    /// Libraries bars fill in when they arrive.
     func readingSplits(_ summary: ReadingRangeSummary) -> ReadingSplits {
         guard let first = summary.days.first?.day, let last = summary.days.last?.day else {
             return ReadingSplits(formats: [], servers: [], authors: [])
         }
-        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
+        for server in state.servers { libraryNames.request(server: server.id, client: client(for: server)) }
+        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last) {
+            self.libraryNames.name(server: $0, library: $1)
+        }
     }
 
     /// The profile's reading in one calendar year (Year in Review), or one
@@ -417,30 +422,13 @@ struct StatsSection: View {
     }
     #endif
 
-    /// "November Recap" in the first week of December (`recapMonth`) and
-    /// "2026 in Review" in December and January (`YearInReview.year`),
-    /// each when its days have reading. On their own lines under Share and
-    /// Hide Titles, so that row still fits an iPhone and Apple TV's Down
-    /// from the range tabs still lands where it did. UI tests see them only
-    /// with `-monthlyRecap` (this month) and `-yearInReview` (this year).
+    /// The recaps on offer (`StatsYearRoute.offered`), each on its own
+    /// line under the range's tiles (Apple TV: under Hide Titles), so Apple
+    /// TV's Down from the range tabs still lands where it did.
     @ViewBuilder
     private var reviewButtons: some View {
-        let now = Date()
-        let arguments = ProcessInfo.processInfo.arguments
-        let thisMonth = (year: Calendar.current.component(.year, from: now), month: Calendar.current.component(.month, from: now))
-        let recap = UITestingSeed.isUITesting
-            ? (arguments.contains("-monthlyRecap") ? thisMonth : nil)
-            : YearInReview.recapMonth(on: now)
-        let year = UITestingSeed.isUITesting
-            ? (arguments.contains("-yearInReview") ? thisMonth.year : nil)
-            : YearInReview.year(on: now)
-        let profile = model.activeProfile.id
-        if featureAccess.isUnlocked(.statsMonthlyRecap), let recap,
-           model.state.hasReading(profile: profile, inYear: recap.year, month: recap.month) {
-            reviewButton(StatsYearRoute(year: recap.year, month: recap.month), id: "monthlyRecap")
-        }
-        if featureAccess.isUnlocked(.statsYearInReview), let year, model.state.hasReading(profile: profile, inYear: year) {
-            reviewButton(StatsYearRoute(year: year), id: "yearInReview")
+        ForEach(StatsYearRoute.offered(model: model, featureAccess: featureAccess), id: \.self) { route in
+            reviewButton(route, id: route.month == nil ? "yearInReview" : "monthlyRecap")
         }
     }
 
@@ -486,7 +474,11 @@ struct StatsSection: View {
         return parts.joined(separator: " · ")
     }
 
-    private struct Tile { let id: String; let value: String; let label: String }
+    private struct Tile {
+        let id: String; let value: String; let label: String
+        /// Drawn under the label: the streak's week of dots.
+        var week: [ReadingDay?]? = nil
+    }
 
     private struct ChartPoint: Identifiable {
         let day: Date
@@ -503,9 +495,9 @@ struct StatsSection: View {
             ForEach(tiles, id: \.id) { tile in
                 Group {
                     if focusable {
-                        TVFocusLift { StatTile(value: tile.value, label: tile.label) }
+                        TVFocusLift { StatTile(value: tile.value, label: tile.label, week: tile.week) }
                     } else {
-                        StatTile(value: tile.value, label: tile.label)
+                        StatTile(value: tile.value, label: tile.label, week: tile.week)
                     }
                 }
                 .accessibilityIdentifier("\(prefix).\(tile.id)")
@@ -517,7 +509,7 @@ struct StatsSection: View {
     private func tiles(_ s: ReadingStats) -> [Tile] {
         [
             Tile(id: "today", value: Self.duration(s.today.seconds), label: "Today"),
-            Tile(id: "streak", value: Self.days(s.streak), label: "Streak"),
+            Tile(id: "streak", value: Self.days(s.streak), label: "Streak", week: s.thisWeek),
             Tile(id: "chapters", value: s.chaptersRead.formatted(), label: "Chapters Read"),
             Tile(id: "series", value: s.seriesStarted.formatted(), label: "Series Read"),
             Tile(id: "caughtUp", value: s.seriesCaughtUp.formatted(), label: "Up to Date"),
@@ -662,6 +654,7 @@ private extension String {
 struct StatTile: View {
     let value: String
     let label: String
+    var week: [ReadingDay?]? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -673,12 +666,67 @@ struct StatTile: View {
                 .font(AppFont.numbers(.title2, weight: .semibold))
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
+            if let week {
+                WeekDots(days: week).padding(.top, Space.xs)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Tiles in a row share the tallest one's height (the Streak tile with its dots).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(StatsMetrics.tilePadding)
         .cardBackground()
         .accessibilityElement(children: .combine)
     }
+}
+
+/// This week under the streak, one 。-shaped dot a day with its letter:
+/// filled orange when read, grey when not, an outline for days to come,
+/// and today ringed (visual elements sheet, John 2026-12-20). Flat, no
+/// flame, no motion.
+struct WeekDots: View {
+    /// From the calendar's first weekday; nil for days still to come.
+    let days: [ReadingDay?]
+
+    var body: some View {
+        let today = days.lastIndex { $0 != nil }
+        let calendar = Calendar.current
+        let letters = calendar.veryShortStandaloneWeekdaySymbols
+        HStack(spacing: 0) {
+            ForEach(days.indices, id: \.self) { index in
+                VStack(spacing: Space.xxs) {
+                    dot(days[index], isToday: index == today)
+                    Text(letters[(calendar.firstWeekday - 1 + index) % letters.count])
+                        .font(AppFont.ui(.caption2))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(maxWidth: Self.size * 2.4 * 7)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(days.filter { !($0?.isEmpty ?? true) }.count) of 7 days read this week")
+    }
+
+    @ViewBuilder
+    private func dot(_ day: ReadingDay?, isToday: Bool) -> some View {
+        let read = !(day?.isEmpty ?? true)
+        Group {
+            if day == nil {
+                Circle().strokeBorder(AppColor.progressTrack, lineWidth: Self.line)
+            } else {
+                Circle().fill(read ? AppColor.progressOnPage : AppColor.progressTrack)
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .padding(Self.line + Self.ringGap)
+        .overlay {
+            if isToday { Circle().strokeBorder(AppColor.progressOnPage, lineWidth: Self.line) }
+        }
+    }
+
+    static let size: CGFloat = platformValue(tv: 18, touch: 10)
+    static let line: CGFloat = platformValue(tv: 2.5, touch: 1.5)
+    static let ringGap: CGFloat = platformValue(tv: 3, touch: 2)
 }
 
 enum StatsMetrics {

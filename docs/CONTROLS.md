@@ -164,8 +164,9 @@ the options are open. With Reduce Motion it steps every half second.
 | Swipe or click left / right | Turn the page |
 | Click up | Bookmark the page, or remove its bookmark; a notice says "Bookmarked · Press Up again to remove". A swipe or a controller's d-pad never bookmarks |
 | Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
+| Click Select (page with text) | Mark the page's first sentence for a highlight. Left / right: the sentence before or after. Down: take in the next sentence too; Up: let the last one go. Select: highlight it in the colour used last and open its panel (colours, Add a Note, Remove Highlight); words already in a highlight open that one's panel. Menu: drop the mark or close the panel |
 | Hold Select (page with a picture) | Zoom the page's first picture: fitted to the screen (a small one at its own size). Click: 1.5x, 2x, back. Left / right: the page's other pictures. Swipe: pan when it's bigger than the screen. Menu: back to the book |
-| Menu (Back) | Close the zoomed picture or the options, then close the book |
+| Menu (Back) | Close the zoomed picture, a highlight's panel or mark, or the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
 book (its Contents entries) and Y bookmarks the page. The options'
@@ -539,6 +540,14 @@ it stay where they are.
 | Click a choice | Use it and close the panel; focus goes back to the same setting |
 | Menu (Back) | Close the panel without changing anything (in the reader, a second Menu closes the options) |
 
+In the reader options' Picture group (Preset, Color, Page Tone, Scan
+Clean-Up, Noise Reduction, Sharpen, Upscaling) the highlighted choice
+shows on the page straight away, without being kept: Up and Down compare
+them, a click keeps the highlighted one, and Menu puts back the value the
+list opened with (`ReaderSession.shownPicture`). On iPhone and iPad, Hold
+to Compare in the same group shows the page without picture changes while
+it's held (a hold on the page itself is Look Up's).
+
 ## Button PIN entry
 
 Only when the parental PIN was set as **Remote Buttons**
@@ -583,11 +592,11 @@ One rule for actions that change or remove saved things:
 | The action | iPhone and iPad | Apple TV |
 | --- | --- | --- |
 | Can be put back exactly: Mark Series as Read / Unread (series page and every series long-press menu), Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
-| Takes one thing out of a list: Remove from Continue Reading, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
+| Takes one thing out of a list: Remove from Continue Reading, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the app's own swipe (`rowSwipe`, a short swipe shows the button), and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
-| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker, Delete Preset (Picture Presets) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets

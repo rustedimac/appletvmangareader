@@ -50,6 +50,10 @@ final class AppModel {
     /// back from that screen even if a saved server or a restore means
     /// Home has something now.
     var isBusyInWelcome = false
+    /// A save didn't stick (`StateStore.onSaveFailure`): RootView says so,
+    /// once per launch.
+    var showsSaveFailure = false
+    @ObservationIgnored private var warnedSaveFailure = false
     /// Builds server clients, limited to a set of library/category ids (nil
     /// for all). UI tests swap in `SampleLibraryServer` (see
     /// `AppModel+Demo.swift`).
@@ -126,6 +130,13 @@ final class AppModel {
         adoptLegacyPINs()
         // A profile that asks for the PIN never opens straight away.
         if needsPINToOpen(activeProfile.id) { isPickingProfile = true }
+        stateStore.onSaveFailure = { [weak self] in
+            Task { @MainActor in
+                guard let self, !self.warnedSaveFailure else { return }
+                self.warnedSaveFailure = true
+                self.showsSaveFailure = true
+            }
+        }
     }
 
     static func live() -> AppModel {
@@ -969,12 +980,15 @@ final class AppModel {
         return detail
     }
 
-    /// Keeps the genres and tags of a series someone has read, for the
-    /// Stats tally (`AppState.noteFacets`). Saves only when they changed.
+    /// Keeps the genres, tags and language of a series someone has read,
+    /// for Stats (`AppState.noteFacets`, `noteLanguage`). Saves only when
+    /// they changed.
     func noteFacets(of detail: SeriesDetail, for ref: SeriesRef) {
         guard guestSession == nil else { return }
         var next = state
-        guard next.noteFacets(detail.genres, for: ref) else { return }
+        let facets = next.noteFacets(detail.genres, for: ref)
+        let language = next.noteLanguage(detail.language, for: ref)
+        guard facets || language else { return }
         update { $0 = next }
     }
 

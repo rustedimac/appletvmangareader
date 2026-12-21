@@ -406,7 +406,7 @@ title 1.
 | Font | Used for | Call |
 | --- | --- | --- |
 | Pretendard (Regular, Medium, SemiBold, Bold) | All UI text, Latin and Korean | `AppFont.ui(.body)`, `AppFont.ui(.callout, weight: .semibold)`; UIKit labels and text measuring: `AppFont.uiFont(.headline)` |
-| Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms | the same calls |
+| Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms; and Japanese text in every language, in Look Up and the Word List (`AppFont.ui(_:family: .zenKakuGothicNew)`): Pretendard has kana but no kanji, so a word would draw in two fonts | the same calls |
 | DM Serif Display (Regular) | Page and section titles, Latin only | `TextStyle.pageTitle`, `AppFont.title(.largeTitle, for: text)` |
 | SF (system) | Numbers that change in place, the tab bar's labels, the A-Z index | `AppFont.numbers(.footnote)`, `TextStyle.indexLetter(weight:)` |
 
@@ -534,7 +534,7 @@ Tokens (`Radius`, `Shared/Design/DesignTokens.swift`):
 
 | Token | iPhone/iPad | Apple TV | Use for |
 | --- | --- | --- | --- |
-| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; progress bars and slider tracks |
+| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; slider tracks. Progress bars are square: `TitleProgressBar`, 4 pt (6 on Apple TV), orange on a grey track |
 | `Radius.sheet` | 38 | — | Our own bottom sheets, matching the system sheet |
 | `Radius.group` | 22 | 20 (`card`) | Cards, card groups, floating panels |
 | `Radius.inner` | 14 | — | Tiles, keys and shapes inside a card |

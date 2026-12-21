@@ -91,10 +91,12 @@ the drawer on Contents with the current chapter focused, like page
 thumbnails in the page reader; controller L1 / R1 go to the previous / next
 chapter of the book. Since picture zoom (2026-12-12): holding Select on a
 page with a picture zooms it (clicks step the zoom, left/right pick other
-pictures, Back returns); on other pages Select still does nothing. Since
+pictures, Back returns); on other pages a hold does nothing. Since
 book bookmarks (2026-12-15): a click of Up (never a swipe) or a controller's
-Y bookmarks the page, as in the page reader. The live map is in
-docs/CONTROLS.md.
+Y bookmarks the page, as in the page reader. Since Apple TV highlights
+(2026-12-21): a click of Select on a page with text marks a sentence, the
+arrows move and stretch the mark, Select highlights it, Back drops it. The
+live map is in docs/CONTROLS.md.
 
 ### 1.5 Inside the reader options and page scrubber
 

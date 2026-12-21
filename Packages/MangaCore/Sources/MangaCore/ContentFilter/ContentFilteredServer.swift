@@ -149,7 +149,7 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
             result = try await fetch(current)
             items = visible(result.items, gate: gate)
         }
-        return Paged(items: items, hasMore: result.hasMore && !items.isEmpty)
+        return Paged(items: items, hasMore: result.hasMore && !items.isEmpty, leftOut: result.leftOut)
     }
 
     // MARK: Collections, reading lists, smart filters

@@ -4,6 +4,9 @@ import Foundation
 /// Date are one row each; the server feeds get one row per server.
 public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case continueReading
+    /// Today against the daily goal (or today's minutes) and the streak, on
+    /// one line under Continue Reading (`AppState.homeGlance`).
+    case atAGlance
     case favorites
     /// Series and books started but not read for `PickUpAgain.days`
     /// (`AppState.pickUpAgain`).
@@ -17,6 +20,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     public var title: String {
         switch self {
         case .continueReading: return HomeFeed.continueReading.title
+        case .atAGlance: return "At a Glance"
         case .favorites: return "Favorites"
         case .pickUpAgain: return "Pick Up Again"
         case .recentlyUpdated: return HomeFeed.recentlyUpdated.title
@@ -31,7 +35,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .continueReading: return .continueReading
         case .recentlyUpdated: return .recentlyUpdated
         case .newlyAdded: return .newlyAdded
-        case .favorites, .pickUpAgain, .caughtUp: return nil
+        case .atAGlance, .favorites, .pickUpAgain, .caughtUp: return nil
         }
     }
 }
@@ -128,7 +132,7 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     /// Grid (default) or list for a row opened with See All.
     public var seeAllLayout: HomeGridLayout
 
-    public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .pickUpAgain, .recentlyUpdated, .newlyAdded, .caughtUp]
+    public static let defaultOrder: [HomeRowKind] = [.continueReading, .atAGlance, .favorites, .pickUpAgain, .recentlyUpdated, .newlyAdded, .caughtUp]
     public static let `default` = HomeLayout()
 
     public init(order: [HomeRowKind] = HomeLayout.defaultOrder, hidden: Set<HomeRowKind> = [],

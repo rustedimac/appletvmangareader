@@ -67,8 +67,11 @@ extension AppModel {
             }
             // The five series' genres and tags, as their series pages
             // would have left them, for the Genres and Tags tally.
+            // And their languages, for the Languages split: Japanese,
+            // Korean and English.
             for n in 1...5 {
                 s.noteFacets(SampleLibraryServer.genres(for: n) + SampleLibraryServer.tags(for: n), for: summary(n).ref)
+                s.noteLanguage(["ja", "ko", "en"][n % 3], for: summary(n).ref)
             }
         }
     }

@@ -34,6 +34,9 @@ struct ReaderMenu: View {
     /// The groups that are open under the everyday rows (`ReaderMenuGroup`
     /// raw values). They stay as they were left, on this device.
     @State private var openGroups = ReaderMenuGroups.initial
+    @Environment(\.featureAccess) private var featureAccess
+    /// Save as Preset… asks for a name.
+    @State private var savesPreset = false
     #if os(iOS)
     /// The open chapter's ink (docs/ANNOTATIONS.md). Nil in the book reader;
     /// its session is nil in the tutorial and the vertical reader.
@@ -584,6 +587,7 @@ struct ReaderMenu: View {
         #if os(tvOS)
         let value = spec.choices.first { $0.id == spec.selected }?.title ?? ""
         PanelValueRow(title: spec.title, value: value) {
+            session.previewedPicture = nil
             session.menuPicker = picker
             setFocus("\(spec.key).\(spec.selected)")
         }
@@ -606,6 +610,14 @@ struct ReaderMenu: View {
             closePicker()
         }
         .onAppear { setFocus("\(spec.key).\(spec.selected)") }
+        // Live preview (John 2026-12-20): the highlighted choice shows on
+        // the page; Select keeps it, Menu goes back to the value the list
+        // opened with (the preview is dropped with the list, see
+        // `ReaderSession.shownPicture`).
+        .onChange(of: focus) { _, key in
+            guard let preview = spec.preview, let key, key.hasPrefix(spec.key + ".") else { return }
+            session.previewedPicture = preview(String(key.dropFirst(spec.key.count + 1)))
+        }
     }
 
     /// Back to the rows, with focus on the row that was open.
@@ -623,6 +635,15 @@ struct ReaderMenu: View {
         let selected: String
         var footnote: String? = nil
         let pick: (String) -> Void
+        /// Picture rows: the picture settings a choice would give, shown on
+        /// the page while it's highlighted on Apple TV.
+        var preview: ((String) -> PictureSettings?)? = nil
+
+        func previewing(_ preview: @escaping (String) -> PictureSettings?) -> PickerSpec {
+            var spec = self
+            spec.preview = preview
+            return spec
+        }
     }
 
     private func pickerSpec(_ picker: ReaderMenuPicker) -> PickerSpec {
@@ -696,31 +717,59 @@ struct ReaderMenu: View {
             switch item {
             case .color:
                 return spec(key, item.title, PictureColorMode.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: picture.color) { set(\.picture.color, $0) }
+                            selected: picture.color) { set(\.picture.color, $0) }.previewing(previewer(\.color))
             case .tint:
                 return spec(key, item.title, PageTint.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.tint,
-                            footnote: PictureFootnotes.tint) { set(\.picture.tint, $0) }
+                            footnote: PictureFootnotes.tint) { set(\.picture.tint, $0) }.previewing(previewer(\.tint))
             case .tone:
                 return spec(key, item.title, PictureTone.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.tone,
-                            footnote: PictureFootnotes.tone) { set(\.picture.tone, $0) }
+                            footnote: PictureFootnotes.tone) { set(\.picture.tone, $0) }.previewing(previewer(\.tone))
             case .denoise:
                 return spec(key, item.title, PictureDenoise.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.denoise,
-                            footnote: PictureFootnotes.denoise) { set(\.picture.denoise, $0) }
+                            footnote: PictureFootnotes.denoise) { set(\.picture.denoise, $0) }.previewing(previewer(\.denoise))
             case .sharpen:
                 return spec(key, item.title, PictureSharpen.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: picture.sharpen) { set(\.picture.sharpen, $0) }
+                            selected: picture.sharpen) { set(\.picture.sharpen, $0) }.previewing(previewer(\.sharpen))
             case .upscaling:
                 return spec(key, item.title, PictureUpscaling.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.upscaling,
                             footnote: "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.") {
                     set(\.picture.upscaling, $0)
-                }
+                }.previewing(previewer(\.upscaling))
             case .brightness, .contrast:
                 return PickerSpec(key: key, title: item.title, choices: [], selected: "", pick: { _ in })
             }
+        case .picturePreset:
+            // Picking copies the preset (no link, John 2026-12-20). A picture
+            // that matches none shows as Custom, which keeps it as it is.
+            let presets = model.picturePresets
+            let match = PicturePreset.matching(picture, in: presets)
+            var choices = presets.map { PanelChoice(id: $0.id, title: $0.name) }
+            if match == nil { choices.insert(PanelChoice(id: Self.customPreset, title: "Custom"), at: 0) }
+            return PickerSpec(key: "picture.preset", title: "Preset", choices: choices,
+                              selected: match?.id ?? Self.customPreset,
+                              footnote: "Picking a preset copies its picture settings to this series.",
+                              pick: { id in
+                                  if let preset = presets.first(where: { $0.id == id }) { set(\.picture, preset.applied(to: picture)) }
+                              },
+                              preview: { id in presets.first { $0.id == id }?.applied(to: picture) ?? picture })
+        }
+    }
+
+    private static let customPreset = "custom"
+
+    /// A picture row's preview: the saved picture with the highlighted choice.
+    private func previewer<V: RawRepresentable>(_ path: WritableKeyPath<PictureSettings, V>) -> (String) -> PictureSettings?
+    where V.RawValue == String {
+        let picture = self.picture
+        return { id in
+            guard let value = V(rawValue: id) else { return nil }
+            var preview = picture
+            preview[keyPath: path] = value
+            return preview
         }
     }
 
@@ -1059,12 +1108,22 @@ struct ReaderMenu: View {
             groupHeader(.picture, changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
             if openGroups.contains(ReaderMenuGroup.picture.rawValue) {
                 SettingsGroupRows {
+                    if featureAccess.isUnlocked(.picturePresets) {
+                        pickerRow(.picturePreset)
+                    }
                     // Brightness isn't here: Apple TV has it with the everyday
                     // rows, and on iPhone and iPad a slide up or down on the
                     // page sets the screen's brightness (ReaderBrightness.swift).
                     ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: false)) { item in
                         pictureRow(item)
                     }
+                    if featureAccess.isUnlocked(.picturePresets), !session.isTutorial {
+                        pictureActionButton("Save as Preset…", key: "picture.savePreset") { savesPreset = true }
+                    }
+                    #if os(iOS)
+                    CompareButton(session: session)
+                        .disabled(picture.onThisDevice.isDefault)
+                    #endif
                     Button {
                         // iPhone and iPad have no Brightness row; the value saved
                         // for Apple TV stays as it is.
@@ -1086,6 +1145,19 @@ struct ReaderMenu: View {
                 }
             }
         }
+        .picturePresetNamePrompt(isPresented: $savesPreset, picture: picture)
+    }
+
+    /// A text button in the Picture group, styled like Reset Picture.
+    private func pictureActionButton(_ title: String, key: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
+        }
+        .font(AppFont.ui(.callout))
+        .focused($focus, equals: key)
+        .accessibilityIdentifier("reader.menu.\(key)")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tvFocusSection()
     }
 
     @ViewBuilder

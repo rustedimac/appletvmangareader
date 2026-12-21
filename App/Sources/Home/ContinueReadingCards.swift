@@ -414,7 +414,8 @@ private struct CardLoad: Hashable {
 /// "▶ Resume" in a filled capsule. iPhone and iPad: the Resume button's
 /// label, in the app's tint. Apple TV: a label on the card, which is the
 /// button, in the filled-button colours (the mockup's Home card).
-private struct ActionCapsule: View {
+/// The Read / Resume play capsule (the Continue card's; a list's Read).
+struct ActionCapsule: View {
     let title: String
 
     var body: some View {

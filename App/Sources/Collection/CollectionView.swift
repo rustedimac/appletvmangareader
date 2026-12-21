@@ -310,6 +310,9 @@ struct CollectionView: View {
         restored = true
         path = NavigationPath()
         open(request.section)
+        if let recap = request.recap, request.section == .stats, !model.statsPreferences.hidesSection {
+            path.append(recap)
+        }
     }
 
     /// Shows a section; on iPhone and iPad Stats is a page over the one open.

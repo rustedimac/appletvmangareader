@@ -196,19 +196,75 @@ final class BookSectionLayout: BookPages {
         return textIndex.offset(atCharacter: found.location)..<textIndex.offset(atCharacter: NSMaxRange(found))
     }
 
-    /// Marks highlights under their text (read-only: Apple TV, and books
-    /// without a web page), in the same see-through colours as the web page.
+    /// Marks highlights under their text (Apple TV, and books without a
+    /// web page), in the same see-through colours as the web page.
     func paint(_ highlights: [BookHighlight], dark: Bool) {
         // The highlight painter owns `.backgroundColor` on this storage.
         storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
         for h in highlights where h.isPlaced {
             let start = textIndex.character(atOffset: h.start), end = textIndex.character(atOffset: h.end - 1) + 1
             guard end > start else { continue }
-            let (r, g, b) = h.color.rgb
-            let color = UIColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, // color-ok: highlight colours
-                                alpha: dark ? 0.38 : 0.42)
-            storage.addAttribute(.backgroundColor, value: color, range: NSRange(location: start, length: end - start))
+            storage.addAttribute(.backgroundColor, value: h.color.uiColor(alpha: dark ? 0.38 : 0.42),
+                                 range: NSRange(location: start, length: end - start))
         }
+    }
+
+    /// The sentences on a screen page as places (`textRange` counts), cut
+    /// at the page's edges, with blank runs and pictures left out: what
+    /// Apple TV steps through to pick a highlight.
+    func sentences(onPage page: Int) -> [Range<Int>] {
+        let indices = containerIndices(forPage: page)
+        guard let first = indices.first, let last = indices.last else { return [] }
+        let start = layoutManager.glyphRange(for: containers[first]).location
+        let end = NSMaxRange(layoutManager.glyphRange(for: containers[last]))
+        let chars = layoutManager.characterRange(forGlyphRange: NSRange(location: start, length: end - start),
+                                                 actualGlyphRange: nil)
+        let text = storage.string as NSString
+        let blank = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FFFC}"))
+        func isBlank(_ i: Int) -> Bool { UnicodeScalar(text.character(at: i)).map(blank.contains) ?? false }
+        var found: [Range<Int>] = []
+        text.enumerateSubstrings(in: chars, options: [.bySentences, .substringNotRequired]) { _, range, _, _ in
+            var a = range.location, b = NSMaxRange(range)
+            while a < b, isBlank(a) { a += 1 }
+            while b > a, isBlank(b - 1) { b -= 1 }
+            let from = self.textIndex.offset(atCharacter: a), to = self.textIndex.offset(atCharacter: b)
+            if to > from { found.append(from..<to) }
+        }
+        return found
+    }
+
+    /// The characters of a run of places (`textRange` counts).
+    private func characters(of range: Range<Int>) -> NSRange {
+        let start = textIndex.character(atOffset: range.lowerBound)
+        let end = textIndex.character(atOffset: range.upperBound - 1) + 1
+        return NSRange(location: start, length: max(0, end - start))
+    }
+
+    /// The words of a run of places, as they read.
+    func text(of range: Range<Int>) -> String {
+        (storage.string as NSString).substring(with: characters(of: range))
+            .replacingOccurrences(of: "\u{FFFC}", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Where a run of places is drawn on a screen page: one rectangle a
+    /// line, in the page's points.
+    func rects(of range: Range<Int>, onPage page: Int) -> [CGRect] {
+        let chars = characters(of: range)
+        guard chars.length > 0 else { return [] }
+        let glyphs = layoutManager.glyphRange(forCharacterRange: chars, actualCharacterRange: nil)
+        let origins = geometry.origins
+        var rects: [CGRect] = []
+        for (k, index) in containerIndices(forPage: page).enumerated() where k < origins.count {
+            let part = NSIntersectionRange(glyphs, layoutManager.glyphRange(for: containers[index]))
+            guard part.length > 0 else { continue }
+            layoutManager.enumerateEnclosingRects(forGlyphRange: part,
+                                                  withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+                                                  in: containers[index]) { rect, _ in
+                rects.append(rect.offsetBy(dx: origins[k].x, dy: origins[k].y))
+            }
+        }
+        return rects
     }
 
     /// The file a picture attachment came from.
@@ -253,6 +309,14 @@ final class BookSectionLayout: BookPages {
 
 extension BookTheme {
     var backgroundColor: UIColor { UIColor(rgb: backgroundRGB) }
+}
+
+extension BookHighlightColor {
+    func uiColor(alpha: CGFloat) -> UIColor {
+        let (r, g, b) = rgb
+        return UIColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, // color-ok: highlight colours
+                       alpha: alpha)
+    }
 }
 
 extension BookSettings {

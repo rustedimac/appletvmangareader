@@ -95,8 +95,9 @@ public enum OnDeckRule {
 public enum OnDeckLabel {
     public static func make(chapter: Chapter, chapterCount: Int, page: Int, pageCount: Int,
                             percent: Int? = nil, sectionTitle: String? = nil) -> String {
-        let volume = volumeNumber(in: chapter.title)
-        if let number = chapter.chapterNumber ?? chapterNumber(in: chapter.title) {
+        let name = FolderChapterName(chapter.title, trailingNumber: false)
+        let volume = name.volume.map(format)
+        if let number = chapter.chapterNumber ?? name.releaseNumber {
             let n = format(number)
             if let volume { return "Vol. \(volume) · Ch. \(n)" }
             return "Chapter \(n)"
@@ -120,23 +121,6 @@ public enum OnDeckLabel {
     /// 12 → "12", 10.5 → "10.5".
     static func format(_ number: Double) -> String {
         number.rounded() == number ? String(Int(number)) : String(number)
-    }
-
-    /// "Vol. 3", "Vol.3", "Volume 3", "v3 " at the start or after a space.
-    static func volumeNumber(in title: String) -> String? {
-        firstMatch(in: title, pattern: #"(?i)(?:^|\s)(?:vol(?:ume)?\.?\s*|v)(\d+(?:\.\d+)?)\b"#)
-    }
-
-    /// "Chapter 12", "Ch. 12", "Ch.12", "Episode 4", "#12".
-    static func chapterNumber(in title: String) -> Double? {
-        firstMatch(in: title, pattern: #"(?i)(?:chapter|ch\.?|episode|ep\.?|#)\s*(\d+(?:\.\d+)?)"#).flatMap(Double.init)
-    }
-
-    private static func firstMatch(in text: String, pattern: String) -> String? {
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              match.numberOfRanges > 1, let range = Range(match.range(at: 1), in: text) else { return nil }
-        return String(text[range])
     }
 }
 
