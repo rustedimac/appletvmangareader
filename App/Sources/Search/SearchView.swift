@@ -236,14 +236,16 @@ struct SearchView: View {
     private var resultsContent: some View {
         if resultsQuery != submitted {
             ProgressView().frame(maxWidth: .infinity).padding(80)
-        } else if results.isEmpty {
+        } else if results.allSatisfy({ $0.series.isEmpty && $0.errorMessage == nil }) {
             BrowseMessage(title: "No results", message: "Nothing matched “\(submitted ?? "")” on your servers.",
                           systemImage: "magnifyingglass")
+            ForEach(results) { notes($0) }
         } else {
             if model.searchPreferences.mergesServers {
                 let merged = CrossServerSearch.merged(results, query: submitted ?? "")
                 SeriesGrid(series: merged, showsServer: true)
                     .accessibilityIdentifier("search.merged")
+                ForEach(results) { notes($0) }
                 errors
             } else {
                 ForEach(results) { group in
@@ -252,23 +254,29 @@ struct SearchView: View {
                     } else {
                         SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
                                     identifier: "search.\(group.server.name)")
-                        if group.skippedFilters > 0 {
-                            Text(group.skippedFilters == 1
-                                 ? "\(group.server.name) can't use one of the filters, so it was skipped."
-                                 : "\(group.server.name) can't use \(group.skippedFilters) of the filters, so they were skipped.")
-                                .font(TextStyle.detail)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("search.skipped.\(group.server.name)")
-                        }
-                        if group.narrowedPartly {
-                            Text("Only the first \(OperatorSearch.countLimit) series on \(group.server.name) were counted. Add a word or a genre to narrow the search.")
-                                .font(TextStyle.detail)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("search.uncounted.\(group.server.name)")
-                        }
+                        notes(group)
                     }
                 }
             }
+        }
+    }
+
+    /// What a server's results leave out.
+    @ViewBuilder
+    private func notes(_ group: ServerSearchResults) -> some View {
+        if group.skippedFilters > 0 {
+            Text(group.skippedFilters == 1
+                 ? "\(group.server.name) can't use one of the filters, so it was skipped."
+                 : "\(group.server.name) can't use \(group.skippedFilters) of the filters, so they were skipped.")
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("search.skipped.\(group.server.name)")
+        }
+        if group.narrowedPartly {
+            Text("Only the first \(OperatorSearch.countLimit) series on \(group.server.name) were counted. Add a word or a genre to narrow the search.")
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("search.uncounted.\(group.server.name)")
         }
     }
 

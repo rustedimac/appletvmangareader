@@ -21,22 +21,26 @@ public enum OperatorSearch {
         /// states or lists.
         public var series: [SeriesSummary]
         public var state: @Sendable (SearchQuery.State, SeriesSummary) -> Bool?
-        /// Whether a series is in the profile's list of that name (`list:`).
-        /// (an empty name: in any list).
+        /// Whether a series is in the profile's list of that name (`list:`;
+        /// an empty name: in any list).
         public var inList: @Sendable (String, SeriesSummary) -> Bool?
         public var lastRead: [SeriesRef: Date]
         /// Counts the app already has.
         public var counts: [SeriesRef: SeriesCount]
+        /// Keeps the counts a search fetched, so the next one needn't.
+        public var saveCounts: @MainActor @Sendable ([SeriesRef: SeriesCount]) -> Void
 
         public init(series: [SeriesSummary] = [],
                     state: @escaping @Sendable (SearchQuery.State, SeriesSummary) -> Bool? = { _, _ in nil },
                     inList: @escaping @Sendable (String, SeriesSummary) -> Bool? = { _, _ in nil },
-                    lastRead: [SeriesRef: Date] = [:], counts: [SeriesRef: SeriesCount] = [:]) {
+                    lastRead: [SeriesRef: Date] = [:], counts: [SeriesRef: SeriesCount] = [:],
+                    saveCounts: @escaping @MainActor @Sendable ([SeriesRef: SeriesCount]) -> Void = { _ in }) {
             self.series = series
             self.state = state
             self.inList = inList
             self.lastRead = lastRead
             self.counts = counts
+            self.saveCounts = saveCounts
         }
     }
 
@@ -53,7 +57,7 @@ public enum OperatorSearch {
             }
             var out = [ServerSearchResults?](repeating: nil, count: servers.count)
             for await (index, result) in group { out[index] = result }
-            return out.compactMap { $0 }.filter { !$0.series.isEmpty || $0.errorMessage != nil }
+            return out.compactMap { $0 }.filter { !$0.series.isEmpty || $0.errorMessage != nil || $0.narrowedPartly }
         }
     }
 
@@ -102,7 +106,9 @@ public enum OperatorSearch {
             candidates = candidates.filter { query.mayMatch($0, context: context) }
             let unknown = candidates.filter { s in numbers.contains { $0.value(s, local.counts[s.ref]) == nil } }
             uncounted = unknown.count > countLimit
-            let counts = local.counts.merging(await fetchCounts(unknown.prefix(countLimit).map(\.ref), on: server)) { $1 }
+            let fetched = await fetchCounts(unknown.prefix(countLimit).map(\.ref), on: server)
+            await local.saveCounts(fetched)
+            let counts = local.counts.merging(fetched) { $1 }
             context.count = { counts[$0.ref] }
         }
         let matched = candidates.filter { query.matches($0, context: context) }

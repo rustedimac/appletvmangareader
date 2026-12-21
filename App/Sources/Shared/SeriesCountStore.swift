@@ -30,6 +30,10 @@ final class SeriesCountStore {
         if let authors = count.authors, counts[ref]?.authors != authors { counts[ref]?.authors = authors }
     }
 
+    /// Counts Search fetched from the servers: the same request as the
+    /// posters', so they replace what was known.
+    func save(_ fetched: [SeriesRef: SeriesCount]) { counts.merge(fetched) { $1 } }
+
     /// Queues a request for `ref` unless it's known, queued or failed.
     func request(_ ref: SeriesRef, client: MangaServer) {
         guard counts[ref] == nil, !failed.contains(ref), inFlight.insert(ref).inserted else { return }

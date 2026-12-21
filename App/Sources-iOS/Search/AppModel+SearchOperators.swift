@@ -46,7 +46,7 @@ extension AppModel {
         }, inList: { name, series in
             let n = SearchMatch.fold(name)
             return lists.contains { (n.isEmpty || $0.name.contains(n)) && $0.series.contains { $0.ref == series.ref } }
-        }, lastRead: lastRead, counts: seriesCounts.counts)
+        }, lastRead: lastRead, counts: seriesCounts.counts, saveCounts: { [seriesCounts] in seriesCounts.save($0) })
     }
 
     /// The servers' collection names, for `collection:` suggestions.
