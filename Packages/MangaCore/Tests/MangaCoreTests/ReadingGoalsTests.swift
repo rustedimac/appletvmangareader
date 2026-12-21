@@ -48,20 +48,37 @@ final class ReadingGoalsTests: XCTestCase {
     }
 
     /// Home's At a Glance row (HOM-16): the goal while unlocked, else
-    /// today's minutes, then the streak; nothing to show means no row.
+    /// today's minutes, the streak from two days; nothing to show means no row.
     func testHomeGlanceShowsTheGoalOrMinutesAndTheStreak() {
-        let (state, profile) = state(ReadingGoals(dailyMinutes: 30))
+        var (state, profile) = state(ReadingGoals(dailyMinutes: 30))
         let today = date(7, 2, hour: 23)
         XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: true, now: today, calendar: calendar).parts,
-                       ["25 of 30 min today", "1-day streak"])
+                       ["25 of 30 min today"], "a one-day streak isn't shown")
         XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: today, calendar: calendar).parts,
-                       ["25 min today", "1-day streak"])
-        // The next day: no minutes yet, the streak holds until a whole day passes.
-        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 3), calendar: calendar).parts,
-                       ["1-day streak"])
+                       ["25 min today"])
         XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 9), calendar: calendar).parts, [])
         XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: true, now: date(7, 9), calendar: calendar).parts,
                        ["0 of 30 min today"], "a set goal shows even before reading")
+        state.profileData[profile.uuidString]?.activity?.add(ReadingDay(seconds: 60, pages: 1, chapters: 0),
+                                                              at: date(7, 1), calendar: calendar)
+        XCTAssertEqual(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 3), calendar: calendar).parts,
+                       ["2-day streak"], "the streak holds until a whole day passes")
+    }
+
+    /// The nudge (HOM-16): the ladder closest to its next step, once within
+    /// 10%, and only while Achievements is unlocked.
+    func testHomeGlanceNudgesTheClosestStep() {
+        var state = AppState.initial()
+        let profile = state.activeProfile!.id
+        var log = ReadingActivity(deviceID: "tv")
+        log.add(ReadingDay(seconds: 600, pages: 920, chapters: 95), at: date(7, 2), calendar: calendar)
+        state.profileData[profile.uuidString, default: ProfileData()].activity = log
+        let glance = state.homeGlance(profile: profile, includesGoal: false, includesNudge: true,
+                                      now: date(7, 2, hour: 23), calendar: calendar)
+        XCTAssertEqual(glance.parts, ["10 min today", "5 chapters to 100"], "chapters are closer than pages")
+        XCTAssertNil(state.homeGlance(profile: profile, includesGoal: false, now: date(7, 2, hour: 23),
+                                      calendar: calendar).nudge)
+        XCTAssertEqual(HomeGlance.Nudge(achievement: .timeRead, left: 3601, step: 36000).text, "2 hr to 10 hours")
     }
 
     func testTheYearlyGoalComparesThisYearWithAnEvenPace() {
