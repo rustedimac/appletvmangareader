@@ -89,7 +89,6 @@ struct TapZonesPage: View {
         .modifier(PageBackground(inReader: inReader))
         .navigationTitle(ReaderMenuItem.tapZones.title)
         .navigationBarTitleDisplayMode(.inline)
-        .accessibilityIdentifier("tapZones.page")
     }
 
     // MARK: Diagram
