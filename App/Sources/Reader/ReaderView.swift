@@ -333,7 +333,7 @@ struct ReaderView: View {
                 // the remote belongs to them.
                 ReaderRemoteCatcher(onPlayPause: { if remoteIsOurs { session.playPausePressed() } },
                                     onPlayPauseHold: { if remoteIsOurs { session.playPauseHeld() } },
-                                    onTap: { if remoteIsOurs { session.toggleHUD() } },
+                                    onTap: { if remoteIsOurs { session.selectPressed() } },
                                     // Menu with the options or scrubber open
                                     // closes them, never the reader, even
                                     // when focus has dropped out of them.
@@ -1026,6 +1026,9 @@ extension EnvironmentValues {
 struct ReaderUpNext {
     let next: @MainActor () -> SeriesSummary?
     let open: @MainActor (SeriesSummary) -> Void
+    /// After how many chapters the list moves on (`ListMoveOn`): 0 only
+    /// after the series' last chapter.
+    var moveOnAfter: Int = ListMoveOn.afterLastChapter
 }
 
 #if os(iOS)

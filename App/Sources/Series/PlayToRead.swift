@@ -113,8 +113,8 @@ private struct PlaySeriesHost: ViewModifier {
 struct PlayRequest: Identifiable {
     let id = UUID()
     let series: SeriesSummary
-    /// A list's Start Reading: after each series' last chapter, reading
-    /// moves on to the list's next series.
+    /// A list's Start Reading: after each series' last chapter (or the
+    /// list's number of chapters), reading moves on to the list's next series.
     var queue: ListPlayQueue? = nil
 }
 
@@ -166,7 +166,7 @@ struct PlayReaderView: View {
     }
 
     /// In a list's Start Reading: the list's next series once this one's
-    /// last chapter is open, which opens at its Continue chapter (the first
+    /// last chapter (or the list's Move to Next Series count) is open, which opens at its Continue chapter (the first
     /// unread one) in place of this reader.
     private var upNext: ReaderUpNext? {
         guard let queue else { return nil }
@@ -176,7 +176,8 @@ struct PlayReaderView: View {
                                 detail = nil
                                 errorMessage = nil
                                 playing = next
-                            })
+                            },
+                            moveOnAfter: model.listMoveOnAfter(queue.list))
     }
 
     @ViewBuilder

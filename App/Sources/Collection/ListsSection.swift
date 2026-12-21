@@ -378,6 +378,7 @@ struct ListPage: View {
                 .accessibilityIdentifier("list.more.rules")
             }
             startReadingPicker
+            moveOnPicker
             #if os(iOS)
             // Apple TV moves series from their hold menu.
             if !list.items.isEmpty {
@@ -468,6 +469,26 @@ struct ListPage: View {
         }
         .pickerStyle(.menu)
         .accessibilityIdentifier("list.more.startReading")
+    }
+
+    /// More > Move to Next Series: after the series' last chapter, or after
+    /// a number of chapters (the reader's Keep Reading stays), or Settings >
+    /// Lists (Use Default, which says what the default is).
+    private var moveOnPicker: some View {
+        Picker(selection: Binding(get: { model.listOwnMoveOnAfter(id) },
+                                  set: { after in
+                                      let model = self.model, id = self.id
+                                      Task { @MainActor in model.setListMoveOnAfter(after, list: id) }
+                                  })) {
+            Text("Use Default (\(ListMoveOn.label(model.listDefaultMoveOnAfter)))").tag(Int?.none)
+            ForEach([ListMoveOn.afterLastChapter] + ListMoveOn.choices, id: \.self) {
+                Text(ListMoveOn.label($0)).tag(Int?.some($0))
+            }
+        } label: {
+            Label("Move to Next Series", panelImage: "forward.end")
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("list.more.moveOnAfter")
     }
 }
 

@@ -125,6 +125,22 @@ extension AppModel {
         update { $0.setReadingListSkipsFinished(skips, list: id, profile: profile) }
     }
 
+    /// When reading this list moves on to its next series (`ListMoveOn`):
+    /// its own choice, else Settings > Lists.
+    func listMoveOnAfter(_ id: UUID) -> Int {
+        state.readingListMoveOnAfter(id, profile: activeProfile.id)
+    }
+
+    /// The list's own Move On choice: nil follows Settings > Lists.
+    func listOwnMoveOnAfter(_ id: UUID) -> Int? {
+        readingList(id)?.moveOnAfter
+    }
+
+    func setListMoveOnAfter(_ chapters: Int?, list id: UUID) {
+        let profile = activeProfile.id
+        update { $0.setReadingListMoveOnAfter(chapters, list: id, profile: profile) }
+    }
+
     // MARK: Settings > Lists
 
     /// The sort of lists that don't pick their own.
@@ -141,6 +157,14 @@ extension AppModel {
     func setListDefaultSkipsFinished(_ skips: Bool) {
         let profile = activeProfile.id
         update { $0.setReadingListDefaultSkipsFinished(skips, profile: profile) }
+    }
+
+    /// When reading moves on to the next series in lists that don't say.
+    var listDefaultMoveOnAfter: Int { state.readingListDefaultMoveOnAfter(profile: activeProfile.id) }
+
+    func setListDefaultMoveOnAfter(_ chapters: Int) {
+        let profile = activeProfile.id
+        update { $0.setReadingListDefaultMoveOnAfter(chapters, profile: profile) }
     }
 
     // MARK: Moving series by hand
