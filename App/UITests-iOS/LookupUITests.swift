@@ -828,6 +828,8 @@ final class LookupUITests: XCTestCase {
         // An alert's field doesn't keep its identifier.
         let field = app.alerts.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(slow: 5), "No name field:\n\(app.debugDescription)")
+        // Typed before the field had focus, a loaded CI Mac dropped letters ("Sty").
+        field.tap()
         field.typeText("Study")
         app.buttons["Create"].tap()
         let chip = app.buttons["wordList.playlist.Study"]
