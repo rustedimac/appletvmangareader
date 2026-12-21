@@ -213,6 +213,51 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(row.value as? String, "0 series")
     }
 
+    /// Adding a series that isn't a favorite asks "Also Add to Favorites?":
+    /// Add to Favorites favorites it; Don't Ask Again stops the question.
+    func testAddingToAListOffersFavorites() {
+        app.terminate()
+        let appearance = ProcessInfo.processInfo.environment["UI_APPEARANCE"] ?? "light"
+        app.launchArguments += ["-uiTestingListFavoriteOffer", "-uiTestingAppearance", appearance]
+        app.launch()
+        openWeekendReads()
+        // Series 5 isn't a favorite: add it to Try Next.
+        addToList("poster.5", "Try Next")
+        let alert = app.alerts["Also Add to Favorites?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "No offer after adding:\n\(app.debugDescription)")
+        shot("list-favorite-offer-\(appearance)")
+        alert.buttons["Add to Favorites"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        app.buttons["poster.5"].press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["Unfavorite"].firstMatch.waitForExistence(timeout: 5), "Series 5 wasn't favorited")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1)).tap()
+
+        // Taking it out and back in doesn't ask: it's a favorite now. Then
+        // Don't Ask Again on a removed favorite stops the question.
+        app.buttons["poster.5"].press(forDuration: 1.0)
+        app.buttons["Unfavorite"].firstMatch.tap()
+        addToList("poster.5", "Try Next") // removes
+        XCTAssertFalse(alert.waitForExistence(timeout: 2), "Removing asked")
+        addToList("poster.5", "Try Next")
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "No offer for a series that isn't a favorite")
+        alert.buttons["Don't Ask Again"].tap()
+        addToList("poster.5", "Try Next")
+        addToList("poster.5", "Try Next")
+        XCTAssertFalse(alert.waitForExistence(timeout: 3), "Asked after Don't Ask Again")
+    }
+
+    /// Hold a poster, Add to List, then the list (a long-press submenu
+    /// drops its items' identifiers, so this goes by names).
+    private func addToList(_ poster: String, _ list: String) {
+        app.buttons[poster].press(forDuration: 1.0)
+        let menu = app.buttons.matching(NSPredicate(format: "identifier == 'listMenu' OR label == 'Add to List'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "No Add to List in the poster's menu")
+        menu.tap()
+        let entry = app.buttons[list].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "No \(list) in Add to List:\n\(app.debugDescription)")
+        entry.tap()
+    }
+
     func testRemoveFromListKeepsTheFavorite() {
         openWeekendReads()
         let poster = app.buttons["poster.1"]

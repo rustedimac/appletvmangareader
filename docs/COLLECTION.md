@@ -471,6 +471,13 @@ Library.
   Sort and Order of lists that don't pick their own, and Start Reading Skips
   Finished Series (on unless turned off). Both sync (`readingListSort`,
   `readingListSkipsFinished`).
+- **Also Add to Favorites?** Adding a series to a list never favorites it.
+  When the series (or any picked one) isn't a favorite, an alert asks "Also
+  Add to Favorites?" with Add to Favorites, Don't Ask Again and Not Now, on
+  iPhone, iPad and Apple TV (`listFavoriteOffer`, one presenter on
+  `RootView`; guests are never asked). Don't Ask Again turns off Settings >
+  Lists > Ask to Add to Favorites, which turns it back on (per profile,
+  synced as `readingListOffersFavorites`).
 - **Moving series by hand**: while the list is in List Order, holding a
   poster on its page offers Move (Move to Top, Move Up, Move Down, Move to
   Bottom, as the page shows the list, so Up is toward the top in either

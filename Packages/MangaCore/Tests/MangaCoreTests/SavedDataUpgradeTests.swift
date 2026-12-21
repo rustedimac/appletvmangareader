@@ -305,6 +305,9 @@ enum SavedFormats {
         // Adds `autoDownloadOffered` to download settings (the first-favorite
         // Auto-Download offer). Built on the four-koma-merged fixture.
         "appstate-v1-2026-12-21-auto-download-offer",
+        // Adds `offersFavorites` to lists (Don't Ask Again on "Also Add to
+        // Favorites?"). Built on the auto-download-offer fixture.
+        "appstate-v1-2026-12-21-list-favorite-offer",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -862,6 +865,13 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(state.readingListSkipsFinished(rainy.id, profile: me))
         let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
         XCTAssertFalse(state.readingListSkipsFinished(other.id, profile: me), "follows the profile's default")
+    }
+
+    /// Don't Ask Again on "Also Add to Favorites?" stays after a restart.
+    func testListFavoriteOfferChoiceSurvivesARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-favorite-offer"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertFalse(state.readingListOffersFavorites(profile: me))
     }
 
     /// Fails when the code saves a field the newest fixture doesn't have:

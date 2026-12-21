@@ -39,8 +39,9 @@ final class ListsSettingsUITests: XCTestCase {
     func testListsSettingsInLightAndDark() {
         for appearance in ["light", "dark"] {
             launch(appearance)
-            _ = show("settings.lists.skipsFinished")
-            XCTAssertTrue(element("settings.lists.order").exists, "Added to List has an order")
+            let offers = show("settings.lists.offersFavorites")
+            XCTAssertEqual(offers.value as? String, "1", "Ask to Add to Favorites is on by default")
+            XCTAssertTrue(element("settings.lists.skipsFinished").exists)
             shot("settings-lists-\(appearance)")
         }
     }

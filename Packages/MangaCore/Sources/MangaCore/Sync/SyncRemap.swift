@@ -197,6 +197,7 @@ public struct SyncRemap: Sendable, Equatable {
                     lists.series.merge(more.series) { a, _ in a }
                     if lists.defaultSort == nil { lists.defaultSort = more.defaultSort }
                     if lists.skipsFinished == nil { lists.skipsFinished = more.skipsFinished }
+                    if lists.offersFavorites == nil { lists.offersFavorites = more.offersFavorites }
                     lists.normalize(renumber: false)
                     existing.readingLists = lists.isEmpty ? nil : lists
                 }

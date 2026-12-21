@@ -88,6 +88,7 @@ struct RootView: View {
             } message: {
                 Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > iCloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
             }
+            .listFavoriteOffer(model)
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
                     #if os(iOS)
