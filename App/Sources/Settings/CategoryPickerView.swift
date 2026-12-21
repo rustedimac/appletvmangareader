@@ -102,6 +102,11 @@ struct CategoryChecklist: View {
 /// imports. Opened from the Library tab. Every tick applies right away;
 /// there's no Save button (docs/DESIGN_GUIDE.md, "No Save buttons"). With
 /// nothing ticked, the last choice that had at least one stays in effect.
+///
+/// Its first row opens the server's content filters (`CategoryLevelsView`),
+/// so people looking for a way to keep a category off Home or out of
+/// History find it here (John, 2026-12-21). It's above the list so a long
+/// one doesn't bury it.
 struct CategorySelectionView: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
@@ -110,6 +115,26 @@ struct CategorySelectionView: View {
 
     var body: some View {
         Form {
+            // A guest keeps the host's filters and can't change them.
+            if !model.isGuest {
+                Section {
+                    NavigationLink {
+                        CategoryLevelsView(server: server)
+                    } label: {
+                        HStack {
+                            Text("Content Filters")
+                                .layoutPriority(1)
+                            Spacer(minLength: Space.m)
+                            Text(model.contentRules.categorySummary(server: server.id))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1) // full-text: the page it opens shows each one
+                        }
+                    }
+                    .accessibilityIdentifier("categories.contentFilters")
+                } footer: {
+                    SettingsFooter("Keep \(server.kind.categoryNoun.lowercased()) off Home, out of History and Stats, or hidden everywhere.")
+                }
+            }
             Section {
                 CategoryChecklist(kind: server.kind, load: $load, retry: { Task { await fetch() } })
             } header: {
