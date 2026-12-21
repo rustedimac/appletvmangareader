@@ -13,8 +13,7 @@ section to it instead. A new page gets a row here in the same PR
 | [CI.md](CI.md) | Which jobs run where, the Mac queue and runners, what to do with a red run |
 | [TESTING_GUIDE.md](TESTING_GUIDE.md) | The full test pass: check IDs and pass/fail rules |
 | [APPLE_TV_TESTING.md](APPLE_TV_TESTING.md) | Installing on a real Apple TV and a quick walk-through |
-| [IOS_DEVICE.md](IOS_DEVICE.md) | Installing on a real iPhone or iPad with the free Personal Team |
-| [IOS_DEVICE_TESTING.md](IOS_DEVICE_TESTING.md) | Running the iOS UI tests on a connected device |
+| [IOS_DEVICE.md](IOS_DEVICE.md) | Installing on a real iPhone or iPad with the free Personal Team, and running the UI tests there |
 | [PAID_BUILD.md](PAID_BUILD.md) | Building with the paid Apple Developer team |
 | [MEASURING.md](MEASURING.md) | Timing the app's heavy work before and after a change |
 | [PERFORMANCE.md](PERFORMANCE.md) | Keeping the vertical reader at full refresh rate |
