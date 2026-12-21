@@ -1,0 +1,295 @@
+Application, 0x10b372f80, pid: 9934, label: 'Ato Reader' <App element pid: 9934>
+  Window (Main), 0x10b3730c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4402069504.5>
+    Other, 0x10a055f40, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4464235520.43>
+    Other, 0x10a056080, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4466170112.7>
+      Other, 0x10a056580, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4466170752.9>
+        Other, 0x10a055540, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4402924032.11>
+          Other, 0x10a056440, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 5365329952.12>
+            Other, 0x10a056300, {{-1000.0, -968.0}, {3032.0, 3324.0}} <AX element pid: 9934, elementOrHash.elementID: 5365325792.13>
+            Other, 0x10a0566c0, {{0.0, 0.0}, {1032.0, 1373.0}}, identifier: 'reader.paged', Disabled <AX element pid: 9934, elementOrHash.elementID: 5365327552.14>
+              Other, 0x10a055400, {{0.0, 0.0}, {1032.0, 1376.0}}, Disabled <AX element pid: 9934, elementOrHash.elementID: 4464478208.29>
+              Other, 0x10a0557c0, {{0.0, 0.0}, {1032.0, 1376.0}}, Disabled <AX element pid: 9934, elementOrHash.elementID: 4403950592.30>
+              Other, 0x10a055b80, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.slot.current', Disabled <AX element pid: 9934, elementOrHash.elementID: 5365326752.31>
+              Other, 0x10a055e00, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled <AX element pid: 9934, elementOrHash.elementID: 5365326912.32>
+              Image, 0x10b380000, {{57.5, 0.0}, {917.5, 1376.0}}, Disabled <AX element pid: 9934, elementOrHash.elementID: 5365327072.33>
+              Other, 0x10b380140, {{344.0, 0.0}, {344.0, 1376.0}}, Disabled <AX element pid: 9934, elementOrHash.elementID: 5365327232.34>
+            Other, 0x10b380280, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 9934, elementOrHash.elementID: 4403949056.15>
+            Other, 0x10b3803c0, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 9934, elementOrHash.elementID: 4464477184.16>
+            Other, 0x10b380500, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 9934, elementOrHash.elementID: 4464477696.3>
+            Other, 0x10b380640, {{106.0, 36.0}, {820.0, 48.0}}, identifier: 'reader.chrome' <AX element pid: 9934, elementOrHash.elementID: 5365328832.17>
+              Button, 0x10b380780, {{108.0, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close' <AX element pid: 9934, elementOrHash.elementID: 5365327712.35>
+              Other, 0x10b3808c0, {{180.0, 50.0}, {636.0, 20.5}}, identifier: 'reader.chrome.title' <AX element pid: 9934, elementOrHash.elementID: 5365328352.36>
+                Button, 0x10b380a00, {{180.0, 38.0}, {99.5, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series' <AX element pid: 9934, elementOrHash.elementID: 5365328032.40>
+                StaticText, 0x10b380b40, {{180.0, 49.8}, {99.5, 20.5}}, label: 'Demo Series' <AX element pid: 9934, elementOrHash.elementID: 5365327872.41>
+                StaticText, 0x10b380c80, {{287.5, 54.2}, {52.0, 14.5}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1' <AX element pid: 9934, elementOrHash.elementID: 5365328192.42>
+              Button, 0x10b380dc0, {{848.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page' <AX element pid: 9934, elementOrHash.elementID: 5365328512.37>
+              Button, 0x10b380f00, {{884.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate' <AX element pid: 9934, elementOrHash.elementID: 5365328672.38>
+            Other, 0x10b381040, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n... <AX element pid: 9934, elementOrHash.elementID: 5365329792.18>
+            Other, 0x10b381180, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 4403951616.19>
+            Other, 0x10b3812c0, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 4403952640.20>
+            Other, 0x10b381400, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 5365326112.21>
+            Other, 0x10b381540, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 5365326272.22>
+            Other, 0x10b381680, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 5365326432.23>
+            Button, 0x10b3817c0, {{112.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer' <AX element pid: 9934, elementOrHash.elementID: 5365328992.24>
+            Button, 0x10b381900, {{148.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages' <AX element pid: 9934, elementOrHash.elementID: 5365329152.25>
+            Button, 0x10b381a40, {{884.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options' <AX element pid: 9934, elementOrHash.elementID: 5365329632.26>
+            Slider, 0x10b381b80, {{184.0, 1309.0}, {669.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6 <AX element pid: 9934, elementOrHash.elementID: 5365329312.27>
+            StaticText, 0x10b381cc0, {{857.0, 1322.0}, {27.0, 18.0}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6' <AX element pid: 9934, elementOrHash.elementID: 5365329472.28>
+    Other, 0x10b381e00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4577272576.44>
+      Other, 0x10b381f40, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup' <AX element pid: 9934, elementOrHash.elementID: 4577267456.45>
+      Popover, 0x10b382080, {{602.0, 656.0}, {420.0, 653.0}} <AX element pid: 9934, elementOrHash.elementID: 4577273856.46>
+        Other, 0x10b3821c0, {{602.0, 656.0}, {420.0, 653.0}} <AX element pid: 9934, elementOrHash.elementID: 4577275136.47>
+          Other, 0x10b382300, {{602.0, 656.0}, {420.0, 653.0}} <AX element pid: 9934, elementOrHash.elementID: 4577276416.48>
+            Other, 0x10b382440, {{602.0, 656.0}, {420.0, 653.0}} <AX element pid: 9934, elementOrHash.elementID: 4577277696.49>
+              Other, 0x10b382580, {{602.0, 656.0}, {420.0, 640.0}} <AX element pid: 9934, elementOrHash.elementID: 5364722176.50>
+                Other, 0x10b3826c0, {{602.0, 656.0}, {420.0, 640.0}} <AX element pid: 9934, elementOrHash.elementID: 5364721728.51>
+                  Other, 0x10b382800, {{602.0, 656.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 5364720384.52>
+                    Other, 0x10b382940, {{602.0, 656.0}, {420.0, 640.0}} <AX element pid: 9934, elementOrHash.elementID: 4464235008.53>
+                      Other, 0x10b382a80, {{602.0, 656.0}, {420.0, 640.0}} <AX element pid: 9934, elementOrHash.elementID: 5364719936.54>
+                        Other, 0x10b382bc0, {{602.0, 656.0}, {420.0, 640.0}} <AX element pid: 9934, elementOrHash.elementID: 4589266688.55>
+                          Other, 0x10b382d00, {{602.0, 656.0}, {420.0, 640.0}} <AX element pid: 9934, elementOrHash.elementID: 5364726656.56>
+                            Other, 0x10b382e40, {{602.0, 656.0}, {420.0, 640.0}} <AX element pid: 9934, elementOrHash.elementID: 5364744192.57>
+                              Other, 0x10b382f80, {{602.0, 656.0}, {420.0, 640.0}} <AX element pid: 9934, elementOrHash.elementID: 6385976896.58>
+                                Other, 0x10b3830c0, {{602.0, 664.0}, {420.0, 632.0}}, identifier: 'reader.options.panel', label: 'Reader Options' <AX element pid: 9934, elementOrHash.elementID: 6385977536.59>
+                                Other, 0x10b383200, {{602.0, 664.0}, {420.0, 632.0}} <AX element pid: 9934, elementOrHash.elementID: 4464243200.60>
+                                  Other, 0x10b383340, {{602.0, 664.0}, {420.0, 632.0}} <AX element pid: 9934, elementOrHash.elementID: 6370084160.62>
+                                    Other, 0x10b383480, {{602.0, 664.0}, {420.0, 632.0}} <AX element pid: 9934, elementOrHash.elementID: 4463875072.64>
+                                      Other, 0x10b3835c0, {{602.0, 664.0}, {420.0, 632.0}} <AX element pid: 9934, elementOrHash.elementID: 5364745216.66>
+                                        Other, 0x10b383700, {{602.0, 664.0}, {420.0, 632.0}} <AX element pid: 9934, elementOrHash.elementID: 6430137536.67>
+                                          ScrollView, 0x10b383840, {{602.0, 664.0}, {420.0, 632.0}}, identifier: 'reader.menu' <AX element pid: 9934, elementOrHash.elementID: 4402976768.68>
+                                            Other, 0x10b383980, {{602.0, 664.0}, {420.0, 3627.0}} <AX element pid: 9934, elementOrHash.elementID: 4577375360.69>
+                                              StaticText, 0x10b383ac0, {{622.0, 676.0}, {99.5, 20.5}}, identifier: 'reader.menu.title', label: 'Demo Series' <AX element pid: 9934, elementOrHash.elementID: 6385978016.71>
+                                              StaticText, 0x10b383c00, {{622.0, 704.5}, {69.0, 19.5}}, label: 'Chapter 1' <AX element pid: 9934, elementOrHash.elementID: 6385977696.72>
+                                              StaticText, 0x10b383d40, {{707.0, 704.5}, {4.5, 19.5}}, label: '·' <AX element pid: 9934, elementOrHash.elementID: 6385977376.73>
+                                              StaticText, 0x10b383e80, {{727.5, 704.5}, {80.0, 19.5}}, identifier: 'reader.menu.position', label: 'Page 1 of 6' <AX element pid: 9934, elementOrHash.elementID: 6385978176.74>
+                                              Button, 0x10b390000, {{958.0, 676.0}, {44.0, 44.0}}, identifier: 'reader.menu.share', label: 'Share Page' <AX element pid: 9934, elementOrHash.elementID: 6385978336.75>
+                                              Other, 0x10b390140, {{622.0, 740.0}, {323.0, 52.0}}, identifier: 'reader.menu.tabs' <AX element pid: 9934, elementOrHash.elementID: 6385978976.76>
+                                                Button, 0x10b390280, {{626.0, 744.0}, {94.0, 44.0}}, identifier: 'reader.menu.tab.settings', label: 'Settings', Selected <AX element pid: 9934, elementOrHash.elementID: 6385978496.170>
+                                                Button, 0x10b3903c0, {{724.0, 744.0}, {99.0, 44.0}}, identifier: 'reader.menu.tab.chapters', label: 'Chapters' <AX element pid: 9934, elementOrHash.elementID: 6385978656.171>
+                                                Button, 0x10b390500, {{827.0, 744.0}, {114.0, 44.0}}, identifier: 'reader.menu.tab.bookmarks', label: 'Bookmarks' <AX element pid: 9934, elementOrHash.elementID: 6385978816.172>
+                                              StaticText, 0x10b390640, {{622.0, 812.0}, {64.0, 20.5}}, identifier: 'reader.menu.section.reading', label: 'Reading' <AX element pid: 9934, elementOrHash.elementID: 6385979136.77>
+                                              StaticText, 0x10b390780, {{622.0, 852.2}, {110.0, 20.5}}, label: 'Reading Mode' <AX element pid: 9934, elementOrHash.elementID: 6385979296.78>
+                                              Button, 0x10b3908c0, {{935.5, 840.5}, {66.5, 44.0}}, identifier: 'reader.menu.mode', label: 'Reading Mode', value: Paged <AX element pid: 9934, elementOrHash.elementID: 6385980096.79>
+                                                Button, 0x10b390a00, {{935.5, 840.5}, {66.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463450240.173>
+                                                  StaticText, 0x10b390b40, {{935.5, 840.5}, {66.5, 44.0}}, label: 'Paged' <AX element pid: 9934, elementOrHash.elementID: 6385979616.262>
+                                                  Image, 0x10b390c80, {{990.0, 856.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6385979776.263>
+                                              StaticText, 0x10b390dc0, {{622.0, 904.2}, {94.5, 20.5}}, label: 'Page Layout' <AX element pid: 9934, elementOrHash.elementID: 6385980416.80>
+                                              Button, 0x10b390f00, {{895.0, 892.5}, {107.0, 44.0}}, identifier: 'reader.menu.layout', label: 'Page Layout', value: Single Page <AX element pid: 9934, elementOrHash.elementID: 6385981216.81>
+                                                Button, 0x10b391040, {{895.0, 892.5}, {107.0, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463452032.174>
+                                                  StaticText, 0x10b391180, {{895.0, 892.5}, {107.0, 44.0}}, label: 'Single Page' <AX element pid: 9934, elementOrHash.elementID: 6385980736.265>
+                                                  Image, 0x10b3912c0, {{990.0, 908.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6385980896.266>
+                                              StaticText, 0x10b391400, {{622.0, 956.2}, {68.0, 20.5}}, label: 'Direction' <AX element pid: 9934, elementOrHash.elementID: 6385981376.82>
+                                              Button, 0x10b391540, {{891.0, 944.5}, {111.0, 44.0}}, identifier: 'reader.menu.direction', label: 'Direction', value: Right to Left <AX element pid: 9934, elementOrHash.elementID: 6385982176.83>
+                                                Button, 0x10b391680, {{891.0, 944.5}, {111.0, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463452928.175>
+                                                  StaticText, 0x10b3917c0, {{891.0, 944.5}, {111.0, 44.0}}, label: 'Right to Left' <AX element pid: 9934, elementOrHash.elementID: 6385981696.268>
+                                                  Image, 0x10b391900, {{990.0, 960.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6385981856.269>
+                                              StaticText, 0x10b391a40, {{622.0, 1008.2}, {62.0, 20.5}}, label: 'Page Fit' <AX element pid: 9934, elementOrHash.elementID: 6385982336.84>
+                                              Button, 0x10b391b80, {{908.0, 996.5}, {94.0, 44.0}}, identifier: 'reader.menu.fit', label: 'Page Fit', value: Fit Screen <AX element pid: 9934, elementOrHash.elementID: 6385983136.85>
+                                                Button, 0x10b391cc0, {{908.0, 996.5}, {94.0, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463453824.176>
+                                                  StaticText, 0x10b391e00, {{908.0, 996.5}, {94.0, 44.0}}, label: 'Fit Screen' <AX element pid: 9934, elementOrHash.elementID: 6385982656.271>
+                                                  Image, 0x10b391f40, {{990.0, 1012.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6385982816.272>
+                                              Button, 0x10b392080, {{622.0, 1073.0}, {380.0, 44.0}}, identifier: 'reader.menu.section.display', label: 'Page Display', value: Open <AX element pid: 9934, elementOrHash.elementID: 6385983776.86>
+                                                StaticText, 0x10b3921c0, {{622.0, 1073.0}, {380.0, 44.0}}, label: 'Page Display' <AX element pid: 9934, elementOrHash.elementID: 6385983456.177>
+                                                Image, 0x10b392300, {{625.0, 1087.0}, {16.5, 16.5}}, label: 'Pages' <AX element pid: 9934, elementOrHash.elementID: 6385983296.178>
+                                                Image, 0x10b392440, {{988.5, 1091.5}, {12.0, 7.0}}, identifier: 'chevron.up', label: 'Go Up' <AX element pid: 9934, elementOrHash.elementID: 6385983616.179>
+                                              Button, 0x10b392580, {{652.0, 1125.0}, {350.0, 44.0}}, identifier: 'reader.menu.splitWidePages', label: 'Split Wide Pages', value: Off <AX element pid: 9934, elementOrHash.elementID: 6385984416.87>
+                                                StaticText, 0x10b3926c0, {{652.0, 1136.8}, {128.0, 20.5}}, label: 'Split Wide Pages' <AX element pid: 9934, elementOrHash.elementID: 6385984096.180>
+                                                StaticText, 0x10b392800, {{978.0, 1136.8}, {24.0, 20.5}}, label: 'Off' <AX element pid: 9934, elementOrHash.elementID: 6385984256.181>
+                                              StaticText, 0x10b392940, {{652.0, 1173.0}, {327.0, 36.0}}, label: 'Shows a scanned two-page spread one half at a time, in reading order.' <AX element pid: 9934, elementOrHash.elementID: 6385984576.88>
+                                              StaticText, 0x10b392a80, {{652.0, 1234.8}, {115.5, 20.5}}, label: '4-Koma Panels' <AX element pid: 9934, elementOrHash.elementID: 6385984736.89>
+                                              Button, 0x10b392bc0, {{960.5, 1223.0}, {41.5, 44.0}}, identifier: 'reader.menu.fourKoma', label: '4-Koma Panels', value: Off <AX element pid: 9934, elementOrHash.elementID: 6385985536.90>
+                                                Button, 0x10b392d00, {{960.5, 1223.0}, {41.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463454720.182>
+                                                  StaticText, 0x10b392e40, {{960.5, 1223.0}, {41.5, 44.0}}, label: 'Off' <AX element pid: 9934, elementOrHash.elementID: 6385985056.274>
+                                                  Image, 0x10b392f80, {{990.0, 1238.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6385985216.275>
+                                              Button, 0x10b3930c0, {{652.0, 1275.0}, {350.0, 44.0}}, identifier: 'reader.menu.cropBorders', label: 'Crop Borders', value: Off <AX element pid: 9934, elementOrHash.elementID: 6385986016.91>
+                                                StaticText, 0x10b393200, {{652.0, 1286.8}, {101.0, 20.5}}, label: 'Crop Borders' <AX element pid: 9934, elementOrHash.elementID: 6385985696.183>
+                                                StaticText, 0x10b393340, {{978.0, 1286.8}, {24.0, 20.5}}, label: 'Off' <AX element pid: 9934, elementOrHash.elementID: 6385985856.184>
+                                              StaticText, 0x10b393480, {{652.0, 1338.8}, {91.5, 20.5}}, label: 'Background' <AX element pid: 9934, elementOrHash.elementID: 6385986176.92>
+                                              Button, 0x10b3935c0, {{907.0, 1327.0}, {95.0, 44.0}}, identifier: 'reader.menu.background', label: 'Background', value: Automatic <AX element pid: 9934, elementOrHash.elementID: 6385986976.93>
+                                                Button, 0x10b393700, {{907.0, 1327.0}, {95.0, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463455616.185>
+                                                  StaticText, 0x10b393840, {{907.0, 1327.0}, {95.0, 44.0}}, label: 'Automatic' <AX element pid: 9934, elementOrHash.elementID: 6385986496.277>
+                                                  Image, 0x10b393980, {{990.0, 1342.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6385986656.278>
+                                              Button, 0x10b393ac0, {{652.0, 1379.0}, {350.0, 44.0}}, identifier: 'reader.menu.directionCue', label: 'Direction Arrow', value: On <AX element pid: 9934, elementOrHash.elementID: 6385987456.94>
+                                                StaticText, 0x10b393c00, {{652.0, 1390.8}, {117.5, 20.5}}, label: 'Direction Arrow' <AX element pid: 9934, elementOrHash.elementID: 6385987136.186>
+                                                StaticText, 0x10b393d40, {{980.0, 1390.8}, {22.0, 20.5}}, label: 'On' <AX element pid: 9934, elementOrHash.elementID: 6385987296.187>
+                                              StaticText, 0x10b393e80, {{652.0, 1427.0}, {321.0, 36.0}}, label: 'Shows which way the book reads for a moment when it opens.' <AX element pid: 9934, elementOrHash.elementID: 6385987616.95>
+                                              Button, 0x10b398000, {{652.0, 1477.0}, {350.0, 44.0}}, identifier: 'reader.menu.progressStrip', label: 'Chapter Progress Bar', value: On <AX element pid: 9934, elementOrHash.elementID: 6385988096.96>
+                                                StaticText, 0x10b398140, {{652.0, 1488.8}, {163.0, 20.5}}, label: 'Chapter Progress Bar' <AX element pid: 9934, elementOrHash.elementID: 6385987776.188>
+                                                StaticText, 0x10b398280, {{980.0, 1488.8}, {22.0, 20.5}}, label: 'On' <AX element pid: 9934, elementOrHash.elementID: 6385987936.189>
+                                              StaticText, 0x10b3983c0, {{652.0, 1525.0}, {334.5, 36.0}}, label: 'A thin line at the bottom shows how far you are in the chapter while the controls are hidden.' <AX element pid: 9934, elementOrHash.elementID: 6385988256.97>
+                                              StaticText, 0x10b398500, {{652.0, 1586.8}, {86.5, 20.5}}, label: 'Page Timer' <AX element pid: 9934, elementOrHash.elementID: 6385988416.98>
+                                              Button, 0x10b398640, {{834.0, 1583.0}, {44.0, 28.5}}, identifier: 'reader.menu.autoScroll.slower', label: 'Slower' <AX element pid: 9934, elementOrHash.elementID: 6385988896.99>
+                                                Image, 0x10b398780, {{834.0, 1583.0}, {44.0, 28.5}}, identifier: 'minus', label: 'Remove' <AX element pid: 9934, elementOrHash.elementID: 6385988736.190>
+                                                Other, 0x10b3988c0, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 6385988576.191>
+                                              StaticText, 0x10b398a00, {{900.8, 1587.2}, {34.5, 19.5}}, identifier: 'reader.menu.autoScroll.value', label: 'Slow' <AX element pid: 9934, elementOrHash.elementID: 6385989056.100>
+                                              Button, 0x10b398b40, {{958.0, 1583.0}, {44.0, 28.5}}, identifier: 'reader.menu.autoScroll.faster', label: 'Faster' <AX element pid: 9934, elementOrHash.elementID: 6385989536.101>
+                                                Image, 0x10b398c80, {{958.0, 1583.0}, {44.0, 28.5}}, label: 'Plus' <AX element pid: 9934, elementOrHash.elementID: 6385989376.192>
+                                                Other, 0x10b398dc0, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 6385989216.193>
+                                              StaticText, 0x10b398f00, {{652.0, 1623.0}, {319.0, 36.0}}, label: 'Start it with ▶ in the reader controls. It stops at the end of the chapter.' <AX element pid: 9934, elementOrHash.elementID: 6385989696.102>
+                                              Button, 0x10b399040, {{622.0, 1673.0}, {380.0, 44.0}}, identifier: 'reader.menu.section.touch', label: 'Taps and Zoom', value: Open <AX element pid: 9934, elementOrHash.elementID: 6385990336.103>
+                                                StaticText, 0x10b399180, {{622.0, 1673.0}, {380.0, 44.0}}, label: 'Taps and Zoom' <AX element pid: 9934, elementOrHash.elementID: 6385990016.194>
+                                                Image, 0x10b3992c0, {{625.0, 1686.0}, {16.0, 18.5}}, label: 'Tap' <AX element pid: 9934, elementOrHash.elementID: 6385989856.195>
+                                                Image, 0x10b399400, {{988.5, 1691.5}, {12.0, 7.0}}, identifier: 'chevron.up', label: 'Go Up' <AX element pid: 9934, elementOrHash.elementID: 6385990176.196>
+                                              StaticText, 0x10b399540, {{652.0, 1736.8}, {79.5, 20.5}}, label: 'Tap Zones' <AX element pid: 9934, elementOrHash.elementID: 6385990656.104>
+                                              Button, 0x10b399680, {{878.0, 1725.0}, {124.0, 44.0}}, identifier: 'reader.menu.tapZones', label: 'Tap Zones', value: Right and Left <AX element pid: 9934, elementOrHash.elementID: 6385991456.105>
+                                                Button, 0x10b3997c0, {{878.0, 1725.0}, {124.0, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463456512.197>
+                                                  StaticText, 0x10b399900, {{878.0, 1725.0}, {124.0, 44.0}}, label: 'Right and Left' <AX element pid: 9934, elementOrHash.elementID: 6385990976.280>
+                                                  Image, 0x10b399a40, {{990.0, 1740.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6385991136.281>
+                                              StaticText, 0x10b399b80, {{652.0, 1788.8}, {127.5, 20.5}}, label: 'Invert Tap Zones' <AX element pid: 9934, elementOrHash.elementID: 4590204992.106>
+                                              Button, 0x10b399cc0, {{943.5, 1777.0}, {58.5, 44.0}}, identifier: 'reader.menu.tapZoneInvert', label: 'Invert Tap Zones', value: None <AX element pid: 9934, elementOrHash.elementID: 5365325152.107>
+                                                Button, 0x10b399e00, {{943.5, 1777.0}, {58.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463457408.198>
+                                                  StaticText, 0x10b399f40, {{943.5, 1777.0}, {58.5, 44.0}}, label: 'None' <AX element pid: 9934, elementOrHash.elementID: 4590206432.283>
+                                                  Image, 0x10b39a080, {{990.0, 1792.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 4577435616.284>
+                                              Button, 0x10b39a1c0, {{652.0, 1829.0}, {350.0, 44.0}}, identifier: 'reader.menu.brightnessSlide', label: 'Slide for Brightness', value: Off <AX element pid: 9934, elementOrHash.elementID: 6367188928.108>
+                                                StaticText, 0x10b39a300, {{652.0, 1840.8}, {148.0, 20.5}}, label: 'Slide for Brightness' <AX element pid: 9934, elementOrHash.elementID: 5365333472.199>
+                                                StaticText, 0x10b39a440, {{978.0, 1840.8}, {24.0, 20.5}}, label: 'Off' <AX element pid: 9934, elementOrHash.elementID: 6367188608.200>
+                                              Button, 0x10b39a580, {{652.0, 1881.0}, {350.0, 44.0}}, identifier: 'reader.menu.lookUp', label: 'Hold Text to Look Up', value: On <AX element pid: 9934, elementOrHash.elementID: 6367192608.109>
+                                                StaticText, 0x10b39a6c0, {{652.0, 1892.8}, {160.0, 20.5}}, label: 'Hold Text to Look Up' <AX element pid: 9934, elementOrHash.elementID: 6367185568.201>
+                                                StaticText, 0x10b39a800, {{980.0, 1892.8}, {22.0, 20.5}}, label: 'On' <AX element pid: 9934, elementOrHash.elementID: 6367192128.202>
+                                              StaticText, 0x10b39a940, {{652.0, 1929.0}, {331.0, 18.0}}, label: 'Tap Japanese text on a page to look up its words.' <AX element pid: 9934, elementOrHash.elementID: 6367192768.110>
+                                              StaticText, 0x10b39aa80, {{652.0, 1972.8}, {154.0, 20.5}}, label: 'Double Tap to Zoom' <AX element pid: 9934, elementOrHash.elementID: 6367192288.111>
+                                              Button, 0x10b39abc0, {{894.0, 1961.0}, {108.0, 44.0}}, identifier: 'reader.menu.doubleTapZoom', label: 'Double Tap to Zoom', value: Center Only <AX element pid: 9934, elementOrHash.elementID: 6430098048.112>
+                                                Button, 0x10b39ad00, {{894.0, 1961.0}, {108.0, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463458304.203>
+                                                  StaticText, 0x10b39ae40, {{894.0, 1961.0}, {108.0, 44.0}}, label: 'Center Only' <AX element pid: 9934, elementOrHash.elementID: 6430097568.286>
+                                                  Image, 0x10b39af80, {{990.0, 1976.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430097728.287>
+                                              StaticText, 0x10b39b0c0, {{652.0, 2009.0}, {330.5, 36.0}}, identifier: 'reader.menu.doubleTapZoom.hint', label: 'Double tap where a tap shows the controls. Taps that turn the page act at once.' <AX element pid: 9934, elementOrHash.elementID: 6430098208.113>
+                                              StaticText, 0x10b39b200, {{652.0, 2070.8}, {88.0, 20.5}}, label: 'Zoom Level' <AX element pid: 9934, elementOrHash.elementID: 6430098368.114>
+                                              Button, 0x10b39b340, {{963.5, 2059.0}, {38.5, 44.0}}, identifier: 'reader.menu.zoom', label: 'Zoom Level', value: 2× <AX element pid: 9934, elementOrHash.elementID: 6430099168.115>
+                                                Button, 0x10b39b480, {{963.5, 2059.0}, {38.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 4463459200.204>
+                                                  StaticText, 0x10b39b5c0, {{963.5, 2059.0}, {38.5, 44.0}}, label: '2×' <AX element pid: 9934, elementOrHash.elementID: 6430098688.289>
+                                                  Image, 0x10b39b700, {{990.0, 2074.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430098848.290>
+                                              Button, 0x10b39b840, {{622.0, 2111.0}, {380.0, 44.0}}, identifier: 'reader.menu.annotations', label: 'Annotations', value: Open <AX element pid: 9934, elementOrHash.elementID: 6430099808.116>
+                                                StaticText, 0x10b39b980, {{622.0, 2111.0}, {380.0, 44.0}}, label: 'Annotations' <AX element pid: 9934, elementOrHash.elementID: 6430099488.205>
+                                                Image, 0x10b39bac0, {{626.5, 2126.0}, {14.0, 14.0}}, label: 'Pencil' <AX element pid: 9934, elementOrHash.elementID: 6430099328.206>
+                                                Image, 0x10b39bc00, {{988.5, 2129.5}, {12.0, 7.0}}, identifier: 'chevron.up', label: 'Go Up' <AX element pid: 9934, elementOrHash.elementID: 6430099648.207>
+                                              Button, 0x10b39bd40, {{652.0, 2163.0}, {350.0, 44.0}}, identifier: 'reader.menu.showAnnotations', label: 'Show Annotations', value: On <AX element pid: 9934, elementOrHash.elementID: 6430100448.117>
+                                                StaticText, 0x10b39be80, {{652.0, 2174.8}, {138.5, 20.5}}, label: 'Show Annotations' <AX element pid: 9934, elementOrHash.elementID: 6430100128.208>
+                                                StaticText, 0x10b3a4000, {{980.0, 2174.8}, {22.0, 20.5}}, label: 'On' <AX element pid: 9934, elementOrHash.elementID: 6430100288.209>
+                                              Button, 0x10b3a4140, {{652.0, 2215.0}, {350.0, 44.0}}, identifier: 'reader.menu.layers', label: 'Layers', value: None <AX element pid: 9934, elementOrHash.elementID: 6430101088.118>
+                                                StaticText, 0x10b3a4280, {{652.0, 2226.8}, {50.5, 20.5}}, label: 'Layers' <AX element pid: 9934, elementOrHash.elementID: 6430100608.210>
+                                                StaticText, 0x10b3a43c0, {{942.5, 2226.8}, {41.0, 20.5}}, label: 'None' <AX element pid: 9934, elementOrHash.elementID: 6430100768.211>
+                                                Image, 0x10b3a4500, {{994.0, 2231.0}, {7.0, 12.0}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 9934, elementOrHash.elementID: 6430100928.212>
+                                              Button, 0x10b3a4640, {{652.0, 2267.0}, {350.0, 44.0}}, identifier: 'reader.menu.annotationGestures', label: 'Show Annotation Gestures' <AX element pid: 9934, elementOrHash.elementID: 6430101728.119>
+                                                StaticText, 0x10b3a4780, {{652.0, 2267.0}, {350.0, 44.0}}, label: 'Show Annotation Gestures' <AX element pid: 9934, elementOrHash.elementID: 6430101248.213>
+                                                Image, 0x10b3a48c0, {{994.0, 2283.0}, {7.0, 12.0}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 9934, elementOrHash.elementID: 6430101568.214>
+                                                StaticText, 0x10b3a4a00, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 6430101408.215>
+                                              StaticText, 0x10b3a4b40, {{652.0, 2330.8}, {146.5, 20.5}}, label: 'Apple Pencil Draws' <AX element pid: 9934, elementOrHash.elementID: 6430101888.120>
+                                              Button, 0x10b3a4c80, {{930.0, 2319.0}, {72.0, 44.0}}, identifier: 'reader.menu.pencilDraws', label: 'Apple Pencil Draws', value: Always <AX element pid: 9934, elementOrHash.elementID: 6430102688.121>
+                                                Button, 0x10b3a4dc0, {{930.0, 2319.0}, {72.0, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 6385860608.216>
+                                                  StaticText, 0x10b3a4f00, {{930.0, 2319.0}, {72.0, 44.0}}, label: 'Always' <AX element pid: 9934, elementOrHash.elementID: 6430102208.292>
+                                                  Image, 0x10b3a5040, {{990.0, 2334.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430102368.293>
+                                              StaticText, 0x10b3a5180, {{652.0, 2367.0}, {338.0, 54.0}}, identifier: 'reader.menu.pencilDraws.hint', label: 'Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.' <AX element pid: 9934, elementOrHash.elementID: 6430102848.122>
+                                              Button, 0x10b3a52c0, {{622.0, 2435.0}, {380.0, 44.0}}, identifier: 'reader.menu.picture', label: 'Picture', value: Open <AX element pid: 9934, elementOrHash.elementID: 6430103488.123>
+                                                StaticText, 0x10b3a5400, {{622.0, 2435.0}, {380.0, 44.0}}, label: 'Picture' <AX element pid: 9934, elementOrHash.elementID: 6430103168.217>
+                                                Image, 0x10b3a5540, {{623.0, 2448.0}, {20.0, 18.0}}, label: 'Image' <AX element pid: 9934, elementOrHash.elementID: 6430103008.218>
+                                                Image, 0x10b3a5680, {{988.5, 2453.5}, {12.0, 7.0}}, identifier: 'chevron.up', label: 'Go Up' <AX element pid: 9934, elementOrHash.elementID: 6430103328.219>
+                                              StaticText, 0x10b3a57c0, {{652.0, 2498.8}, {49.0, 20.5}}, label: 'Preset' <AX element pid: 9934, elementOrHash.elementID: 6430103808.124>
+                                              Button, 0x10b3a5900, {{925.0, 2487.0}, {77.0, 44.0}}, identifier: 'reader.menu.picture.preset', label: 'Preset', value: Custom <AX element pid: 9934, elementOrHash.elementID: 6430104608.125>
+                                                Button, 0x10b3a5a40, {{925.0, 2487.0}, {77.0, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 6385861504.220>
+                                                  StaticText, 0x10b3a5b80, {{925.0, 2487.0}, {77.0, 44.0}}, label: 'Custom' <AX element pid: 9934, elementOrHash.elementID: 6430104128.295>
+                                                  Image, 0x10b3a5cc0, {{990.0, 2502.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430104288.296>
+                                              StaticText, 0x10b3a5e00, {{652.0, 2550.8}, {66.0, 20.5}}, label: 'Contrast' <AX element pid: 9934, elementOrHash.elementID: 6430104768.126>
+                                              Button, 0x10b3a5f40, {{834.0, 2547.0}, {44.0, 28.5}}, identifier: 'reader.menu.picture.contrast.decrease', label: 'Less Contrast' <AX element pid: 9934, elementOrHash.elementID: 6430105248.127>
+                                                Image, 0x10b3a6080, {{834.0, 2547.0}, {44.0, 28.5}}, identifier: 'minus', label: 'Remove' <AX element pid: 9934, elementOrHash.elementID: 6430105088.221>
+                                                Other, 0x10b3a61c0, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 6430104928.222>
+                                              StaticText, 0x10b3a6300, {{896.0, 2551.2}, {44.0, 19.5}}, identifier: 'reader.menu.picture.contrast.value', label: '100%' <AX element pid: 9934, elementOrHash.elementID: 6430105408.128>
+                                              Button, 0x10b3a6440, {{958.0, 2547.0}, {44.0, 28.5}}, identifier: 'reader.menu.picture.contrast.increase', label: 'More Contrast' <AX element pid: 9934, elementOrHash.elementID: 6430105888.129>
+                                                Image, 0x10b3a6580, {{958.0, 2547.0}, {44.0, 28.5}}, label: 'Plus' <AX element pid: 9934, elementOrHash.elementID: 6430105728.223>
+                                                Other, 0x10b3a66c0, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 9934, elementOrHash.elementID: 6430105568.224>
+                                              StaticText, 0x10b3a6800, {{652.0, 2602.8}, {41.0, 20.5}}, label: 'Color' <AX element pid: 9934, elementOrHash.elementID: 6430106048.130>
+                                              Button, 0x10b3a6940, {{929.5, 2591.0}, {72.5, 44.0}}, identifier: 'reader.menu.picture.color', label: 'Color', value: Normal <AX element pid: 9934, elementOrHash.elementID: 6430106848.131>
+                                                Button, 0x10b3a6a80, {{929.5, 2591.0}, {72.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 6385862400.225>
+                                                  StaticText, 0x10b3a6bc0, {{929.5, 2591.0}, {72.5, 44.0}}, label: 'Normal' <AX element pid: 9934, elementOrHash.elementID: 6430106368.298>
+                                                  Image, 0x10b3a6d00, {{990.0, 2606.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430106528.299>
+                                              StaticText, 0x10b3a6e40, {{652.0, 2654.8}, {80.5, 20.5}}, label: 'Page Tone' <AX element pid: 9934, elementOrHash.elementID: 6430107008.132>
+                                              Button, 0x10b3a6f80, {{926.5, 2643.0}, {75.5, 44.0}}, identifier: 'reader.menu.picture.tint', label: 'Page Tone', value: Original <AX element pid: 9934, elementOrHash.elementID: 6430107808.133>
+                                                Button, 0x10b3a70c0, {{926.5, 2643.0}, {75.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 6385863296.226>
+                                                  StaticText, 0x10b3a7200, {{926.5, 2643.0}, {75.5, 44.0}}, label: 'Original' <AX element pid: 9934, elementOrHash.elementID: 6430107328.301>
+                                                  Image, 0x10b3a7340, {{990.0, 2658.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430107488.302>
+                                              StaticText, 0x10b3a7480, {{652.0, 2691.0}, {322.5, 54.0}}, label: 'Warm gives every page soft cream paper. Sepia turns pages brown and cream, like an old print. Easier on the eyes for long or night reading.' <AX element pid: 9934, elementOrHash.elementID: 6430107968.134>
+                                              StaticText, 0x10b3a75c0, {{652.0, 2770.8}, {115.0, 20.5}}, label: 'Scan Clean-Up' <AX element pid: 9934, elementOrHash.elementID: 6430108128.135>
+                                              Button, 0x10b3a7700, {{926.5, 2759.0}, {75.5, 44.0}}, identifier: 'reader.menu.picture.tone', label: 'Scan Clean-Up', value: Original <AX element pid: 9934, elementOrHash.elementID: 6430108928.136>
+                                                Button, 0x10b3a7840, {{926.5, 2759.0}, {75.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 6385864192.227>
+                                                  StaticText, 0x10b3a7980, {{926.5, 2759.0}, {75.5, 44.0}}, label: 'Original' <AX element pid: 9934, elementOrHash.elementID: 6430108448.304>
+                                                  Image, 0x10b3a7ac0, {{990.0, 2774.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430108608.305>
+                                              StaticText, 0x10b3a7c00, {{652.0, 2822.8}, {124.5, 20.5}}, label: 'Noise Reduction' <AX element pid: 9934, elementOrHash.elementID: 6430109088.137>
+                                              Button, 0x10b3a7d40, {{960.5, 2811.0}, {41.5, 44.0}}, identifier: 'reader.menu.picture.denoise', label: 'Noise Reduction', value: Off <AX element pid: 9934, elementOrHash.elementID: 6430109888.138>
+                                                Button, 0x10b3a7e80, {{960.5, 2811.0}, {41.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 6385865088.228>
+                                                  StaticText, 0x10b3ac000, {{960.5, 2811.0}, {41.5, 44.0}}, label: 'Off' <AX element pid: 9934, elementOrHash.elementID: 6430109408.307>
+                                                  Image, 0x10b3ac140, {{990.0, 2826.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430109568.308>
+                                              StaticText, 0x10b3ac280, {{652.0, 2859.0}, {338.0, 90.0}}, label: 'Scan Clean-Up is for old scans: Whiten Paper turns yellowed or gray paper white (pages already white stay as they are); Restore Faded Scan also darkens faded ink. Noise Reduction smooths scan grain and blocky JPEG patches.' <AX element pid: 9934, elementOrHash.elementID: 6430110048.139>
+                                              StaticText, 0x10b3ac3c0, {{652.0, 2974.8}, {64.0, 20.5}}, label: 'Sharpen' <AX element pid: 9934, elementOrHash.elementID: 6430110208.140>
+                                              Button, 0x10b3ac500, {{960.5, 2963.0}, {41.5, 44.0}}, identifier: 'reader.menu.picture.sharpen', label: 'Sharpen', value: Off <AX element pid: 9934, elementOrHash.elementID: 6430111008.141>
+                                                Button, 0x10b3ac640, {{960.5, 2963.0}, {41.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 6385865984.229>
+                                                  StaticText, 0x10b3ac780, {{960.5, 2963.0}, {41.5, 44.0}}, label: 'Off' <AX element pid: 9934, elementOrHash.elementID: 6430110528.310>
+                                                  Image, 0x10b3ac8c0, {{990.0, 2978.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430110688.311>
+                                              StaticText, 0x10b3aca00, {{652.0, 3026.8}, {75.5, 20.5}}, label: 'Upscaling' <AX element pid: 9934, elementOrHash.elementID: 6430111168.142>
+                                              Button, 0x10b3acb40, {{914.5, 3015.0}, {87.5, 44.0}}, identifier: 'reader.menu.picture.upscaling', label: 'Upscaling', value: Standard <AX element pid: 9934, elementOrHash.elementID: 6430111968.143>
+                                                Button, 0x10b3acc80, {{914.5, 3015.0}, {87.5, 44.0}} <AX element pid: 9934, elementOrHash.elementID: 6385866880.230>
+                                                  StaticText, 0x10b3acdc0, {{914.5, 3015.0}, {87.5, 44.0}}, label: 'Standard' <AX element pid: 9934, elementOrHash.elementID: 6430111488.313>
+                                                  Image, 0x10b3acf00, {{990.0, 3030.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 9934, elementOrHash.elementID: 6430111648.314>
+                                              StaticText, 0x10b3ad040, {{652.0, 3063.0}, {334.0, 36.0}}, label: 'Sharp (Lanczos) enlarges low-resolution scans to fill the screen with crisper line art.' <AX element pid: 9934, elementOrHash.elementID: 6430112128.144>
+                                              Button, 0x10b3ad180, {{652.0, 3113.0}, {118.0, 27.5}}, identifier: 'reader.menu.picture.savePreset', label: 'Save as Preset…' <AX element pid: 9934, elementOrHash.elementID: 6430112288.145>
+                                              Button, 0x10b3ad2c0, {{652.0, 3152.5}, {121.5, 19.5}}, identifier: 'reader.menu.picture.compare', label: 'Hold to Compare', Disabled <AX element pid: 9934, elementOrHash.elementID: 6430112448.146>
+                                              Button, 0x10b3ad400, {{652.0, 3184.0}, {95.0, 27.5}}, identifier: 'reader.menu.picture.reset', label: 'Reset Picture', Disabled <AX element pid: 9934, elementOrHash.elementID: 6430112608.147>
+                                              StaticText, 0x10b3ad540, {{622.0, 3244.0}, {356.5, 36.0}}, identifier: 'reader.menu.defaults.hint', label: 'Changes are saved for this series. Series you haven't changed use your default.' <AX element pid: 9934, elementOrHash.elementID: 6430112768.148>
+                                              Button, 0x10b3ad680, {{622.0, 3298.0}, {100.0, 44.0}}, identifier: 'reader.menu.makeDefault', label: 'Set as Default', Disabled <AX element pid: 9934, elementOrHash.elementID: 6430112928.149>
+                                              Button, 0x10b3ad7c0, {{742.0, 3298.0}, {114.5, 44.0}}, identifier: 'reader.menu.resetToDefault', label: 'Reset to Default', Disabled <AX element pid: 9934, elementOrHash.elementID: 6430113088.150>
+                                              StaticText, 0x10b3ad900, {{622.0, 3360.0}, {160.5, 18.0}}, identifier: 'reader.menu.isDefault', label: 'Same as your default' <AX element pid: 9934, elementOrHash.elementID: 6430113568.151>
+                                                StaticText, 0x10b3ada40, {{622.0, 3360.0}, {141.5, 18.0}}, label: 'Same as your default' <AX element pid: 9934, elementOrHash.elementID: 6430113248.231>
+                                                Image, 0x10b3adb80, {{769.5, 3362.5}, {13.0, 13.0}}, identifier: 'checkmark', label: 'Selected', Selected <AX element pid: 9934, elementOrHash.elementID: 6430113408.232>
+                                              StaticText, 0x10b3adcc0, {{622.0, 3410.5}, {67.5, 20.5}}, identifier: 'reader.menu.controls', label: 'Controls' <AX element pid: 9934, elementOrHash.elementID: 6430130176.152>
+                                              StaticText, 0x10b3ade00, {{634.0, 3443.0}, {121.0, 19.5}}, label: 'Game Controller' <AX element pid: 9934, elementOrHash.elementID: 6430130336.153>
+                                              StaticText, 0x10b3adf40, {{634.0, 3470.5}, {181.5, 41.0}}, identifier: 'controls.reader.gamepad.☰ Menu / Options / Start', label: '☰ Menu / Options / Start, Reader options' <AX element pid: 9934, elementOrHash.elementID: 6430130816.154>
+                                                StaticText, 0x10b3ae080, {{634.0, 3470.5}, {181.5, 19.5}}, label: '☰ Menu / Options / Start' <AX element pid: 9934, elementOrHash.elementID: 6430130496.233>
+                                                StaticText, 0x10b3ae1c0, {{634.0, 3492.0}, {108.5, 19.5}}, label: 'Reader options' <AX element pid: 9934, elementOrHash.elementID: 6430130656.234>
+                                              StaticText, 0x10b3ae300, {{634.0, 3519.5}, {332.0, 60.0}}, identifier: 'controls.reader.gamepad.D-pad', label: 'D-pad, Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)' <AX element pid: 9934, elementOrHash.elementID: 6430131296.155>
+                                                StaticText, 0x10b3ae440, {{634.0, 3519.5}, {46.5, 19.5}}, label: 'D-pad' <AX element pid: 9934, elementOrHash.elementID: 6430130976.235>
+                                                StaticText, 0x10b3ae580, {{634.0, 3541.0}, {332.0, 38.5}}, label: 'Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)' <AX element pid: 9934, elementOrHash.elementID: 6430131136.236>
+                                              StaticText, 0x10b3ae6c0, {{634.0, 3587.5}, {354.0, 60.0}}, identifier: 'controls.reader.gamepad.A', label: 'A, Hold to zoom in (page reader); press to zoom out or retry a page that didn't load' <AX element pid: 9934, elementOrHash.elementID: 6430131776.156>
+                                                StaticText, 0x10b3ae800, {{634.0, 3587.5}, {11.5, 19.5}}, label: 'A' <AX element pid: 9934, elementOrHash.elementID: 6430131456.237>
+                                                StaticText, 0x10b3ae940, {{634.0, 3609.0}, {354.0, 38.5}}, label: 'Hold to zoom in (page reader); press to zoom out or retry a page that didn't load' <AX element pid: 9934, elementOrHash.elementID: 6430131616.238>
+                                              StaticText, 0x10b3aea80, {{634.0, 3655.5}, {350.0, 60.0}}, identifier: 'controls.reader.gamepad.B', label: 'B, Back: close what's open, zoom out, stop playing, then close the reader' <AX element pid: 9934, elementOrHash.elementID: 6430132256.157>
+                                                StaticText, 0x10b3aebc0, {{634.0, 3655.5}, {10.5, 19.5}}, label: 'B' <AX element pid: 9934, elementOrHash.elementID: 6430131936.239>
+                                                StaticText, 0x10b3aed00, {{634.0, 3677.0}, {350.0, 38.5}}, label: 'Back: close what's open, zoom out, stop playing, then close the reader' <AX element pid: 9934, elementOrHash.elementID: 6430132096.240>
+                                              StaticText, 0x10b3aee40, {{634.0, 3723.5}, {140.0, 41.0}}, identifier: 'controls.reader.gamepad.Y', label: 'Y, Bookmark the page' <AX element pid: 9934, elementOrHash.elementID: 6430132736.158>
+                                                StaticText, 0x10b3aef80, {{634.0, 3723.5}, {11.0, 19.5}}, label: 'Y' <AX element pid: 9934, elementOrHash.elementID: 6430132416.241>
+                                                StaticText, 0x10b3af0c0, {{634.0, 3745.0}, {140.0, 19.5}}, label: 'Bookmark the page' <AX element pid: 9934, elementOrHash.elementID: 6430132576.242>
+                                              StaticText, 0x10b3af200, {{634.0, 3772.5}, {257.5, 41.0}}, identifier: 'controls.reader.gamepad.X', label: 'X, Auto-scroll, or turn pages on a timer' <AX element pid: 9934, elementOrHash.elementID: 6430133216.159>
+                                                StaticText, 0x10b3af340, {{634.0, 3772.5}, {11.0, 19.5}}, label: 'X' <AX element pid: 9934, elementOrHash.elementID: 6430132896.243>
+                                                StaticText, 0x10b3af480, {{634.0, 3794.0}, {257.5, 19.5}}, label: 'Auto-scroll, or turn pages on a timer' <AX element pid: 9934, elementOrHash.elementID: 6430133056.244>
+                                              StaticText, 0x10b3af5c0, {{634.0, 3821.5}, {174.5, 41.0}}, identifier: 'controls.reader.gamepad.L1 / R1 (LB / RB)', label: 'L1 / R1 (LB / RB), Previous or next chapter' <AX element pid: 9934, elementOrHash.elementID: 6430133696.160>
+                                                StaticText, 0x10b3af700, {{634.0, 3821.5}, {114.0, 19.5}}, label: 'L1 / R1 (LB / RB)' <AX element pid: 9934, elementOrHash.elementID: 6430133376.245>
+                                                StaticText, 0x10b3af840, {{634.0, 3843.0}, {174.5, 19.5}}, label: 'Previous or next chapter' <AX element pid: 9934, elementOrHash.elementID: 6430133536.246>
+                                              StaticText, 0x10b3af980, {{634.0, 3870.5}, {166.5, 41.0}}, identifier: 'controls.reader.gamepad.View / Share / Select', label: 'View / Share / Select, Show the page number' <AX element pid: 9934, elementOrHash.elementID: 6430134176.161>
+                                                StaticText, 0x10b3afac0, {{634.0, 3870.5}, {153.5, 19.5}}, label: 'View / Share / Select' <AX element pid: 9934, elementOrHash.elementID: 6430133856.247>
+                                                StaticText, 0x10b3afc00, {{634.0, 3892.0}, {166.5, 19.5}}, label: 'Show the page number' <AX element pid: 9934, elementOrHash.elementID: 6430134016.248>
+                                              StaticText, 0x10b3afd40, {{634.0, 3919.5}, {228.0, 41.0}}, identifier: 'controls.reader.gamepad.Either stick', label: 'Either stick, Scroll smoothly (vertical reader)' <AX element pid: 9934, elementOrHash.elementID: 6430134656.162>
+                                                StaticText, 0x10b3afe80, {{634.0, 3919.5}, {83.5, 19.5}}, label: 'Either stick' <AX element pid: 9934, elementOrHash.elementID: 6430134336.249>
+                                                StaticText, 0x114864000, {{634.0, 3941.0}, {228.0, 19.5}}, label: 'Scroll smoothly (vertical reader)' <AX element pid: 9934, elementOrHash.elementID: 6430134496.250>
+                                              StaticText, 0x114864140, {{634.0, 3972.5}, {196.0, 19.5}}, label: 'Keyboard and Page Turner' <AX element pid: 9934, elementOrHash.elementID: 6430134816.163>
+                                              StaticText, 0x114864280, {{634.0, 4000.0}, {337.0, 60.0}}, identifier: 'controls.reader.keyboard.← / →', label: '← / →, Turn the page on that side (follows the reading direction, like the tap zones)' <AX element pid: 9934, elementOrHash.elementID: 6430135296.164>
+                                                StaticText, 0x1148643c0, {{634.0, 4000.0}, {43.0, 19.5}}, label: '← / →' <AX element pid: 9934, elementOrHash.elementID: 6430134976.251>
+                                                StaticText, 0x114864500, {{634.0, 4021.5}, {337.0, 38.5}}, label: 'Turn the page on that side (follows the reading direction, like the tap zones)' <AX element pid: 9934, elementOrHash.elementID: 6430135136.252>
+                                              StaticText, 0x114864640, {{634.0, 4068.0}, {300.5, 41.0}}, identifier: 'controls.reader.keyboard.↓, Page Down, Space, Enter', label: '↓, Page Down, Space, Enter, Next page, whatever the reading direction' <AX element pid: 9934, elementOrHash.elementID: 6430135776.165>
+                                                StaticText, 0x114864780, {{634.0, 4068.0}, {207.5, 19.5}}, label: '↓, Page Down, Space, Enter' <AX element pid: 9934, elementOrHash.elementID: 6430135456.253>
+                                                StaticText, 0x1148648c0, {{634.0, 4089.5}, {300.5, 19.5}}, label: 'Next page, whatever the reading direction' <AX element pid: 9934, elementOrHash.elementID: 6430135616.254>
+                                              StaticText, 0x114864a00, {{634.0, 4117.0}, {269.0, 41.0}}, identifier: 'controls.reader.keyboard.↑, Page Up, Shift-Space, Shift-Enter', label: '↑, Page Up, Shift-Space, Shift-Enter, Previous page' <AX element pid: 9934, elementOrHash.elementID: 6430136256.166>
+                                                StaticText, 0x114864b40, {{634.0, 4117.0}, {269.0, 19.5}}, label: '↑, Page Up, Shift-Space, Shift-Enter' <AX element pid: 9934, elementOrHash.elementID: 6430135936.255>
+                                                StaticText, 0x114864c80, {{634.0, 4138.5}, {101.5, 19.5}}, label: 'Previous page' <AX element pid: 9934, elementOrHash.elementID: 6430136096.256>
+                                              StaticText, 0x114864dc0, {{634.0, 4166.0}, {139.0, 41.0}}, identifier: 'controls.reader.keyboard.Hold a key', label: 'Hold a key, Keep turning pages' <AX element pid: 9934, elementOrHash.elementID: 6430136736.167>
+                                                StaticText, 0x114864f00, {{634.0, 4166.0}, {77.0, 19.5}}, label: 'Hold a key' <AX element pid: 9934, elementOrHash.elementID: 6430136416.257>
+                                                StaticText, 0x114865040, {{634.0, 4187.5}, {139.0, 19.5}}, label: 'Keep turning pages' <AX element pid: 9934, elementOrHash.elementID: 6430136576.258>
+                                              StaticText, 0x114865180, {{634.0, 4215.0}, {317.5, 60.0}}, identifier: 'controls.reader.keyboard.Esc', label: 'Esc, Close what's open, zoom out, stop the page timer, then close the reader' <AX element pid: 9934, elementOrHash.elementID: 6430137216.168>
+                                                StaticText, 0x1148652c0, {{634.0, 4215.0}, {27.0, 19.5}}, label: 'Esc' <AX element pid: 9934, elementOrHash.elementID: 6430136896.259>
+                                                StaticText, 0x114865400, {{634.0, 4236.5}, {317.5, 38.5}}, label: 'Close what's open, zoom out, stop the page timer, then close the reader' <AX element pid: 9934, elementOrHash.elementID: 6430137056.260>
+                                            Other, 0x114865540, {{989.0, 690.0}, {30.0, 572.0}}, label: 'Vertical scroll bar, 6 pages', value: 0% <AX element pid: 9934, elementOrHash.elementID: 4464514048.70>
+                                              Other, 0x114865680, {{1016.0, 693.0}, {3.0, 98.5}} <AX element pid: 9934, elementOrHash.elementID: 6370089088.169>
+                                            Other, 0x1148657c0, {{989.0, 690.0}, {30.0, 572.0}}, label: 'Vertical scroll bar, 6 pages', value: 0% <AX element pid: 9934, elementOrHash.elementID: 4464514048.70>
+                                              Other, 0x114865900, {{1016.0, 693.0}, {3.0, 98.5}} <AX element pid: 9934, elementOrHash.elementID: 6370089088.169>
+                                  Toolbar, 0x114865a40, {{602.0, 664.0}, {420.0, 632.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 9934, elementOrHash.elementID: 4464243712.63>
+                                    Other, 0x114865b80, {{602.0, 664.0}, {420.0, 632.0}} <AX element pid: 9934, elementOrHash.elementID: 4577134464.65>
+                                Button, 0x114865cc0, {{812.0, 976.0}, {0.0, 0.0}}, label: 'Close' <AX element pid: 9934, elementOrHash.elementID: 6385977216.61>
+  Window, 0x114865e00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4402925312.6>
+    Other, 0x114865f40, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4464479232.8>
+      Other, 0x114866080, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 9934, elementOrHash.elementID: 4464483328.10>
