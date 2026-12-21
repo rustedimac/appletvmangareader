@@ -116,7 +116,8 @@ final class SearchFlowUITests: XCTestCase {
     /// Settings > Search > Search Filters lists the operators (SRC-03).
     func testSearchFiltersPage() {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "settings"]
+        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "settings",
+                               "-uiTestingAppearance", "dark"]
         app.launch()
         let search = element("settings.search")
         for _ in 0..<4 where !(search.waitForExistence(timeout: 3) && search.isHittable) { app.swipeUp() }
@@ -127,6 +128,11 @@ final class SearchFlowUITests: XCTestCase {
         filters.tap()
         XCTAssertTrue(element("searchFilters.-genre:horror").waitForExistence(slow: 5))
         keepShot("search-filters")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for _ in 0..<12 where !element("searchFilters.collection:classics").isHittable { app.swipeUp() }
+        XCTAssertTrue(element("searchFilters.collection:classics").exists)
+        keepShot("search-filters-end-landscape")
     }
 
     private func keepShot(_ name: String) {

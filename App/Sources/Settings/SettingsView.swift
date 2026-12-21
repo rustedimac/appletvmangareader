@@ -514,7 +514,7 @@ struct SearchSettingsSection: View {
             NavigationLink {
                 SearchFiltersPage()
             } label: {
-                Label("Search Filters", panelImage: "line.3.horizontal.decrease.circle")
+                Text("Search Filters")
             }
             .accessibilityIdentifier("settings.searchFilters")
             #endif
