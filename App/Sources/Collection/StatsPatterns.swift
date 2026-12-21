@@ -73,7 +73,7 @@ struct StatsBarList: View {
 
 /// What You Read on Collection > Stats: the range's time by format (with
 /// more than one), paged or vertical (manga and comics, when both were
-/// read), by server and by language (each with more than one) and by
+/// read), by server, library and language (each with more than one) and by
 /// author, the
 /// `StatsMetrics.mostReadCount` read longest. Only series the profile can
 /// be shown by name count (`AppState.readingSplits`).
@@ -91,6 +91,10 @@ struct StatsSplits: View {
             }
             if splits.servers.count > 1 {
                 StatsBarList(title: "Servers", bars: splits.servers, identifier: "stats.servers", rowPrefix: "stats.split")
+            }
+            if splits.libraries.count > 1 {
+                StatsBarList(title: "Libraries", bars: splits.libraries, identifier: "stats.libraries",
+                             rowPrefix: "stats.split")
             }
             if splits.languages.count > 1 {
                 StatsBarList(title: "Languages", bars: splits.languages, identifier: "stats.languages",

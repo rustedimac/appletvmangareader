@@ -28,12 +28,17 @@ extension AppModel {
         return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
     }
 
-    /// The summary's reading by format, server and author.
+    /// The summary's reading by format, server, library, language and
+    /// author. Asks each server for its library names once a session; the
+    /// Libraries bars fill in when they arrive.
     func readingSplits(_ summary: ReadingRangeSummary) -> ReadingSplits {
         guard let first = summary.days.first?.day, let last = summary.days.last?.day else {
             return ReadingSplits(formats: [], servers: [], authors: [])
         }
-        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last)
+        for server in state.servers { libraryNames.request(server: server.id, client: client(for: server)) }
+        return state.readingSplits(profile: activeProfile.id, gates: contentGates, from: first, through: last) {
+            self.libraryNames.name(server: $0, library: $1)
+        }
     }
 
     /// The profile's reading in one calendar year (Year in Review), or one

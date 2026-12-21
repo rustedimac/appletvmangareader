@@ -344,7 +344,13 @@ never saved, so guests leave no history or stats behind.
     Vertical whole, the rest as Paged; it starts from 2026-12-20,
     `ReadingSession.metresSince`, the first day sittings kept metres, and
     earlier reading is in neither bar),
-    by server (with more than one), by language (with more than one: the
+    by server (with more than one), by library or category (with more
+    than one: Kavita libraries and Suwayomi categories, named from the
+    server's list, `AppModel.libraryNames`, which Stats asks for once a
+    session; a series in several categories counts in full for each, a
+    library whose name hasn't loaded is in no bar, and with libraries from
+    more than one server each bar ends with its server's name), by
+    language (with more than one: the
     language the series' server gives, Kavita and Komga, kept from its
     series page in `AppState.seriesLanguages` on this device, so it fills
     in as series pages open; a series whose language isn't known is in no

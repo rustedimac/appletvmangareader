@@ -31,18 +31,23 @@ public struct ReadingSplits: Hashable, Sendable {
     /// By the series' language as its server gives it (Kavita, Komga);
     /// series whose language isn't known count in no bar.
     public var languages: [PatternBar]
+    /// By library (Kavita) or category (Suwayomi); a series in several
+    /// categories counts in full toward each. Libraries whose names aren't
+    /// loaded yet count in no bar.
+    public var libraries: [PatternBar]
 
     public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar], modes: [PatternBar] = [],
-                languages: [PatternBar] = []) {
+                languages: [PatternBar] = [], libraries: [PatternBar] = []) {
         self.formats = formats
         self.servers = servers
         self.authors = authors
         self.modes = modes
         self.languages = languages
+        self.libraries = libraries
     }
 
     public var isEmpty: Bool {
-        formats.isEmpty && servers.isEmpty && authors.isEmpty && modes.isEmpty && languages.isEmpty
+        formats.isEmpty && servers.isEmpty && authors.isEmpty && modes.isEmpty && languages.isEmpty && libraries.isEmpty
     }
 }
 
@@ -80,12 +85,17 @@ public extension AppState {
     }
 
     /// The reading from `first` through `last` (local days; nil = no
-    /// bound) by format, by server, by author, by language and, for manga
-    /// and comics, by reading mode.
+    /// bound) by format, by server, by author, by language, by library
+    /// (named by `libraryName(server, library id)`, which the app answers
+    /// from the server's library list) and, for manga and comics, by
+    /// reading mode.
     func readingSplits(profile: UUID, gates: [UUID: SeriesGate], from first: Date? = nil,
-                       through last: Date? = nil, calendar: Calendar = .current) -> ReadingSplits {
+                       through last: Date? = nil, calendar: Calendar = .current,
+                       libraryName: (UUID, String) -> String? = { _, _ in nil }) -> ReadingSplits {
         var formats: [String: Double] = [:], servers: [String: Double] = [:], authors: [String: Double] = [:],
             languages: [String: Double] = [:]
+        // Library totals by server, so two servers' "Manga" stay apart.
+        var libraries: [UUID: [String: Double]] = [:]
         for entry in readingBreakdown(profile: profile, gates: gates, from: first, through: last, calendar: calendar).series
         where entry.reading.seconds > 0 {
             // A removed server's reading stays in the totals, in no split.
@@ -97,6 +107,10 @@ public extension AppState {
             }
             if let code = seriesLanguages?[entry.series.ref.storageKey], let name = SeriesFacts.languageName(code) {
                 languages[name, default: 0] += entry.reading.seconds
+            }
+            for id in Set(entry.series.memberCategoryIDs ?? []) {
+                guard let name = libraryName(server.id, id), !name.isEmpty else { continue }
+                libraries[server.id, default: [:]][name, default: 0] += entry.reading.seconds
             }
         }
         // Paged or vertical is known per sitting, not per series: a sitting
@@ -123,8 +137,14 @@ public extension AppState {
             totals.sorted { ($0.value, $1.key) > ($1.value, $0.key) }
                 .map { PatternBar(id: "\(prefix).\($0.key)", name: $0.key, seconds: $0.value) }
         }
+        // With libraries from more than one server, each bar names its server.
+        var libraryTotals: [String: Double] = [:]
+        for (serverID, totals) in libraries {
+            let suffix = libraries.count > 1 ? " · \(server(serverID)?.name ?? "")" : ""
+            for (name, seconds) in totals { libraryTotals[name + suffix, default: 0] += seconds }
+        }
         return ReadingSplits(formats: bars(formats, "format"), servers: bars(servers, "server"),
                              authors: bars(authors, "author"), modes: bars(modes, "mode"),
-                             languages: bars(languages, "language"))
+                             languages: bars(languages, "language"), libraries: bars(libraryTotals, "library"))
     }
 }
