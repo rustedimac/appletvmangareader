@@ -241,7 +241,7 @@ struct ScrubberThumbnail: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .pictureAdjustments(session.settings.picture)
+        .pictureAdjustments(session.shownPicture)
         .task(id: session.page(page)?.url) { await load() }
     }
 

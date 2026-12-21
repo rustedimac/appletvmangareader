@@ -441,7 +441,7 @@ struct PagedReaderView: View {
                 }
             }
             // The paper too, so ink stays readable on it under Night.
-            .inkFollowsNight(session.settings.picture)
+            .inkFollowsNight(session.shownPicture)
             .frame(width: size.width, height: size.height)
             .offset(x: swipeOffset)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
@@ -1265,7 +1265,7 @@ private struct SpreadView: View {
         .scaleEffect(drawn.zoom, anchor: .topLeading)
         .offset(x: -drawn.x, y: -drawn.y)
         .frame(width: container.width, height: container.height, alignment: .topLeading)
-        .pictureAdjustments(session.settings.picture)
+        .pictureAdjustments(session.shownPicture)
         #if os(iOS)
         // After the picture controls, so only Night (Invert) touches the ink.
         .overlay {
@@ -1274,7 +1274,7 @@ private struct SpreadView: View {
                                  pages: layout.inkPages(viewport: viewport, transform: transform,
                                                         container: container, scale: scale, session: session),
                                  acceptsInput: false, revision: ink.revision, isAnnotating: false)
-                    .inkFollowsNight(session.settings.picture)
+                    .inkFollowsNight(session.shownPicture)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -1365,7 +1365,7 @@ private struct PageImageView: View {
     /// VoiceOver and UI tests.
     private var accessibilityText: (label: String, value: String, hint: String) {
         let name = half.map { "Page \(index + 1), \($0.rawValue) half" } ?? "Page \(index + 1)"
-        let adjusted = session.settings.picture.onThisDevice.isDefault ? "" : ", adjusted"
+        let adjusted = session.shownPicture.onThisDevice.isDefault ? "" : ", adjusted"
         if loaded != nil { return (name, (crop.isZero ? "loaded" : "cropped") + adjusted, "") }
         if failure != nil { return ("Page \(index + 1) didn't load", "failed", Platform.retryHint) }
         return (name, "loading", "")
@@ -1404,7 +1404,7 @@ private struct PageImageView: View {
             .task(id: LoadKey(url: session.page(index)?.url, target: images.targetSize,
                               crop: session.settings.cropBorders,
                               retry: session.pageRetryTokens[index] ?? 0)) { await load() }
-            .task(id: ProcessKey(loaded: loaded != nil, picture: session.settings.picture, pixels: framePixels)) {
+            .task(id: ProcessKey(loaded: loaded != nil, picture: session.shownPicture, pixels: framePixels)) {
                 await process()
             }
     }
@@ -1490,7 +1490,7 @@ private struct PageImageView: View {
     private func process() async {
         guard let loaded, let url = session.page(index)?.url,
               let request = PictureProcessor.request(for: url, image: loaded.cgImage,
-                                                     picture: session.settings.picture,
+                                                     picture: session.shownPicture,
                                                      framePixels: framePixels) else {
             processed = nil
             return
