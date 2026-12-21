@@ -181,7 +181,7 @@ struct StatsSection: View {
                 emptyPage
             } else {
                 StatsPatterns(patterns: patterns)
-                tileGrid(tiles(patterns), prefix: "stats.patterns")
+                tileGrid(tiles(patterns), prefix: "stats.patterns", focusable: true)
             }
         case .whatYouRead:
             if featureAccess.isUnlocked(.statsBreakdowns) {
@@ -487,7 +487,8 @@ struct StatsSection: View {
     }
 
     /// `focusable`: each tile takes focus on Apple TV (`TVFocusLift`), for
-    /// a page whose only other content can't (Achievements' Secret).
+    /// a page whose only other content can't (Achievements' Secret, Reading
+    /// Patterns), so the page scrolls to them.
     private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                      alignment: .leading)],

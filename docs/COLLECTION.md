@@ -342,11 +342,16 @@ never saved, so guests leave no history or stats behind.
     calendar's week order) and by part of the day (Morning from 5,
     Afternoon from 12, Evening from 17, Night from 22; a sitting counts
     where it began), as bars against the longest; side by side on Apple TV
-    and iPad, one over the other on iPhone. Under them tiles for the
+    and iPad, one over the other on iPhone. Under them Weekday by Hour
+    (`StatsHourGrid`, `ReadingPatterns.hours`): a row per weekday, a cell
+    per hour, shaded in the calendar's steps against the busiest hour, a
+    sitting's time spread over the hours it spanned. Then tiles for the
     sittings: how many, the average, the longest with its date, and pages
     a minute. It names no series, so it counts all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
-    which it is in every build. Plain: nothing takes focus on Apple TV.
+    which it is in every build. On Apple TV the grid and the tiles take
+    focus (`TVFocusLift`), so Down from the range tabs scrolls them into
+    view; the bar lists don't.
   - What You Read (`StatsSplits`, `AppState.readingSplits` and
     `seriesStates`, its own page behind More Stats): Reading, Paused (not
     read for 90 days) and Finished (every chapter read, so a caught-up
