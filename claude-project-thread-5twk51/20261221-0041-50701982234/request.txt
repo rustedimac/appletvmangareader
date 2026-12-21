@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookPageBarUITests/testPDFHighlight BookPageBarUITests/testPDFHighlightDarkLandscape BookPageBarUITests/testPDFHoldPicksText
+Commit: 0cc92e4a7d5d1ebda2af283cf4687311e3a12126
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50701982234
+Tests passed: yes
