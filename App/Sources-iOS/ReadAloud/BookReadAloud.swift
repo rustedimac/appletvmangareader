@@ -75,6 +75,8 @@ final class BookReadAloud: ReadAloudPlaying {
     /// on play, reading picks up at the same sentence, else at the place.
     @ObservationIgnored private var pausedAt: BookPosition?
     @ObservationIgnored private var lastRecordedSection: Int?
+    /// The reader's visit it goes on from (`ReadingVisit`).
+    @ObservationIgnored private var visit = ReadingVisit()
     @ObservationIgnored private var remoteReady = false
     /// Bumped by every start and pause, so a load that finishes after
     /// either doesn't start speaking.
@@ -519,7 +521,10 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// The reader closed: reading goes on without it.
     func readerClosed(_ session: BookReaderSession) {
-        if reader === session { reader = nil }
+        if reader === session {
+            visit = session.visit
+            reader = nil
+        }
     }
 
     // MARK: Saving the place
@@ -535,7 +540,8 @@ final class BookReadAloud: ReadAloudPlaying {
                                             profile: model.activeProfile.id, chapter: book.chapter)
         guard lastRecordedSection != section || completed else { return }
         lastRecordedSection = section
-        _ = model.startRecordingProgress(chapter: book.chapter, series: book.series, page: section, completed: completed)
+        _ = model.startRecordingProgress(chapter: book.chapter, series: book.series, page: section, completed: completed,
+                                         visit: visit)
     }
 
     // MARK: Lock Screen, Control Center, headphones
