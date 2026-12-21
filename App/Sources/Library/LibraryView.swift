@@ -739,6 +739,9 @@ private struct CategoryGridView: View {
     @State private var wholeLoaded: Int? = 0
     /// The category had more than `WholeCategory.maxItems` series.
     @State private var truncated = false
+    /// Books the server left out of this list (a Calibre library past
+    /// 20,000 books, John 2026-12-13: say so).
+    @State private var leftOut = 0
     /// The whole category has taken over a second: say how far it got,
     /// rather than flash the line for a load that's done at once.
     @State private var showsWholeProgress = false
@@ -783,6 +786,12 @@ private struct CategoryGridView: View {
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("library.sortStoppedEarly")
+                }
+                if leftOut > 0 {
+                    Text("\(leftOut.formatted()) older books aren't shown: the app reads the newest \(CalibreClient.maxBooks.formatted()) of a Calibre library.")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("library.booksLeftOut")
                 }
                 SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft(defaultDirection: model.menuDefaultReaderSettings.direction), focus: $focused,
                            display: display, scrollProxy: proxy, reservedSlots: reservedSlots) { index in
@@ -906,6 +915,7 @@ private struct CategoryGridView: View {
                 page = try await client.series(in: category, page: ticket.page,
                                                pageSize: pager.pageSize, sort: sort, filter: filter)
             }
+            if page.leftOut > 0 { leftOut = page.leftOut }
             pager.finish(ticket, page)
         } catch {
             pager.fail(ticket, error)

@@ -500,10 +500,14 @@ public enum HomeFeed: String, CaseIterable, Sendable, Identifiable {
 public struct Paged<Item: Sendable>: Sendable {
     public var items: [Item]
     public var hasMore: Bool
+    /// Books the server has that the list leaves out (a Calibre library
+    /// past `CalibreClient.maxBooks`); 0 when the list is whole.
+    public var leftOut = 0
 
-    public init(items: [Item], hasMore: Bool) {
+    public init(items: [Item], hasMore: Bool, leftOut: Int = 0) {
         self.items = items
         self.hasMore = hasMore
+        self.leftOut = leftOut
     }
 }
 
