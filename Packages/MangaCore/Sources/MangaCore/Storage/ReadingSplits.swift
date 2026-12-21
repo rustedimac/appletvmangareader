@@ -25,14 +25,18 @@ public struct ReadingSplits: Hashable, Sendable {
     public var servers: [PatternBar]
     /// A series counts in full toward each of its authors.
     public var authors: [PatternBar]
+    /// Manga and comics only: Paged, and Vertical for sittings that
+    /// scrolled the vertical (webtoon) reader (`ReadingSession.metres`).
+    public var modes: [PatternBar]
 
-    public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar]) {
+    public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar], modes: [PatternBar] = []) {
         self.formats = formats
         self.servers = servers
         self.authors = authors
+        self.modes = modes
     }
 
-    public var isEmpty: Bool { formats.isEmpty && servers.isEmpty && authors.isEmpty }
+    public var isEmpty: Bool { formats.isEmpty && servers.isEmpty && authors.isEmpty && modes.isEmpty }
 }
 
 public extension ContentFormat {
@@ -69,7 +73,8 @@ public extension AppState {
     }
 
     /// The reading from `first` through `last` (local days; nil = no
-    /// bound) by format, by server and by author.
+    /// bound) by format, by server, by author and, for manga and comics,
+    /// by reading mode.
     func readingSplits(profile: UUID, gates: [UUID: SeriesGate], from first: Date? = nil,
                        through last: Date? = nil, calendar: Calendar = .current) -> ReadingSplits {
         var formats: [String: Double] = [:], servers: [String: Double] = [:], authors: [String: Double] = [:]
@@ -83,11 +88,28 @@ public extension AppState {
                 authors[author, default: 0] += entry.reading.seconds
             }
         }
+        // Paged or vertical is known per sitting, not per series: a sitting
+        // that scrolled the vertical reader was vertical.
+        var modes: [String: Double] = [:]
+        if let activity = profileData[profile.uuidString]?.activity {
+            let names = nameableSeries(profile: profile, gates: gates)
+            let firstKey = first.map { ReadingActivity.dayKey(for: $0, calendar: calendar) }
+            let lastKey = last.map { ReadingActivity.dayKey(for: $0, calendar: calendar) }
+            for (day, devices) in activity.sessions {
+                if let firstKey, day < firstKey { continue }
+                if let lastKey, day > lastKey { continue }
+                for sitting in devices.values.joined() where sitting.seconds > 0 {
+                    guard let key = activity.seriesKey(of: sitting), let series = names[key],
+                          server(series.ref.serverID) != nil, (series.format ?? .images) == .images else { continue }
+                    modes[sitting.metres > 0 ? "Vertical" : "Paged", default: 0] += sitting.seconds
+                }
+            }
+        }
         func bars(_ totals: [String: Double], _ prefix: String) -> [PatternBar] {
             totals.sorted { ($0.value, $1.key) > ($1.value, $0.key) }
                 .map { PatternBar(id: "\(prefix).\($0.key)", name: $0.key, seconds: $0.value) }
         }
         return ReadingSplits(formats: bars(formats, "format"), servers: bars(servers, "server"),
-                             authors: bars(authors, "author"))
+                             authors: bars(authors, "author"), modes: bars(modes, "mode"))
     }
 }
