@@ -217,6 +217,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                               pageCount: Self.chapterCount(for: n) * 20,
                               chapterCount: Self.chapterCount(for: n))
         s.authors = Self.authors(for: n)
+        (s.writers, s.artists) = credits(n)
         if Self.formatTags { s.format = n.isMultiple(of: 2) ? .pdf : .epub }
         return s
     }
@@ -367,7 +368,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         // genre's (`SearchMatch`).
         let all = Array(1...seriesCount)
         let titles = all.filter { SearchMatch.titleRank(Self.title(for: $0), query: q) != nil }
-        let byAuthor = all.filter { Self.authors(for: $0).contains { SearchMatch.nameMatches($0, query: q) } }
+        let byAuthor = all.filter { n in
+            (Self.authors(for: n) + (credits(n).1 ?? [])).contains { SearchMatch.nameMatches($0, query: q) }
+        }
         let byGenre = all.filter { Self.genres(for: $0).contains { SearchMatch.genreMatches($0, query: q) } }
         return SearchMatch.merge(titles.map(summary), byAuthor.map(summary), byGenre.map(summary))
             .scoped(to: categoryScope)
@@ -384,19 +387,21 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                             authors: Self.authors(for: n), genres: Self.genres(for: n),
                             status: Self.status(for: n).title, chapters: chapters(n))
         // With varied authors, some series name an artist: another person,
-        // or the writer again ("Writer & Artist").
-        let writers = Self.authors(for: n)
-        if variedAuthorsArtist(n), !writers.isEmpty {
-            detail.writers = writers
-            detail.artists = n % 3 == 1 ? [Self.artistNames[n % Self.artistNames.count]] : writers
-        }
+        // or the writer again (shown with no role).
+        (detail.writers, detail.artists) = credits(n)
         return detail
+    }
+
+    private func credits(_ n: Int) -> ([String]?, [String]?) {
+        let writers = Self.authors(for: n)
+        guard variedAuthorsArtist(n), !writers.isEmpty else { return (nil, nil) }
+        return (writers, n % 3 == 1 ? [Self.artistNames[n % Self.artistNames.count]] : writers)
     }
 
     private func variedAuthorsArtist(_ n: Int) -> Bool { Self.variedAuthors && n % 3 != 0 }
 
     /// Made-up artists, long and CJK ones included, for the series page's
-    /// Writer / Artist line.
+    /// Story / Art line.
     static let artistNames = ["Hoshino Kaede", "한서윤", "小森灯子", "Bartholomew Featherstonehaugh-Quill"]
 
     /// The first page when a real server serves the pages (`pageBase`);

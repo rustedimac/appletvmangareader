@@ -25,11 +25,13 @@ public struct SearchQuery: Equatable, Sendable {
     }
 
     public enum Field: String, CaseIterable, Sendable {
-        case title, author, series, genre, tag, server, list
+        /// `author:` is either role; `writer:` and `artist:` one each
+        /// (John 2026-12-21), where the server says who did what.
+        case title, author, writer, artist, series, genre, tag, server, list
 
         /// Other names typed for a field.
         static let aliases: [String: Field] = [
-            "by": .author, "writer": .author, "artist": .author, "label": .tag, "shelf": .list,
+            "by": .author, "story": .writer, "art": .artist, "label": .tag, "shelf": .list,
         ]
     }
 
@@ -78,7 +80,7 @@ public struct SearchQuery: Equatable, Sendable {
     ]
 
     /// Field names offered by autocomplete, in order.
-    public static let fieldNames: [String] = ["title:", "author:", "series:", "genre:", "tag:", "format:", "server:", "is:",
+    public static let fieldNames: [String] = ["title:", "author:", "writer:", "artist:", "series:", "genre:", "tag:", "format:", "server:", "is:",
                                               "list:", "has:", "added:", "updated:"]
 
     public let text: String
@@ -124,7 +126,7 @@ public struct SearchQuery: Equatable, Sendable {
     private static func collectText(_ node: Node, into out: inout [String]) {
         switch node {
         case .term(let text, _): out.append(text)
-        case .filter(let field, let value, _) where [.title, .author, .series].contains(field): out.append(value)
+        case .filter(let field, let value, _) where [.title, .author, .writer, .artist, .series].contains(field): out.append(value)
         case .and(let nodes):
             var run: [String] = []
             for child in nodes {
@@ -245,8 +247,11 @@ public struct SearchQuery: Equatable, Sendable {
             switch field {
             case .title, .series:
                 return quoted ? containsPhrase(s.title, value) : SearchMatch.titleRank(s.title, query: value) != nil
-            case .author:
-                return (s.authors ?? []).contains { personMatches($0, value, whole: quoted) }
+            case .author, .writer, .artist:
+                // Unknown people (Kavita search results): the server's own
+                // search for the name found it, or not.
+                guard let names = s.people(field) else { return c.serverFound(value, s) }
+                return names.contains { personMatches($0, value, whole: quoted) }
             case .genre, .tag:
                 return c.facet(.genre(value), s)
             case .server:
@@ -503,5 +508,14 @@ public struct SearchQuery: Equatable, Sendable {
             default: return and ? .and(nodes) : .or(nodes)
             }
         }
+    }
+}
+
+extension SeriesSummary {
+    /// The names a `field:` person filter looks in: the role's own list
+    /// when the listing says who did what, else everyone credited.
+    func people(_ field: SearchQuery.Field) -> [String]? {
+        guard artists != nil, field != .author else { return authors }
+        return field == .writer ? writers : artists
     }
 }

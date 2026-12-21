@@ -554,7 +554,8 @@ private struct SearchSuggestionsList: View {
                     ForEach(suggestions.people, id: \.name) { person in
                         Button { open(RecentSearch(kind: .person, text: person.name)) } label: {
                             SearchRow(entry: RecentSearch(kind: .person, text: person.name),
-                                      detail: person.seriesCount == 1 ? "1 series" : "\(person.seriesCount) series")
+                                      detail: MetaLine.join([person.roles.isEmpty ? "" : BrowseListView.roleLine(person.roles),
+                                                             person.seriesCount == 1 ? "1 series" : "\(person.seriesCount) series"]))
                         }
                         .accessibilityIdentifier("search.suggestion.person.\(person.name)")
                     }
