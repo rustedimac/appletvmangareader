@@ -84,8 +84,8 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertEqual(two.libraries.map(\.name), ["Manga · Shelf", "Comics · Shelf", "Manga · Attic"])
     }
 
-    /// This week so far against last calendar week, biggest change first;
-    /// a change under a minute isn't listed.
+    /// This week so far against the same days of last week, biggest change
+    /// first; a change under a minute isn't listed.
     func testWeekOverWeek() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.firstWeekday = 2 // Monday; `now` is a Friday
@@ -96,6 +96,7 @@ final class ReadingSplitsTests: XCTestCase {
         read(new, minutes: 5, daysAgo: 1)
         read(flat, minutes: 10)
         read(flat, minutes: 10, daysAgo: 7)
+        read(down, minutes: 40, daysAgo: 6) // last Saturday: after "so far", not counted
         let changes = state.weekOverWeek(profile: me, gates: [:], now: now, calendar: calendar)
         XCTAssertEqual(changes.map(\.series.ref.seriesID), ["1", "2", "3"])
         XCTAssertEqual(changes.map(\.change), [1200, -1200, 300])
