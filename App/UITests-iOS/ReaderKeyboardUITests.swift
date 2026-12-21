@@ -176,15 +176,25 @@ final class ReaderKeyboardUITests: XCTestCase {
     /// buttons (as on Apple TV) and the keys, always, since a controller or
     /// pedal can't be seen from the app before it pairs.
     func testOptionsEndWithTheControlsLegend() {
-        launch()
-        expectPage("1 / 6")
-        element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu.controls").waitForExistence(slow: 5), "No Controls legend")
-        let a = element("controls.reader.gamepad.A")
-        XCTAssertTrue(a.exists)
-        XCTAssertTrue(a.label.contains("zoom in"), a.label)
-        XCTAssertTrue(element("controls.reader.gamepad.L1 / R1 (LB / RB)").exists)
-        XCTAssertTrue(element("controls.reader.keyboard.Esc").exists)
+        for appearance in ["light", "dark"] {
+            launch(["-uiTestingAppearance", appearance])
+            expectPage("1 / 6")
+            element("reader.chrome.options").tap()
+            XCTAssertTrue(element("reader.menu.controls").waitForExistence(slow: 5), "No Controls legend")
+            let a = element("controls.reader.gamepad.A")
+            XCTAssertTrue(a.exists)
+            XCTAssertTrue(a.label.contains("zoom in"), a.label)
+            XCTAssertTrue(element("controls.reader.gamepad.L1 / R1 (LB / RB)").exists)
+            let esc = element("controls.reader.keyboard.Esc")
+            XCTAssertTrue(esc.exists)
+            // Scroll the legend in for a look (screenshots.yml).
+            for _ in 0..<12 where !esc.isHittable { element("reader.menu").swipeUp() }
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "controls-legend-\(appearance)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
     }
 
     /// Vertical reader: Down, Page Down, Space and Enter scroll down a
